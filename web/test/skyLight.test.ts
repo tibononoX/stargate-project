@@ -355,7 +355,8 @@ describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 
     for (const file of ['glTrial.ts', 'gateWorld.ts', 'forest.ts']) expect(source(file), file).not.toMatch(/setSpill|SPILL_GAIN|SPILL_TINT|shineOn/);
     expect(source('CameraTrial.tsx')).not.toContain('0.2 + 0.8 * sky.look.night');
     // The eye meters it where one stands, with his flashlight's pool: a lit gate's light closes it.
-    expect(trial).toContain('this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);');
+    // (His flashlight's pool, or the jumper's headlight's where its beam meets the land: torch.ts beamPool.)
+    expect(trial).toContain('this.sky.lampLight = pool.map((c, i) => c + gatePool[i]!);');
     expect(source('glSky360.ts')).toContain('landLit[i]! += g.night[i]! + this.lampLight[i]!;');
   });
 });

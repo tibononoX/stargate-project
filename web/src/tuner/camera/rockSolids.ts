@@ -4,6 +4,12 @@
 import type { Solid } from '../../lib/character/ground.ts';
 import { SHAPE_SIDE, type RockShape } from '../rocks/make.ts';
 
+/**
+ * What one gets up onto in Play in 3D without a jump, m (lib/character/ground.ts `Ground.step`; the owner, 2026-12-14: "anything close to the ground ...
+ * shouldn't stop the player and let him "bump" up smoothly (like if he's walking up stairs)"): as high as his knee, risen onto smoothly where it is more
+ * than a step (lib/character/moves.ts `RISE`). The 2D game keeps its step, 0.22.
+ */
+export const BUMP = 0.3;
 /** A rock where it lies: its foot on the chart, m; how big; from its own frame to the world's, nine numbers by columns (thingsGlsl.ts laidOf); its shape. */
 export type RockHere = { x: number; y: number; z: number; size: number; to: readonly number[]; shape: RockShape };
 type At = { x: number; z: number };

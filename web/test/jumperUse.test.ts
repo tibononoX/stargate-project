@@ -58,13 +58,13 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
     expect(inItsWay('door', s, parked, { x: 0, z: 1.2 })).toBe(false);
   });
 
-  it('holds its ramp solid where it is on its way, nothing of it once down; its door’s leaves apart', () => {
+  it('holds its ramp solid where it is on its way, its plate’s end and edges as it rests once down; its door’s leaves apart', () => {
     const half = solidNow(s, { turn: DOWN / 2, door: 0.5 });
     expect(half.parts.ramp).toEqual(plateOf(s, DOWN / 2).boxes);
     // (All of it within what it sweeps.)
     const swept = sweptBy(s);
     for (const b of plateAt(s, DOWN / 2)) expect(b.z0 >= swept.z0 - 1e-9 && b.z1 <= swept.z1 + 1e-9 && b.low >= swept.low - 1e-9 && b.top <= swept.top + 1e-9).toBe(true);
-    expect(solidNow(s, open).parts.ramp).toEqual([]);
+    expect(solidNow(s, open).parts.ramp[0]).toEqual(plateAt(s, DOWN)[0]);
     expect(solidNow(s, shut).parts.ramp.length).toBe(s.shut.length);
     expect(half.parts.door.length).toBe(s.leaves.reduce((n, l) => n + l.boxes.length, 0));
   });
@@ -74,10 +74,12 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
     expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key');
     expect(page).toContain("other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null");
     expect(page).toContain('shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };');
-    expect(page).toContain('if (inItsWay(shipAimed, shipSolid!.solid, parked, him_))');
+    expect(page).toContain("else if (shipAimed === 'door' && inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say('Step out of the doorway first.'");
+    // (Its ramp whether he stands on it or not: the owner, "remove the annoying "step off the ramp first" feature".)
+    expect(page).not.toContain('Step off the ramp first.');
     // (Its key said among the others, in the view's bottom right corner (dhdUse.ts Hint, .camera-trial-hints: docs/LOOK_RULES.md, "Control hints").)
     expect(page).toContain("      const shipSays = parked ? shipHintNow : '';");
-    expect(page).toContain("hint(shipSays ? [{ how: 'Press', key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : ");
+    expect(page).toContain("...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])");
     const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
     const hints = css.slice(css.indexOf('.camera-trial-hints {'), css.indexOf('}', css.indexOf('.camera-trial-hints {')));
     expect(hints).toContain('right: 16px;');

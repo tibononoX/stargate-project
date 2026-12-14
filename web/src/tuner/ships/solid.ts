@@ -4,8 +4,8 @@
 // those over the ground's step laid as boxes he bumps into (lib/character/ground.ts `Solid`: its top and its underside, `low`), the like ones side by
 // side merged into one. What he stands on: its floors at their own height, its ramp down a slope along it, and the top of whatever has room over it (its
 // hull's outside, a bench), so that one who jumps onto it lands there (the owner, 2026-12-14: "I managed to clip through the nose of the jumper as I was
-// trying to jump on it"). The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope; on its way,
-// its plate where it is, in slices along it (the owner: "Ramp collision only switches when it's fully open, it should follow the ramp's position"). The
+// trying to jump on it"). The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope and its plate
+// as it rests (its sides stop one); on its way, its plate where it is, in slices along it (the owner: "Ramp collision only switches when it's fully open, it should follow the ramp's position"). The
 // cockpit's seats each one slim box, not their own triangles: their arms let one pass between them (the owner: "minimize the seats width collision so the
 // player can pass in the middle"). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
 import { BULKHEAD, FLOOR } from './cabin.ts';
@@ -289,6 +289,8 @@ export function plateOf(s: ShipSolid, turn: number): { boxes: Box[]; floors: Flo
   return { boxes, floors };
 }
 
+/** How wide each edge of its ramp is, down, as one bumps into it from its side, m. */
+const EDGE = 0.1;
 /** What its ramp sweeps on its way, from shut to down: as wide as its deck and a little more, from its end down to its hinge, from the ground to over its doorway. */
 export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1 + 0.02, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
 
@@ -300,7 +302,11 @@ export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: num
     return boxes.map((b) => ({ ...b, x0: b.x0 + dx, x1: b.x1 + dx }));
   });
   const plate = !down && turn > 1e-3 ? plateOf(s, turn) : null;
-  const ramp = down ? [] : plate ? plate.boxes : s.shut;
+  // (Down, its plate's two edges as it rests: one walking into its side is stopped by it, or steps onto it where it is low enough (the owner: "there
+  // is a problem with the ramp's collision, I keep going through it (when opened)": down it had been stood on alone, its deck, and walked through); up it
+  // from its end, its deck alone, its slope (the owner: "we just need to be able to walk up the ramp": its whole plate met him a slice ahead of his feet);
+  // its end slice whole, not walked under where it is higher than one gets up onto.)
+  const ramp = down ? plateAt(s, s.down).flatMap((b, i) => (i === 0 ? [b] : [{ ...b, x1: b.x0 + EDGE }, { ...b, x0: b.x1 - EDGE }])) : plate ? plate.boxes : s.shut;
   const moving = [...leaves, ...ramp];
   return { floors: [...(down ? [...s.floors, s.deck] : s.floors), ...(plate?.floors ?? []), ...s.tops], boxes: [...s.fixed, ...moving], moving, parts: { ramp, door: leaves } };
 }

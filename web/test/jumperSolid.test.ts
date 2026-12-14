@@ -5,11 +5,14 @@
 // stops short of its walls and hull; its floors kept when the land under them is made anew; in Play in 3D's space, turned as it is parked.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { moved, standing } from '../src/lib/character/moves.ts';
+import { surfaceAt } from '../src/lib/character/ground.ts';
+import { standing } from '../src/lib/character/moves.ts';
+import { moved, type Ground3 } from '../src/tuner/camera/onFoot.ts';
 import { DOWN, STANDS, blockOf, blocksNear, floorOf, floorsNear } from '../src/tuner/camera/jumperHere.ts';
+import { BUMP } from '../src/tuner/camera/rockSolids.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { makeJumper } from '../src/tuner/ships/jumper.ts';
+import { outOfShip } from '../src/tuner/ships/glShip.ts';
 import { RAMP } from '../src/tuner/ships/ramp.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 import { CELL, WALKED, clearFor, plateOf, solidNow, solidOf, type ShipSolid } from '../src/tuner/ships/solid.ts';
@@ -17,13 +20,14 @@ import { CELL, WALKED, clearFor, plateOf, solidNow, solidOf, type ShipSolid } fr
 let s: ShipSolid;
 beforeAll(() => void (s = solidOf(makeJumper(), STANDS, DOWN)), 60_000);
 
-// (Parked at the chart's middle, its nose along +z, on ground at 0; his space far from the gate's ring, as Play in 3D's is.)
+// (Parked at the chart's middle, its nose along +z, on ground at 0 (or so much lower round it); his space far from the gate's ring, and what he gets up
+// onto without a jump, as Play in 3D's are.)
 const parked = { at: [0, 0, 0] as const, yaw: 0 };
 const shift = { x: 0, z: 4000 };
-const ground = (): Ground => ({ eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 }, footing: 'buried', raised: 0, view: { width: 2e6, height: 1e3 }, free: false, solids: [], blocks: [], cover: null, earth: () => 0, back: () => 1, line: 0, drawn: () => -4, round: false });
+const ground = (earth = 0): Ground3 => ({ eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 }, footing: 'buried', raised: 0, view: { width: 2e6, height: 1e3 }, free: false, solids: [], blocks: [], cover: null, earth: () => earth, back: () => 1, line: 0, drawn: () => -4, round: false, step: BUMP });
 /** Where he is (its own frame, his feet on the chart's heights) after walking a way for so long from a place, the ship as given. */
-function walk(look: { turn: number; door: number }, from: [number, number], way: [number, number], seconds: number, jumps = false) {
-  const g = ground();
+function walk(look: { turn: number; door: number }, from: [number, number], way: [number, number], seconds: number, jumps = false, earth = 0) {
+  const g = ground(earth);
   const now = solidNow(s, look);
   const near = (x: number, z: number) => {
     g.solids = floorsNear(now.floors, parked, shift, { x: x - shift.x, z: z - shift.z }, 2);
@@ -89,6 +93,60 @@ describe('the jumper, solid', () => {
     }
   });
 
+  it('stops him at its ramp’s side, down, where it is higher than he gets up onto; lets him step off it, and walk up it from its end', () => {
+    // (The owner, 2026-12-14: "there is a problem with the ramp's collision, I keep going through it (when opened)": down, it had been stood on alone;
+    // then "we just need to be able to walk up the ramp": its whole plate had met him a slice ahead of his feet, over ground a little lower than the
+    // jumper's.)
+    const mid = (s.deck.z0 + s.deck.z1) / 2;
+    for (const side of [1, -1]) {
+      const into = walk(open, [side * 2.5, mid], [-side, 0], 3);
+      expect(Math.abs(into.x)).toBeGreaterThan(s.deck.x1);
+      expect(into.sunk).toBeLessThan(0.01);
+      const off = walk(open, [0, mid], [side, 0], 3);
+      expect(Math.abs(off.x)).toBeGreaterThan(s.deck.x1 + 0.5);
+      expect(off.y).toBeLessThan(0.02);
+    }
+    // (Up it from behind over ground lower than its foot, as high as he gets up onto; lower still, stopped at its end, never under it.)
+    for (const drop of [0, 0.05, 0.12]) {
+      const up = walk(open, [0, behindRamp], [0, 1], 9, false, -drop);
+      expect(up.z, `${drop}`).toBeGreaterThan(BULKHEAD + 1);
+      expect(up.y, `${drop}`).toBeCloseTo(floorY(), 2);
+    }
+    const low = walk(open, [0, behindRamp], [0, 1], 9, false, -0.25);
+    expect(low.z).toBeLessThan(s.deck.z0);
+    expect(low.highest).toBeLessThan(-0.24);
+    // (Its edges, and its end slice whole.)
+    const plate = plateOf(s, DOWN).boxes;
+    const ramp = solidNow(s, open).parts.ramp;
+    expect(ramp[0]).toEqual(plate[0]);
+    expect(ramp.length).toBe(1 + 2 * (plate.length - 1));
+    for (const b of ramp.slice(1)) expect(b.x1 - b.x0).toBeCloseTo(0.1, 9);
+  });
+
+  it('in Play in 3D, what is near the ground is risen onto smoothly; the 2D game keeps its step', () => {
+    // (The owner, 2026-12-14: "anything close to the ground like this shouldn't stop the player and let him "bump" up smoothly", then "Don't put it too high".)
+    expect(BUMP).toBe(0.3);
+    const box = { x0: -1, x1: 1, z0: 4001, z1: 4003, top0: 0.28, top1: 0.28 };
+    const go = (step: number | undefined) => {
+      const g = { ...ground(), solids: [box], blocks: [box], step };
+      let m = standing({ x: 0, y: 0, z: 4000 }, 0);
+      const ys: number[] = [];
+      for (let t = 0; t < 2; t += 1 / 60) {
+        m = moved(m, { x: 0, z: 1, pace: 'walk', jump: false, crouch: false }, g, 1 / 60);
+        ys.push(m.y);
+      }
+      return { z: m.z - 4000, ys };
+    };
+    const bumped = go(BUMP);
+    expect(bumped.z).toBeGreaterThan(2);
+    expect(bumped.ys.at(-1)).toBeCloseTo(0.28, 9);
+    // (Not at once: no beat rises much more than 5 cm.)
+    for (let i = 1; i < bumped.ys.length; i++) expect(bumped.ys[i]! - bumped.ys[i - 1]!).toBeLessThan(0.06);
+    const stepped = go(undefined);
+    expect(stepped.z).toBeLessThan(1);
+    expect(Math.max(...stepped.ys)).toBeLessThan(0.01);
+  });
+
   it('is shut by its ramp shut, and parted by its door shut', () => {
     const shut = walk({ turn: 0, door: 1 }, [0, behindRamp], [0, 1], 9);
     expect(shut.z).toBeLessThan(RAMP.hinge[1] - 0.5);
@@ -140,15 +198,22 @@ describe('the jumper, solid', () => {
     const f = floorOf({ x0: -0.5, x1: 0.5, z0: -4, z1: -2, top0: 0, top1: 0.2 }, turned, shift);
     expect([f.z0, f.z1]).toEqual([4018, 4020]);
     expect([f.top0, f.top1].map((v) => Number(v.toFixed(9)))).toEqual([2 + STANDS + 0.2, 2 + STANDS].map((v) => Number(v.toFixed(9))));
-    expect(() => blockOf({ x0: 0, x1: 1, z0: 0, z1: 1, low: 0, top: 1 }, { at: [0, 0, 0], yaw: 0.3 }, shift)).toThrow();
+    // (Turned otherwise, as it lands from flight: its outline on the chart, its corners where its own frame has them.)
+    const aslant = blockOf({ x0: 0, x1: 1, z0: 0, z1: 2, low: 0, top: 1 }, { at: [0, 0, 0], yaw: 0.3 }, shift);
+    expect(aslant.poly).toHaveLength(8);
+    const [cx, , cz] = outOfShip({ at: [0, 0, 0], yaw: 0.3 }, [1, 0, 2]);
+    expect(aslant.poly![4]).toBeCloseTo(cx + shift.x, 9);
+    expect(aslant.poly![5]).toBeCloseTo(cz + shift.z, 9);
+    expect(aslant.top0).toBeCloseTo(STANDS + 1, 9);
   });
 
   it('is made apart from the page, and Play in 3D stands him on its floors, its land made anew under them leaving him there, its camera kept out of its walls', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (parked) void solidSoon().then(');
     expect(page).toContain('if (NEW_TERRAIN && !free && m.grounded && !onSolid) {');
-    expect(page).toContain('ground.solids = ship ? floorsNear(ship.floors, parked!, shift, him_, 2) : [];');
-    expect(page).toContain('...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])');
+    expect(page).toContain('ground.solids = shipMet ? floorsNear(shipMet.floors, shipFrame!, shift, him_, 2) : [];');
+    expect(page).toContain('...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])');
+    expect(page).toContain('floorRound(x - shift.x, z - shift.z) + OVER_GROUND');
     expect(page.match(/, shipStops\)/g)?.length).toBe(2);
     const here = readFileSync(new URL('../src/tuner/camera/jumperHere.ts', import.meta.url), 'utf8');
     expect(here).toContain("new Worker(new URL('../ships/solidWorker.ts', import.meta.url), { type: 'module' })");

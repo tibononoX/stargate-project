@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
-import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
+import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -19,19 +19,26 @@ import { rangeFill } from '../../features/rangeFill.ts';
 import { useKeyName } from '../../features/useKeyName.ts';
 import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
 import { motionNow } from '../../lib/character/anim/motion.ts';
-import { Controls, takesLetters } from '../../lib/character/controls.ts';
+import { takesLetters } from '../../lib/character/controls.ts';
+import { FootControls } from './footControls.ts';
+import { FlyHand } from './flyHand.ts';
+import { FLIGHT, bodyAt, carried, eyeTurn, flightMode, flown as flownBody, heightOver, orbitOf, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Body, type Follow } from './jumperFly.ts';
+import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf } from './binds.ts';
+import { HEADLIGHT } from '../ships/jumper.ts';
+import { hidStart } from './hid.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
-import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
+import { moved, type Ground3 } from './onFoot.ts';
+import { BUMP, rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
-import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
+import { G, JOGS, MOVES, MOVES_DEFAULTS, STILL, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { sayCue } from '../../lib/character/cues.ts';
 import { BONE } from '../../lib/character/rig/skeleton.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
 import { soundWorld } from '../../lib/ambience/world.ts';
 import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
-import { onPlaced } from './planet.ts';
+import { BODY, onPlaced } from './planet.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
 import { pressedSoFar } from '../../lib/state.ts';
 import { LandWatch, landShown } from './landShown.ts';
@@ -42,8 +49,8 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
-import { outOfShip } from '../ships/glShip.ts';
-import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lampsAsked, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type Lamps, type ShipPart } from './jumperHere.ts';
+import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
+import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -57,7 +64,7 @@ import { season } from './cover.ts';
 import type { CardTimer } from './cardTimer.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
+import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -73,6 +80,12 @@ import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
+import { ControlsPage } from './ControlsPage.tsx';
+import { JumperHud } from './JumperHud.tsx';
+import { airLimit, airSpeedOf, type AirSpeed } from './airSpeed.ts';
+import { hudOf, type Hud } from './jumperHud.ts';
+import { JumperFlightTuner } from './JumperFlightTuner.tsx';
+import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
@@ -143,11 +156,36 @@ const RECENTRE = 1500;
 const post = (x: number, z: number, r: number): Solid => ({ x0: x + shift.x - r, x1: x + shift.x + r, z0: z + shift.z - r, z1: z + shift.z + r, top0: 99, top1: 99 });
 /** The rocks round him, as they lie (rockSolids.ts): what he bumps into and stands on. */
 let rocksRound: readonly RockHere[] = [];
+/** The puddle jumper's floors where it stands turned otherwise than square to the chart (jumperHere.ts floorAt): ground he stands on, on the chart. */
+let floorRound: (x: number, z: number) => number = () => -Infinity;
+/** Aboard the jumper, the ground under him none but its floors: how low he would fall (its frame's foot, some way down); none, the world's ground. */
+let aboardLow: number | null = null;
+/** `?jumper&pilot`: seated in the jumper's pilot's seat as the page opens. */
+const PILOT_ASKED = asked.has('pilot');
+/** How far the view turns as the mouse goes, looking round in flight, radians a pixel. */
+const LOOKS = 0.0035;
+/** The air of the world where the gate stands, for the jumper's speed (airSpeed.ts), worked out again as the world is placed. */
+let airKept: { env: Environment; air: AirSpeed } | null = null;
+const airHere = (): AirSpeed => {
+  if (airKept?.env !== ENV) airKept = { env: ENV, air: airSpeedOf(ENV.atmosphere, surfaceTemperature(ENV), BODY.scaleHeight) };
+  return airKept.air;
+};
+const dotV = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+/** How high over its frame's foot the view from outside goes round it, m. */
+const ORBIT_OVER = 2.4;
+/** The views from its pilots' seats (hand.ts `only`): from his eyes, from outside it. */
+const PILOT_VIEWS: readonly View[] = ['eyes', 'far'];
+/** The jumper as if it stood level, round as it is: what is posed in it before it is turned with its tilt (jumperFly.ts tiltOf). */
+const levelOf = (p: Parked): Parked => ({ at: p.at, yaw: p.yaw });
+/** What the jumper's radio altimeter meets at a place of the chart: the land, or the sea's top over it. */
+const radioAt = (x: number, z: number) => Math.max(groundAt(x, z), planet().sea);
+/** The cockpit's two seats, where it is flown from. */
+const PILOTS = PLACES.flatMap((p, i) => (p.name.includes('pilot’s seat') ? [i] : []));
 /** The ring where it goes into the ground, the DHD. */
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
 /** He stands so far over the ground, m: on a slope it came up through his soles. */
 const OVER_GROUND = 0.008;
-const ground: Ground = {
+const ground: Ground3 = {
   eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 },
   footing: 'buried',
   raised: 0,
@@ -157,11 +195,16 @@ const ground: Ground = {
   blocks: BUILT,
   cover: null,
   // (The rocks round him a ground too, where he stands on them: rockSolids.ts.)
-  earth: (x, z) => Math.max(groundAt(x - shift.x, z - shift.z) + OVER_GROUND, rocksTopAt(rocksRound, x - shift.x, z - shift.z) + OVER_GROUND),
+  earth: (x, z) =>
+    aboardLow !== null
+      ? Math.max(aboardLow, floorRound(x - shift.x, z - shift.z)) + OVER_GROUND
+      : Math.max(groundAt(x - shift.x, z - shift.z) + OVER_GROUND, rocksTopAt(rocksRound, x - shift.x, z - shift.z) + OVER_GROUND, floorRound(x - shift.x, z - shift.z) + OVER_GROUND),
   back: () => 1,
   line: 0,
   drawn: () => -4,
   round: false,
+  // (What is near the ground bumped onto, as high as his knee: rockSolids.ts BUMP.)
+  step: BUMP,
 };
 
 type Numbers = { [K in keyof RigSettings]: RigSettings[K] extends number ? K : never }[keyof RigSettings];
@@ -348,6 +391,13 @@ export function CameraTrial() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pin = useRef<HTMLDivElement>(null);
+  /** The mouse as the jumper's stick: its circle and its point (binds.ts stickMoved), while one flies. */
+  const stickRing = useRef<HTMLDivElement>(null);
+  const stickDot = useRef<HTMLSpanElement>(null);
+  /** The control hints' list: how far the key to stand up is held (`--held`). */
+  const hintList = useRef<HTMLUListElement>(null);
+  /** How the jumper's HUD is shown, or hidden, each beat (JumperHud.tsx). */
+  const hudSet = useRef<((hud: Hud | null) => void) | null>(null);
   const where = useRef<HTMLParagraphElement>(null);
   const figures = useRef<HTMLDListElement>(null);
   /** To the nearest place of a biome (BiomesHere: a cover of coverMap.ts), from where one is: set by the game's loop. */
@@ -537,6 +587,7 @@ export function CameraTrial() {
   // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
   const headBob = useStore((s) => s.settings.headBob);
+  const flightInertia = useStore((s) => s.settings.flightInertia);
   const useKey = useStore((s) => s.settings.useKey);
   const keyIs = useKeyName(useKey);
   const bookKey = useStore((s) => s.settings.bookKey);
@@ -548,9 +599,16 @@ export function CameraTrial() {
   const pickBookKey = useCallback((code: string) => setGameSettings({ bookKey: code }), [setGameSettings]);
   const pickTorchKey = useCallback((code: string) => setGameSettings({ torchKey: code }), [setGameSettings]);
   // (What each key can't be: the other two.)
-  const notUse = useMemo(() => [bookKey, torchKey], [bookKey, torchKey]);
-  const notBook = useMemo(() => [useKey, torchKey], [useKey, torchKey]);
-  const notTorch = useMemo(() => [useKey, bookKey], [useKey, bookKey]);
+  // (None of them one of the keys on foot, as the player bound them: binds.ts.)
+  const binds = useBinds();
+  const footKeys = Object.values(binds.foot);
+  // (The jumper's seat left by holding its key or button, as the player bound them: binds.ts `leave`.)
+  const leaveIs = binds.buttons.leave.map(sourceName).join(' or ') || 'the key of Leave the seat';
+  const footSaid = footKeys.join(' ');
+  const notUse = useMemo(() => [bookKey, torchKey, ...footSaid.split(' ')], [bookKey, torchKey, footSaid]);
+  const notBook = useMemo(() => [useKey, torchKey, ...footSaid.split(' ')], [useKey, torchKey, footSaid]);
+  const notTorch = useMemo(() => [useKey, bookKey, ...footSaid.split(' ')], [useKey, bookKey, footSaid]);
+  const keptKeys = useMemo(() => [useKey, bookKey, torchKey], [useKey, bookKey, torchKey]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   const masterVolume = useStore((s) => heardVolume(s.settings));
   useEffect(() => audio.setVolume(masterVolume), [masterVolume]);
@@ -610,8 +668,8 @@ export function CameraTrial() {
     }, 'camera clock shown');
   }, [clock]);
   const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle', clock };
-  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept });
-  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept };
+  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, flightInertia, useKey, bookKey, torchKey, bookShown, book, kept });
+  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, flightInertia, useKey, bookKey, torchKey, bookShown, book, kept };
   /** The moment the maps show: the clock's own, read as they draw (maps/StarMap.tsx). */
   const moment = useCallback(() => momentOf(latest.current.clock, serverNow()), []);
 
@@ -635,7 +693,9 @@ export function CameraTrial() {
       setError(String(e));
       return;
     }
-    const controls = new Controls();
+    const controls = new FootControls();
+    // (The devices the player gave the page to read directly opened again: hid.ts.)
+    hidStart();
     // (Through his eyes unless asked otherwise: the owner's choice, 2026-12-13.)
     const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined) ?? 'eyes');
     handNow.current = height;
@@ -661,7 +721,43 @@ export function CameraTrial() {
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
     // (The puddle jumper, parked by every gate on its chart; with `?jumper` he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
-    const parked = !jumped ? parkedOn(groundAt) : null;
+    // (A thing of its own, jumperFly.ts: asleep where it is parked; flown from either pilot's seat; carried with the chart as it moves.)
+    let ship: Body | null = !jumped ? bodyAt(parkedOn(groundAt)) : null;
+    let parked: Parked | null = ship ? parkedOf(ship) : null;
+    const flyHand = new FlyHand();
+    /** Its power's key or button held last beat; the keys' share of each of its axes on their way (binds.ts). */
+    let powerWas = false;
+    /** Its headlight on (binds.ts `lights`), lit while it is powered; its key or button held last beat. */
+    let headOn = false;
+    let lightsWas = false;
+    /** Its ramp's key or button held last beat (binds.ts `ramp`). */
+    let rampWas = false;
+    /** How long the key or button to leave a seat has been held, s (binds.ts `leave`, LEAVE_HOLD). */
+    let leaveHeld = 0;
+    let flyRamps = NO_RAMPS;
+    /** In flight mode, its throttle's setting (binds.ts `throttleOf`); its mode's key or button held last beat. */
+    let throttle = THROTTLE_NONE;
+    let modeWas = false;
+    /** A full-range throttle turned to back (binds.ts `reverse`); its key or button held last beat. */
+    let reversed = false;
+    let reverseWas = false;
+    /**
+     * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
+     * ahead, radians, right and down, back ahead once let go; the far view's orbit round the jumper (the owner: "add an orbit view around the jumper when in
+     * external camera mode/3rd person far"): round from behind it, down, how far, m (the wheel).
+     */
+    const head = { yaw: 0, pitch: 0 };
+    // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
+    const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };
+    /** When the view from outside was last moved round it by hand (ms). */
+    let orbitMoved = -Infinity;
+    /** The views from the jumper as they follow it (jumperFly.ts followed): from outside, chasing it; from the seat, faintly. */
+    let chase: Follow | null = null;
+    let cockpit: Follow | null = null;
+    /** The way of seeing last beat (hand.ts). */
+    let viewWas: View = 'eyes';
+    /** Seated in the pilot's seat already, once, as `?pilot` asks. */
+    let pilotSat = false;
     const byShip = parked && JUMPER_ASKED && !ARRIVAL && !asked.has('x') && !asked.has('z') ? startBy(parked) : null;
     const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : byShip ? [byShip.x, byShip.z] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
@@ -674,16 +770,20 @@ export function CameraTrial() {
     let shipTo = { ramp: 0, door: 1 };
     let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 0, speed: 0 }, door: { at: 1, speed: 0 } };
     let shipLook: ShipLook = PARKED_LOOK;
-    let shipLamps: Lamps = { cockpit: false, aft: false };
+    let shipLamps: LampsKept = { lamps: { cockpit: false, aft: false }, away: LAMPS_AFTER };
     let shipLampsWay = PARKED_LOOK.power;
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
+    /** On foot aboard the jumper: he walks in its frame as it would stand level, carried with it (jumperHere.ts aboardAt). */
+    let aboard = false;
+    /** The jumper on the ground, still: one may stand up from its seats. */
+    let shipLanded = true;
     /** In the pilot's seat (seated.ts): how far set down into it (0 to 1, past 1 sat), from how he stood, where it is; the way he saw before. */
-    let sitting: { t: number; from: Parameters<typeof seated>[1]; seat: ReturnType<typeof seatOf>; place: number; view: View } | null = null;
+    let sitting: { t: number; from: Parameters<typeof seated>[1]; seat: ReturnType<typeof seatOf>; place: number; view: View; /** His eyes in its own frame, once sat. */ eye?: readonly [number, number, number] } | null = null;
     if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, shipLook) }));
     /** The camera kept off its hull and out of its walls (rig.ts `Stops`). */
-    const shipStops: Stops = (from, way, far) => (shipSolid && parked && origin.atGate ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
+    const shipStops: Stops = (from, way, far) => (shipSolid && parked ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
     let w: Walker | null = null;
     /** His head about its usual place, through his eyes. */
     let bob: Bob | null = null;
@@ -816,7 +916,7 @@ export function CameraTrial() {
       setHints(rows);
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
+      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, flightInertia: inertia, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -856,6 +956,12 @@ export function CameraTrial() {
           if (free) {
             const f_ = moved.carry(free.x, free.z);
             free = { ...free, x: f_.x, z: f_.z };
+          }
+          // (The puddle jumper too, where it is on the planet: jumperFly.ts carried.)
+          if (ship) {
+            const c = moved.carry(ship.at[0], ship.at[2]);
+            ship = carried(ship, c.x, c.z, c.turn);
+            parked = parkedOf(ship);
           }
         }
         // (Standing still far from where his own space began: set down there afresh, as he is.)
@@ -964,19 +1070,142 @@ export function CameraTrial() {
       const nearHim = r.near(him_.x, him_.z);
       rocksRound = nearHim.rocks;
       // (The jumper's floors and ramp stood on, its walls and all in it within 2 m of him bumped into: jumperHere.ts, ships/solid.ts.)
-      const ship = parked && shipSolid && origin.atGate ? shipSolid.now : null;
-      ground.solids = ship ? floorsNear(ship.floors, parked!, shift, him_, 2) : [];
-      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])];
+      const shipMet = parked && shipSolid && !sitting ? shipSolid.now : null;
+      // (Aboard, the jumper his world: its floors and walls as it would stand level, nothing else of the world's: the owner, "when entering a ship, it should
+      // become the new reference for the player". He comes aboard as he stands over its floors, leaves past them, set where he truly is.)
+      if (shipMet && parked && shipSolid) {
+        const walked = shipMet.floors.slice(0, shipMet.floors.length - shipSolid.solid.tops.length);
+        const level = levelOf(parked);
+        const here_: V3 = [m.x - shift.x, m.y, m.z - shift.z];
+        if (aboard && !aboardAt(walked, level, { x: here_[0], y: here_[1], z: here_[2] })) {
+          const [x, y, z] = parked.m ? tilted(tiltOf(parked), here_) : here_;
+          [m, aboard] = [{ ...m, x: x + shift.x, y, z: z + shift.z }, false];
+        } else if (!aboard && aboardAt(walked, parked, { x: here_[0], y: here_[1], z: here_[2] })) {
+          const [x, y, z] = carriedAboard(here_, parked, level);
+          [m, aboard] = [{ ...m, x: x + shift.x, y, z: z + shift.z }, true];
+        }
+      } else if (!sitting) aboard = false;
+      const shipFrame = parked && aboard ? levelOf(parked) : parked;
+      aboardLow = aboard && parked ? parked.at[1] - 30 : null;
+      ground.solids = shipMet ? floorsNear(shipMet.floors, shipFrame!, shift, him_, 2) : [];
+      // (Turned otherwise than square to the chart, its floors are ground he stands on: jumperHere.ts floorAt; not its tops, the last of its floors.)
+      {
+        const [p, s_] = [shipFrame, shipSolid];
+        floorRound = p && s_ && !sitting ? (x, z) => floorAt(s_.now.floors.slice(0, s_.now.floors.length - s_.solid.tops.length), p, x, z) : () => -Infinity;
+      }
+      ground.blocks = aboard && shipMet
+        ? blocksNear(shipMet.boxes, shipFrame!, shift, him_, 2)
+        : [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
       const held = preparingNow.current || pausedNow.current || !comes.out;
       height.locked = held;
       controls.useKey = useKey;
+      // (On foot, his keys as the player bound them: binds.ts.)
+      const binds = bindsNow();
+      controls.keys = binds.foot;
+      height.walks = [binds.foot.forward, binds.foot.back, binds.foot.left, binds.foot.right];
       height.bookKey = bookKey;
       height.torchKey = torchKey;
       // (Nor while the map shows anything but the ground under him: on foot one may walk on over it.)
       const mapHolds = mapNow.current !== null && (mapNow.current !== 'ground' || !!free || !!diveNow.current);
+      // The puddle jumper (jumperFly.ts, docs/jumper-plan/10-flying.md): from either pilot's seat, once sat, its power toggled and what is asked of it by the
+      // player's binds (binds.ts), the mouse its stick while it is powered; each beat it meets the world where it is, its gravity and its land.
+      const flyNow = flyHand.now();
+      const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;
+      // (In its pilots' seats, from his eyes or from outside it, no nearer view of him: the owner, "remove the close 3rd person camera and only keep the
+      // external one".)
+      const pilotSeat = !!sitting && PILOTS.includes(sitting.place);
+      height.only = pilotSeat ? PILOT_VIEWS : null;
+      if (pilotSeat && !PILOT_VIEWS.includes(viewWas)) height.see('eyes');
+      const powerDown = pilots && heldOf(binds.buttons.power, flyNow);
+      if (ship && powerDown && !powerWas) ship = powered(ship, !ship.on);
+      // (Hover or flight mode, its pods in or out: the owner, "Default keybinds to Toggle between flight mode and hover mode should be X"; flight from 7 m up.)
+      const modeDown = pilots && heldOf(binds.buttons.mode, flyNow);
+      if (ship?.on && modeDown && !modeWas) {
+        if (ship.flies) ship = flightMode(ship, false, radioAt);
+        else {
+          const next = flightMode(ship, true, radioAt);
+          if (next.flies) [ship, throttle] = [next, THROTTLE_NONE];
+          else say(`Climb above ${FLIGHT.high.from} m first.`, now + 2000);
+        }
+      }
+      modeWas = modeDown;
+      // (A throttle's whole way turned to back, or ahead again: the owner, "a new binding option to toggle between backward and forward".)
+      const reverseDown = pilots && heldOf(binds.buttons.reverse, flyNow);
+      if (reverseDown && !reverseWas) reversed = !reversed;
+      reverseWas = reverseDown;
+      const fullRange = binds.axes.throttle.some((x) => x.kind === 'axis' && x.tune.full);
+      // (Its ramp raised or lowered from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)
+      const rampDown_ = pilots && heldOf(binds.buttons.ramp, flyNow);
+      if (rampDown_ && !rampWas) shipTo = { ...shipTo, ramp: shipTo.ramp > 0 ? 0 : 1 };
+      rampWas = rampDown_;
+      // (Up from any seat of it, its key held so long: the owner, "to leave a seat, you have to press hold Y".)
+      const leavesSeat = !!sitting && sitting.t >= 1 && !held && !mapHolds && heldOf(binds.buttons.leave, flyNow);
+      const leaveWas = leaveHeld;
+      leaveHeld = leavesSeat ? leaveHeld + dt : 0;
+      const leaveNow = leavesSeat && leaveHeld >= LEAVE_HOLD && leaveWas < LEAVE_HOLD;
+      const lightsDown = pilots && heldOf(binds.buttons.lights, flyNow);
+      if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;
+      lightsWas = lightsDown;
+      const headLit = headOn && !!ship?.on;
+      powerWas = powerDown;
+      const piloting = !!ship && pilots && ship.on;
+      // (The mouse: the jumper's stick; its look key held, or seated in the far view, the view's, round him or round the jumper.)
+      const looking = piloting && heldOf(binds.buttons.look, flyNow);
+      const orbits = !!sitting && sitting.t >= 1 && viewWas === 'far';
+      flyHand.holds = pilots ? binds.buttons.look.flatMap((p) => (p.kind === 'key' ? [p.code] : [])) : [];
+      height.stick = piloting && !looking
+        ? (dx, dy) => void (flyHand.mouse = stickMoved(flyHand.mouse, dx, dy, bindsNow().mouse))
+        : looking || orbits
+          ? (dx, dy) => {
+              if (orbits) {
+                [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * LOOKS, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * LOOKS))];
+                orbitMoved = performance.now();
+              }
+              else [head.yaw, head.pitch] = [Math.min(2.6, Math.max(-2.6, head.yaw + dx * LOOKS)), Math.min(1.3, Math.max(-1.3, head.pitch + dy * LOOKS))];
+            }
+          : null;
+      if (!looking) [head.yaw, head.pitch] = [head.yaw * Math.exp(-dt * 8), head.pitch * Math.exp(-dt * 8)];
+      if (!piloting) flyHand.mouse = { x: 0, y: 0 };
+      // (Back to the middle by itself as the mouse rests, flying: the owner, "make the mouse auto-recenter in flight"; binds.ts `recenter`.)
+      else if (!looking) flyHand.mouse = recentred(flyHand.mouse, dt, binds.recenter);
+      // (Seated, Left Alt is not the walk key: it would toggle his walking.)
+      if (sitting) controls.keys = { ...binds.foot, walk: '' };
+      const flight = flightOf(binds, flyNow, flyRamps, dt, reversed);
+      flyRamps = flight.ramps;
+      if (ship) {
+        const was = ship;
+        // (In flight mode, its throttle's setting kept where it is left: binds.ts throttleOf.)
+        if (ship.flies && piloting) throttle = throttleOf(binds, flyNow, throttle, dt);
+        const asks = { ...(piloting ? flight.asks : NO_RAMPS), ...(ship.flies ? { throttle: throttle.set } : {}) };
+        ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS), sea: planet().sea, air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);
+        if (ship.at !== was.at || ship.q !== was.q) {
+          const before = parked;
+          parked = parkedOf(ship);
+          // (Aboard on foot, carried with it: his place, his way, his speed and his view kept in its frame.)
+          if (aboard && !sitting && before) {
+            const [from, to] = [levelOf(before), levelOf(parked)];
+            const [x, y, z] = carriedAboard([m.x - shift.x, m.y, m.z - shift.z], from, to);
+            const [fx, , fz] = turnedAboard([Math.sin(m.facing), 0, Math.cos(m.facing)], from, to);
+            const [vx, , vz] = turnedAboard([m.vx, 0, m.vz], from, to);
+            m = { ...m, x: x + shift.x, y, z: z + shift.z, vx, vz, facing: Math.atan2(fx, fz) };
+            const yawOf = (yaw: number) => {
+              const [ax, , az] = turnedAboard([-Math.sin(yaw), 0, -Math.cos(yaw)], from, to);
+              return Math.atan2(-ax, -az);
+            };
+            const [rx, ry, rz] = carriedAboard([rig.at.x, rig.at.y, rig.at.z], from, to);
+            rig = { ...rig, at: { ...rig.at, x: rx, y: ry, z: rz }, yaw: yawOf(rig.yaw), yawTo: yawOf(rig.yawTo) };
+          }
+        }
+      }
+      // (Its HUD while it is flown, in the cockpit and from outside: jumperHud.ts.)
+      hudSet.current?.(piloting && ship ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, orbit: orbitOf(gravityHere() * G, RADIUS), air: airHere() }) : null);
+      if (stickDot.current) {
+        stickRing.current!.hidden = !piloting;
+        if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;
+      }
       let way: Input = passes?.leaves ? goesIn : passes || held || mapHolds ? STILL : controls.read(!free);
       // (One step out of the event horizon on his own feet, and he stops right in front of it; anything the player asks for ends it at once.)
       if (comes.out && comes.steps && !held) {
@@ -985,12 +1214,16 @@ export function CameraTrial() {
         if (comes.steps) way = { ...way, z: -1, pace: 'walk' };
       }
       const read = height.read(s);
+      viewWas = read.view;
+      // (Seated in the far view, the wheel brings the orbit round the jumper nearer or farther.)
+      if (sitting && read.view === 'far' && read.wheel) orbit.far = Math.min(90, Math.max(8, orbit.far * 1.15 ** read.wheel));
       if (height.pad !== padNow.current) setPad((padNow.current = height.pad));
       if (read.map !== mapWas) mapShown((mapWas = read.map));
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
       // (His flashlight on or off, its switch heard: torch.ts.)
-      const switched = asks.torch && !passes;
+      // (In a pilot's seat, its key the headlight's if they share it: not his flashlight's too.)
+      const switched = asks.torch && !passes && !(pilots && binds.buttons.lights.some((p) => p.kind === 'key' && p.code === torchKey));
       if (switched) torchLit = !torchLit;
       // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
       // one is, the view following it a little.
@@ -1002,32 +1235,42 @@ export function CameraTrial() {
       const key = controls.using();
       if (parked) {
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        // (Its lamps lit room by room as he comes in, out again as he leaves each: jumperHere.ts `lampsAsked`.)
-        shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });
-        shipLampsWay = lampsOn(shipLampsWay, shipLamps, dt);
-        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        // (Its lamps lit room by room as he comes in, both out a few seconds after he leaves the ship: jumperHere.ts `lampsAsked`, `lampsKept`.)
+        // (Powered, both lit: jumperFly.ts.)
+        shipLamps = ship?.on ? { lamps: { cockpit: true, aft: true }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);
+        shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
+        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
         shipLook = look;
         const forward = lastEye ? ([-Math.sin(lastEye.yaw) * Math.cos(lastEye.pitch), -Math.sin(lastEye.pitch), -Math.cos(lastEye.yaw) * Math.cos(lastEye.pitch)] as const) : null;
-        shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
-        if (sitting && key.pressed && !held) {
+        shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && ship?.touching !== false ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
+        // (Up only once it has landed: docs/jumper-plan/10-flying.md.)
+        const landed_ = !ship || (ship.touching && Math.hypot(...ship.v) < 0.3);
+        if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);
+        else if (sitting && leaveNow) {
           // (Up again: standing in the aisle by it, facing as he sat, seen as before.)
-          const [x, , z] = outOfShip(parked, PLACES[sitting.place]!.up);
+          const [x, , z] = outOfShip(levelOf(parked), PLACES[sitting.place]!.up);
           m = { ...start(x, z, sitting.seat.at.facing), y: parked.at[1] + STANDS + (shipSolid?.solid.floors[0]!.top0 ?? PLACES[sitting.place]!.up[1]) };
+          aboard = true;
           w = null;
+          // (Looking the way he sat: the jumper may have turned since.)
+          const yaw = sitting.seat.at.facing + Math.PI;
+          rig = { ...rig, yaw, yawTo: yaw };
           height.see(sitting.view);
           sitting = null;
         } else if (shipAimed !== null && key.pressed && model && w) {
           if (typeof shipAimed === 'number') {
-            sitting = { t: 0, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[shipAimed]!, parked, STANDS, model.size, shift), place: shipAimed, view: asks.view };
+            sitting = { t: 0, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[shipAimed]!, levelOf(parked), STANDS, model.size, shift), place: shipAimed, view: asks.view };
             height.see('eyes');
-          } else if (inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say(shipAimed === 'ramp' ? 'Step off the ramp first.' : 'Step out of the doorway first.', now + 2500);
+          } else if (shipAimed === 'door' && inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say('Step out of the doorway first.', now + 2500);
+          // (Its ramp raised or lowered whether he stands on it or not: the owner, "remove the annoying "step off the ramp first" feature".)
           else shipTo = { ...shipTo, [shipAimed]: shipTo[shipAimed] > 0 ? 0 : 1 };
         }
         // (What its key does to what is looked at: among the key hints, the view's bottom right corner.)
-        shipHintNow = sitting ? 'Stand up' : shipAimed !== null ? doesTo(shipAimed, shipTo) : '';
+        shipHintNow = sitting ? '' : shipAimed !== null ? doesTo(shipAimed, shipTo) : '';
+        shipLanded = landed_;
       }
       // (Flying, its key brings the mouse for the address book alone. Its tap the jumper's, when it is looked at.)
       // (Wholly idle, the gate shut and nothing pressed on it: its key opens the address book, through his eyes.)
@@ -1090,7 +1333,17 @@ export function CameraTrial() {
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
       const before = m.z;
+      // (?jumper&pilot: seated in its pilot's seat as the page opens, to fly it: docs/jumper-plan/10-flying.md.)
+      if (PILOT_ASKED && !sitting && !pilotSat && model && w && parked && comes.out) {
+        pilotSat = true;
+        const place = PILOTS.find((i) => PLACES[i]!.name === 'Sit in the pilot’s seat') ?? PILOTS[0]!;
+        sitting = { t: 0, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[place]!, levelOf(parked), STANDS, model.size, shift), place, view: 'eyes' };
+        height.see('eyes');
+      }
       if (model && sitting) {
+        // (Its seat where the jumper is now, as it flies.)
+        // (Posed in it as if it stood level, round as it is: then turned with it as it is tilted, its frame his own: jumperFly.ts tiltOf.)
+        if (parked && ship && !ship.asleep) sitting.seat = seatOf(PLACES[sitting.place]!, levelOf(parked), STANDS, model.size, shift);
         // In the pilot's seat: set down into it, then still there; nothing walks him (seated.ts).
         w ??= walkerAt(m, ground, model, WHO);
         sitting.t += (dt * slow) / SIT;
@@ -1123,7 +1376,19 @@ export function CameraTrial() {
       // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
       // (Or what it does to the puddle jumper looked at, its ramp, its door, a seat: jumperHere.ts doesTo.)
       const shipSays = parked ? shipHintNow : '';
-      hint(shipSays ? [{ how: 'Press', key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
+      // (In a pilot's seat, its power's key too: binds.ts.)
+      const powerKey = binds.buttons.power.find((p) => p.kind === 'key');
+      const powerRow = pilots && ship && powerKey ? [{ how: 'Press' as const, key: codeName(powerKey.code), pad: 'Y', what: ship.on ? 'to power down' : 'to power up' }] : [];
+      // (Its mode's key as it is ready: back to hover in flight, flight from 7 m up.)
+      const modeKey = binds.buttons.mode.find((p) => p.kind === 'key');
+      const modeReady = pilots && ship?.on && modeKey && (ship.flies || (!ship.touching && heightOver(ship, radioAt) >= FLIGHT.high.from));
+      if (modeReady && ship) powerRow.push({ how: 'Press' as const, key: codeName(modeKey.code), pad: 'Left stick pressed', what: ship.flies ? 'for hover mode' : 'for flight mode' });
+      // (Seated, the key to hold to stand up, its mark filling as it is held: binds.ts `leave`.)
+      const leaveKey = binds.buttons.leave.find((p) => p.kind === 'key');
+      const leavePad = binds.buttons.leave.find((p) => p.kind === 'button');
+      const leaveRow = sitting && sitting.t >= 1 && shipLanded && leaveKey ? [{ how: 'Hold' as const, key: codeName(leaveKey.code), pad: leavePad ? sourceName(leavePad) : codeName(leaveKey.code), what: 'to stand up' }] : [];
+      hintList.current?.style.setProperty('--held', Math.min(1, leaveHeld / LEAVE_HOLD).toFixed(2));
+      hint(shipSays || powerRow.length || leaveRow.length ? [...powerRow, ...leaveRow, ...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])] : atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -1176,7 +1441,12 @@ export function CameraTrial() {
       if (dark.current) dark.current.style.opacity = String(!passes || passes.leaves ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 1 };
       // (Seated, the camera on his eyes where they are, as low as he sits: the rig puts them so high over whom it follows.)
-      const eyesNow = sitting && w ? pointOf(w, BONE.head, EYES) : null;
+      // (Seated, the jumper his frame: what of him is posed level turned with it as it is tilted.)
+      const shipTilt = (sitting || aboard) && parked?.m ? tiltOf(parked) : null;
+      const eyesPosed = sitting && w ? pointOf(w, BONE.head, EYES) : null;
+      const eyesNow = eyesPosed && shipTilt ? tilted(shipTilt, eyesPosed, shift) : eyesPosed;
+      // (His eyes in the jumper's own frame once sat, the jumper at rest: the view from his seat goes with it as it flies.)
+      if (sitting && eyesPosed && sitting.t >= 1 && !sitting.eye && parked) sitting.eye = intoShip(levelOf(parked), [eyesPosed[0] - shift.x, eyesPosed[1], eyesPosed[2] - shift.z]);
       const who = eyesNow ? chartOf({ x: eyesNow[0], y: eyesNow[1] - s.eyes, z: eyesNow[2] }) : chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
       // (The map's ground as high as its wheel asks, eased there.)
@@ -1307,7 +1577,39 @@ export function CameraTrial() {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
+      // (In its pilot's seat while it is powered or moves: from his eyes, turned as the jumper is: its nose ahead, its roll his.)
+      // (Seated in the far view: round the jumper, from behind it as it turns, level; never under the ground.)
+      let piloted: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; level: number } | null = null;
+      if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {
+        // (Back behind it by itself as it goes ahead, once not moved round for a moment: jumperFly.ts orbitBack.)
+        const ahead = dotV(ship.v, waysIn(ship.q).nose);
+        Object.assign(orbit, orbitBack(orbit, ahead, (performance.now() - orbitMoved) / 1000, dt));
+        // (Chasing it from behind as it turns, yaw, pitch and roll, a little after it, pushed back as it speeds up: jumperFly.ts followed.)
+        chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);
+        const v = waysIn(chase.q);
+        // (Round a point over it: it shows a little low in the view, the owner, "the camera should rotate around the jumper a bit higher, making the jumper
+        // appear a bit lower on screen".)
+        const [cx, cy, cz] = outOfShip(parked, [0, ORBIT_OVER, 0]);
+        const [x, z] = [cx - v.nose[0] * orbit.far + chase.shove[0], cz - v.nose[2] * orbit.far + chase.shove[2]];
+        const y = Math.max(cy - v.nose[1] * orbit.far + chase.shove[1], groundAt(x, z) + 1);
+        piloted = { x, y, z, ...eyeTurn(v.nose, [-v.port[0], -v.port[1], -v.port[2]]), level: 0.5 };
+        cockpit = null;
+      } else if (sitting?.eye && parked && ship && (ship.on || !ship.asleep) && rig.eyes > 0.5) {
+        // (From his eyes, the jumper's turn and speeding up felt, very faintly.)
+        cockpit = followed(cockpit, ship, [1, 0, 0, 0], gravityHere() * G, dt, FOLLOWS.cockpit, inertia);
+        const v = waysIn(cockpit.q);
+        const along = ([a, b, c]: readonly [number, number, number]): V3 => [v.port[0] * a + v.up[0] * b + v.nose[0] * c, v.port[1] * a + v.up[1] * b + v.nose[1] * c, v.port[2] * a + v.up[2] * b + v.nose[2] * c];
+        const [ex, ey, ez] = outOfShip(parked, sitting.eye);
+        // (His head turned from ahead, in the jumper's own frame: its nose +z, its port +x.)
+        const [hy, hp] = [head.yaw, head.pitch];
+        const ahead = along([-Math.sin(hy) * Math.cos(hp), -Math.sin(hp), Math.cos(hy) * Math.cos(hp)]);
+        const right = along([-Math.cos(hy), 0, -Math.sin(hy)]);
+        piloted = { x: ex + cockpit.shove[0], y: ey + cockpit.shove[1], z: ez + cockpit.shove[2], ...eyeTurn(ahead, right), level: 0.5 };
+        chase = null;
+      } else [chase, cockpit] = [null, null];
+      const walking = bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
+      // (Aboard on foot, his view turned with it as it is tilted, as he is: jumperFly.ts tiltOf.)
+      const own = free ?? piloted ?? (aboard && !sitting && shipTilt ? tiltedEye(shipTilt, walking) : walking);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
@@ -1360,7 +1662,7 @@ export function CameraTrial() {
         there: shown,
         map: free ? 0.5 : rig.map,
         model,
-        skin: (belt?.w ?? w)?.skin ?? null,
+        skin: (sitting || aboard) && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),
         from: belt ? belt.m.z - who.z : shift.z,
         aside: belt ? belt.m.x - who.x : shift.x,
         light: sky.light,
@@ -1368,10 +1670,11 @@ export function CameraTrial() {
         sky,
         globe,
         gate: doing_,
-        torch: torchLit ? { at: lamp, to: beam, seen: 1 } : null,
+        // (The jumper's headlight in its stead while it is on: jumperHere.ts HEADLAMP, from its lens along its beam.)
+        torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -1554,6 +1857,7 @@ export function CameraTrial() {
       Object.assign(JOGS, { from: 2.1, above: false });
       MOVES.sprint = MOVES_DEFAULTS.sprint;
       controls.dispose();
+      flyHand.dispose();
       height.dispose();
       r.dispose();
     };
@@ -1596,15 +1900,19 @@ export function CameraTrial() {
           </div>
         )}
         <div className="camera-trial-pin" ref={pin} aria-hidden="true" />
+        <JumperHud set={hudSet} />
+        <div className="camera-stick" ref={stickRing} aria-hidden="true" hidden>
+          <span ref={stickDot} />
+        </div>
         <div className="camera-trial-dark" ref={dark} aria-hidden="true" />
         <p className="camera-trial-told" role="status">
           {told}
         </p>
         {/* What the keys do here: the view's bottom right corner, as the map's (docs/LOOK_RULES.md, "Control hints"). */}
         {hints.length > 0 && (
-          <ul className="camera-trial-hints" aria-label="Controls">
+          <ul className="camera-trial-hints" aria-label="Controls" ref={hintList}>
             {hints.map((h) => (
-              <li key={`${h.how} ${h.what}`}>
+              <li key={`${h.how} ${h.what}`} className={h.what === 'to stand up' ? 'holds' : undefined}>
                 {h.how} <kbd>{pad ? h.pad : h.key}</kbd> {h.what}
               </li>
             ))}
@@ -1670,7 +1978,7 @@ export function CameraTrial() {
         quit={() => (window.top ?? window).location.assign('/')}
         help={
           <HelpTip label="How to play">
-            <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
+            <span className="helpTipPara">ZQSD (WASD) or a controller to run (the keys are yours to change in Options &gt; Controls), Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
             <span className="helpTipPara">{torchIs} (or the left trigger, on foot): his flashlight, on or off, its click heard. A lamp on his vest’s shoulder strap: in first person its beam goes where you look, its bright middle in the middle of the view; from behind him, where he faces, as high as the view looks. It lights all it reaches, the land, what grows, the rocks, the gate, the DHD and the puddle jumper, a bright middle in a broad soft ring, fainter with distance, nothing past {TORCH.reach} m. A lamp of {TORCH.candela.toLocaleString('en')} candela, lighting as the sun does, through the same eye: a beam at night and in caves, hardly seen by day; looking into its pool the eye closes a little, as for the gate's light. It goes through the gate with you.</span>
             <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (each rocky planet its own ground once made; a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
@@ -1679,15 +1987,40 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea up to its world’s orbital speed, never under 7 m over the land; X again: hover, its pods in. K: its ramp up or down; low in the view, its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{
           game: (
             <>
+              <label>
+                <span>
+                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
+                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
+              </label>
+              <label>
+                <span>
+                  Camera inertia in flight <output>{flightInertia ? `${Math.round(flightInertia * 100)} %` : 'none'}</output>
+                  <HelpTip label="Camera inertia in flight">
+                    Flying the puddle jumper, how much the views from it lag after it: from outside, chasing it, a little behind it as it turns and pushed back
+                    as it speeds up; from the cockpit, very faintly, to feel what it does. Rigid at 0&nbsp;%. Kept in this browser.
+                  </HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={flightInertia} style={rangeFill(flightInertia)} onChange={(e) => setGameSettings({ flightInertia: e.target.valueAsNumber })} />
+              </label>
+            </>
+          ),
+          controls: (
+            <ControlsPage
+              others={keptKeys}
+              foot={
+                <>
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (pressed again, you stand up); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
@@ -1705,14 +2038,9 @@ export function CameraTrial() {
                 </span>
                 <KeyChoice label="Flashlight key" value={torchKey} others={notTorch} onChange={pickTorchKey} />
               </div>
-              <label>
-                <span>
-                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
-                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
-                </span>
-                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
-              </label>
-            </>
+                </>
+              }
+            />
           ),
           graphics: (
           <>
@@ -1868,6 +2196,7 @@ export function CameraTrial() {
                 <HelpTip label="Freeze the terrain's pieces">The pieces chosen where you are kept as they are, none made or dropped, wherever you go: fly off to see them from outside. Not kept.</HelpTip>
               </label>
             </Section>
+          <JumperFlightTuner />
           <Section id="camera:Character" title="Character" className="camera-trial-group" closed>
             {groupsIn('character')}
             <Section id="camera:Animations" title="Animations" className="camera-trial-group" closed>

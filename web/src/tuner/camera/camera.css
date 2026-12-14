@@ -63,6 +63,8 @@
 }
 .camera-menu.options {
   place-items: stretch start;
+  /* (As tall as the window: its page scrolls in it.) */
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(90deg, rgba(8, 8, 10, 0.45), rgba(8, 8, 10, 0.08) 60%);
 }
 .camera-menu-main {
@@ -131,7 +133,7 @@
 }
 .camera-menu-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   margin: 12px 0 4px;
   border-bottom: 2px solid rgb(231, 89, 26);
@@ -1085,4 +1087,243 @@
 }
 .star-map .sm-surface button[data-kind='you'] {
   cursor: default;
+}
+/* Options > Controls (ControlsPage.tsx): its parts, each action and its bindings, an axis's tuning with its curve, the devices live. */
+.camera-controls-part {
+  position: relative;
+  margin: 10px 0 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(96, 84, 76);
+  font-size: 16px;
+  font-weight: 600;
+}
+.camera-controls-action {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(96, 84, 76, 0.5);
+}
+.camera-controls-name {
+  position: relative;
+  font-weight: 600;
+}
+.camera-controls-bind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.camera-controls-bind > span {
+  padding: 4px 0;
+}
+.camera-controls-bind > button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.camera-menu-page .camera-controls-drop {
+  padding: 2px 8px;
+}
+.camera-controls-add {
+  display: flex;
+  gap: 6px;
+}
+.camera-controls-tune {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  flex-basis: 100%;
+  padding: 6px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+}
+.camera-controls-tune svg {
+  width: 110px;
+  height: 110px;
+  background: rgb(30, 28, 27);
+}
+.camera-controls-tune path {
+  stroke: rgb(96, 84, 76);
+  stroke-width: 0.6;
+}
+.camera-controls-tune polyline {
+  fill: none;
+  stroke: rgb(238, 127, 79);
+  stroke-width: 1.5;
+}
+.camera-controls-tune circle {
+  fill: #fff;
+}
+.camera-controls-tune > div {
+  display: grid;
+  gap: 4px;
+}
+.camera-controls-tune label {
+  position: relative;
+  display: grid;
+}
+.camera-controls-check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-devices {
+  display: grid;
+  gap: 6px;
+}
+.camera-controls-devices p {
+  margin: 0;
+}
+.camera-controls-device {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.camera-controls-axis {
+  display: grid;
+  grid-template-columns: 60px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-axis meter {
+  width: 100%;
+}
+/* The mouse as the puddle jumper's stick while one flies (CameraTrial.tsx `stickRing`): its circle round the middle of the view, its point where it was left. */
+.camera-stick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  margin: -61px 0 0 -61px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.camera-stick[hidden] {
+  display: none;
+}
+.camera-stick > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+/* The puddle jumper's HUD while it is flown (JumperHud.tsx): low in the middle of the view, over the cockpit's frame (the owner, 2026-12-14: "Move the hud
+   down and center it"), faint white as the stick's circle; what is said in the view goes up over it meanwhile. */
+.camera-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  padding: 6px 10px 6px 6px;
+  border-radius: 8px;
+  background: rgba(10, 12, 14, 0.28);
+  color: rgba(255, 255, 255, 0.9);
+  font: 13px 'Exo 2', sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.camera-hud[hidden] {
+  display: none;
+}
+.camera-hud:not([hidden]) ~ .camera-trial-told {
+  bottom: calc(12% + 124px);
+}
+.camera-hud svg {
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+.camera-hud circle {
+  fill: rgba(0, 0, 0, 0.18);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+}
+.camera-hud line {
+  stroke-linecap: round;
+}
+.camera-hud-axis {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1;
+}
+.camera-hud-going {
+  stroke: rgb(110, 205, 255);
+  stroke-width: 2.5;
+}
+.camera-hud-pushed {
+  stroke: rgb(255, 160, 70);
+  stroke-width: 2.5;
+}
+.camera-hud dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.camera-hud dl > div[hidden] {
+  display: none;
+}
+/* Its throttle's bar: its slot faint, what is asked filled. */
+.camera-hud svg.camera-hud-throttle {
+  width: 10px;
+  height: 84px;
+}
+.camera-hud-slot {
+  fill: rgba(0, 0, 0, 0.2);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.8;
+}
+.camera-hud-thrust {
+  fill: rgb(110, 205, 255);
+}
+.camera-hud-mode {
+  margin: 0 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.7);
+}
+/* Its artificial horizon: the ground's side faintly brown, the horizon and its marks white, its own mark amber. */
+.camera-hud-ground {
+  fill: rgba(120, 80, 40, 0.28);
+}
+.camera-hud-line {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.2;
+}
+.camera-hud-mark {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+}
+.camera-hud-mark.below {
+  stroke-dasharray: 3 2;
+}
+.camera-hud-plane {
+  fill: none;
+  stroke: rgb(255, 190, 90);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.camera-hud dl > div {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+}
+.camera-hud dt {
+  color: rgba(255, 255, 255, 0.7);
+}
+.camera-hud dd {
+  margin: 0;
+  text-align: right;
+  min-width: 64px;
+}
+/* Seated, the key held to stand up: its mark fills as it is held (CameraTrial.tsx sets --held each beat, binds.ts LEAVE_HOLD). */
+.camera-trial-hints li.holds kbd {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.45) calc(var(--held, 0) * 100%), transparent 0);
 }

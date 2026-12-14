@@ -117,13 +117,16 @@ describe('the jumper’s seats', () => {
     expect(Math.abs(m.x - shift.x)).toBeLessThan(0.05);
   });
 
-  it('in Play in 3D: its key sits him in any of them and stands him up, seen through his eyes while there, nothing walking him', () => {
+  it('in Play in 3D: its key sits him in any of them, its own held stands him up (the owner: "to leave a seat, you have to press hold Y"), seen through his eyes while there, nothing walking him', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain("height.see('eyes');");
     expect(page).toContain('height.see(sitting.view);');
     expect(page).toContain('w = seated(w, sitting.from, sitting.seat, sitting.t);');
-    expect(page).toContain("shipHintNow = sitting ? 'Stand up' :");
-    expect(page).toContain("seat: seatOf(PLACES[shipAimed]!, parked, STANDS, model.size, shift)");
+    expect(page).toContain("shipHintNow = sitting ? '' :");
+    expect(page).toContain("const leaveRow = sitting && sitting.t >= 1 && shipLanded && leaveKey ? [{ how: 'Hold' as const");
+    expect(page).toContain('const leaveNow = leavesSeat && leaveHeld >= LEAVE_HOLD && leaveWas < LEAVE_HOLD;');
+    expect(page).toContain('else if (sitting && leaveNow) {');
+    expect(page).toContain("seat: seatOf(PLACES[shipAimed]!, levelOf(parked), STANDS, model.size, shift)");
     expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key');
     expect(page).toContain('const who = eyesNow ? chartOf({ x: eyesNow[0], y: eyesNow[1] - s.eyes, z: eyesNow[2] }) : chartOf(m);');
   });

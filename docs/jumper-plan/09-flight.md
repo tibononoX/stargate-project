@@ -127,6 +127,33 @@ comes up and dies down in half a second (`lampsOn`, `LAMPS_TIME`: "near instant"
 the ramp's top, the cockpit's half a metre before the door, out a metre back from each. Seen in the browser pane: dark from outside, the aft cabin lit
 and the cockpit dark through the door, the cockpit lit at its console.
 
+Then: "once the two inside lights have been turned on, they only turn off when the player leaves the jumper. Keep their sequence however": the aft
+cabin's still on at the ramp's way in and the cockpit's at its door, the cockpit's only with the aft cabin's; both stay lit going back through the ship, and
+go out together once his feet are 1 m back from the ramp's way in, or out of the cabin's width or above its floor (`lampsAsked`).
+
+Then: "the lamps will need to adapt to ambient light, so they don't burn our eyes ... (think photosentitiveness etc)", and asked which way, "Dim at night":
+dimmed as a car's or a cockpit's by the light on level ground outside (`lampsDim`, `LAMPS_DIM`, applied in glTrial.ts to all their light, their tubes'
+glow and the cabin's meter): full from 1000 lux (an overcast day's), down as its square root, at night a hundredth (3 lux in the cabin) under 0.1 lux.
+Seen in the browser pane, world 3000 at midnight under its moon: the cabin a dim night level where undimmed it had been fully lit.
+
+Then: "When you leave the jumper, the lights should turn off after a few seconds": once out, those that were lit stay so 3 s (`lampsKept`,
+`LAMPS_AFTER`); back in before then, they stay as they were, the cockpit's too.
+
+## Its ramp's sides, down (the owner, 2026-12-14)
+
+"there is a problem with the ramp's collision, I keep going through it (when opened)": down, the ramp had been a slope stood on and nothing more, so one
+walking into its side where it is over a step high went through it (walked in node: from port at its middle, straight across at ground height). Down,
+it is now also its plate as it rests (solid.ts `solidNow`, `plateAt` at `down`), as on its way: one is stopped at its side, steps onto it where it is
+low enough, walks up it and steps off its side as before (test/jumperSolid.test.ts).
+
+Then: "Currently the open ramp is "too high" and stops the player, anything close to the ground like this shouldn't stop the player and let him "bump" up
+smoothly", and "Don't put it too high, we just need to be able to walk up the ramp, not from its sides specifically". Its whole plate, down, had met him
+a slice ahead of his feet: over ground a little lower than the jumper's (5 cm) it stopped him at its end. Down, only its two edges (0.1 m) and its end slice
+are now in his way (solid.ts `EDGE`), and in Play in 3D he gets up without a jump onto what is up to 0.3 m over his feet, risen onto smoothly where it is
+more than 5 cm (rockSolids.ts `BUMP`, `RISE` and `EASED` in onFoot.ts, Play in 3D's own copy of the 2D game's walker since 2026-12-14; the 2D game keeps its step, 0.22 m, at once).
+Walked in node: up it over ground as high as its foot and up to 0.12 m lower; lower still, stopped at its end, never under it; from its side at its middle
+stopped (0.37 m); kept off the aft benches (0.48 m over the floor: at 0.5 he got onto them).
+
 ## By every gate (the owner, 2026-12-14)
 
 "Put a jumper down near all gates for testing purposes. Make an exclusion zone for trees etc, so it doesn't spawn inside one": parked by every gate in
@@ -158,6 +185,8 @@ the lowered ramp, on its tip only": no bare ground under it; its blades pressed 
 no higher than 0.3 m, out from under it, never into its cabin; under its lowered ramp no higher than its underside there, flat at its tip alone.
 
 ## After these (each asked about first)
+
+Flying it: its plan is [10-flying.md](10-flying.md) (2026-12-14).
 
 Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls
 (keyboard, mouse, Xbox), eased after the hand (Star Citizen); comfort effects on a 0 to 100 % slider; its camera; taking off and setting down; its pods

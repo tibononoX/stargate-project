@@ -98,7 +98,7 @@ describe('his flashlight', () => {
     expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)');
     expect(source('tuner/camera/glTrial.ts')).toContain('  c += reflects(${kind === KIND.person ?');
     expect(TORCH_GLSL).toContain('  return lit;\n}');
-    expect(source('tuner/camera/CameraTrial.tsx')).toContain('torch: torchLit ? { at: lamp, to: beam, seen: 1 } : null,');
+    expect(source('tuner/camera/CameraTrial.tsx')).toContain(': torchLit ? { at: lamp, to: beam, seen: 1 } : null,');
     // Its light a white LED's, a little warm; none at all off.
     const [r, g, b] = torchLightAt(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]), [lamp[0], lamp[1], lamp[2] - 3], [0, 0, 1]);
     expect(r).toBeGreaterThan(g);

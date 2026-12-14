@@ -4,6 +4,7 @@
 // what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
 // but for `solidSoon`, which starts the worker.
 import type { Solid } from '../../lib/character/ground.ts';
+import type { Lamp } from './torch.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { intoShip, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import type { Level } from '../ships/detail.ts';
@@ -51,18 +52,30 @@ export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0
 
 /**
  * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
- * the middle door, then the cockpit light up. Move away from the cockpit turns it off again, and leaving the aft compartment (leaving the ship) turns the
- * aft light off again"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall that leans), out
- * again once they are so much further back the way he came (the gap between keeps them from going on and off as he stands there); within its cabin's width,
- * no higher than a step over its floor (not by its side, not on its roof).
+ * the middle door, then the cockpit light up"; then: "once the two inside lights have been turned on, they only turn off when the player leaves the
+ * jumper. Keep their sequence however"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall
+ * that leans), the cockpit's only with the aft cabin's; both out once he leaves, his feet so much further back than the ramp's way in (the gap between keeps
+ * them from going on and off as he stands there), or out of its cabin's width or more than a step over its floor (not by its side, not on its roof).
  */
 export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
 export type Lamps = { cockpit: boolean; aft: boolean };
 export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
   const [x, y, z] = intoShip(parked, [feet.x, feet.y - STANDS, feet.z]);
   const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
-  const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
-  return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
+  const aft = within && z > RAMP.hinge[1] - (was.aft ? LAMPS_AT.off : LAMPS_AT.on);
+  return { aft, cockpit: aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on) };
+}
+/**
+ * Its lamps kept lit so long after he has left the ship, s (the owner, 2026-12-14: "When you leave the jumper, the lights should turn off after a few
+ * seconds"): as long as he is in, those asked for (`lampsAsked`, asked again from those kept, so the cockpit's stays lit); once out, those that were
+ * lit, till `LAMPS_AFTER` seconds have gone by; coming back in before then, they stay as they were.
+ */
+export const LAMPS_AFTER = 3;
+export type LampsKept = { lamps: Lamps; away: number };
+export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
+  if (asked.aft) return { lamps: asked, away: 0 };
+  const away = was.away + dt;
+  return { lamps: away < LAMPS_AFTER ? was.lamps : { cockpit: false, aft: false }, away };
 }
 /**
  * How much of what the eye sees is its cabin (1 within it, none outside, half way in its doorways), the light of the lamps of the room it is in there
@@ -84,6 +97,26 @@ export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipL
   const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
   return { cockpit: go(way.cockpit, asked.cockpit), aft: go(way.aft, asked.aft) };
 }
+/**
+ * How far they are dimmed by the light outside, as a car's or a cockpit's are (the owner, 2026-12-14: "the lamps will need to adapt to ambient light, so
+ * they don't burn our eyes ... (think photosentitiveness etc)", then "Dim at night"): full by day, from `full` lux on level ground outside (an overcast
+ * day's, dusk's beginning), down as its square root (a tenth of it at 10 lux, deep dusk), at night no more than `least` of their light (3 lux in the
+ * cabin, their tubes some 40 cd/m²), under 0.1 lux (a full moon's land): a dark-adapted eye stepping in is not dazzled.
+ */
+export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0.001 } as const;
+/**
+ * Flown (`flying`), its cockpit's lamps and console lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
+ * when in flight at night"): as the light outside under `full`, not its square root, at night no more than `flying` of their light (0.3 lux in the
+ * cockpit): the eye kept for the night outside.
+ */
+export const lampsDim = (outside: number, flying = false): number =>
+  flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+/**
+ * Its headlight's beam (the owner, 2026-12-14: "add a keybind for headlights in flight, Make it T by default"), lighting the world as his flashlight does
+ * (torch.ts, from its lens on its nose, ships/jumper.ts HEADLIGHT): an aircraft's landing light, some 150,000 cd in its middle, 3 to 8 degrees, its spill to
+ * 30, as far as 600 m; its colour a warm white. Its pool as the eye's meter takes it: torch.ts beamPool.
+ */
+export const HEADLAMP: Lamp = { candela: 150_000, color: [1, 0.95, 0.86], hot: [8, 3], spill: [30, 12], spillShare: 0.25, reach: 600, soft: 2 };
 /** How lit they are, so far on their way: eased in and out. */
 export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
   const ease = (t: number) => t * t * (3 - 2 * t);
@@ -109,6 +142,8 @@ export function solidSoon(): Promise<ShipSolid> {
   return solidMade;
 }
 
+/** Whether it stands square to the chart, level, its nose along +z or -z: its boxes are the walker's boxes; else outlines (it landed so, jumperFly.ts). */
+export const isSquare = (p: Parked) => Math.abs(Math.abs(Math.cos(p.yaw)) - 1) < 1e-6 && (!p.m || Math.abs(p.m[4]! - 1) < 1e-6);
 /** Its own frame's along-and-across as the chart's: parked square to it, nose along +z (1) or -z (-1). */
 const squareOf = (parked: Parked): 1 | -1 => {
   const c = Math.cos(parked.yaw);
@@ -117,8 +152,42 @@ const squareOf = (parked: Parked): 1 | -1 => {
 };
 /** How high a height of its own frame is on the chart. */
 const heightOf = (parked: Parked, y: number) => parked.at[1] + STANDS + y;
+/**
+ * Aboard (the owner, 2026-12-14: "when entering a ship, it should become the new reference for the player, making the world around him move instead of him
+ * moving in the world"): over its floors (its ramp's too), his feet near them, in its frame `frame` (as it is, to come aboard; as it would stand level, to
+ * stay: CameraTrial.tsx walks him aboard in that one, jumperFly.ts tiltOf turning what is drawn of him).
+ */
+export function aboardAt(floors: readonly Floor[], frame: Parked, at: { x: number; y: number; z: number }): boolean {
+  const [u, v, w] = intoShip(frame, [at.x, at.y - STANDS, at.z]);
+  for (const f of floors) {
+    if (u < f.x0 - 0.05 || u > f.x1 + 0.05 || w < f.z0 - 0.05 || w > f.z1 + 0.05) continue;
+    const top = f.top0 + ((f.top1 - f.top0) * (Math.min(f.z1, Math.max(f.z0, w)) - f.z0)) / (f.z1 - f.z0 || 1);
+    if (v > top - 0.6 && v < top + 1.2) return true;
+  }
+  return false;
+}
+/** A place on the chart where its moving has taken it, from its frame then to its frame now: what is aboard goes with it. */
+export const carriedAboard = (q: readonly [number, number, number], from: Parked, to: Parked): [number, number, number] => {
+  const [x, y, z] = outOfShip(to, intoShip(from, q));
+  return [x, y, z];
+};
+/** A way (a speed, where one faces) turned as its moving has turned it. */
+export const turnedAboard = (v: readonly [number, number, number], from: Parked, to: Parked): [number, number, number] => {
+  const [x, y, z] = outOfShip({ ...to, at: [0, 0, 0] }, intoShip({ ...from, at: [0, 0, 0] }, v));
+  return [x, y, z];
+};
 /** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
 export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
+  if (!isSquare(parked)) {
+    // (Turned otherwise: its outline on the chart, its top and its underside as high as they are there.)
+    const poly = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].flatMap(([x, z]) => {
+      const [cx, , cz] = outOfShip(parked, [x!, 0, z!]);
+      return [cx + shift.x, cz + shift.z];
+    });
+    const [xs, zs] = [poly.filter((_, i) => i % 2 === 0), poly.filter((_, i) => i % 2 === 1)];
+    const top = heightOf(parked, b.top);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, b.low), poly };
+  }
   const k = squareOf(parked);
   const [xa, xb] = [parked.at[0] + k * b.x0, parked.at[0] + k * b.x1];
   const [za, zb] = [parked.at[2] + k * b.z0, parked.at[2] + k * b.z1];
@@ -140,12 +209,24 @@ export function blocksNear(boxes: readonly Box[], parked: Parked, shift: { x: nu
   for (const b of boxes) if (b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach) out.push(blockOf(b, parked, shift));
   return out;
 }
-/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's. */
+/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's (none turned otherwise: `floorAt` then). */
 export function floorsNear(floors: readonly Floor[], parked: Parked, shift: { x: number; z: number }, at: { x: number; z: number }, reach: number): Solid[] {
+  if (!isSquare(parked)) return [];
   const [x, , z] = intoShip(parked, [at.x, 0, at.z]);
   const out: Solid[] = [];
   for (const f of floors) if (f.x1 > x - reach && f.x0 < x + reach && f.z1 > z - reach && f.z0 < z + reach) out.push(floorOf(f, parked, shift));
   return out;
+}
+/**
+ * Turned otherwise than square to the chart: how high what of it is stood on is at a place on the chart (its floors, its ramp down), as the ground the walker
+ * stands on there (CameraTrial.tsx `earth`); none (-Infinity) where none of it is.
+ */
+export function floorAt(floors: readonly Floor[], parked: Parked, x: number, z: number): number {
+  if (isSquare(parked)) return -Infinity;
+  const [u, , w] = intoShip(parked, [x, 0, z]);
+  let top = -Infinity;
+  for (const f of floors) if (u >= f.x0 && u <= f.x1 && w >= f.z0 && w <= f.z1) top = Math.max(top, heightOf(parked, f.top0 + ((f.top1 - f.top0) * (w - f.z0)) / (f.z1 - f.z0 || 1)));
+  return top;
 }
 /**
  * How far a camera can go back from a place on the chart along a way (a unit long) before it meets the ship (its moving parts as they are: `moving`), at
