@@ -45,7 +45,7 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
 /** Its craters' numbers (craters.ts CraterWorld), its map's. */
 function craterNumbers() {
   const c = planetMade()?.map.craters ?? NO_CRATERS;
-  return { craterAges_: [c.old, c.plains, c.parts, c.seaFloor], craterRule_: [c.rate, c.cut, c.wear, c.ice], craterComplex_: c.complex, craterSalt_: c.salt };
+  return { craterAges_: [c.old, c.plains, c.parts, c.seaFloor], craterRule_: [c.rate, c.cut, c.wear, c.ice], craterComplex_: c.complex, craterSalt_: c.salt, craterFill_: c.fill };
 }
 /** This world's own forms of its plants (forms.ts). */
 export const worldForms = () => formsKept(SEED, BODY.gravity);

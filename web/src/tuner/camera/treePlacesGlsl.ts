@@ -75,8 +75,11 @@ ${ofCoverGlsl('stoneOf_', Object.fromEntries(COVERS.map((c) => [c, ON_STONE[c] ?
 // Taken off a chance as often as a kind may lie there: whether it is that one's.
 bool takes(inout float u, float often) { u -= often * u_area; return u < 0.0; }
 float drift_(float a, float b) { return 0.04 + smoothstep(0.52, 0.74, 0.7 * a + 0.3 * b); }
+// Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
+vec3 thingUp_ = vec3(0.0, 1.0, 0.0);
 int mayBe(vec3 q, float wood, float u, float shape) {
-  float stony = ${look('stony', 'q')};
+  // (Stony as its pattern says, or as strewn with the blocks a fresh crater threw: thingPlaces.ts mayBe.)
+  float stony = craterRule_.x > 0.0 ? max(${look('stony', 'q')}, craterBlocks(q, thingUp_)) : ${look('stony', 'q')};
   if (u_what == 1) {
     float field = ${f(FIELDS.few)} + ${f(FIELDS.many)} * smoothstep(${f(FIELDS.from)}, ${f(FIELDS.to)}, 0.5 * ${look('rough', 'q')} + 0.5 * ${look('rough2', 'q')});
     float s = max(0.0, stony);
@@ -300,6 +303,7 @@ void main() {
   }
   vec2 e = (vec2(c - u_tile) + (vec2(in_) + 0.5) / 256.0) * u_side;
   vec3 q = stepTo(stepIn(e));
+  thingUp_ = normalize(u_middle + stepIn(e));
   int kind_ = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
   if (u_what > 0 && !site_ && mayBe(q, 1.0, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0) < 0) return;

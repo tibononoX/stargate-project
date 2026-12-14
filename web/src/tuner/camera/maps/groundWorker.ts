@@ -11,7 +11,11 @@ import { starSystem } from '@stargate/shared';
 import { mipsOf, bakeFace } from '../../system/surfaceTexture.ts';
 import { paletteOf, type World } from '../../system/surface.ts';
 import { reflects } from '../light.ts';
-import { CHANNELS, FACE, globePlan, mapAt, type GlobeMap } from '../globeMap.ts';
+import { CHANNELS, FACE, faceWay, globePlan, mapAt, type GlobeMap } from '../globeMap.ts';
+import { discFresh, mapCraters } from '../mapCraters.ts';
+import { freshMean, FRESH } from '../relief.ts';
+import type { CraterWorld } from '../craters.ts';
+import type { Volcano } from '../volcanoes.ts';
 import { neighbourOf } from '../neighbours.ts';
 import { neighbourFrame, neighbourPlace, worldOfMoon } from '../otherWorld.ts';
 import type { Other } from './ground.ts';
@@ -56,6 +60,18 @@ function lightOf(face: Uint8ClampedArray, side: number, sum: number[]) {
     }
 }
 
+/** Its texels as bright as its young craters make its ground (relief.ts FRESH's gain, as on its land: glTrial.ts): on the whole, and its big ones' own. */
+function brighten(texels: Uint8ClampedArray, face: number, side: number, f: { list: Volcano[]; mean: number; w: CraterWorld }) {
+  const srgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  for (let j = 0; j < side; j++)
+    for (let i = 0; i < side; i++) {
+      const own = f.list.length ? discFresh(faceWay(face, (i + 0.5) / side, (j + 0.5) / side), f.list, f.w) : 0;
+      const k = 1 + FRESH.gain * Math.min(1, f.mean + own);
+      const o = (j * side + i) * 4;
+      for (let c = 0; c < 3; c++) texels[o + c] = Math.round(255 * Math.min(1, srgb(reflects(texels[o + c]! / 255) * k)));
+    }
+}
+
 self.onmessage = (e: MessageEvent<ToGround>) => {
   const { seed, neighbour, side, faces, given, relief } = e.data;
   const { made, frame } = worldOf(seed, neighbour, given);
@@ -66,6 +82,8 @@ self.onmessage = (e: MessageEvent<ToGround>) => {
   let top = 1;
   if (relief) for (let k = 0; k < map.cells.length; k += CHANNELS) top = Math.max(top, map.cells[k]!);
   const heights = relief ? new Float32Array(side * side) : null;
+  const w = map.craters;
+  const fresh = w && w.rate > 0 && w.cut < 1e-3 ? { list: mapCraters(w, map.radiusKm).filter((v) => v.age === 0), mean: freshMean(w, map.radiusKm * 1000), w } : null;
   const done = faces.map((face) => {
     const texels = bakeFace(
       face,
@@ -79,6 +97,8 @@ self.onmessage = (e: MessageEvent<ToGround>) => {
       null,
       heights,
     );
+    // (An airless world's young craters: its big ones' halos and rays, the small ones a texel can't hold on the whole: docs/CRATER_PLAN.md phase 6.)
+    if (fresh) brighten(texels, face, side, fresh);
     // (Its height in its alpha, the sea and what is under it 0: after what it reflects is summed, which reads its colours alone.)
     if (heights) for (let t = 0; t < side * side; t++) texels[t * 4 + 3] = Math.round((255 * Math.min(top, Math.max(0, heights[t]!))) / top);
     lightOf(texels, side, light);

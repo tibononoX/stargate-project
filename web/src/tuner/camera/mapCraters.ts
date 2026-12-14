@@ -6,6 +6,7 @@
 // first level and its finer tiles, on the processor and the card alike. Pure.
 import { cellsHold, CRATER_CELLS, CRATER_SPAN, depthsOf, seenYoung, widthOf, wornOf, type CraterWorld } from './craters.ts';
 import { hash3, TURN_MATRICES, type V3 } from './globeMap.ts';
+import { seededRandom } from '@stargate/shared';
 import type { Volcano } from './volcanoes.ts';
 
 /** Their lattices' cells, km, each four times the last: craters 82 to 328 km, to 1,311, to 5,243 (no wider than the planet's radius). */
@@ -48,3 +49,48 @@ export function mapCraters(w: CraterWorld, radiusKm: number): Volcano[] {
 }
 /** The narrowest a map's crater is, km (its first lattice's narrowest). */
 export const MAP_NARROWEST = MAP_CELLS[0] * CRATER_SPAN.smallest;
+
+/**
+ * How bright a far disc's ground is the way `d` (its map's frame) with its young big craters (docs/CRATER_PLAN.md phase 6; rule 2.11; `list` its
+ * mapCraters, those `age` 0 young): each one's bowl and ejecta to some two of its radii, seven thin rays out to three to nine of them along ways drawn from
+ * its world's salt and its place in the list, the younger the brighter (as relief.ts craterFresh on the land). 0 to 1.
+ */
+export function discFresh(d: V3, list: readonly Volcano[], w: CraterWorld): number {
+  let most = 0;
+  for (let k = 0; k < list.length; k++) {
+    const v = list[k]!;
+    if (v.age !== 0) continue;
+    const c = d[0] * v.at[0] + d[1] * v.at[1] + d[2] * v.at[2];
+    if (c < Math.cos(Math.min(Math.PI, 9 * v.crater))) continue;
+    const s = Math.acos(Math.min(1, c)) / v.crater;
+    most = Math.max(most, 1 - smooth(0.8, 2.2, s));
+    if (s < 1) continue;
+    // (Its rays, in the plane of its ground round it.)
+    const ref: V3 = Math.abs(v.at[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const t1 = norm(cross(v.at, ref));
+    const t2 = cross(v.at, t1);
+    const off: V3 = [d[0] - v.at[0] * c, d[1] - v.at[1] * c, d[2] - v.at[2] * c];
+    const a = Math.atan2(dot(off, t2), dot(off, t1));
+    const draw = seededRandom(w.salt + k, 90);
+    for (let n = 0; n < 7; n++) {
+      const [along, long] = [draw(), draw()];
+      let da = a - 2 * Math.PI * along;
+      da -= 2 * Math.PI * Math.floor(da / (2 * Math.PI) + 0.5);
+      if (Math.abs(da) > 1.5) continue;
+      const side = s * Math.sin(Math.abs(da));
+      const reach = 3 + 6 * long;
+      most = Math.max(most, 0.8 * Math.exp((-side * side) / (0.06 + 0.03 * s)) * (1 - smooth(0.3 * reach, reach, s)) * smooth(1, 1.8, s));
+    }
+  }
+  return most;
+}
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
