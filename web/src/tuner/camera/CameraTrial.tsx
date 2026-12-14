@@ -51,7 +51,7 @@ import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
 import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
-import { rampOn, type RampWay } from '../ships/ramp.ts';
+import { RAMP, rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
@@ -88,6 +88,8 @@ import { airLimit, airOver, airSpeedOf, spaceFrom, type AirSpeed } from './airSp
 import { MATCHING_LEAST, hudOf, matchingOf, type Hud, type Matching } from './jumperHud.ts';
 import { onScreenTop } from './glHudPane.ts';
 import { lampHit, lampsLit } from './jumperLampSounds.ts';
+import { rampHit, rampSounds } from './jumperRampSounds.ts';
+import { AS_AT_HAND, direct } from '../../lib/spatial/paths.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
@@ -986,6 +988,7 @@ export function CameraTrial() {
     let shipLampsWay = LAMPS_DARK;
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
+    let rampHits = 0;
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -1663,7 +1666,16 @@ export function CameraTrial() {
       // `rampOn`); what of them is in the middle of the view, within reach, its key tapped: asked to go the other way, unless it would close on him.
       const key = controls.using();
       if (parked) {
+        const rampBefore = shipWay.ramp;
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
+        // (Its ramp heard as it gets under way and as it comes to rest, from its hinge, as loud and from where it is to the ear; aboard, through the
+        // cabin's own air: jumperRampSounds.ts.)
+        for (const part of rampSounds(rampBefore, shipWay.ramp, shipTo.ramp)) {
+          const h = ear.current;
+          const [rx, ry, rz] = outOfShip(parked, [0, RAMP.hinge[0], RAMP.hinge[1]]);
+          const way = h && direct({ x: rx, y: ry, z: rz }, h.ear, h.ground, h.medium, h.soft, AS_AT_HAND);
+          audio.ambiencePlay(rampHit(part, ++rampHits, h && way ? { gain: way.gain * (aboard ? 1 : h.level), pan: way.towards[0] / Math.max(1, way.distance), cutoff: Math.min(way.cutoff, aboard ? Infinity : h.cutoff) } : undefined));
+        }
         // (Its lamps lit stage by stage as he comes in, its dashboard once he sits in a pilot's seat, all out a few seconds after he leaves the ship:
         // jumperHere.ts `lampsAsked`, `lampsKept`. Powered, all lit but its dashboard, lit only while a pilot's seat is taken: jumperFly.ts.)
         const lampsWere = shipLamps.lamps;

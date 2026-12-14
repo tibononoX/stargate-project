@@ -101,6 +101,13 @@ const FRAME = (() => {
 })();
 /** The picture drawn from the sun: so many px square. */
 const SUN_PX = 2048;
+/**
+ * The sun's picture of it (its depths): its lookup off the surface by 4 mm and so much more as the sun grazes it (m); drawn again in the scene only as the
+ * sun's way in its own frame changes by more than `step` (each of its parts), not with every beat's last digits as the chart moves under it in flight (the
+ * owner, 2026-12-14, flying to a moon: "lights flickering", its windshield frame's band lit and shaded from one frame to the next).
+ */
+export const SUN_SHADOW = { slope: 0.012, step: 1e-3 } as const;
+const SUN_SLOPE = SUN_SHADOW.slope;
 
 const vsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int;
@@ -315,9 +322,11 @@ vec3 through(int which, vec3 p) {
 }
 // How much of the sun reaches a place inside or on the ramp, past the ship itself: soft over a centimetre or two, and none by the half of it that is
 // in a corner, where what it is seen beside can't be told from what is over it. (What touches it, or is 2 mm behind it, is over it too: else a thin
-// bright line runs down each corner.)
+// bright line runs down each corner.) Off the surface the more as the sun grazes it (its slope's), else a face nearly along its light flickers lit and
+// shaded from one picture to the next (in flight, seen by its windshield's frame: "lights flickering").
 float sunny(vec3 p, vec3 n) {
-  vec3 q = (u_light * vec4(p + n * 0.004, 1.0)).xyz * 0.5 + 0.5;
+  float graze = sqrt(max(0.0, 1.0 - dot(n, u_sun) * dot(n, u_sun)));
+  vec3 q = (u_light * vec4(p + n * (0.004 + ${f(SUN_SLOPE)} * graze), 1.0)).xyz * 0.5 + 0.5;
   float sum = 0.0;
   for (int k = 0; k < 9; k++) sum += texture(u_lit, vec3(q.xy + vec2(k % 3 - 1, k / 3 - 1) * ${f(1.6 / SUN_PX)}, q.z + 0.0002));
   return clamp(sum / 3.6 - 1.5, 0.0, 1.0);
@@ -592,6 +601,12 @@ function lightable(turn: number): readonly [V3, V3] {
  * What puts a place of the hull on the picture drawn from the sun: straight along its light, as wide and as high as what it can light inside, as deep as the
  * sphere that holds the ship.
  */
+/** The sun's way, each part rounded to SUN_SHADOW.step and made a unit again. */
+export function steadyWay(way: V3): V3 {
+  const r = way.map((v) => Math.round(v / SUN_SHADOW.step) * SUN_SHADOW.step) as [number, number, number];
+  const l = Math.hypot(...r) || 1;
+  return [r[0] / l, r[1] / l, r[2] / l];
+}
 function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
   const [c, r] = [ship?.centre ?? [0, 0, 0], (ship?.radius ?? 1) * 1.01];
   const flat = Math.hypot(sun[0], sun[2]);
@@ -828,10 +843,13 @@ export class ShipRenderer {
     const own = intoShip(parked, sun, true);
     const l = Math.hypot(...own) || 1;
     const way: V3 = [own[0] / l, own[1] / l, own[2] / l];
-    const light = sunView(way, ship, look.turn);
+    // (Its picture from the sun by its way rounded, the same till that moves: SUN_SHADOW. From any side, as in flight or in space it may light it from
+    // under its floor; under the horizon parked, it lights nothing.)
+    const steady = steadyWay(way);
+    const light = sunView(steady, ship, look.turn);
     this.world = { ship, parked, way, look, light };
-    const sunKey = way[1] > -0.05 ? [this.made(ship), ...light, look.turn, look.pods, look.door, look.weapons].join() : '';
-    if (!sunKey || sunKey === this.sunKey) return;
+    const sunKey = [this.made(ship), ...steady, look.turn, look.pods, look.door, look.weapons].join();
+    if (sunKey === this.sunKey) return;
     this.sunKey = sunKey;
     const u = program.u;
     const [cull, mode, blend, stencil, depth] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND), gl.isEnabled(gl.STENCIL_TEST), gl.isEnabled(gl.DEPTH_TEST)];
