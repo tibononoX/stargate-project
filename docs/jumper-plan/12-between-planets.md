@@ -99,9 +99,17 @@ Each phase waits for the owner's word before the next.
      the planet's light from below as much as it fills its view. Before, far out it went dark wherever the land under it had its night.
    - Its HUD: SPACE, its speed with its drive's part (as the land sees it below 30 radii, as the stars see it from what holds it beyond), MAX the most
      there and what holds it back, ORB its orbit round that body. `&pitch=-90` with `&aloft=` starts it pointed at the planet.
-   - Not done: flown straight down at full throttle, it comes into the air at its own most (33 km/s on world 3000) and reaches the ground before flight
-     mode's computer stops it; powered up in orbit in hover, or into flight mode there with its throttle at nothing, it brakes at hundreds of G (flight
-     and hover's own limits, as before); its own speed's G past the air, up to 340, as flight mode's reach has it.
+   - Fixed after (the owner: "Fix all three"), jumperFly.ts:
+     - What its flight computer asks of its drive is held to `bear` (12 g, Options > Debug, The jumper's flight: Pushes at most), past turning its way
+       with its nose (as tuned near the ground: it barely drifts) and meeting the pull; clearing the land ahead, as hard as it must. Before: up to 340 G
+       speeding up past the air, hundreds braking from an orbit's speed powered up in hover or into flight mode at no throttle. Now some 80 s.
+     - It never closes on the ground, nor on another body, faster than it could stop from braking at GUARD (0.4) of that (`closingAt`), as it will be
+       once its flight computer has caught up: straight down at full throttle from 150,000 km, it slows from the planet's well into the air at some 6 g
+       and comes to rest 7 m over the land. Before, it came into the air at 33 km/s and reached the ground.
+     - The other bodies about it (moons, planets, suns) are felt as the ground is, by how fast each goes there; one it comes into (unpowered, carried
+       there) puts it back on its surface (jumperSpace.ts `keptOut`). Held off a moon at full throttle, it slides along it.
+     - `&aim=moon&near=` (km) with `&aloft=` starts it so far from its planet's first moon, facing it.
+     - Not done: close to a moon, its sunlit face fills the view white (the moon a disc of the sky, its own look out of this plan).
 3. **To another planet, and back.**
    - Heading for a rocky planet in the jumper, that planet's page is made ahead and the jumper handed to it each beat, as the free camera is now.
    - What is handed:
@@ -120,6 +128,6 @@ Each phase waits for the owner's word before the next.
 
 - Its own look in space mode (the streaks, the sound, the cockpit's light).
 - Gravity of more than one body at once (it is the pull of the one whose sphere holds it), tides, and the air's drag on it unpowered.
-- Coming to a moon: nothing stops it going through one (none is a world to land on yet).
+- Landing on a moon (none is a world yet): it is held off it.
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.

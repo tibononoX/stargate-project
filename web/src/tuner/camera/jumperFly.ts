@@ -30,15 +30,19 @@ export type Q = readonly [number, number, number, number];
  * Flight mode then can scale up the speed very far depending on planet's gravity well like supercruise in Elite Dangerous"): its limits at 7 m, its
  * least speed ahead (`least`: where its throttle's setting starts), how soon it reaches a speed, s; `well`: all of them once more every so many metres
  * higher over the sea, on every world alike ("make the speed scaling depending on the altitude not the ground distance (needs to keep same speeds through
- * all planets, the ratio of speed/altitude)"), to the world's orbital speed at most ("let's keep it to planet flight mode for now ... only orbit speeds
- * should be achievable for now": `wellAt`). Near the sea, 1000 m/s at most, reached in some 10 s ("At sea level the jumper should be able to reach
+ * all planets, the ratio of speed/altitude)"), up to the top of its air (`wellAt`, World `top`: past it its space mode's drive carries it, docs/jumper-plan/12;
+ * up to its world's orbital speed till then, the owner: "only orbit speeds should be achievable for now"). Near the sea, 1000 m/s at most, reached in some 10 s ("At sea level the jumper should be able to reach
  * 1000m/s But make its overall accelleration take longer"); growing as a power of its altitude (`well.curve`), twice as fast at `well.per` m ("Make
  * the altitude vs speed ratio non linear, it should go slower for longer when close to the ground and progressively accellerate faster and faster as it
- * goes up"): squared, 1.25 times at 10 km, twice at 20, five times at 40, its orbital speed from some 52 km.
+ * goes up"): squared, 1.25 times at 10 km, twice at 20, five times at 40, an Earth's orbital speed at some 52 km.
  * `ease` (pods in; `open.ease`, out): how long its push ahead takes to grow to all it has, s, as it speeds up (the owner: "make ist accelleration curve
  * less linear, ease it in a little bit"): it gathers way gently, then at its full rate.
  * `grip`: how soon it undoes what it drifts aside, up or down, more than is asked, s, whatever its speed (the owner: "the jumper drifts way too much when
  * turning, it should compensate very easily those kind of things and barely drift at all"): turned, its way follows its nose.
+ * `bear`: the most its drive speeds it up or brakes it along its way, g (docs/jumper-plan/12, the owner: "Fix all three", of its braking and speeding
+ * up at hundreds of G from orbital speeds): 12, as flight mode near the sea already does (1000 m/s in some 10 s); but clearing the land ahead as hard as
+ * it must, its turns and its grip as tuned. It never closes on the ground, nor on another body, faster than it could stop from in time at a share of
+ * that (`GUARD`).
  */
 export const FLIGHT_DEFAULTS = saved(
   {
@@ -52,6 +56,7 @@ export const FLIGHT_DEFAULTS = saved(
     ease: 0.4,
     turnReach: 0.8,
     powerUp: 1.5,
+    bear: 12,
   },
   kept,
 );
@@ -100,7 +105,21 @@ export type Body = {
  * air, m over its sea, past which its limits grow no further with its altitude (`wellAt`: out there its drive's own part carries it, docs/jumper-plan/12
  * phase 2, jumperSpace.ts; none unless given).
  */
-export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number; field?: Field; top?: number };
+export type World = {
+  gravity: number;
+  ground: (x: number, z: number) => number;
+  radio?: (x: number, z: number) => number;
+  orbit?: number;
+  sea?: number;
+  air?: (altitude: number) => number;
+  field?: Field;
+  top?: number;
+  /**
+   * Other bodies about it (out of the air: moons, planets, suns), in its frame: the way out from each one's middle where it is, how high it is over it,
+   * m, and how fast the body itself goes that way, m/s (a moon going round: what it closes on is the body as it goes).
+   */
+  bodies?: readonly { way: V3; height: number; goes?: number }[];
+};
 /**
  * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
  * straight down): what it falls by unpowered, what its drive meets powered.
@@ -145,6 +164,12 @@ const FRICTION = 0.8;
 const STEP = 1 / 240;
 /** How soon its flight computer goes for what is asked, before its limits, s. */
 const FIRM = 0.25;
+/** A g, m/s² (what its drive's push is counted in: `bear`). */
+const G0 = 9.80665;
+/** It closes on the ground, or on another body, no faster than it could stop from in time braking at so much of the most its drive pushes. */
+export const GUARD = 0.4;
+/** The most it closes on what is so far under it (m), braking at so much (m/s²): the speed it could stop from in that height. */
+export const closingAt = (height: number, brake: number): number => Math.sqrt(2 * Math.max(0, brake) * Math.max(0, height));
 
 /** How many times its speeds near the ground it goes so high over the land under it (its radio altimeter's), m: 1 up to `high.from`, then growing. */
 export const speedsAt = (height: number, f: Flight = FLIGHT): number => Math.min(Math.max(1, f.high.most), 1 + Math.max(0, height - f.high.from) / Math.max(0.1, f.high.per));
@@ -262,6 +287,18 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
         const out = outOf(r, want);
         if (out[1] < rise) want = into(r, [out[0], rise, out[2]]);
       }
+      // (Never closing on the ground, nor on another body, faster than it could stop from in time (`closingAt`, braking at GUARD of `bear`): coming down
+      // from space it slows as it nears the air, never into the ground; a moon is not flown into. Its flight mode's 7 m kept; its hover lands.)
+      // (Its height there as it is now, a step on, and as it will be once its flight computer has caught up (FIRM).)
+      const brake = GUARD * f.bear * G0;
+      const moved = add(at, b.at, -1);
+      for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {
+        const out = outOf(r, want);
+        const goes = near.goes ?? 0;
+        const most = -closingAt(near.height + dot(moved, near.way) - goes * i * h + Math.min(0, dot(v, near.way) - goes) * FIRM, brake);
+        const toward = dot(out, near.way) - goes;
+        if (toward < most) want = into(r, add(out, near.way, most - toward));
+      }
       // (As strong as the limit or the speed it has to undo: coming down from high, it brakes as fast as its limit falls near the ground.)
       // (Aside and up and down, what it drifts past what is asked undone in its grip's time; along its nose, its speed reached in its own.)
       const drifts = (j: 0 | 1) => Math.abs(want[j]!) < Math.abs(own[j]!) || want[j]! * own[j]! < 0;
@@ -281,7 +318,12 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       pushAhead = a[2];
       // (Its way turned with it as it turns, its speed kept along its own axes: what turning would leave behind, met before it drifts.)
       const carry = cross(outOf(r, w), v);
-      const push = add(add(outOf(r, a), fall, -1), carry);
+      // (What it asks of its drive past turning its way with it and meeting the pull, no harder than it bears (`bear`): from an orbit's speed, minutes,
+      // not hundreds of G; but clearing the land ahead as hard as it must; its way turned with its nose as tuned near the ground.)
+      let asked = outOf(r, a);
+      const strong = Math.hypot(...asked);
+      if (rise === -Infinity && strong > f.bear * G0) asked = add([0, 0, 0], asked, (f.bear * G0) / strong);
+      const push = add(add(asked, carry), fall, -1);
       force = add(force, push, m * drive);
       drove = add(drove, push, (drive * h) / dt);
       const turn: V3 = [-ask.pitch * lim.pitch, -ask.yaw * lim.yaw, ask.roll * lim.roll];
@@ -376,13 +418,15 @@ export function chartOf(b: Body, a: Aloft, x: number, z: number, frame: readonly
 /**
  * It kept from the planet's middle, `dt` s on (`flown`, in a frame of its own where it is, level as the land would lie under it: `frame`, globe.ts frameAt),
  * nothing under it: its planet's pull as the square of how far it is (`gravity` at `radius`), the land's frame's turning under it (`spin`, in the land's
- * frame), what the air there lets it go (`air`, so high over the sea, `sea`).
+ * frame), what the air there lets it go (`air`, so high over the sea, `sea`); its radio altimeter reading its height over the sea's sphere (it is
+ * kept from coming down on it faster than it could stop: `closingAt`), and over each other body about it (`bodies`, where each is in the same frame,
+ * its radius and how fast it goes there, m/s: docs/jumper-plan/12).
  */
 export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[] },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -399,7 +443,20 @@ export function flownAloft(
     return ownWay(L, add(pull, spun(world.spin, landWay(L, v), p)));
   };
   const local: Body = { ...b, at: [0, y0, 0], v: ownWay(L, a.v), q: unit(times(conj(qL), a.q)), w: a.w, asleep: false, touching: false };
-  const next = flown(local, ask, { gravity: world.gravity, ground: () => -1e15, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), field }, dt, f);
+  const sea = world.sea ?? 0;
+  const bodies = (world.bodies ?? []).map((o) => {
+    const off = add(a.p, o.at, -1);
+    const d = Math.hypot(...off);
+    const out: V3 = [off[0] / d, off[1] / d, off[2] / d];
+    return { way: ownWay(L, out), height: d - o.radius - STANDS, goes: o.v ? dot(o.v, out) : 0 };
+  });
+  const next = flown(
+    local,
+    ask,
+    { gravity: world.gravity, ground: () => -1e15, radio: () => sea, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), bodies, field },
+    dt,
+    f,
+  );
   return { body: next, aloft: { p: add(a.p, landWay(L, [next.at[0], next.at[1] - y0, next.at[2]])), v: landWay(L, next.v), q: unit(times(qL, next.q)), w: next.w } };
 }
 /**

@@ -97,8 +97,16 @@ describe('the jumper, a body of its own', () => {
     for (const way of [high.forward, high.up, high.down, high.side, high.least]) expect(way).toBeLessThanOrEqual(orbit);
     expect(high.forward).toBe(orbit);
     ground = () => 0;
-    // (Hover again: its pods in, slowed to its hover's limits.)
-    b = go(flightMode(b, false, ground), 8);
+    // (Hover again: its pods in, slowed to its hover's limits, no harder than it bears (`bear`, docs/jumper-plan/12): from its 1000 m/s, some 9 s.)
+    b = flightMode(b, false, ground);
+    let hardest = 0;
+    for (let t = 0; t < 12; t += 1 / 60) {
+      const was = b.v;
+      b = flown(b, none, world(), 1 / 60);
+      const way = Math.hypot(...was) > 1 ? was.map((c) => c / Math.hypot(...was)) : [0, 0, 0];
+      hardest = Math.max(hardest, -((b.v[0] - was[0]) * way[0]! + (b.v[1] - was[1]) * way[1]! + (b.v[2] - was[2]) * way[2]!) * 60);
+    }
+    expect(hardest).toBeLessThan(FLIGHT_DEFAULTS.bear * 9.81 * 1.05);
     expect(b.flies).toBe(false);
     expect(b.pods.at).toBeCloseTo(0, 6);
     expect(Math.hypot(...b.v)).toBeLessThan(1);

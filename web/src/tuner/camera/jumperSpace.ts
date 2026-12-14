@@ -143,3 +143,22 @@ export function sunShown(at: V3, sun: { at: V3; radius: number }, bodies: readon
   }
   return shown;
 }
+
+/** How far over a body's surface it is put back when it has come into it, m (its belly's height over its floor, near enough). */
+export const KEPT_OVER = 3;
+/**
+ * Never into another body (the owner: "Fix all three", of its flying through a moon): come into one (unpowered, or carried there by its drive faster
+ * than it could stop), it is put back on its surface, KEPT_OVER over it, what took it in undone, as the body goes (`v`, its own speed, none unless
+ * given); `hit` says so (its drive's part is gone then). All in one frame, m and m/s. Powered, it never comes so far: jumperFly.ts `closingAt`.
+ */
+export function keptOut(p: V3, v: V3, bodies: readonly { at: V3; radius: number; v?: V3 }[]): { p: V3; v: V3; hit: boolean } {
+  for (const b of bodies) {
+    const off = add(p, b.at, -1);
+    const d = Math.hypot(...off);
+    if (d >= b.radius + KEPT_OVER) continue;
+    const way: V3 = d > 0 ? [off[0] / d, off[1] / d, off[2] / d] : [0, 1, 0];
+    const inward = dot(v, way) - (b.v ? dot(b.v, way) : 0);
+    return { p: add(b.at, way, b.radius + KEPT_OVER), v: inward < 0 ? add(v, way, -inward) : v, hit: true };
+  }
+  return { p, v, hit: false };
+}

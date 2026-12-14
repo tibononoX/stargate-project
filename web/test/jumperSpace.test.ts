@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aloftOf, apsesOf, chartField, chartOf, flown, flownAloft, quatOf, spun, type Aloft, type Body } from '../src/tuner/camera/jumperFly.ts';
 import { AIR_EDGE, airSpeedOf, SPACE_SHARE, spaceFrom } from '../src/tuner/camera/airSpeed.ts';
-import { FLIGHT, limitsAt, waysIn } from '../src/tuner/camera/jumperFly.ts';
-import { GM_EARTH, SPACE_BLEND, aloftOfFar, driveTo, farOf, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
+import { FLIGHT, GUARD, closingAt, limitsAt, waysIn } from '../src/tuner/camera/jumperFly.ts';
+import { GM_EARTH, KEPT_OVER, SPACE_BLEND, aloftOfFar, driveTo, farOf, keptOut, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
 import { hudOf } from '../src/tuner/camera/jumperHud.ts';
 
@@ -251,5 +251,76 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(gl).toContain('const k = (eye / Math.PI) * (v.sky.sunLight ?? 1) * (v.jumper?.sun ?? 1);');
     expect(gl).toContain('const light = v.jumper?.lit ?? v.light;');
     expect(source('jumperFly.ts')).toContain('const lim = limitsAt(f, high, Math.min(altitude, world.top ?? Infinity),');
+  });
+});
+
+describe('the jumper never brakes at hundreds of G, never dives into the ground nor flies into a moon (docs/jumper-plan/12, the owner: "Fix all three")', () => {
+  const flying = (b: Body): Body => ({ ...b, on: true, drive: 1, flies: true, pods: { at: 1, speed: 0 } });
+  // (Its nose straight down: turned a quarter about its own x.)
+  const DOWN = [Math.SQRT1_2, Math.SQRT1_2, 0, 0] as const;
+
+  it('powered up at an orbit\'s speed in hover, it slows no harder than it bears, its height held', () => {
+    let b: Body = { ...body([0, 300_000, 0], [8000, 0, 0], true) };
+    let hardest = 0;
+    for (let t = 0; t < 20; t += 1 / 30) {
+      const was = b.v[0];
+      b = flown(b, NOTHING, { ...NO_GROUND, field: chartField(g, R), top: 98_000 }, 1 / 30);
+      hardest = Math.max(hardest, (was - b.v[0]) * 30);
+    }
+    expect(hardest).toBeLessThan(FLIGHT.bear * 9.81 * 1.05);
+    expect(hardest).toBeGreaterThan(FLIGHT.bear * 9.81 * 0.8);
+    expect(Math.abs(b.at[1] - 300_000)).toBeLessThan(50);
+  });
+
+  it('flown straight down from far out at full throttle, it slows in time and comes no lower than flight mode\'s 7 m', () => {
+    expect(closingAt(100, 2)).toBeCloseTo(20, 9);
+    expect(closingAt(-5, 2)).toBe(0);
+    const brake = GUARD * FLIGHT.bear * 9.80665;
+    let b = flying({ ...body([0, 0, 0], [0, 0, 0]), q: DOWN });
+    expect(noseOf(b.q)[1]).toBeCloseTo(-1, 9);
+    let a: Aloft = { p: [0, R + 5e6, 0], v: [0, -30_000, 0], q: DOWN, w: [0, 0, 0] };
+    let lowest = Infinity;
+    let fastest = 0;
+    for (let t = 0; t < 1500; t += 0.25) {
+      ({ body: b, aloft: a } = flownAloft(b, a, { ...NOTHING, throttle: 1 }, { gravity: g, radius: R, spin: [0, 0, 0], sea: 0, top: 98_000 }, frameAt, 0.25));
+      const h = Math.hypot(...a.p) - R;
+      lowest = Math.min(lowest, h);
+      // (Never closing faster than it could stop from, once it has caught up with that from its 30 km/s at first.)
+      if (t > 200 && h > 200) fastest = Math.max(fastest, -a.v[1] / closingAt(h, brake));
+    }
+    expect(lowest).toBeGreaterThan(5);
+    expect(fastest).toBeLessThan(1.1);
+    expect(Math.hypot(...a.v)).toBeLessThan(50);
+  });
+
+  it('flown at a moon, it slows as it nears it and never goes into it; carried into one, it is put back on its surface', () => {
+    const moon = { at: [0, 0, 0] as V3, radius: 1_737_000 };
+    let b = flying({ ...body([0, 0, 0], [0, 0, 0]), q: [1, 0, 0, 0] });
+    let a: Aloft = { p: [0, 0, -5e7], v: [0, 0, 20_000], q: [1, 0, 0, 0], w: [0, 0, 0] };
+    expect(noseOf(a.q)[2]).toBeCloseTo(1, 9);
+    let nearest = Infinity;
+    for (let t = 0; t < 3000; t += 0.5) {
+      ({ body: b, aloft: a } = flownAloft(b, a, { ...NOTHING, throttle: 1 }, { gravity: 0, radius: R, spin: [0, 0, 0], bodies: [moon] }, levelFrame, 0.5));
+      nearest = Math.min(nearest, Math.hypot(...a.p) - moon.radius);
+    }
+    expect(nearest).toBeGreaterThan(0);
+    expect(Math.hypot(...a.v)).toBeLessThan(100);
+    // (Into it: back on its surface, what took it in undone, what goes along kept.)
+    const out = keptOut([0, 0, -1_000_000], [300, 0, 5000], [moon]);
+    expect(out.hit).toBe(true);
+    expect(Math.hypot(...out.p)).toBeCloseTo(moon.radius + KEPT_OVER, 3);
+    expect(out.v).toEqual([300, 0, 0]);
+    expect(keptOut([0, 0, -3e6], [0, 0, 5000], [moon]).hit).toBe(false);
+  });
+
+  it('so in the page: the other bodies about it given to its flight, kept out of them', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain("const others = moving('land', bodies.filter((b) => b.kind !== 'home').map((b) => ({ key: b.key, at: b.at, radius: b.radius })));");
+    expect(trial).toContain('const out = keptOut(aloft.p, aloft.v, others);');
+    expect(trial).toContain('const out = keptOut(f.p, f.v, others);');
+    const fly = source('jumperFly.ts');
+    expect(fly).toContain('for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {');
+    expect(fly).toContain('if (rise === -Infinity && strong > f.bear * G0) asked = add([0, 0, 0], asked, (f.bear * G0) / strong);');
+    expect(source('JumperFlightTuner.tsx')).toContain("row('Pushes at most', f.bear, 1, 40, 0.5, 'g',");
   });
 });
