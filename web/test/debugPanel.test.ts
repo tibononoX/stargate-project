@@ -19,7 +19,9 @@ describe('the debug panel', () => {
     const at = ['The world', 'The flight', 'Him', 'The camera', 'The card', 'The sound'].map((h) => trial.indexOf(`'${h}'`, trial.indexOf('const rows: (string | [string, string])[] = [')));
     for (const i of at) expect(i).toBeGreaterThan(0);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const row of ["['Planet', `${WORLD_NAME}, seed ${SEED}`]", "['Where', where]", "['On the planet',"]) expect(trial).toContain(row);
+    for (const row of ["['Planet', `${WORLD_NAME}, seed ${SEED}`]", "['Where', where]", "['On the planet',", "['Local time', timeNow]"]) expect(trial).toContain(row);
+    // (The planet's time where one is, by its sun from one's own meridian; the gate's hour, the game's clock, and its day beside it.)
+    expect(trial).toContain("          return `${hhmm(local)}, the gate's ${hhmm(skyClock(ENV, SEED, time).hour)}, day ${day}`;");
     expect(trial).toContain("free && high > SPACE_FROM\n            ? 'in space'");
     expect(trial).toContain('WORLD_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SEED)?.name ?? `World ${SEED}`');
   });

@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
-import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
+import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -1464,6 +1464,24 @@ export function CameraTrial() {
                 : origin.atGate && Math.hypot(who.x, who.z) < AT_GATE
                   ? `at the gate, ${biome}`
                   : biome;
+        // (The planet's time where one is, by where its sun stands from one's own meridian (the planet's axis, heavens.ts gateBasis): anywhere on it, on a world
+        // that keeps one face to its sun too; the gate's hour beside it, the game's clock (skyClock), what a moment is opened at (?hour=), and the planet's
+        // day, so a moment one tells of can be found again.)
+        const hhmm = (hour: number) => {
+          const minutes = Math.floor((((hour % 24) + 24) % 24) * 60);
+          return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+        };
+        const timeNow = skies ? (() => {
+          const { time, globe: g } = skies;
+          const { axis } = gateBasis(planet().place.latitude, planet().place.facing);
+          const up = wayTo(round.x, round.z);
+          const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+          const meridian = up.map((c, i) => c - axis[i]! * dot(axis, up));
+          const east = [axis[1] * up[2] - axis[2] * up[1], axis[2] * up[0] - axis[0] * up[2], axis[0] * up[1] - axis[1] * up[0]];
+          const local = 12 - (Math.atan2(dot(g.sun, east), dot(g.sun, meridian)) * 12) / Math.PI;
+          const day = Math.floor(time / (ENV.day.minutes * 60_000) + ENV.day.offset);
+          return `${hhmm(local)}, the gate's ${hhmm(skyClock(ENV, SEED, time).hour)}, day ${day}`;
+        })() : '';
         const t = (globalThis as { terrainNow?: Terrain }).terrainNow;
         const h = audio.heard3d();
         const dB = (gain: number) => `${n(20 * Math.log10(Math.max(1e-6, gain)))} dB`;
@@ -1472,6 +1490,7 @@ export function CameraTrial() {
           ['Planet', `${WORLD_NAME}, seed ${SEED}`],
           ['Where', where],
           ['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(Math.abs(p.longitude), 3)}° ${p.longitude < 0 ? 'W' : 'E'}`],
+          ['Local time', timeNow],
           ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
           ...(free
             ? (['The flight', ['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as (string | [string, string])[])

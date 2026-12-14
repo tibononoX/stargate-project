@@ -128,6 +128,15 @@ One at a time, each with the owner's OK before the next.
    albedo make it), the eye closed twice as far once it metered the disc; at noon near new, its dark side lost in the daylit sky; seed 37 at 15 h,
    its close pair's two suns 5° apart with their glare, its blue giant's lit edge through its orange haze. Not seen: a far companion; the sun behind
    the giant; the frame time. Left: the rings' and the giant's own light on each other; a giant's other moons, its siblings, in the sky.
+   Then the giant's own air (the owner: "can we improve the look of the giant's atmosphere tho? I remember we worked it out quite well in the 2D
+   version, so maybe take some inspiration from that"): the 2D's lib/limbAir.ts model copied (heavens.ts `giantAirOf`: its scale height drawn some
+   twenty times a Jupiter's, a crisp rim; its haze's depth, its gas's share, its haze's colour and g, its methane) and worked out in three
+   dimensions (glSky360.ts `giantSunAt`, `giantAirAt`): its clouds seen through it and lit through it, its air's light over them, its bands veiled
+   towards its limb; past its terminator its high haze lit a while, reddened, a soft terminator; round its limb what a way grazing it meets,
+   once scattered (Rayleigh's blue, Henyey and Greenstein's haze), lit as it is there: an arc bright on the sun's side lit from behind, a faint
+   blue edge lit from the front, none in its shadow. Its clouds brightened as much as its air dims them at its full disc's middle (`giantAirThrough`),
+   none past 0.95: a thick-hazed giant whose colours top out comes darker than its kind (a ringed one tried, three quarters of it). Seen in the
+   browser pane: Nem's planet at 1 h, its giant gibbous, its bands veiled to its limb, a thin rim on its sun's side, its glow on it.
    Then the moons as bright as they are and the night as dark as a human eye sees it (the owner: "it has to look close to what a human eye would
    see in terms of intensity"): each moon's light by the Moon's measured phase law (heavens.ts `moonPhase`, Allen's Astrophysical Quantities: 0.026
    magnitudes a degree and 4e-9 times its fourth power; a quarter 0.09 of its full, a crescent a third lit 0.03, where a Lambert ball had 0.32 and 0.15),

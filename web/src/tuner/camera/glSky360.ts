@@ -15,7 +15,7 @@ import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
-import { MOON_ALBEDO as MOON_LIGHT_ALBEDO, type GiantFace } from './heavens.ts';
+import { GAS_TAKES, HAZE_TAKES, MOON_ALBEDO as MOON_LIGHT_ALBEDO, type GiantFace } from './heavens.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -343,10 +343,47 @@ uniform vec3 u_spotAlbedo;
 uniform vec4 u_rings;
 uniform vec3 u_ringAlbedo;
 uniform vec4 u_ringlets[${RINGLETS}];
+// Its own air (heavens.ts GiantAir, after the 2D game's lib/limbAir.ts): its scale height (its radii), its haze's optical depth straight up, its gas's
+// share of the scattering, its haze's g (none: its depth 0); what its haze gives back of the light, by colour; what its methane swallows a scale height up.
+uniform vec4 u_giantAir;
+uniform vec3 u_giantHaze;
+uniform vec3 u_giantAbsorb;
 // Its other suns' light, as a share of the sun's by colour; whether each is behind the sun (1) or before it (0).
 uniform vec4 u_sunsLight[${SUNS}];
 out vec4 o;
 ${SKY_GLSL}
+// What the giant's air swallows straight up, by colour, all of it; and what its haze scatters of it.
+vec3 giantTakes() { return u_giantAir.y * (u_giantAir.z * vec3(${GAS_TAKES.join(', ')}) + (1.0 - u_giantAir.z) * ${HAZE_TAKES.toFixed(2)}) + u_giantAbsorb; }
+vec3 giantHaze() { return u_giantAir.y * (1.0 - u_giantAir.z) * ${HAZE_TAKES.toFixed(2)} * u_giantHaze; }
+// The sunlight reaching its air at p (its radii, from its middle), hp scale heights up, through what is over it (its haze's forward-scattered light going
+// on), and how much of its air there is lit: under the sun's horizon only what rises above its shadow, the light grazing through its air, reddened: its
+// terminator soft, a band of sunsets along it.
+vec3 giantSunAt(vec3 p, float hp, out float lit) {
+  float h = u_giantAir.x;
+  float chap = sqrt(1.5707963 / h);
+  float e = dot(normalize(p), u_sunway);
+  vec3 take = giantTakes() - giantHaze() * u_giantAir.w;
+  if (e >= 0.0) {
+    lit = 1.0;
+    return exp(-take * exp(-hp) * min(chap, 1.0 / max(e, 1e-3)));
+  }
+  float high = (inversesqrt(max(1.0 - e * e, 1e-6)) - 1.0) / h;
+  lit = exp(-max(0.0, high - hp));
+  return exp(-take * 2.0 * chap * exp(-max(high, hp)));
+}
+// The light its air sends the eye along d, met at p hp scale heights up, column times its air straight up on the way: its gas's blue (Rayleigh's) and
+// its haze's own colour, mostly forward (Henyey and Greenstein's), once scattered; and what it lets through of what is behind (its forward light going on).
+vec3 giantAirAt(vec3 p, float hp, float column, vec3 d, out vec3 through_) {
+  vec3 takes = giantTakes();
+  vec3 haze = giantHaze();
+  through_ = exp(-(takes - haze * u_giantAir.w) * column);
+  float lit;
+  vec3 sun = giantSunAt(p, hp, lit);
+  float c = dot(u_sunway, d);
+  float g = u_giantAir.w;
+  vec3 scatter = u_giantAir.y * u_giantAir.z * vec3(${GAS_TAKES.join(', ')}) * 0.0596831 * (1.0 + c * c) + haze * 0.0795775 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+  return u_sun.rgb * sun * lit * scatter / max(takes, vec3(1e-6)) * (1.0 - exp(-takes * column));
+}
 // How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
 vec2 ringAt(float rho) {
   if (rho < u_rings.x || rho > u_rings.y) return vec2(0.0, 1.0);
@@ -435,6 +472,9 @@ void main() {
     float along = dot(d, m);
     float q = length((d - m * along) / r);
     float hit = 1e9;
+    bool airy = u_giantAir.y > 0.0;
+    float chap = sqrt(1.5707963 / max(u_giantAir.x, 1e-6));
+    float disc = 0.0;
     if (q < 1.05 && along > 0.0) {
       hit = along - r * sqrt(max(0.0, 1.0 - q * q));
       vec3 n = normalize(d * hit - m);
@@ -464,11 +504,31 @@ void main() {
       vec3 p = m + n * r;
       float tp = dot(u_giantHome.xyz - p, u_sunway);
       if (tp > 0.0) lit *= smoothstep(u_giantHome.w - u_seen.x * tp, u_giantHome.w + u_seen.x * tp, length(p + u_sunway * tp - u_giantHome.xyz));
-      float disc = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
-      moons = u_sun.rgb * albedo / 3.1415927 * lit * disc;
+      disc = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
+      // (Its clouds seen through its air, the sunlight down to them through it too; its air's own light over them: thicker towards its limb, its bands veiled
+      // in its haze there; past its terminator its high haze still lit a while.)
+      vec3 through_ = vec3(1.0);
+      vec3 air = vec3(0.0);
+      vec3 down = vec3(1.0);
+      if (airy) {
+        float lit_;
+        air = giantAirAt(n, 0.0, min(chap, 1.0 / max(dot(n, -d), 1e-3)), d, through_);
+        down = giantSunAt(n, 0.0, lit_);
+        if (tp > 0.0) air *= smoothstep(u_giantHome.w - u_seen.x * tp, u_giantHome.w + u_seen.x * tp, length(p + u_sunway * tp - u_giantHome.xyz));
+      }
+      moons = (u_sun.rgb * albedo / 3.1415927 * lit * down * through_ + air) * disc;
       cover = disc;
       float old = smoothstep(-0.03, 0.06, facing);
       moonsOld = vec4(albedo * mix(1.0, old, u_globe.x), disc * mix(old * u_moonShows, 1.0, u_globe.x));
+    }
+    // (Its air round its limb, a scale height and more over its clouds: what a way grazing it meets, lit as it is there (lib/limbAir.ts's rim in three
+    // dimensions): lit from behind, an arc bright on the sun's side; from the front, a faint blue edge; none where its air is in its shadow.)
+    if (airy && along > 0.0 && q > 1.0 - 2.0 * px / r && q < 1.0 + 9.0 * u_giantAir.x) {
+      float qq = max(q, 1.0);
+      vec3 p = normalize(d * along - m) * qq;
+      float z = (qq - 1.0) / u_giantAir.x;
+      vec3 th;
+      moons += giantAirAt(p, z, 2.0 * chap * exp(-z), d, th) * (1.0 - smoothstep(7.0, 9.0, z)) * (1.0 - disc);
     }
     // (Its rings: where the way meets its equator's plane, before it or beside it, not behind it; never near the eye: seen edge on from its equator, a line.)
     float dn = dot(d, u_giantAxis);
@@ -914,6 +974,10 @@ export class Sky360 {
     gl.uniform3fv(u.u_giantAxis!, giant.axis);
     gl.uniform3fv(u.u_giantMeridian!, giant.meridian);
     gl.uniform4fv(u.u_giantHome!, giant.home);
+    const air = face.air;
+    if (u.u_giantAir) gl.uniform4fv(u.u_giantAir, air ? [air.height, air.depth, air.rayleigh, air.g] : [0.01, 0, 0, 0]);
+    if (air && u.u_giantHaze) gl.uniform3fv(u.u_giantHaze, air.haze);
+    if (air && u.u_giantAbsorb) gl.uniform3fv(u.u_giantAbsorb, air.absorb);
     const bands = face.bands.slice(0, GIANT_BANDS);
     gl.uniform4fv(u.u_bands!, bands.flatMap((b) => [b.top, ...b.albedo]));
     gl.uniform1i(u.u_bandCount!, bands.length);

@@ -5,7 +5,7 @@
 // orbit (near ones by its equator, far ones by its orbit), and a few degrees off it; the stars stay where they are among them all. The sun's path
 // through the day and the year, the moons' through the month, their phases and eclipses: what that makes them, nothing set in the sky. In the
 // gate's land's frame (x right, y up, z back), from the planet's middle, m. The 2D game keeps its own sky (skyClock). Pure.
-import { AU_KM, EARTH_SUNS, GIANT_COLORS, RING_COLORS, SUN_RADIUS_AU, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type GasGiant, type Star, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
+import { AU_KM, EARTH_SUNS, GIANT_COLORS, RING_COLORS, SUN_RADIUS_AU, giantAtmosphere, giantColor, type GiantAtmosphere, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type GasGiant, type Star, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 const TURN = 2 * Math.PI;
@@ -38,7 +38,45 @@ export type GiantFace = {
   mean: V3;
   spot: { lat: number; lon: number; w: number; h: number; albedo: V3 } | null;
   rings: { inner: number; outer: number; albedo: V3; ringlets: { from: number; to: number; opacity: number; shade: number }[] } | null;
+  /** Its own air over its clouds (giantAirOf), or none. */
+  air: GiantAir | null;
 };
+/**
+ * A giant's air as Play in 3D draws it (copied from the 2D game's lib/limbAir.ts giantAir, its colours made linear: CLAUDE.md, the 2D game is
+ * separate): its scale height over its radius (squeezed, and some twenty times thicker than a Jupiter's real air, a hairline: a crisp rim a few
+ * pixels thick, thinner for a heavy giant, two or three times thicker for a light Saturn or an ice giant); its haze's optical depth straight up,
+ * its cloud tops' with it; its gas's share of the scattering (the blue) against its haze's; how much its haze scatters forward (Henyey and
+ * Greenstein's g: coarse grains more); what its haze's grains give back of the light, by colour (its grains' colour, a little of its own in it);
+ * what its methane swallows a scale height up (the red: an ice giant's cyan).
+ */
+export type GiantAir = { height: number; depth: number; rayleigh: number; g: number; haze: V3; absorb: V3 };
+const JUPITER_HEIGHT = 2.3e-4;
+const GIANT_HEIGHT = 0.0042;
+const CLOUD_DEPTH: Record<GiantAtmosphere['clouds'], number> = { ammonia: 0.1, water: 0.15, clear: 0 };
+const GAS_DEPTH = 0.12;
+const METHANE: V3 = [0.26, 0.07, 0.007];
+/** The gas's extinction by colour (the sky's blue) and the haze's, against its depth (lib/limbAir.ts RAY_EXTINCTION, HAZE_EXTINCTION). */
+export const GAS_TAKES: V3 = [0.25, 0.5, 1];
+export const HAZE_TAKES = 0.6;
+export function giantAirOf(look: GasGiant, a: GiantAtmosphere): GiantAir {
+  const height = Math.min(0.016, Math.max(0.0025, GIANT_HEIGHT * (a.height / JUPITER_HEIGHT) ** 0.4));
+  const depth = a.haze.depth + CLOUD_DEPTH[a.clouds];
+  const c = giantColor(look);
+  const own = [c.r, c.g, c.b].map((v) => v + (255 - v) * 0.35);
+  const haze = [a.haze.color.r, a.haze.color.g, a.haze.color.b].map((v, k) => {
+    const s = (v * 0.75 + own[k]! * 0.25) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as unknown as V3;
+  const m = a.methane / 0.023;
+  return { height, depth, rayleigh: GAS_DEPTH / (GAS_DEPTH + depth), g: 0.8 - 0.3 * a.haze.fine, haze, absorb: METHANE.map((v) => v * m) as unknown as V3 };
+}
+/**
+ * What its air lets through, by colour, of the sunlight down onto its clouds and back up to the eye at the middle of its full disc: what it
+ * swallows straight up, less its haze's light scattered forward, which goes on (as glSky360.ts giantSunAt and giantAirAt take it).
+ */
+export function giantAirThrough(air: GiantAir, column = 2): V3 {
+  return GAS_TAKES.map((t, k) => Math.exp(-column * (air.depth * (air.rayleigh * t + (1 - air.rayleigh) * HAZE_TAKES * (1 - air.haze[k]! * air.g)) + air.absorb[k]!))) as unknown as V3;
+}
 const linear = (hex: string): V3 => [1, 3, 5].map((k) => {
   const c = parseInt(hex.slice(k, k + 2), 16) / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -49,7 +87,7 @@ const lumOf = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
  * bands' and its storm's colours, their hue kept, as bright as makes it as bright full as its kind is (GIANT_ALBEDO: a Lambert ball's full light is
  * 2/3 of what it reflects), none past 0.95; its bands from the 2D's (from its top down, -1 to 1) to latitudes; its rings' colour their material's.
  */
-export function giantFace(look: GasGiant): GiantFace {
+export function giantFace(look: GasGiant, atmosphere?: GiantAtmosphere): GiantFace {
   // (Each band as much as it covers of the disc seen from its equator: the half chord's sqrt(1 - y²) summed over it.)
   const covers = (a: number, b: number) => {
     const f = (y: number) => 0.5 * (y * Math.sqrt(Math.max(0, 1 - y * y)) + Math.asin(Math.max(-1, Math.min(1, y))));
@@ -66,7 +104,11 @@ export function giantFace(look: GasGiant): GiantFace {
     }
     return sum.map((c) => c / Math.max(all, 1e-9)) as unknown as V3;
   };
-  const scale = (1.5 * GIANT_ALBEDO[look.kind]) / Math.max(1e-6, lumOf(weigh((b) => b.lin)));
+  // (Its clouds under its air: as much brighter as its air, down and back up at the middle of its full disc, dims them, so the whole is as bright full
+  // as its kind is measured.)
+  const air = atmosphere ? giantAirOf(look, atmosphere) : null;
+  const veiled = air ? lumOf(giantAirThrough(air)) : 1;
+  const scale = (1.5 * GIANT_ALBEDO[look.kind]) / Math.max(1e-6, lumOf(weigh((b) => b.lin)) * veiled);
   const lit = (c: V3) => c.map((v) => Math.min(0.95, v * scale)) as unknown as V3;
   const shown = bands.map((b) => ({ ...b, albedo: lit(b.lin) }));
   const spotColor = look.spotColor ?? GIANT_COLORS[look.kind].spot;
@@ -76,6 +118,7 @@ export function giantFace(look: GasGiant): GiantFace {
     mean: weigh((b) => lit(b.lin)),
     spot: look.spot && spotColor ? { lat: -look.spot.y, lon: look.spot.x, w: look.spot.w, h: look.spot.h, albedo: lit(linear(spotColor)) } : null,
     rings: look.rings ? { inner: look.rings.inner, outer: look.rings.outer, albedo: linear(RING_COLORS[look.rings.material].color), ringlets: look.rings.ringlets } : null,
+    air,
   };
 }
 
@@ -125,7 +168,7 @@ function systemOf(env: Environment, seed: number): System {
   const sunRadius = Math.max(2e-4, systemSky(stars, env, seed, 0).sunSize * SUN_RADIUS_AU);
   // (Its other suns: a close pair's second, a far companion; the giant it goes round, if it is a giant's moon.)
   const others = map.bodies.filter((b) => b.role === 'star' && b.id !== stars.star.id && b.star).map((b) => ({ id: b.id, star: b.star! }));
-  const giant = host?.giant && host.world ? { body: host, radius: host.world.radiusKm * 1000, face: giantFace(host.giant) } : null;
+  const giant = host?.giant && host.world ? { body: host, radius: host.world.radiusKm * 1000, face: giantFace(host.giant, giantAtmosphere(host.giant, seed, { temperature: stars.star.temperature, starlight: stars.orbit.starlight })) } : null;
   const system = { map, moons: moons.filter(Boolean), sunRadius, starId: stars.star.id, star: stars.star, others, giant };
   made = { env, seed, system };
   return system;
