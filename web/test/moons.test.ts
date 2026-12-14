@@ -10,6 +10,7 @@ import { moonFace } from '../src/tuner/camera/neighbours.ts';
 import { FACE, globePlan } from '../src/tuner/camera/globeMap.ts';
 import { SPIN_NEAR, groundFrameOf, groundTurn, spinMatching, spinShare, turnedAbout, turnedWith } from '../src/tuner/camera/jumperSpace.ts';
 import { MATCHING_LEAST } from '../src/tuner/camera/jumperHud.ts';
+import { worldMap } from '../src/tuner/camera/worldMap.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const T = 1.765e12;
@@ -162,5 +163,59 @@ describe('a moon\'s ground turning under the jumper, matched (docs/real-sky-plan
     expect(trial).toContain('return share > 0 ? turnedWith(a, shipCarry.at, { way: whole.way, angle: whole.angle * share }) : a;');
     expect(trial).toContain("h.moons.forEach((m, i) => out.set(`moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [-m.at[0], -m.at[1], -m.at[2]]))));");
     expect(trial).toContain("spinMatch ? { what: 'GROUND SPIN', ...spinMatch }");
+  });
+});
+
+describe('a big moon\'s own page: its world, its sky from there (docs/real-sky-plan/11 phase 5; the owner: "Start phase 5")', () => {
+  const seed = 3000;
+  const env = seededPlanet(seed);
+  const system = starSystem(env, seed);
+  const map = systemBodies(system, env, seed);
+  const now = 1765000000000;
+  const from = (id: string, longitude = 0.3) => ({ index: system.planets.indexOf(map.byId.get(map.byId.get(id)!.parent!)!.planet!), longitude, moon: id });
+  // (World 3000's Moon b, 1,820 km, and Moon c, 1,250 km: moons of the gate's world, on their own planes in its sky.)
+  const [b, c] = ['planet-3000-3-moon-2', 'planet-3000-3-moon-3'];
+
+  it('its planet in its sky as far as the planet\'s own sky has it, the sun as big as from the planet, itself never among its planet\'s moons', () => {
+    const gate = heavensAt(env, seed, now, 10, 0);
+    const h = heavensAt(env, seed, now, 10, 0, from(b));
+    const host = h.planets.find((p) => p.id === map.byId.get(b)!.parent)!;
+    expect(host.far / 1000).toBeCloseTo(Math.hypot(...gate.moons.find((m) => m.id === b)!.at) / 1000, -1);
+    expect(h.sunRadius).toBeCloseTo(gate.sunRadius, 9);
+    expect(host.moons.map((m) => m.id)).not.toContain(b);
+    expect(host.moons.map((m) => m.id)).toContain(c);
+    expect(h.moons).toHaveLength(0);
+    // (Its sister as far from it as it from its sister.)
+    const toC = Math.hypot(...host.moons.find((m) => m.id === c)!.at);
+    const back = heavensAt(env, seed, now, 10, 0, from(c)).planets.find((p) => p.id === host.id)!.moons.find((m) => m.id === b)!;
+    expect(Math.hypot(...back.at) / 1000).toBeCloseTo(toC / 1000, -1);
+  });
+
+  it('locked to its planet as every page draws it: on its prime meridian\'s equator its planet straight up', () => {
+    const h = heavensAt(env, seed, now, 0, 0, from(b, 0));
+    const host = h.planets.find((p) => p.id === map.byId.get(b)!.parent)!;
+    expect(host.way[1]).toBeGreaterThan(0.999);
+  });
+
+  it('a giant\'s moon: its giant in its sky once, as the giant it is where the system map gives it a face, else as every page draws it (its kind\'s disc, kept so for now)', () => {
+    const moon = map.bodies.find((x) => x.role === 'moon' && x.world && x.world.radiusKm >= 300 && /giant/.test(map.byId.get(x.parent!)!.planet?.kind ?? ''))!;
+    const h = heavensAt(env, seed, now, 10, 0, from(moon.id));
+    expect((h.giant?.id === moon.parent ? 1 : 0) + h.planets.filter((p) => p.id === moon.parent).length).toBe(1);
+  });
+
+  it('its map made as a planet\'s is, from its own world', () => {
+    const { map: m, placed } = worldMap(seed, {}, { body: b, at: null });
+    expect(m.radiusKm).toBeCloseTo(1820, -1);
+    expect(placed).toBeTruthy();
+  }, 60_000);
+
+  it('so in the page: its id asked for (big enough), the sky seen from it, no other world\'s page made while its own holds the eye', () => {
+    const planet = readFileSync(new URL('../src/tuner/camera/planet.ts', import.meta.url), 'utf8');
+    expect(planet).toContain("const own = moonAsked ? (moonWorld && moonWorld.body.radiusKm * 1000 >= ROCK_UNDER ? moonWorld : null)");
+    expect(planet).toContain('export const GATED = WHICH === null;');
+    expect(source('world.ts')).toContain("return { index: INDEX ?? MOON_OF!, longitude: up ? latLonOnPlanet(SEED, up)[1] : 0, ...(MOON ? { moon: MOON } : {}) };");
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain('const home = Math.hypot(...at) < heavens.home.sphere;');
+    expect(trial).toContain("if (home || b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;");
   });
 });

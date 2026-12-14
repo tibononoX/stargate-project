@@ -63,7 +63,7 @@ import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, f
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
-import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
+import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, SYSTEM_SEED } from './planet.ts';
 import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
@@ -103,7 +103,7 @@ import { navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
 import { MARK_SHARE, markOf, markWords, targetOf } from './navMark.ts';
 import type { MarkShow } from './glNavMark.ts';
-import { bodyCard, type BodyCard } from '../../lib/starMapCards.ts';
+import { bodyCard, bodyName, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
 import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
 import type { Heavens } from './heavens.ts';
@@ -532,9 +532,15 @@ type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number)
  */
 type ShotTo = { latitude: number; longitude: number; back?: number; fly?: number; turn?: number; tilt?: number; hour?: number; aim?: boolean };
 /** The debug panel's world: its name (a canon world's, or as the address book names a seed's: gates.ts worldOf); how high space begins, m; how near the gate is at it, m. */
+/** A moon's name, as the star system map has it ("Moon b" round the gate's world, "VI a" round the sixth planet). */
+function moonName(id: string): string {
+  const map = systemMap();
+  const body = map.byId.get(id);
+  return body ? bodyName(map, body) : id;
+}
 const GATE_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED)?.name ?? `World ${SYSTEM_SEED}`;
-/** (Another planet of its system: so many from its star, docs/real-sky-plan/10 phase 8.) */
-const WORLD_NAME = GATED ? GATE_NAME : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;
+/** (Another planet of its system: so many from its star, docs/real-sky-plan/10 phase 8; a moon, as the star system map names it: docs/real-sky-plan/11 phase 5.) */
+const WORLD_NAME = GATED ? GATE_NAME : MOON ? `${GATE_NAME}'s system, ${moonName(MOON)}` : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;
 const SPACE_FROM = 100_000;
 const AT_GATE = 30;
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
@@ -1225,8 +1231,11 @@ export function CameraTrial() {
      */
     const nearing = (at: V3, ahead: V3, up: V3, view: View, heavens: Heavens, bodies: readonly SpaceBody[], more: (to: SpaceBody) => Omit<Following, 'at' | 'ahead' | 'up' | 'near'>, handed: (to: SpaceBody) => Record<string, unknown> = () => ({})) => {
       let toward: { b: SpaceBody; near: number } | null = null;
+      // (Within the page's own world's sphere it holds the eye: no other's page is made. A moon's planet is always within the distance a planet's page is
+      // made from, some 31 of its radii for world 3000's Moon b: docs/real-sky-plan/11 phase 5.)
+      const home = Math.hypot(...at) < heavens.home.sphere;
       for (const b of bodies) {
-        if (b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;
+        if (home || b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;
         const near = Math.hypot(...at.map((c, i) => c - b.at[i]!)) / b.radius;
         if (!toward || near < toward.near) toward = { b, near };
       }
