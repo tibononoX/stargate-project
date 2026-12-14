@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { FLIGHT_DEFAULTS, bodyAt, carried, speedsAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
+import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
 import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 
 const flat: World = { gravity: 9.81, ground: () => 0 };
@@ -45,6 +46,33 @@ describe('the jumper, a body of its own', () => {
     b = run(b, 4, { ...none, throttle: 1 });
     expect(b.v[2]).toBeCloseTo(-FLIGHT_DEFAULTS.closed.forward, 1);
     expect(heightOver(b, flat.ground)).toBeGreaterThan(5);
+  });
+
+  it('its HUD: speed, height over the sea and the land, the G felt; its diagram in its own frame (the owner: "a very minimal HUD ... a 3D diagram showing forces and intertia")', () => {
+    // (At rest, one feels 1 g up: the ground's push.)
+    let b = run(powered(bodyAt(parked), true), 2);
+    let hud = hudOf(b, heightOver(b, flat.ground), -300, 9.81);
+    expect(hud.speed).toBeLessThan(0.01);
+    expect(hud.g).toBeCloseTo(1, 1);
+    expect(hud.altitude).toBeCloseTo(b.at[1] + 300, 6);
+    expect(hud.radio).toBeGreaterThanOrEqual(0);
+    expect(hud.pushed[1]).toBeGreaterThan(0.3);
+    expect(Math.abs(hud.pushed[0])).toBeLessThan(0.01);
+    // (Hovering, its drive holds it: 1 g still; flying ahead, where it goes is ahead: up the diagram and to its right as seen from behind and aside.)
+    b = run(run(b, 3, { ...none, lift: 1 }), 4, { ...none, throttle: 1 });
+    hud = hudOf(b, heightOver(b, flat.ground), 0, 9.81);
+    expect(hud.speed).toBeGreaterThan(5);
+    expect(hud.g).toBeCloseTo(1, 1);
+    const ahead = onDiagram([0, 0, 1]);
+    const n = Math.hypot(...hud.going);
+    expect(n).toBeGreaterThan(0.1);
+    expect(hud.going[0] / n).toBeCloseTo(ahead[0] / Math.hypot(...ahead), 2);
+    expect(hud.going[1] / n).toBeCloseTo(ahead[1] / Math.hypot(...ahead), 2);
+    expect(Math.hypot(...hud.going)).toBeLessThanOrEqual(1.0001);
+    // (Falling unpowered: nothing pushes it, 0 g.)
+    b = run(powered(b, false), 0.5);
+    hud = hudOf(b, heightOver(b, flat.ground), 0, 9.81);
+    expect(hud.g).toBeLessThan(0.05);
   });
 
   it('its speeds grow with its height over the land, as its radio altimeter has it, and fall again near the ground (the owner: "above 6/7 meters it needs to start scaling up progressively")', () => {

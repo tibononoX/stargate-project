@@ -52,9 +52,15 @@ export type Body = {
   asleep: boolean;
   /** Some of its belly on the ground. */
   touching: boolean;
+  /**
+   * What it felt over the last beat, on the chart, m/s²: all that pushed it but gravity (its drive, the ground), as one in it feels it (1 g up at rest);
+   * of that its drive's alone. For its HUD (jumperHud.ts).
+   */
+  felt?: V3;
+  drove?: V3;
 };
-/** Where it is in the world: its gravity, m/s²; the land's height on the chart. */
-export type World = { gravity: number; ground: (x: number, z: number) => number };
+/** Where it is in the world: its gravity, m/s²; the land's height on the chart; what its radio altimeter meets there (the sea's top over it; the land's unless given). */
+export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number };
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -115,7 +121,7 @@ export const powered = (b: Body, on: boolean): Body => ({ ...b, on, drive: on ? 
 export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world: World, dt: number, f: Flight = FLIGHT): Body {
   const drive = b.on ? Math.min(1, b.drive + dt / Math.max(0.05, f.powerUp)) : 0;
   if (b.asleep && !(b.on && ask.lift > 0.02)) return drive === b.drive ? b : { ...b, drive };
-  const lim = limits(f, Math.max(0, heightOver(b, world.ground)));
+  const lim = limits(f, Math.max(0, heightOver(b, world.radio ?? world.ground)));
   const m = Math.max(100, f.mass);
   const g = world.gravity;
   const k = (m * g) / FEET.length / SINKS;
@@ -123,6 +129,8 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const inertia: V3 = [(m / 12) * (BOX[1] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[1] ** 2)];
   let { at, v, q, w } = b;
   let touching = false;
+  let felt: V3 = [0, 0, 0];
+  let drove: V3 = [0, 0, 0];
   const n = Math.min(40, Math.max(1, Math.ceil(dt / STEP)));
   const h = dt / n;
   for (let i = 0; i < n; i++) {
@@ -156,7 +164,9 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       // (As strong as the limit or the speed it has to undo: coming down from high, it brakes as fast as its limit falls near the ground.)
       const most: V3 = [Math.max(lim.side, Math.abs(own[0])) / f.reach, Math.max(ask.lift >= 0 ? lim.up : lim.down, Math.abs(own[1])) / f.reach, Math.max(ask.throttle >= 0 ? lim.forward : lim.back, Math.abs(own[2])) / f.reach];
       const a = [0, 1, 2].map((j) => Math.max(-most[j]!, Math.min(most[j]!, (want[j]! - own[j]!) / FIRM))) as unknown as V3;
-      force = add(force, add(outOf(r, a), [0, g, 0]), m * drive);
+      const push = add(outOf(r, a), [0, g, 0]);
+      force = add(force, push, m * drive);
+      drove = add(drove, push, (drive * h) / dt);
       const turn: V3 = [-ask.pitch * lim.pitch, -ask.yaw * lim.yaw, ask.roll * lim.roll];
       const fast: V3 = [lim.pitch / f.turnReach, lim.yaw / f.turnReach, lim.roll / f.turnReach];
       spin = [0, 1, 2].map((j) => drive * Math.max(-fast[j]!, Math.min(fast[j]!, (turn[j]! - w[j]!) / FIRM))) as unknown as V3;
@@ -166,13 +176,14 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
     const iw: V3 = [inertia[0] * w[0], inertia[1] * w[1], inertia[2] * w[2]];
     const gyro = cross(w, iw);
     w = [0, 1, 2].map((j) => w[j]! + ((t[j]! - gyro[j]!) / inertia[j]! + spin[j]!) * h) as unknown as V3;
+    felt = add(felt, add(force, [0, m * g, 0]), h / dt / m);
     v = add(v, force, h / m);
     at = add(at, v, h);
     q = unit(add4(q, times(q, [0, w[0], w[1], w[2]]), h / 2));
   }
   // (At rest on the ground and asked nothing: asleep, its speed none.)
   const still = touching && Math.hypot(...v) < 0.05 && Math.hypot(...w) < 0.02 && !(drive > 0 && ask.lift > 0.02);
-  return { at, v: still ? [0, 0, 0] : v, q, w: still ? [0, 0, 0] : w, on: b.on, drive, asleep: still && !b.on ? true : still && b.asleep, touching };
+  return { at, v: still ? [0, 0, 0] : v, q, w: still ? [0, 0, 0] : w, on: b.on, drive, asleep: still && !b.on ? true : still && b.asleep, touching, felt, drove };
 }
 const add4 = (a: Q, b: Q, k: number): Q => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k, a[3] + b[3] * k];
 

@@ -155,6 +155,10 @@ Then: "The jumper is smart, so its speed adapts to how close it is to the ground
 ground but as soon as you get above 6/7 meters it needs to start scaling up progressively": its ways' speeds as they were up to 6.5 m over the land under
 it, then once more every 20 m higher, six times at most (jumperFly.ts `speedsAt`, FLIGHT `high`, in its Debug menu); its push as strong as the speed it has
 to undo, so that coming down it brakes as its limit falls. In node: 18 m/s up and 72 forward high up; down from 980 m, touching the ground at 2 m/s.
+Then: "Add a very minimal HUD in cockpit and outside view to see speed in m/s, altitude, radioaltitude, and a 3D diagram showing forces and intertia" (a
+picture of Star Citizen's): while flown, left of the stick's circle, its speed, its height over the sea, over the land or the sea under it (its radio
+altimeter, which its speeds follow too), the G felt; a small diagram of its own frame seen from behind and above, where it goes (blue, a share of its limit
+there) and what pushes it but gravity (orange, a share of 2 g: 1 g up at rest or hovering, none falling) (jumperHud.ts, JumperHud.tsx; the body's `felt`).
 
 ## What the owner answered (2026-12-14)
 

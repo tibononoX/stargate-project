@@ -1213,3 +1213,66 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
 }
+/* The puddle jumper's HUD while it is flown (JumperHud.tsx): left of the stick's circle, its 3D diagram and its numbers, faint white as the circle. */
+.camera-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -54px 0 0 -300px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 8px;
+  background: rgba(10, 12, 14, 0.28);
+  color: rgba(255, 255, 255, 0.9);
+  font: 13px 'Exo 2', sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.camera-hud[hidden] {
+  display: none;
+}
+.camera-hud svg {
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+.camera-hud circle {
+  fill: rgba(0, 0, 0, 0.18);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+}
+.camera-hud line {
+  stroke-linecap: round;
+}
+.camera-hud-axis {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1;
+}
+.camera-hud-going {
+  stroke: rgb(110, 205, 255);
+  stroke-width: 2.5;
+}
+.camera-hud-pushed {
+  stroke: rgb(255, 160, 70);
+  stroke-width: 2.5;
+}
+.camera-hud dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.camera-hud dl > div {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+}
+.camera-hud dt {
+  color: rgba(255, 255, 255, 0.7);
+}
+.camera-hud dd {
+  margin: 0;
+  text-align: right;
+  min-width: 64px;
+}
