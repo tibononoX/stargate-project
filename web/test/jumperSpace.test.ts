@@ -322,7 +322,7 @@ describe('the jumper never brakes at hundreds of G, never dives into the ground 
   it('so in the page: the other bodies about it given to its flight, kept out of them', () => {
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain("const moved = moving('land', near.map((b) => ({ key: b.key, at: b.at, radius: b.radius })));");
-    // (A small moon's ground kept from as it lies, not its ball: docs/real-sky-plan/11 phase 3, test/rocks.test.ts.)
+    // (A small moon's ground kept from as it lies, not its ball: docs/real-sky-plan/11 phase 3, test/moonRocks.test.ts.)
     expect(trial).toContain('const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));');
     expect(trial).toContain('const out = keptOut(f.p, f.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, f.p, rock));');
     const fly = source('jumperFly.ts');

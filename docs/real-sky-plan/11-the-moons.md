@@ -85,7 +85,7 @@ newtonian physics and render for those too so the player can interact", and "Rew
    altimeter on it, the HUD's ALT over it; kept from as its ground there is, a metre within it (`keptFrom`), not its ball. Its legs never softer than
    on the Moon (jumperFly.ts `GEAR_LEAST`, 1.62 m/s²): sprung for its weight there, a thousandth of a g, they gave way. Come down on it under power, in
    hover, it slows over its ground and rests on it, still; powered off at a walking pace it hops as one would there, as Philae did on its comet, never
-   through it nor off it (test/rocks.test.ts, a Phobos of 11 km). Seen in the browser, world 3010's first moon (32.6 km, ice): from 150 km a lumpy
+   through it nor off it (test/moonRocks.test.ts, a Phobos of 11 km). Seen in the browser, world 3010's first moon (32.6 km, ice): from 150 km a lumpy
    ball, its craters, its gate's world passing behind it; from 6 to 10 km its ground's own colours, its craters at every size, no console error. Not
    seen in the browser: a landing (in the tests only: flying down there by hand is minutes). The page's `&aim=` now takes where a moon is this beat (it
    took the sky's last working-out, seconds old: a small moon's reach was left behind).
