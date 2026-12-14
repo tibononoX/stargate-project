@@ -197,3 +197,5 @@ heads still closed (seen at noon from its aft cabin). Four tests read what was b
 "Add the ramp's sound", then "You have to do better than this, match it much much closer" (jumperRampSounds.ts, after the pack's jumperreardoor.wav): fitted to
 it, rendered in the browser as the game plays it, each third of an octave's noise and each tone's level put right round after round: the run within 1 dB
 of it, its tones within 0.6, its grain as its; its clunk a clatter of ten knocks and a tail, within 3 dB each 25 ms. Heard from its hinge (paths.ts direct).
+"lights flickering" flying to a moon (found by the planets session): its sun shadow redrawn each beat and a grazed face flipping lit and shaded. Now keyed by
+the sun's way rounded to 1e-3, from any side, and read off a face up to 1.2 cm more as the sun grazes it (glShip.ts SUN_SHADOW). Cabin unchanged at noon.

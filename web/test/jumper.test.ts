@@ -14,7 +14,7 @@ import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, m
 import { CORNERS, MAT, Mesh, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
 import { Inside, RECESS, WALL as CABIN_WALL } from '../src/tuner/ships/room.ts';
 import { EVEN, area2, joined } from '../src/tuner/ships/relief.ts';
-import { METAL, PAINT } from '../src/tuner/ships/glShip.ts';
+import { METAL, PAINT, SUN_SHADOW, steadyWay } from '../src/tuner/ships/glShip.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
@@ -964,5 +964,24 @@ describe('its ramp', { timeout: 60_000 }, () => {
     const boxes = [1, -1].flatMap((side) => places.map(([name, x0, x1, ...rest]) => ({ name: `${name} (${side})`, box: [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1), ...rest] as const })));
     const found = holesIn(boxes.map((b) => b.box), DOWN);
     for (const [k, { name }] of boxes.entries()) expect(found[k]!.length, `${name}: ${found[k]![0]}`).toBe(0);
+  });
+});
+
+describe('its picture from the sun', () => {
+  it('stays the same as the chart moves under it in flight, and is read off a grazed face the more (the owner: "lights flickering", flying to a moon)', () => {
+    const way = [0.3, 0.8, -0.52] as const;
+    const l = Math.hypot(...way);
+    const unit = [way[0] / l, way[1] / l, way[2] / l] as [number, number, number];
+    // (A beat's last digits: the same way, the same picture.)
+    expect(steadyWay(unit)).toEqual(steadyWay([unit[0] + 1e-6, unit[1] - 2e-6, unit[2] + 1e-6]));
+    expect(Math.hypot(...steadyWay(unit))).toBeCloseTo(1, 12);
+    expect(steadyWay(unit).every((v, i) => Math.abs(v - unit[i]!) < SUN_SHADOW.step)).toBe(true);
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    // (Its key by that way, from any side: in flight or in space it may light it from under its floor.)
+    expect(shader).toContain('const sunKey = [this.made(ship), ...steady, look.turn, look.pods, look.door, look.weapons].join();');
+    expect(shader).toContain('const light = sunView(steady, ship, look.turn);');
+    // (Off the surface the more as the sun grazes it.)
+    expect(shader).toContain('vec3 q = (u_light * vec4(p + n * (0.004 + ${f(SUN_SLOPE)} * graze), 1.0)).xyz * 0.5 + 0.5;');
+    expect(SUN_SHADOW.slope).toBeGreaterThan(0.004);
   });
 });
