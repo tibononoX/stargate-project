@@ -49,3 +49,10 @@ What it builds on:
   instead of having to use the mouse". The look key held (binds.ts `look`, Left Alt), the mouse turns his head as before; what the middle of the view rests
   on in the nav is lit, a left click (hand.ts `clicked`, counted while the view holds the mouse) or the interaction key picks it, the wheel scrolls the
   list under it. The interaction key held no longer brings the mouse in the cockpit (dhdHand.ts `panes` gone).
+
+## Then: one pane, split (2026-12-14)
+- The owner, with a sketch: "Split the middle panel, move the target info panel on its right side and put two buttons under it: Set Target (Sets
+  destination) and Map (opens the system map on that body) Leave them as icons", "Get rid of the left side panel for now". One pane between the HUDs,
+  0.58 m wide (glNavPane.ts `NAV_PANE`, short of their inner edges), its text as big as before: the list on its left, the picked body's card on its right,
+  and under that a crosshair (set as the target, or let it go) and an orbit (the star system map opened on that body, at its planet's level: Maps.tsx
+  `body`) (navPicture.ts `SET_ICON`, `MAP_ICON`). No card by the seat any more. The sketch's third icon, "SG", not named: left out.

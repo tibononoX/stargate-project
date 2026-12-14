@@ -617,6 +617,9 @@ export function CameraTrial() {
   const whereNow = useRef<V3>([0, 1, 0]);
   /** The eye flying, where it is (m, from the planet's middle, in its land's frame: space.ts) and how high; and the sky's moment: where the player is in the star system, for its map. */
   const eyeNow = useRef<{ time: number; at: V3 | null; high: number } | null>(null);
+  /** The body the map is to open on, from the jumper's nav (its map id); and the one it was opened on (docs/jumper-plan/13-nav.md). */
+  const mapBodyNow = useRef<string | null>(null);
+  const [mapBody, setMapBody] = useState<string | null>(null);
   /** The jumper's nav's target (its map id), as it was last beat: the star system map marks it (docs/jumper-plan/13-nav.md phase 3). */
   const navTargetNow = useRef<string | null>(null);
   const navTarget = useCallback(() => navTargetNow.current, []);
@@ -1060,7 +1063,10 @@ export function CameraTrial() {
         return;
       }
       const at = situationOf({ flying: !!free, high: free ? free.y - groundUnder(free.x, free.z) : 0 });
-      const l = levelFor(at);
+      // (Opened from the jumper's nav on a body: on it, at its planet's level; else the level that fits where one is.)
+      const l: Level = mapBodyNow.current ? 'orbit' : levelFor(at);
+      setMapBody(mapBodyNow.current);
+      mapBodyNow.current = null;
       mapNow.current = l;
       setSituation(at);
       setMapLevel(l);
@@ -1783,6 +1789,11 @@ export function CameraTrial() {
       if (gazed && (asks.clicked || key.pressed)) {
         if (gazed.what === 'row') nav.picked = nav.picked === gazed.id ? null : gazed.id;
         else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;
+        // (Its map icon: the star system map opened on that body, as its key opens it, at its planet's level.)
+        else if (gazed.what === 'map' && nav.picked) {
+          mapBodyNow.current = nav.picked;
+          height.map = true;
+        }
       }
       if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
       way = dhd.step({ now, dt, key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null});
@@ -2373,7 +2384,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null }, side: Math.sign(PLACES[sitting.place]!.hips[0]) || 1 } : null } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null } } : null } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -2660,6 +2671,7 @@ export function CameraTrial() {
           marks={surfaceMarks}
           you={youInSpace}
           navTarget={navTarget}
+          body={mapBody}
           keepMaps={keepMaps}
           diving={diving}
           pan={panBy}
@@ -2716,7 +2728,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

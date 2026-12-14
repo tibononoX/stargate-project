@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { seededPlanet, starSystem, systemBodies, type SystemBodies } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { bodyCard } from '../src/lib/starMapCards.ts';
-import { navPanes, navPoint } from '../src/tuner/camera/glNavPane.ts';
+import { NAV_PANE, navPane, navPoint } from '../src/tuner/camera/glNavPane.ts';
+import { PANE } from '../src/tuner/camera/glHudPane.ts';
 import { navRows, type NavRow } from '../src/tuner/camera/navList.ts';
-import { CARD, LIST, ROWS, SHOWN, TARGET_ICON, navHit, scrolled, type NavShow } from '../src/tuner/camera/navPicture.ts';
+import { CARD, LIST, MAP_ICON, NAV_SIZE, ROWS, SET_ICON, SHOWN, navHit, scrolled, type NavShow } from '../src/tuner/camera/navPicture.ts';
 import { ARROW_AT, PLATE, farWords, inGlass, markOf, markWords, plateAt, plateOf, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
 import { PLACES } from '../src/tuner/camera/seated.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
@@ -52,7 +53,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(rows.filter((r) => giant.byId.get(r.id)!.parent === home.id).every((r) => r.depth === 3)).toBe(true);
   });
 
-  it('finds the row, the target icon or the panels under a point of its picture, scrolled; nothing off them', () => {
+  it('finds the row, the card, its two icons under it or the list under a point of its picture, scrolled; nothing off them', () => {
     const rows = navRows(mapOf(3000));
     const show: NavShow = { rows, scroll: 0, hover: null, picked: null, target: null, here: null, card: null };
     const rowAt = (k: number) => LIST.y + ROWS.top + (k + 0.5) * ROWS.high;
@@ -60,19 +61,29 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(navHit(show, LIST.x + 200, rowAt(3))).toEqual({ what: 'row', id: rows[3]!.id });
     expect(navHit({ ...show, scroll: 2 }, LIST.x + 200, rowAt(3))).toEqual({ what: 'row', id: rows[5]!.id });
     expect(navHit(show, LIST.x + 200, LIST.y + 20)).toEqual({ what: 'list' });
-    // (Its card only while one is picked; its icon on it.)
-    expect(navHit(show, TARGET_ICON.x + 10, TARGET_ICON.y + 10)).toBeNull();
+    // (The list on the left, the card on the right, its two icons under it, all on the picture: the owner's sketch.)
+    for (const b of [LIST, CARD, SET_ICON, MAP_ICON]) expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= NAV_SIZE.w && b.y + b.h <= NAV_SIZE.h).toBe(true);
+    expect(CARD.x).toBeGreaterThan(LIST.x + LIST.w);
+    for (const icon of [SET_ICON, MAP_ICON]) expect(icon.y).toBeGreaterThan(CARD.y + CARD.h);
+    expect(MAP_ICON.x).toBeGreaterThan(SET_ICON.x + SET_ICON.w);
+    // (Its card and its icons act only while a body is picked.)
+    expect(navHit(show, SET_ICON.x + 10, SET_ICON.y + 10)).toBeNull();
+    expect(navHit(show, CARD.x + 40, CARD.y + 200)).toBeNull();
     const card = bodyCard(mapOf(3000), rows[4]!.id, 1.765e12);
-    expect(navHit({ ...show, picked: rows[4]!.id, card }, TARGET_ICON.x + 10, TARGET_ICON.y + 10)).toEqual({ what: 'target' });
-    expect(navHit({ ...show, picked: rows[4]!.id, card }, CARD.x + 40, CARD.y + 200)).toEqual({ what: 'card' });
-    expect(navHit(show, 1020, 1020)).toBeNull();
+    const picked = { ...show, picked: rows[4]!.id, card };
+    expect(navHit(picked, SET_ICON.x + 10, SET_ICON.y + 10)).toEqual({ what: 'target' });
+    expect(navHit(picked, MAP_ICON.x + 10, MAP_ICON.y + 10)).toEqual({ what: 'map' });
+    expect(navHit(picked, CARD.x + 40, CARD.y + 200)).toEqual({ what: 'card' });
+    // (Between the icons, and out at the picture's corner, nothing.)
+    expect(navHit(picked, (SET_ICON.x + SET_ICON.w + MAP_ICON.x) / 2, SET_ICON.y + 10)).toBeNull();
+    expect(navHit(picked, NAV_SIZE.w - 4, NAV_SIZE.h - 4)).toBeNull();
     // (Scrolled within the list, no farther than its last row shows.)
     expect(scrolled(0, -3, rows.length)).toBe(0);
     expect(scrolled(0, 1000, rows.length)).toBe(Math.max(0, rows.length - SHOWN));
     expect(scrolled(2, 1, 5)).toBe(0);
   });
 
-  it('takes a point of the view to the point of its pane under it, seen from either pilot\'s seat; nothing beside them', () => {
+  it('takes a point of the view to the point of its pane under it, seen from either pilot\'s seat; nothing beside it; one pane, between the HUDs', () => {
     // (A camera at the seated eyes, looking at a point: its view, column by column, as the scene's.)
     const view = (eye: readonly number[], at: readonly number[]) => {
       const f = [at[0]! - eye[0]!, at[1]! - eye[1]!, at[2]! - eye[2]!];
@@ -93,32 +104,32 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
       return { x: c[0]! / c[3]!, y: c[1]! / c[3]! };
     };
     const mid = (a: readonly number[], b: readonly number[], s = 0.5) => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * s);
+    const board = navPane();
     for (const side of [1, -1]) {
-      const { list, card } = navPanes(side);
       // (The seated eyes, as the HUD's: glHudPane.ts.)
-      const eye = [side * 0.56, list[2][1] + 0.85, list[2][2] - 0.6];
-      const m = view(eye, mid(list[0], list[3]));
-      // (The list's middle, a third of the way down and a fiftieth in from its left side; the card's middle.)
-      const middle = navPoint(m, 0, side, ndcOf(m, mid(list[0], list[3])))!;
-      expect(middle.x).toBeCloseTo(LIST.x + LIST.w / 2, 3);
-      expect(middle.y).toBeCloseTo(LIST.y + LIST.h / 2, 3);
-      const left = navPoint(m, 0, side, ndcOf(m, mid(mid(list[0], list[2], 1 / 3), mid(list[1], list[3], 1 / 3), 0.02)))!;
-      expect(left.x).toBeCloseTo(LIST.x + 0.02 * LIST.w, 3);
-      expect(left.y).toBeCloseTo(LIST.y + LIST.h / 3, 3);
-      const cm = view(eye, mid(card[0], card[3]));
-      const onCard = navPoint(cm, 0, side, ndcOf(cm, mid(card[0], card[3])))!;
+      const eye = [side * 0.56, board[2][1] + 0.85, board[2][2] - 0.6];
+      const m = view(eye, mid(board[0], board[3]));
+      // (Its middle; a third of the way down and a fiftieth in from its left side; its card's middle, on the right.)
+      const middle = navPoint(m, 0, ndcOf(m, mid(board[0], board[3])))!;
+      expect(middle.x).toBeCloseTo(NAV_SIZE.w / 2, 3);
+      expect(middle.y).toBeCloseTo(NAV_SIZE.h / 2, 3);
+      const left = navPoint(m, 0, ndcOf(m, mid(mid(board[0], board[2], 1 / 3), mid(board[1], board[3], 1 / 3), 0.02)))!;
+      expect(left.x).toBeCloseTo(0.02 * NAV_SIZE.w, 3);
+      expect(left.y).toBeCloseTo(NAV_SIZE.h / 3, 3);
+      const [cu, cv] = [(CARD.x + CARD.w / 2) / NAV_SIZE.w, (CARD.y + CARD.h / 2) / NAV_SIZE.h];
+      const onCard = navPoint(m, 0, ndcOf(m, mid(mid(board[0], board[2], cv), mid(board[1], board[3], cv), cu)))!;
       expect(onCard.x).toBeCloseTo(CARD.x + CARD.w / 2, 3);
       expect(onCard.y).toBeCloseTo(CARD.y + CARD.h / 2, 3);
       // (Lifted with the jumper, the same: the lift taken off.)
-      const up = view([eye[0]!, eye[1]! + 2, eye[2]!], mid(list[0], list[3]).map((c, i) => c + (i === 1 ? 2 : 0)));
-      const lifted = navPoint(up, 2, side, ndcOf(up, mid(list[0], list[3]).map((c, i) => c + (i === 1 ? 2 : 0))))!;
-      expect(lifted.x).toBeCloseTo(LIST.x + LIST.w / 2, 3);
-      // (Off to the side of both, nothing.)
-      expect(navPoint(m, 0, side, { x: side > 0 ? -0.98 : 0.98, y: 0.95 })).toBeNull();
-      // (The card by the seat one sits in, out at the windshield's side; the list between the seats.)
-      expect(Math.sign(mid(card[0], card[3])[0]!)).toBe(side);
-      expect(Math.abs(mid(list[0], list[3])[0]!)).toBeLessThan(1e-9);
+      const up = view([eye[0]!, eye[1]! + 2, eye[2]!], mid(board[0], board[3]).map((c, i) => c + (i === 1 ? 2 : 0)));
+      const lifted = navPoint(up, 2, ndcOf(up, mid(board[0], board[3]).map((c, i) => c + (i === 1 ? 2 : 0))))!;
+      expect(lifted.x).toBeCloseTo(NAV_SIZE.w / 2, 3);
+      // (Off to the side of it, nothing.)
+      expect(navPoint(m, 0, { x: side > 0 ? -0.98 : 0.98, y: 0.95 })).toBeNull();
     }
+    // (One pane, in the middle between the seats, a little short of the two HUDs' inner edges; none by the side any more: the owner, "Get rid of the left side panel for now".)
+    expect(Math.abs(mid(board[0], board[3])[0]!)).toBeLessThan(1e-9);
+    expect(NAV_PANE.wide / 2).toBeLessThan(PANE.foot.across - PANE.wide / 2);
   });
 
   it('is used by looking at it in a pilot\'s seat of the powered jumper, its look key held: the middle of the view its pointer, a click or the interaction key picking', () => {
@@ -140,7 +151,12 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(hand).toContain('const clicked = this.clicks > 0;');
     const trial = source('glTrial.ts');
     expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
-    expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
+    expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
+    // (Its map icon: the star system map opened on the picked body, at its planet's level, as its key opens it.)
+    expect(page).toContain("else if (gazed.what === 'map' && nav.picked) {\n          mapBodyNow.current = nav.picked;\n          height.map = true;");
+    expect(page).toContain("const l: Level = mapBodyNow.current ? 'orbit' : levelFor(at);");
+    expect(source('MapScreen.tsx')).toContain('            body={body}\n');
+    expect(source('maps/Maps.tsx')).toContain("const [body, setBody] = useState<string>(opensOn ?? 'gate');");
   });
 });
 

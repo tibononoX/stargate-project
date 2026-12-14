@@ -39,6 +39,7 @@ export function MapScreen({
   marks,
   you,
   navTarget,
+  body,
   keepMaps,
   diving,
   onShot,
@@ -67,6 +68,8 @@ export function MapScreen({
   you?: () => YouInSpace | null;
   /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3): marked on the star system map. */
   navTarget?: () => string | null;
+  /** The body it opens on, at the planet's level (the jumper's nav, its map icon); none, the gate's world. */
+  body?: string | null;
   /** The planet's map kept over the ground's view while it fades out, going down; diving, which way (the ground's own hidden meanwhile). */
   keepMaps: boolean;
   diving: 'down' | 'up' | null;
@@ -157,6 +160,7 @@ export function MapScreen({
             marks={marks}
             you={you}
             navTarget={navTarget}
+            body={body}
             onMark={(id) => (id === 'you' ? go('ground') : toggle(id))}
             extra={<Places picked={picked} toggle={toggle} hooks={hooks} />}
             onShot={onShot}
