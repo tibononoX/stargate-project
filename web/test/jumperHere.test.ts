@@ -4,7 +4,7 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CABIN, DOWN, LAMPS_AT, LAMPS_TIME, cabinFor, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { CABIN, DOWN, LAMPS_AT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { APRON, KAWOOSH, KAWOOSH_MARGIN, SHIP_MARGIN, SHIP_ROOM, SHIP_SPOT, clearBy, clearOfGate, onShip } from '../src/tuner/camera/land.ts';
 import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
@@ -175,7 +175,7 @@ describe('the jumper parked by every gate, kept clear', () => {
 });
 
 describe('the jumper’s lamps, lit as one comes in', () => {
-  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; each out again as he goes back.)
+  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; both out again once he leaves.)
   const parked = { at: [3, 1.5, -7] as const, yaw: Math.PI / 3 };
   const feet = (z: number, x = 0, over = 0) => {
     const [cx, cy, cz] = outOfShip(parked, [x, FLOOR + over, z]);
@@ -192,12 +192,20 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5])).toEqual({ cockpit: true, aft: true });
   });
 
-  it('puts the cockpit’s out going away from it, the aft cabin’s leaving the ship; not on and off where one stands between', () => {
+  it('keeps both lit till one leaves the ship, then puts both out; not on and off where one stands at its way in', () => {
+    // (The owner, 2026-12-14: "once the two inside lights have been turned on, they only turn off when the player leaves the jumper".)
     const inside = [hinge - 2, hinge + 1, BULKHEAD + 1];
-    expect(along([...inside, BULKHEAD - LAMPS_AT.on - 0.2])).toEqual({ cockpit: true, aft: true });
-    expect(along([...inside, BULKHEAD - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: true });
-    expect(along([...inside, hinge - LAMPS_AT.on - 0.2])).toEqual({ cockpit: false, aft: true });
+    expect(along([...inside, BULKHEAD - LAMPS_AT.off - 0.05])).toEqual({ cockpit: true, aft: true });
+    expect(along([...inside, hinge + 0.1])).toEqual({ cockpit: true, aft: true });
+    expect(along([...inside, hinge - LAMPS_AT.on - 0.2])).toEqual({ cockpit: true, aft: true });
     expect(along([...inside, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
+    expect(along([...inside, hinge - LAMPS_AT.off - 0.05, hinge + 0.1])).toEqual({ cockpit: false, aft: true });
+    expect(along([hinge - 2, hinge + 1, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
+  });
+
+  it('lights the cockpit’s only with the aft cabin’s, in their order', () => {
+    expect(along([BULKHEAD + 1])).toEqual({ cockpit: true, aft: true });
+    expect(lampsAsked({ cockpit: true, aft: false }, parked, feet(hinge - 2))).toEqual({ cockpit: false, aft: false });
   });
 
   it('lights nothing for one beside it or on its roof', () => {
@@ -215,6 +223,19 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(LAMPS_TIME).toEqual({ up: 0.1, down: 0.1 });
     expect(lampsShown({ cockpit: 0.5, aft: 0.1 })).toEqual({ cockpit: expect.closeTo(0.5, 9), aft: expect.closeTo(0.028, 9) });
     expect(lampsShown({ cockpit: 1, aft: 0 })).toEqual({ cockpit: 1, aft: 0 });
+  });
+
+  it('dims them by the light outside: full by day, a soft night level after dusk', () => {
+    // (The owner, 2026-12-14: "the lamps will need to adapt to ambient light ... (think photosentitiveness etc)", then "Dim at night".)
+    expect(lampsDim(100_000)).toBe(1);
+    expect(lampsDim(LAMPS_DIM.full)).toBe(1);
+    expect(lampsDim(10)).toBeCloseTo(0.1, 9);
+    expect(lampsDim(0.07)).toBe(LAMPS_DIM.least);
+    expect(lampsDim(0)).toBe(LAMPS_DIM.least);
+    for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('lampsDim(SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient)))');
+    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye)');
   });
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {

@@ -72,7 +72,7 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DOWN, cabinFor, jumperAt } from './jumperHere.ts';
+import { DOWN, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -1866,12 +1866,17 @@ export class TrialRenderer {
     const lit = this.starLit(view, eye) ?? view.light;
     // (What the land round the eye reflects: what the eye meters it by, and what its sunlit ground sends back into the shade, light.ts groundLight.)
     this.around = this.landAround(view.eye.x, view.eye.z, view.colors.floor, view.colors.rock);
-    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) } };
+    // (The puddle jumper's cabin lamps dimmed by the light outside, lux on level ground: jumperHere.ts lampsDim.)
+    const star = this.starLit(view, 1);
+    const lux = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const dim = star ? lampsDim(SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient))) : 1;
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * dim, aft: view.jumper.look.power.aft * dim } } };
+    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) }, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = view.jumper && origin.atGate ? cabinFor(view.jumper.parked, view.jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
-    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
+    this.sky.room = jumper && origin.atGate ? cabinFor(jumper.parked, jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
+    this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)

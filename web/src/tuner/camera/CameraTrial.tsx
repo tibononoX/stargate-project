@@ -995,7 +995,7 @@ export function CameraTrial() {
       const key = controls.using();
       if (parked) {
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        // (Its lamps lit room by room as he comes in, out again as he leaves each: jumperHere.ts `lampsAsked`.)
+        // (Its lamps lit room by room as he comes in, both out once he leaves the ship: jumperHere.ts `lampsAsked`.)
         shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });
         shipLampsWay = lampsOn(shipLampsWay, shipLamps, dt);
         const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };

@@ -51,18 +51,18 @@ export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0
 
 /**
  * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
- * the middle door, then the cockpit light up. Move away from the cockpit turns it off again, and leaving the aft compartment (leaving the ship) turns the
- * aft light off again"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall that leans), out
- * again once they are so much further back the way he came (the gap between keeps them from going on and off as he stands there); within its cabin's width,
- * no higher than a step over its floor (not by its side, not on its roof).
+ * the middle door, then the cockpit light up"; then: "once the two inside lights have been turned on, they only turn off when the player leaves the
+ * jumper. Keep their sequence however"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall
+ * that leans), the cockpit's only with the aft cabin's; both out once he leaves, his feet so much further back than the ramp's way in (the gap between keeps
+ * them from going on and off as he stands there), or out of its cabin's width or more than a step over its floor (not by its side, not on its roof).
  */
 export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
 export type Lamps = { cockpit: boolean; aft: boolean };
 export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
   const [x, y, z] = intoShip(parked, [feet.x, feet.y - STANDS, feet.z]);
   const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
-  const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
-  return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
+  const aft = within && z > RAMP.hinge[1] - (was.aft ? LAMPS_AT.off : LAMPS_AT.on);
+  return { aft, cockpit: aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on) };
 }
 /**
  * How much of what the eye sees is its cabin (1 within it, none outside, half way in its doorways), the light of the lamps of the room it is in there
@@ -84,6 +84,14 @@ export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipL
   const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
   return { cockpit: go(way.cockpit, asked.cockpit), aft: go(way.aft, asked.aft) };
 }
+/**
+ * How far they are dimmed by the light outside, as a car's or a cockpit's are (the owner, 2026-12-14: "the lamps will need to adapt to ambient light, so
+ * they don't burn our eyes ... (think photosentitiveness etc)", then "Dim at night"): full by day, from `full` lux on level ground outside (an overcast
+ * day's, dusk's beginning), down as its square root (a tenth of it at 10 lux, deep dusk), at night no more than `least` of their light (3 lux in the
+ * cabin, their tubes some 40 cd/m²), under 0.1 lux (a full moon's land): a dark-adapted eye stepping in is not dazzled.
+ */
+export const LAMPS_DIM = { full: 1000, least: 0.01 } as const;
+export const lampsDim = (outside: number): number => Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
 /** How lit they are, so far on their way: eased in and out. */
 export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
   const ease = (t: number) => t * t * (3 - 2 * t);
