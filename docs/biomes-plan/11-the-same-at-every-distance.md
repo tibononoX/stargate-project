@@ -26,6 +26,8 @@ flowers, fruit, autumn colours) through every level, in their season.
    share, sprinkled over its leaves' pixels as its models have them), its autumn's colour; the land's painted woods each cover's own trees, not the
    woods' four. *Impostors and dots done 2026-12-14* (treeYear.ts `kindYears`, `YEAR_PIXEL_GLSL`: a leaf's pixel a fruit, a flower, a leaf or fallen
    by the models' own rule, in cells of 35 cm, a dot's in sixteenths of it; a dot's leaves its kind's tint): the painted woods still to do.
+   *The near impostors sharpened the same day* (each tree stretched to fill its pictures, baked twice as fine, its three pictures read by their depth):
+   pictures at 96 px (140 MB more) and the middle level drawn farther (the trees' time 4.8 ms against 1.75) measured, and the owner kept it as is.
 3. **Trees gathered farther off**: past the dots' nearest, a patch of trees on one card, its picture baked from its stand's own impostors (each cover's
    make-up, a few of each, as the grass cards are), its leaves' colours its trees'; the dots fewer, the cost lower.
 
