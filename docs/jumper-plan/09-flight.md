@@ -186,6 +186,8 @@ no higher than 0.3 m, out from under it, never into its cabin; under its lowered
 
 ## After these (each asked about first)
 
+Flying it: its plan is [10-flying.md](10-flying.md) (2026-12-14).
+
 Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls
 (keyboard, mouse, Xbox), eased after the hand (Star Citizen); comfort effects on a 0 to 100 % slider; its camera; taking off and setting down; its pods
 out in flight (`pods.ts` `podsOn`); how it meets the land, the trees and the gate; walking in it while it moves.
