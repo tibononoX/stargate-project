@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
@@ -2540,6 +2540,8 @@ export function CameraTrial() {
         eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,
         // (A moon's land from high up lit as its dust is, as the other pages' ball of it.)
         dust: DUST,
+        // (The galaxy's own stars round the system, worked out once: docs/real-sky-plan/12.)
+        starCells: galaxySky(),
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,

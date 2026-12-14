@@ -144,6 +144,8 @@ export type TrialView = {
   rocks?: readonly RockView[];
   /** The page's own world's dust's phase law, if it is airless (heavens.ts lawOf): its land lit so from high up, as the other pages' ball of it. */
   dust?: readonly [number, number] | null;
+  /** The galaxy's stars round the system, baked into the sky's cells (world.ts galaxySky); none, the sky's stars by chance. */
+  starCells?: Uint8Array | null;
   /** The eye held as open as this, its exposure times its adaptation (glSky360.ts `held`): a page made ahead, as the one the ship leaves has it. */
   eyeHeld?: number | null;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
@@ -2199,6 +2201,7 @@ export class TrialRenderer {
     this.sky.sunSeen = this.sunSeen.seen;
     this.sky.held = v.eyeHeld ?? null;
     this.sky.dust = v.dust ?? null;
+    this.sky.setStars(v.starCells ?? null);
     const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
     // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
     // disc as ever. Their meshes let go once they are no longer about.)
