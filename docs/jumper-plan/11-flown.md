@@ -91,3 +91,5 @@ option to toggle between backward and forward is available": a throttle axis's t
 bottom; Options > Controls, Forward / back, Tune it, Full range), and once one has it, a "Throttle reverse" binding (none by default) turning it to back in
 hover (`flightOf`'s `reversed`; the HUD says REVERSE); in flight mode it sets the throttle where the lever stands (`throttleOf`). Seen in the browser pane:
 the switch, its curve from none to all, the reverse row coming and going with it.
+Then (with a picture): "Move the hud down and center it": low in the middle of the view, over the cockpit's frame (camera.css `.camera-hud`, 12 % from the
+bottom), what is said in the view lifted over it while it shows. Seen in the browser pane.

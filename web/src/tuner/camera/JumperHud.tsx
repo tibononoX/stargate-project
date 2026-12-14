@@ -1,4 +1,4 @@
-// The puddle jumper's HUD while it is flown (jumperHud.ts): left of the stick's circle, its artificial horizon, its 3D diagram and its numbers, set each beat
+// The puddle jumper's HUD while it is flown (jumperHud.ts): low in the middle of the view, its artificial horizon, its 3D diagram and its numbers, set each beat
 // by the page through `set` (no React drawing a beat: CameraTrial.tsx `hudSet`); none while it is not flown.
 import { useEffect, useRef } from 'react';
 import type { Hud } from './jumperHud.ts';
