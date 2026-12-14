@@ -20,6 +20,9 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
   const going = useRef<SVGLineElement>(null);
   const pushed = useRef<SVGLineElement>(null);
   const mode = useRef<HTMLParagraphElement>(null);
+  /** What it is busy with that one should know: matching the ground's turning (jumperHud.ts matchingOf). */
+  const note = useRef<HTMLParagraphElement>(null);
+  const noteLeft = useRef<HTMLSpanElement>(null);
   const rows = useRef<(HTMLElement | null)[]>([]);
   const bar = useRef<SVGRectElement>(null);
   useEffect(() => {
@@ -48,6 +51,13 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
         line?.setAttribute('y2', y);
       }
       text(mode.current, hud.reversed ? `${hud.mode} · REVERSE` : hud.mode);
+      // (Coming down from space onto a planet whose ground turns fast: so much speed left to match, so long: docs/jumper-plan/12.)
+      if (note.current) note.current.hidden = !hud.matching;
+      if (hud.matching) {
+        const s = Math.ceil(hud.matching.seconds);
+        const v = hud.matching.speed;
+        text(noteLeft.current, `${v < 1000 ? `${Math.round(v)} m/s` : `${(v / 1000).toFixed(1)} km/s`} · ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`}`);
+      }
       // (Out in space, as light's speed goes once it is a hundredth of it: docs/jumper-plan/12 phase 2.)
       const speedOf = (v: number) =>
         v < 1000 ? `${v.toFixed(1)} m/s` : v < 0.01 * LIGHT ? `${(v / 1000).toLocaleString('en', { maximumFractionDigits: v < 100_000 ? 2 : 0 })} km/s` : `${(v / LIGHT).toFixed(v < LIGHT ? 3 : v < 100 * LIGHT ? 1 : 0)} c`;
@@ -107,6 +117,10 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
       </svg>
       <div className="camera-hud-numbers">
         <p className="camera-hud-mode" ref={mode} />
+        <p className="camera-hud-note" ref={note} hidden>
+          MATCHING GROUND SPIN
+          <span ref={noteLeft} />
+        </p>
         <dl>
           {['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB', 'MAX'].map((name, i) => (
             <div key={name}>

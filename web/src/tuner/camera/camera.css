@@ -1376,6 +1376,22 @@
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.7);
 }
+/* What it is busy with that one should know (JumperHud.tsx: matching the ground's turning, coming down from space), amber as its own mark, what is left
+   under it. */
+.camera-hud-note {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgb(255, 190, 90);
+}
+.camera-hud-note[hidden] {
+  display: none;
+}
+.camera-hud-note span {
+  display: block;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.9);
+}
 /* Its artificial horizon: the ground's side faintly brown, the horizon and its marks white, its own mark amber. */
 .camera-hud-ground {
   fill: rgba(120, 80, 40, 0.28);

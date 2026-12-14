@@ -7,7 +7,7 @@ import { AIR_EDGE, airSpeedOf, SPACE_SHARE, spaceFrom } from '../src/tuner/camer
 import { FLIGHT, GUARD, closingAt, limitsAt, waysIn } from '../src/tuner/camera/jumperFly.ts';
 import { GM_EARTH, KEPT_OVER, SPACE_BLEND, aloftOfFar, driveTo, farOf, keptOut, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
-import { hudOf } from '../src/tuner/camera/jumperHud.ts';
+import { MATCHING_LEAST, hudOf, matchingOf } from '../src/tuner/camera/jumperHud.ts';
 import { worldUrl } from '../src/tuner/camera/voyage.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
@@ -352,7 +352,46 @@ describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase
     expect(trial).toContain("nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));");
     expect(trial).toContain('sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[SHIP_CAME.seat]!, levelOf(parked), STANDS, model.size, shift), place: SHIP_CAME.seat, view: SHIP_CAME.view };');
     expect(trial).toContain('} else nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
-    expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
+    expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5&still', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
     expect(source('voyage.ts')).toContain('near: number; jumper?: Handed };');
+  });
+});
+
+describe('the HUD says when it matches the ground\'s turning (docs/jumper-plan/12; the owner: "Make sure the HUD notifies you when that happens")', () => {
+  const spin: V3 = [0, 0, 3.5e-3];
+  const r = R + 200_000;
+  const bear = 12 * 9.80665;
+
+  it('told while the ground goes fast against it and its drive pushes it the ground\'s way: how fast still, how long', () => {
+    // (The ground there goes its x's other way, as fast as its turning times how far it is from the middle.)
+    const ground = -spin[2] * r;
+    expect(Math.abs(ground)).toBeGreaterThan(20_000);
+    // (Come from space nearly still among the stars: as the land sees it, going as fast the other way; its drive at its most the ground's way.)
+    const m = matchingOf([-ground * 0.9, -50, 0], [ground > 0 ? bear : -bear, 9.8, 0], spin, r, bear)!;
+    expect(m.speed).toBeCloseTo(Math.abs(ground) * 0.9, 3);
+    expect(m.seconds).toBeCloseTo((Math.abs(ground) * 0.9) / bear, 3);
+  });
+
+  it('not told where the ground turns slowly, once it is matched, nor when one flies against it oneself', () => {
+    const ground = -spin[2] * r;
+    const toward = ground > 0 ? 1 : -1;
+    expect(matchingOf([-ground, 0, 0], [toward * bear, 0, 0], [0, 0, 1e-5], R, bear)).toBeNull();
+    expect(matchingOf([-toward * (MATCHING_LEAST - 1), 0, 0], [toward * bear, 0, 0], spin, r, bear)).toBeNull();
+    expect(matchingOf([-ground, 0, 0], [0, 9.8, 0], spin, r, bear)).toBeNull();
+    // (Powered down: never.)
+    const b = { ...body([0, 200_000, 0], [0, 0, 0]), on: false };
+    expect(hudOf(b, 200_000, 0, g, { matching: { speed: 1, seconds: 1 } }).matching).toBeNull();
+    expect(hudOf({ ...b, on: true }, 200_000, 0, g, { matching: { speed: 1, seconds: 1 } }).matching).toEqual({ speed: 1, seconds: 1 });
+  });
+
+  it('so in the page and its HUD; the land turned by its world\'s own day, not the game\'s sixty times faster one', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain('matching: shipFar ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), top:');
+    expect(trial).toContain('const day = (ENV.day.locked !== undefined ? yearOf(ENV, SEED).hours * 60 : ENV.day.minutes) * 60 * EARTH_PACE;');
+    expect(trial).toContain('const w = ((BODY.retrograde ? -1 : 1) * 2 * Math.PI) / day;');
+    const hud = source('JumperHud.tsx');
+    expect(hud).toContain('<p className="camera-hud-note" ref={note} hidden>');
+    expect(hud).toContain('MATCHING GROUND SPIN');
+    expect(source('camera.css')).toContain('.camera-hud-note[hidden] {');
   });
 });

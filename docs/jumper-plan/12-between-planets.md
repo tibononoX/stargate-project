@@ -56,8 +56,8 @@ Each phase waits for the owner's word before the next.
 
    How (jumperFly.ts, CameraTrial.tsx; test/jumperSpace.test.ts):
    - On the chart, its pull is the planet's as the square of how far it is, with what the chart's flatness adds (its arcs at the radius, so an orbit
-     on it holds its height), and the planet turning under it, as the land's frame does (Coriolis and the outward throw, by the world's day and the
-     clock's speed): `chartField`, `spun`. Powered, the flight computer meets that pull, whatever it is.
+     on it holds its height), and the planet turning under it, as the land's frame does (Coriolis and the outward throw, by its world's own day, as many
+     hours as the game's lasts minutes, none while the clock is held: CameraTrial `spinOf`, fixed after phase 3): `chartField`, `spun`. Powered, the flight computer meets that pull, whatever it is.
    - Out in space, `flownAloft`: the same step in a level frame where it is, each beat, kept in the land's frame from the planet's middle (`Aloft`,
      `aloftOf`, `chartOf`). An orbit goes round once and comes back where it was within a few km.
    - Its eye from 1 km over the land is drawn as the free camera's is from so high (the land and the sky from above, the sky from where it is out of
@@ -141,8 +141,13 @@ Each phase waits for the owner's word before the next.
      orbit's low point 115,983 km before, 118,741 after, going on as it was), seated in the cockpit there, the desert planet filling the view, coming
      down; and back from planet 7's page to the gate's world, taken over, down to 7 m over its land. Not seen: setting it down, standing up and
      walking out there (the browser pane was hidden: a frame a second, and no mouse to level its nose from the trial's start pointing down).
-   - On a world whose clock runs, its ground goes round as fast as its short day has it (tens of km/s at an Earth's equator): coming down from space the
-     jumper matches it, at its 12 g, as it nears the air.
+   - The ground's turning (fixed after, the owner: "Make sure the HUD notifies you when that happens"): its physics turned the land as fast as the
+     game's day goes, minutes long (sixty times its world's own, shared EARTH_PACE), so its ground went round faster than an orbit goes: near the gate,
+     with the clock running, the jumper was flung up at some 18 g once powered off, and coming down from space it had tens of km/s to match. Turned
+     now by its world's own day: some 600 m/s at an equator, a few seconds' matching at its 12 g, the sky turning as fast as ever. While it matches
+     more than 150 m/s of it, its drive pushing hard that way, its HUD says MATCHING GROUND SPIN, how much is left and how long (jumperHud.ts
+     `matchingOf`, JumperHud.tsx). Seen: still among the stars at 300 km, powered up, "258 m/s · 3 s", gone once matched; powered off by the gate,
+     it falls back. `&still` with `&aloft=` starts it so.
 
 ## Not in it
 
