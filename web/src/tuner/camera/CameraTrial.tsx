@@ -21,6 +21,7 @@ import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/charac
 import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
+import { hidStart } from './hid.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
 import { moved, type Ground3 } from './onFoot.ts';
@@ -645,6 +646,8 @@ export function CameraTrial() {
       return;
     }
     const controls = new FootControls();
+    // (The devices the player gave the page to read directly opened again: hid.ts.)
+    hidStart();
     // (Through his eyes unless asked otherwise: the owner's choice, 2026-12-13.)
     const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined) ?? 'eyes');
     handNow.current = height;

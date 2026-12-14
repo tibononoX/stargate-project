@@ -89,6 +89,11 @@ Phase 1 done (2026-12-14): binds.ts, bindsKept.ts, ControlsPage.tsx; Play in 3D'
 game's, which were put back as they were: "separate anything from the 2D game into the 3D's own separate version"). Seen in the browser pane: the page, its
 keys named, its flight part, an axis's tuning with its curve; the options' panel held to the window's height so its long pages scroll (it had run off the
 bottom). Not tried: binding by pressing, a real device (the pane's controllers are kept out).
+Then: "Make sure the controllers can support more than the standard 32 buttons (some buttons on my virpil throttle don't work)": a device can be read
+straight from what it sends (hid.ts, WebHID, Chrome and Edge; Options > Controls > Devices, "Read a device directly", picked once in the browser's list,
+opened again as the page opens): its own layout read from its reports' items, all of its buttons by their own numbers, its axes, each hat four buttons
+after them; the browser's own reading of it set aside meanwhile. Not tried with the owner's Virpil (its reports may hold what this does not read yet). The
+desktop app would need its own handler for it (Electron's `select-hid-device`): not done.
 
 1. **The Controls page**: On foot and Flight, the bindings (keys, mouse, devices' axes and buttons), the axis tuning (invert, dead zone, saturation,
    curve, drawn live), the keys' ramp, kept in the browser; the walker's keys and the Game page's keys moved there and choosable; the raw view of every

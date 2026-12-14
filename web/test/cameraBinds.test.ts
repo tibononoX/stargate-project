@@ -3,8 +3,9 @@
 // kept read back, a key taken from another action; on foot, the keys as bound.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANY, DEFAULT_BINDS, NO_RAMPS, bindsFrom, deviceName, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
+import { ANY, DEFAULT_BINDS, NO_RAMPS, bindsFrom, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
 import { fromKeys, isHis } from '../src/tuner/camera/footControls.ts';
+import { bitsOf, hidId, layoutOf, readReport } from '../src/tuner/camera/hid.ts';
 
 const nothing: Now = { keys: new Set(), mouse: { x: 0, y: 0 }, pads: [] };
 const pad = (axes: number[], pressed: number[] = [], standard = true, id = 'Xbox Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'): PadNow => ({
@@ -138,5 +139,54 @@ describe('on foot, the keys as bound', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const controls = new FootControls();');
     expect(page).toContain('controls.keys = binds.foot;');
+  });
+});
+
+describe('a device read straight from what it sends (hid.ts; the owner: "support more than the standard 32 buttons")', () => {
+  // (A throttle as it describes itself: two axes of 16 bits, 64 buttons, a hat of 4 bits and 4 bits of padding.)
+  const collections = [
+    {
+      inputReports: [
+        {
+          reportId: 1,
+          items: [
+            { usages: [0x10030, 0x10031], reportSize: 16, reportCount: 2, logicalMinimum: 0, logicalMaximum: 65535 },
+            { isRange: true, usageMinimum: 0x90001, usageMaximum: 0x90040, reportSize: 1, reportCount: 64, logicalMinimum: 0, logicalMaximum: 1 },
+            { usages: [0x10039], reportSize: 4, reportCount: 1, logicalMinimum: 0, logicalMaximum: 7 },
+            { isConstant: true, reportSize: 4, reportCount: 1 },
+          ],
+        },
+      ],
+    },
+  ];
+
+  it('all of its buttons by their own numbers, its axes over their range, its hat as four buttons after them', () => {
+    const layout = layoutOf(collections);
+    expect(layout).toMatchObject({ buttons: 64, axes: 2, hats: 1 });
+    const bytes = new Uint8Array(4 + 8 + 1);
+    new DataView(bytes.buffer).setUint16(0, 65535, true);
+    new DataView(bytes.buffer).setUint16(2, 32768, true);
+    // (Buttons 1, 33 and 64 held; the hat to the right, its third way of eight: 2.)
+    bytes[4] = 1;
+    bytes[8] = 1;
+    bytes[11] = 0x80;
+    bytes[12] = 2;
+    const state = { axes: [0, 0], buttons: Array.from({ length: 68 }, () => ({ pressed: false, value: 0 })) };
+    readReport(layout, state, 1, new DataView(bytes.buffer));
+    expect(state.axes[0]).toBeCloseTo(1, 9);
+    expect(state.axes[1]).toBeCloseTo(0, 4);
+    expect(state.buttons.flatMap((b, i) => (b.pressed ? [i + 1] : []))).toEqual([1, 33, 64, 66]);
+    // (At rest, out of its range: none of its four.)
+    bytes[12] = 8;
+    readReport(layout, state, 1, new DataView(bytes.buffer));
+    expect(state.buttons.slice(64).every((b) => !b.pressed)).toBe(true);
+    expect(bitsOf(new DataView(new Uint8Array([0xff]).buffer), 0, 4, true)).toBe(-1);
+  });
+
+  it('named apart from the browser’s own reading of it, which is set aside while it is read so', () => {
+    expect(hidId({ productName: 'VPC Throttle CM3', vendorId: 0x3344, productId: 0x8194 })).toBe('VPC Throttle CM3 (HID 3344:8194)');
+    expect(deviceName('VPC Throttle CM3 (HID 3344:8194)')).toBe('VPC Throttle CM3 (read directly)');
+    expect(numbersOf('VPC Throttle CM3 (Vendor: 3344 Product: 8194)')).toBe('3344:8194');
+    expect(numbersOf('3344-8194-VPC Throttle CM3')).toBe('3344:8194');
   });
 });

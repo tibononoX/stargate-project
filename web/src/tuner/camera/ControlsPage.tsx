@@ -10,6 +10,7 @@ import { rangeFill } from '../../features/rangeFill.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { AXES, BUTTONS, codeName, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
 import { bindsNow, setBinds, useBinds } from './bindsKept.ts';
+import { connectHid, hidHere, hidStart } from './hid.ts';
 
 /** What is being bound: a key on foot; an axis, a pair (its first way, then its second), or a press of flight. */
 type Asking = { what: 'foot'; action: (typeof FOOT)[number] } | { what: 'axis'; action: FlightAxis } | { what: 'pair'; action: FlightAxis; minus?: Press } | { what: 'press'; action: (typeof BUTTONS)[number] };
@@ -261,6 +262,8 @@ function Tune({ bind, onChange }: { bind: Extract<AxisBind, { kind: 'axis' }>; o
 /** The devices connected, their axes and buttons as they are: what each one's numbers are, to bind them. */
 function Devices() {
   const [pads, setPads] = useState<PadNow[]>([]);
+  const [said, setSaid] = useState('');
+  useEffect(() => hidStart(), []);
   useEffect(
     () =>
       onBeat(() => {
@@ -278,6 +281,21 @@ function Devices() {
           pressed since the page opened. A controller laid out as the browser’s standard (an Xbox one) is bound as any such controller.
         </HelpTip>
       </h2>
+      {hidHere() && (
+        <div className="camera-menu-key">
+          <span>
+            Read a device directly
+            <HelpTip label="Read a device directly">
+              The browser shows a stick or a throttle with many buttons only in part (some of its buttons do nothing). Read directly, all of its buttons are
+              there by their own numbers, its axes, and each hat as four buttons after them. Click, then pick the device in the browser’s list: it is read
+              so from then on, here and each time the page opens. Bind its axes and buttons again once it is (it is a device of its own). Chrome and Edge.
+            </HelpTip>
+          </span>
+          <button type="button" onClick={() => void connectHid().then((got) => setSaid(got ? '' : 'None picked'))}>
+            {said || 'Pick…'}
+          </button>
+        </div>
+      )}
       {pads.length === 0 && <p>None yet: press a button on one.</p>}
       {pads.map((p, k) => (
         <div key={`${p.id} ${k}`} className="camera-controls-device">

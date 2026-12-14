@@ -6,6 +6,7 @@
 // keys or buttons. A device is known by its name (a Virpil stick, a throttle), or '' for any controller laid out as the browser's standard (an Xbox
 // controller), so that two never mix. Read each beat from what is held (`Now`). Pure.
 import { keyName } from '../../lib/character/useKey.ts';
+import { hidPads } from './hid.ts';
 
 export type KeySource = { kind: 'key'; code: string };
 export type ButtonSource = { kind: 'button'; device: string; index: number };
@@ -190,7 +191,7 @@ export function pressedButton(before: readonly PadNow[], now: readonly PadNow[])
 }
 
 /** A device as it is called: its name without the browser's numbers; any standard controller, "Controller". */
-export const deviceName = (id: string) => (id === ANY ? 'Controller' : id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || id);
+export const deviceName = (id: string) => (id === ANY ? 'Controller' : id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').replace(/\s*\(HID [0-9a-f]{4}:[0-9a-f]{4}\)$/i, ' (read directly)').trim() || id);
 const STANDARD_BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Left stick pressed', 'Right stick pressed', 'Cross up', 'Cross down', 'Cross left', 'Cross right'];
 const STANDARD_AXES = ['Left stick across', 'Left stick up and down', 'Right stick across', 'Right stick up and down'];
 /** What a key is called: the browser's name for what is written on it, those with none by their place. */
@@ -267,8 +268,18 @@ export function bindsFrom(kept: unknown): Binds {
   };
 }
 
-/** The devices connected now, as read (the browser's gamepads: a controller, a stick, a throttle). */
+/** A gamepad's maker's and product's numbers, as the browser writes them in its name (Chrome's "Vendor: 3344 Product: 0194", Firefox's "3344-0194-"). */
+export const numbersOf = (id: string) => {
+  const m = /Vendor:\s*([0-9a-f]{4})\s*Product:\s*([0-9a-f]{4})/i.exec(id) ?? /^([0-9a-f]{4})-([0-9a-f]{4})-/i.exec(id);
+  return m ? `${m[1]!.toLowerCase()}:${m[2]!.toLowerCase()}` : '';
+};
+/**
+ * The devices connected now, as read: the browser's gamepads (a controller, a stick, a throttle), and those read straight from what they send (hid.ts:
+ * all of their buttons), the browser's own reading of these set aside.
+ */
 export function padsNow(): PadNow[] {
   const all = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : [];
-  return all.filter((p): p is Gamepad => !!p && p.connected).map((p) => ({ id: p.id, standard: p.mapping === 'standard', axes: [...p.axes], buttons: p.buttons.map((b) => ({ pressed: b.pressed, value: b.value })) }));
+  const direct = hidPads();
+  const pads: PadNow[] = all.filter((p): p is Gamepad => !!p && p.connected).map((p) => ({ id: p.id, standard: p.mapping === 'standard', axes: [...p.axes], buttons: p.buttons.map((b) => ({ pressed: b.pressed, value: b.value })) }));
+  return [...pads.filter((p) => p.standard || !direct.numbers.includes(numbersOf(p.id))), ...direct.pads];
 }
