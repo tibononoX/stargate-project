@@ -1117,7 +1117,7 @@
   font-weight: 600;
 }
 /* Its "?" (features/HelpTip.tsx), as the panels' own (app.css, copied: the 2D game keeps its own), its words over the line on hover, focus or a tap. */
-.star-map .sm-held button.helpTipButton {
+:is(#sm, .star-map) .sm-held button.helpTipButton {
   width: 18px;
   height: 18px;
   padding: 0;
@@ -1130,9 +1130,9 @@
   line-height: 16px;
   cursor: help;
 }
-.star-map .sm-held button.helpTipButton:hover,
-.star-map .sm-held button.helpTipButton:focus-visible,
-.star-map .sm-held .helpTip.open button.helpTipButton {
+:is(#sm, .star-map) .sm-held button.helpTipButton:hover,
+:is(#sm, .star-map) .sm-held button.helpTipButton:focus-visible,
+:is(#sm, .star-map) .sm-held .helpTip.open button.helpTipButton {
   border-color: rgb(231, 89, 26);
   color: rgb(238, 127, 79);
 }
