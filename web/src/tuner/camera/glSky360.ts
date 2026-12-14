@@ -15,6 +15,7 @@ import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
+import { MOON_ALBEDO as MOON_LIGHT_ALBEDO } from './heavens.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -74,7 +75,7 @@ const MANY_UNIT = 21;
 const STAR_CELLS = 180;
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
 /** A moon's albedo, its tint aside; how much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
-const MOON_ALBEDO = '0.15';
+const MOON_ALBEDO = String(MOON_LIGHT_ALBEDO);
 const LIMB = 'vec3(0.397, 0.503, 0.652)';
 const MILKY = 'normalize(vec3(0.32, 0.86, 0.4))';
 /**
@@ -220,7 +221,20 @@ const METER_SIDE = [SKY_VIEW.wide >> METER_LEVEL, SKY_VIEW.high >> METER_LEVEL] 
  * 0.46: a camera's meter's aim), as a power of how much brighter or darker it is (`power`: not all the way, a bright day stays bright, a moonlit night
  * dark blue, a night without a moon darker still), between so little (`least`: a sunlit snowfield) and so much (`most`). docs/real-sky-plan/05 phase 2.
  */
-export const ADAPT = { from: 0.2, power: 0.9, most: 1e6, least: 0.005 } as const;
+export const ADAPT = { from: 0.2, power: 0.9, most: 1e7, least: 0.005 } as const;
+/** The light, cd/m², above which the cones keep what is seen as bright as by day (Weber's law: their threshold as the light; Ferwerda et al. 1996). */
+export const WEBER = 10 ** 1.9;
+/**
+ * The faintest difference of light the eye sees, cd/m², adapted to `la` cd/m²: its cones' or its rods', whichever see less (Ferwerda, Pattanaik, Shirley and
+ * Greenberg 1996, after Blackwell's and Hecht's measurements). Above WEBER as the light (Weber's law: all seen as by day); lower, the cones and then the
+ * rods keep up less and less (de Vries and Rose's), till under 1e-4 cd/m², a starlit night's, it gains no more: the most a dark eye sees.
+ */
+export function seesFrom(la: number): number {
+  const l = Math.log10(Math.max(la, 1e-12));
+  const cones = l <= -2.6 ? -0.72 : l >= 1.9 ? l - 1.255 : (0.249 * l + 0.65) ** 2.7 - 0.72;
+  const rods = l <= -3.94 ? -2.86 : l >= -1.44 ? l - 0.395 : (0.405 * l + 1.6) ** 2.18 - 2.86;
+  return 10 ** Math.min(cones, rods);
+}
 /** How much of the view is land on foot, the horizon through its middle: metered with the sky (docs/real-sky-plan/05 phase 2). */
 export const LAND_IN_VIEW = 0.5;
 /** How much of the sun the eye takes in, up in its sky: some of it is always in view, or near it. */
@@ -228,16 +242,22 @@ const SUN_IN_VIEW = 0.01;
 /** How bright the sun's light makes what is as bright as it (its light a steradian), cd/m²: the Sun's at the Earth, some 127,000 lux. */
 const SUN_CD = 127_000;
 /**
- * How far the eye opens (1: as by day), from what its meter reads, all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon and,
+ * How far the eye opens (1: as by day), from what its meter reads (`cd`: the cd/m² of a 1 of it), all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon and,
  * on foot, the land round it in the light (`land`: LAND_IN_VIEW of the view; docs/real-sky-plan/05 phase 2, the land lit by its star as the sky is); from
  * high up the planet under it, its air (`below`) and its land and clouds in the sun (`ground`), more of the view the higher it is; the sun's own light reaching
  * it (`sun`); the eye `high` up, m. It closes as far over a bright land by day as over a bright planet from space (before, never past a day's eye on
  * the ground, the land's light the 2D's and unmetered).
  */
-export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: number; ground: number; land: number; sun: number }, high: number): number {
+export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: number; ground: number; land: number; sun: number }, high: number, cd: number): number {
   const planet = smooth(500, 30_000, high);
   const seen = (1 - planet) * ((1 - LAND_IN_VIEW) * sky + LAND_IN_VIEW * land) + planet * (below + 0.4 * ground) + SUN_IN_VIEW * sun;
-  return Math.min(ADAPT.most, Math.max(ADAPT.least, (ADAPT.from / Math.max(seen, 1e-12)) ** ADAPT.power));
+  const day = (s: number) => (ADAPT.from / Math.max(s, 1e-12)) ** ADAPT.power;
+  // (By day, as bright as the light is but for a little: a bright day stays bright. Under WEBER, as much more open as the eye's threshold of seeing is lower
+  // than there (seesFrom): a full moon's land some 15 times darker than a sunlit one, a starlit night's some 300 times, as a human eye sees them. Before, a
+  // power of the light alone: a near-full moon's land shown half as bright as noon's.)
+  const la = seen * cd;
+  const eye = la >= WEBER ? day(seen) : (day(WEBER / cd) * seesFrom(WEBER)) / seesFrom(la);
+  return Math.min(ADAPT.most, Math.max(ADAPT.least, eye));
 }
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
@@ -385,6 +405,12 @@ void main() {
     // Its light: the sun's on its dust (Lommel and Seeliger's: a moon's face as bright to its rim as it is full), as much of the sun as reaches it; in its world's
     // shadow, the red of all its sunsets at once, dim (none without air).
     float lit = max(0.0, facing) * 2.0 / (max(0.0, facing) + max(0.05, -dot(n, d)));
+    // (Its light on the whole as the Moon's is by its phase (heavens.ts moonPhase over dustPhase): its rough dust's shadows darken it away from full, a
+    // quarter to 0.09 of its full where Lommel and Seeliger's alone had 0.38. Its phase angle: between the sun from it and the eye from it.)
+    float phase_ = clamp(acos(clamp(-dot(u_sunway, m), -1.0, 1.0)), 1e-3, 3.1405927);
+    float deg_ = phase_ * 57.29578;
+    float dust_ = 1.0 - sin(0.5 * phase_) * tan(0.5 * phase_) * log(1.0 / tan(0.25 * phase_));
+    lit *= pow(10.0, -0.4 * (0.026 * deg_ + 4e-9 * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
     vec3 own = u_sun.rgb * ground * ${MOON_ALBEDO} / 3.1415927 * (lit * u_moonLit[i] + u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3);
     moons = mix(moons, own, disc);
     cover = 1.0 - (1.0 - cover) * (1.0 - disc);
@@ -711,7 +737,7 @@ export class Sky360 {
         for (let i = 0; i < 3; i++) landLit[i]! += g.star[i]! * m.light[i]! * (left[i]! * Math.max(0, up) + sky[i]!);
       }
       const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
       // (The sky's colour over the horizon, for the land's shade.)
       if (meter.scale > 0) {
         const top = METER_SIDE[0] * (METER_SIDE[1] - 1) * 4;

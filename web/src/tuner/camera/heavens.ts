@@ -141,6 +141,27 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
   return { axes, sun: into(toSun), sunRadius, moons: heavens, hour: clock.hour, phase: clock.phase };
 }
 
+/** A moon's albedo, its colour aside: what the sky draws it by (glSky360.ts) and what it lights the land by (world.ts), its maria darkening it to about the Moon's 0.12. */
+export const MOON_ALBEDO = 0.15;
+/**
+ * A moon's light on the whole by its phase angle `alpha` (radians: 0 full, between the sun from it and the eye from it), as a share of its full's: the
+ * Moon's as measured (Allen's Astrophysical Quantities, 4th ed., its V(α): 0.026 magnitudes a degree, and 4e-9 times the degrees to the fourth). Its
+ * dust's shadows and its rough ground darken it away from full far more than a smooth ball's: at a quarter 0.09 of its full, a Lambert ball's 0.32, a
+ * crescent a third lit 0.03 (docs/real-sky-plan/05 phase 4).
+ */
+export function moonPhase(alpha: number): number {
+  const deg = (Math.min(Math.PI, Math.max(0, alpha)) * 180) / Math.PI;
+  return 10 ** (-0.4 * (0.026 * deg + 4e-9 * deg ** 4));
+}
+/**
+ * The same for a ball of Lommel and Seeliger's dust (its face as bright to its rim as it is full: the sky's moons, glSky360.ts), as a share of its full's:
+ * 1 - sin(α/2) tan(α/2) ln(cot(α/4)). What the sky draws a moon by, before it takes it to the Moon's (`moonPhase`).
+ */
+export function dustPhase(alpha: number): number {
+  const a = Math.min(Math.PI - 1e-3, Math.max(1e-3, alpha));
+  return Math.max(0, 1 - Math.sin(a / 2) * Math.tan(a / 2) * Math.log(1 / Math.tan(a / 4)));
+}
+
 /** How much of a moon's face is lit as seen from `eye` (both from the planet's middle, m), 0 to 1, the sun the way `sun`. */
 export function litShare(moon: V3, eye: V3, sun: V3): number {
   const to = unit3(sub3(eye as Vec3, moon as Vec3));

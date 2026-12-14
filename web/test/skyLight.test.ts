@@ -7,6 +7,7 @@ import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
 import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
 import { groundLight, reflects } from '../src/tuner/camera/light.ts';
+import { dustPhase, moonPhase } from '../src/tuner/camera/heavens.ts';
 
 const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
   ...seededPlanet(1),
@@ -121,7 +122,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
   it('meters the land round the eye with the sky, lit as it is, times what it reflects', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
-    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);');
+    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
     // (By what the land round the eye reflects, not by the world's palette on the whole: a desert's sand had been metered as a meadow.)
     const trial = source('glTrial.ts');
     expect(trial).toContain('    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];');
@@ -251,5 +252,46 @@ describe('every moon lighting the air and the land (docs/real-sky-plan/05 phase 
     expect(world).toContain('  return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));');
     expect(world).not.toContain('moonLightOf(');
     expect(source('glTrial.ts')).toContain('    const moons = globe.moonLights.map((m) => ({ at: v.sky!.moons[m.which]?.at ?? m.at, light: m.light }));');
+  });
+});
+
+describe("each moon's light by its phase, as the Moon's is (docs/real-sky-plan/05 phase 4)", () => {
+  it("darkens away from full as the Moon does, far more than a smooth ball: a quarter 0.09 of its full, a Lambert ball's 0.32", () => {
+    const deg = (d: number) => (d * Math.PI) / 180;
+    expect(moonPhase(0)).toBe(1);
+    expect(moonPhase(deg(90))).toBeCloseTo(0.091, 3);
+    expect(moonPhase(deg(120))).toBeCloseTo(0.0263, 3);
+    for (let d = 0; d < 175; d += 5) expect(moonPhase(deg(d + 5))).toBeLessThan(moonPhase(deg(d)));
+  });
+
+  it("knows how bright the sky draws a moon of Lommel and Seeliger's dust by its phase: its disc's light, summed over its face", () => {
+    // (The sky's disc: 2 mu0 / (mu0 + mu) where lit, summed over the face the eye sees, as a share of its full's.)
+    const summed = (a: number) => {
+      const s = [Math.sin(a), 0, Math.cos(a)];
+      const N = 200;
+      let sum = 0;
+      for (let i = 0; i < N; i++) {
+        const th = ((i + 0.5) / N) * (Math.PI / 2);
+        for (let j = 0; j < 2 * N; j++) {
+          const ph = ((j + 0.5) / (2 * N)) * 2 * Math.PI;
+          const n = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+          const [mu, mu0] = [n[2]!, n[0]! * s[0]! + n[2]! * s[2]!];
+          if (mu0 > 0) sum += ((2 * mu0 * mu) / (mu0 + mu)) * Math.sin(th) * (Math.PI / 2 / N) * (Math.PI / N);
+        }
+      }
+      return sum / Math.PI;
+    };
+    for (const d of [10, 45, 90, 135]) expect(dustPhase((d * Math.PI) / 180)).toBeCloseTo(summed((d * Math.PI) / 180), 3);
+  });
+
+  it('draws each disc and lights the land by the same: its light on the whole by the Moon\'s law, its full as bright as its albedo makes it', () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('    lit *= pow(10.0, -0.4 * (0.026 * deg_ + 4e-9 * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);');
+    expect(sky).toContain('    float dust_ = 1.0 - sin(0.5 * phase_) * tan(0.5 * phase_) * log(1.0 / tan(0.25 * phase_));');
+    expect(sky).toContain('const MOON_ALBEDO = String(MOON_LIGHT_ALBEDO);');
+    const world = source('world.ts');
+    expect(world).toContain('    const k = MOON_ALBEDO * (m.radius / far) ** 2 * moonPhase(alpha) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);');
+    expect(world).not.toContain('(2 / 3) * 0.15');
+    expect(source('heavens.ts')).toContain('export const MOON_ALBEDO = 0.15;');
   });
 });

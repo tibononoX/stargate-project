@@ -8,7 +8,7 @@ import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import type { SkyNow } from './glSky360.ts';
 import { airLayers } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, heavensAt, litShare, sunOnMoon, type Heavens } from './heavens.ts';
+import { covered, heavensAt, litShare, MOON_ALBEDO, moonPhase, sunOnMoon, type Heavens } from './heavens.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
 import { MOONS_LIT } from './globeGlsl.ts';
@@ -110,8 +110,9 @@ function airglowOf(): { light: V3; at: [number, number] } {
 /** How much the air bends light near the horizon, Earth's 1 (its refractivity, by its column and what it is made of). */
 const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
 /**
- * Every moon's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, as a share of the star's: a ball's as lit as it is
- * (Lambert's sphere, (2/3) a (R/d)² times its phase), its albedo the sky's moons' (glSky360.ts), as much of the sun as reaches it (none in the planet's
+ * Every moon's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, as a share of the star's: as bright as the sky draws it
+ * (glSky360.ts: its albedo 0.15 times its colour, (R/d)² of it full), by the Moon's own phase law (heavens.ts moonPhase: a quarter 0.09 of its full, where a
+ * Lambert ball's (2/3 of it full) had been 0.32), as much of the sun as reaches it (none in the planet's
  * shadow: sunOnMoon); its way from the planet's middle; which it is among the heavens' moons, the sky's too (skyAt's, in the same order). Before, the
  * brightest alone: a second moon is half as bright as the first on most worlds, nine in ten up to 0.9 of it.
  */
@@ -122,8 +123,7 @@ function moonLightsOf(h: Heavens): { at: V3; light: V3; which: number }[] {
     const way = m.at.map((c) => c / far) as unknown as V3;
     // (Its phase angle: between the sun from it and the planet from it.)
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2]))));
-    const phase = (Math.sin(alpha) + (Math.PI - alpha) * Math.cos(alpha)) / Math.PI;
-    const k = (2 / 3) * 0.15 * (m.radius / far) ** 2 * phase * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
+    const k = MOON_ALBEDO * (m.radius / far) ** 2 * moonPhase(alpha) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
     if (k > 0) all.push({ at: way, light: [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map((c) => c * k) as unknown as V3, k, which: i });
   }
   return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));

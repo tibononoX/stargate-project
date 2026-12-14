@@ -115,6 +115,16 @@ One at a time, each with the owner's OK before the next.
    lights the land now (the brightest alone had: the land lit by a moon under the horizon). The giant and a second star wait on their being drawn:
    Play in 3D's sky has neither yet (docs/REAL_SKY_PLAN.md item 6); over 300 worlds 66 go round a giant, 26° to 106° across in their sky, its full
    light 2 to 21 % of their sunlight, and 62 have a close pair or a triple.
+   Then the moons as bright as they are and the night as dark as a human eye sees it (the owner: "it has to look close to what a human eye would
+   see in terms of intensity"): each moon's light by the Moon's measured phase law (heavens.ts `moonPhase`, Allen's Astrophysical Quantities: 0.026
+   magnitudes a degree and 4e-9 times its fourth power; a quarter 0.09 of its full, a crescent a third lit 0.03, where a Lambert ball had 0.32 and 0.15),
+   its full as bright as its albedo (0.15 times its colour, heavens.ts `MOON_ALBEDO`, the sky's), and the sky's disc taken to the same law (its Lommel
+   and Seeliger shading over its own phase law, `dustPhase`, checked against its disc summed). The eye opens at dusk and at night only as far as its
+   threshold of seeing falls (glSky360.ts `seesFrom`: Ferwerda, Pattanaik, Shirley and Greenberg 1996, the cones' Weber law above 10^1.9 cd/m², the
+   rods' floor under 10^-3.94): an overcast day nearly as bright as a sunny one, a deep dusk some 11 times darker than noon, a full moon's land some
+   15 (Tumblin and Rushmeier's brightness: 13), a starlit one some 300, at the limit of seeing; by day as before. Before, a power of the light alone:
+   world 3000's land at 23 h, under a moon 97 % lit (0.07 lux), shown half as bright as at noon; now 21 times darker, grey, its trees' shapes and their
+   moon shadows seen. Left for phase 5: a moonless night's land gets no light at all yet (no starlight, no airglow on it), so it is black.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
    in lumens, under the same exposure, no more the 2D's night factor).
 6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its
