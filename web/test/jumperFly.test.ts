@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLIGHT_DEFAULTS, bodyAt, carried, eyeTurn, flown, heightOver, parkedOf, powered, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
-import { TORCH, torchNumbers } from '../src/tuner/camera/torch.ts';
+import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 
 const flat: World = { gravity: 9.81, ground: () => 0 };
@@ -125,6 +125,14 @@ describe('the jumper, a body of its own', () => {
     const head = torchNumbers({ ...lit, lamp: HEADLAMP }, [0, 0, 0], 1);
     expect(head[8]! / torch[8]!).toBeCloseTo(HEADLAMP.candela / TORCH.candela, 6);
     expect(head[7]).toBe(HEADLAMP.reach);
+    // (As the eye's meter takes it: where its beam meets the land, on its share of the view; high up, hardly anything: the owner, "The headlights makes the
+    // whole surroundings dark when turned on".)
+    const way = [0, -0.22, 1].map((c) => c / Math.hypot(0, 0.22, 1)) as unknown as [number, number, number];
+    const high = beamPool(HEADLAMP, [0, 140, 0], way, () => 0)[1] * 127_000;
+    const low = beamPool(HEADLAMP, [0, 2, 0], way, () => 0)[1] * 127_000;
+    expect(high).toBeLessThan(0.1);
+    expect(low).toBeGreaterThan(50);
+    expect(high).toBeLessThan((torchPool(true, HEADLAMP, 40)[1] * 127_000) / 100);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;');
     expect(page).toContain('torch: headLit && parked ? {');

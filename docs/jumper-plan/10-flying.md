@@ -143,6 +143,10 @@ only; its beam lights the world as his flashlight does, from its lens along its 
 degrees, its spill to 30, 600 m), his flashlight out meanwhile, T not his flashlight's then; its lens glows. "make the mouse auto-recenter in flight":
 the mouse stick back to the middle as the mouse rests (binds.ts `recenter`, 0.4 s by default, a slider; 0 never). Seen in the browser pane, world 3000 at
 21:40: powered, the cockpit dim, the night black; its headlight on the forest ahead, the cockpit dark beside it.
+Then (with a video): "The headlights makes the whole surroundings dark when turned on": the eye's meter took its pool as the flashlight's at one's
+feet, half the view lit 40 m off (28 lux), and closed for it; now where its middle and its full spill meet the land, each on its share of the view
+(torch.ts `beamPool`, `BEAM_SHARE`): 140 m up 0.04 lux, near the ground a strong pool still. Seen in the browser pane, 30 m up at night: the cockpit as
+bright with it as without, the forest lit ahead.
 
 ## What the owner answered (2026-12-14)
 

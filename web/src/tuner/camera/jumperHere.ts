@@ -114,10 +114,9 @@ export const lampsDim = (outside: number, flying = false): number =>
 /**
  * Its headlight's beam (the owner, 2026-12-14: "add a keybind for headlights in flight, Make it T by default"), lighting the world as his flashlight does
  * (torch.ts, from its lens on its nose, ships/jumper.ts HEADLIGHT): an aircraft's landing light, some 150,000 cd in its middle, 3 to 8 degrees, its spill to
- * 30, as far as 600 m; its colour a warm white. `HEADLAMP_POOL`: how far ahead its pool is, as the eye's meter takes it, m.
+ * 30, as far as 600 m; its colour a warm white. Its pool as the eye's meter takes it: torch.ts beamPool.
  */
 export const HEADLAMP: Lamp = { candela: 150_000, color: [1, 0.95, 0.86], hot: [8, 3], spill: [30, 12], spillShare: 0.25, reach: 600, soft: 2 };
-export const HEADLAMP_POOL = 40;
 /** How lit they are, so far on their way: eased in and out. */
 export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
   const ease = (t: number) => t * t * (3 - 2 * t);

@@ -79,6 +79,29 @@ export function torchPool(on: boolean, lamp: Lamp = TORCH, far: number = TORCH.a
 
 /** A lamp's beam as `TORCH` gives his flashlight's: another lamp's (the puddle jumper's headlight, jumperHere.ts HEADLAMP). */
 export type Lamp = { candela: number; color: V3; hot: readonly [number, number]; spill: readonly [number, number]; spillShare: number; reach: number; soft: number };
+/** How much of the view a lamp's bright middle and its spill light, where they meet the land far off, as the eye's meter takes them. */
+export const BEAM_SHARE = { hot: 0.03, spill: 0.15 } as const;
+/**
+ * A lamp's pool far off (a headlight's, jumperHere.ts HEADLAMP; the owner, 2026-12-14: "The headlights makes the whole surroundings dark when turned
+ * on"), as the eye's meter takes it, as a share of the Sun's light from the Earth, by colour: its middle's and its full spill's light where each meets the land
+ * (`ground`, the chart's height; none past its reach), each on as much of the view as it lights (`BEAM_SHARE`), not half of it as the flashlight's at
+ * one's feet. Before, as the flashlight's pool 40 m off: the eye closed for it, the land round it black.
+ */
+export function beamPool(lamp: Lamp, at: V3, to: V3, ground: (x: number, z: number) => number): V3 {
+  const meets = (way: V3) => {
+    for (let d = 1; d <= lamp.reach; d *= 1.1) if (at[1] + way[1] * d <= ground(at[0] + way[0] * d, at[2] + way[2] * d)) return d;
+    return Infinity;
+  };
+  // (Its spill's full edge, below its middle: where its spill lights the land nearest.)
+  const along = Math.hypot(to[0], to[2]) || 1;
+  const pitch = Math.atan2(-to[1], along) + (lamp.spill[1] * Math.PI) / 180;
+  const edge: V3 = [(to[0] / along) * Math.cos(pitch), -Math.sin(pitch), (to[2] / along) * Math.cos(pitch)];
+  const [mid, near] = [meets(to), meets(edge)];
+  const lux = (lamp.candela / (mid * mid)) * BEAM_SHARE.hot + ((lamp.candela * lamp.spillShare) / (near * near)) * BEAM_SHARE.spill;
+  const k = lux / SUN_LUX;
+  return [lamp.color[0] * k, lamp.color[1] * k, lamp.color[2] * k];
+}
+
 /** The lamp now: where it is, from the eye (m, the chart's axes), the way its beam goes; on (1) or off (0); its beam, his flashlight's unless given. */
 export type TorchNow = { at: V3; to: V3; seen: number; lamp?: Lamp };
 

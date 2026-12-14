@@ -64,7 +64,7 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
-import { TORCH_GLSL, TorchBlock, torchPool, type TorchNow } from './torch.ts';
+import { TORCH_GLSL, TorchBlock, beamPool, torchPool, type TorchNow } from './torch.ts';
 import { DUST_ALBEDO } from '../../lib/atmosphere.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
@@ -72,7 +72,7 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DOWN, HEADLAMP_POOL, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
+import { DOWN, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -1889,7 +1889,9 @@ export class TrialRenderer {
     this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
     const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
-    this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0, v.torch?.lamp, v.torch?.lamp ? HEADLAMP_POOL : undefined).map((c, i) => c + gatePool[i]!);
+    // (A headlight's pool where its beam meets the land, on as much of the view as it lights: torch.ts beamPool.)
+    const pool = v.torch?.lamp && v.torch.seen > 0 ? beamPool(v.torch.lamp, v.torch.at, v.torch.to, groundAt) : torchPool(!!v.torch && v.torch.seen > 0);
+    this.sky.lampLight = pool.map((c, i) => c + gatePool[i]!);
     // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
     const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
     this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };
