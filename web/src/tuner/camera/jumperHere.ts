@@ -95,20 +95,20 @@ export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
  * Its lamps' light in it at full, lux; `glow`, its lit panels' own as the eye takes it at full, as much light on its walls (some 4000 cd/m² of a tenth of
  * what it sees); its openings' share of the day.
  */
-export const CABIN = { lux: 300, glow: 5000, night: 0.45, day: { aft: 0.05, cockpit: 0.15 } } as const;
+export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 } } as const;
 /**
  * `panels`: how lit the cockpit's panels and strips are apart from its lamps overhead (ShipLook panels). Where they are lit more than those, flown at night,
  * the eye takes their glow, most of what it sees then (the owner: "Cockpit light should be more like ambient lights at night"): kept for them, the rest of
- * the cockpit dark round them. `night` (0 by day, 1 at night: 1 less how far its lamps are dimmed, lampsDim): as much, the glow of its lamps themselves,
- * the brightest of what it sees once they are low (the owner: "You need to rework how dim the lights are at night tho, right now it's still too bright"),
- * `CABIN.night` of it ("now too dim ... bumped them up a bit more"): its walls dim round them, not opened up for; by day as before.
+ * the cockpit dark round them. Its lamps overhead, parked at night, not so: the eye by its walls, lit by them (the owner, 2026-12-14, with a clip: "from
+ * outside it looks right but as soon as I step it everything becomes overly dark"; metered by the glow of the lamps themselves, the eye had closed some
+ * eight times past what its walls needed, them black).
  */
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, night = 0): { share: number; lux: number; day: number } {
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
-  const glow = fore ? Math.max(panels - power.cockpit, CABIN.night * night * Math.max(panels, power.cockpit)) : CABIN.night * night * power.aft;
+  const glow = fore ? panels - power.cockpit : 0;
   return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
 /**
@@ -130,10 +130,12 @@ export const lampsLook = (way: LampsWay): Pick<ShipLook, 'power' | 'panels'> => 
  * How far they are dimmed by the light outside, as a car's or a cockpit's are (the owner, 2026-12-14: "the lamps will need to adapt to ambient light, so
  * they don't burn our eyes ... (think photosentitiveness etc)", "Dim at night", then "You need to rework how dim the lights are at night tho, right now
  * it's still too bright"): full by day, from `full` lux on level ground outside (an overcast day's, dusk's beginning), down as its `power` (a twentieth of
- * it at 10 lux, deep dusk; 0.3 % under a full moon), at night no more than `least` of their light (0.3 lux in the cabin, their tubes some 4 cd/m²): the
- * cabin dim round its lamps, as the show's at night, a dark-adapted eye stepping in not dazzled.
+ * it at 10 lux, deep dusk; 0.3 % under a full moon), at night no more than `least` of their light (9 lux in the cabin, its walls some 0.7 cd/m²): the
+ * cabin dim round its lamps, as the show's at night, a dark-adapted eye stepping in not dazzled; yet over what the eye sees in colour (its rods take over
+ * under some 0.3 cd/m², globeGlsl.ts asSeen: at a thousandth its walls were a blue-grey, the owner: "They should light up with their color's warmth tho,
+ * not just grey"). The eye takes its walls as they are (cabinFor), so that a tenth of their light more is warmth, hardly brightness.
  */
-export const LAMPS_DIM = { full: 1000, power: 0.65, least: 0.001, flying: 0, panels: 0.001 } as const;
+export const LAMPS_DIM = { full: 1000, power: 0.65, least: 0.03, flying: 0, panels: 0.001 } as const;
 /**
  * Flown (`flying`), its cockpit's lamps overhead lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
  * when in flight at night", "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient

@@ -114,10 +114,9 @@ describe('the jumper parked in Play in 3D', () => {
     // (Flown at night, its lamps overhead out, its panels and strips its light alone: the eye kept for their glow. Parked, or by day, as before.)
     expect(cabinFor(parked, { ...on, cockpit: 0 }, eye(2), 0.001).lux).toBeCloseTo(CABIN.glow * 0.001, 9);
     expect(cabinFor(parked, { ...on, cockpit: 0.3 }, eye(2), 0.3).lux).toBeCloseTo(CABIN.lux * 0.3, 9);
-    // (At night, the glow of its lamps themselves too, in either room: its walls dim round them. By day, nothing more.)
-    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(2), 0.001, 1).lux).toBeCloseTo((CABIN.lux + CABIN.night * CABIN.glow) * 0.001, 9);
-    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(-1), 0.001, 1).lux).toBeCloseTo((CABIN.lux + CABIN.night * CABIN.glow) * 0.001, 9);
-    expect(cabinFor(parked, on, eye(2), 1, 0).lux).toBe(CABIN.lux);
+    // (Parked at night, its lamps low: the eye by its walls they light, not by the lamps' own glow: "as soon as I step it everything becomes overly dark".)
+    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(2), 0.001).lux).toBeCloseTo(CABIN.lux * 0.001, 9);
+    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(-1), 0.001).lux).toBeCloseTo(CABIN.lux * 0.001, 9);
     expect(cabinFor(parked, on, eye(-7)).share).toBe(0);
     expect(cabinFor(parked, on, eye(0, 2.5)).share).toBe(0);
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
@@ -338,7 +337,9 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(lampsDim(10)).toBeCloseTo(0.01 ** LAMPS_DIM.power, 9);
     expect(lampsDim(10)).toBeLessThan(0.06);
     expect(lampsDim(0.01)).toBe(LAMPS_DIM.least);
-    expect(LAMPS_DIM.least * CABIN.lux).toBeLessThan(0.5);
+    // (Yet its walls seen in colour, over 0.3 cd/m² where the rods take over, some 0.25 of the light reflected: "They should light up with their color's warmth".)
+    expect((LAMPS_DIM.least * CABIN.lux * 0.25) / Math.PI).toBeGreaterThan(0.3);
+    expect(LAMPS_DIM.least * CABIN.lux).toBeLessThan(15);
     expect(lampsDim(0)).toBe(LAMPS_DIM.least);
     for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
@@ -357,7 +358,7 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     for (const lux of [0, 0.002, 0.07, 1, 10, 100, 999]) expect(panelsDim(lux)).toBeGreaterThan(lampsDim(lux, true));
     expect(trial).toContain('const panels = view.jumper?.flies ? panelsDim(outside) : dim;');
     for (const lux of [0.05, 1, 10, 100, 999]) expect(lampsDim(lux, true)).toBeLessThan(lampsDim(lux));
-    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), 1 - dim)');
+    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0))');
   });
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {

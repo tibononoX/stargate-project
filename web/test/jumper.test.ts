@@ -584,8 +584,8 @@ describe('the wall between its rooms', () => {
   it('closes the black recess along the walls at its heads, both faces (the owner: "there\'s a gap in the model")', () => {
     const back = CABIN_WALL[CABIN_WALL.length - 1]![0] + RECESS.deep;
     expect(OUT).toBeGreaterThan(back);
-    // (Not so far as to come out of its hull: no more than a centimetre past the recess's back.)
-    expect(OUT - back).toBeLessThan(0.011);
+    // (Not so far as to come out behind it: its edge 1 cm past the recess's back showed in the pod bay, its pods out, jumperPods.test.ts.)
+    expect(OUT - back).toBeLessThan(0.006);
   });
 });
 
@@ -855,8 +855,10 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(body('lamps')).toContain('(k == 0 ? u_power.x : u_power.y)');
     expect(body('beams')).toContain('(k > 1 ? u_power.y * seen(SPOT[k]) : u_power.x)');
     expect(body('mine')).toContain('side(p, n) >= 0.0 ? u_power.x : u_power.y');
-    expect(shader).toContain('near.y) * mine(v_hull, n)');
-    expect(shader).toContain('col * (0.22 + 0.95 * mine(v_hull, n))');
+    // (What the lamps near the walls give, by their own groups since: its side lamps, its dashboard, the aft cabin's grooves with its lamps overhead, panels().)
+    expect(shader).toContain('paleOf(v_hull, n) * near.y * panels(v_hull, n).y');
+    // (A lamp's own face by its group, where it is: glowing(), its side lamps' a little warm, glowTint().)
+    expect(shader).toContain('col * (0.22 + 0.95 * glowing(v_hull, n) * glowTint(v_hull, n))');
     expect(shader.match(/u_power[^.xy;!]/g) ?? []).toEqual([]);
     expect(LAMPS[0]![2]).toBeGreaterThan(BULKHEAD);
     expect(LAMPS[1]![2]).toBeLessThan(BULKHEAD - 0.3);
