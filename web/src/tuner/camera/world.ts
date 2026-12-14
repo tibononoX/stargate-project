@@ -53,6 +53,8 @@ function sunTint(s: Heavens['suns'][number]): V3 {
 }
 /** A moon in its world's shadow, lit only by its world's sunsets all round it: a dim copper. */
 const UMBRA: V3 = [0.11, 0.035, 0.012];
+/** So much of its full light, by UMBRA's colour, a moon wholly in its world's shadow keeps (glSky360.ts: the home planet's own moons, `u_umbra * 1e-3`). */
+const UMBRA_SHARE = 1e-3;
 /** The Sun's radius in the sky from Earth, radians: what the game's sky measures its bodies' sizes by (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 /**
@@ -415,6 +417,9 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
     const sunAt = h.sun.map((c) => c * h.sunFar);
     const sunR = h.sunRadius * h.sunFar;
     const closeMoons: SkyClose['moons'] = [];
+    // (In its shadow a moon keeps its world's sunsets' light all round it, a dim copper, if its world has air; else none.)
+    const umbra = host.own && host.own.env.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);
+    const shadowed = (light: V3, lit: number) => light.map((c, i) => c * (lit + (1 - lit) * umbra[i]! * UMBRA_SHARE)) as unknown as V3;
     const moons = held.moons.flatMap((m) => {
       const to = m.at.map((c, i) => c - from[i]!);
       const mFar = Math.hypot(...to);
@@ -429,8 +434,8 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
       const apart = Math.acos(Math.max(-1, Math.min(1, toSun.reduce((sum, c, i) => sum + c * toPlanet[i]!, 0) / (sunFarM * planetFar))));
       const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);
       // (Its light on its planet, from where it is, as much as it is lit: the planet's night side lit by its moons, as the Moon lights the Earth's.)
-      closeMoons.push({ at: toPlanet.map((c) => -c / held.radius) as unknown as V3, radius: m.radius / held.radius, light: neighbourLight(n, apart, held.light, Math.min(0.9999, m.radius / planetFar)).map((c) => c * lit) as unknown as V3 });
-      const light = neighbourLight(n, alpha, held.light, wide).map((c) => c * lit) as unknown as V3;
+      closeMoons.push({ at: toPlanet.map((c) => -c / held.radius) as unknown as V3, radius: m.radius / held.radius, light: shadowed(neighbourLight(n, apart, held.light, Math.min(0.9999, m.radius / planetFar)), lit) });
+      const light = shadowed(neighbourLight(n, alpha, held.light, wide), lit);
       if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
       // (Its planet's light on its dark side, as the planet's on its own moons: planetshine.)
       const k = planetshine(m.at.map((c, i) => c - pAt[i]!) as unknown as V3, held.sun, held.radius);

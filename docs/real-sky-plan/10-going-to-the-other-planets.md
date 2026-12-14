@@ -66,8 +66,10 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    some 3 pixels: its sun 0.07° from there); its relief, faint on this low desert world (its land up to 4.6 km), shown by its slopes lit from its sun's
    side with 20 and 30 times the heights (taken back); in node, the big moon in its planet's shadow (day 132, 03:00) giving it no light and not drawn,
    three hours either side lighting its night side at 3.6e-5 of its sun's light (some 15 times the Earth's full Moon). Not seen: its moonlit night side and
-   its airglow on the screen (the eye, set by its sunlit side, shows them black, as a camera would). Left: a moon in the shadow of a planet with air lit red
-   by it; a giant's other moons (REAL_SKY_PLAN item 6).
+   its airglow on the screen (the eye, set by its sunlit side, shows them black, as a camera would). A moon in the shadow of a planet with air keeps
+   its sunsets' copper all round it, as the home planet's own moons do (world.ts `UMBRA`, `UMBRA_SHARE`, the owner's ask): checked in node, seed 10's big
+   moon 1e-9 of its sun's light, red three times its green; beside its planet's lit crescent too dim to show, as a camera would see it. Left: a giant's
+   other moons (REAL_SKY_PLAN item 6).
 8. **Down to it: loaded as the world**. Within a few of its radii (where the home planet's own land's levels begin to show from space), its own page made
    under cover as the wormhole hides the next world (voyage.ts: a frame inside this one; here its air's glow as one comes into it, or a fade over an
    airless one): planet.ts takes its world from the gate's world's seed and its place in the system (neighbours.ts: its Environment, its body, its seed;

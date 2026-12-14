@@ -340,7 +340,12 @@ describe('a neighbour close (phase 7, finished)', () => {
     expect(sky).toContain('if (i == u_near && a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ += nearGlowPast(max(1.0, off_ / sin(r_)));');
     const world = source('world.ts');
     expect(world).toContain('const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);');
-    expect(world).toContain('const light = neighbourLight(n, alpha, held.light, wide).map((c) => c * lit) as unknown as V3;');
+    // (In its shadow, as the home planet's own moons are (glSky360.ts u_umbra * 1e-3): its world's sunsets' copper, if its world has air.)
+    expect(world).toContain('const light = shadowed(neighbourLight(n, alpha, held.light, wide), lit);');
+    expect(world).toContain("const umbra = host.own && host.own.env.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);");
+    expect(world).toContain('const shadowed = (light: V3, lit: number) => light.map((c, i) => c * (lit + (1 - lit) * umbra[i]! * UMBRA_SHARE)) as unknown as V3;');
+    expect(world).toContain('const UMBRA_SHARE = 1e-3;');
+    expect(source('glSky360.ts')).toContain('u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3');
     expect(world).toContain('const k = 8e-10 / (at[1] * Math.sqrt(Math.PI));');
     expect(source('CameraTrial.tsx')).toContain("const phase = (number('phase', 37) * Math.PI) / 180;");
   });
