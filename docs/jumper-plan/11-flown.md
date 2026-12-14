@@ -185,3 +185,7 @@ off": its dashboard lit only while a pilot's seat is taken, powered or not (lamp
 "Just make the cockpit roof sound a little bit different", "let them fade longer, they stop too abrutply": the cockpit's lamps overhead a step higher
 (its hum 66 Hz, its tones 12 % higher and spread a little: roofOf), the aft's as before; every lamp sound fading over some 0.3 s at its end, no longer
 cut short (rendered offline: down 25 dB in 0.2 s, gone by 0.4 s).
+"from outside it looks right but as soon as I step it everything becomes overly dark" (a clip at 23:45): the eye, metered by the glow of the lamps
+themselves at night (CABIN.night above), closed some eight times past what the walls they light need, them black once it had come to it. Taken away:
+parked, the eye by its walls alone, their lamps at night as low as before (cabinFor; flown, its panels' glow kept). Seen headless at 23:45: its aft
+cabin dim grey, its lamps bright, as the clip's first moment inside; seated in its cockpit its dashboard lit, the rest dark.

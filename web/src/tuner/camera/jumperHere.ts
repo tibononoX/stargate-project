@@ -95,20 +95,20 @@ export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
  * Its lamps' light in it at full, lux; `glow`, its lit panels' own as the eye takes it at full, as much light on its walls (some 4000 cd/m² of a tenth of
  * what it sees); its openings' share of the day.
  */
-export const CABIN = { lux: 300, glow: 5000, night: 0.45, day: { aft: 0.05, cockpit: 0.15 } } as const;
+export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 } } as const;
 /**
  * `panels`: how lit the cockpit's panels and strips are apart from its lamps overhead (ShipLook panels). Where they are lit more than those, flown at night,
  * the eye takes their glow, most of what it sees then (the owner: "Cockpit light should be more like ambient lights at night"): kept for them, the rest of
- * the cockpit dark round them. `night` (0 by day, 1 at night: 1 less how far its lamps are dimmed, lampsDim): as much, the glow of its lamps themselves,
- * the brightest of what it sees once they are low (the owner: "You need to rework how dim the lights are at night tho, right now it's still too bright"),
- * `CABIN.night` of it ("now too dim ... bumped them up a bit more"): its walls dim round them, not opened up for; by day as before.
+ * the cockpit dark round them. Its lamps overhead, parked at night, not so: the eye by its walls, lit by them (the owner, 2026-12-14, with a clip: "from
+ * outside it looks right but as soon as I step it everything becomes overly dark"; metered by the glow of the lamps themselves, the eye had closed some
+ * eight times past what its walls needed, them black).
  */
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, night = 0): { share: number; lux: number; day: number } {
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
-  const glow = fore ? Math.max(panels - power.cockpit, CABIN.night * night * Math.max(panels, power.cockpit)) : CABIN.night * night * power.aft;
+  const glow = fore ? panels - power.cockpit : 0;
   return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
 /**
