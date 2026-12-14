@@ -1,0 +1,67 @@
+// Options > Debug > The jumper's flight (docs/jumper-plan/10-flying.md, phase 3; the owner, 2026-12-14: "I'll need to try and fine tune so you can build me a
+// menu to edit those and save them as new defaults"): its mass, its limits with its pods in, how soon it reaches what is asked, how long its power takes;
+// each changed at once in the jumper as it flies (jumperFly.ts FLIGHT), "Save as new defaults" writing them over the code's own (src/defaults/jumperFlight.ts).
+import { useState } from 'react';
+import { HelpTip } from '../../features/HelpTip.tsx';
+import { SaveDefaults } from '../../features/SaveDefaults.tsx';
+import { Section } from '../../features/Section.tsx';
+import { rangeFill } from '../../features/rangeFill.ts';
+import { FLIGHT, FLIGHT_DEFAULTS, type Flight } from './jumperFly.ts';
+
+type Closed = keyof Flight['closed'];
+const CLOSED: readonly [Closed, string, number, string][] = [
+  ['up', 'Up', 20, 'm/s'],
+  ['down', 'Down', 20, 'm/s'],
+  ['forward', 'Forward', 60, 'm/s'],
+  ['back', 'Back', 30, 'm/s'],
+  ['side', 'Left and right', 20, 'm/s'],
+  ['yaw', 'Yaw', 120, '°/s'],
+  ['pitch', 'Pitch', 120, '°/s'],
+  ['roll', 'Roll', 180, '°/s'],
+];
+
+export function JumperFlightTuner() {
+  const [f, setF] = useState<Flight>(() => structuredClone(FLIGHT));
+  const set = (next: Flight) => {
+    Object.assign(FLIGHT, structuredClone(next));
+    setF(next);
+  };
+  const row = (label: string, value: number, min: number, max: number, step: number, unit: string, change: (v: number) => void) => (
+    <label key={label}>
+      <span>
+        {label}{' '}
+        <output>
+          {value} {unit}
+        </output>
+      </span>
+      <input type="range" className="ui-range" min={min} max={max} step={step} value={value} style={rangeFill(value, min, max)} onChange={(e) => change(e.target.valueAsNumber)} />
+    </label>
+  );
+  return (
+    <Section
+      id="camera:The jumper's flight"
+      title="The jumper's flight"
+      className="camera-trial-group"
+      closed
+      tip={
+        <HelpTip label="The jumper's flight">
+          The puddle jumper as it flies, changed at once: its mass; with its pods in, how fast it goes up, down, forward, back and to either side, and how fast
+          it turns about each axis; how soon it reaches a speed asked, and a turning; how long its power takes to come up. Save as new defaults keeps them in
+          the game&apos;s code.
+        </HelpTip>
+      }
+    >
+      {row('Mass', f.mass, 1000, 40000, 500, 'kg', (mass) => set({ ...f, mass }))}
+      {CLOSED.map(([key, label, max, unit]) => row(`${label}, pods in`, f.closed[key], 0, max, unit === 'm/s' ? 0.5 : 1, unit, (v) => set({ ...f, closed: { ...f.closed, [key]: v } })))}
+      {row('Reaches a speed in', f.reach, 0.1, 6, 0.1, 's', (reach) => set({ ...f, reach }))}
+      {row('Reaches a turning in', f.turnReach, 0.1, 4, 0.1, 's', (turnReach) => set({ ...f, turnReach }))}
+      {row('Power comes up in', f.powerUp, 0.1, 6, 0.1, 's', (powerUp) => set({ ...f, powerUp }))}
+      <div className="camera-menu-keep">
+        <SaveDefaults editors={() => ({ jumperFlight: f })} onSaved={() => Object.assign(FLIGHT_DEFAULTS, structuredClone(f))} />
+        <button type="button" onClick={() => set(structuredClone(FLIGHT_DEFAULTS))}>
+          As they were
+        </button>
+      </div>
+    </Section>
+  );
+}

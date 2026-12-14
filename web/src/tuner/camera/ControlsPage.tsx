@@ -183,7 +183,11 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
         <div key={action} className="camera-controls-action">
           <span className="camera-controls-name">
             {NAMES[action]}
-            <HelpTip label={NAMES[action]}>In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.</HelpTip>
+            <HelpTip label={NAMES[action]}>
+              {action === 'power'
+                ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
+                : 'Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.'}
+            </HelpTip>
           </span>
           {b.buttons[action].map((p, i) => (
             <div key={i} className="camera-controls-bind">

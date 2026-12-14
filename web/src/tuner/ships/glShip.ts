@@ -583,22 +583,28 @@ const HERE = matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: [0, 0, 0] })
  * Where it stands in a world (Play in 3D: docs/jumper-plan/09-flight.md): the place on the chart under its own frame's foot (its ground, m), and how far
  * it is turned about the upright (radians: 0 its nose along +z, π along -z).
  */
-export type Parked = { at: V3; yaw: number };
+/**
+ * Where it stands on the chart, and how it is turned: round (`yaw`); in flight its whole turn too (`m`: its own x, y and z on the chart, column by column,
+ * camera/jumperFly.ts), `yaw` then the way its nose points round.
+ */
+export type Parked = { at: V3; yaw: number; m?: readonly number[] };
+/** Its turn, column by column (its own x, y, z on the chart). */
+export const turnOf = ({ yaw, m }: Parked): readonly number[] => m ?? [Math.cos(yaw), 0, -Math.sin(yaw), 0, 1, 0, Math.sin(yaw), 0, Math.cos(yaw)];
 /** Its own frame to the chart's (column by column). */
-export function parkedMatrix({ at, yaw }: Parked): number[] {
-  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, at[0], at[1], at[2], 1];
+export function parkedMatrix(p: Parked): number[] {
+  const r = turnOf(p);
+  return [r[0]!, r[1]!, r[2]!, 0, r[3]!, r[4]!, r[5]!, 0, r[6]!, r[7]!, r[8]!, 0, p.at[0], p.at[1], p.at[2], 1];
 }
 /** A place on the chart in its own frame; a way (`way`: no place) the same. */
-export function intoShip({ at, yaw }: Parked, p: V3, way = false): V3 {
-  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  const [dx, dy, dz] = way ? p : [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
-  return [c * dx - s * dz, dy, s * dx + c * dz];
+export function intoShip(p: Parked, q: V3, way = false): V3 {
+  const r = turnOf(p);
+  const [dx, dy, dz] = way ? q : [q[0] - p.at[0], q[1] - p.at[1], q[2] - p.at[2]];
+  return [r[0]! * dx + r[1]! * dy + r[2]! * dz, r[3]! * dx + r[4]! * dy + r[5]! * dz, r[6]! * dx + r[7]! * dy + r[8]! * dz];
 }
 /** A place in its own frame on the chart. */
-export function outOfShip({ at, yaw }: Parked, p: V3): V3 {
-  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  return [at[0] + c * p[0] + s * p[2], at[1] + p[1], at[2] - s * p[0] + c * p[2]];
+export function outOfShip(p: Parked, q: V3): V3 {
+  const r = turnOf(p);
+  return [p.at[0] + r[0]! * q[0] + r[3]! * q[1] + r[6]! * q[2], p.at[1] + r[1]! * q[0] + r[4]! * q[1] + r[7]! * q[2], p.at[2] + r[2]! * q[0] + r[5]! * q[1] + r[8]! * q[2]];
 }
 /** a times b, 4 by 4, column by column. */
 const times = (a: readonly number[], b: readonly number[]) => Float32Array.from({ length: 16 }, (_, k) => [0, 1, 2, 3].reduce((m, i) => m + a[i * 4 + (k % 4)]! * b[Math.floor(k / 4) * 4 + i]!, 0));
@@ -810,7 +816,8 @@ export class ShipRenderer {
     gl.useProgram(program.program);
     gl.uniform1i(u.u_lit!, this.units[0]);
     gl.uniform1i(u.u_glyphs!, this.units[1]);
-    const lifted = parkedMatrix({ at: [w.parked.at[0], w.parked.at[1] + w.look.lift, w.parked.at[2]], yaw: w.parked.yaw });
+    // (Lifted in its own frame, as it is drawn: turned in flight, up its own up.)
+    const lifted = parkedMatrix({ ...w.parked, at: outOfShip(w.parked, [0, w.look.lift, 0]) });
     gl.uniformMatrix4fv(u.u_light!, false, times(see, lifted));
     // (What turns its back on the sun: as its own picture from the sun.)
     gl.enable(gl.CULL_FACE);

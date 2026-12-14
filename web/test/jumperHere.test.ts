@@ -111,7 +111,7 @@ describe('the jumper parked in Play in 3D', () => {
 
   it('is drawn in the scene only where the chart is the gate’s, near the ground, culled by its sphere, casting into the land’s shadows', () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('if (!v.jumper || bare || v.plain || !origin.atGate) return;');
+    expect(trial).toContain('if (!v.jumper || bare || v.plain) return;');
     expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
@@ -166,9 +166,11 @@ describe('the jumper parked by every gate, kept clear', () => {
     expect(turf).toContain('uniform vec3 u_shipAt;');
     expect(turf).toContain('tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('u_shipAt: v.jumper && origin.atGate ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],');
+    expect(trial).toContain('u_shipAt: v.jumper && v.jumper.presses !== false ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],');
+    expect(trial).toContain('if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));');
+    expect(turf).toContain('uniform vec2 u_shipYaw;');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('const parked = !jumped ? parkedOn(groundAt) : null;');
+    expect(page).toContain('let ship: Body | null = !jumped ? bodyAt(parkedOn(groundAt)) : null;');
     expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
     expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
   });
@@ -257,7 +259,7 @@ describe('the jumper’s lamps, lit as one comes in', () => {
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('shipLamps = lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);');
+    expect(page).toContain('shipLamps = ship?.on ? { lamps: { cockpit: true, aft: true }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);');
     expect(page).toContain('shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);');
     expect(page).toContain('power: lampsShown(shipLampsWay)');
   });

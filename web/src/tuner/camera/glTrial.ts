@@ -121,7 +121,7 @@ export type TrialView = {
   now: number;
   colors: Colors;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
-  jumper?: { parked: Parked; look: ShipLook } | null;
+  jumper?: { parked: Parked; look: ShipLook; /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -1455,7 +1455,8 @@ export class TrialRenderer {
    */
   private parkShip(v: TrialView, bare: boolean) {
     this.shipNow = null;
-    if (!v.jumper || bare || v.plain || !origin.atGate) return;
+    // (Wherever it is: it is a thing of its own, carried with the chart as it moves, jumperFly.ts.)
+    if (!v.jumper || bare || v.plain) return;
     this.ship ??= ShipRenderer.inWorld(this.gl);
     const { parked, look } = v.jumper;
     const { centre, radius } = jumperAt(0);
@@ -1875,7 +1876,7 @@ export class TrialRenderer {
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = jumper && origin.atGate ? cabinFor(jumper.parked, jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
+    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
     this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
@@ -2016,7 +2017,7 @@ export class TrialRenderer {
       u_eyeAt: [eye.x, eye.y, eye.z],
       u_whoAt: [v.who.x, v.who.y, v.who.z],
       // (The puddle jumper parked by the gate, pressing the grass under it: turf.ts; far off where the chart is not the gate's.)
-      u_shipAt: v.jumper && origin.atGate ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],
+      u_shipAt: v.jumper && v.jumper.presses !== false ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
@@ -2036,6 +2037,8 @@ export class TrialRenderer {
       });
       if (u.u_shaded) gl.uniform1f(u.u_shaded, !bare && this.shadow.see.length === 16 ? 1 : 0);
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
+      // (The jumper's heading, for the grass pressed under it: turf.ts.)
+      if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
       // (The gate's own climate, what grows round it: land.ts here.)
       if (u.u_here) gl.uniform4fv(u.u_here, (planetMade()?.here ?? HERE).slice(0, 4));

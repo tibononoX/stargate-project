@@ -29,7 +29,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power'] as const;
+export const BUTTONS = ['power', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -58,6 +58,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   pitch: 'Pitch (nose down / up)',
   roll: 'Roll (left / right)',
   power: 'Power on / off',
+  look: 'Look round (held)',
 };
 /** Each pair's two ways, as they are said. */
 export const WAYS: Record<FlightAxis, [string, string]> = {
@@ -81,7 +82,8 @@ const keys = (minus: Press, plus: Press): AxisBind => ({ kind: 'keys', minus, pl
  * As they are until the player changes them (the owner's, 2026-12-14: "Forward/Backward: W/S, Translate Left/Right: A/D, Translate Up/Down: Space/LCTRL,
  * Roll Left/Right: A/E, Yaw and pitch should follow the mouse ... Power on/off: U"; down on C, "let the player rebind it", Ctrl with W closing the tab;
  * A and E a French keyboard's, KeyQ and KeyE): an Xbox controller's left stick to go, its right stick to turn, its bumpers to roll, its triggers down and
- * up, Y to power. The mouse up lifts the nose, as in Star Citizen; the right stick too.
+ * up, Y to power. The mouse up lifts the nose, as in Star Citizen; the right stick too. Left Alt held, the mouse looks round, its stick left where it
+ * is (the owner: "Holding LAlt should make you move the camera freely with the mouse (preventing you from yawing/pitching the jumper while held)").
  */
 export const DEFAULT_BINDS: Binds = {
   foot: { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', walk: 'AltLeft', jump: 'Space', crouch: 'KeyC' },
@@ -93,7 +95,7 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)] },
+  buttons: { power: [key('KeyU'), button(3)], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
 };

@@ -162,6 +162,9 @@ export function mapWayAt(x: number, z: number): V3 {
   const p = planet();
   return aside(onMap(p.turn, wayTo(x, z)), p.map.radiusKm);
 }
+/** The world's gravity at its ground, in Earth's (shared bodies.ts: by its size and its make), worked out once. */
+let gravity: number | null = null;
+export const gravityHere = (): number => (gravity ??= starSystem(SEEDED, SEED).planet.gravity);
 export function planet(): Planet {
   if (made) return made;
   // (Here, on the page: the tests, or whatever asks before `planetReady` has it.)

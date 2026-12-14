@@ -112,6 +112,30 @@ desktop app would need its own handler for it (Electron's `select-hid-device`): 
 6. **Later, each asked about**: the air (drag, wind), its drive's sound (through the air, as every sound), comfort (on its 0 to 100 % slider), a view from
    behind it, walking in it while it flies, flight without the computer's help.
 
+Phases 2 and 3 done (2026-12-14), at once, the owner having said to go up to phase 3:
+- **The jumper, a body of its own** (jumperFly.ts, pure): where it is, how it is turned (a quaternion), its speed and its turning, its power; its mass and a
+  box's turning; its belly's six points on the land as springs with their friction (`FEET`); the world's gravity where it is (globe.ts `gravityHere`, in
+  Earth's); asleep at rest and unpowered (parked, nothing of it changes; powered, it stays so till asked up); its flight computer: each way's speed asked
+  reached in `reach` s at the most, each turning in `turnReach`, gravity met, nothing while it rests on the ground and nothing is asked up; powered off
+  anywhere, it falls as it went. Carried with the chart as it moves (`carried`), drawn and met wherever it is, not only on the gate's chart.
+- **Its frame's whole turn** (glShip.ts `Parked.m`, `turnOf`): drawn, its shadow, its cabin's lamps and meter, its seats, what is looked at, all through it;
+  landed at any heading, its walls are outlines to the walker (jumperHere.ts `isSquare`, `blockOf`) and its floors ground he stands on (`floorAt`, the
+  page's `earth`); the grass pressed under it at its heading (turf.ts `u_shipYaw`), none while it flies.
+- **In Play in 3D**: from either pilot's seat, once sat, U powers it; the binds' flight read each beat (flyHand.ts, binds.ts `flightOf`); the mouse its stick
+  (its circle in the middle of the view), Left Alt held to look round instead (binds.ts `look`: the owner, "Holding LAlt should make you move the camera
+  freely with the mouse (preventing you from yawing/pitching the jumper while held)"), the head back ahead once let go; the view from the seat turned as it
+  is; the far view an orbit round it (the owner: "add an orbit view around the jumper when in external camera mode/3rd person far (keep 3rd person close
+  like right now)"), the mouse round it while it is not flown, Left Alt while it is, the wheel nearer or farther; both lamps lit while powered, its drive's
+  glow; up from the seat only once landed ("Land first."); `?jumper&pilot` starts in the pilot's seat.
+- **Its numbers**: Options > Debug > The jumper's flight, "Save as new defaults" (src/defaults/jumperFlight.ts).
+
+Seen in the browser pane, world 18: seated by `?pilot`, its hints (power, stand up); powered and lifted 4 s by Space, its view higher, "stand up" gone;
+the far view round it from behind, hovering; flown forward with the stick turned, its shadow under it on the land; powered off in the air, fallen and
+come to rest on a slope at 106 degrees; stood up and walked in it there, on its floor, kept in by its walls, a seat offered to the look. World 3000:
+the page without warnings once the heading's uniform was set as two numbers. Not tried by hand: the mouse and a real stick (the pane's input was sent
+by script), Left Alt's looking round, the orbit's mouse and wheel, the walk out down its ramp at a heading, crossing far enough for the chart to move
+with it (its heading's turn there not seen), frame time. In the third person the character sits upright in a tilted jumper.
+
 ## What the owner answered (2026-12-14)
 
 1. The roll keys A and E as on a French keyboard: "Yes".

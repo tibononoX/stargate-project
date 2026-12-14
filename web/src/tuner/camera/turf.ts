@@ -282,6 +282,7 @@ uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
 // The puddle jumper parked by the gate: its middle on the chart, how far its ramp is down (0 shut, 1 down); far off where it is not (glTrial.ts).
 uniform vec3 u_shipAt;
+uniform vec2 u_shipYaw;
 ${GRASSES_GLSL}
 uniform vec4 u_wind;
 out vec3 v_at;
@@ -325,7 +326,9 @@ void main() {
   lean += normalize(from + 1e-3) * near * 1.6;
   // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
   // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
-  vec2 s = vec2(u_shipAt.x - p.x, u_shipAt.y - p.y);
+  // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
+  vec2 d = p - u_shipAt.xy;
+  vec2 s = vec2(u_shipYaw.x * d.x - u_shipYaw.y * d.y, u_shipYaw.y * d.x + u_shipYaw.x * d.y);
   float aside = 1.0 - smoothstep(${SHIP_GRASS.half.toFixed(2)} - 0.1, ${SHIP_GRASS.half.toFixed(2)} + 0.15, abs(s.x));
   float hull = aside * smoothstep(${SHIP_GRASS.back.toFixed(2)} - 0.15, ${SHIP_GRASS.back.toFixed(2)} + 0.1, s.y) * (1.0 - smoothstep(${SHIP_GRASS.nose.toFixed(2)} - 0.1, ${SHIP_GRASS.nose.toFixed(2)} + 0.15, s.y));
   float ramp = aside * u_shipAt.z * smoothstep(${SHIP_GRASS.end.toFixed(2)} - 0.15, ${SHIP_GRASS.end.toFixed(2)}, s.y) * (1.0 - smoothstep(${SHIP_GRASS.back.toFixed(2)}, ${SHIP_GRASS.back.toFixed(2)} + 0.2, s.y));

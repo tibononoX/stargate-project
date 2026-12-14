@@ -129,6 +129,8 @@ export function solidSoon(): Promise<ShipSolid> {
   return solidMade;
 }
 
+/** Whether it stands square to the chart, level, its nose along +z or -z: its boxes are the walker's boxes; else outlines (it landed so, jumperFly.ts). */
+export const isSquare = (p: Parked) => Math.abs(Math.abs(Math.cos(p.yaw)) - 1) < 1e-6 && (!p.m || Math.abs(p.m[4]! - 1) < 1e-6);
 /** Its own frame's along-and-across as the chart's: parked square to it, nose along +z (1) or -z (-1). */
 const squareOf = (parked: Parked): 1 | -1 => {
   const c = Math.cos(parked.yaw);
@@ -139,6 +141,16 @@ const squareOf = (parked: Parked): 1 | -1 => {
 const heightOf = (parked: Parked, y: number) => parked.at[1] + STANDS + y;
 /** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
 export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
+  if (!isSquare(parked)) {
+    // (Turned otherwise: its outline on the chart, its top and its underside as high as they are there.)
+    const poly = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].flatMap(([x, z]) => {
+      const [cx, , cz] = outOfShip(parked, [x!, 0, z!]);
+      return [cx + shift.x, cz + shift.z];
+    });
+    const [xs, zs] = [poly.filter((_, i) => i % 2 === 0), poly.filter((_, i) => i % 2 === 1)];
+    const top = heightOf(parked, b.top);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, b.low), poly };
+  }
   const k = squareOf(parked);
   const [xa, xb] = [parked.at[0] + k * b.x0, parked.at[0] + k * b.x1];
   const [za, zb] = [parked.at[2] + k * b.z0, parked.at[2] + k * b.z1];
@@ -160,12 +172,24 @@ export function blocksNear(boxes: readonly Box[], parked: Parked, shift: { x: nu
   for (const b of boxes) if (b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach) out.push(blockOf(b, parked, shift));
   return out;
 }
-/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's. */
+/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's (none turned otherwise: `floorAt` then). */
 export function floorsNear(floors: readonly Floor[], parked: Parked, shift: { x: number; z: number }, at: { x: number; z: number }, reach: number): Solid[] {
+  if (!isSquare(parked)) return [];
   const [x, , z] = intoShip(parked, [at.x, 0, at.z]);
   const out: Solid[] = [];
   for (const f of floors) if (f.x1 > x - reach && f.x0 < x + reach && f.z1 > z - reach && f.z0 < z + reach) out.push(floorOf(f, parked, shift));
   return out;
+}
+/**
+ * Turned otherwise than square to the chart: how high what of it is stood on is at a place on the chart (its floors, its ramp down), as the ground the walker
+ * stands on there (CameraTrial.tsx `earth`); none (-Infinity) where none of it is.
+ */
+export function floorAt(floors: readonly Floor[], parked: Parked, x: number, z: number): number {
+  if (isSquare(parked)) return -Infinity;
+  const [u, , w] = intoShip(parked, [x, 0, z]);
+  let top = -Infinity;
+  for (const f of floors) if (u >= f.x0 && u <= f.x1 && w >= f.z0 && w <= f.z1) top = Math.max(top, heightOf(parked, f.top0 + ((f.top1 - f.top0) * (w - f.z0)) / (f.z1 - f.z0 || 1)));
+  return top;
 }
 /**
  * How far a camera can go back from a place on the chart along a way (a unit long) before it meets the ship (its moving parts as they are: `moving`), at

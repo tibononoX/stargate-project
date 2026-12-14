@@ -12,6 +12,7 @@ import { DOWN, STANDS, blockOf, blocksNear, floorOf, floorsNear } from '../src/t
 import { BUMP } from '../src/tuner/camera/rockSolids.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { makeJumper } from '../src/tuner/ships/jumper.ts';
+import { outOfShip } from '../src/tuner/ships/glShip.ts';
 import { RAMP } from '../src/tuner/ships/ramp.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 import { CELL, WALKED, clearFor, plateOf, solidNow, solidOf, type ShipSolid } from '../src/tuner/ships/solid.ts';
@@ -197,15 +198,22 @@ describe('the jumper, solid', () => {
     const f = floorOf({ x0: -0.5, x1: 0.5, z0: -4, z1: -2, top0: 0, top1: 0.2 }, turned, shift);
     expect([f.z0, f.z1]).toEqual([4018, 4020]);
     expect([f.top0, f.top1].map((v) => Number(v.toFixed(9)))).toEqual([2 + STANDS + 0.2, 2 + STANDS].map((v) => Number(v.toFixed(9))));
-    expect(() => blockOf({ x0: 0, x1: 1, z0: 0, z1: 1, low: 0, top: 1 }, { at: [0, 0, 0], yaw: 0.3 }, shift)).toThrow();
+    // (Turned otherwise, as it lands from flight: its outline on the chart, its corners where its own frame has them.)
+    const aslant = blockOf({ x0: 0, x1: 1, z0: 0, z1: 2, low: 0, top: 1 }, { at: [0, 0, 0], yaw: 0.3 }, shift);
+    expect(aslant.poly).toHaveLength(8);
+    const [cx, , cz] = outOfShip({ at: [0, 0, 0], yaw: 0.3 }, [1, 0, 2]);
+    expect(aslant.poly![4]).toBeCloseTo(cx + shift.x, 9);
+    expect(aslant.poly![5]).toBeCloseTo(cz + shift.z, 9);
+    expect(aslant.top0).toBeCloseTo(STANDS + 1, 9);
   });
 
   it('is made apart from the page, and Play in 3D stands him on its floors, its land made anew under them leaving him there, its camera kept out of its walls', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (parked) void solidSoon().then(');
     expect(page).toContain('if (NEW_TERRAIN && !free && m.grounded && !onSolid) {');
-    expect(page).toContain('ground.solids = ship ? floorsNear(ship.floors, parked!, shift, him_, 2) : [];');
-    expect(page).toContain('...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])');
+    expect(page).toContain('ground.solids = shipMet ? floorsNear(shipMet.floors, parked!, shift, him_, 2) : [];');
+    expect(page).toContain('...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])');
+    expect(page).toContain('floorRound(x - shift.x, z - shift.z) + OVER_GROUND');
     expect(page.match(/, shipStops\)/g)?.length).toBe(2);
     const here = readFileSync(new URL('../src/tuner/camera/jumperHere.ts', import.meta.url), 'utf8');
     expect(here).toContain("new Worker(new URL('../ships/solidWorker.ts', import.meta.url), { type: 'module' })");

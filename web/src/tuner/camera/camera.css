@@ -1188,3 +1188,28 @@
 .camera-controls-axis meter {
   width: 100%;
 }
+/* The mouse as the puddle jumper's stick while one flies (CameraTrial.tsx `stickRing`): its circle round the middle of the view, its point where it was left. */
+.camera-stick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  margin: -61px 0 0 -61px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.camera-stick[hidden] {
+  display: none;
+}
+.camera-stick > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}

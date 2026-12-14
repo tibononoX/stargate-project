@@ -1,0 +1,129 @@
+// The puddle jumper as a body of its own (src/tuner/camera/jumperFly.ts; docs/jumper-plan/10-flying.md, phases 2 and 3; the owner, 2026-12-14): asleep where it
+// is parked, nothing of it changed; powered, still till it is asked up; lifted as gently as asked, held where it is let go, its speeds no more than its
+// limits; its turns; powered off in flight, falling as it went; on the ground where it comes down; under its world's gravity; carried with the chart; the
+// view from its seat turned as it is; its frame on the chart, its whole turn too.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { FLIGHT_DEFAULTS, bodyAt, carried, eyeTurn, flown, heightOver, parkedOf, powered, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
+import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+
+const flat: World = { gravity: 9.81, ground: () => 0 };
+const none = { throttle: 0, strafe: 0, lift: 0, yaw: 0, pitch: 0, roll: 0 };
+const run = (b: Body, seconds: number, ask = none, world = flat) => {
+  for (let t = 0; t < seconds; t += 1 / 60) b = flown(b, ask, world, 1 / 60);
+  return b;
+};
+const parked = { at: [11, 0, 2] as const, yaw: Math.PI };
+
+describe('the jumper, a body of its own', () => {
+  it('asleep where it is parked, as it is drawn and met parked; powered, still till asked up (the owner: "it doesn’t start moving straight away")', () => {
+    const b = bodyAt(parked);
+    const p = parkedOf(b);
+    for (let i = 0; i < 3; i++) expect(p.at[i]).toBeCloseTo(parked.at[i]!, 9);
+    expect(Math.cos(p.yaw)).toBeCloseTo(-1, 9);
+    expect(isSquare(p)).toBe(true);
+    expect(run(b, 2)).toBe(b);
+    const on = run(powered(b, true), 3, { ...none, throttle: 1, yaw: 1 });
+    expect(on.at).toEqual(b.at);
+    expect(on.drive).toBe(1);
+  });
+
+  it('lifts as gently as asked, its pods in no faster than their limit; let go, it holds where it is', () => {
+    let b = run(powered(bodyAt(parked), true), 2);
+    b = run(b, 3, { ...none, lift: 1 });
+    expect(b.v[1]).toBeCloseTo(FLIGHT_DEFAULTS.closed.up, 1);
+    const half = run(run(powered(bodyAt(parked), true), 2), 3, { ...none, lift: 0.5 });
+    expect(half.v[1]).toBeCloseTo(FLIGHT_DEFAULTS.closed.up / 2, 1);
+    b = run(b, 3);
+    expect(Math.hypot(...b.v)).toBeLessThan(0.05);
+    const high = b.at[1];
+    b = run(b, 3);
+    expect(b.at[1]).toBeCloseTo(high, 1);
+    // (Forward no faster than its limit, along its nose: here the chart's -z.)
+    b = run(b, 4, { ...none, throttle: 1 });
+    expect(b.v[2]).toBeCloseTo(-FLIGHT_DEFAULTS.closed.forward, 1);
+    expect(heightOver(b, flat.ground)).toBeGreaterThan(5);
+  });
+
+  it('turns about its own axes as asked: its nose right, up; its right wing down', () => {
+    const up = run(run(powered(bodyAt(parked), true), 2), 2, { ...none, lift: 1 });
+    const yawed = waysOf(run(up, 1, { ...none, yaw: 1 }));
+    // (Its nose along -z, its right +x... turned right: its nose towards +x.)
+    expect(yawed.ahead[0]).toBeGreaterThan(0.2);
+    expect(waysOf(run(up, 1, { ...none, pitch: 1 })).ahead[1]).toBeGreaterThan(0.1);
+    expect(waysOf(run(up, 1, { ...none, roll: 1 })).right[1]).toBeLessThan(-0.1);
+  });
+
+  it('powered off in flight, it falls as it went (the owner: "drop like a rock, maintaining whatever inertia he had"), and rests where it comes down', () => {
+    let b = run(run(run(powered(bodyAt(parked), true), 2), 4, { ...none, lift: 1 }), 2, { ...none, throttle: 1 });
+    const going = b.v[2];
+    b = powered(b, false);
+    const after = run(b, 0.3);
+    expect(after.v[2]).toBeCloseTo(going, 1);
+    expect(after.v[1]).toBeLessThan(-2);
+    b = run(after, 6);
+    expect(b.asleep).toBe(true);
+    expect(heightOver(b, flat.ground)).toBeGreaterThan(-0.03);
+    expect(heightOver(b, flat.ground)).toBeLessThan(0.05);
+  });
+
+  it('falls by its world’s own gravity', () => {
+    const fall = (gravity: number) => run(powered(run(run(powered(bodyAt(parked), true), 2), 4, { ...none, lift: 1 }), false), 0.5, none, { gravity, ground: () => 0 }).v[1];
+    expect(fall(9.81 * 0.4)).toBeGreaterThan(fall(9.81) + 1);
+  });
+
+  it('settles on the land under it as it comes down, wherever that is', () => {
+    const slope: World = { gravity: 9.81, ground: (x) => 0.1 * x };
+    const b = run(powered(run(run(powered(bodyAt({ at: [0, 3, 0], yaw: 0 }), true), 2), 3, { ...none, lift: 1 }), false), 6, none, slope);
+    expect(heightOver(b, slope.ground)).toBeGreaterThan(-0.03);
+    expect(heightOver(b, slope.ground)).toBeLessThan(0.05);
+  });
+
+  it('carried with the chart as it moves: its place and its heading turned as the chart turns there', () => {
+    const b = { ...bodyAt(parked), v: [1, 0, 0] as const };
+    const c = carried(b, 5, 6, Math.PI / 2);
+    expect(c.at).toEqual([5, b.at[1], 6]);
+    expect(parkedOf(c).yaw).toBeCloseTo(Math.PI / 2, 9);
+    expect(c.v[2]).toBeCloseTo(1, 9);
+  });
+
+  it('its frame on the chart with its whole turn: into it and out of it again, as it is drawn', () => {
+    const b = run(run(powered(bodyAt(parked), true), 2), 2, { ...none, lift: 1, pitch: 0.5, roll: 0.5 });
+    const p = parkedOf(b);
+    const q = [3, 2, -1] as const;
+    const back = outOfShip(p, intoShip(p, q));
+    for (let i = 0; i < 3; i++) expect(back[i]).toBeCloseTo(q[i]!, 9);
+    const m = parkedMatrix(p);
+    const out = outOfShip(p, [1, 2, 3]);
+    for (let i = 0; i < 3; i++) expect(m[i]! * 1 + m[4 + i]! * 2 + m[8 + i]! * 3 + m[12 + i]!).toBeCloseTo(out[i]!, 9);
+  });
+
+  it('the view from its seat turned as it is: its nose ahead, its roll', () => {
+    const level = eyeTurn([0, 0, -1], [1, 0, 0]);
+    for (const k of ['yaw', 'pitch', 'roll'] as const) expect(level[k]).toBeCloseTo(0, 9);
+    // (Its right wing down: rolled to its right.)
+    expect(eyeTurn([0, 0, -1], [Math.cos(0.3), -Math.sin(0.3), 0]).roll).toBeCloseTo(0.3, 9);
+    // (Its nose down: looking down, the eye's pitch over 0.)
+    expect(eyeTurn([0, -Math.sin(0.4), -Math.cos(0.4)], [1, 0, 0]).pitch).toBeCloseTo(0.4, 9);
+  });
+
+  it('turned otherwise than square, its floors are ground one stands on', () => {
+    const p = { at: [0, 0, 0] as const, yaw: 0.5 };
+    const floors = [{ x0: -1, x1: 1, z0: -2, z1: 2, top0: 0.17, top1: 0.17 }];
+    const [x, , z] = outOfShip(p, [0.5, 0, 1]);
+    expect(floorAt(floors, p, x, z)).toBeCloseTo(0.4 + 0.17, 9);
+    const [fx, , fz] = outOfShip(p, [1.5, 0, 1]);
+    expect(floorAt(floors, p, fx, fz)).toBe(-Infinity);
+    expect(floorAt(floors, { at: [0, 0, 0], yaw: Math.PI }, 0, 0)).toBe(-Infinity);
+  });
+
+  it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
+    expect(page).toContain('ship = flownBody(ship, piloting ? flight.asks : NO_RAMPS, { gravity: gravityHere() * G, ground: groundAt }, dt * slow);');
+    expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
+    expect(page).toContain("if (sitting && key.pressed && !held && !landed_) say('Land first.', now + 2000);");
+    expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');
+  });
+});
