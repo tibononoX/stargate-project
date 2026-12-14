@@ -251,9 +251,11 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     // (The owner, 2026-12-14: "once the two inside lights have been turned on, they only turn off when the player leaves the jumper".)
     const inside = [hinge - 2, hinge + 1, BULKHEAD + 1];
     const seated = (zs: readonly number[]) => zs.reduce<Lamps>((was, z) => lampsAsked(was, parked, feet(z)), along([...inside, BULKHEAD + 1.7], 0, 0, true));
-    expect(seated([BULKHEAD - LAMPS_AT.off - 0.05])).toEqual(LAMPS_ALL);
-    expect(seated([hinge + 0.1])).toEqual(LAMPS_ALL);
-    expect(seated([hinge - LAMPS_AT.on - 0.2])).toEqual(LAMPS_ALL);
+    // (Its dashboard out once he is up from the seat: "if those seats are empty then the dashboard is powered off".)
+    expect(seated([BULKHEAD + 1.7])).toEqual(L(true, true, true));
+    expect(seated([BULKHEAD - LAMPS_AT.off - 0.05])).toEqual(L(true, true, true));
+    expect(seated([hinge + 0.1])).toEqual(L(true, true, true));
+    expect(seated([hinge - LAMPS_AT.on - 0.2])).toEqual(L(true, true, true));
     expect(seated([hinge - LAMPS_AT.off - 0.05])).toEqual(LAMPS_OUT);
     expect(seated([hinge - LAMPS_AT.off - 0.05, hinge + 0.1])).toEqual(L(true));
     expect(along([hinge - 2, hinge + 1, hinge - LAMPS_AT.off - 0.05])).toEqual(LAMPS_OUT);
@@ -354,7 +356,7 @@ describe('the jumper’s lamps, lit as one comes in', () => {
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('shipLamps = ship?.on ? { lamps: LAMPS_ALL, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }, pilotSeat), dt);');
+    expect(page).toContain('shipLamps = ship?.on ? { lamps: { ...LAMPS_ALL, dash: pilotSeat }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }, pilotSeat), dt);');
     expect(page).toContain('shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);');
     expect(page).toContain('...lampsLook(lampsShown(shipLampsWay))');
   });

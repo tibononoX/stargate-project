@@ -57,7 +57,7 @@ export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0
  * jumper. Keep their sequence however"; then, with a clip of the show: "going in the aft = roof aft lights turns on / Entering the cockpit = cockpit roof
  * lights turns on / Approching the chairs = side lights turn on / Sitting in pilot/copilot seat = dashboard turns on"): the aft cabin's once his feet are
  * within so much of its way in (m, along it from the ramp's hinge), the cockpit's lamps overhead from the wall that leans, its side lamps (in both rooms:
- * "Side lamps from the aft should be part of the same group as cockpit side lights") from `sides` forward of it, by the seats, its dashboard once he sits in a pilot's seat (`seated`), each only with those before it, each then kept; all out once he
+ * "Side lamps from the aft should be part of the same group as cockpit side lights") from `sides` forward of it, by the seats, its dashboard only while he sits in a pilot's seat (`seated`: "the dashboard light should only be on if someone is in the front seats"), each only with those before it, each then kept; all out once he
  * leaves, his feet so much further back than the ramp's way in (the gap between keeps them from going on and off as he stands there), or out of its
  * cabin's width or more than a step over its floor (not by its side, not on its roof).
  */
@@ -72,7 +72,7 @@ export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: num
   const aft = within && z > RAMP.hinge[1] - (was.aft ? LAMPS_AT.off : LAMPS_AT.on);
   const cockpit = aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on);
   const sides = cockpit && (was.sides || z > BULKHEAD + LAMPS_AT.sides);
-  return { aft, cockpit, sides, dash: sides && (was.dash || seated) };
+  return { aft, cockpit, sides, dash: sides && seated };
 }
 /**
  * Its lamps kept lit so long after he has left the ship, s (the owner, 2026-12-14: "When you leave the jumper, the lights should turn off after a few

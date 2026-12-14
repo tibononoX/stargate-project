@@ -13,40 +13,48 @@ import type { Hit } from '../../lib/ambience/score.ts';
 import type { Lamps } from './jumperHere.ts';
 
 const tone = (at: number, from: number, to: number, level: number, attack: number, hold: number, decay: number, wobble?: number): Partial => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) });
-const noise = (at: number, band: number, to: number, q: number, level: number, attack: number, hold: number, decay: number): Burst => ({ at, band, to, q, level, attack, hold, decay });
 /** A strike of these tones and bands of noise, trimmed so much (dB). */
 const made = (partials: Partial[], bursts: Burst[], trim: number): Strike => {
   const end = (p: { at: number; attack: number; hold: number; decay: number }) => p.at + p.attack + p.hold + p.decay;
   return { kind: 'chime', partials, bursts, length: Math.max(0, ...partials.map(end), ...bursts.map(end)) + 0.1, trim };
 };
 /**
- * Each one's trim (dB): rendered offline in the browser as the game plays them (2026-12-14), their loudest tenth of a second at level 1 some -24 dB RMS
+ * Each one's trim (dB): rendered offline in the browser as the game plays them (2026-12-14), their loudest tenth of a second at level 1 some -25 dB RMS
  * the lamps overhead, -27 the side lamps, -28 the dashboard: quiet, under the place's own sounds, in the clip's order.
  */
-export const LAMP_TRIMS = { roof: -15, sides: -8, dash: -9.5 } as const;
+export const LAMP_TRIMS = { roof: -7.5, sides: -8, dash: -9.5 } as const;
 
-/**
- * Its lamps overhead coming on, in either room: bands of noise swelling, most of it 150 to 600 Hz, each higher one fainter and later (as the clip's, a
- * quarter as strong an octave up), a hiss over 6 kHz only in its last tenth of a second, all stopped short at 0.6 s.
- */
-const ROOF = made(
-  [],
-  [
-    noise(0, 350, 400, 1.4, 0.25, 0.15, 0.42, 0.03),
-    noise(0.1, 350, 400, 1.4, 1, 0.2, 0.27, 0.03),
-    noise(0.1, 850, 900, 1.6, 0.35, 0.2, 0.27, 0.03),
-    noise(0.2, 1600, 1700, 2, 0.06, 0.2, 0.17, 0.03),
-    noise(0.3, 3000, 3200, 1.5, 0.035, 0.15, 0.12, 0.03),
-    noise(0.35, 5000, 5000, 2.5, 0.01, 0.15, 0.07, 0.03),
-    noise(0.47, 8500, 9000, 1.2, 0.3, 0.08, 0.02, 0.03),
-  ],
-  LAMP_TRIMS.roof,
-);
 /** A tone at one height (`f`), from `at` (s), so loud, rising over `attack`, held, dying over `decay`; `to` its height at its end if it glides. */
 const at = (start: number, f: number, level: number, attack: number, hold: number, decay: number, to = f, wobble?: number) => tone(start, f, to, level, attack, hold, decay, wobble);
 /** So many dB under the loudest of a sound, as the amplitude of a tone at level `full`. */
 const under = (full: number, db: number) => full * 10 ** (-db / 20);
 const S = 0.2;
+/**
+ * Its lamps overhead coming on, in either room, in the same voice as its side lamps and dashboard (the owner: "Make the roof sounds much more inline with
+ * the lamp sounds"): the ship's hum rising first (59 Hz the loudest, 118 over it), then close tones where the clip's had its strongest, from 270 to
+ * 920 Hz, swelling over half a second, a touch of 1.94 kHz near their height, all stopped short at 0.6 s as the clip's.
+ */
+const ROOF = made(
+  [
+    at(0, 59, S, 0.3, 0.25, 0.05),
+    at(0, 118, under(S, 8), 0.3, 0.2, 0.08, 112),
+    at(0.05, 188, under(S, 14), 0.25, 0.25, 0.05, 199),
+    ...([
+      [270, 10],
+      [334, 12],
+      [445, 9],
+      [533, 11],
+      [580, 14],
+      [668, 13],
+      [768, 15],
+      [826, 18],
+      [920, 20],
+    ] as const).map(([f, db], i) => at(0.08 + 0.02 * i, f, under(S, db), 0.32 - 0.02 * i, 0.15, 0.03, f * 1.03, 0.003)),
+    at(0.38, 1939, under(S, 22), 0.08, 0.1, 0.04),
+  ],
+  [],
+  LAMP_TRIMS.roof,
+);
 /**
  * Its side lamps, after the Carter Addon Pack's jumper sounds (the owner's link, 2026-12-14: its jumperwalkin2.wav, the same as the clip's at 13 s, clean:
  * measured every 50 ms, made again here, not taken): the ship's hum rising first, 53 Hz the loudest, stepping to 76 Hz at its height and back; over it

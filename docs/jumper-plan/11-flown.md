@@ -178,3 +178,7 @@ clip's measure had taken away with the ship's own (53 Hz stepping to 76 for the 
 of each), then the side lamps' close tones from 0.8 to 1.4 kHz, their middle moving, and the dashboard's sweep from 510 Hz to 2.8 kHz by 0.6 s, then
 3.2. Set beside them tone by tone: within some 3 dB at each moment. The lamps overhead's has no match there (its startup.mp3 is the ship's power, its
 jumperpowerdown.wav mostly hum): kept as made after the clip.
+"Make the roof sounds much more inline with the lamp sounds": the lamps overhead's made of tones as the others are, no noise: the hum rising first (59
+Hz, 118 over it), then close tones from 270 to 920 Hz where the clip's had its strongest, swelling, a touch of 1.94 kHz, stopped short at 0.6 s; some
+-25 dB at its loudest. "the dashboard light should only be on if someone is in the front seats, if those seats are empty then the dashboard is powered
+off": its dashboard lit only while a pilot's seat is taken, powered or not (lampsAsked `seated`, not kept; CameraTrial.tsx), its sound each time.
