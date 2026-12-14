@@ -4,7 +4,7 @@
 // view from its seat turned as it is; its frame on the chart, its whole turn too.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_DEFAULTS, FOLLOWS, bodyAt, carried, flightMode, followed, limitsAt, matrixOf, orbitOf, roundAndDown, tiltedEye, waysIn, type FollowHow, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { FLIGHT_DEFAULTS, FOLLOWS, ORBIT_BACK, orbitBack, bodyAt, carried, flightMode, followed, limitsAt, matrixOf, orbitOf, roundAndDown, tiltedEye, waysIn, type FollowHow, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, STANDS, aboardAt, carriedAboard, floorAt, isSquare, turnedAboard } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
@@ -205,7 +205,20 @@ describe('the jumper, a body of its own', () => {
     expect(page).toContain('height.only = pilotSeat ? PILOT_VIEWS : null;');
     expect(page).toContain('chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);');
     expect(page).toContain('cockpit = followed(cockpit, ship, [1, 0, 0, 0], gravityHere() * G, dt, FOLLOWS.cockpit, inertia);');
-    expect(page).toContain('const orbit = { yaw: 0, pitch: 0.06, far: 22 };');
+    expect(page).toContain('const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };');
+    expect(ORBIT_BACK.pitch).toBe(0.06);
+    // (Back behind it by itself as it goes ahead, once not moved round for a moment; not while it stands, nor just after being moved: the owner, "Make the
+    // external camera auto-recenter when the jumper moves forward".)
+    const moved = { yaw: 2, pitch: 0.8 };
+    expect(orbitBack(moved, 0, 5, 1 / 60)).toBe(moved);
+    expect(orbitBack(moved, 30, 0.2, 1 / 60)).toBe(moved);
+    let o = moved;
+    for (let t = 0; t < 3; t += 1 / 60) o = orbitBack(o, 30, 5, 1 / 60);
+    expect(Math.abs(o.yaw)).toBeLessThan(0.01);
+    expect(o.pitch).toBeCloseTo(ORBIT_BACK.pitch, 2);
+    // (The short way round, and slower when slow.)
+    expect(orbitBack({ yaw: 6, pitch: 0.06 }, 30, 5, 1 / 60).yaw).toBeLessThan(0);
+    expect(Math.abs(orbitBack(moved, 2, 5, 1 / 60).yaw - 2)).toBeLessThan(Math.abs(orbitBack(moved, 30, 5, 1 / 60).yaw - 2));
   });
 
   it('its HUD: speed, height over the sea and the land, the G felt; its diagram in its own frame (the owner: "a very minimal HUD ... a 3D diagram showing forces and intertia")', () => {

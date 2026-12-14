@@ -117,3 +117,6 @@ m/s at sea level; world 18 (1.7 atm) 570; seen in the browser pane on world 3000
 in the hud": AIR, the pressure there (829 hPa at 1560 m on world 3000). "Make the camera roll lag a bit more behind the jumper, and the left/right
 translation too": its lag and push along the jumper's own axes, the roll's 0.35 s behind (10° at most: 8.8° in a roll), sideways 0.07 m per m/s² (3 m at
 most). "remove the annoying "step off the ramp first" feature": the ramp moves whether he stands on it or not (the doorway's check kept).
+Then: "Make the external camera auto-recenter when the jumper moves forward": once not moved round for 1 s, as it goes ahead, the view from outside eases
+back behind it and to its pitch (jumperFly.ts `orbitBack`: setting off gently over 0.6 s, the faster it goes the sooner, fully from 10 m/s: from 115°
+round, mostly back in a second and a half). In node only (the mouse moving it round is not sent by script).

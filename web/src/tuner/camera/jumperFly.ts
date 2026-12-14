@@ -395,6 +395,20 @@ export function followed(was: Follow | null, b: Body, by: Q, gravity: number, dt
   }
   return { q: times(times(b.q, turnOfWay(lag)), by), lag, lagV, push, pushV, shove: outOf(r, push) };
 }
+/**
+ * The view from outside back behind it by itself as it goes ahead (the owner, 2026-12-14: "Make the external camera auto-recenter when the jumper moves
+ * forward"): once it has not been moved round for `after` s, its turn round the jumper eased back to none and its pitch to `pitch`, the faster it goes the
+ * sooner (fully at `fast` m/s ahead: some half a second).
+ */
+export const ORBIT_BACK = { pitch: 0.06, after: 1, ease: 0.6, fast: 10, pace: 2 } as const;
+export function orbitBack(o: { yaw: number; pitch: number }, ahead: number, idle: number, dt: number): { yaw: number; pitch: number } {
+  if (ahead <= 0.5 || idle < ORBIT_BACK.after) return o;
+  // (Setting off gently: its pace growing over `ease` s once it may.)
+  const u = Math.min(1, (idle - ORBIT_BACK.after) / ORBIT_BACK.ease);
+  const k = 1 - Math.exp(-dt * ORBIT_BACK.pace * Math.min(1, ahead / ORBIT_BACK.fast) * u * u * (3 - 2 * u));
+  const yaw = Math.atan2(Math.sin(o.yaw), Math.cos(o.yaw));
+  return { yaw: yaw * (1 - k), pitch: o.pitch + (ORBIT_BACK.pitch - o.pitch) * k };
+}
 /** Turned so far round its own up (`yaw`), then its nose down so far (`pitch`): where a view round the jumper looks, in its frame. */
 export const roundAndDown = (yaw: number, pitch: number): Q => times(roundUp(yaw), [Math.cos(pitch / 2), Math.sin(pitch / 2), 0, 0]);
 /** A turn's own ways on the chart: its port (+x), up, nose (+z). */

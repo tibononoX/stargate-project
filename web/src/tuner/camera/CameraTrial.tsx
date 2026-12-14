@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand } from './flyHand.ts';
-import { FLIGHT, bodyAt, carried, eyeTurn, flightMode, flown as flownBody, heightOver, orbitOf, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, followed, roundAndDown, waysIn, type Body, type Follow } from './jumperFly.ts';
+import { FLIGHT, bodyAt, carried, eyeTurn, flightMode, flown as flownBody, heightOver, orbitOf, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Body, type Follow } from './jumperFly.ts';
 import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
@@ -169,6 +169,7 @@ const airHere = (): AirSpeed => {
   if (airKept?.env !== ENV) airKept = { env: ENV, air: airSpeedOf(ENV.atmosphere, surfaceTemperature(ENV), BODY.scaleHeight) };
   return airKept.air;
 };
+const dotV = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 /** How high over its frame's foot the view from outside goes round it, m. */
 const ORBIT_OVER = 2.4;
 /** The views from its pilots' seats (hand.ts `only`): from his eyes, from outside it. */
@@ -743,7 +744,9 @@ export function CameraTrial() {
      */
     const head = { yaw: 0, pitch: 0 };
     // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
-    const orbit = { yaw: 0, pitch: 0.06, far: 22 };
+    const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };
+    /** When the view from outside was last moved round it by hand (ms). */
+    let orbitMoved = -Infinity;
     /** The views from the jumper as they follow it (jumperFly.ts followed): from outside, chasing it; from the seat, faintly. */
     let chase: Follow | null = null;
     let cockpit: Follow | null = null;
@@ -1147,7 +1150,10 @@ export function CameraTrial() {
         ? (dx, dy) => void (flyHand.mouse = stickMoved(flyHand.mouse, dx, dy, bindsNow().mouse))
         : looking || orbits
           ? (dx, dy) => {
-              if (orbits) [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * LOOKS, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * LOOKS))];
+              if (orbits) {
+                [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * LOOKS, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * LOOKS))];
+                orbitMoved = performance.now();
+              }
               else [head.yaw, head.pitch] = [Math.min(2.6, Math.max(-2.6, head.yaw + dx * LOOKS)), Math.min(1.3, Math.max(-1.3, head.pitch + dy * LOOKS))];
             }
           : null;
@@ -1565,6 +1571,9 @@ export function CameraTrial() {
       // (Seated in the far view: round the jumper, from behind it as it turns, level; never under the ground.)
       let piloted: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; level: number } | null = null;
       if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {
+        // (Back behind it by itself as it goes ahead, once not moved round for a moment: jumperFly.ts orbitBack.)
+        const ahead = dotV(ship.v, waysIn(ship.q).nose);
+        Object.assign(orbit, orbitBack(orbit, ahead, (performance.now() - orbitMoved) / 1000, dt));
         // (Chasing it from behind as it turns, yaw, pitch and roll, a little after it, pushed back as it speeds up: jumperFly.ts followed.)
         chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);
         const v = waysIn(chase.q);
