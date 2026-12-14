@@ -88,6 +88,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       engine.ts `cue`, a track of its own, MAX_FOLEY; audio.ts listens), foleySounds.ts (each a strip of takes made in
                       the worker: GROUNDS; a new SurfaceKind needs its sound there; every ground and what it does, for the procedural
                       generation's rework: docs/GROUNDS.md);
+                      craft.ts (Play in 3D's jumper's drive, pure: its hover's hum and its pods' drive fitted to the Carter Addon
+                      Pack's loops, `driveMix` by its power, its pods and its throttle), craftVoice.ts (it playing: tones and steep
+                      bands of noise); engine.ts `craft`, the one sound not through the place, the owner's wish; audio.ts setCraft;
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tester web/sound.html (src/tuner/sound/, /tools/sound on the hub; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or

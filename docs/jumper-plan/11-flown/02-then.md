@@ -110,3 +110,13 @@ it, rendered in the browser as the game plays it, each third of an octave's nois
 of it, its tones within 0.6, its grain as its; its clunk a clatter of ten knocks and a tail, within 3 dB each 25 ms. Heard from its hinge (paths.ts direct).
 "lights flickering" flying to a moon (found by the planets session): its sun shadow redrawn each beat and a grazed face flipping lit and shaded. Now keyed by
 the sun's way rounded to 1e-3, from any side, and read off a face up to 1.2 cm more as the sun grazes it (glShip.ts SUN_SHADOW). Cabin unchanged at noon.
+"Use those and Carter Addon Pack sounds to reproduce its flight sound" (with three clips of the show): its drive heard (lib/ambience/craft.ts,
+craftVoice.ts). The show's own as a jumper flies by (2026-12-14_20-42-14, 3.6 s) has the pack's jumperengineloop.wav's tones, 0.6 % higher as it
+comes: that loop is its drive; its hum the pack's jumperhoverloop.wav. Each made again of its tones and noise in thirds of an octave, fitted by
+rendering them as the game plays them: the drive within 2.3 dB over its thirds and 0.7 on its 39 tones, its beating pairs kept (1547 and 1562 Hz...);
+the hum within 0.5 dB on its tones, 4.8 over its thirds (its steep fall over 500 Hz, through two filters a band). How it follows it, after the show
+(2026-12-14_20-54-29, its pods going in, 8.3 to 9.5 s: its whines slide down 12 %, its low tones stay): its power coming up raises it from under;
+its hum as it is powered, half as loud with its pods out; its drive with its pods, 12 % lower in, louder and 6 % higher as its throttle opens.
+"The jumper's sound can ignore atmosphere density and spread, make it a static sound it plays all the time ... because spaceship needs sound to sound
+cool": the one sound not through the place, the same wherever the ear is and whatever the air (engine.ts craft, at the soundscape's volume), some
+-25 dB in all. Seen in the game headless: built as it is powered, its hum in, its drive silent with its pods in, taken down powered off; not heard.

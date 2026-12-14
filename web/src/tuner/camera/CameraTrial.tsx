@@ -2254,6 +2254,8 @@ export function CameraTrial() {
         const h = hearingAt(eye, model ? chartOf(m) : null);
         ear.current = h;
         audio.hear3d(h);
+        // (Its drive as it runs, the same wherever the ear is: powered, its power come up, its pods, its throttle: lib/ambience/craft.ts.)
+        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set } : null);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)

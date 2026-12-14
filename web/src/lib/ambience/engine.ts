@@ -18,6 +18,8 @@ import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type 
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 import type { CharacterCue } from '../character/cues.ts';
+import { LAYERS, driveMix, type CraftState } from './craft.ts';
+import { CraftVoice } from './craftVoice.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -939,6 +941,7 @@ export class AmbienceEngine {
     this.volume = volume;
     this.chain?.fadeTo(volume, this.ctx.currentTime, FADE_IN / 3);
     this.chain?.setFoleyVolume(volume);
+    this.craftVoice?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
   }
 
   /** The viewer's mixer: beds muted by id. */
@@ -1119,6 +1122,35 @@ export class AmbienceEngine {
     this.chain?.placeFoley(to);
   }
 
+  /**
+   * A craft's drive (craft.ts, craftVoice.ts), at the soundscape's volume; none: taken down. The one sound not through the place: the same wherever the ear
+   * is, whatever the air, near or far (the owner, 2026-12-14: "The jumper's sound can ignore atmosphere density and spread, make it a static sound it
+   * plays all the time ... because spaceship needs sound to sound cool").
+   */
+  private craftVoice: { voice: CraftVoice; volume: GainNode } | null = null;
+  craft(state: CraftState | null) {
+    const at = this.ctx.currentTime;
+    const on = state?.on;
+    if (!on) {
+      if (this.craftVoice) {
+        this.craftVoice.voice.stop(at);
+        const { volume } = this.craftVoice;
+        this.after(() => volume.disconnect(), 600);
+        this.craftVoice = null;
+      }
+      return;
+    }
+    if (!this.craftVoice) {
+      const voice = new CraftVoice(this.ctx, this.kit, LAYERS, at);
+      const volume = this.ctx.createGain();
+      volume.gain.value = this.volume;
+      voice.out.connect(volume);
+      volume.connect(this.out);
+      this.craftVoice = { voice, volume };
+    }
+    this.craftVoice.voice.set(driveMix(state!), at);
+  }
+
   /** Where what is round the ear goes out in a 3D world (Chain `placeAround`), or none. */
   private aroundTo: readonly AudioNode[] | null = null;
   placeAround(to: readonly AudioNode[] | null) {
@@ -1155,6 +1187,7 @@ export class AmbienceEngine {
 
   /** Takes everything down (the ambience turned off, the page left). */
   dispose() {
+    this.craft(null);
     this.setPlace(null);
   }
 
