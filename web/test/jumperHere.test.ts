@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DOWN, LAMPS_AT, LAMPS_TIME, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
+import { APRON, KAWOOSH, KAWOOSH_MARGIN, SHIP_MARGIN, SHIP_ROOM, SHIP_SPOT, clearBy, clearOfGate, onShip } from '../src/tuner/camera/land.ts';
 import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
 import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
@@ -14,27 +15,28 @@ type V3 = readonly [number, number, number];
 const near = (a: V3, b: V3, by = 1e-9) => a.every((v, i) => Math.abs(v - b[i]!) < by);
 
 describe('the jumper parked in Play in 3D', () => {
-  it('stands where it was found flattest on world 18, its nose along -z, its foot on the highest ground under its hull', () => {
-    expect(PARKING).toEqual({ x: 16, z: 16, yaw: Math.PI });
-    expect(parkedOn(() => 2.5).at).toEqual([16, 2.5, 16]);
+  it('stands by every gate, beside it on its flat ground, its nose along -z, its foot on the highest ground under its hull', () => {
+    expect(PARKING).toBe(SHIP_SPOT);
+    expect(SHIP_SPOT).toEqual({ x: 11, z: 2, yaw: Math.PI });
+    expect(parkedOn(() => 2.5).at).toEqual([11, 2.5, 2]);
     // (On ground rising towards +x and +z: its highest corner, half its width and half its length from its middle.)
     const p = parkedOn((x, z) => 0.01 * x + 0.02 * z);
-    expect(p.at[1]).toBeCloseTo(0.01 * (16 + JUMPER.wide / 2) + 0.02 * (16 + JUMPER.long / 2), 9);
+    expect(p.at[1]).toBeCloseTo(0.01 * (11 + JUMPER.wide / 2) + 0.02 * (2 + JUMPER.long / 2), 9);
     expect(STANDS).toBeCloseTo(JUMPER.hang + 0.03, 9);
   });
 
   it('has one start behind its ramp, down its middle, looking at it', () => {
     const p = parkedOn(() => 0);
     const s = startBy(p);
-    expect(s.x).toBeCloseTo(16, 9);
+    expect(s.x).toBeCloseTo(11, 9);
     // (Its rear towards +z: half its length, the ramp's length and 3 m more.)
-    expect(s.z).toBeCloseTo(16 + JUMPER.long / 2 + RAMP.long + 3, 9);
+    expect(s.z).toBeCloseTo(2 + JUMPER.long / 2 + RAMP.long + 3, 9);
     expect(s.facing).toBe(p.yaw);
   });
 
-  it('is shown parked with its lamps lit, its ramp down to the ground and its door open (to walk in), nothing out', () => {
+  it('is shown parked with its lamps out, its ramp shut (lowered to the ground when asked) and its door open, nothing out', () => {
     expect(DOWN).toBe(rampDown(STANDS));
-    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 });
+    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: 0, pods: 0, door: 1, head: 0, weapons: 0 });
   });
 
   it('turns its own frame onto the chart and back, its nose where its yaw points', () => {
@@ -81,6 +83,49 @@ describe('the jumper parked in Play in 3D', () => {
     // (Its own canvas's context is never lost from in there: it has none.)
     const ship = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
     expect(ship).toContain('if (this.surface) releaseSurface(this.surface);');
+  });
+});
+
+describe('the jumper parked by every gate, kept clear', () => {
+  // (The owner, 2026-12-14: "Put a jumper down near all gates for testing purposes. Make an exclusion zone for trees etc, so it doesn't spawn inside one".)
+  const S = SHIP_SPOT;
+  it('covers what it stands on with its ramp down: its width, from its nose to its ramp’s end', () => {
+    expect(SHIP_ROOM.half).toBeGreaterThanOrEqual(JUMPER.wide / 2);
+    expect(SHIP_ROOM.nose).toBeGreaterThanOrEqual(JUMPER.long / 2);
+    expect(SHIP_ROOM.ramp).toBeGreaterThanOrEqual(JUMPER.long / 2 + RAMP.long);
+    expect(SHIP_ROOM.ramp).toBeLessThan(JUMPER.long / 2 + RAMP.long + 0.02);
+  });
+
+  it('stands within the gate’s flat ground, clear of its ring, its DHD and where the kawoosh comes out', () => {
+    const [x0, x1] = [S.x - SHIP_ROOM.half - SHIP_MARGIN.side, S.x + SHIP_ROOM.half + SHIP_MARGIN.side];
+    const [z0, z1] = [S.z - SHIP_ROOM.nose - SHIP_MARGIN.side, S.z + SHIP_ROOM.ramp + SHIP_MARGIN.ramp];
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const) expect(Math.hypot(x, z)).toBeLessThan(APRON[0]);
+    expect(x0).toBeGreaterThan(KAWOOSH.wide + KAWOOSH_MARGIN + 1);
+    expect(Math.hypot(x0 + 4.1, z0 - 4.6)).toBeGreaterThan(5);
+    expect(Math.hypot(x0, Math.max(0, z0))).toBeGreaterThan(3.6 + 2);
+  });
+
+  it('keeps rocks and what else lies about off it, and trees, their crowns too; not beyond its margin', () => {
+    for (const [x, z] of [[S.x, S.z], [S.x - SHIP_ROOM.half, S.z - SHIP_ROOM.nose], [S.x + SHIP_ROOM.half, S.z + SHIP_ROOM.ramp], [S.x, S.z + SHIP_ROOM.ramp + 1.5]] as const) {
+      expect(onShip(x, z, 0), `${x}, ${z}`).toBe(true);
+      expect(clearBy(x, z, 0.3), `${x}, ${z}`).toBe(false);
+      expect(clearOfGate(x, z, 2), `${x}, ${z}`).toBe(false);
+    }
+    // (A tree whose crown reaches 6 m, its foot 3.5 m off its side: half its crown over its margin, kept off.)
+    expect(clearOfGate(S.x + SHIP_ROOM.half + 3.5, S.z, 6)).toBe(false);
+    expect(clearOfGate(S.x + SHIP_ROOM.half + 6, S.z, 6)).toBe(true);
+    expect(clearBy(S.x + SHIP_ROOM.half + SHIP_MARGIN.side + 0.5, S.z, 0.3)).toBe(true);
+    expect(clearBy(S.x, S.z - SHIP_ROOM.nose - SHIP_MARGIN.side - 0.5, 0.3)).toBe(true);
+  });
+
+  it('has no grass under it nor where its ramp lies, from the same place (turf.ts); in Play in 3D, by every gate', () => {
+    const turf = readFileSync(new URL('../src/tuner/camera/turf.ts', import.meta.url), 'utf8');
+    expect(turf).toContain('grass *= smoothstep(-0.05, 0.3, byShip);');
+    expect(turf).toContain('SHIP_SPOT.z + (SHIP_ROOM.ramp - SHIP_ROOM.nose) / 2');
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('const parked = !jumped ? parkedOn(groundAt) : null;');
+    expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
+    expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
   });
 });
 

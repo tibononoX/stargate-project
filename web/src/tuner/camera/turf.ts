@@ -9,7 +9,10 @@ import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
-import { coversAt, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
+import { coversAt, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, SHIP_ROOM, SHIP_SPOT, WOODS, WOODS_COVER, type Covered } from './land.ts';
+
+/** The puddle jumper's place by the gate (land.ts `SHIP_SPOT`, `SHIP_ROOM`): its middle and its half sizes, along x and z from the gate, with its ramp down. */
+const SHIP_BOX = { at: [SHIP_SPOT.x, SHIP_SPOT.z + (SHIP_ROOM.ramp - SHIP_ROOM.nose) / 2], half: [SHIP_ROOM.half, (SHIP_ROOM.ramp + SHIP_ROOM.nose) / 2] } as const;
 
 export const TURF_GLSL = `
 ${LOOK_GLSL}
@@ -53,7 +56,11 @@ vec4 turfAt(vec3 q, vec2 p) {
   float worn = 1.0 - smoothstep(0.5, 2.3, way + 1.5 * (ragged - 0.5));
   float bare = smoothstep(0.66, 0.84, ${look('bare', 'q')} * 0.62 + ragged * 0.38);
   float grass = (1.0 - max(worn * 0.85, bare * 0.8)) * (1.0 - 0.8 * wood);
-  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, ${look('tall', 'q')})) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
+  // (None under the puddle jumper parked by it nor where its ramp lies, shorter beside it: land.ts SHIP_SPOT; the same by every gate.)
+  vec2 ship = abs(g - vec2(${SHIP_BOX.at.map((v) => v.toFixed(3)).join(', ')})) - vec2(${SHIP_BOX.half.map((v) => v.toFixed(3)).join(', ')});
+  float byShip = length(max(ship, 0.0)) + min(max(ship.x, ship.y), 0.0);
+  grass *= smoothstep(-0.05, 0.3, byShip);
+  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, ${look('tall', 'q')})) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass) * mix(0.55, 1.0, smoothstep(0.0, 1.5, byShip));
   return vec4(grass, wood, tall, ${look('dry', 'q')} * 0.7 + ${look('dry2', 'q')} * 0.3);
 }
 vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, dry)); }`;

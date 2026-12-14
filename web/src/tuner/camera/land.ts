@@ -325,8 +325,25 @@ export const KAWOOSH = (() => {
 export const KAWOOSH_MARGIN = 2;
 /** Whether something reaching so far round it (`room`, m) would stand in front of the gate, where the kawoosh comes out, or within its margin (x, z m from the gate). */
 const before = (x: number, z: number, room: number) => Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + room && z > -room && z < KAWOOSH.long + KAWOOSH_MARGIN + room;
-/** Whether something so wide (its room, m) x and z m from the gate, whatever the chart, keeps clear of it, of the DHD and of where the kawoosh comes out (what lies among the trees: glThings.ts). */
-export const clearBy = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !before(x, z, room);
+/**
+ * Where the puddle jumper is parked by every gate, for trying it (the owner, 2026-12-14: "Put a jumper down near all gates for testing purposes. Make an
+ * exclusion zone for trees etc, so it doesn't spawn inside one"; camera/jumperHere.ts): beside the gate on its right as one comes out (the DHD on its left),
+ * well within its own flat ground (`APRON`), clear of where the kawoosh comes out; its middle x and z m from the gate, turned as glShip.ts `Parked` (half
+ * a turn: its nose towards the gate's back, its ramp towards its front). The same by every gate: the land there is as flat on every planet. What it covers
+ * (`SHIP_ROOM`, m from its middle, with its ramp down: half its width, to its nose, to its ramp's end; ships/shape.ts `JUMPER`, ramp.ts `RAMP`, 9.11 m
+ * long, 3.61 m wide, its ramp 2.42 m) and so much more all round, more behind its ramp, where one walks up to it (`SHIP_MARGIN`).
+ */
+export const SHIP_SPOT = { x: 11, z: 2, yaw: Math.PI } as const;
+export const SHIP_ROOM = { half: 1.81, nose: 4.56, ramp: 6.98 } as const;
+export const SHIP_MARGIN = { side: 1, ramp: 2 } as const;
+/** Whether something reaching so far round it (`room`, m) x and z m from the gate would stand on the jumper's place, or within its margin. */
+export const onShip = (x: number, z: number, room: number) =>
+  Math.abs(x - SHIP_SPOT.x) < SHIP_ROOM.half + SHIP_MARGIN.side + room &&
+  z > SHIP_SPOT.z - SHIP_ROOM.nose - SHIP_MARGIN.side - room &&
+  z < SHIP_SPOT.z + SHIP_ROOM.ramp + SHIP_MARGIN.ramp + room;
+/** Whether something so wide (its room, m) x and z m from the gate, whatever the chart, keeps clear of it, of the DHD, of where the kawoosh comes out and of the jumper parked by it (what lies among the trees: glThings.ts). */
+export const clearBy = (x: number, z: number, room: number) =>
+  Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !before(x, z, room) && !onShip(x, z, room);
 /** The same for a tree whose crown reaches so far (m), x and z m from the gate whatever the chart: half its crown over their edges, none of it in front of the gate. */
 export const clearOfGate = (x: number, z: number, reach: number) => clearBy(x, z, 0.5 * reach) && !before(x, z, reach);
 

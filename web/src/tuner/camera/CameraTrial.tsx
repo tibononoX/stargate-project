@@ -618,9 +618,9 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
-    // (The puddle jumper, `?jumper`: parked on the gate's chart, he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
-    const parked = JUMPER_ASKED && !jumped ? parkedOn(groundAt) : null;
-    const byShip = parked && !ARRIVAL && !asked.has('x') && !asked.has('z') ? startBy(parked) : null;
+    // (The puddle jumper, parked by every gate on its chart; with `?jumper` he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
+    const parked = !jumped ? parkedOn(groundAt) : null;
+    const byShip = parked && JUMPER_ASKED && !ARRIVAL && !asked.has('x') && !asked.has('z') ? startBy(parked) : null;
     const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : byShip ? [byShip.x, byShip.z] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
@@ -629,8 +629,8 @@ export function CameraTrial() {
     // (What of the jumper one walks on and bumps into, as it is now: worked out apart from the page, a few seconds after it opens; till then it is not solid.)
     let shipSolid: { solid: ShipSolid; now: ReturnType<typeof solidNow> } | null = null;
     /** Its ramp and its door: where each is asked to go (1 down, open), on its way there; how it is shown now; what of it is looked at; where the eye was last beat. */
-    let shipTo = { ramp: 1, door: 1 };
-    let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 1, speed: 0 }, door: { at: 1, speed: 0 } };
+    let shipTo = { ramp: 0, door: 1 };
+    let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 0, speed: 0 }, door: { at: 1, speed: 0 } };
     let shipLook: ShipLook = PARKED_LOOK;
     let shipLamps: Lamps = { cockpit: false, aft: false };
     let shipAimed: ShipPart | null = null;

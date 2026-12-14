@@ -11,7 +11,7 @@ flying comes after, from scratch, asked about again when we come to it. One phas
 Eighty worlds' land measured round their gates (from 20 to 200 m out: the height spread and the climate's tree share, `land.ts` `groundAt`, `woodedAt`;
 the script outside the repo). Two were offered: 42, a desert, the flattest (0.57 m over a 40 m square), and 18, grassy plains, 1.26 m over it (1.8°), no
 tree share anywhere within 200 m of its gate, 1.1 g, 1.7 bar, 22 % oxygen. The owner chose 18. Its flattest place for the ship (9 by 15 m, the ramp down),
-clear of the gate, the DHD and where the kawoosh comes out: chart x 16, z 16, 23 m from the gate, within 14 cm. Opened at `?seed=18&jumper`: the jumper
+clear of the gate, the DHD and where the kawoosh comes out: chart x 16, z 16, 23 m from the gate, within 14 cm. Opened at `?seed=18&jumper` (by every gate since: "By every gate" below): the jumper
 parked there, its nose along the chart (square to it, so that what is solid in it is square to the walker's), the player starting by its ramp.
 
 ## Phase 1: the jumper standing in Play in 3D
@@ -126,6 +126,18 @@ way he came, within the cabin's width and no higher than a step over its floor (
 comes up and dies down in half a second (`lampsOn`, `LAMPS_TIME`: "near instant"). Walked in node with the character's own steps: the aft cabin's on at
 the ramp's top, the cockpit's half a metre before the door, out a metre back from each. Seen in the browser pane: dark from outside, the aft cabin lit
 and the cockpit dark through the door, the cockpit lit at its console.
+
+## By every gate (the owner, 2026-12-14)
+
+"Put a jumper down near all gates for testing purposes. Make an exclusion zone for trees etc, so it doesn't spawn inside one": parked by every gate in
+Play in 3D, no longer only with `?jumper` (which now only starts one by it), at chart x 11, z 2, its nose towards the gate's back, its ramp towards its
+front (camera/land.ts `SHIP_SPOT`): beside the gate on its right as one comes out (the DHD on its left), 3.6 m clear of where the kawoosh comes out, it and
+its ramp all within 15 m of the gate, on its own ground, which every planet keeps flat (`APRON`): the land under it varies 0.4 to 14 cm on 24 worlds (2 cm
+on world 18, 14 at its old place). What it covers with its ramp down and 1 m more all round, 2 m behind its ramp (`SHIP_ROOM`, `SHIP_MARGIN`, `onShip`) is
+kept clear as the gate's ring and the kawoosh's way are (`clearBy`): no rock nor anything else lying about, no tree within half its crown of it; no grass
+under it nor where its ramp lies, shorter beside it (turf.ts, from the same numbers). "Make jumper ramp closed by default": its ramp shut till one lowers
+it (jumperHere.ts `PARKED_LOOK`). Seen in the browser pane on world 18: right of the gate, nothing in it, the grass gone under its ramp, a rock beside it
+outside its margin.
 
 ## After these (each asked about first)
 

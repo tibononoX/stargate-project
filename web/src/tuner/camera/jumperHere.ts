@@ -1,6 +1,6 @@
-// The puddle jumper in Play in 3D (docs/jumper-plan/09-flight.md, the owner's request, 2026-12-14), asked for by `?jumper` (with `?seed=18`, the test world
-// the owner chose: its flattest place for it, clear of the gate, the DHD and where the kawoosh comes out). Where it is parked on the gate's chart, its foot on
-// the highest ground under it; where one starts, by its ramp; how it is shown (its ramp down, its door open, phase 2); its levels of detail, each made once;
+// The puddle jumper in Play in 3D (docs/jumper-plan/09-flight.md, the owner's request, 2026-12-14), parked by every gate to try it (land.ts `SHIP_SPOT`:
+// beside it, on its flat ground, clear of it, of the DHD and of where the kawoosh comes out; nothing grows or lies there); `?jumper` starts one by it (the
+// owner's test world, `?seed=18`). Where it is parked on the gate's chart, its foot on the highest ground under it; where one starts, by its ramp; how it is shown (its ramp shut till one lowers it, its door open); its levels of detail, each made once;
 // what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
 // but for `solidSoon`, which starts the worker.
 import type { Solid } from '../../lib/character/ground.ts';
@@ -11,13 +11,14 @@ import { JUMPER } from '../ships/shape.ts';
 import { clearFor, sweptBy, type Box, type Floor, type ShipSolid, type solidNow } from '../ships/solid.ts';
 import { BULKHEAD, FLOOR } from '../ships/cabin.ts';
 import { RAMP, rampDown } from '../ships/ramp.ts';
+import { SHIP_SPOT } from './land.ts';
 import type { FromSolid, ToSolid } from '../ships/solidWorker.ts';
 import { PLACES } from './seated.ts';
 
-/** Whether the page asks for it. */
+/** Whether the page asks to start by it (it is parked by every gate: land.ts `SHIP_SPOT`). */
 export const JUMPER_ASKED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('jumper');
-/** Where it is parked, on the gate's chart (m), and how it is turned: its nose along -z, its ramp towards the gate's front (+z). */
-export const PARKING = { x: 16, z: 16, yaw: Math.PI } as const;
+/** Where it is parked, on the gate's chart (m), and how it is turned: its nose along -z, its ramp towards the gate's front (+z); trees, rocks and grass kept off it there (land.ts `onShip`, turf.ts). */
+export const PARKING = SHIP_SPOT;
 /** How high its own frame's foot is over the ground it stands on, its belly just off it (the model viewer's `STANDS`). */
 export const STANDS = JUMPER.hang + 0.03;
 
@@ -42,8 +43,11 @@ export function startBy(parked: Parked): { x: number; z: number; facing: number 
 
 /** How far its ramp turns down to rest on level ground, parked (ramp.ts). */
 export const DOWN = rampDown(STANDS);
-/** How it is shown, parked: its lamps out till one comes in (`lampsAsked`), its ramp down and its door open (to walk in: phase 3 opens and shuts them), its pods and weapon bays in, its headlight off. */
-export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 };
+/**
+ * How it is shown, parked: its lamps out till one comes in (`lampsAsked`), its ramp shut till one lowers it (the owner, 2026-12-14: "Make jumper ramp
+ * closed by default") and its door open (phase 3 opens and shuts both), its pods and weapon bays in, its headlight off.
+ */
+export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: 0, pods: 0, door: 1, head: 0, weapons: 0 };
 
 /**
  * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
