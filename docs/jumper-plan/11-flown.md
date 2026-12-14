@@ -124,3 +124,7 @@ Then: "Make it so its sea level max speed be 1.5x the speed of sound insteaeed o
 Earth-like air at sea level), "make ist accelleration curve less linear, ease it in a little bit" (its push ahead grown to all of it over `ease`, 0.4 s
 pods in, 2 s out, as it speeds up, less at once; in its Debug menu): from its least speed in flight mode 36, 55, 86, 130 m/s over the first 2 s, then
 100 m/s each second; hovering 0.1, 0.4, 0.9, 1.7 m/s over its first 0.4 s.
+Then (with a still of the show's): "Rework the Hud to be in this style. It shouldn't obscure the view tho": a thin glowing blue frame notched above and
+below, its panels cut at the corners, faintly tinted and outlined pale, figures gold, graphics cyan, small tabs (Attitude, Vector, Thr, Flight data), its
+throttle a segmented level orange to yellow; nothing dark behind it (JumperHud.tsx, camera.css). Drawn here, not copied. Seen in the browser pane by day
+in the cockpit. Next, the owner's: its coming on as the show's does (a clip) and "the hud should be physicalized and mounted/displayed on the dashboard".
