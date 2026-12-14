@@ -41,10 +41,11 @@ export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
  * (radians); its light at the eye by colour, as a share of the star's at the planet (neighbours.ts neighbourLight: as bright as its world and its phase
  * make it); whether it is nearer than its sun (crossing it, it hides it). How its light lies over its disc and round it (phase 3, planetAir.ts): its air
  * (none airless), whether it is a plain Lambert ball (a giant), what its ground reflects on the mean, its whole by its phase (`spread`: planetAir.ts spreadOf),
- * how far out its air is drawn (`reach`, its radii). Its ground on its disc, once baked (phase 2; maps/ground.ts): its place among the sky's grounds, what
- * takes a way of the gate's land onto its map now (neighbours.ts groundTurn).
+ * how far out its air is drawn (`reach`, its radii). The planet's own light on it, a share of the star's by colour (`shine`: planetshine, phase 5). Its
+ * ground on its disc, once baked (phase 2; maps/ground.ts): its place among the sky's grounds, what takes a way of the gate's land onto its map now
+ * (neighbours.ts groundTurn).
  */
-export type SkyPlanet = { at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; ground?: SkyGround | null };
+export type SkyPlanet = { at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
 export type SkyGround = { slot: number; of: Ground; turn: Turn };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
@@ -57,7 +58,7 @@ export const PLANETS = 10;
 /** Where their grounds are (one picture of six layers each, a cube's faces, in their places: SkyGround `slot`); their airs (`AIR_TEXELS` a planet, a row each). */
 const PLANET_GROUND_UNIT = 30;
 const PLANET_AIR_UNIT = 31;
-const AIR_TEXELS = 5;
+const AIR_TEXELS = 6;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 
@@ -385,7 +386,8 @@ uniform vec4 u_planetSun[${PLANETS}];
 uniform vec4 u_planetLight[${PLANETS}];
 uniform int u_planetCount;
 // Their airs, a row each (planetAir.ts): its gas's scattering and its height; its dust's and haze's and their g; all it takes and its clouds' share; its
-// ground's mean and its deck's reflectance; its whole over its disc by its phase and its ground's place among the grounds (-1: none yet).
+// ground's mean and its deck's reflectance; its whole over its disc by its phase and its ground's place among the grounds (-1: none yet); the planet's own
+// light on it (planetshine), a share of the star's.
 uniform highp sampler2D u_planetAirs;
 // Their grounds, once baked (maps/ground.ts): what takes a way of the gate's land onto each one's map (a turn); their cubes' faces, six layers each, linear (sRGB).
 uniform vec4 u_planetTurn[${PLANETS}];
@@ -542,6 +544,7 @@ void main() {
       vec4 a2_ = texelFetch(u_planetAirs, ivec2(2, i), 0);
       vec4 a3_ = texelFetch(u_planetAirs, ivec2(3, i), 0);
       vec4 a4_ = texelFetch(u_planetAirs, ivec2(4, i), 0);
+      vec4 a5_ = texelFetch(u_planetAirs, ivec2(5, i), 0);
       // (All its light over its disc and round it as its air lays it, by its phase: its whole, a share of each place's.)
       vec3 whole_ = light_ / (3.1415927 * r_ * r_ * max(a4_.rgb, vec3(1e-12)));
       vec3 s_ = u_planetSun[i].xyz;
@@ -554,7 +557,10 @@ void main() {
           float lod_ = log2(max(1.0, px * ${NEIGHBOUR_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
           g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
         }
-        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, sqrt(max(0.0, 1.0 - q_ * q_)), dot(n_, s_), c_);
+        float mu_ = sqrt(max(0.0, 1.0 - q_ * q_));
+        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, s_), c_);
+        // (And the planet's own light on it, lit from where the eye nearly is: its dark side's glow, as the moons' planetshine; its light per light on it.)
+        face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);
       }
       // (Its air round its limb: what a way grazing it meets, lit as it is there.)
       if (a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ = whole_ * planetLimb(a0_, a1_, a2_, max(q_, 1.0), dot(t_ / max(off_, 1e-12), s_), c_);
@@ -829,6 +835,7 @@ export class Sky360 {
           ...(a?.takes ?? none), a?.clouds ?? 0,
           ...p.mean, a?.deck ?? 0,
           ...p.spread, p.ground && grounds ? p.ground.slot : -1,
+          ...p.shine, 0,
         ];
       });
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AIR_TEXELS, planets.length, gl.RGBA, gl.FLOAT, new Float32Array(rows));
@@ -1140,7 +1147,8 @@ export class Sky360 {
       // (The giant's disc in the sky the eye meters, as much as it is up: its light over 2 pi, its mean radiance over its disc times its share of the sky's
       // half (its light is pi (R/d)² times that radiance); through the air its way. Its disc is not in the sky's picture: without it, a full giant 44 degrees
       // wide lit the land as an overcast day while the eye stayed open for that land, the giant blown white.)
-      const giant = g.bodyLights.filter((b) => b.kind === 'giant').reduce((sum, b) => {
+      // (And so the system's other planets' discs, too small to matter but when one is near and bright.)
+      const giant = g.bodyLights.filter((b) => b.kind === 'giant' || b.kind === 'planet').reduce((sum, b) => {
         const up = air.up.reduce((s, c, i) => s + c * b.at[i]!, 0);
         return sum + (g.exposure * lum(sunLeft(g.air, Math.max(0, air.y / RADIUS), up).map((c, i) => c * g.star[i]! * b.light[i]!)) * smooth(-0.1, 0.1, up)) / (2 * Math.PI);
       }, 0);

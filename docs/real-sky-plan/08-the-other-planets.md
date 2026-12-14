@@ -100,8 +100,15 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    their current visual for now"). The giant the world goes round keeps its face as it is (real-sky-plan/05 phase 4); the system's other giants stay plain
    discs of their kind's colour, as bright as their kind is measured (phase 1); no faces of their own from shared giant.ts by seed. Their real look will
    be volumetric clouds, later (docs/backlog/03).
-5. **Their light, both ways**: a neighbour bright enough (a tight system's, near a red dwarf, can outshine a moon) lighting the land at night
-   (world.ts `bodyLightsOf`, in the eye's meter); the home planet's light on their dark sides (`planetshine`, as on the moons).
+5. **Their light, both ways** (done, 2026-12-14). Each other planet one more body lighting the air and the land (world.ts `bodyLightsOf`, kind
+   `planet`: its light as the sky draws it, neighbours.ts `neighbourLightsOf`; the brightest of all the bodies first, as many as the land takes), on the
+   land, the trees, the gate as the moons' is, and in the eye's meter, its disc in the sky's as the giant's. The planet's own light on each one (planetshine,
+   as on the moons: what it reflects, by its phase seen from there, as big as it is from there), its dark side lit from where the eye nearly is (glSky360.ts,
+   its row's sixth texel). Over 1,500 worlds the brightest at night are outer giants at opposition near red dwarfs: seed 559's (no moon) some -13.3, a
+   little more than a full Moon; seed 418's -18.8 (its world a giant's moon, its own giant brighter still); a tight system's inner rocky ones some -10, at
+   dusk and dawn only. Seen in the browser pane: seed 559 at day 54, 0 h, its sun 38° down, its giant neighbour 37° up, a small bright disc, the air round
+   it lit, the land under it lit as by a moon where the night's own light alone leaves it near black. Not seen: a crescent's dark side in the planet's light
+   (seed 741's, 3.3° across, was against the planet's own bright twilight limb, where it cannot show); the frame time.
 6. **Going there, from space**: the camera out of the home planet's sphere into the system's frame (REAL_SKY_PLAN item 7: space as it is), a neighbour
    drawn as the home planet is from space as one nears it (its map on its own units, its levels), its pull where one arrives.
 7. **Landing there**: it loaded as the world (planet.ts `placeWorld` with its own Environment, seed and body, made as the gate's world is behind the

@@ -10,7 +10,7 @@ import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
 import { groundIf, neighbourGroundOf, onGround } from './maps/ground.ts';
-import { groundLight, groundTurn, neighbourLight, neighboursOf, type Neighbour } from './neighbours.ts';
+import { groundLight, groundTurn, neighbourLightsOf, neighboursOf, type Neighbour } from './neighbours.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
@@ -168,10 +168,12 @@ function nightLightOf(): V3 {
 /**
  * Every other body's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, at most BODIES_LIT, as a share of the star's, by
  * colour: its moons' (moonLightsOf); the giant it goes round, a ball of its clouds as Lambert's, as bright full as its kind (heavens.ts giantFace: 2/3
- * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden. Each its way from the planet's middle; what it is, and
- * which (the sky's moon or sun: its way where the eye is); bright enough to count by day (a ten-thousandth of the sun's: a second sun, a lit giant).
+ * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden; its system's other planets', as the sky draws them
+ * (docs/real-sky-plan/08 phase 5: a tight system's near a red dwarf can outshine a moon). Each its way from the planet's middle; what it is, and which
+ * (the sky's moon or sun: its way where the eye is; a planet's its place in the system); bright enough to count by day (a ten-thousandth of the sun's: a
+ * second sun, a lit giant).
  */
-export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun' | 'aurora'; which: number; bright: boolean };
+export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun' | 'aurora' | 'planet'; which: number; bright: boolean };
 function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] {
   const all: BodyLight[] = moonLightsOf(h).map((m) => ({ ...m, kind: 'moon' as const, bright: false }));
   // (And the aurora's, from where its light comes on the whole at the gate (auroraSkyAt).)
@@ -185,6 +187,7 @@ function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] 
     all.push({ at: way, light: h.giant.face.mean.map((c) => c * k) as unknown as V3, kind: 'giant', which: 0, bright: false });
   }
   h.suns.forEach((s, i) => all.push({ at: s.way, light: sunTint(s).map((c) => c * (1 - s.hidden)) as unknown as V3, kind: 'sun', which: i, bright: false }));
+  for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });
   const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   return all
     .filter((b) => lum(b.light) > 0)
@@ -362,21 +365,16 @@ function planetsOf(h: Heavens): SkyPlanet[] {
   const all = neighboursNow();
   const star = starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation);
   const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-  return h.planets.flatMap((p) => {
-    const n = all.find((x) => x.index === p.index);
-    if (!n) return [];
-    const wide = Math.min(0.9999, p.radius / p.far);
-    // (Its phase angle: between its sun from it and the eye from it.)
-    const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * p.way[0] + p.sun[1] * p.way[1] + p.sun[2] * p.way[2]))));
-    const light = neighbourLight(n, alpha, p.light, wide);
+  return neighbourLightsOf(h, all, planetReflects(), RADIUS).flatMap(({ n, p, wide, alpha, light, shine }) => {
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
     // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets.)
     const g = n.own && groundIf(SEED, n.index);
     const ground = g ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame) } : null;
     const { air, lambert, mean } = n;
-    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, before: p.before, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), ground }];
+    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, before: p.before, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground }];
   });
 }
+
 /**
  * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.
  * Its oval the system's (every star's wind in it), its strength its space weather, its breakups, its heights by its air, its lines' light by what its air is.

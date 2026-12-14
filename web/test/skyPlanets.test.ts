@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { airLayers } from '../src/tuner/camera/air.ts';
 import { sunwardOf } from '../src/tuner/camera/climate.ts';
 import { CHANNELS, gateOrbit, globeMap, globePlan } from '../src/tuner/camera/globeMap.ts';
-import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo, planetOver, type V3 } from '../src/tuner/camera/heavens.ts';
+import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo, planetOver, planetshine, type V3 } from '../src/tuner/camera/heavens.ts';
 import { ICY } from '../src/tuner/camera/kit.ts';
-import { biomeOf, groundLight, groundTurn, neighbourFrame, neighbourLight, neighbourOf, neighbourPlace, neighboursOf, neighbourSeed, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
+import { biomeOf, groundLight, groundTurn, neighbourFrame, neighbourLight, neighbourLightsOf, neighbourOf, neighbourPlace, neighboursOf, neighbourSeed, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
@@ -336,5 +336,52 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
     // (Linear, as the land's colours are read: its texels written in sRGB, decoded by the card.)
     expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
     expect(source('world.ts')).toContain('return g ? groundLight(n, g.mean) : n;');
+  });
+});
+
+describe('their light both ways (phase 5)', () => {
+  /** Seed 8's red dwarf, its inner neighbours close: every one each half day of two months, with the planet's light on it. */
+  const env = seededPlanet(8);
+  const system = starSystem(env, 8);
+  const all = neighboursOf(system, env, 8);
+  const radius = system.planet.radiusKm * 1000;
+  const reflected: V3 = [0.3, 0.3, 0.3];
+  const moments = Array.from({ length: 120 }, (_, k) => 1.765e12 + k * 43_200_000).map((t) => heavensAt(env, 8, t, env.day.latitude, 0));
+
+  it("light the land as the sky draws them: a tight system's near a red dwarf brighter than a moonless night's own light, as a quarter Moon", () => {
+    let best = 0;
+    for (const h of moments)
+      for (const x of neighbourLightsOf(h, all, reflected, radius)) {
+        near(x.light, neighbourLight(x.n, x.alpha, x.p.light, x.wide), 15);
+        best = Math.max(best, lum(x.light));
+      }
+    // (A moonless night's own light some 0.001 lux, 1e-8 of the Sun's (Kyba et al. 2017); a quarter Moon some 1e-7 (its full 2.5e-6, Allen's).)
+    expect(best).toBeGreaterThan(1e-7);
+    const world = source('world.ts');
+    expect(world).toContain("for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });");
+    // (In the eye's meter as the giant's disc is; on the land, their way from the planet's middle, as the aurora's: glTrial.ts's last choice.)
+    expect(source('glSky360.ts')).toContain("const giant = g.bodyLights.filter((b) => b.kind === 'giant' || b.kind === 'planet').reduce((sum, b) => {");
+    expect(source('glTrial.ts')).toContain(": null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));");
+  });
+
+  it("take the planet's own light on their dark sides as the moons do (planetshine): most when they are between it and its sun", () => {
+    let [most, least] = [{ k: 0, beta: 0 }, { k: Infinity, beta: 0 }];
+    for (const h of moments)
+      for (const x of neighbourLightsOf(h, all, reflected, radius)) {
+        const k = planetshine(x.p.way.map((c) => c * x.p.far) as unknown as V3, h.sun, radius);
+        near(x.shine, reflected.map((c) => c * k), 15);
+        // (Never more than the planet full, as big as it is from there.)
+        expect(k).toBeLessThanOrEqual((2 / 3) * (radius / x.p.far) ** 2 + 1e-18);
+        const beta = Math.acos(Math.max(-1, Math.min(1, x.p.way[0] * h.sun[0] + x.p.way[1] * h.sun[1] + x.p.way[2] * h.sun[2])));
+        const full = k / ((radius / x.p.far) ** 2);
+        if (full > most.k) most = { k: full, beta };
+        if (full < least.k) least = { k: full, beta };
+      }
+    // (The planet full from one between it and the sun, new from one beyond.)
+    expect(most.beta).toBeLessThan(least.beta);
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);');
+    expect(sky).toContain('...p.shine, 0,');
+    expect(source('world.ts')).toContain('return neighbourLightsOf(h, all, planetReflects(), RADIUS).flatMap(');
   });
 });

@@ -34,7 +34,7 @@ import {
 import { airLayers } from './air.ts';
 import { sunwardOf, swingsIn, SWINGS } from './climate.ts';
 import { summerOver, type GatePlace, type MapOrbit } from './globeMap.ts';
-import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, PLANET_GROUNDS, planetOver, type PhaseLaw, type V3 } from './heavens.ts';
+import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, PLANET_GROUNDS, planetOver, planetshine, type Heavens, type PhaseLaw, type V3 } from './heavens.ts';
 import type { PlanetAir } from './planetAir.ts';
 import { reflects } from './light.ts';
 
@@ -424,6 +424,23 @@ export function turned(q: Turn, v: V3): V3 {
   const [x, y, z, w] = q;
   const c1 = [y * v[2] - z * v[1] + w * v[0], z * v[0] - x * v[2] + w * v[1], x * v[1] - y * v[0] + w * v[2]];
   return [v[0] + 2 * (y * c1[2]! - z * c1[1]!), v[1] + 2 * (z * c1[0]! - x * c1[2]!), v[2] + 2 * (x * c1[1]! - y * c1[0]!)];
+}
+
+/**
+ * The system's other planets as the sky and the land have them (docs/real-sky-plan/08 phases 1 and 5), each with its world (`all`): how big it is (its radius
+ * over its distance), its phase angle (between its sun from it and the eye from it), its light at the planet by colour, a share of the star's
+ * (`neighbourLight`: as the sky draws it, as it lights the land); the planet's own light on it, a share of the star's, by colour (planetshine, as on the moons:
+ * what the planet reflects on the whole, `reflected`, by its phase seen from there, as big as it is from there; `radius` the planet's, m).
+ */
+export function neighbourLightsOf(h: Pick<Heavens, 'planets' | 'sun'>, all: readonly Neighbour[], reflected: V3, radius: number): { n: Neighbour; p: Heavens['planets'][number]; wide: number; alpha: number; light: V3; shine: V3 }[] {
+  return h.planets.flatMap((p) => {
+    const n = all.find((x) => x.index === p.index);
+    if (!n) return [];
+    const wide = Math.min(0.9999, p.radius / p.far);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * p.way[0] + p.sun[1] * p.way[1] + p.sun[2] * p.way[2]))));
+    const k = planetshine(p.way.map((c) => c * p.far) as unknown as V3, h.sun, radius);
+    return [{ n, p, wide, alpha, light: neighbourLight(n, alpha, p.light, wide), shine: reflected.map((c) => c * k) as unknown as V3 }];
+  });
 }
 
 /**
