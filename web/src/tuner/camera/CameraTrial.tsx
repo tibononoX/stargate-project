@@ -2255,7 +2255,7 @@ export function CameraTrial() {
         // (Its drive as it runs, the same wherever the ear is: powered, its power come up, its pods, its throttle; muffled with the eye in it:
         // lib/ambience/craft.ts.)
         const inside = !!ship && !!parked && cabinFor(parked, { cockpit: 0, aft: 0 }, eye).share > 0.5;
-        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v) } : null);
+        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)

@@ -139,8 +139,8 @@ one bus, cut from 600 Hz by two filters with the eye in its cabin, open outside.
 and react when you move in hover mode" (HOVERING): its hum 4 % higher aloft, up to 6 % higher and 40 % louder as it moves (against 12 m/s). Seen in
 the game headless: its loops made by the worker and played, muffled seated, the start-up, the ramp's run and its clunk 3 s after, the power-down. Not
 heard; its pods and its hover's moving not flown there (tested).
-"The sounds should scale with the speed mostly" (craft.ts PACE, paceOf): its pace, 0 at rest to 1 at 1000 m/s as the logarithm of its speed over 10
-m/s; its drive by it 25 % higher and from 0.45 to all its level, its hum 8 % higher; its throttle only 2 %. "ramp sound is much better but a bit too
+"The sounds should scale with the speed mostly", then, heard: "Revert that to how it was before and apply the ship speed thingy only to the hum in
+hover mode": its drive by its throttle as before; its hum by its speed in hover alone (craft.ts HOVERING, `flight`), none in flight mode. "ramp sound is much better but a bit too
 quiet": 6 dB louder (craftShots.ts SHOT_TRIM). "looking outside from the cockpit shouldn't be so damn dark" (a clip at night, hovering at 3 km, the
 sky through the windshield black): powered, the eye in its cockpit metered 0.2 by its cockpit (its panels' glow) and the rest by the night outside
 (jumperHere.ts CABIN.flown, cabinFor `flown`), not wholly by its panels; seen headless at 03:30: the trees through its windshield nearly as from

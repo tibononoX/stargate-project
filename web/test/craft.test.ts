@@ -3,7 +3,7 @@
 // it plays all the time", "Add the power-up and pods-moving sounds", "Rework the sounds to match Carter Addon Pack much more, and add power down sound too").
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DRIVE_TRIM, HOVERING, LAYERS, MUFFLE, PACE, SPOOL, driveMix, paceOf } from '../src/lib/ambience/craft.ts';
+import { DRIVE_TRIM, HOVERING, LAYERS, MUFFLE, SPOOL, driveMix } from '../src/lib/ambience/craft.ts';
 import { FLIGHT as FLOWN } from '../src/tuner/camera/jumperFly.ts';
 import { CRAFT_SHOTS, SHOT_TRIM, craftShots } from '../src/lib/ambience/craftShots.ts';
 import { FLIGHT, HOVER } from '../src/lib/ambience/craftMade.ts';
@@ -31,26 +31,26 @@ describe('the jumper’s drive', () => {
     expect(shut.pitches[0]).toBe(out.pitches[0]);
   });
 
-  it('follows its speed mostly, as much from 10 to 100 m/s as from 100 to 1000; its throttle a little (the owner: "The sounds should scale with the speed mostly")', () => {
-    expect(paceOf(0)).toBe(0);
-    expect(paceOf(PACE.most)).toBeCloseTo(1, 12);
-    expect(paceOf(1e6)).toBe(1);
-    expect(paceOf(100) - paceOf(10)).toBeGreaterThan(0.3);
-    const [rest, fast] = [driveMix({ ...up, pods: 1 }), driveMix({ ...up, pods: 1, speed: PACE.most })];
-    expect(fast.levels[1]).toBeCloseTo(SPOOL.drive[1], 12);
-    expect(fast.pitches[1]! / rest.pitches[1]!).toBeCloseTo(1 + PACE.drive, 12);
-    expect(fast.pitches[0]! / rest.pitches[0]!).toBeGreaterThan(1 + PACE.hum);
+  it('follows its throttle in flight; its speed only its hum in hover (the owner: "apply the ship speed thingy only to the hum in hover mode")', () => {
+    const rest = driveMix({ ...up, pods: 1 });
     const open = driveMix({ ...up, pods: 1, throttle: 1 });
+    expect(open.levels[1]).toBeCloseTo(SPOOL.drive[1], 12);
     expect(open.pitches[1]! / rest.pitches[1]!).toBeCloseTo(1 + SPOOL.throttle, 12);
-    expect(SPOOL.throttle).toBeLessThan(PACE.drive / 5);
+    const fast = driveMix({ ...up, pods: 1, speed: 500 });
+    expect(fast.levels[1]).toBe(rest.levels[1]);
+    expect(fast.pitches[1]).toBe(rest.pitches[1]);
+    // (Flown in flight mode, its hum as at rest whatever its speed.)
+    const flown = driveMix({ ...up, aloft: true, speed: HOVERING.most, flight: true });
+    expect(flown.pitches[0]).toBeCloseTo(driveMix({ ...up, aloft: true }).pitches[0]!, 12);
+    expect(flown.levels[0]).toBeCloseTo(driveMix({ ...up, aloft: true }).levels[0]!, 12);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('aloft: !ship.touching, speed: Math.hypot(...ship.v) } : null);');
+    expect(page).toContain('aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);');
   });
 
   it('hums a little higher once aloft in hover, higher and louder as it moves (the owner: "pitch a bit higher and react when you move in hover mode")', () => {
     const [ground, aloft, moving] = [driveMix(up), driveMix({ ...up, aloft: true }), driveMix({ ...up, aloft: true, speed: HOVERING.most })];
     expect(aloft.pitches[0]! / ground.pitches[0]!).toBeCloseTo(1 + HOVERING.aloft, 12);
-    expect(moving.pitches[0]! / aloft.pitches[0]!).toBeCloseTo((1 + HOVERING.move) * (1 + PACE.hum * paceOf(HOVERING.most)), 12);
+    expect(moving.pitches[0]! / aloft.pitches[0]!).toBeCloseTo(1 + HOVERING.move, 12);
     expect(moving.levels[0]! / aloft.levels[0]!).toBeCloseTo(1 + HOVERING.louder, 12);
     // (Its most in hover along the ground, jumperFly.ts.)
     expect(HOVERING.most).toBe(FLOWN.closed.forward);
@@ -73,7 +73,7 @@ describe('the jumper’s drive', () => {
     expect(voice).toContain("g.play(layer.key, { kind: 'made', made: layer.made, rate: ctx.sampleRate, seed: k + 1 }, at)");
     expect(voice).toContain('layer.source.playbackRate.setTargetAtTime(mix.pitches[k] ?? 1, at, glide);');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v) } : null);');
+    expect(page).toContain('audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);');
   });
 
   it('is muffled from inside it, mostly its lows let in; full from outside; all of it, its drive, its moments, its ramp', () => {
