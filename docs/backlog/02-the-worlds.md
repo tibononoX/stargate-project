@@ -61,10 +61,9 @@ Play in 3D walks and lands anywhere on the planet since phase 6, the chart movin
   it, by choosing among the equally gentle spots of web/scripts/ownSearch.ts one that keeps it. Waits on: the owner.
 
 ### The real sky's next steps (docs/REAL_SKY_PLAN.md, 2026-12-10)
-Play in 3D's sky is real for its sun, its moons, its stars and its air, seen as the eye sees it (phases 1 to 4 done). To come, in its plan: the
-land and the clouds lit by the same air along the same paths (today the 2D's look, from the same optics: the cumulus a flat orange at dawn, the land
-not adapted with the eye at dusk); the other planets as points, a close pair's second sun, a far companion, a gas giant; far out in space, a camera
-still among the stars. And the 2D game's own sky (its moons each at a fixed declination, drawn some five times their size) kept as
+Play in 3D's sky is real for its sun, its moons, its stars and its air, seen as the eye sees it (phases 1 to 4 done). Its phase 5, the land lit by
+its star through its own air, with the bodies that light it, started 2026-12-14 (docs/real-sky-plan/05). To come after it, in its plan: the
+other planets as points in the sky; far out in space, a camera still among the stars. And the 2D game's own sky (its moons each at a fixed declination, drawn some five times their size) kept as
 it is: whether it should follow the real bodies too is the owner's. Waits on: the owner.
 
 ### The planet terrain timed on a weak graphics card (docs/PLANET_TERRAIN_PLAN.md phase 8, 2026-12-10)
