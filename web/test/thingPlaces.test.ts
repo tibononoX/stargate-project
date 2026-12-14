@@ -43,7 +43,7 @@ function round(which: Which, [latitude, longitude]: readonly [number, number]): 
   return { things: lying(which, face, Math.floor(ti / n), Math.floor(tj / n), gatheredThings(thingsIn(which, face, ti, tj))), face, ti, tj, hectares: (areaOf(which, ti, tj) * TILE * TILE) / 1e4 };
 }
 /** A place of each ground on the trial's world, its whole tile of that one cover (the woods treePlaces.test.ts's). */
-const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781], savanna: [13.5914, -41.5222] } as const;
+const AT = { meadow: [43.1491, 65.0614], woods: [-18, 112], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781], savanna: [13.5914, -41.5222] } as const;
 const count = (things: readonly Lying[], ...of: Kind[]) => things.filter((t) => of.includes(t.kind)).length;
 const ROCKS: Kind[] = [...WORN, ...BROKEN];
 

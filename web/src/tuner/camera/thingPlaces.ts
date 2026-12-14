@@ -11,7 +11,7 @@
 // the same: for the tests, and to measure the two against each other (glThings.ts compareThings). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
 import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
-import { COVERS, GRASSY, WOODED, worldKit, type Cover } from './cover.ts';
+import { COVERS, GRASSY, gumsBy, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
 import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodBy, woodedAt } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
@@ -26,7 +26,7 @@ import { worldForms } from './worldBlock.ts';
 export type Which = 'big' | 'small';
 export const FINE = 4;
 export const fineOf = (which: Which) => (which === 'small' ? FINE : 1);
-export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift', 'tipMound'] as const satisfies readonly Kind[];
+export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift', 'tipMound', 'bracken', 'gorse'] as const satisfies readonly Kind[];
 /** What a kind is told by: its place in KINDS. */
 const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number>;
 
@@ -47,9 +47,12 @@ export const OFTEN = {
 /**
  * A cover's own in a bush's or a tuft's place (`ofCover`): in a savanna so many of its bushes thorn bushes (its termite mounds stand where their squares
  * have them: treePlaces.ts MOUNDS); a desert's bushes its grey shrubs; so many of a savanna's tufts tussocks, all of a desert's (its hummock grass, on a
- * world without cacti); so many of a tundra's and a tussock moor's tufts earth hummocks (part 10). Their numbers keptAt's.
+ * world without cacti); so many of a tundra's and a tussock moor's tufts earth hummocks (part 10); in an evergreen forest so many of its bushes bracken, of its
+ * tufts tussocks, kept on its dry side (phase 7: cover.ts gumsBy); in a mediterranean so many of its bushes cistus (grey shrubs), the rest maquis, `maquis`
+ * times as many as elsewhere (part 08: half its ground), so many of its tufts lavender and thyme (heather), as many more tussocks; on a heath so many of its
+ * tufts heather, of its bushes gorse, as many more bracken; in a temperate rainforest so many of its tufts ferns. Their numbers keptAt's.
  */
-export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35 } as const;
+export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35, bracken: 0.5, cistus: 0.3, maquis: 2, lavender: 0.3, heather: 0.6, gorse: 0.4, ferns: 0.7 } as const;
 /** The kind there by its cover (`k`: its own, 0 to 1). GLSL treePlacesGlsl.ts ofCover: the same. */
 export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (kind === 'tuft' && (cover === 'tundra' || cover === 'tussock moor') && k >= 1 - IN_PLACE.hummock) return 'hummock';
@@ -62,6 +65,10 @@ export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (kind === 'tuft' && cover === 'tundra') return k < IN_PLACE.cotton ? 'cotton' : 'tussock';
   if (kind === 'tuft' && cover === 'steppe' && k < IN_PLACE.feather) return 'feather';
   if (kind === 'bush' && cover === 'cold desert') return 'greyShrub';
+  if (cover === 'evergreen forest') return kind === 'bush' && k < IN_PLACE.bracken ? 'bracken' : kind === 'tuft' && k < IN_PLACE.tussock ? 'tussock' : kind;
+  if (cover === 'temperate rainforest' && kind === 'tuft' && k < IN_PLACE.ferns) return 'fern';
+  if (cover === 'heath and moor') return kind === 'tuft' && k < IN_PLACE.heather ? 'heather' : kind === 'bush' ? (k < IN_PLACE.gorse ? 'gorse' : k < 2 * IN_PLACE.gorse ? 'bracken' : kind) : kind;
+  if (cover === 'mediterranean') return kind === 'bush' && k < IN_PLACE.cistus ? 'greyShrub' : kind === 'tuft' ? (k < IN_PLACE.lavender ? 'heather' : k < 2 * IN_PLACE.lavender ? 'tussock' : kind) : kind;
   return kind;
 }
 /** So many of its fallen trees are logs, the rest stumps. */
@@ -114,11 +121,11 @@ export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   // (The flora's own heights: things.ts scaleOf.)
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
-  hummock: [0.15, 0.3], tipMound: [0.5, 0.7],
+  hummock: [0.15, 0.3], tipMound: [0.5, 0.7], bracken: [0.7, 0.8], heather: [0.2, 0.3], gorse: [0.75, 1.5],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
 export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8,
-  thorn: 0.6, mound: 0.45, greyShrub: 0.5, paddle: 0.45, heart: 0.7, drift: 0.5, tipMound: 1.6 };
+  thorn: 0.6, mound: 0.45, greyShrub: 0.5, paddle: 0.45, heart: 0.7, drift: 0.5, tipMound: 1.6, bracken: 0.9, gorse: 0.85 };
 export const TREE_ROOM = 1.5;
 /** None lies lower over the sea, m. */
 export const DRY = 0.5;
@@ -179,11 +186,13 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
     // (A cover's more than 1: as many as its cells have, where they had it.)
     return Math.min(1, (ROCKY[cover] * held * (kind === 'stone' ? 1 : mix(SLOPES.flat, SLOPES.steep, smooth(SLOPES.from, SLOPES.to, at.big)))) / (kind === 'stone' ? 1 : SLOPES.steep));
   }
-  // (Under a wood's trees, not under a desert's cacti.)
-  if (kind === 'log' || kind === 'stump' || kind === 'fern' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
+  // (Under a wood's trees, not under a desert's cacti; an evergreen forest's ferns on its wet side, its laurels': cover.ts gumsBy.)
+  const evergreen = cover === 'evergreen forest';
+  if (kind === 'fern') return WOODED[cover] > 0 ? trees * (evergreen ? 1 - gumsBy(at.wets) : 1) : 0;
+  if (kind === 'log' || kind === 'stump' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
   // (Its windthrow mounds where trees stand close and fall in storms, not a savanna's apart; its earth hummocks, frost heaved, a tundra's and a moor's:
   // part 10.)
-  if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' ? trees : 0;
+  if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' || evergreen || cover === 'temperate rainforest' ? trees : 0;
   if (kind === 'hummock') return cover === 'tundra' || cover === 'tussock moor' ? 1 - at.rock : 0;
   if (kind === 'berry') return SHRUBS[cover] * grows;
   // (Where its trees stand apart.)
@@ -199,12 +208,18 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   if (kind === 'mound') return cover === 'savanna' ? 1 - at.rock : 0;
   // (A jungle's big leaves in its gaps alone: else its floor open, dark and brown.)
   if (kind === 'paddle' || kind === 'heart') return cover === 'jungle' ? (1 - at.wooded) ** 2 * (1 - at.rock) : 0;
-  if (kind === 'greyShrub') return (cover === 'desert' ? 0.4 * (0.3 + 0.7 * smooth(0.02, 0.3, at.wets)) : cover === 'cold desert' ? 0.8 : 0) * (1 - at.rock);
+  if (kind === 'greyShrub') return (cover === 'desert' ? 0.4 * (0.3 + 0.7 * smooth(0.02, 0.3, at.wets)) : cover === 'cold desert' ? 0.8 : cover === 'mediterranean' ? 0.6 : 0) * (1 - at.rock);
+  // (The mediterranean's lavender and thyme, the low scrub of its open, sunny ground: part 08.)
+  if (kind === 'heather') return cover === 'mediterranean' || cover === 'heath and moor' ? (1 - at.rock) * (1 - at.wooded) : 0;
   // (A beach's dune grass, and its driftwood, a few, thrown up by its storms: none on a world where nothing grows, its kit.)
-  if (kind === 'tussock') return (cover === 'savanna' || cover === 'tussock moor' ? 1 : cover === 'beach' ? 0.5 * (1 - worldKit.noPlants) : cover === 'tundra' ? 0.6 : cover === 'cold desert' ? 0.7 : cover === 'desert' && !has(worldForms().bits, 'cactus') ? 0.6 : 0) * (1 - at.rock);
+  if (kind === 'tussock') return (cover === 'savanna' || cover === 'tussock moor' ? 1 : evergreen ? gumsBy(at.wets) : cover === 'mediterranean' ? 0.7 : cover === 'beach' ? 0.5 * (1 - worldKit.noPlants) : cover === 'tundra' ? 0.6 : cover === 'cold desert' ? 0.7 : cover === 'desert' && !has(worldForms().bits, 'cactus') ? 0.6 : 0) * (1 - at.rock);
   if (kind === 'drift') return cover === 'beach' ? 0.15 * (1 - worldKit.noPlants) : 0;
   const soil = grows * SOIL[cover];
-  if (kind === 'bush') return soil * (PATCHES_OF.few + (PATCHES_OF.many - PATCHES_OF.few) * smooth(PATCHES_OF.from, PATCHES_OF.to, lookAt(p, 'groves'))) * (PATCHES_OF.open + PATCHES_OF.wooded * wooded);
+  // (Bushes in patches, some 60 m across; a heath's gorse and bracken, an evergreen forest's bracken on its dry side, the same.)
+  const patches = PATCHES_OF.few + (PATCHES_OF.many - PATCHES_OF.few) * smooth(PATCHES_OF.from, PATCHES_OF.to, lookAt(p, 'groves'));
+  if (kind === 'gorse') return cover === 'heath and moor' ? soil * patches : 0;
+  if (kind === 'bracken') return cover === 'heath and moor' ? soil * patches : evergreen ? gumsBy(at.wets) * soil * patches : 0;
+  if (kind === 'bush') return soil * patches * (PATCHES_OF.open + PATCHES_OF.wooded * wooded) * (cover === 'mediterranean' ? IN_PLACE.maquis : 1);
   // (No flowers nor tufts where no grass grows: a desert's sand, a taiga's floor.)
   return GRASSY[cover] * soil * (1 - (kind === 'tuft' || kind === 'cotton' || kind === 'feather' ? SHADED.tuft : SHADED.flower) * wooded);
 }

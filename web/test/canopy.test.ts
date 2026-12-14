@@ -2,7 +2,9 @@
 // drawn one by one in their very colour and light, and every tree its season's and its world's leaves.
 import { seededPlanet } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CANOPY_GLSL, crownsLit, CROWN_VIEWS, crownsOf, LEAF_OF, leavesNow, SHADE, SHADE_GLSL } from '../src/tuner/camera/canopy.ts';
+import { CANOPY_GLSL, coverCrowns, CROWN_COVERS, CROWN_SHARES, crownsLit, CROWN_VIEWS, crownsOf, LEAF_OF, leavesNow, SHADE, SHADE_GLSL } from '../src/tuner/camera/canopy.ts';
+import { forestLooks } from '../src/tuner/camera/treeYear.ts';
+import { CONIFERS as CONIFER_KINDS, FOREST_KINDS, KIND_COVERS } from '../src/tuner/camera/treePlaces.ts';
 import { tonesNow } from '../src/tuner/camera/cover.ts';
 import { APART, CROWN, EVERGREEN, GROVES, KINDS_BY, POOL, SIZES } from '../src/tuner/camera/treePlaces.ts';
 
@@ -96,6 +98,36 @@ describe('the woods seen together', () => {
     expect(SHADE.least).toBeLessThan(APART * 2 * CROWN.beech * size);
     expect(SHADE.apart).toBeCloseTo(1 / (0.0163 * 8), 0);
     for (const v of Object.values(SHADE)) expect(SHADE_GLSL, String(v)).toContain(String(v));
+  });
+
+  it("paints each wooded cover's own trees past where they are drawn, their tints and flowers now (terrain rule 9)", () => {
+    // (Each cover's trees, as often as they stand there, all of them its own.)
+    for (const cover of CROWN_COVERS) {
+      const shares = Object.entries(CROWN_SHARES[cover]) as [keyof typeof KIND_COVERS, number][];
+      expect(shares.reduce((a, [, v]) => a + v, 0), cover).toBeCloseTo(1, 2);
+      for (const [kind] of shares) expect(KIND_COVERS[kind], `${kind} in ${cover}`).toContain(cover);
+    }
+    // (Each kind its own colour, a third of its picture covered, each a crown of the same size: a cover's broadleaves their mean by their shares.)
+    const kinds = new Float32Array(FOREST_KINDS.length * CROWN_VIEWS * 4);
+    FOREST_KINDS.forEach((_, k) => { for (let v = 0; v < CROWN_VIEWS; v++) kinds.set([0.1 + 0.01 * k, 0.3, 0.1, 0.75], (k * CROWN_VIEWS + v) * 4); });
+    const crowns = { tones: new Float32Array(8 * CROWN_VIEWS).fill(0.2), ways: new Float32Array(4 * CROWN_VIEWS), kinds, areas: new Float32Array(FOREST_KINDS.length).fill(1) };
+    const summer = forestLooks(0.25);
+    const c = coverCrowns(crowns, [summer, summer], summer);
+    const at = (cover: number, g: number) => (((0 * CROWN_COVERS.length + cover) * 2 + g) * CROWN_VIEWS) * 4;
+    const ci = CROWN_COVERS.indexOf('mediterranean');
+    const broad = (Object.entries(CROWN_SHARES.mediterranean) as [string, number][]).filter(([n]) => !(CONIFER_KINDS as readonly string[]).includes(n));
+    const tintOf = (n: string) => ((s) => (s.toneA[0]! + s.toneB[0]!) / 2)(summer[n as keyof typeof summer]);
+    const want = broad.reduce((a, [n, v]) => a + v * (0.1 + 0.01 * FOREST_KINDS.indexOf(n as never)) * tintOf(n), 0) / broad.reduce((a, [, v]) => a + v, 0);
+    expect(c.tones[at(ci, 0)]).toBeCloseTo(want, 4);
+    // (Its conifers' share: a cypress in a mediterranean (its stone pines' needles its canopy's, treePlaces.ts CONIFERS), a jungle none.)
+    expect(c.firs[ci]).toBeCloseTo(CROWN_SHARES.mediterranean.cypress, 2);
+    expect(c.firs[CROWN_COVERS.indexOf('jungle')]).toBe(0);
+    // (A heath's hawthorns in flower in spring, their flowers over its crowns; none in summer.)
+    const spring = forestLooks(0.03);
+    const heath = CROWN_COVERS.indexOf('heath and moor');
+    expect(coverCrowns(crowns, [spring, spring], summer).blooms[heath * 4 + 3]).toBeGreaterThan(0.1);
+    expect(c.blooms[heath * 4 + 3]).toBe(0);
+    for (const u of ['u_coverCrowns', 'u_coverBlooms', 'u_coverFirs']) expect(CANOPY_GLSL).toContain(u);
   });
 
   it("tells the land's shader the trees' own numbers", () => {

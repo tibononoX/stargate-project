@@ -115,7 +115,8 @@ Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wa
 grazed, then grown, then left long; heads upright on fine stems, bunches with bare ground between where it is thin. **In Play in 3D** (2026-12-13):
 the grown age's numbers for each grassy cover's blades (grassCards.ts GRASSES, turf.ts grassOf_): meadow (alpine turf where its summer is under
 8 to 11 °C), the woods' floor under its trees and the open woodland's in its glades, steppe, savanna, tundra: how tall, how thick, in bunches,
-how wide and leaning, a share seed stems with a head, a share straw; the far cards take their straw and heads into their tone.
+how wide and leaning, a share seed stems, a share straw; the far cards take their straw and heads into their tone. A seed stem near: a thin
+stalk, then a pale panicle on its top 30 %, widest at its foot (a bent blade's last triangle); farther, a blade whose upper half is pale.
 ## Their sizes in triangles
 
 Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70 (18 and 60 since 2026-12-13, the woods closed under one roof: glTrees.ts LEVEL_AT), a picture to 400, then
@@ -148,7 +149,7 @@ Seen while reading the code; none of it is this list's to change.
    woods meet taiga, five in a jungle, up to seven where two families meet. Ways out: two shapes for a family's lesser trees; palms, tree ferns,
    rosettes, bamboo and the dwarf pine kept as cheap things with small pictures. A tree's number has four bits (`treePlaces.ts`): sixteen shapes, five
    kinds of three.
-2. **Thirty-two kinds of low things** in all: a thing's number has five bits (`thingPlaces.ts`). This list has some sixty over every world; no world
+2. **Sixty-four kinds of low things** in all: a thing's number has six bits (`thingPlaces.ts` KIND_BITS, 2026-12-13; five before). This list has some sixty over every world; no world
    holds more than ~30 of them: each world would number its own, as the plan says of its covers.
 3. **Crowns wider than some 16 m** can't be kept off each other: trees look two cells round them (`ROUND`), 8 to 11 m; so a shape's crown stays under
    13 m before its size, in a closed wood. Giants (30 to 40 m) need cells of their own, some 40 m wide.
@@ -157,7 +158,7 @@ Seen while reading the code; none of it is this list's to change.
    measured.
 5. **Nothing but the near grass moves in the wind** (`turf.ts`). Trees, bushes, ferns and flowers stand still in a gale: every "Wind" line of this
    list waits on it.
-6. **Only the spruce keeps its leaves** (`treePlaces.ts` `leavesOf`): evergreens with broad leaves, and each tree's own weeks of gold, need a word a
-   kind.
+6. **A tree's leaves are its grove's** (`treePlaces.ts` `leavesOf`, GROVE_BITS: eight groves, five used): the evergreen forest's laurels and gums
+   its own, green all year (2026-12-13); each tree's own weeks of gold still need a word a kind.
 7. **Today's trees are half as tall as real ones**: oaks, beeches and birches stand 8 to 16 m high, a real wood 20 to 35. Settled (the owner,
    2026-12-13): raised in phase 2, "One model, three ages" above.

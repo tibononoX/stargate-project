@@ -48,7 +48,14 @@ export type BiomeRow = {
    * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains; `reg`, a stony desert's
    * gravel, dark with its varnish; `shore`, a beach's sand of its own rock. None for a cover painted after the 2D game's biome. */
   paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt' | 'reg' | 'shore';
+  /** Its own tones where no 2D look has them (part 02's `tones`): its `after`'s, its plants', its canopy's and its soil's each times these, all year. */
+  tint?: readonly [plants: V3, canopy: V3, soil: V3];
+  /** How much of its plants are straw in each season (summer, autumn, winter, spring), where its 2D look has no seasons: a dry summer's year. */
+  straw?: readonly [number, number, number, number];
+  /** Its plants' tone in each season (summer, autumn, winter, spring) times these, where its 2D look has no seasons: a heath's purple at summer's end. */
+  year?: readonly [V3, V3, V3, V3];
 };
+type V3 = readonly [number, number, number];
 
 /** How a cover's trees stand (`stand`). */
 export type Stand = { closed: number; fine: number; over: number; byLand: number; bySun: number };
@@ -91,6 +98,22 @@ export const BIOME_ROWS = [
   { name: 'polar desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [112, 104, 92], game: 'tundra', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0.6, paint: 'stone' },
   { name: 'cold desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [150, 140, 120], game: 'desert', rough: 0.006, rocky: 0.8, soil: 1, shrubs: 0, lichen: 0.1, paint: 'reg' },
   { name: 'tussock moor', after: { biome: 'heath' }, wooded: 0, grassy: 0, damp: 0.6, tall: 0, colour: [118, 110, 70], game: 'heath', rough: 0.02, rocky: 0.8, soil: 1, shrubs: 0.2, lichen: 0.1 },
+  // The mild coasts (phase 7; parts 03, 07, 08). The evergreen forest, closed woods whose winters stay over 4 °C (cover.ts EVERGREEN_WOODS): the summer woods'
+  // tones all year, its crowns the darkest round ones there are, glossy; laurels on its wet side over ferns, gums on its dry side, more sky than leaf, over
+  // bracken and tussocks; tree ferns in its gullies (treePlaces.ts EVERGREEN_BY). No 2D biome of its own: a gate there stands in the game's forest.
+  { name: 'evergreen forest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.5, damp: 0.2, tall: 0, colour: [30, 72, 42], game: 'forest', rough: 1.2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.74, byLand: 0.12, bySun: 0.2 }, tint: [[0.92, 0.96, 0.92], [0.74, 0.84, 0.8], [0.9, 0.88, 0.86]] },
+  // The mediterranean, dry summers and mild wet winters (cover.ts MEDITERRANEAN): the 2D game's maquis, its year the other way round, straw all summer, green
+  // again from the autumn's rain, under trees that keep their leaves; stone pines near the sea, olives on stony slopes, holm oaks in the valleys and on shaded
+  // sides, a cypress here and there (treePlaces.ts mediterraneanOf), apart, the sunny side open; maquis, lavender, cistus, tussocks between pale stones.
+  { name: 'mediterranean', after: { biome: 'mediterranean', seasons: ['maquis', 'maquis', 'maquis', 'maquis'] }, wooded: 0.35, grassy: 1, damp: 0, tall: 0.3, colour: [128, 124, 78], game: 'mediterranean', rough: 0.3, rocky: 1.3, soil: 1, shrubs: 0, lichen: 0.1, stand: { closed: 1, fine: 0, over: 0.7, byLand: 0.3, bySun: 0.3 }, straw: [0.85, 0.35, 0, 0.1], tint: [[1, 1, 1], [0.88, 0.97, 0.9], [1, 1, 1]] },
+  // Heath and moor, mild, wet and windy, open to the wind (cover.ts HEATH): the 2D game's heather moor, purple at summer's end, brown all winter, green
+  // shoots in spring; heather in cushions, gorse, bracken, tough grass over peat, boulders through it; a wind-bent hawthorn, a birch or a juniper alone in
+  // a gully (treePlaces.ts heathOf).
+  { name: 'heath and moor', after: { biome: 'heath', seasons: ['moor', 'moor', 'moor', 'moor'] }, wooded: 0.02, grassy: 0.5, damp: 0.45, tall: 0.4, colour: [104, 82, 74], game: 'heath', rough: 0.04, rocky: 1.4, soil: 1, shrubs: 0, lichen: 0.3, stand: { closed: 1, fine: 0, over: 0.5, byLand: 0.6, bySun: 0 }, year: [[1, 1, 1], [1.22, 0.86, 1.22], [1.06, 0.86, 0.74], [0.94, 1.08, 0.88]] },
+  // The temperate rainforest, cool coasts the westerlies soak (cover.ts RAINFOREST): moss everywhere, green all year, the summer woods' tones darker and bluer;
+  // giant firs going up out of sight over young hemlocks (the spruce), a mossy maple now and then (treePlaces.ts rainforestOf), ferns to the waist, fallen
+  // trunks.
+  { name: 'temperate rainforest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.3, damp: 0.75, tall: 0, colour: [24, 62, 50], game: 'forest', rough: 2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.78, byLand: 0.1, bySun: 0 }, tint: [[0.82, 0.98, 0.84], [0.7, 0.82, 0.86], [0.8, 0.8, 0.78]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

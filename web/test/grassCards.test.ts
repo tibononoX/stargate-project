@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, WOODED } from '../src/tuner/camera/cover.ts';
-import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, FarGrass, GOES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
+import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, DRY, dryMean, FarGrass, GOES, GRASS_NAMES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
 import { COVER_ROOM, coversAt, groundAt, groundSquare, packCovers, planetLand, type Covered } from '../src/tuner/camera/land.ts';
 import { BLADES, PATCH, REACH, share, THIN_FROM, TUFT_VS, TUFTS } from '../src/tuner/camera/turf.ts';
 
@@ -23,15 +23,45 @@ describe("the far grass's pictures", () => {
   const rows = Array.from({ length: high }, (_, y) => y);
 
   it('are the same each time, so many of each kind', () => {
-    expect(all.length).toBe(each * kinds.length * wide * high * 4);
+    const per = each * kinds.length;
+    // (Each grass type its own: terrain rule 9.)
+    expect(all.length).toBe(GRASS_NAMES.length * each * kinds.length * wide * high * 4);
     expect(cardPictures()).toEqual(all);
-  });
+    // (Painted a grass type at a time, the same.)
+    expect(cardPictures(per, 2 * per)).toEqual(all.subarray(per * wide * high * 4, 2 * per * wide * high * 4));
+    // (Painting them all again takes half a second, more with other tests alongside.)
+  }, 30000);
   it('are each as bright on the whole as their ground seen among the others', () => {
     for (let layer = 0; layer < each * kinds.length; layer++) {
       const bright = over(layer, rows, (t) => t.tone) / over(layer, rows, (t) => t.cover);
       expect(bright, `picture ${layer}`).toBeGreaterThan(CARD_TONE - 0.02);
       expect(bright, `picture ${layer}`).toBeLessThan(CARD_TONE + 0.02);
     }
+  });
+  it("are each grass type's own, its straw and its seed heads blade by blade, as much on the whole as its cards melt into far off (terrain rule 9)", () => {
+    const per = each * kinds.length;
+    const dryOf = (g: number) => {
+      let [dry, cover, heads] = [0, 0, 0];
+      for (let layer = g * per; layer < (g + 1) * per; layer++)
+        for (let k = layer * wide * high * 4; k < (layer + 1) * wide * high * 4; k += 4) {
+          [dry, cover] = [dry + all[k + 2]!, cover + all[k + 3]!];
+          if (all[k + 3]! > 128 && all[k + 2]! / all[k + 3]! > DRY.head - 0.05) heads++;
+        }
+      return { dry: dry / cover, heads };
+    };
+    const means = GRASS_NAMES.map((_, g) => dryMean(all.subarray(g * per * wide * high * 4, (g + 1) * per * wide * high * 4)));
+    GRASS_NAMES.forEach((name, g) => {
+      const { dry, heads } = dryOf(g);
+      expect(means[g], name).toBeCloseTo(dry, 5);
+      const { dead, heads: stems } = GRASSES[name];
+      // (Straw by its dead blades and its seed stems; none where it has neither.)
+      if (!dead && !stems) expect(dry, name).toBe(0);
+      else expect(dry, name).toBeGreaterThan(0.5 * DRY.dead * dead);
+      expect(heads > 0, name).toBe(stems > 0);
+    });
+    // (The drier grasses the straw-er: a steppe's more than a meadow's, a tundra's more than an alpine turf's.)
+    expect(means[GRASS_NAMES.indexOf('steppe')]!).toBeGreaterThan(means[GRASS_NAMES.indexOf('meadow')]!);
+    expect(means[GRASS_NAMES.indexOf('tundra')]!).toBeGreaterThan(means[GRASS_NAMES.indexOf('alpine')]!);
   });
   it('are grass: thick near their foot, a few tips at their top, none cut off there', () => {
     for (let layer = 0; layer < each * kinds.length; layer++) {
@@ -42,10 +72,10 @@ describe("the far grass's pictures", () => {
   it("have the near blades' own heights, widths and lean (turf.ts bladeVs), so that nothing shows where they take over", () => {
     const [blades, cards] = [source('turf.ts'), source('grassCards.ts')];
     for (const [near, far] of [
-      ['float tall = a_form.x * (0.65 + 0.7 *', 'const high = 0.65 + 0.7 * random();'],
+      ['float tall = a_form.x * (0.65 + 0.7 *', 'const high = (0.65 + 0.7 * random()) * (stem ? 1.4 : 1);'],
       ['float wide = (0.011 + 0.007 *', '(0.011 + 0.007 * random()) * 1.15 * wider'],
       ['[[-1.15, 0], [1.15, 0], [0, 1]]', '* 1.15 * wider'],
-      ['to * (0.25 + 0.5 *', 'const bends = 0.25 + 0.5 * random();'],
+      ['to * (0.25 + 0.5 *', 'const bends = (0.25 + 0.5 * random()) * g.lean;'],
       ['(0.94 + 0.12 *', '(0.94 + 0.12 * random())'],
     ] as const) {
       expect(blades).toContain(near);
@@ -273,7 +303,8 @@ describe("what a tuft is told of its place's covers (land.ts packCovers)", () =>
     // (Where it hardly rains at all, a desert's sand sea: cover.ts ERG.)
     expect(at(30, 0.02)).toEqual({ top: 'sand sea', wooded: 0, grass: 0 });
     expect(at(30, 0.12)).toEqual({ top: 'desert', wooded: 0, grass: 0 });
-    const wet = at(20, 2);
+    // (A woods' climate: a wetter, cooler one is temperate rainforest now, phase 7.)
+    const wet = at(18, 1.2);
     expect(wet.wooded).toBeGreaterThan(0.8);
     expect(wet.grass).toBe(1);
     expect(at(20, 0.35)).toMatchObject({ wooded: 0, grass: 1 });

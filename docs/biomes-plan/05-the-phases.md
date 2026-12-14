@@ -153,6 +153,7 @@ Checked: each on the coasts part 03 says, and nowhere else; purple heath at summ
 measure once its trees are in, then if need be fewer views (10 by 10: some 355 MB), smaller pictures (56 px: 390) or pictures packed four times
 smaller. A tree's word held 64 of the pool's trees, phase 7 makes 81: it holds 512 now, the far trees' pictures 256 layers (2026-12-13, the
 owner's choice: its leaves moved to its third number, treePlaces.ts POOL_BITS, forest.ts LAYERS).
+**Done 2026-12-13**: the evergreen forest, the mediterranean, heath and moor, the temperate rainforest, and the pictures measured: [part 09](09-what-each-phase-did.md).
 
 ## Phase 8: wet ground
 

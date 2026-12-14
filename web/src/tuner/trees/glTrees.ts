@@ -202,6 +202,8 @@ in vec3 v_normal; in vec3 v_colour; in vec3 v_at; flat in int v_mat; in vec2 v_u
 uniform int u_pass; uniform vec3 u_sun;
 uniform vec2 u_shown;
 uniform vec3 u_centre; uniform float u_radius; uniform vec3 u_frameRight; uniform vec3 u_frameUp; uniform vec3 u_frameBack;
+// How much it is stretched each way as it is baked, across and up (squashOf): its depth in its pictures as they have it.
+uniform vec3 u_squash;
 layout(location = 0) out vec4 o;
 layout(location = 1) out vec4 o1;
 ${PAINT}
@@ -219,7 +221,7 @@ void main() {
   float ao = crownShade(v_at, foliage);
   if (u_pass == 2) {
     o = vec4(col, 1.0);
-    o1 = vec4(0.5 + 0.5 * vec2(dot(n, u_frameRight), dot(n, u_frameUp)), 0.5 + 0.5 * dot(v_at - u_centre, u_frameBack) / u_radius, foliage > 0.5 ? 0.25 + 0.75 * ao : 0.0);
+    o1 = vec4(0.5 + 0.5 * vec2(dot(n, u_frameRight), dot(n, u_frameUp)), 0.5 + 0.5 * dot((v_at - u_centre) * u_squash, u_frameBack) / u_radius, foliage > 0.5 ? 0.25 + 0.75 * ao : 0.0);
     return;
   }
   o = vec4(paint(col, n, foliage, ao), 1.0);
@@ -567,13 +569,23 @@ void main() {
  * it is a leaf and how much light is left inside the crown there; false where nothing is.
  */
 export const impostorGlsl = (layered = false) => `${OCTAHEDRON}
-// One picture's share: its colour, its cover, the surface's way (in the tree's own frame), its depth and shade, each times its weight.
-void take(${layered ? 'sampler2DArray' : 'sampler2D'} colours, ${layered ? 'sampler2DArray' : 'sampler2D'} surfaces, float layer, float radius, vec2 cell, float w, vec3 p, inout vec4 colour, inout vec3 way, inout vec2 rest) {
+// One picture's share: its colour, its cover, the surface's way (in the tree's own frame), its depth and shade, each times its weight. Read where the eye's
+// ray (along \`toward\`, through p on the middle plane) meets its surface by its own depth, not where it crosses the middle plane: its three pictures, some
+// 16 degrees apart, then show a bough where the eye sees it, not a metre apart from one another, their blend crisp. Read on the middle plane, as they first
+// were, a crown came out a soft lump and a spruce a cone (the owner saw them blocky, 2026-12-14).
+void take(${layered ? 'sampler2DArray' : 'sampler2D'} colours, ${layered ? 'sampler2DArray' : 'sampler2D'} surfaces, float layer, float radius, vec2 cell, float w, vec3 p, vec3 toward, inout vec4 colour, inout vec3 way, inout vec2 rest) {
   if (w <= 0.0) return;
   const float N = ${FRAMES}.0;
   vec3 d = wayOf(-1.0 + 2.0 * cell / (N - 1.0));
   vec3 right, up; frameOf(d, right, up);
   vec2 f = vec2(dot(p, right), dot(p, up)) / radius;
+  vec2 a0 = (cell + 0.5 + 0.5 * clamp(f, -0.995, 0.995)) / N;
+  float c0 = texture(colours, ${layered ? 'vec3(a0, layer)' : 'a0'}).a;
+  if (c0 > 0.05) {
+    float z = texture(surfaces, ${layered ? 'vec3(a0, layer)' : 'a0'}).z / c0 * 2.0 - 1.0;
+    vec3 q = p + toward * ((z * radius - dot(p, d)) / max(dot(toward, d), 0.3));
+    f = vec2(dot(q, right), dot(q, up)) / radius;
+  }
   if (abs(f.x) > 0.995 || abs(f.y) > 0.995) return;
   vec2 at = (cell + 0.5 + 0.5 * f) / N;
   vec4 c = texture(colours, ${layered ? 'vec3(at, layer)' : 'at'});
@@ -591,15 +603,20 @@ bool impostorAt(${layered ? 'sampler2DArray' : 'sampler2D'} colours, ${layered ?
   vec2 cell = min(floor(g), vec2(N - 2.0));
   vec2 f = g - cell;
   vec4 colour = vec4(0.0); vec3 way = vec3(0.0); vec2 rest = vec2(0.0);
-  // The three pictures round the eye's way, by how near each is.
-  if (f.x + f.y < 1.0) {
-    take(colours, surfaces, layer, radius, cell, 1.0 - f.x - f.y, p, colour, way, rest);
-    take(colours, surfaces, layer, radius, cell + vec2(1, 0), f.x, p, colour, way, rest);
-    take(colours, surfaces, layer, radius, cell + vec2(0, 1), f.y, p, colour, way, rest);
+  // The three pictures round the eye's way, by how near each is: the nearest the most, the others only where the eye is between them (their weights cubed),
+  // a gap between boughs in one not filled by the boughs of the other two.
+  bool lower = f.x + f.y < 1.0;
+  vec3 w = lower ? vec3(1.0 - f.x - f.y, f.x, f.y) : vec3(f.x + f.y - 1.0, 1.0 - f.y, 1.0 - f.x);
+  w = w * w * w;
+  w /= max(w.x + w.y + w.z, 1e-6);
+  if (lower) {
+    take(colours, surfaces, layer, radius, cell, w.x, p, toward, colour, way, rest);
+    take(colours, surfaces, layer, radius, cell + vec2(1, 0), w.y, p, toward, colour, way, rest);
+    take(colours, surfaces, layer, radius, cell + vec2(0, 1), w.z, p, toward, colour, way, rest);
   } else {
-    take(colours, surfaces, layer, radius, cell + vec2(1, 1), f.x + f.y - 1.0, p, colour, way, rest);
-    take(colours, surfaces, layer, radius, cell + vec2(0, 1), 1.0 - f.x, p, colour, way, rest);
-    take(colours, surfaces, layer, radius, cell + vec2(1, 0), 1.0 - f.y, p, colour, way, rest);
+    take(colours, surfaces, layer, radius, cell + vec2(1, 1), w.x, p, toward, colour, way, rest);
+    take(colours, surfaces, layer, radius, cell + vec2(1, 0), w.y, p, toward, colour, way, rest);
+    take(colours, surfaces, layer, radius, cell + vec2(0, 1), w.z, p, toward, colour, way, rest);
   }
   col = vec3(0.0); n = vec3(0.0, 1.0, 0.0); depth = 0.0; foliage = 0.0; ao = 1.0;
   if (colour.a < 0.5) return false;
@@ -671,6 +688,23 @@ export function frameAt(i: number, j: number): { way: V3; right: V3; up: V3 } {
   return { way, right, up: cross(way, right) };
 }
 
+/**
+ * How much to stretch a tree across (x, z) and up (y) round its middle as its pictures are baked, so that it fills them: the least ellipsoid round its middle
+ * holding every corner (`corners`, STRIDE apart, its place first), made its sphere's (`radius`). A spruce, as tall as its sphere and a third as wide, filled a
+ * third of each picture across: its boughs some 25 px of 96 (the owner saw them blocky, 2026-12-14). The impostor reads them stretched the same (impostorAt's p
+ * and toward times it).
+ */
+export function squashOf(corners: Float32Array, centre: V3, radius: number, stride: number): V3 {
+  let [across, up] = [1e-3, 1e-3];
+  for (let i = 0; i < corners.length; i += stride) {
+    across = Math.max(across, Math.hypot(corners[i]! - centre[0], corners[i + 2]! - centre[2]));
+    up = Math.max(up, Math.abs(corners[i + 1]! - centre[1]));
+  }
+  let most = 0;
+  for (let i = 0; i < corners.length; i += stride) most = Math.max(most, Math.hypot((corners[i]! - centre[0]) / across, (corners[i + 2]! - centre[2]) / across, (corners[i + 1]! - centre[1]) / up));
+  const [a, b] = [radius / (across * most), radius / (up * most)];
+  return [a, b, a];
+}
 /** An impostor's pictures: colour and cover; the surface's way, depth and shade. */
 export type Atlas = { colour: WebGLTexture; surface: WebGLTexture };
 /** The vertex and fragment shaders of a tree drawn in full, in the model viewer, and baked into its impostor (pass 2). */
@@ -680,7 +714,7 @@ export const TREE_SOURCES = (): readonly [string, string] => [VS, FS];
  * A tree's impostor baked (the owner's request, 2026-12-10): the full tree drawn from each way of the grid, flat (no perspective), by `program`
  * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out), its pictures `px` square. Leaves the target the canvas's own.
  */
-export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX, look?: Look): Atlas {
+export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX, look?: Look, squash: V3 = [1, 1, 1]): Atlas {
   const side = FRAMES * px;
   const texture = () => {
     const t = gl.createTexture()!;
@@ -719,7 +753,8 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   gl.uniform3fv(u.u_offset!, [0, 0, 0]);
   gl.uniform3fv(u.u_sun!, unit(BAKE_SUN));
   gl.uniform3fv(u.u_centre!, tree.centre);
-    gl.uniform1f(u.u_radius!, tree.radius);
+  gl.uniform1f(u.u_radius!, tree.radius);
+  gl.uniform3fv(u.u_squash ?? null, squash);
   // (The flora's program: baked in the tree's own frame, its own size.)
   gl.uniform1f(u.u_turn ?? null, 0);
   gl.uniform1f(u.u_size ?? null, 1);
@@ -730,16 +765,17 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
     for (let i = 0; i < FRAMES; i++) {
       const { way, right, up } = frameAt(i, j);
       gl.viewport(i * px, j * px, px, px);
-      // (Flat along `way`, the tree's sphere filling the picture; nearer the eye, smaller in depth.)
+      // (Flat along `way`, the tree's sphere filling the picture, the tree stretched across and up to fill it (`squash`); nearer the eye, smaller in depth.)
       const m = new Float32Array(16);
       for (let k = 0; k < 3; k++) {
-        m[k * 4] = right[k]! / R;
-        m[k * 4 + 1] = up[k]! / R;
-        m[k * 4 + 2] = -way[k]! / R;
+        m[k * 4] = (right[k]! * squash[k]!) / R;
+        m[k * 4 + 1] = (up[k]! * squash[k]!) / R;
+        m[k * 4 + 2] = (-way[k]! * squash[k]!) / R;
       }
-      m[12] = -dot(c, right) / R;
-      m[13] = -dot(c, up) / R;
-      m[14] = dot(c, way) / R;
+      const cs = [0, 1, 2].map((k) => c[k]! * squash[k]!) as unknown as V3;
+      m[12] = -dot(cs, right) / R;
+      m[13] = -dot(cs, up) / R;
+      m[14] = dot(cs, way) / R;
       m[15] = 1;
       gl.uniformMatrix4fv(u.u_view!, false, m);
       gl.uniform3fv(u.u_frameRight!, right);

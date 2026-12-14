@@ -118,8 +118,9 @@ describe("the biomes' table (biomeKit.ts: a row a biome)", () => {
     const bare = { badlands: 0, 'high ground': 0, 'lava plain': 0, 'frost-broken stone': 0, 'dried sea bed': 0, 'sand sea': 0 };
     // (A beach: palms on one in ten of its places, where it is warm; no grass, but dune grass.)
     const cold = { 'polar desert': 0, 'cold desert': 0, 'tussock moor': 0 };
-    expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare, beach: 0.1, ...cold });
-    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 0, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 0, desert: 0, ...bare, beach: 0, ...cold });
+    expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare, beach: 0.1, ...cold, 'evergreen forest': 1, mediterranean: 0.35, 'heath and moor': 0.02, 'temperate rainforest': 1 });
+    // (The evergreen forest's dry side grassy under its gums: phase 7.)
+    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 0, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 0, desert: 0, ...bare, beach: 0, ...cold, 'evergreen forest': 0.5, mediterranean: 1, 'heath and moor': 0.5, 'temperate rainforest': 0.3 });
     expect(coverGround('woods', 0.26)).toEqual({ biome: 'forest', variant: 'autumn' });
     expect(coverGround('steppe', 0)).toEqual({ biome: 'plains' });
     expect(['ice', 'sea ice', 'bare rock', 'woods', 'meadows', 'steppe', 'desert', 'sea'].map((q) => gameBiome(q as never, false))).toEqual(['ice', 'ice', 'rocky', 'forest', 'plains', 'plains', 'desert', 'beach']);
@@ -158,7 +159,7 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
   it('put badlands in the plants’ place where none grow, frost-broken stone in the cold, and without water its caps and its ground by its past alone', async () => {
     const { coverWeights, COVERS: covers, PLANT_COVERS } = await import('../src/tuner/camera/cover.ts');
     const { EARTHLIKE } = await import('../src/tuner/camera/kit.ts');
-    const climate = { summer: 18, warm: 12, winter: 5, wets: 1.6, growing: 14, dry: 0, belts: 0 } as never;
+    const climate = { summer: 18, warm: 12, winter: 5, wets: 1.6, growing: 14, dry: 0, belts: 0, term: 0.14 } as never;
     const at = (name: string) => covers.indexOf(name as never);
     const earth = coverWeights(climate, 0, 0.1, new Float32Array(covers.length));
     const bare = coverWeights(climate, 0, 0.1, new Float32Array(covers.length), { ...EARTHLIKE, noPlants: 1 });
@@ -166,7 +167,7 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     for (const p of PLANT_COVERS) expect(bare[at(p)]).toBe(0);
     expect(bare[at('badlands')]).toBeCloseTo(PLANT_COVERS.reduce((s, p) => s + earth[at(p)]!, 0), 6);
     // (Where tundra or taiga would grow, frost-broken stone.)
-    const chill = { summer: 6, warm: -4, winter: -14, wets: 1.4, growing: 4, dry: 0, belts: 0 } as never;
+    const chill = { summer: 6, warm: -4, winter: -14, wets: 1.4, growing: 4, dry: 0, belts: 0, term: 0.14 } as never;
     const tundra = coverWeights(chill, 0, 0.1, new Float32Array(covers.length));
     const stone = coverWeights(chill, 0, 0.1, new Float32Array(covers.length), { ...EARTHLIKE, noPlants: 1 });
     expect(tundra[at('tundra')]! + tundra[at('taiga')]!).toBeGreaterThan(0.5);

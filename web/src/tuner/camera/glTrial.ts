@@ -59,7 +59,7 @@ import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
-import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
+import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
@@ -283,8 +283,8 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     // (Its bare ground by its covers, docs/land-up-close-plan/16 phase 4: dark humus where things rot (a jungle's, a taiga's, a wood's, a moor's), gravel on
     // steppes and highlands, a crust on dry ground, the rest earth; mud on its flat ground where its climate is wet.)
     float gBareE = gGround * gBare * (1.0 - gSand);
-    float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_, 0.0, 1.0);
-    float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
+    float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.6 * cw${COVERS.indexOf('evergreen forest')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_ + cw${COVERS.indexOf('heath and moor')}_ + cw${COVERS.indexOf('temperate rainforest')}_, 0.0, 1.0);
+    float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + 0.6 * cw${COVERS.indexOf('mediterranean')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
     float gCrust = clamp(cw${COVERS.indexOf('desert')}_ + cw${COVERS.indexOf('dried sea bed')}_ + 0.4 * cw${COVERS.indexOf('cold desert')}_ + 0.4 * cw${COVERS.indexOf('polar desert')}_ + 0.3 * cw${COVERS.indexOf('savanna')}_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
     // patch gets small on the screen, PATCHES.)
@@ -528,6 +528,8 @@ ${COVER_GLSL}
 // canopy, its soil, how wooded (docs/LAND_UP_CLOSE_PLAN.md phase 3); the season's warmth now over its year's (its north's or its south's).
 vec3 grassC_;
 vec3 leafC_;
+// How much of the north's year a place has (its woods' crowns, canopy.ts crownNorth_).
+float north_ = 1.0;
 vec3 soilC_;
 float woodedC_;
 // How its trees stand there, where it lies (cover.ts standHere, biomeKit.ts stand).
@@ -563,8 +565,9 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
   // (Its borders a pixel wide: how much its margins change across one.)
   float s = 0.6 * (fwidth(field) + fwidth(summer) / ${CHOICE.warmth.toFixed(1)}) + 0.002;
   float growing = growingWarmth(warm, half_);
-  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), 0.0, field, s, high - u_land.x);
+  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, high - u_land.x);
   float north = smoothstep(-0.05, 0.05, v_north.z);
+  north_ = north;
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   int top = 0;
   float most = cw0_;
@@ -670,6 +673,7 @@ ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The
   woods_g = woods;
   vec3 open = mix(meadow_, soilC_, soil_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
+  crownNorth_ = north_;
   vec3 c = mix(open, crownsHere(firsC_, groves, small, leafC_) * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, u_snow, cw0_);
@@ -778,7 +782,7 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 ${once ? FROM_G_GLSL : ''}
 void main() {
 ${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${isThing(kind) ? '  // (Whether it is a rock; how much light is left in its hollows.)\n  bool rock_ = false;\n  float left_ = 1.0;\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
-  vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
+  vec3 c = ${kind === KIND.card ? `mix(mix(v_color, vec3(${STRAW_TONE.join(', ')}), v_dry) * ${CARD_TONE.toFixed(2)}, mix(v_color, vec3(${STRAW_TONE.join(', ')}), pic_.b / pic_.a) * ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : 'v_color'};
 ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The season's snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y${kind === KIND.thing ? ' + ragged_' : ''}));\n` : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
@@ -1905,6 +1909,13 @@ export class TrialRenderer {
       if (u.u_leaves) gl.uniform3fv(u.u_leaves, this.leaves);
       if (u.u_crowns) gl.uniform4fv(u.u_crowns, this.forest.crowns.tones);
       if (u.u_crownWays) gl.uniform2fv(u.u_crownWays, this.forest.crowns.ways);
+      // (Each wooded cover's own trees, painted past where they are drawn: canopy.ts coverCrowns.)
+      if (u.u_coverCrowns) {
+        const covers = this.forest.coverCrownsNow();
+        gl.uniform4fv(u.u_coverCrowns, covers.tones);
+        gl.uniform4fv(u.u_coverBlooms!, covers.blooms);
+        gl.uniform1fv(u.u_coverFirs!, covers.firs);
+      }
       if (u.u_season) gl.uniform1f(u.u_season, Math.cos(2 * Math.PI * (season.phase - 0.25 - SEASON_LAG)));
       // (The grass's blades under the season's snow as the ground at one's feet: how much colder than its summer it is now, turf.ts.)
       if (u.u_drop) gl.uniform1f(u.u_drop, seasonDrop());
