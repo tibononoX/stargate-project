@@ -16,7 +16,7 @@ import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rea
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
 import { STAND, cutIn, flankOf, sideSurface, standing, tilted, type Flank } from './side.ts';
-import { FRAME, GLASS, smooth, windshield } from './windshield.ts';
+import { FRAME, GLASS, PANE, smooth, windshield } from './windshield.ts';
 
 /**
  * Its nose: how high and how wide each part of it is are the print model's (the owner gave it as accurate), its depths mapped square to the
@@ -101,6 +101,11 @@ export const HEADLIGHT = (() => {
   const at = faceSurface(SHAPE).at(0, SLOT.to - 0.004, (strip.deep + strip.shallow) / 2);
   return { ...strip, at, way: unit([0, -0.22, 1]), cone: [Math.cos(30 * DEG), Math.cos(14 * DEG)] as P2 };
 })();
+/**
+ * A place on the windshield's pane, by its outline's own reckoning (windshield.ts GLASS: across, and up the face from its lip, m), in the model's frame: where
+ * the jumper's nav marks its target, as Elite Dangerous does, only where the glass is (docs/jumper-plan/13-nav.md phase 2). The face is flat: so is the pane.
+ */
+export const onGlass = (x: number, v: number) => faceSurface(SHAPE).at(x, v, -SUNK - PANE);
 /** Over the windshield, under the brow, a smaller pocket, not so deep, its upper edge stepped, one tongue jutting into it from starboard. */
 const OVER: readonly P2[] = [
   [-0.7, 3.84], [-0.64, 3.925], [-0.47, 3.925], [-0.28, 4.115], [0.24, 4.115], [0.38, 3.95], [0.55, 3.95], [0.63, 3.83], [0.76, 3.78], [0.72, 3.73],

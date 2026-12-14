@@ -7,6 +7,10 @@ import { bodyCard } from '../src/lib/starMapCards.ts';
 import { navPanes, navPoint } from '../src/tuner/camera/glNavPane.ts';
 import { navRows, type NavRow } from '../src/tuner/camera/navList.ts';
 import { CARD, LIST, ROWS, SHOWN, TARGET_ICON, navHit, scrolled, type NavShow } from '../src/tuner/camera/navPicture.ts';
+import { GLASS_MIDDLE, PLATE, farWords, inGlass, markOf, markWords, plateAt, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
+import { heavensAt } from '../src/tuner/camera/heavens.ts';
+import { onGlass } from '../src/tuner/ships/jumper.ts';
+import { GLASS } from '../src/tuner/ships/windshield.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const mapOf = (seed: number): SystemBodies => {
@@ -130,5 +134,100 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     const trial = source('glTrial.ts');
     expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
+  });
+});
+
+// Phase 2: its target marked on its windshield, collimated, on its glass only (navMark.ts, glNavMark.ts).
+describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phase 2)", () => {
+  const plus = (a: readonly number[], b: readonly number[], k = 1) => a.map((c, i) => c + b[i]! * k) as unknown as [number, number, number];
+  const minus = (a: readonly number[], b: readonly number[]) => a.map((c, i) => c - b[i]!) as unknown as [number, number, number];
+  /** The pilot's eyes, about where they are (cabin.ts PLACES): behind the glass, inside. */
+  const EYE = plus(plateAt(GLASS_MIDDLE), PLATE.out, -1.2);
+  const eyeSide = Math.sign(minus(EYE, plateAt(GLASS_MIDDLE)).reduce((t, c, i) => t + c * PLATE.out[i]!, 0));
+
+  it('lays its pane as the model has it: flat, square, a unit a metre', () => {
+    const dot = (a: readonly number[], b: readonly number[]) => a.reduce((t, c, i) => t + c * b[i]!, 0);
+    expect(Math.hypot(...PLATE.across)).toBeCloseTo(1, 9);
+    expect(Math.hypot(...PLATE.up)).toBeCloseTo(1, 9);
+    expect(dot(PLATE.across, PLATE.up)).toBeCloseTo(0, 9);
+    for (const [x, v] of [GLASS_MIDDLE, GLASS[0]!, GLASS[3]!]) expect(plateAt([x, v])).toEqual(onGlass(x, v).map((c) => expect.closeTo(c, 9)));
+    expect(eyeSide).not.toBe(0);
+  });
+
+  it('marks a target where the way to it from the eye crosses the glass, so it sits on it whichever eye it is seen from', () => {
+    for (const to of [GLASS_MIDDLE, [GLASS_MIDDLE[0] + 0.25, GLASS_MIDDLE[1] + 0.05], [GLASS_MIDDLE[0] - 0.3, GLASS_MIDDLE[1] - 0.04]] as const) {
+      expect(inGlass(to)).toBe(true);
+      const way = minus(plateAt(to), EYE);
+      const m = markOf(EYE, way);
+      expect(m.arrow).toBeNull();
+      expect(m.at[0]).toBeCloseTo(to[0], 9);
+      expect(m.at[1]).toBeCloseTo(to[1], 9);
+      // (Collimated: from another eye, the same way, its mark moved with the eye, on that eye's line to it.)
+      const other = plus(EYE, [0.08, 0.05, -0.03]);
+      const n = markOf(other, way);
+      const along = minus(plateAt(n.at), other);
+      const cross = [along[1] * way[2] - along[2] * way[1], along[2] * way[0] - along[0] * way[2], along[0] * way[1] - along[1] * way[0]];
+      expect(Math.hypot(...cross) / (Math.hypot(...along) * Math.hypot(...way))).toBeLessThan(1e-9);
+    }
+  });
+
+  it('off the glass, an arrow on it by its edge, the way to turn: behind the frame, off to a side, behind one', () => {
+    // (Far to the right of the glass, through its frame: an arrow to the right, inside the glass.)
+    const right = minus(plateAt([GLASS_MIDDLE[0] + 3, GLASS_MIDDLE[1]]), EYE);
+    const r = markOf(EYE, right);
+    expect(r.arrow).not.toBeNull();
+    expect(Math.cos(r.arrow!)).toBeGreaterThan(0.99);
+    expect(inGlass(r.at)).toBe(true);
+    expect(r.at[0]).toBeGreaterThan(GLASS_MIDDLE[0]);
+    // (High above it: up.)
+    const up = markOf(EYE, minus(plateAt([GLASS_MIDDLE[0], GLASS_MIDDLE[1] + 4]), EYE));
+    expect(Math.sin(up.arrow!)).toBeGreaterThan(0.99);
+    expect(inGlass(up.at)).toBe(true);
+    // (Behind and to the left: the way round to it, to the left.)
+    const behind = plus(minus(EYE, plateAt(GLASS_MIDDLE)), PLATE.across, -0.5);
+    const b = markOf(EYE, behind);
+    expect(b.arrow).not.toBeNull();
+    expect(Math.cos(b.arrow!)).toBeLessThan(0);
+    expect(inGlass(b.at)).toBe(true);
+  });
+
+  it('finds every body of the sky by its map id, the moons as the sky draws them', () => {
+    for (const seed of [3000, 10]) {
+      const env = seededPlanet(seed);
+      const h = heavensAt(env, seed, 1765000000000, env.day.latitude, 0);
+      const map = mapOf(seed);
+      const R = 6.4e6;
+      expect(targetOf(h, h.home.id, R)).toEqual({ at: [0, 0, 0], radius: R });
+      expect(targetOf(h, h.sunId, R)!.radius).toBeGreaterThan(1e8);
+      for (const p of h.planets) expect(targetOf(h, p.id, R)!.at).toEqual(p.way.map((c) => c * p.far));
+      for (const m of h.moons) expect(targetOf(h, m.id!, R)!.at).toEqual(m.at);
+      // (Every moon and planet of the map is somewhere in its sky.)
+      const findable = map.bodies.filter((b) => b.role === 'moon' || b.role === 'planet' || b.role === 'star');
+      const lost = findable.filter((b) => !targetOf(h, b.id, R)).map((b) => `${b.role} ${b.id}`);
+      expect(lost, `seed ${seed}`).toEqual([]);
+      expect(targetOf(h, 'nowhere', R)).toBeNull();
+    }
+  });
+
+  it('says how far, and how long at the speed it is closed on', () => {
+    expect(farWords(850)).toBe('850 m');
+    expect(farWords(384_400_000)).toBe('384,400 km');
+    expect(farWords(2.2e11)).toBe('1.47 AU');
+    expect(soonWords(42)).toBe('42 s');
+    expect(soonWords(600)).toBe('10 min');
+    expect(soonWords(9000)).toBe('2 h 30 min');
+    expect(markWords('VII', 384_400_000, 0)).toEqual(['VII', '384,400 km']);
+    expect(markWords('VII', 384_400_000, 1_000_000)).toEqual(['VII', '384,400 km · 6 min']);
+  });
+
+  it('is drawn on the glass only, from the pilot\'s eyes, with the HUD, once the jumper is powered and a target set', () => {
+    const mark = source('glNavMark.ts');
+    expect(mark).toContain('  if (!inside) discard;');
+    expect(mark).toContain('if (!this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;');
+    const trial = source('glTrial.ts');
+    expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright);');
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('const marked = nav.target && cockpit && parked && piloted && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;');
+    expect(page).toContain(', mark: markNow, nav: ');
   });
 });

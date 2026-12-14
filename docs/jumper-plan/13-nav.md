@@ -23,11 +23,15 @@ What it builds on:
   to set it as the target, or to let the target go.
 - Tests: the list's order and nesting from real systems; a point of the view to a row of a pane and back; the card's figures; the wiring read as text.
 
-## Phase 2: the target on the windshield
+## Phase 2: the target on the windshield (done, 2026-12-14: navMark.ts, glNavMark.ts; tested, not yet seen lit in the browser)
 - Its mark collimated, as Elite Dangerous's: drawn where the way to it from the eye crosses the windshield's glass, nowhere else, so it lies on the target
   as one looks, wherever one's head is; its name and how far it is beside it.
 - Off the glass: on the glass's edge, an arrow the way to turn.
 - Tests: the mark where the target is seen through the glass, none past its frame; the arrow's way.
+- Made so: the pane is flat (its face is), so the mark is where the line from the pilot's eyes (as drawn, his head's shove with it) along the target's way
+  meets its plane (navMark.ts `markOf`); a picture laid there, as wide to the eye wherever it is (3.4 degrees, glNavMark.ts `MARK_WIDE`), each pixel off
+  the glass's outline discarded, behind what of the cockpit is nearer. The target found among the sky's bodies by its map id (heavens.ts gives the moons
+  and other suns theirs), the moons where the sky draws them; its distance to its surface; how long, by how fast it closed in the last half second.
 
 ## Phase 3: kept as one goes
 - The target kept as the jumper is handed to another planet's page ([12-between-planets.md](12-between-planets.md) phase 3), and on the system map.

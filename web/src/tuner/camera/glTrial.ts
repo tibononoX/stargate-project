@@ -77,6 +77,7 @@ import { levelFor, type Level } from '../ships/detail.ts';
 import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
 import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
+import { NavMark, type MarkShow } from './glNavMark.ts';
 import type { NavShow } from './navPicture.ts';
 import type { Showing } from './hudPicture.ts';
 import type { Hud } from './jumperHud.ts';
@@ -139,6 +140,8 @@ export type TrialView = {
     hud?: { data: Hud; show: Showing } | null;
     /** Its nav on its dashboard, and its card by the seat on `side` (+1 port, -1 starboard): glNavPane.ts; none, off. */
     nav?: { show: NavShow; side: number } | null;
+    /** Its target marked on its windshield, from the pilot's eyes (glNavMark.ts); none, no target or not seen from there. */
+    mark?: MarkShow | null;
     /** How much of the sky's light it gets, as much air as there is over it (docs/jumper-plan/12 phase 1: high up, none of the sky's daylight; 1 unless). */ sky?: number;
     /**
      * Out of its world's air: lit as space lights it, not as the land under it is (`spaceLit`, docs/jumper-plan/12 phase 2); and, made here, that light.
@@ -1606,6 +1609,8 @@ export class TrialRenderer {
   /** The jumper's nav on its dashboard (glNavPane.ts); how its frame was last seen, and lifted, and the card's side: for the mouse (`navAt`). */
   private navs: NavPanes | null = null;
   private navSeen: { view: number[]; lift: number; side: number } | null = null;
+  /** Its target on its windshield (glNavMark.ts). */
+  private marks: NavMark | null = null;
   /** Where on the jumper's nav's picture (px) a point of the view is (CSS px, of a view so big), as it was last drawn; none off it (glNavPane.ts navPoint). */
   navAt(x: number, y: number, w: number, h: number): { x: number; y: number } | null {
     const seen = this.navSeen;
@@ -1957,6 +1962,8 @@ export class TrialRenderer {
     else this.huds?.prepare(null, null, performance.now());
     if (view.jumper?.nav) (this.navs ??= new NavPanes(this.gl)).prepare(view.jumper.nav.show, view.jumper.nav.side);
     else this.navs?.prepare(null, 1);
+    if (view.jumper?.mark) (this.marks ??= new NavMark(this.gl)).prepare(view.jumper.mark);
+    else this.marks?.prepare(null);
     const landLit = { ...lit, ground: groundLight(lit, this.around) };
     const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
     const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels, dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels } }, ...(shipLit ? { lit: shipLit } : {}) };
@@ -2299,6 +2306,8 @@ export class TrialRenderer {
       // (Its nav with it; how it was seen kept for the mouse.)
       this.navs?.draw(s, parked, lift, this.hudBright);
       if (v.jumper?.nav) this.navSeen ??= { view: viewOfShip(s, parked), lift, side: v.jumper.nav.side };
+      // (Its target on its windshield, on the glass only.)
+      this.marks?.draw(s, parked, lift, this.hudBright);
     }
     gl.depthRange(0, 1);
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
@@ -2364,6 +2373,7 @@ export class TrialRenderer {
     this.ship?.dispose();
     this.huds?.dispose();
     this.navs?.dispose();
+    this.marks?.dispose();
     this.gate.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();

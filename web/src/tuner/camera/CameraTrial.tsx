@@ -98,6 +98,8 @@ import { OnPage } from './onPage.ts';
 import { LOOK_AHEAD, lookMoved, lookStep, type Look } from './lookRound.ts';
 import { navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
+import { markOf, markWords, targetOf } from './navMark.ts';
+import type { MarkShow } from './glNavMark.ts';
 import { bodyCard, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
 import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
@@ -940,6 +942,8 @@ export function CameraTrial() {
     let navList: readonly NavRow[] | null = null;
     let navHere: { at: number; id: string | null } = { at: -Infinity, id: null };
     let navCard: { id: string; at: number; card: BodyCard } | null = null;
+    /** Its target: how far it was (m) half a second or so ago, and how fast it closed on it then (m/s): its mark's words (navMark.ts). */
+    let navClose: { id: string; at: number; far: number; closing: number } | null = null;
     let lightsWas = false;
     /** Its ramp's key or button held last beat (binds.ts `ramp`). */
     let rampWas = false;
@@ -2230,6 +2234,20 @@ export function CameraTrial() {
         piloted = { x: ex + cockpit.shove[0], y: ey + cockpit.shove[1], z: ez + cockpit.shove[2], ...eyeTurn(ahead, right), level: 0.5 };
         chase = null;
       } else [chase, cockpit] = [null, null];
+      // (Its target marked on its windshield as Elite Dangerous does, from his eyes, on its glass only: docs/jumper-plan/13-nav.md phase 2, navMark.ts.)
+      let markNow: MarkShow | null = null;
+      const marked = nav.target && cockpit && parked && piloted && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;
+      if (marked && nav.target && parked && piloted && ship && shipAt) {
+        const to = marked.at.map((c, i) => c - shipAt[i]!) as unknown as V3;
+        const far = Math.max(0, Math.hypot(...to) - marked.radius);
+        if (navClose?.id !== nav.target) navClose = { id: nav.target, at: now, far, closing: 0 };
+        else if (now - navClose.at > 500) navClose = { id: nav.target, at: now, far, closing: (navClose.far - far) / ((now - navClose.at) / 1000) };
+        // (Its way, from the land's frame where it is to the chart's, then the jumper's own; his eyes in it, as its glass is drawn, unlifted.)
+        const way = intoShip(parked, outOf(frameAt(wayTo(ship.at[0], ship.at[2])), to), true);
+        const seen = intoShip(parked, [piloted.x, piloted.y, piloted.z]);
+        const eye: V3 = [seen[0], seen[1] - shipLook.lift, seen[2]];
+        markNow = { mark: markOf(eye, way), words: markWords(navList?.find((row) => row.id === nav.target)?.name ?? '', far, navClose.closing), eye };
+      } else if (!nav.target) navClose = null;
       // (From high up, every body where it is from the eye: the sun as big and as bright as it is there, its other suns, its other planets, the planet
       // itself as they are far out: docs/real-sky-plan/10 phase 6, world.ts skyFrom.)
       // (The jumper's eye high up seen from as the free camera's is: docs/jumper-plan/12 phase 1.)
@@ -2314,7 +2332,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null }, side: Math.sign(PLACES[sitting.place]!.hips[0]) || 1 } : null } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null }, side: Math.sign(PLACES[sitting.place]!.hips[0]) || 1 } : null } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -2656,7 +2674,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; off the glass, an arrow at its edge shows the way to turn. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
