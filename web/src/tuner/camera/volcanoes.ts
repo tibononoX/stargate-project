@@ -6,8 +6,10 @@
 // a lid that floods over's small shields. Each shaped by its kind (`riseOf`). Pure: what it needs of the map is handed to it.
 import type { Regime } from '@stargate/shared';
 import type { V3 } from './globeMap.ts';
+import { craterSeen } from './craters.ts';
 
-export const KINDS = ['shield', 'giant', 'swell', 'strato', 'caldera', 'patera', 'seamount'] as const;
+/** (Its last two not volcanoes: a world's big impact craters, simple and complex, laid on its map as these are: mapCraters.ts.) */
+export const KINDS = ['shield', 'giant', 'swell', 'strato', 'caldera', 'patera', 'seamount', 'impact', 'basin'] as const;
 export type Kind = (typeof KINDS)[number];
 export const STATES = ['active', 'dormant', 'extinct'] as const;
 export type State = (typeof STATES)[number];
@@ -79,6 +81,14 @@ const along = (at: V3, way: V3, angle: number): V3 => {
 export function riseOf(v: Volcano, off: number, cell: number): number {
   const wide = Math.max(v.wide, 1.2 * cell);
   if (off >= wide) return 0;
+  // (An impact crater, its bowl `crater` wide, its depth `deep`, its rim `high` (craters.ts crater): as a cell so wide sees it, whole from some six cells
+  // across, then the dip that holds as much, wider than a cell's width at the least, as shallow as it is wider.)
+  if (v.kind === 'impact' || v.kind === 'basin') {
+    const r = wide / 2;
+    const k = (v.crater / r) ** 2;
+    const gone = r > v.crater ? 1 : Math.min(1, Math.max(0, (cell / v.crater - 0.3) / 0.3));
+    return craterSeen(off / r, v.deep * k, v.high * k, v.kind === 'basin', gone);
+  }
   const s = off / wide;
   const k = (v.wide / wide) ** 2;
   let h: number;
@@ -105,7 +115,7 @@ export function riseOf(v: Volcano, off: number, cell: number): number {
 /** How much of it is steep slopes and rock, 0 to 1 (the map's `mount`): a cone's flanks, a shield's or a swell's hardly. */
 export function roughOf(v: Volcano, off: number, cell: number): number {
   const wide = Math.max(v.wide, 1.2 * cell);
-  if (off >= wide) return 0;
+  if (off >= wide || v.kind === 'impact' || v.kind === 'basin') return 0;
   const s = off / wide;
   const steep = v.kind === 'strato' || v.kind === 'seamount' ? 0.6 : v.kind === 'giant' ? 0.35 : 0.2;
   return steep * (1 - s * s) * Math.min(1, v.wide / wide);

@@ -12,6 +12,7 @@ import { CELL_ANGLE, CELLS } from './treePlaces.ts';
 import { WORLD_NUMBERS } from './worldGlsl.ts';
 import { formsKept } from './forms.ts';
 import { bulgeNumbers } from './bulges.ts';
+import { NO_CRATERS } from './craters.ts';
 
 type Name = (typeof WORLD_NUMBERS)[number][0];
 const locked = SEEDED.day.locked !== undefined;
@@ -39,7 +40,13 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   forms_: worldForms().bits,
   tall_: worldForms().tall,
   ...bulgeNumbers(),
+  ...craterNumbers(),
 });
+/** Its craters' numbers (craters.ts CraterWorld), its map's. */
+function craterNumbers() {
+  const c = planetMade()?.map.craters ?? NO_CRATERS;
+  return { craterAges_: [c.old, c.plains, c.parts, c.seaFloor], craterRule_: [c.rate, c.cut, c.wear, c.ice], craterComplex_: c.complex, craterSalt_: c.salt };
+}
 /** This world's own forms of its plants (forms.ts). */
 export const worldForms = () => formsKept(SEED, BODY.gravity);
 

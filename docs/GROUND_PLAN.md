@@ -94,6 +94,8 @@ its bubbles drawn the nearest first, the calm surface not worked out under the d
 - The owner's rules: believable, varied by seed; flat, crisp, never photographic, never marbled; no flat ovals, no repeated balls, no ruled flat bottoms, nothing standing on something else;
   no buildings or ruins (the civilisation layer's); no light that comes from nowhere; a biome shown in one season is shown in all of them.
 - The way from the gate and to the DHD stays clear, and what the character bumps into is what one sees.
+- **In Chromium browsers only, for now** (the owner, 2026-12-14: "We're dropping firefox support for now"): Firefox and its forks (Floorp, LibreWolf) get a page saying so and
+  naming Chrome, Edge, Brave, Opera, Vivaldi, before anything is made (tuner/camera/firefox.tsx, test/firefox.test.ts). Its Firefox workarounds stay in the code; none are needed of new work.
 - WebGL only, no new dependency, our own models (never copied or measured from anyone's). Players without the graphics card keep today's ground, as they keep the old gate.
 - **Its cost is measured at every phase** on the bench, against today's ground, on the owner's machine and a small screen; the limit is set with the owner at the sample. Built in a worker, so that
   arriving on a world never freezes the page.

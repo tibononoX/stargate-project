@@ -117,7 +117,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Weather and clouds | [WEATHER_PLAN](WEATHER_PLAN.md) |
 | The 2D scene on the graphics card | [GL_PLAN](GL_PLAN.md) |
 | **Play in 3D**: what the 3D world is and is to become | [GROUND_PLAN](GROUND_PLAN.md) |
-| Its planet made from the rules, phase by phase; each rule against the code | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md) |
+| Its planet made from the rules, phase by phase; each rule against the code; its craters, on every world and the small moons | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md); [CRATER_PLAN](CRATER_PLAN.md) |
 | Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
 | Its snow as designed for phase 6: one year worked out a pixel, the wind's share, avalanche paths, cornices, scree, footprints | [land 15](land-up-close-plan/15-the-snow.md) |
@@ -163,7 +163,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Running the project, its API and realtime | [README](../README.md) |
 | **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md); from high up, [land 07](land-up-close-plan/07-the-cost-from-high-up.md) and [09](land-up-close-plan/09-each-pixel-once-built.md) |
 | What slowed the 2D game, browser by browser | [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) ("What the first logs found"), [GL_PLAN](GL_PLAN.md) |
-| Firefox and Floorp on the graphics card | [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md) |
+| Firefox and Floorp on the graphics card (Play in 3D dropped them, 2026-12-14: Chromium only, [GROUND_PLAN](GROUND_PLAN.md) "What must hold") | [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md) |
 | The old database: what its data looks like (counts only) | [rebuild-plan/01](rebuild-plan/01-1-target-architecture.md) (section 2) |
 | The old app | [LEGACY](LEGACY.md); how the live one looks: `git show origin/dev:frontend/...` |
 | **What was done each day** | [JOURNAL](JOURNAL.md), then `git log` |

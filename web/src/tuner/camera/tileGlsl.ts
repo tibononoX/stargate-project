@@ -15,6 +15,7 @@ import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
 import { SHORE_BANK, SHORE_RISE, SWAY } from './valleys.ts';
+import { CRATER_SHAPE_GLSL } from './craters.ts';
 
 /** The lists' texture is so many texels wide. */
 export const LIST_WIDE = 1024;
@@ -38,6 +39,8 @@ precision highp sampler2DArray;
 // Direct3D makes its pixel shader again for each set of pictures but the plainest: 6 s more in Floorp, measured 2026-12-09).
 out vec4 o_tile;
 uniform int u_pass;
+// An impact crater's shape (craters.ts), for the big ones on its map (volcano below).
+${CRATER_SHAPE_GLSL}
 
 // The tile: its level, its face, which along it and down it; its level's cells a face's side; the first level's.
 uniform ivec4 u_tile;
@@ -371,16 +374,25 @@ float standsAt(float made, float lift, float to, vec3 shelf) {
   return (h < 0.0 ? -drowned(-h, shelf) : plainAt(h, shelf.x)) + u_standing.z;
 }
 
-// A volcano (volcanoes.ts riseOf, roughOf; its kinds in KINDS' order: shield, giant, swell, strato, caldera, patera, seamount).
-void volcano(int at, vec3 d, inout float rise, inout float rough) {
+// A volcano (volcanoes.ts riseOf, roughOf; its kinds in KINDS' order: shield, giant, swell, strato, caldera, patera, seamount; then an impact crater,
+// simple and complex: craters.ts, mapCraters.ts).
+void volcano(int at, vec3 d, inout float rise, inout float rough, inout float raw) {
   vec4 v0 = listed(at);
   vec4 v1 = listed(at + 1);
   float wide = max(v0.w, 1.2 * u_cellRad);
   float off = angle(d, v0.xyz);
   if (off >= wide) return;
+  int kind = int(v1.y + 0.5);
+  if (kind >= 7) {
+    float r = wide / 2.0;
+    float kc = (v1.w / r) * (v1.w / r);
+    float gone = r > v1.w ? 1.0 : clamp((u_cellRad / v1.w - 0.3) / 0.3, 0.0, 1.0);
+    // (A hollow of its land, worn with it: added to it, not over it.)
+    raw += craterSeen_(off / r, listed(at + 2).x * kc, v1.x * kc, kind == 8, gone);
+    return;
+  }
   float s = off / wide;
   float k = (v0.w / wide) * (v0.w / wide);
-  int kind = int(v1.y + 0.5);
   float h;
   if (kind == 3) h = pow(1.0 - s, v1.z > 0.5 ? 1.4 : 1.8);
   else if (kind == 6) h = pow(1.0 - s, 1.3);
@@ -639,7 +651,7 @@ void main() {
   // Its volcanoes stand over all the rest.
   float lift = 0.0;
   float rough = 0.0;
-  for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough);
+  for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough, raw);
   float lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
   // Worn down towards its sea, or its sea's floor filled by what came off it; then worn by its glaciers, as the first level is (globeMap.ts standsAt; iceCap, worn).
   vec4 E = plane(u_planeE, d);

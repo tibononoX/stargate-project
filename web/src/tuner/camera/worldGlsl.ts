@@ -46,6 +46,13 @@ export const WORLD_NUMBERS = [
   ['bulge_', 'vec4'],
   ['bulgeLook_', 'vec4'],
   ['bulgeShift_', 'float'],
+  /** Its craters (craters.ts CraterWorld): its ground's ages, Gyr (its old crust's, its plains', the height over its sea that parts them, m, its sea floors');
+   * its bombardment, the air's cut (km), its wear (km a Gyr), 1 on ice; its complex size, km; its seed in their hashes. */
+  ['craterAges_', 'vec4'],
+  ['craterRule_', 'vec4'],
+  ['craterComplex_', 'float'],
+  /** Its seed in its craters' hashes (craters.ts saltOf). */
+  ['craterSalt_', 'int'],
 ] as const;
 
 export const WORLD_GLSL = `

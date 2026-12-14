@@ -32,7 +32,8 @@ import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, hiddenRings, RINGS, SECTORS, TO, farTriangles, sectorSees, spanFor, type Span } from './far.ts';
 import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, gateHere, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
 import { HOME_DISC } from './space.ts';
-import { cellsOf, LATTICES, pointOf } from './relief.ts';
+import { cellsOf, CRATERS_FOR_COVERS, FRESH, LATTICES, pointOf } from './relief.ts';
+import { CRATER_CELLS } from './craters.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, SUN_CD, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
@@ -42,7 +43,7 @@ import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points, woodedAt } from './land.ts';
+import { APRON, PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 /** Its moving sky held still (the aurora's flow), as the plants are: ?still, or the player's reduced motion. */
 const STILL_SKY = typeof location !== 'undefined' && (new URLSearchParams(location.search).has('still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -838,7 +839,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
-${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
+${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    vec3 dc_ = normalize(v_way);\n    vec4 wc_;\n    float mh_ = mapAt(dc_, wc_).x;\n    float apron_ = smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x))  craterUnder_ = cratersOf2(v_q, dc_, mh_, px, px, ' + CRATERS_FOR_COVERS + ', false).x * apron_;\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11.)\n    if (craterRule_.y < 1e-3) craterFresh_ = craterFresh(v_q, dc_, mh_, px) * apron_;\n  }\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
 ${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, u_sunTo);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
@@ -865,7 +866,9 @@ ${kind === KIND.far ? '    crownUp_ = clamp(-way.y, 0.0, 1.0);\n' : ''}    if (o
       c = mix(c, farLand(q_, off), far_);
 ${kind === KIND.far ? '      canopy_ *= far_;\n' : ''}    }
     sky *= 1.0 - 0.28 * wood;
-  }` : ''}
+${kind === KIND.far ? `    // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
+    c *= 1.0 + ${FRESH.gain.toFixed(2)} * craterFresh_;
+` : ''}  }` : ''}
 ${kind === KIND.far && !once ? GROUND_LAY : ''}
 ${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan/10 R2: the far land's bands by its ground's lie, the blade's own turn softly over them;
   // a little darker at its foot, lighter at its tip, on the whole as its ground.)
@@ -988,7 +991,11 @@ ${was ? `      float h = reliefAt(v_q, up, px);
       // compiler can't unroll (u_zero, relief.ts): its body compiled once. Copied out three times, with reliefOf twice in each, Windows' compiler
       // took minutes over the land's shader, the screen black meanwhile in Floorp, 2026-12-11.)
       vec2 hs[3];
-      for (int i = 0; i < 3 + u_zero; i++) hs[i] = reliefOf2(v_q + (i == 1 ? ex : i == 2 ? ez : vec3(0.0)), up, px, 3.0 * px, g, g);
+      // (Its craters with it, as the pixel and its mesh see them: relief.ts cratersOf2.)
+      for (int i = 0; i < 3 + u_zero; i++) {
+        vec3 qi = v_q + (i == 1 ? ex : i == 2 ? ez : vec3(0.0));
+        hs[i] = reliefOf2(qi, up, px, 3.0 * px, g, g) + cratersOf2(qi, d_, m_.x, px, g, ${CRATER_CELLS.length}, true);
+      }
       vec2 h0 = hs[0];
       vec2 hx = hs[1];
       vec2 hz = hs[2];
