@@ -50,7 +50,7 @@
   shadow its edges throw inside it.
 - **The aft cabin**: padded benches down both sides, three rows of blocks in their backs, from the first post to the second strut; there they are parted, 13 cm,
   dark, then go on to the leaning wall, the last blocks ending upright under it. Rubber mats full of holes all along its aisle, three tiles wide as on the ramp (none under the benches since 2026-12-14). A handle either
-  side between two trays. At the head of the rear doorway a panel down to the ceiling. On each bench's end a bracket with a dark shape like an hourglass cut in
+  side between two trays. Over the rear doorway's head the vault and the ceiling are seen through it (the panel down to them it had, the owner had removed, 2026-12-14: "No remove the brow completely"). On each bench's end a bracket with a dark shape like an hourglass cut in
   it; by the rear doorway a blue-grey post either side, its foot jogging aft twice. Behind the benches, unseen, the floor, its mats and the wall are cut back
   round the pods' wells, and the foot of a post and of a strut over them (06-pods.md).
 - **Its window's rim**: round the windshield a broad rim flares out into the cockpit to a crisp edge, the wall round it dark.
