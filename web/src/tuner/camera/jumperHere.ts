@@ -65,6 +65,18 @@ export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: num
   return { aft, cockpit: aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on) };
 }
 /**
+ * Its lamps kept lit so long after he has left the ship, s (the owner, 2026-12-14: "When you leave the jumper, the lights should turn off after a few
+ * seconds"): as long as he is in, those asked for (`lampsAsked`, asked again from those kept, so the cockpit's stays lit); once out, those that were
+ * lit, till `LAMPS_AFTER` seconds have gone by; coming back in before then, they stay as they were.
+ */
+export const LAMPS_AFTER = 3;
+export type LampsKept = { lamps: Lamps; away: number };
+export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
+  if (asked.aft) return { lamps: asked, away: 0 };
+  const away = was.away + dt;
+  return { lamps: away < LAMPS_AFTER ? was.lamps : { cockpit: false, aft: false }, away };
+}
+/**
  * How much of what the eye sees is its cabin (1 within it, none outside, half way in its doorways), the light of the lamps of the room it is in there
  * (lux: some 300 on the whole lit, `power` as far as they are), and the share of the day's light on level ground that room's openings let in (the aft
  * cabin through its doorway, the cockpit through its windshield too): what the eye is metered by inside (glSky360.ts `room`), so that it adapts indoors.

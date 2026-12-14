@@ -89,6 +89,20 @@ describe('the jumper, solid', () => {
     }
   });
 
+  it('stops him at its ramp’s side, down, where it is too high to step on; lets him step off it', () => {
+    // (The owner, 2026-12-14: "there is a problem with the ramp's collision, I keep going through it (when opened)": down, it had been stood on alone.)
+    const mid = (s.deck.z0 + s.deck.z1) / 2;
+    for (const side of [1, -1]) {
+      const into = walk(open, [side * 2.5, mid], [-side, 0], 3);
+      expect(Math.abs(into.x)).toBeGreaterThan(s.deck.x1);
+      expect(into.sunk).toBeLessThan(0.01);
+      const off = walk(open, [0, mid], [side, 0], 3);
+      expect(Math.abs(off.x)).toBeGreaterThan(s.deck.x1 + 0.5);
+      expect(off.y).toBeLessThan(0.02);
+    }
+    expect(solidNow(s, open).parts.ramp).toEqual(plateOf(s, DOWN).boxes);
+  });
+
   it('is shut by its ramp shut, and parted by its door shut', () => {
     const shut = walk({ turn: 0, door: 1 }, [0, behindRamp], [0, 1], 9);
     expect(shut.z).toBeLessThan(RAMP.hinge[1] - 0.5);

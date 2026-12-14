@@ -136,6 +136,16 @@ dimmed as a car's or a cockpit's by the light on level ground outside (`lampsDim
 glow and the cabin's meter): full from 1000 lux (an overcast day's), down as its square root, at night a hundredth (3 lux in the cabin) under 0.1 lux.
 Seen in the browser pane, world 3000 at midnight under its moon: the cabin a dim night level where undimmed it had been fully lit.
 
+Then: "When you leave the jumper, the lights should turn off after a few seconds": once out, those that were lit stay so 3 s (`lampsKept`,
+`LAMPS_AFTER`); back in before then, they stay as they were, the cockpit's too.
+
+## Its ramp's sides, down (the owner, 2026-12-14)
+
+"there is a problem with the ramp's collision, I keep going through it (when opened)": down, the ramp had been a slope stood on and nothing more, so one
+walking into its side where it is over a step high went through it (walked in node: from port at its middle, straight across at ground height). Down,
+it is now also its plate as it rests (solid.ts `solidNow`, `plateAt` at `down`), as on its way: one is stopped at its side, steps onto it where it is
+low enough, walks up it and steps off its side as before (test/jumperSolid.test.ts).
+
 ## By every gate (the owner, 2026-12-14)
 
 "Put a jumper down near all gates for testing purposes. Make an exclusion zone for trees etc, so it doesn't spawn inside one": parked by every gate in

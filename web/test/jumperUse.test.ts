@@ -58,13 +58,13 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
     expect(inItsWay('door', s, parked, { x: 0, z: 1.2 })).toBe(false);
   });
 
-  it('holds its ramp solid where it is on its way, nothing of it once down; its door’s leaves apart', () => {
+  it('holds its ramp solid where it is on its way, its plate as it rests once down; its door’s leaves apart', () => {
     const half = solidNow(s, { turn: DOWN / 2, door: 0.5 });
     expect(half.parts.ramp).toEqual(plateOf(s, DOWN / 2).boxes);
     // (All of it within what it sweeps.)
     const swept = sweptBy(s);
     for (const b of plateAt(s, DOWN / 2)) expect(b.z0 >= swept.z0 - 1e-9 && b.z1 <= swept.z1 + 1e-9 && b.low >= swept.low - 1e-9 && b.top <= swept.top + 1e-9).toBe(true);
-    expect(solidNow(s, open).parts.ramp).toEqual([]);
+    expect(solidNow(s, open).parts.ramp).toEqual(plateAt(s, DOWN));
     expect(solidNow(s, shut).parts.ramp.length).toBe(s.shut.length);
     expect(half.parts.door.length).toBe(s.leaves.reduce((n, l) => n + l.boxes.length, 0));
   });
