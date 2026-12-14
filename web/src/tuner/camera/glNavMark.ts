@@ -14,8 +14,6 @@ import { viewOfShip } from './glNavPane.ts';
 type V3 = readonly [number, number, number];
 /** Its picture, px: the mark in a square at its left, its words beside it. */
 const SIZE = { w: 512, h: 128 } as const;
-/** How wide the mark is to the eye, its ticks and all, radians (some 3.4 degrees). */
-export const MARK_WIDE = 0.06;
 /** Its texture unit: the HUD's (glHudPane.ts), each of them binding its own before it draws. */
 const UNIT = 30;
 /** So far in front of the pane, towards the eye, m: drawn on it, never under it. */
@@ -55,8 +53,8 @@ void main() {
   o = vec4(c.rgb * u_bright, c.a);
 }`;
 
-/** The mark now: where on the pane and which way its arrow, its words, the pilot's eye (the model's frame). */
-export type MarkShow = { mark: Mark; words: readonly [string, string]; eye: V3 };
+/** The mark now: where on the pane and which way its arrow, its words, the pilot's eye (the model's frame); how wide it is to the eye, ticks and all, radians. */
+export type MarkShow = { mark: Mark; words: readonly [string, string]; eye: V3; wide: number };
 
 /** Its picture: the diamond, or the arrow turned its way, and its words. */
 function drawMark(c: Ctx, show: MarkShow) {
@@ -147,7 +145,7 @@ export class NavMark {
     const centre = plateAt([x, v]);
     const toEye = Math.hypot(centre[0] - show.eye[0], centre[1] - show.eye[1], centre[2] - show.eye[2]);
     // (Its diamond, ticks and all, some 86 px of its 128: that so wide.)
-    const s = 2 * toEye * Math.tan(MARK_WIDE / 2) * (SIZE.h / 86);
+    const s = 2 * toEye * Math.tan(show.wide / 2) * (SIZE.h / 86);
     // (Towards the eye off the pane: its way out, or against it.)
     const side = Math.sign((show.eye[0] - centre[0]) * PLATE.out[0] + (show.eye[1] - centre[1]) * PLATE.out[1] + (show.eye[2] - centre[2]) * PLATE.out[2]) || 1;
     // (Its picture's left at the pane's greater across, the jumper's port being on his left as he looks out: read, not mirrored.)

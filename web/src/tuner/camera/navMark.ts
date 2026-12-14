@@ -40,6 +40,8 @@ export function inGlass([x, y]: P2, glass: readonly P2[] = GLASS): boolean {
  */
 export const ARROW_AT = 0.45;
 export const SEEN_TO = 0.92;
+/** How wide its mark is to the eye, its ticks and all, a share of the view's half: so as big on the screen however wide the view (its words some 2 % of it). */
+export const MARK_SHARE = 0.14;
 
 /** Where a way from the eye (both in the model's frame) crosses the pane's plane, by its reckoning; none if it goes away from it. */
 export function plateOf(eye: V3, way: V3): P2 | null {

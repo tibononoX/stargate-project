@@ -235,6 +235,9 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
     // (Its picture read as the pilot sees it, not mirrored: its left at the pane's port side, its arrow turned to match.)
     expect(mark).toContain('const [x0, x1, v0, v1] = [x + s / 2, x + s / 2 - (s * SIZE.w) / SIZE.h, v - s / 2, v + s / 2];');
     expect(mark).toContain('c.rotate(Math.PI + show.mark.arrow);');
+    // (As big on the screen however wide the view.)
+    expect(mark).toContain('const s = 2 * toEye * Math.tan(show.wide / 2) * (SIZE.h / 86);');
+    expect(source('CameraTrial.tsx')).toContain('markNow = mark && { mark, words: targetWords, eye, wide: viewHalf * MARK_SHARE };');
     expect(mark).toContain('if (!this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;');
     const trial = source('glTrial.ts');
     expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright);');

@@ -98,7 +98,7 @@ import { OnPage } from './onPage.ts';
 import { LOOK_AHEAD, lookMoved, lookStep, type Look } from './lookRound.ts';
 import { navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
-import { markOf, markWords, targetOf } from './navMark.ts';
+import { MARK_SHARE, markOf, markWords, targetOf } from './navMark.ts';
 import type { MarkShow } from './glNavMark.ts';
 import { bodyCard, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
@@ -2263,7 +2263,7 @@ export function CameraTrial() {
           // (Where he looks, his head turned, in the jumper's own frame: its nose +z, its port +x.)
           const look: V3 = [-Math.sin(head.yaw) * Math.cos(head.pitch), -Math.sin(head.pitch), Math.cos(head.yaw) * Math.cos(head.pitch)];
           const mark = markOf(eye, way, look, viewHalf);
-          markNow = mark && { mark, words: targetWords, eye };
+          markNow = mark && { mark, words: targetWords, eye, wide: viewHalf * MARK_SHARE };
         }
       } else if (!nav.target) navClose = null;
       // (From high up, every body where it is from the eye: the sun as big and as bright as it is there, its other suns, its other planets, the planet

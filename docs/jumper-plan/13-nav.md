@@ -33,7 +33,7 @@ What it builds on:
   one looks; none while one looks at no glass. Its picture laid with its left at the pane's port side, as the pilot sees it: at first it read mirrored.
 - Tests: the mark where the target is seen through the glass, none past its frame; the arrow's way.
 - Made so: the pane is flat (its face is), so the mark is where the line from the pilot's eyes (as drawn, his head's shove with it) along the target's way
-  meets its plane (navMark.ts `markOf`); a picture laid there, as wide to the eye wherever it is (3.4 degrees, glNavMark.ts `MARK_WIDE`), each pixel off
+  meets its plane (navMark.ts `markOf`); a picture laid there, as wide to the eye wherever it is (0.14 of the view's half, navMark.ts `MARK_SHARE`: at a fixed 3.4 degrees its words were some 5 px high in a wide view), each pixel off
   the glass's outline discarded, behind what of the cockpit is nearer. The target found among the sky's bodies by its map id (heavens.ts gives the moons
   and other suns theirs), the moons where the sky draws them; its distance to its surface; how long, by how fast it closed in the last half second.
 
