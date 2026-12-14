@@ -85,6 +85,7 @@ export function StarMap({
   marks,
   you,
   navTarget,
+  onTarget,
   onMark,
   onShot,
 }: MapWorld & {
@@ -125,6 +126,8 @@ export function StarMap({
   you?: () => YouInSpace | null;
   /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3): a diamond round its body, as on the windshield. */
   navTarget?: () => string | null;
+  /** Setting the jumper's target from a body's card, or letting it go (none: the card offers it not): the cockpit's nav the same (docs/jumper-plan/13-nav.md). */
+  onTarget?: (id: string | null) => void;
   /** Told how the gate's world is drawn, each time it is (dive.ts: the 3D view put where it sees it so, to go down to its ground). */
   onShot?: (shot: PlanetShot) => void;
 }) {
@@ -151,6 +154,9 @@ export function StarMap({
   const targetNow = useRef(navTarget);
   targetNow.current = navTarget;
   const targetMark = useRef<HTMLDivElement>(null);
+  /** The jumper's target as the card and the list show it: as the cockpit has it, read each time the map is looked at; at once as one sets it here. */
+  const [targetShown, setTargetShown] = useState<string | null>(null);
+  const targetShownNow = useRef<string | null>(null);
   /** The player's mark where they are in the system; the body whose pull holds them (its id), as last drawn. */
   const youMark = useRef<HTMLButtonElement>(null);
   const [heldBy, setHeldBy] = useState<string | null>(null);
@@ -468,6 +474,7 @@ export function StarMap({
       const el = targetMark.current;
       if (!el) return;
       const id = targetNow.current?.() ?? null;
+      if (id !== targetShownNow.current) setTargetShown((targetShownNow.current = id));
       const b = id === null ? undefined : l.shown[l.model.layout.byId.get(id) ?? -1];
       el.hidden = !b;
       if (!b) return;
@@ -848,7 +855,7 @@ export function StarMap({
       </div>
       {place === 'panel' && !full && !card && lead}
       <div className="sm-list" data-open={listOpen || undefined}>
-        <BodyList model={model} name={name} picked={picked} here={elsewhere ? 'the gate' : 'here'} onPick={pick} />
+        <BodyList model={model} name={name} picked={picked} here={elsewhere ? 'the gate' : 'here'} target={navTarget ? targetShown : null} onPick={pick} />
       </div>
       {card && (
         <section className="sm-card">
@@ -857,6 +864,22 @@ export function StarMap({
               <h3 className={here ? 'sm-gate-title' : undefined}>{card.title}</h3>
               <p>{here ? `${elsewhere ? 'The gate is here' : 'You are here'}. ${card.kind}` : card.kind}</p>
             </div>
+            {onTarget && selected !== null && (
+              <button
+                type="button"
+                className="sm-target-set"
+                aria-pressed={targetShown === selected}
+                onClick={() => {
+                  const to = targetShown === selected ? null : selected;
+                  setTargetShown((targetShownNow.current = to));
+                  onTarget(to);
+                }}
+                title={targetShown === selected ? "Your jumper's target: click to let it go" : "Set as your jumper's target"}
+              >
+                <TargetIcon />
+                {targetShown === selected ? 'Target' : 'Set target'}
+              </button>
+            )}
             <button type="button" className="sm-close" onClick={() => pick(parent)} title={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'} aria-label={parent >= 0 ? `Back to ${nameOf(parent)}` : 'Back to the whole system'}>
               {parent >= 0 ? `‹ ${nameOf(parent)}` : '×'}
             </button>
@@ -945,7 +968,18 @@ function neighbourGrounds(model: MapModel, shown: Shown[], seed: number): Map<nu
 }
 
 /** Every body, to pick from: the stars, the planets from the star out, the moons of the one picked and of the gate's. */
-function BodyList({ model, name, picked, here, onPick }: { model: MapModel; name?: string | undefined; picked: number; /** What it says of the gate's world. */ here: string; onPick: (index: number) => void }) {
+/** The jumper's target's icon, as on its nav (navPicture.ts): a crosshair. */
+function TargetIcon() {
+  return (
+    <svg viewBox="-12 -12 24 24" width="14" height="14" aria-hidden="true">
+      <circle r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M0 -11V-4M0 4V11M-11 0H-4M4 0H11" stroke="currentColor" strokeWidth="2" />
+      <circle r="1.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function BodyList({ model, name, picked, here, target, onPick }: { model: MapModel; name?: string | undefined; picked: number; /** What it says of the gate's world. */ here: string; /** The jumper's target, marked on its row. */ target: string | null; onPick: (index: number) => void }) {
   const { map, layout, colors } = model;
   const open = new Set<number>();
   for (let i = picked; i >= 0; i = layout.items[i]!.parent) open.add(i);
@@ -960,6 +994,7 @@ function BodyList({ model, name, picked, here, onPick }: { model: MapModel; name
           <i style={{ background: `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})` }} data-role={body.role} />
           <span>{bodyName(map, body, name)}</span>
           <small>{body.gate ? here : shortKind(map, body)}</small>
+          {body.id === target && <b className="sm-target-row" title="Your jumper's target" />}
         </button>
         {kids.length > 0 && open.has(i) && <ul>{kids.map((k) => row(k, depth + 1))}</ul>}
       </li>

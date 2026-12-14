@@ -292,4 +292,19 @@ describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase
     expect(map).toContain('<div ref={targetMark} className="sm-target" hidden title="Your target" />');
     expect(source('camera.css')).toContain('.star-map .sm-surface .sm-target[data-off]::after {');
   });
+
+  it("is set from the star system map's body card too, and marked in its list, kept in step with the cockpit's nav", () => {
+    // (The owner: "add a set target button in the starmap bod's info panel as well, synched with the cockpit".)
+    const map = source('maps/StarMap.tsx');
+    expect(map).toContain('{onTarget && selected !== null && (');
+    expect(map).toContain('const to = targetShown === selected ? null : selected;');
+    expect(map).toContain('if (id !== targetShownNow.current) setTargetShown((targetShownNow.current = id));');
+    expect(map).toContain('{body.id === target && <b className="sm-target-row" title="Your jumper\'s target" />}');
+    expect(source('maps/Maps.tsx')).toContain('          onTarget={away ? undefined : onTarget}\n');
+    expect(source('MapScreen.tsx')).toContain('            onTarget={onTarget}\n');
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('          onTarget={setNavTarget}\n');
+    expect(page).toContain('if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];\n      navTargetNow.current = nav.target;');
+    expect(source('camera.css')).toContain(".star-map .sm-card .sm-target-set[aria-pressed='true'] {");
+  });
 });

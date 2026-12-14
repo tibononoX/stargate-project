@@ -56,3 +56,9 @@ What it builds on:
   0.58 m wide (glNavPane.ts `NAV_PANE`, short of their inner edges), its text as big as before: the list on its left, the picked body's card on its right,
   and under that a crosshair (set as the target, or let it go) and an orbit (the star system map opened on that body, at its planet's level: Maps.tsx
   `body`) (navPicture.ts `SET_ICON`, `MAP_ICON`). No card by the seat any more. The sketch's third icon, "SG", not named: left out.
+
+## Then: the target from the star system map (2026-12-14)
+- The owner: "make the target destination showed in the starmap too, and add a set target button in the starmap bod's info panel as well, synched
+  with the cockpit". On the map the target's body keeps its amber diamond, and its row of the list is marked with one; a body's card has a button,
+  its crosshair and "Set target" (amber, "Target", once it is), setting it or letting it go (maps/StarMap.tsx `onTarget`). The page takes it at the
+  nav's next beat (CameraTrial.tsx `navTargetAsk`), and the map reads the nav's target each time it is looked at: set in either, both show it.

@@ -675,6 +675,12 @@ export function CameraTrial() {
   /** The jumper's nav's target (its map id), as it was last beat: the star system map marks it (docs/jumper-plan/13-nav.md phase 3). */
   const navTargetNow = useRef<string | null>(null);
   const navTarget = useCallback(() => navTargetNow.current, []);
+  /** The target set or let go on the star system map, its body's card: taken by the nav at its next beat (none: nothing asked). */
+  const navTargetAsk = useRef<{ target: string | null } | null>(null);
+  const setNavTarget = useCallback((target: string | null) => {
+    navTargetAsk.current = { target };
+    navTargetNow.current = target;
+  }, []);
   const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null }, layer: { current: null } }).current;
   const compassDrive = useRef<CompassDrive | null>(null);
   /**
@@ -2343,6 +2349,8 @@ export function CameraTrial() {
       } else [chase, cockpit] = [null, null];
       // (Its target: how far to its surface and how fast it closes on it, on its HUD (phase 3); marked on its windshield as Elite Dangerous does, from his
       // eyes, on its glass only (phase 2): docs/jumper-plan/13-nav.md, navMark.ts.)
+      // (Set or let go on the star system map, its body's card, as with the nav's crosshair.)
+      if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];
       navTargetNow.current = nav.target;
       let markNow: MarkShow | null = null;
       let targetWords: readonly [string, string] | null = null;
@@ -2743,6 +2751,7 @@ export function CameraTrial() {
           you={youInSpace}
           navTarget={navTarget}
           body={mapBody}
+          onTarget={setNavTarget}
           keepMaps={keepMaps}
           diving={diving}
           pan={panBy}
@@ -2799,7 +2808,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

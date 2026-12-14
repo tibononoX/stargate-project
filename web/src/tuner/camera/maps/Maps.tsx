@@ -33,6 +33,7 @@ export function Maps({
   you,
   navTarget,
   body: opensOn,
+  onTarget,
   onMark,
   extra,
   onShot,
@@ -50,6 +51,8 @@ export function Maps({
   navTarget?: () => string | null;
   /** The body the planet's level opens on (the jumper's nav, its map icon); none, the gate's world. */
   body?: string | null;
+  /** Setting the jumper's target from a body's card (docs/jumper-plan/13-nav.md). */
+  onTarget?: (id: string | null) => void;
   onMark: (id: string) => void;
   /** What the gate's world's card adds, here. */
   extra?: ReactNode;
@@ -128,6 +131,7 @@ export function Maps({
           marks={away ? () => [] : marks}
           you={away ? undefined : you}
           navTarget={away ? undefined : navTarget}
+          onTarget={away ? undefined : onTarget}
           onShot={away ? undefined : onShot}
           onMark={onMark}
           onCard={(gate) => (gate && !away ? extra : null)}
