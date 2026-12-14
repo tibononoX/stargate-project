@@ -149,10 +149,45 @@ Each phase waits for the owner's word before the next.
      `matchingOf`, JumperHud.tsx). Seen: still among the stars at 300 km, powered up, "258 m/s · 3 s", gone once matched; powered off by the gate,
      it falls back. `&still` with `&aloft=` starts it so.
 
+## Coming to a moon (after phase 3)
+
+The owner: "I tried to go on one of the moon, and the jumper didn't automatically match the moon's orbit speed relative to its parent planet. It should
+happen on its own just like the ground matching". Seen in their video: by its moon 2, 802 km/s and pushing at 27 g.
+
+- Why: the game's sky turns sixty times as fast as its worlds' own day (shared EARTH_PACE), and the jumper is flown in a frame that turns with its
+  world's own (since the ground's turning was fixed). So a moon sweeps by it at hundreds of km/s (562 on world 3000 by its moon 2), on a curve no drive
+  could follow (some hundreds of g). As the planets' motions round the sun are not added when another's sphere holds it (`rebased`), near a moon it goes
+  with the moon instead (jumperSpace.ts `carryOf`): carried as far as the moon moved each beat, before it is flown, the more the nearer, wholly within
+  its sphere of influence round its planet (`moonReach`, Laplace's a (m/M)^(2/5): our Moon's some 66,000 km; at least 6 of its radii), none from twice
+  that. Its own speed is then the moon's way of seeing it; the other bodies' too (`seenCarried`). Its planet's pull fades as the moon's grows
+  (jumperFly.ts flownAloft `own`, `pulls`).
+- Carried at least half, the moon is the world it flies by (CameraTrial `flownByMoon`): level over it, its radio altimeter over its ground (hover and
+  flight mode's 7 m floor held over the moon), space mode from its own space edge (by its size, no air), its HUD's ALT, RAD and ORB the moon's.
+  Powered off it falls to the moon and rests on it, kept 3 m out of its sphere (`keptOut`).
+- Its HUD, while it is not yet carried wholly: MATCHING and the moon's name, how much of its speed is not taken on yet and, as it closes on it, how
+  long (`moonMatching`; the ground's turning now MATCHING GROUND SPIN by the same line, jumperHud.ts `Matching`).
+- Found doing it: how fast each body goes was read beat by beat, but the sky is worked out again only every so often (skyEvery: some 150 ms), its
+  bodies standing still in between; so most beats they were still and on some they went at thousands of km/s. Now over the while between two workings,
+  weighed by how long it measures (CameraTrial `moving`). And far off, every body goes round with the game's sky at up to some light-speeds: the guard
+  braked for them for ever (the 27 g). How fast a body comes at it is counted within 50 of its radii only (jumperFly.ts `MOVING_NEAR`).
+- Seen in the browser, world 3000, its moon 2: from 42,000 km, carried 0.64, "MATCHING ITS MOON 2 · 199 km/s"; flown at it, 0.90 and "58.7 km/s · 2 s";
+  within its reach, still by it at 8,000 km, 0.06 g of its pull, its orbit straight down into it; flown down on it from 60 km, space mode to flight mode
+  at its own edge, at rest on the 7 m floor over its ground; powered off, on it.
+- Every body where it is each beat, out in space (the owner: "the planets/moons orbits aren't smooth, they constantly jump to their next position"):
+  the sky is worked out again only every skyEvery, so the bodies hopped; their places are now worked out at each beat's own moment (heavens.ts, a few
+  hundredths of a ms) for its flight, the free camera, the sun and planets high up (`skyFrom`) and the moons and giant drawn from the eye (world.ts
+  `placedAt`); the sky's colours and light still as before. Seen: a moon moved on every beat, none of 200 still.
+- Not in it: its ground's turning. A moon's face is drawn the same side always to the eye (glSky360.ts, `carried` by the way to it from the eye), not
+  to its planet: near it, it turns with the eye, so there is no turning of its ground to match yet. Its face drawn kept to its planet, it would be
+  carried turning too.
+- The cabin's flicker in the owner's video (145 to 166 s) was not this: its sun's shadow in the cabin, its map redrawn every beat in flight, on the
+  windscreen's frame grazed by the sun (glShip.ts `prepare`, `sunny`): told to the jumper's own session.
+
 ## Not in it
 
 - Its own look in space mode (the streaks, the sound, the cockpit's light).
-- Gravity of more than one body at once (it is the pull of the one whose sphere holds it), tides, and the air's drag on it unpowered.
-- Landing on a moon (none is a world yet): it is held off it.
+- Gravity of more than one body at once (it is the pull of the one whose sphere holds it, near a moon shared with that moon's), tides, and the air's
+  drag on it unpowered.
+- A moon as a world one stands on (no page of its own, its ground not drawn near): the jumper rests on its sphere.
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.

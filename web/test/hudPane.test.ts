@@ -78,11 +78,15 @@ describe('the HUD on the dashboard', () => {
     // (Matching the ground's turning: said across its frame, what is left and how long; nothing so otherwise.)
     expect(texts().some((t) => String(t).startsWith('MATCHING'))).toBe(false);
     calls.length = 0;
-    drawHud(ctx, { ...hud, matching: { speed: 258, seconds: 2.4 } }, [300, 400], { since: 3, off: null });
+    drawHud(ctx, { ...hud, matching: { what: 'GROUND SPIN', speed: 258, seconds: 2.4 } }, [300, 400], { since: 3, off: null });
     expect(texts()).toContain('MATCHING GROUND SPIN · 258 m/s · 3 s');
     calls.length = 0;
-    drawHud(ctx, { ...hud, matching: { speed: 12_300, seconds: 95 } }, [300, 400], { since: 3, off: null });
+    drawHud(ctx, { ...hud, matching: { what: 'GROUND SPIN', speed: 12_300, seconds: 95 } }, [300, 400], { since: 3, off: null });
     expect(texts()).toContain('MATCHING GROUND SPIN · 12.3 km/s · 1 min 35 s');
+    // (Coming to a moon: its name; not closing on it, no time: docs/jumper-plan/12.)
+    calls.length = 0;
+    drawHud(ctx, { ...hud, matching: { what: 'ITS MOON 2', speed: 198_900, seconds: null } }, [300, 400], { since: 3, off: null });
+    expect(texts()).toContain('MATCHING ITS MOON 2 · 198.9 km/s');
     // (Gone off: cleared, nothing more.)
     calls.length = 0;
     drawHud(ctx, hud, [], { since: 9, off: COMING.off + 0.01 });

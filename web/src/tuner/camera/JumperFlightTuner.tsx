@@ -67,7 +67,8 @@ export function JumperFlightTuner() {
           world, twice as fast so high, slowly near the sea and faster and faster higher (as the altitude to some power: 1 in a straight line), up to the
           top of its air (out of it, its space mode&apos;s drive carries it on). Pushes at most: how hard its drive speeds it up or brakes it along its way, in
           g (clearing the land ahead as hard as it must; its turns as they are); it never closes on the ground nor on a moon faster than it could stop
-          from at part of that. Save as new defaults keeps them in
+          from at part of that (how fast a body comes at it counted within 50 of its radii). Near a moon it is carried along with it, wholly within its
+          sphere of influence, then flown by it as by its world, its speeds the moon&apos;s way of seeing them. Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }

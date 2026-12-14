@@ -549,6 +549,18 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunR
 export const heavensFor = (time: number): Heavens => heavensNow(time);
 /** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */
 export const systemMap = () => systemMapOf(systemEnv(), SYSTEM_SEED);
+/**
+ * The planet's sky as it was last worked out (`g`, world.ts globeAt), its moons and the giant where they are at this beat's moment (`h`, heavens.ts,
+ * from the planet's middle; the globe's from the gate's ground): what the eye high up draws them by, smoothly from beat to beat.
+ */
+export function placedAt(g: GlobeNow, h: Pick<Heavens, 'moons' | 'giant'>): GlobeNow {
+  const fromGround = (at: readonly number[]): V3 => [at[0]!, at[1]! - RADIUS, at[2]!];
+  return {
+    ...g,
+    moons: g.moons.map((m, i) => (h.moons[i] ? { ...m, at: fromGround(h.moons[i]!.at) } : m)),
+    giant: g.giant && h.giant ? { ...g.giant, at: fromGround(h.giant.at) } : g.giant,
+  };
+}
 
 /**
  * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.

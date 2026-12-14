@@ -161,19 +161,19 @@ function inside(c: Ctx, hud: Hud, plot: readonly number[], fill: number, t: numb
 
 /**
  * What it is busy with that one should know, across the frame under its panels' tabs (the owner, of coming down from space onto a planet whose short day
- * turns its ground fast: "Make sure the HUD notifies you when that happens"): matching the ground's turning, what is left of it and how long (jumperHud.ts
- * matchingOf).
+ * turns its ground fast: "Make sure the HUD notifies you when that happens"): matching the ground's turning, or a moon's motion as it comes to it, what
+ * is left of it and how long, when it closes on it (jumperHud.ts matchingOf, jumperSpace.ts moonMatching).
  */
 function notice(c: Ctx, hud: Hud, fill: number) {
   const m = hud.matching;
   if (!m) return;
-  const s = Math.ceil(m.seconds);
-  const left = `${m.speed < 1000 ? `${Math.round(m.speed)} m/s` : `${(m.speed / 1000).toFixed(1)} km/s`} · ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`}`;
+  const s = m.seconds === null ? null : Math.ceil(m.seconds);
+  const left = `${m.speed < 1000 ? `${Math.round(m.speed)} m/s` : `${(m.speed / 1000).toFixed(1)} km/s`}${s === null ? '' : ` · ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`}`}`;
   c.textBaseline = 'alphabetic';
   c.textAlign = 'center';
   c.font = `700 20px ${FONT}`;
   c.fillStyle = AMBER;
-  say(c, typed(`MATCHING GROUND SPIN · ${left}`, fill * 2), HUD_SIZE.w / 2, 314);
+  say(c, typed(`MATCHING ${m.what} · ${left}`, fill * 2), HUD_SIZE.w / 2, 314);
 }
 
 const R = 88;
