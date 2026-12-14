@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HelpTip } from '../../features/HelpTip.tsx';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { onBeat } from '../../lib/frameClock.ts';
-import { AXES, BUTTONS, codeName, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
+import { AXES, BUTTONS, LEAVE_HOLD, codeName, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
 import { bindsNow, setBinds, useBinds } from './bindsKept.ts';
 import { connectHid, hidHere, hidStart } from './hid.ts';
 
@@ -200,6 +200,8 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
                   ? 'In either pilot’s seat, powered: its headlight on, or off. It lights the land ahead of it as his flashlight does, far brighter; his flashlight is out while it is on.'
                   : action === 'ramp'
                     ? 'In either pilot’s seat: its ramp raised, or lowered, as looking at it and pressing the interaction key does.'
+                    : action === 'leave'
+                      ? `In any seat of it: held ${LEAVE_HOLD} s, you stand up, once it has landed (its key’s mark among the hints fills as you hold it).`
                   : 'Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.'}
             </HelpTip>
           </span>

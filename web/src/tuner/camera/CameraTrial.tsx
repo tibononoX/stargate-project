@@ -23,7 +23,7 @@ import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand } from './flyHand.ts';
 import { bodyAt, carried, eyeTurn, flown as flownBody, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body } from './jumperFly.ts';
-import { NO_RAMPS, codeName, flightOf, heldOf, recentred, stickMoved } from './binds.ts';
+import { LEAVE_HOLD, NO_RAMPS, codeName, flightOf, heldOf, recentred, sourceName, stickMoved } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
 import { keyName } from '../../lib/character/useKey.ts';
@@ -376,6 +376,8 @@ export function CameraTrial() {
   /** The mouse as the jumper's stick: its circle and its point (binds.ts stickMoved), while one flies. */
   const stickRing = useRef<HTMLDivElement>(null);
   const stickDot = useRef<HTMLSpanElement>(null);
+  /** The control hints' list: how far the key to stand up is held (`--held`). */
+  const hintList = useRef<HTMLUListElement>(null);
   /** How the jumper's HUD is shown, or hidden, each beat (JumperHud.tsx). */
   const hudSet = useRef<((hud: Hud | null) => void) | null>(null);
   const where = useRef<HTMLParagraphElement>(null);
@@ -708,6 +710,8 @@ export function CameraTrial() {
     let lightsWas = false;
     /** Its ramp's key or button held last beat (binds.ts `ramp`). */
     let rampWas = false;
+    /** How long the key or button to leave a seat has been held, s (binds.ts `leave`, LEAVE_HOLD). */
+    let leaveHeld = 0;
     let flyRamps = NO_RAMPS;
     /**
      * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
@@ -737,6 +741,8 @@ export function CameraTrial() {
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
+    /** The jumper on the ground, still: one may stand up from its seats. */
+    let shipLanded = true;
     /** In the pilot's seat (seated.ts): how far set down into it (0 to 1, past 1 sat), from how he stood, where it is; the way he saw before. */
     let sitting: { t: number; from: Parameters<typeof seated>[1]; seat: ReturnType<typeof seatOf>; place: number; view: View; /** His eyes in its own frame, once sat. */ eye?: readonly [number, number, number] } | null = null;
     if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, shipLook) }));
@@ -1054,6 +1060,11 @@ export function CameraTrial() {
       const rampDown_ = pilots && heldOf(binds.buttons.ramp, flyNow);
       if (rampDown_ && !rampWas) shipTo = { ...shipTo, ramp: shipTo.ramp > 0 ? 0 : 1 };
       rampWas = rampDown_;
+      // (Up from any seat of it, its key held so long: the owner, "to leave a seat, you have to press hold Y".)
+      const leavesSeat = !!sitting && sitting.t >= 1 && !held && !mapHolds && heldOf(binds.buttons.leave, flyNow);
+      const leaveWas = leaveHeld;
+      leaveHeld = leavesSeat ? leaveHeld + dt : 0;
+      const leaveNow = leavesSeat && leaveHeld >= LEAVE_HOLD && leaveWas < LEAVE_HOLD;
       const lightsDown = pilots && heldOf(binds.buttons.lights, flyNow);
       if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;
       lightsWas = lightsDown;
@@ -1133,8 +1144,8 @@ export function CameraTrial() {
         shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && ship?.touching !== false ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
         // (Up only once it has landed: docs/jumper-plan/10-flying.md.)
         const landed_ = !ship || (ship.touching && Math.hypot(...ship.v) < 0.3);
-        if (sitting && key.pressed && !held && !landed_) say('Land first.', now + 2000);
-        else if (sitting && key.pressed && !held) {
+        if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);
+        else if (sitting && leaveNow) {
           // (Up again: standing in the aisle by it, facing as he sat, seen as before.)
           const [x, , z] = outOfShip(parked, PLACES[sitting.place]!.up);
           m = { ...start(x, z, sitting.seat.at.facing), y: parked.at[1] + STANDS + (shipSolid?.solid.floors[0]!.top0 ?? PLACES[sitting.place]!.up[1]) };
@@ -1152,7 +1163,8 @@ export function CameraTrial() {
           else shipTo = { ...shipTo, [shipAimed]: shipTo[shipAimed] > 0 ? 0 : 1 };
         }
         // (What its key does to what is looked at: among the key hints, the view's bottom right corner.)
-        shipHintNow = sitting ? (landed_ ? 'Stand up' : '') : shipAimed !== null ? doesTo(shipAimed, shipTo) : '';
+        shipHintNow = sitting ? '' : shipAimed !== null ? doesTo(shipAimed, shipTo) : '';
+        shipLanded = landed_;
       }
       // (Flying, its key brings the mouse for the address book alone. Its tap the jumper's, when it is looked at.)
       // (Wholly idle, the gate shut and nothing pressed on it: its key opens the address book, through his eyes.)
@@ -1261,7 +1273,12 @@ export function CameraTrial() {
       // (In a pilot's seat, its power's key too: binds.ts.)
       const powerKey = binds.buttons.power.find((p) => p.kind === 'key');
       const powerRow = pilots && ship && powerKey ? [{ how: 'Press' as const, key: codeName(powerKey.code), pad: 'Y', what: ship.on ? 'to power down' : 'to power up' }] : [];
-      hint(shipSays || powerRow.length ? [...powerRow, ...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])] : atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
+      // (Seated, the key to hold to stand up, its mark filling as it is held: binds.ts `leave`.)
+      const leaveKey = binds.buttons.leave.find((p) => p.kind === 'key');
+      const leavePad = binds.buttons.leave.find((p) => p.kind === 'button');
+      const leaveRow = sitting && sitting.t >= 1 && shipLanded && leaveKey ? [{ how: 'Hold' as const, key: codeName(leaveKey.code), pad: leavePad ? sourceName(leavePad) : codeName(leaveKey.code), what: 'to stand up' }] : [];
+      hintList.current?.style.setProperty('--held', Math.min(1, leaveHeld / LEAVE_HOLD).toFixed(2));
+      hint(shipSays || powerRow.length || leaveRow.length ? [...powerRow, ...leaveRow, ...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])] : atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -1769,9 +1786,9 @@ export function CameraTrial() {
         </p>
         {/* What the keys do here: the view's bottom right corner, as the map's (docs/LOOK_RULES.md, "Control hints"). */}
         {hints.length > 0 && (
-          <ul className="camera-trial-hints" aria-label="Controls">
+          <ul className="camera-trial-hints" aria-label="Controls" ref={hintList}>
             {hints.map((h) => (
-              <li key={`${h.how} ${h.what}`}>
+              <li key={`${h.how} ${h.what}`} className={h.what === 'to stand up' ? 'holds' : undefined}>
                 {h.how} <kbd>{pad ? h.pad : h.key}</kbd> {h.what}
               </li>
             ))}
@@ -1846,7 +1863,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; K: its ramp up or down; left of the circle, its speed, its height over the sea (ALT) and over what is under it (RAD), the G felt, and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: the far view goes round it, the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; K: its ramp up or down; left of the circle, its speed, its height over the sea (ALT) and over what is under it (RAD), the G felt, and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: the far view goes round it, the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{
@@ -1869,7 +1886,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (pressed again, you stand up); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold Y, or B on a controller: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

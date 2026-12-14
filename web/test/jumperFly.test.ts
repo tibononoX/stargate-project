@@ -206,9 +206,9 @@ describe('the jumper, a body of its own', () => {
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
-    expect(page).toContain('ship = flownBody(ship, piloting ? flight.asks : NO_RAMPS, { gravity: gravityHere() * G, ground: groundAt }, dt * slow);');
+    expect(page).toContain('ship = flownBody(ship, piloting ? flight.asks : NO_RAMPS, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt }, dt * slow);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
-    expect(page).toContain("if (sitting && key.pressed && !held && !landed_) say('Land first.', now + 2000);");
+    expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');
   });
 });

@@ -159,6 +159,9 @@ Then: "Add a very minimal HUD in cockpit and outside view to see speed in m/s, a
 picture of Star Citizen's): while flown, left of the stick's circle, its speed, its height over the sea, over the land or the sea under it (its radio
 altimeter, which its speeds follow too), the G felt; a small diagram of its own frame seen from behind and above, where it goes (blue, a share of its limit
 there) and what pushes it but gravity (orange, a share of 2 g: 1 g up at rest or hovering, none falling) (jumperHud.ts, JumperHud.tsx; the body's `felt`).
+Then: "to leave a seat, you have to press hold Y": binds.ts `leave` (Y, B on a controller), held `LEAVE_HOLD` 0.5 s in any seat of it, landed; its mark
+among the hints fills as it is held; the interaction key no longer stands one up. The owner's question on flying with the horizon as its reference was
+answered "Moves only", tried, then set aside: "leave the flight behavior as it was before".
 
 ## What the owner answered (2026-12-14)
 

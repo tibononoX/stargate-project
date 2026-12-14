@@ -3,7 +3,7 @@
 // kept read back, a key taken from another action; on foot, the keys as bound.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANY, DEFAULT_BINDS, NO_RAMPS, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
+import { ANY, DEFAULT_BINDS, LEAVE_HOLD, NO_RAMPS, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
 import { fromKeys, isHis } from '../src/tuner/camera/footControls.ts';
 import { bitsOf, hidId, layoutOf, readReport } from '../src/tuner/camera/hid.ts';
 
@@ -83,10 +83,13 @@ describe('flight asked of the binds', () => {
     expect(recentred({ x: 0.8, y: -0.4 }, 1, 0)).toEqual({ x: 0.8, y: -0.4 });
   });
 
-  it('its headlight on T, as his flashlight on foot; power on U; its ramp on K; looking round on Left Alt', () => {
+  it('its headlight on T, as his flashlight on foot; power on U; its ramp on K; leaving a seat, Y held; looking round on Left Alt', () => {
     expect(DEFAULT_BINDS.buttons.lights).toContainEqual({ kind: 'key', code: 'KeyT' });
     // (The ramp from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)
     expect(DEFAULT_BINDS.buttons.ramp).toEqual([{ kind: 'key', code: 'KeyK' }]);
+    // (Up from a seat, held: the owner, "to leave a seat, you have to press hold Y"; B on a controller.)
+    expect(DEFAULT_BINDS.buttons.leave).toEqual([{ kind: 'key', code: 'KeyY' }, { kind: 'button', device: ANY, index: 1 }]);
+    expect(LEAVE_HOLD).toBeGreaterThan(0.2);
     expect(DEFAULT_BINDS.buttons.look).toEqual([{ kind: 'key', code: 'AltLeft' }]);
     expect(bindsFrom({ buttons: { power: [] } }).buttons.lights).toEqual(DEFAULT_BINDS.buttons.lights);
   });

@@ -77,7 +77,7 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
     expect(page).toContain('if (inItsWay(shipAimed, shipSolid!.solid, parked, him_))');
     // (Its key said among the others, in the view's bottom right corner (dhdUse.ts Hint, .camera-trial-hints: docs/LOOK_RULES.md, "Control hints").)
     expect(page).toContain("      const shipSays = parked ? shipHintNow : '';");
-    expect(page).toContain("hint(shipSays ? [{ how: 'Press', key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : ");
+    expect(page).toContain("...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])");
     const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
     const hints = css.slice(css.indexOf('.camera-trial-hints {'), css.indexOf('}', css.indexOf('.camera-trial-hints {')));
     expect(hints).toContain('right: 16px;');

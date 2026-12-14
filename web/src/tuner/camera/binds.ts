@@ -29,7 +29,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power', 'lights', 'ramp', 'look'] as const;
+export const BUTTONS = ['power', 'lights', 'ramp', 'leave', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -61,6 +61,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   power: 'Power on / off',
   lights: 'Headlight on / off',
   ramp: 'Ramp up / down',
+  leave: 'Leave the seat (held)',
   look: 'Look round (held)',
 };
 /** Each pair's two ways, as they are said. */
@@ -98,7 +99,7 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], look: [key('AltLeft')] },
+  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
   recenter: 1,
@@ -173,6 +174,9 @@ export function stickMoved(at: { x: number; y: number }, dx: number, dy: number,
   const far = Math.hypot(x, y);
   return far > 1 ? { x: x / far, y: y / far } : { x, y };
 }
+
+/** How long the key or button to leave a seat is held before one stands up, s (the owner, 2026-12-14: "to leave a seat, you have to press hold Y"). */
+export const LEAVE_HOLD = 0.5;
 
 /** The mouse as a stick come back towards the middle by itself, `dt` s on (`time`: as soon as it comes most of the way, s; 0: it stays). */
 export function recentred(at: { x: number; y: number }, dt: number, time: number): { x: number; y: number } {
