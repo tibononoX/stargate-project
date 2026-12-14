@@ -32,7 +32,9 @@ export type Q = readonly [number, number, number, number];
  * higher over the sea, on every world alike ("make the speed scaling depending on the altitude not the ground distance (needs to keep same speeds through
  * all planets, the ratio of speed/altitude)"), to the world's orbital speed at most ("let's keep it to planet flight mode for now ... only orbit speeds
  * should be achievable for now": `wellAt`). Near the sea, 1000 m/s at most, reached in some 10 s ("At sea level the jumper should be able to reach
- * 1000m/s But make its overall accelleration take longer"); once more every 10 km higher.
+ * 1000m/s But make its overall accelleration take longer"); growing as a power of its altitude (`well.curve`), twice as fast at `well.per` m ("Make
+ * the altitude vs speed ratio non linear, it should go slower for longer when close to the ground and progressively accellerate faster and faster as it
+ * goes up"): squared, 1.25 times at 10 km, twice at 20, five times at 40, its orbital speed from some 52 km.
  * `grip`: how soon it undoes what it drifts aside, up or down, more than is asked, s, whatever its speed (the owner: "the jumper drifts way too much when
  * turning, it should compensate very easily those kind of things and barely drift at all"): turned, its way follows its nose.
  */
@@ -42,7 +44,7 @@ export const FLIGHT_DEFAULTS = saved(
     closed: { up: 3, down: 2, forward: 12, back: 4, side: 3, yaw: 30, pitch: 20, roll: 40 },
     high: { from: 7, per: 20, most: 6 },
     open: { up: 15, down: 15, forward: 1000, side: 15, yaw: 60, pitch: 45, roll: 90, least: 30, reach: 10 },
-    well: { per: 10_000 },
+    well: { per: 20_000, curve: 2 },
     grip: 0.35,
     reach: 1.5,
     turnReach: 0.8,
@@ -134,8 +136,8 @@ const FIRM = 0.25;
 
 /** How many times its speeds near the ground it goes so high over the land under it (its radio altimeter's), m: 1 up to `high.from`, then growing. */
 export const speedsAt = (height: number, f: Flight = FLIGHT): number => Math.min(Math.max(1, f.high.most), 1 + Math.max(0, height - f.high.from) / Math.max(0.1, f.high.per));
-/** How many times its pods-out speeds near the sea it goes so high over it, m (its altitude; every world alike: `well`). */
-export const wellAt = (altitude: number, f: Flight = FLIGHT): number => 1 + Math.max(0, altitude - f.high.from) / Math.max(0.1, f.well.per);
+/** How many times its pods-out speeds near the sea it goes so high over it, m (its altitude; every world alike: `well`), slowly low, faster and faster higher. */
+export const wellAt = (altitude: number, f: Flight = FLIGHT): number => 1 + (Math.max(0, altitude - f.high.from) / Math.max(0.1, f.well.per)) ** Math.max(0.5, f.well.curve);
 /** The world's orbital speed at its ground (its gravity, m/s², its radius, m): flight mode's fastest, for now. */
 export const orbitOf = (gravity: number, radius: number): number => Math.sqrt(Math.max(0, gravity) * Math.max(0, radius));
 /**

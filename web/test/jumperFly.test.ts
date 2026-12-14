@@ -84,6 +84,12 @@ describe('the jumper, a body of its own', () => {
     // (1000 m/s near the sea; twice as fast so much higher, alike on every world; high up, no way faster than its orbital speed.)
     expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit).forward).toBe(1000);
     expect(limitsAt(FLIGHT_DEFAULTS, 7, FLIGHT_DEFAULTS.high.from + FLIGHT_DEFAULTS.well.per, 1, orbit).forward).toBeCloseTo(2000, 6);
+    // (Slowly near the sea, faster and faster higher: the owner, "Make the altitude vs speed ratio non linear".)
+    const at = (alt: number) => limitsAt(FLIGHT_DEFAULTS, 7, FLIGHT_DEFAULTS.high.from + alt, 1, orbit).forward;
+    const per = FLIGHT_DEFAULTS.well.per;
+    expect(at(per / 2) - at(0)).toBeLessThan((at(per) - at(0)) / 2);
+    expect(at(2 * per) - at(per)).toBeGreaterThan(at(per) - at(0));
+    expect(at(per / 20)).toBeLessThan(1010);
     const high = limitsAt(FLIGHT_DEFAULTS, 7, 1e9, 1, orbit);
     for (const way of [high.forward, high.up, high.down, high.side, high.least]) expect(way).toBeLessThanOrEqual(orbit);
     expect(high.forward).toBe(orbit);

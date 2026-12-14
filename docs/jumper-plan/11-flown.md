@@ -106,3 +106,6 @@ a bit higher, making the jumper appear a bit lower on screen": from outside near
 its turning times some moment (0.2 s outside, 0.03 s in the cockpit), softly no more than 6° and 1.2°, eased in and out on a spring damped just enough
 (0.5 s, 0.35 s), its push too (0.04 m per m/s², 1.5 m at most; 1.2 mm, 3 cm). In node: a hover's turn chased 4.6° behind, 0.76° from the cockpit,
 the same at 30, 60 and 144 frames a second. Seen in the browser pane: the jumper from behind, a little under the middle, clear of the HUD.
+Then: "Make the altitude vs speed ratio non linear, it should go slower for longer when close to the ground and progressively accellerate faster and faster
+as it goes up": flight mode's speeds as the altitude squared (`well.curve` 2, `well.per` 20 km: twice as fast there; both in its Debug menu): 1002 m/s at
+1 km, 1250 at 10 km, 2000 at 20, 5000 at 40, its orbital speed from some 52 km.
