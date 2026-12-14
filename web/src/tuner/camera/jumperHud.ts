@@ -84,6 +84,8 @@ export type Hud = {
    * against it, m/s, and how long that takes, s (none: not closing on it).
    */
   matching: Matching | null;
+  /** Its target (the jumper's nav, docs/jumper-plan/13-nav.md phase 3): its name; how far it is, and as one closes on it how long (navMark.ts markWords). */
+  target?: readonly [string, string] | null;
   /** Its frame's axes, where it goes and what pushes it, as the diagram draws them (across, up). */
   axes: readonly [number, number][];
   going: [number, number];

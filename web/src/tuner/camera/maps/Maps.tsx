@@ -31,6 +31,7 @@ export function Maps({
   onShut,
   marks,
   you,
+  navTarget,
   onMark,
   extra,
   onShot,
@@ -44,6 +45,8 @@ export function Maps({
   marks: () => readonly SurfaceMark[];
   /** Where the player is in the star system, out in space too (you.ts). */
   you?: () => YouInSpace | null;
+  /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3). */
+  navTarget?: () => string | null;
   onMark: (id: string) => void;
   /** What the gate's world's card adds, here. */
   extra?: ReactNode;
@@ -120,6 +123,7 @@ export function Maps({
           }}
           marks={away ? () => [] : marks}
           you={away ? undefined : you}
+          navTarget={away ? undefined : navTarget}
           onShot={away ? undefined : onShot}
           onMark={onMark}
           onCard={(gate) => (gate && !away ? extra : null)}

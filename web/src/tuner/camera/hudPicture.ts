@@ -157,6 +157,32 @@ function inside(c: Ctx, hud: Hud, plot: readonly number[], fill: number, t: numb
   level(c, hud, PANELS.throttle, fill);
   numbers(c, hud, PANELS.data, fill, t);
   notice(c, hud, fill);
+  heading(c, hud, fill);
+}
+
+/**
+ * Its target (the jumper's nav: docs/jumper-plan/13-nav.md phase 3), in the raised middle of its frame over its panels, amber as its mark on the windshield:
+ * a small diamond, its name, how far it is, and as one closes on it how long; made smaller as it must to fit.
+ */
+function heading(c: Ctx, hud: Hud, fill: number) {
+  const t = hud.target;
+  if (!t) return;
+  const line = `${t[0]} · ${t[1]}`;
+  const [l, r] = [HUD_SIZE.w * 0.33 + 24, HUD_SIZE.w * 0.67 - 24];
+  const room = r - l - 26;
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'center';
+  c.font = `700 18px ${FONT}`;
+  const wide = c.measureText(line).width;
+  if (wide > room) c.font = `700 ${Math.max(11, Math.floor((18 * room) / wide))}px ${FONT}`;
+  const [x, y] = [(l + r) / 2 + 13, 38];
+  const d = x - Math.min(wide, room) / 2 - 14;
+  outline(c, [[d, y - 14], [d + 7, y - 7], [d, y], [d - 7, y - 7]]);
+  c.strokeStyle = AMBER;
+  c.lineWidth = 2;
+  c.stroke();
+  c.fillStyle = AMBER;
+  say(c, typed(line, fill * 2), x, y);
 }
 
 /**

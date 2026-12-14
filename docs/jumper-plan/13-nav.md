@@ -33,6 +33,9 @@ What it builds on:
   the glass's outline discarded, behind what of the cockpit is nearer. The target found among the sky's bodies by its map id (heavens.ts gives the moons
   and other suns theirs), the moons where the sky draws them; its distance to its surface; how long, by how fast it closed in the last half second.
 
-## Phase 3: kept as one goes
+## Phase 3: kept as one goes (done, 2026-12-14: tested, not yet seen lit in the browser)
 - The target kept as the jumper is handed to another planet's page ([12-between-planets.md](12-between-planets.md) phase 3), and on the system map.
 - How far, and at the speed it goes how long, on the HUD.
+- Made so: its picked body and its target handed with the jumper (CameraTrial.tsx JumperHanded `nav`), taken from the page it leaves each beat till
+  it goes over; its name, how far and how long on its HUD in any view, in the raised middle of its frame over its panels (hudPicture.ts `heading`); on
+  the star system map an amber diamond round its body, kept on the room's edge with an arrow when off it (maps/StarMap.tsx `targetAt`).

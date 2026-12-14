@@ -227,7 +227,32 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
     const trial = source('glTrial.ts');
     expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright);');
     const page = source('CameraTrial.tsx');
-    expect(page).toContain('const marked = nav.target && cockpit && parked && piloted && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;');
+    expect(page).toContain('const marked = nav.target && parked && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;');
+    expect(page).toMatch(/if \(cockpit && piloted\) \{\n\s+const way = intoShip\(parked, outOf\(frameAt\(wayTo\(ship\.at\[0\], ship\.at\[2\]\)\), to\), true\);/);
     expect(page).toContain(', mark: markNow, nav: ');
+  });
+});
+
+// Phase 3: the target kept as one goes, on the star system map, on the HUD.
+describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase 3)", () => {
+  it("is handed with the jumper to another planet's page, and taken there, as it is till it goes over", () => {
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('  nav?: { picked: string | null; target: string | null };\n};');
+    expect(page).toContain(', orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target } };');
+    expect(page).toContain('const nav = { picked: SHIP_CAME?.nav?.picked ?? null, target: SHIP_CAME?.nav?.target ?? null, scroll: 0,');
+    expect(page).toContain('if (h.nav) [nav.picked, nav.target] = [h.nav.picked, h.nav.target];');
+  });
+
+  it('is on its HUD in any view, and marked on the star system map', () => {
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show:');
+    expect(page).toContain('          navTarget={navTarget}\n');
+    expect(source('MapScreen.tsx')).toContain('            navTarget={navTarget}\n');
+    expect(source('maps/Maps.tsx')).toContain('          navTarget={away ? undefined : navTarget}\n');
+    const map = source('maps/StarMap.tsx');
+    expect(map).toContain('      targetAt();\n');
+    expect(map).toContain('const b = id === null ? undefined : l.shown[l.model.layout.byId.get(id) ?? -1];');
+    expect(map).toContain('<div ref={targetMark} className="sm-target" hidden title="Your target" />');
+    expect(source('camera.css')).toContain('.star-map .sm-surface .sm-target[data-off]::after {');
   });
 });

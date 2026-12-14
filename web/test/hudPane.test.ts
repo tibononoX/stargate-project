@@ -87,6 +87,11 @@ describe('the HUD on the dashboard', () => {
     calls.length = 0;
     drawHud(ctx, { ...hud, matching: { what: 'ITS MOON 2', speed: 198_900, seconds: null } }, [300, 400], { since: 3, off: null });
     expect(texts()).toContain('MATCHING ITS MOON 2 · 198.9 km/s');
+    // (Its nav's target, its name, how far and how long, in the raised middle of its frame: docs/jumper-plan/13-nav.md phase 3; none, none written.)
+    expect(texts().some((t) => String(t).includes('384,400 km'))).toBe(false);
+    calls.length = 0;
+    drawHud(ctx, { ...hud, target: ['VII', '384,400 km · 6 min'] }, [300, 400], { since: 3, off: null });
+    expect(texts()).toContain('VII · 384,400 km · 6 min');
     // (Gone off: cleared, nothing more.)
     calls.length = 0;
     drawHud(ctx, hud, [], { since: 9, off: COMING.off + 0.01 });
