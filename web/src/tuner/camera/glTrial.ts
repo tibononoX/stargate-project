@@ -37,8 +37,9 @@ import { cellsOf, CRATERS_FOR_COVERS, FRESH, LATTICES, pointOf } from './relief.
 import { CRATER_CELLS } from './craters.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
-import { SKY_GLSL, SUN_CD, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
+import { SKY_DEPTH, SKY_GLSL, SUN_CD, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { AURORA_STORE, AuroraPass } from './glAurora.ts';
+import type { GalaxySeen } from './galaxies.ts';
 import { Terrain } from './glTerrain.ts';
 import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
@@ -145,7 +146,7 @@ export type TrialView = {
   /** The page's own world's dust's phase law, if it is airless (heavens.ts lawOf): its land lit so from high up, as the other pages' ball of it. */
   dust?: readonly [number, number] | null;
   /** The galaxy's stars round the system and its Milky Way's light, in the stars' picture, and its turn into the system's ways (world.ts galaxySky); none, the sky's stars by chance. */
-  galaxy?: { picture: Uint8Array; turn: number[] } | null;
+  galaxy?: { picture: Uint8Array; turn: number[]; galaxies: readonly GalaxySeen[] } | null;
   /** The eye held as open as this, its exposure times its adaptation (glSky360.ts `held`): a page made ahead, as the one the ship leaves has it. */
   eyeHeld?: number | null;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
@@ -1088,6 +1089,12 @@ type Held = Ball & { ground: Solid };
 const HALVES = [42, 40] as const;
 /** Where the middle third of the depth ends and the last begins, m (the terrain's: 3 km to the horizon). */
 const MIDDLE = 3000;
+/**
+ * The deepest the land is drawn from high up, just before the sky (glSky360.ts SKY_DEPTH). Its far half ran to 1: from the puddle jumper, its cockpit
+ * near (0.08 m), that half began at 2,940 m, and a planet past 147,000 km lay as deep as the sky and the sky drew over it, none of it seen (the owner, 2026-12-15:
+ * "Also the planet isn't visible from far": planet II, 8,410 km, black from 152,928 km, seen from 136,073).
+ */
+const LAND_DEEPEST = SKY_DEPTH - 1e-5;
 /** Where the gate and the DHD are. */
 const STONES: Ball = { x: -1, y: 3, z: 1.5, r: 9.5 };
 
@@ -1796,7 +1803,7 @@ export class TrialRenderer {
     const { once, smooth } = this.onceNow;
     const both = (m: Made) =>
       halves.forEach(([lens, within], k) => {
-        gl.depthRange(k / 2, (k + 1) / 2);
+        gl.depthRange(k / 2, k === halves.length - 1 ? LAND_DEEPEST : (k + 1) / 2);
         this.terrainBy(m, lens, within);
       });
     gl.viewport(0, 0, w, h);
@@ -2425,8 +2432,8 @@ export class TrialRenderer {
       if (!discOnly) {
         gl.depthRange(0, 0.5);
         this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0], [0, 0.5]);
-        gl.depthRange(0.5, 1);
-        this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, 1]);
+        gl.depthRange(0.5, LAND_DEEPEST);
+        this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, LAND_DEEPEST]);
         gl.depthRange(0, 1);
       } else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {
         // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)

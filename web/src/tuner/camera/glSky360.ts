@@ -8,6 +8,7 @@ import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG } from './galaxyStars.ts';
+import { SMUDGE, type GalaxySeen } from './galaxies.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -132,6 +133,10 @@ export const SKY_VIEW = { wide: 256, high: 128 } as const;
 const SKY_VIEW_UNIT = 20;
 /** The galaxy's stars' cells (starsAt). */
 const STAR_UNIT = 23;
+/** The sky's depth, behind all else drawn (glTrial.ts LAND_DEEPEST: the land never as deep). */
+export const SKY_DEPTH = 0.99999;
+/** So many galaxies at most in the sky (galaxiesAt): the brightest. */
+const GALAXY_MOST = 8;
 const MANY_UNIT = 21;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
 export const STAR_CELLS = 180;
@@ -359,7 +364,7 @@ const lum = (c: ArrayLike<number>) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 *
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_at;
 out vec2 v_at;
-void main() { v_at = a_at; gl_Position = vec4(a_at, 0.99999, 1.0); }`;
+void main() { v_at = a_at; gl_Position = vec4(a_at, ${SKY_DEPTH}, 1.0); }`;
 const FS = `#version 300 es
 precision highp float;
 // (Its integers too: a fragment shader's are mediump unless it says, which Vulkan on an NVIDIA card keeps to 16 bits, and the noise
@@ -542,6 +547,12 @@ float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return f
 uniform sampler2D u_starCells;
 uniform float u_starsMapped;
 uniform mat3 u_galaxyTurn;
+// The galaxies seen from the system (galaxies.ts, the night sky's third): each one's way and how wide it looks (radians); its disc's axis and its bulge's
+// share; its light at its middle by colour (as u_starLight's) and how lumpy it is; how many.
+uniform vec4 u_galaxies[${GALAXY_MOST}];
+uniform vec4 u_galaxyAxes[${GALAXY_MOST}];
+uniform vec4 u_galaxyLight[${GALAXY_MOST}];
+uniform int u_galaxyCount;
 vec3 starsAt(vec3 s, float px) {
   vec3 a = abs(s);
   vec3 f;
@@ -582,6 +593,28 @@ vec3 starsAt(vec3 s, float px) {
   return hue * u_starLight * exp2(-0.4 * 3.3219281 * m) * exp(-r * r / (2.0 * sigma * sigma)) / (6.2831853 * sigma * sigma);
 }
 // The Milky Way: a band of the faint stars along a great circle among them, some 20.5 magnitudes a square arcsecond at its brightest, lanes of dust along it.
+// The galaxies as smudges, each leaning as its disc does: its light falling off from its middle over its disc, its bulge's; an irregular one lumpy.
+vec3 galaxiesAt(vec3 s) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${GALAXY_MOST}; i++) {
+    if (i >= u_galaxyCount) break;
+    vec4 g = u_galaxies[i];
+    float along = dot(s, g.xyz);
+    if (along < cos(min(3.0 * g.w, 1.5))) continue;
+    vec3 o = s - g.xyz * along;
+    vec3 n = u_galaxyAxes[i].xyz;
+    vec3 c = cross(g.xyz, n);
+    vec3 major = length(c) > 1e-4 ? normalize(c) : normalize(cross(g.xyz, abs(g.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+    vec3 minor = cross(g.xyz, major);
+    float q = max(abs(dot(n, g.xyz)), 0.1);
+    float x = dot(o, major) / g.w;
+    float y = dot(o, minor) / (g.w * q);
+    float r = sqrt(x * x + y * y);
+    float lumps = mix(1.0, 0.55 + 0.9 * same3(vec3(x * 4.0, y * 4.0, float(i) * 7.0), 94), u_galaxyLight[i].w);
+    sum += u_galaxyLight[i].rgb * (exp(-r / ${SMUDGE.fall}) + u_galaxyAxes[i].w * exp(-r * r / ${(SMUDGE.bulge ** 2).toFixed(4)})) * lumps;
+  }
+  return sum * u_starLight;
+}
 vec3 milkyAt(vec3 s) {
   // (The galaxy's own light along the way from where the system lies, its dust's lanes and clouds in it, by colour (galaxyStars.ts milkyFrom): as
   // bright from the Earth's place at its brightest as the band was; a fine grain of its star clouds over it.)
@@ -613,7 +646,7 @@ void main() {
   vec3 beyond = vec3(0.0);
   if (u_stars > 0.0) {
     vec3 s = normalize(u_starTurn * way);
-    beyond = u_stars * (starsAt(s, px) + milkyAt(s));
+    beyond = u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));
   }
   // Its system's other planets (docs/real-sky-plan/08 phases 1 to 3), each where it is, as bright as its own world and its phase make it: a point as a star is
   // while its disc is under a pixel or two, a ball lit by its sun from where it is once bigger, its light laid over the face it shows and round its limb by
@@ -946,8 +979,8 @@ export class Sky360 {
    */
   held: number | null = null;
   /** The galaxy's stars round the system and its Milky Way's light, in the stars' own picture, and its turn (world.ts galaxySky), or none (as before). */
-  private starTex: { galaxy: { picture: Uint8Array; turn: number[] }; tex: WebGLTexture | null } | null = null;
-  setGalaxy(galaxy: { picture: Uint8Array; turn: number[] } | null) {
+  private starTex: { galaxy: { picture: Uint8Array; turn: number[]; galaxies: readonly GalaxySeen[] }; tex: WebGLTexture | null } | null = null;
+  setGalaxy(galaxy: { picture: Uint8Array; turn: number[]; galaxies: readonly GalaxySeen[] } | null) {
     if (this.starTex?.galaxy === galaxy || (!galaxy && !this.starTex)) return;
     const gl = this.gl;
     if (this.starTex?.tex) gl.deleteTexture(this.starTex.tex);
@@ -1833,6 +1866,12 @@ export class Sky360 {
     }
     if (u.u_starsMapped) gl.uniform1f(u.u_starsMapped, this.starTex?.tex ? 1 : 0);
     if (u.u_galaxyTurn && this.starTex) gl.uniformMatrix3fv(u.u_galaxyTurn, false, this.starTex.galaxy.turn);
+    // (The galaxies near enough to be seen, the brightest first.)
+    const seen = [...(this.starTex?.galaxy.galaxies ?? [])].sort((a, b) => a.mag - b.mag).slice(0, GALAXY_MOST);
+    if (u.u_galaxyCount) gl.uniform1i(u.u_galaxyCount, seen.length);
+    if (u.u_galaxies && seen.length) gl.uniform4fv(u.u_galaxies, seen.flatMap((g) => [...g.way, g.wide]));
+    if (u.u_galaxyAxes && seen.length) gl.uniform4fv(u.u_galaxyAxes, seen.flatMap((g) => [...g.axis, g.bulge]));
+    if (u.u_galaxyLight && seen.length) gl.uniform4fv(u.u_galaxyLight, seen.flatMap((g) => [...g.light, g.lumpy]));
     // (As bright as they are: the day's sky hides them, the dusk shows them, the brightest first; clouds over all hide them.)
     gl.uniform1f(u.u_stars!, 1 - look.overcast.opacity);
     gl.depthFunc(gl.LEQUAL);

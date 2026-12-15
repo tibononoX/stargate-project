@@ -73,13 +73,14 @@ describe('turned into the system\'s ways, baked into the sky\'s cells', () => {
     expect(cells.filter((_, i) => i % 4 === 3 && cells[i]! > 0)).toHaveLength(1);
   });
 
-  it('so in the sky: its cells read where it has them, the stars by chance where not; a world of another galaxy\'s keeps those', () => {
+  it('so in the sky: its cells read where it has them, the stars by chance where not (a world whose address is nowhere)', () => {
     const sky = read('glSky360.ts');
     expect(sky).toContain('vec4 c = texelFetch(u_starCells, ivec2(int(face) * ${STAR_CELLS} + int(cell.x), int(cell.y)), 0);');
     expect(sky).toContain('if (u.u_starsMapped) gl.uniform1f(u.u_starsMapped, this.starTex?.tex ? 1 : 0);');
     expect(read('glTrial.ts')).toContain('this.sky.setGalaxy(v.galaxy ?? null);');
     const world = read('world.ts');
-    expect(world).toContain("const place = lore && lore.galaxy !== 'milky-way' ? null : addressPlace(GATE.address);");
+    // (A world of another galaxy's at a place of its own there: the night sky's third, test/galaxies.test.ts.)
+    expect(world).toContain("const place = home.id === 'milky-way' ? addressPlace(GATE.address) : placeIn(SYSTEM_SEED);");
     expect(world).toContain('const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);');
     expect(read('CameraTrial.tsx')).toContain('galaxy: galaxySky(),');
   });
@@ -138,6 +139,6 @@ describe('the Milky Way as seen from where the system lies (the night sky\'s sec
     expect(sky).toContain('vec3 g = s * u_galaxyTurn;');
     expect(sky).toContain('* u_starLight * 300.0 * grain;');
     expect(sky).toContain('if (u.u_galaxyTurn && this.starTex) gl.uniformMatrix3fv(u.u_galaxyTurn, false, this.starTex.galaxy.turn);');
-    expect(read('world.ts')).toContain('return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn });');
+    expect(read('world.ts')).toContain('return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn, galaxies });');
   });
 });

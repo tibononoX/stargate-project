@@ -191,7 +191,7 @@ const PREPARE_FROM = 3000;
  */
 const ROAM = asked.has('roam') || asked.has('planet');
 /** A moon's page's own dust's phase law, its land lit so from high up (world.ts homeDust); none, a planet's. */
-const DUST = homeDust();
+let DUST = homeDust();
 const GIVE_UP = 4000;
 /**
  * A big moon's page (docs/real-sky-plan/11 phase 5): made ahead within so many of its spheres (space.ts moonSphere), heading for it, or within it whatever
@@ -249,6 +249,7 @@ const LOOKS = 0.0035;
 let airKept: { env: Environment; air: AirSpeed } | null = null;
 // (Another world placed in this one's stead: what was round him on it, and its air, let go. planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
 onWorld(() => {
+  DUST = homeDust();
   Object.assign(shift, { x: 0, z: FROM });
   rocksRound = [];
   floorRound = () => -Infinity;

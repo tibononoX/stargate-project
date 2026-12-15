@@ -66,6 +66,19 @@ The night sky beyond the system is the same on every world: no plan for it exist
    is: on Abydos at night a faint warm glow), no console error.
 3. **Other galaxies.** Faint smudges, as Andromeda and the Magellanic Clouds are from the Earth. From a world of another galaxy (shared lore.ts: Pegasus,
    Ida, Destiny), the Milky Way seen from outside, and that galaxy's own band.
+   **How** (2026-12-15): the galaxies near enough to be seen, each where it is from the Milky Way (camera/galaxies.ts, pure): Andromeda, the
+   Triangulum, the two Magellanic Clouds where ours are (their distances, their places in our sky, how much they lean, how bright they are on the
+   whole), and the show's own: Pegasus some 3 million light years off (as the show has it), Ida farther, Destiny's worlds' galaxies too far for any
+   other to be seen. Each a smudge as wide as it is from there, its disc's light falling off from its middle, a bulge in a spiral's, lumpy in an
+   irregular one's, leaning as its disc does, as bright as its light at that distance makes it, dimmed by our disc's dust behind the plane. A world of
+   another galaxy (shared lore.ts) has a place of its own in its galaxy (seeded, as far out as the Sun is in ours), its own stars and band as the
+   Milky Way's are made (its galaxy made as ours is), and the Milky Way among the smudges, seen from outside. A few at most in the sky's program, each
+   by its way, size, lean and light (uniforms).
+   **Done, 2026-12-15** (galaxies.ts; glSky360.ts galaxiesAt, eight at most, the brightest). From the Earth's place the Large Magellanic Cloud at
+   magnitude 0.8 (ours 0.9), the Small at 2.5 (2.7), Andromeda at 3.6 (3.4) and three degrees long, leaning as ours, the Triangulum at 6.2 (5.7);
+   their middles about as bright as the band. From a Pegasus world the Milky Way a smudge of the 4th magnitude, a degree wide; from Destiny's, none.
+   Seen in the browser on Abydos at night: two smudges where they are (a leaning spiral with its bright middle, a lumpy cloud; shown a thousand times
+   as bright to find them), too faint to see in its bright moonlit sky as they are, as ours would be; no console error.
 4. **Zodiacal light and the gegenschein.** The system's dust lit along its plane: a faint cone after dusk and before dawn, a glow opposite the sun.
 5. **Meteors.** Shooting stars now and then; showers where a comet's stream crosses the world's path (none made: 6).
 6. **Comets.** None in the system yet: a bright one now and then, its tail away from the sun.
