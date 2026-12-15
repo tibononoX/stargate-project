@@ -959,6 +959,21 @@ ${kind === KIND.far && !once ? GRID_GLSL : ''}
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
+/** How far the light turns, radians, before the near shadows are drawn again: a twelve-thousandth of a turn, as often as the sky was worked out (dayClock.ts skyEvery). */
+const SHADE_TURN = (2 * Math.PI) / 12_000;
+/** How tall the mountains are whose shadows the land's own shadow follows as the sun goes (landShadeTurn), m. */
+const LAND_TALL = 2000;
+/** The least between two of the land's own shadow's, as the sun goes, ms. */
+const LAND_SHADE_EVERY = 30;
+/** How far apart two ways are, radians. */
+const turnedFrom = (a: readonly number[], b: readonly number[]) =>
+  Math.atan2(Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!), a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!);
+/**
+ * How far the sun turns, radians, before the land's own shadow is made again: as far as moves the end of a mountain's by one of its texels, or of the
+ * view's pixels there from high up (the wider, so many m), the sun so high (its sine), never more than some 0.15 degrees. That far whatever its height before, a mountain's shadow near the day's edge hopped some
+ * 700 m at a time (the sun 5 degrees up), each 0.8 s on world 3000 (the owner, 2026-12-15: "The planets rotation day/night cycle jumps").
+ */
+export const landShadeTurn = (sine: number, texel: number) => Math.min(1 / 400, (texel * sine * sine) / LAND_TALL);
 /** Bare as it is so high, the puddle jumper is still drawn within so far of the eye, m: flown or followed there (docs/jumper-plan/12 phase 1). */
 const SHIP_BARE = 2000;
 const smoothly = (a: number, b: number, v: number) => {
@@ -1356,7 +1371,7 @@ export class TrialRenderer {
     this.shadow2 = { ...this.shadowMap(FAR_SHADOWS), key: [], see: [] };
     this.shadow3 = { ...this.shadowMap(OWN_SHADOWS), see: [] };
     // (Made in both ways of drawing the land: its sampler then always has its own kind of texture, used or not.)
-    this.landMap = { ...this.shadowMap(LAND_SHADOWS), key: [], chart: [], at: 0, shines: false, whole: false };
+    this.landMap = { ...this.shadowMap(LAND_SHADOWS), key: [], from: [0, 1, 0], chart: [], at: 0, shines: false, whole: false };
     this.landDepths = gl.createSampler()!;
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]] as const) gl.samplerParameteri(this.landDepths, k, v);
     this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
@@ -1952,7 +1967,7 @@ export class TrialRenderer {
 
   /**
    * The land's own shadow (docs/PLANET_TERRAIN_PLAN.md phase 7): the terrain seen from the sun so far round the ground under the eye (Graphics, detail.ts
-   * `shadow`; none at 0), from any height, made again once that has gone 1.5 km, or the sun some 0.15°, or the chart moved (`moved`); its box held to its texels on the chart, so that its edges
+   * `shadow`; none at 0), from any height, made again once that has gone 1.5 km, or the sun as far as moves a mountain's shadow by one of its texels (landShadeTurn), or the chart moved (`moved`); its box held to its texels on the chart, so that its edges
    * stay where they are as one goes. Looked up from the eye (`landSee`): the terrain as it is drawn, what stands at its vertices (glsl.ts round_).
    */
   private landShade(v: TrialView, back: readonly number[]) {
@@ -1966,14 +1981,19 @@ export class TrialRenderer {
       return void (this.landSee = null);
     }
     const shines = Math.max(...v.light.direct) > 0.004 && back[1]! > 0;
-    const rest = [...back.map((c) => Math.round(c * 400)), shines ? 1 : 0, reach];
+    const rest = [shines ? 1 : 0, reach];
+    // (No finer than a pixel of the view is there, from high up.)
+    const pixel = Math.max(0, eye[1]! - under[1]!) / Math.max(1, v.focal * v.dpr);
+    const turned = turnedFrom(s.from, back) > landShadeTurn(back[1]!, Math.max((2 * reach) / LAND_SHADOWS, pixel));
     // (Made again while the land round one is still being made: what it has so far, a quarter of a second apart.)
     // (None waiting, and some drawn: at first none is asked for yet.)
     const whole = this.terrain.counts.missing === 0 && this.terrain.counts.quarters > 0;
     const old = s.key.length === 0 || !s.whole || Math.hypot(under[0]! - s.key[0]!, under[1]! - s.key[1]!, under[2]! - s.key[2]!) > 1500 || rest.some((c, i) => c !== s.key[3 + i]);
-    if (old && performance.now() - s.at > 250) {
+    // (For the sun's turning at once, but for a beat or two between: near the day's edge its shadows go fast.)
+    const since = performance.now() - s.at;
+    if ((old && since > 250) || (turned && s.whole && since > LAND_SHADE_EVERY)) {
       const gl = this.gl;
-      [s.key, s.at, s.shines, s.whole] = [[...under, ...rest], performance.now(), shines, whole];
+      [s.key, s.from, s.at, s.shines, s.whole] = [[...under, ...rest], [back[0]!, back[1]!, back[2]!], performance.now(), shines, whole];
       const flat = Math.hypot(back[0]!, back[2]!);
       const right = flat > 1e-3 ? [back[2]! / flat, 0, -back[0]! / flat] : [1, 0, 0];
       const top = [back[1]! * right[2]!, back[2]! * right[0]! - back[0]! * right[2]!, -back[1]! * right[0]!];
@@ -1997,7 +2017,9 @@ export class TrialRenderer {
     this.landSee = s.shines && s.chart.length === 16 ? times(s.chart, at(eye)) : null;
   }
   /** The land's own shadow's map, its box on the chart, when and for what it was made; from the eye to it this beat (none: none). */
-  private landMap: Shadow & { key: number[]; chart: number[]; at: number; shines: boolean; whole: boolean };
+  private landMap: Shadow & { key: number[]; from: readonly number[]; chart: number[]; at: number; shines: boolean; whole: boolean };
+  /** The way the near shadows' light comes from, as they were last drawn for it (SHADE_TURN). */
+  private shadeFrom: V3 | null = null;
   private landSee: number[] | null = null;
   private landDepths: WebGLSampler;
 
@@ -2241,13 +2263,15 @@ export class TrialRenderer {
     // The aurora's picture for this beat, from where the eye is, as the sky is drawn (glAurora.ts): only while the eye can see it.
     this.auroraNow(seenFrom, way, w, h);
     const back = v.light.from;
+    // (The near shadows' light held till it has turned a little: drawn again for each way it comes from, the woods in them, and it turns every beat.)
+    if (!this.shadeFrom || turnedFrom(this.shadeFrom, back) > SHADE_TURN) this.shadeFrom = [back[0]!, back[1]!, back[2]!];
     this.eyeWays = [axes[0] as unknown as V3, axes[1] as unknown as V3];
     this.parkShip(v, bare);
     // (The processor's time drawing from here on: before, what is to be drawn worked out; much is still, the card's commands each sent.)
     this.split?.lap('Scene: drawing');
     this.timer?.end('ready');
     this.timer?.begin('shadows');
-    if (!bare) this.shade(v, back);
+    if (!bare) this.shade(v, this.shadeFrom);
     this.landShade(v, back);
     this.timer?.end('shadows');
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

@@ -82,7 +82,7 @@ export function dayWords(speed: number, dayMs: number): string | null {
 }
 
 /**
- * How often the sky is worked out again as the clock goes, real ms: each time it has moved a twelve-thousandth of a day (the sun a quarter of a
- * pixel, as the scene viewer's), not oftener than every beat; held, never.
+ * How often the sky's weather and colours are worked out again as the clock goes, real ms: each time it has moved a twelve-thousandth of a day (as the
+ * scene viewer's), not oftener than every beat; held, never. Its bodies and the planet's turning, each beat: world.ts skyPlaced, placedAt.
  */
 export const skyEvery = (speed: number, dayMs: number) => (speed <= 0 ? Infinity : dayMs / 12_000 / speed);

@@ -128,7 +128,7 @@ describe('the jumper under Newton\'s (docs/jumper-plan/12 phase 1)', () => {
     expect(trial).toContain('if (ship.at[1] > space && !ship.touching) {');
     expect(trial).toContain('if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];');
     expect(trial).toContain('const shipHigh = !free && piloted && piloted.y - groundUnder(piloted.x, piloted.z) > JUMPER_ALOFT');
-    expect(trial).toContain('globe: placedAt(globe, heavensFor(beat)), near: 0.08 } : null,');
+    expect(trial).toContain('globe, near: 0.08 } : null,');
     expect(trial).toContain('close: !free && !shipHigh && (rig.far < 3.4 || reaches > 0) && rig.map < 0.02,');
     expect(trial).toContain('eyeNow.current = { time, at: free && craft ? craft.at : shipAt,');
     // (Its orbit round a moon once that carries it half, round the body that holds it out in space, else round its planet.)
@@ -633,9 +633,9 @@ describe('every body where it is each beat, out in space (the owner: "the planet
     expect(trial).toContain('const beat = momentOf(clock, serverNow());');
     expect(trial).toContain('sky = { ...sky, ...skyFrom(heavensFor(beat), up.map((c) => c * (RADIUS + y)) as unknown as V3,');
     expect(trial.match(/const heavens = heavensFor\(beat\);/g)?.length).toBe(3);
-    expect(trial.match(/globe: placedAt\(globe, heavensFor\(beat\)\)/g)?.length).toBe(2);
+    // (And everything else in the sky with them: skySmooth.test.ts.)
+    expect(trial).toContain('const globe = placedAt(skies.globe, beat);');
     const world = source('world.ts');
-    expect(world).toContain('moons: g.moons.map((m, i) => (h.moons[i] ? { ...m, at: fromGround(h.moons[i]!.at) } : m)),');
-    expect(world).toContain('giant: g.giant && h.giant ? { ...g.giant, at: fromGround(h.giant.at) } : g.giant,');
+    expect(world).toContain('return { ...g, ...bodiesRound(h, auroraSkyAt(time, h)), drift: driftAt(time) };');
   });
 });
