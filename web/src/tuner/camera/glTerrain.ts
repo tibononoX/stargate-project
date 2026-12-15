@@ -8,7 +8,8 @@ import { EARTHLIKE } from './kit.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
 import { apartOf, boundsOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
-import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
+import { farFrom } from './landParts.ts';
+import { BIG_FORMS, BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
 import { WIDE, wideCells } from './place.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
@@ -131,8 +132,9 @@ export class Terrain {
   private reads = new Map<number, TileKey[]>();
   private free: number[] = Array.from({ length: PATCHES }, (_, i) => PATCHES - 1 - i);
   private beat = 0;
-  /** How near each quarter drawn may come, m, in their order. */
+  /** How near each quarter drawn may come, m, in their order: those of the near part of its program first, then from `split` on those of the far. */
   private nears: number[] = [];
+  private split = 0;
   private sent = -1;
   private bounds: { of: unknown; bounds: MapBounds } | null = null;
   private ranges: { key: string; range: number[]; start: number[] } = { key: '', range: [], start: [] };
@@ -143,6 +145,8 @@ export class Terrain {
   /** The eye's frame this beat, for the land's shadow's own choice of pieces (`shadow`). */
   private frameNow: { E: V3; frame: V3[]; toMap: (v: V3) => V3; radius: number; bounds: MapBounds; ground: number; sea: number } | null = null;
   private shadowVao: WebGLVertexArrayObject;
+  /** The view's quarters again, from where the far part's start (`split`). */
+  private farVao: WebGLVertexArrayObject;
   private shadowInstances: WebGLBuffer;
   /** Whether its slopes' atlas has room for its craters (keepsCraters), as its world is. */
   private cratered = false;
@@ -207,7 +211,7 @@ export class Terrain {
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
     this.shadowInstances = gl.createBuffer()!;
     // (The view's quarters, and the land's shadow's: glTrial.ts shade.)
-    const [vao, shadowVao] = [this.instances, this.shadowInstances].map((instances) => {
+    const [vao, farVao, shadowVao] = [this.instances, this.instances, this.shadowInstances].map((instances) => {
       const vao = gl.createVertexArray()!;
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer);
@@ -223,7 +227,7 @@ export class Terrain {
       gl.bindVertexArray(null);
       return vao;
     });
-    [this.vao, this.shadowVao] = [vao!, shadowVao!];
+    [this.vao, this.farVao, this.shadowVao] = [vao!, farVao!, shadowVao!];
   }
 
   /** All it holds on the graphics card let go: another world placed in this one's stead, a terrain made anew for it (glTrial.ts worldPlaced). */
@@ -232,7 +236,7 @@ export class Terrain {
     for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.pieces.tex]) gl.deleteTexture(tex);
     for (const fbo of [this.fbo, this.fine.fbo, this.slopes.fbo]) gl.deleteFramebuffer(fbo);
     for (const b of [this.instances, this.shadowInstances, ...this.grid]) gl.deleteBuffer(b);
-    for (const vao of [this.vao, this.shadowVao, this.empty]) gl.deleteVertexArray(vao);
+    for (const vao of [this.vao, this.farVao, this.shadowVao, this.empty]) gl.deleteVertexArray(vao);
     this.patches.clear();
   }
 
@@ -410,7 +414,7 @@ export class Terrain {
     const t2 = performance.now();
     // Each quarter drawn, placed from the eye; the nearest first, by how near it may come (its middle less its half and the most the land rises
     // or falls), so that a range of the depth that ends short draws those alone (`draw`'s `upTo`).
-    const quarters: { near: number; values: number[] }[] = [];
+    const quarters: { near: number; depth: number; values: number[] }[] = [];
     this.windows(toMap(E));
     for (const { node, quarters: q } of drawn) {
       const patch = this.patches.get(keyOf(node));
@@ -424,10 +428,14 @@ export class Terrain {
       const near = Math.hypot(...from) - nodeSide(node.depth, RADIUS) * 0.8 - REACHES;
       // (Its parent's slopes too, as it turns into it: the parent is there, the quadtree went through it this beat.)
       const parent = node.depth > 0 ? (this.patches.get(keyOf({ face: node.face, depth: node.depth - 1, i: node.i >> 1, j: node.j >> 1 }))?.slot ?? -1) : -1;
-      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, values: [...middle, node.depth, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
+      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, depth: node.depth, values: [...middle, node.depth, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
     }
     this.tellWindows();
-    quarters.sort((a, b) => a.near - b.near);
+    // (Those drawn by the far part of its program after those of the near one: landParts.ts farFrom.)
+    const deep = farFrom((d) => spacingOf(d, RADIUS), BIG_FORMS);
+    quarters.sort((a, b) => Number(a.depth <= deep) - Number(b.depth <= deep) || a.near - b.near);
+    this.split = quarters.findIndex((x) => x.depth <= deep);
+    if (this.split < 0) this.split = quarters.length;
     if (quarters.length * INSTANCE > this.data.length) this.data = new Float32Array(2 ** Math.ceil(Math.log2(quarters.length * INSTANCE)));
     quarters.forEach((x, i) => this.data.set(x.values, i * INSTANCE));
     this.nears = quarters.map((x) => x.near);
@@ -504,12 +512,17 @@ export class Terrain {
    * Drawn, its program (glTrial.ts's far land's, with TERRAIN_VS) in use with its view, as far as `upTo` (its quarters by how near they may come). It
    * is the ground at one's feet too (docs/PLANET_TERRAIN_PLAN.md phase 5: the near land has none of its own, nor sinks it any more).
    */
-  draw(u: Made['u'], upTo = Infinity) {
+  draw(u: Made['u'], upTo = Infinity, part: 'near' | 'far' | 'both' = 'both') {
     if (!this.count || !this.seen) return;
-    // (Only those that may come within this range of the depth: the nearest first.)
-    let shown = this.count;
-    if (upTo < Infinity) for (shown = 0; shown < this.count && this.nears[shown]! < upTo; ) shown++;
-    if (!shown) return;
+    // (Only those that may come within this range of the depth: each part's the nearest first.)
+    const within = (from: number, to: number) => {
+      let shown = to - from;
+      if (upTo < Infinity) for (shown = 0; from + shown < to && this.nears[from + shown]! < upTo; ) shown++;
+      return shown;
+    };
+    const near = part === 'far' ? 0 : within(0, this.split);
+    const far = part === 'near' ? 0 : within(this.split, this.count);
+    if (!near && !far) return;
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
@@ -525,7 +538,14 @@ export class Terrain {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * INSTANCE);
       this.sent = this.beat;
     }
-    gl.drawElementsInstanced(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0, shown);
+    if (near) gl.drawElementsInstanced(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0, near);
+    if (far) {
+      // (From where the far ones start in the same buffer: WebGL2 has no first instance to give.)
+      gl.bindVertexArray(this.farVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instances);
+      for (let k = 0; k < 4; k++) gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, INSTANCE * 4, (this.split * INSTANCE + k * 4) * 4);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0, far);
+    }
     gl.bindVertexArray(null);
   }
 

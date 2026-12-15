@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, skyPlaced, type GlobeNow } from './world.ts';
+import { airAhead, kindAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, skyPlaced, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
@@ -1296,7 +1296,7 @@ export function CameraTrial() {
     /** The world whose page is made ahead as the ship nears it (voyage.ts approach): its key among the bodies (a planet's, a big moon's), or none. */
     let approaching: string | null = null;
     /** And that world made in this page (`MADE_AHEAD`): its key, its name, its seed (its map's ways under the ship are by it). */
-    let madeAhead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean } | null = null;
+    let madeAhead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean; land: () => boolean } | null = null;
     /** Over to it at the next beat's start: it, what the page made again over it is handed, the ship as it was then. */
     let switching: { ahead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean }; handed: Handed; following: Following } | null = null;
     /** Its scene passed on to the next run, over the world it goes to (`sceneKept`). */
@@ -1360,8 +1360,8 @@ export function CameraTrial() {
           const land = url.searchParams.get('land')?.split(',').map(Number);
           const w = { body: url.searchParams.get('body'), land: land?.length === 2 ? ([land[0]!, land[1]!] as const) : null };
           madeAhead?.made.stop();
-          // (And its air's light scattered many times, aside: world.ts airAhead.)
-          madeAhead = { key: b.key, name: nameOf(b), seed: worldOf(w).seed, made: makeAhead(w), air: airAhead(w) };
+          // (And its air's light scattered many times, aside: world.ts airAhead; its land's programs, if it is of another kind than this one: landParts.ts.)
+          madeAhead = { key: b.key, name: nameOf(b), seed: worldOf(w).seed, made: makeAhead(w), air: airAhead(w), land: r?.landAhead(kindAhead(w)) ?? (() => true) };
           playLog?.note('approach', { to: approaching, near: toward.near, heading, url: url.href, space });
         }
       } else if (approaching !== null && (!toward || toward.b.key !== approaching || (isMoon(toward.b) ? toward.ratio > MOON_GIVE_UP : toward.near > GIVE_UP))) {
@@ -1373,7 +1373,7 @@ export function CameraTrial() {
       const held = approaching !== null && toward?.b.key === approaching ? toward : null;
       // (Its planet made and the ship where it goes over (SWAP_AT, a planet's; a big moon's, its sphere): over to it, in place, at the next beat's start,
       // the ship as it is now, as the page made ahead was handed it: docs/ONE_SYSTEM_PLAN.md phase 3.)
-      if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && held.near < held.over && !switching) {
+      if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && madeAhead.land() && held.near < held.over && !switching) {
         const space = { at: from(held.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
         switching = {
           ahead: madeAhead,

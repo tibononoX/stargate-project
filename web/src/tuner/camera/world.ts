@@ -2,6 +2,8 @@
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { galaxySkyNow, type GalaxySky } from './galaxySky.ts';
+import { kitOf } from './kit.ts';
+import { kindOf, type LandKind } from './landParts.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
@@ -182,6 +184,11 @@ let airWorker: Worker | null = null;
 export function airOf(asked: WorldAsked) {
   const w = worldOf(asked);
   return airLayers(w.seeded, w.body.scaleHeight * 1000, w.body.radiusKm * 1000);
+}
+/** The kind of world it is, for its land's programs (landParts.ts), known before it is made. */
+export function kindAhead(asked: WorldAsked): LandKind {
+  const w = worldOf(asked);
+  return kindOf(kitOf(w.seeded, w.body), w.seeded.atmosphere.pressure);
 }
 export function airAhead(asked: WorldAsked): () => boolean {
   const air = airOf(asked);
