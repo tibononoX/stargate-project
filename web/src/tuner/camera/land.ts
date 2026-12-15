@@ -77,7 +77,7 @@ const rings = ringsOf(REGION);
 const own = ringsOf(OWN);
 /** Its steepest rise over run round the gate (its rings), worked out on a grid of how mountainous and cut its land is (so far apart), each once. */
 const STEPS = 0.05;
-const grids = new Map<string, number>();
+let grids = new Map<string, number>();
 const mostAt = (of: typeof rings, i: number, j: number) => {
   const key = `${of === own ? 0 : 1} ${i} ${j}`;
   let most = grids.get(key);
@@ -455,8 +455,8 @@ export function groundAt(x: number, z: number): number {
  * The finest grid's corners' heights, by face and place on it, kept; those read before the map's finest tile there came (`coarse`: the version of
  * its levels then) read again once they have changed: what is read from a tile never changes (the near land's things, its grass, one's feet).
  */
-const leafKept = new Map<number, number>();
-const leafCoarse = new Map<number, number>();
+let leafKept = new Map<number, number>();
+let leafCoarse = new Map<number, number>();
 const LEAF_WHOLE = GRID * across(LEAF);
 /** Whether a height read since it was last set false came from coarser than the map's finest level (`groundPatch`'s). */
 let coarseRead = false;
@@ -498,7 +498,7 @@ export function groundSquare(x0: number, z0: number, step: number, n: number, ou
 export const groundVersion = () => (leafLand && walked.leaf ? leafLand.version() : -1);
 
 /** The chart's ground in triangles of 2 m, without a planet. */
-const kept = new Map<string, number>();
+let kept = new Map<string, number>();
 /** That grid's corner a, b (2 m steps along x and z), its height kept. */
 function chartAt(a: number, b: number): number {
   const key = `${a},${b}`;
@@ -573,14 +573,25 @@ export function groundPatch(x0: number, z0: number, side: number, out: Float32Ar
 // (Another world placed in this one's stead, in place: what was kept of this one let go, made again for the next as it is asked for. planet.ts setWorld,
 // docs/ONE_SYSTEM_PLAN.md phase 1.)
 onWorld(() => {
-  grids.clear();
+  grids = new Map();
   planetAt = null;
   limits.sea = -Infinity;
   Object.assign(here, HERE_FIRST);
   craters.world = NO_CRATERS;
   leafLand = null;
-  leafKept.clear();
-  leafCoarse.clear();
+  leafKept = new Map();
+  leafCoarse = new Map();
   coarseRead = false;
-  kept.clear();
+  kept = new Map();
+}, () => {
+  const was = [grids, planetAt, leafLand, leafKept, leafCoarse, coarseRead, kept] as const;
+  const [sea, climate, world, p, c] = [limits.sea, { ...here }, craters.world, { ...points }, climates.at];
+  return () => {
+    [grids, planetAt, leafLand, leafKept, leafCoarse, coarseRead, kept] = was;
+    limits.sea = sea;
+    Object.assign(here, climate);
+    craters.world = world;
+    Object.assign(points, p);
+    climates.at = c;
+  };
 });

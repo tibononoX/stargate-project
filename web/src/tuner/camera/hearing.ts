@@ -128,7 +128,7 @@ const HEARD_AS = fieldOf('game');
  * The planet's 2D sound world for a cover (its life, its ground, its plants, what its ground does), the biome it is heard as in its season's look (the
  * one its tones take where it is painted after it, else the 2D game's for `season`), kept by its look; and that look, its key.
  */
-const coverWorlds = new Map<string, SoundWorld>();
+let coverWorlds = new Map<string, SoundWorld>();
 function coverWorld(cover: Cover, south: boolean, now: Season | null = null): { key: string; world: SoundWorld } {
   const painted = coverGround(cover, season.phase - 0.25 - LAG + (south ? southLater(ENV, SEED) : 0));
   const biome = HEARD_AS[cover];
@@ -140,7 +140,7 @@ function coverWorld(cover: Cover, south: boolean, now: Season | null = null): { 
 }
 
 /** What covers a place of the chart, kept by the patch it is in (the land does not change under it): its cover and the hemisphere's season there. */
-const covered = new Map<string, { cover: Cover | null; south: boolean } | null>();
+let covered = new Map<string, { cover: Cover | null; south: boolean } | null>();
 let coveredFor = '';
 function coverOf(x: number, z: number): { cover: Cover | null; south: boolean } | null {
   const y = heightAt(x, z);
@@ -296,8 +296,11 @@ export function tellSteps(w: Walker, m: Mover, ground: Ground, figure: Figure, o
 onWorld(() => {
   world = null;
   shore = null;
-  coverWorlds.clear();
-  covered.clear();
+  coverWorlds = new Map();
+  covered = new Map();
   coveredFor = '';
   sunWas = null;
+}, () => {
+  const was = [world, shore, coverWorlds, covered, coveredFor, sunWas] as const;
+  return () => void ([world, shore, coverWorlds, covered, coveredFor, sunWas] = was);
 });

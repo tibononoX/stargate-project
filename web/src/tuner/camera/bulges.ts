@@ -90,7 +90,10 @@ export function bulgesFor(seed: number): Bulges {
 /** This world's. */
 export let BULGES = bulgesFor(SEED);
 // (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
-onWorld(() => void (BULGES = bulgesFor(SEED)));
+onWorld(
+  () => void (BULGES = bulgesFor(SEED)),
+  () => ((was) => () => void (BULGES = was))(BULGES),
+);
 /** As the world's block holds them (worldBlock.ts): bulge_, bulgeLook_, bulgeShift_. */
 export const bulgeNumbers = (b: Bulges = BULGES) => ({
   bulge_: [b.gate.high, b.gate.wide, b.dhd.high, b.dhd.wide],

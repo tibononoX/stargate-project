@@ -84,8 +84,9 @@ describe("the land's program by its kind of world", () => {
     // (The old land gone, its programs, its mesh and its switch: the owner, 2026-12-15, "check if there's old settings not needed anymore".)
     for (const f of ['glTrial.ts', 'land.ts', 'detail.ts', 'CameraTrial.tsx', 'glSky360.ts', 'globeGlsl.ts']) expect(source(f), f).not.toMatch(/terrain=old|KIND\.ground|oldLand|u_flatLand/);
     expect(source('glTerrain.ts')).toContain('Number(a.depth <= deep) - Number(b.depth <= deep) || a.near - b.near');
-    const page = source('CameraTrial.tsx');
-    expect(page).toContain('land: r?.landAhead(kindAhead(w)) ?? (() => true)');
-    expect(page).toContain('madeAhead.air() && madeAhead.land() && held.near < held.over');
+    const held = source('heldWorlds.ts');
+    expect(held).toContain('const [air, land] = [airAhead(asked), this.r.landAhead(kindAhead(asked))];');
+    expect(held).toContain('ready: () => air() && land(),');
+    expect(held).toContain('if (!h.world && h.ahead?.ready() && h.ready()) {');
   });
 });

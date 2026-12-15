@@ -104,11 +104,16 @@ export function placeWorld(env: Environment): void {
 export const onPlaced = (f: () => void) => void told.push(f);
 
 const switched: (() => void)[] = [];
+const keepers: (() => () => void)[] = [];
 /**
  * What a module made of the world, made again when another is placed in its stead (`setWorld`): each told in the order it asked, a module's after those
- * it imports (theirs first made again).
+ * it imports (theirs first made again). And `keep`: what it holds of the world as it is now, answered by what puts it back (`keepWorld`: worldBound.test.ts
+ * holds each module to both).
  */
-export const onWorld = (f: () => void) => void switched.push(f);
+export const onWorld = (again: () => void, keep: () => () => void) => {
+  switched.push(again);
+  keepers.push(keep);
+};
 /**
  * Another world of the system placed in the page's stead, in place (docs/ONE_SYSTEM_PLAN.md): its values set, every module holding something made of
  * the world told (`onWorld`), then what is worked out from its environment (`onPlaced`), till its place is worked out again.
@@ -120,4 +125,45 @@ export function setWorld(w: WorldAsked): void {
   ENV = SEEDED;
   for (const f of switched) f();
   for (const f of told) f();
+}
+
+/** A world as every module has it, all that each holds of it: what puts each back. */
+export type Kept = readonly (() => void)[];
+/** The page's world kept as it is, every module's (docs/ONE_SYSTEM_PLAN.md phase 4): placed again by `placeKept`, as it was then. */
+export function keepWorld(): Kept {
+  const [a, i, m, wh, g, s, sd, b, o, mo, h, l, e] = [ASKED, INDEX, MOON, WHICH, GATED, SEED, SEEDED, BODY, ORBIT, MOON_OF, HOME_INDEX, LAND, ENV];
+  const own = () => {
+    [ASKED, INDEX, MOON, WHICH, GATED, SEED, SEEDED, BODY, ORBIT, MOON_OF, HOME_INDEX, LAND, ENV] = [a, i, m, wh, g, s, sd, b, o, mo, h, l, e];
+  };
+  return [own, ...keepers.map((k) => k())];
+}
+/** A kept world placed in the page's stead again: a few microseconds, nothing made, nothing told (`onPlaced`). */
+export function placeKept(kept: Kept): void {
+  for (const back of kept) back();
+}
+let aside = 0;
+/** Whether a world is being placed aside (`apart`), not the page's: what follows the page's world alone is not told. */
+export const isApart = () => aside > 0;
+/** Another world placed by `f`, kept as it left it, the page's own put back: the page goes on as if nothing had been placed. */
+export function apart<T>(f: () => T): { kept: Kept; got: T } {
+  const own = keepWorld();
+  aside++;
+  try {
+    const got = f();
+    return { kept: keepWorld(), got };
+  } finally {
+    aside--;
+    placeKept(own);
+  }
+}
+/** What another world's modules say, or are asked to work out, as if it were the page's: placed for `f` alone, kept again after as `f` left it, the page's own put back. */
+export function within<T>(world: { kept: Kept }, f: () => T): T {
+  const own = keepWorld();
+  placeKept(world.kept);
+  try {
+    return f();
+  } finally {
+    world.kept = keepWorld();
+    placeKept(own);
+  }
 }

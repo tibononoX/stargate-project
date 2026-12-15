@@ -530,13 +530,97 @@ export class GroundPaint {
     this.ref = requestProgram(gl, PAINT_VS, PAINT_FS);
   }
 
-  /** Paints the seed's textures if they aren't yet and the program is ready: whether they are painted. Restores what it changes of the card's state. */
+  /**
+   * Paints the seed's textures if they aren't yet and the program is ready: whether they are painted. The first world's at once; another's, its frame the
+   * page's in place of it (docs/ONE_SYSTEM_PLAN.md phase 6), a layer each call, then their copies, then their means without waiting for the card: painted
+   * all at once they held the page some 50 ms, out in space where none of the ground is seen. The last world's grain is read meanwhile. Restores what it
+   * changes of the card's state.
+   */
   ready(seed: number): boolean {
     if (this.means && this.seed === seed) return true;
     const p = this.ref.get();
     if (!p) return false;
-    const gl = this.gl;
     const t0 = performance.now();
+    if (!this.means) {
+      const back = this.held();
+      for (let layer = 0; layer < LAYERS; layer++) this.paint(p, seed, layer);
+      this.copies();
+      const means = new Float32Array(LAYERS * 4);
+      const texel = new Uint8Array(4);
+      this.eachMean((layer) => {
+        this.gl.readPixels(0, 0, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, texel);
+        for (let c = 0; c < 4; c++) means[layer * 4 + c] = texel[c]! / 255;
+      });
+      back();
+      [this.means, this.seed, this.took] = [means, seed, performance.now() - t0];
+      return true;
+    }
+    if (this.next?.seed !== seed) this.next = { seed, layer: 0, fence: null, buffer: this.next?.buffer ?? this.gl.createBuffer()! };
+    if (this.step(p, this.next)) [this.seed, this.took, this.next] = [seed, performance.now() - t0, null];
+    return true;
+  }
+  /** Another world's being painted: how many layers are, then the card's work on their means waited for, and where they go. */
+  private next: { seed: number; layer: number; fence: WebGLSync | null; buffer: WebGLBuffer } | null = null;
+  /** A step of it: whether it was the last. */
+  private step(p: NonNullable<ReturnType<ProgramRef['get']>>, n: NonNullable<GroundPaint['next']>): boolean {
+    const gl = this.gl;
+    if (n.fence) {
+      const state = gl.clientWaitSync(n.fence, 0, 0);
+      if (state !== gl.ALREADY_SIGNALED && state !== gl.CONDITION_SATISFIED) return false;
+      gl.deleteSync(n.fence);
+      const texels = new Uint8Array(LAYERS * 4);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, n.buffer);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, texels);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteBuffer(n.buffer);
+      this.means = Float32Array.from(texels, (t) => t / 255);
+      return true;
+    }
+    const back = this.held();
+    if (n.layer < LAYERS) this.paint(p, n.seed, n.layer);
+    else if (n.layer === LAYERS) this.copies();
+    else {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, n.buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, LAYERS * 4, gl.STREAM_READ);
+      this.eachMean((layer) => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, layer * 4));
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      n.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
+    n.layer++;
+    back();
+    return false;
+  }
+  /** One layer painted: one of a material's. */
+  private paint(p: NonNullable<ReturnType<ProgramRef['get']>>, seed: number, layer: number) {
+    const gl = this.gl;
+    gl.useProgram(p.program);
+    gl.uniform1ui(p.u.u_seed!, seed >>> 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.viewport(0, 0, PAINT_SIDE, PAINT_SIDE);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, 0, layer);
+    gl.uniform1i(p.u.u_material!, Math.floor(layer / VARIANTS));
+    gl.uniform1i(p.u.u_variant!, layer % VARIANTS);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  /** All the layers' smaller copies. */
+  private copies() {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + GROUND_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  }
+  /** Each layer's mean, its smallest copy, one texel, bound to be read. */
+  private eachMean(read: (layer: number) => void) {
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    for (let layer = 0; layer < LAYERS; layer++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, LEVELS - 1, layer);
+      read(layer);
+    }
+  }
+  /** The card's state as it is, made ready for painting; what puts it back. */
+  private held(): () => void {
+    const gl = this.gl;
     const was = {
       fbo: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
       read: gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
@@ -548,39 +632,17 @@ export class GroundPaint {
     };
     for (const [cap] of was.on) gl.disable(cap);
     gl.colorMask(true, true, true, true);
-    gl.useProgram(p.program);
-    gl.uniform1ui(p.u.u_seed!, seed >>> 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
-    gl.viewport(0, 0, PAINT_SIDE, PAINT_SIDE);
-    for (let layer = 0; layer < LAYERS; layer++) {
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, 0, layer);
-      gl.uniform1i(p.u.u_material!, Math.floor(layer / VARIANTS));
-      gl.uniform1i(p.u.u_variant!, layer % VARIANTS);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    gl.activeTexture(gl.TEXTURE0 + GROUND_UNIT);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    // (Each layer's mean: its smallest copy, one texel. Read back once a world, the card's painting waited for then.)
-    const means = new Float32Array(LAYERS * 4);
-    const texel = new Uint8Array(4);
-    for (let layer = 0; layer < LAYERS; layer++) {
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, LEVELS - 1, layer);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, texel);
-      for (let c = 0; c < 4; c++) means[layer * 4 + c] = texel[c]! / 255;
-    }
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, was.fbo);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was.read);
-    gl.viewport(was.view[0]!, was.view[1]!, was.view[2]!, was.view[3]!);
-    gl.useProgram(was.program);
-    gl.activeTexture(was.unit);
-    for (const [cap, on] of was.on) if (on) gl.enable(cap);
-    gl.colorMask(was.mask[0]!, was.mask[1]!, was.mask[2]!, was.mask[3]!);
-    this.means = means;
-    this.seed = seed;
-    this.took = performance.now() - t0;
-    return true;
+    return () => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, was.fbo);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was.read);
+      gl.viewport(was.view[0]!, was.view[1]!, was.view[2]!, was.view[3]!);
+      gl.useProgram(was.program);
+      gl.activeTexture(was.unit);
+      for (const [cap, on] of was.on) if (on) gl.enable(cap);
+      gl.colorMask(was.mask[0]!, was.mask[1]!, was.mask[2]!, was.mask[3]!);
+    };
   }
 
   /** Its texture on its unit, its means and whether they are painted, for a program that reads GROUND_GLSL. */

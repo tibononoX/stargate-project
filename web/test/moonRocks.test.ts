@@ -286,7 +286,7 @@ describe('so in the page', () => {
   it('drawn from out of the air, placed from the jumper, as long as nothing nearer covers it; its disc then left out of the sky', () => {
     expect(trial).toContain('const rocks = eye.y > ROCKS_OVER * BODY.scaleHeight * 1000 ? rocksSeen(heavensFor(beat), eyeLand, rockAnchor) : [];');
     expect(trial).toContain('if (rockCovered(eye, { at: b.at, reach }, others)) return [];');
-    expect(gl).toContain('this.sky.apart = new Set(rocks.map((r) => r.id));');
+    expect(gl).toContain('this.sky.apart = new Set([...rocks.map((r) => r.id), ...others.map((o) => o.of.id)]);');
     expect(source('glSky360.ts')).toContain('const planets = (sky.planets ?? []).filter((p) => p.moon === undefined || !this.apart.has(p.moon)).slice(0, PLANETS);');
   });
 

@@ -84,7 +84,8 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    meridian so far east of its prime one, its hour by where its sun is, its own moons where the system map has them, the gate's world among its planets
    with its moons where its own sky has them), world.ts its other planets and their grounds by the system's seed. No gate, DHD, jumper nor their light,
    sound or clearing there (globe.ts `gateHere`). The page holds the whole system already and keeps the eye from the body whose pull holds it (phase 6);
-   what it holds of one world alone is its land, made once (some twenty modules). So the next planet's page is made in a frame of this one, unseen, once
+   what it holds of one world alone is its land, made once (some twenty modules). (Since 2026-12-15 no page is made for it: the system's worlds are one
+   scene, [ONE_SYSTEM_PLAN](../ONE_SYSTEM_PLAN.md) phases 4 to 6; what follows is how it was first.) So the next planet's page is made in a frame of this one, unseen, once
    the ship heads for it within 3,000 of its radii (CameraTrial.tsx `PREPARE_FROM`; some 20 s at full Supercruise), the ship handed to it each beat
    (voyage.ts `approach`, `follow`: where it is from that planet's middle, its ways, its speed, its Supercruise, its view's width); once it says it is there
    (its land and its own ground on its disc), within 240 of its radii (`SWAP_AT`, past `HOME_DISC`: both pages draw it as a disc there, with the same

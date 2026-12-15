@@ -16,6 +16,6 @@ describe("the page's word on arriving", () => {
 
   it('is asked for at once by an arrival already out', () => {
     const voyage = readFileSync(new URL('../src/tuner/camera/voyage.ts', import.meta.url), 'utf8');
-    expect(voyage).toContain('onOut: (f) => void (ahead.out ? f() : ahead.outs.push(f)),');
+    expect(voyage).toContain('onOut: (f) => void (out ? f() : outs.push(f)),');
   });
 });

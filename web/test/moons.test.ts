@@ -165,7 +165,7 @@ describe('a moon\'s ground turning under the jumper, matched (docs/real-sky-plan
     expect(trial).toContain("const from = spunWith({ ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) }, 'land', heavens, (v) => v);");
     expect(trial).toContain('const from = spunWith({ ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) }, by.key, heavens, (v) => outOfLand(heavens, v));');
     expect(trial).toContain('return share > 0 ? turnedWith(a, shipCarry.at, { way: whole.way, angle: whole.angle * share }) : a;');
-    expect(trial).toContain("h.moons.forEach((m, i) => out.set(`moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [-m.at[0], -m.at[1], -m.at[2]]))));");
+    expect(source('world.ts')).toContain("h.moons.forEach((m, i) => out.set(`moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [-m.at[0], -m.at[1], -m.at[2]]))));");
     expect(trial).toContain("spinMatch ? { what: 'GROUND SPIN', ...spinMatch }");
   });
 });
@@ -218,10 +218,8 @@ describe('a big moon\'s own page: its world, its sky from there (docs/real-sky-p
     expect(planet).toContain("const own = moonAsked ? (moonWorld && moonWorld.body.radiusKm * 1000 >= ROCK_UNDER ? moonWorld : null)");
     expect(planet).toContain('const gated = which === null;');
     expect(source('world.ts')).toContain("return { index: INDEX ?? MOON_OF!, longitude: up ? latLonOnPlanet(SEED, up)[1] : 0, ...(MOON ? { moon: MOON } : {}) };");
-    const trial = source('CameraTrial.tsx');
-    // (Within the page's own world's sphere only what goes round within it: its big moons.)
-    expect(trial).toContain('const home = out < sphere * (MOON ? MOON_LEAVES : 1);');
-    expect(trial).toContain('if (home && Math.hypot(...b.at) > sphere && !(leaving && b.key === roundKey)) continue;');
+    // (Within the page's own world's sphere only what goes round within it, its big moons: test/systemWorlds.test.ts.)
+    expect(source('systemWorlds.ts')).toContain('const inside = !home || Math.hypot(...b.at) <= own.sphere;');
   });
 });
 
@@ -249,15 +247,11 @@ describe('flown over to a big moon\'s page and back (docs/real-sky-plan/11 phase
     expect(at(env)).toBe(at(moonEnv));
   });
 
-  it('so in the page: a big moon made ahead heading for it, over within its sphere, its planet\'s going out past 1.1 of it; the eye handed with the ship', () => {
+  it('so in the page: a big moon\'s frame takes the ship within its sphere, its planet\'s going out past 1.1 of it (test/systemWorlds.test.ts); the eye as open as it was', () => {
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain("const moon = b.kind === 'moon' && b.id !== undefined && b.id !== MOON && b.radius >= ROCK_UNDER;");
-    expect(trial).toContain('if (home && Math.hypot(...b.at) > sphere && !(leaving && b.key === roundKey)) continue;');
-    expect(trial).toContain('const over = moon ? moonSphere(b, bodies) / b.radius : b.key === roundKey && home ? 0 : SWAP_AT;');
-    expect(trial).toContain('const home = out < sphere * (MOON ? MOON_LEAVES : 1);');
-    expect(trial).toMatch(/const MOON_LEAVES = 1\.1;/);
-    expect(trial).toContain("url.searchParams.set('body', b.id!);");
-    expect(trial).toContain('following: { ...space, ...more(held.b), near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined },');
+    expect(trial).toContain('near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian);');
+    expect(trial).toContain('const to = may ? near.find((n) => n.takes && worlds.whole(n.id)) : undefined;');
+    expect(source('glSky360.ts')).toContain('    this.adapt *= exposureWas / exposure;\n    this.settling = SETTLE.for;');
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
     expect(sky).toContain('if (this.held !== null && exposure) this.adapt = this.held / exposure;');
     expect(readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8')).toContain('this.sky.held = v.eyeHeld ?? null;');
@@ -290,7 +284,7 @@ describe('the two pages drawing each world alike at the handover (docs/real-sky-
     const glsl = read('globeGlsl.ts');
     expect(glsl).toContain('float dustLit(float mu0, float mu, float a) {');
     expect(glsl).toContain('if (u_dust.z > 0.0) lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from), -1.0, 1.0))), u_dust.z);');
-    expect(read('glTrial.ts')).toContain('if (u_dust.z > 0.0) lit = mix(lit, dustLit(big_, -dot(mesh, way), acos(clamp(-dot(u_sunTo, way), -1.0, 1.0))), u_dust.z);');
+    expect(read('glTrial.ts')).toContain('lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), u_dust.z);');
     expect(read('glSky360.ts')).toContain('this.dust && aloft ? smooth(DUST_FROM * RADIUS, DUST_TO * RADIUS, aloft.y) : 0');
     expect(read('world.ts')).toContain('export const homeDust = (): PhaseLaw | null => (MOON ? lawOf(');
     expect(read('CameraTrial.tsx')).toContain('dust: DUST,');
@@ -316,10 +310,10 @@ describe('the two pages drawing each world alike at the handover (docs/real-sky-
     expect(world).toContain('light: neighbourLight(n, alpha, 1, wide, airPhase(n, alpha))');
   }, 60_000);
 
-  it('the eye handed with the ship settles to the page\'s own reading slowly once let go; &eye= holds it, to set two pages side by side', () => {
+  it('the eye carried over to another world settles to its own reading there slowly; &eye= holds it, to set two pages side by side', () => {
     const sky = read('glSky360.ts');
     expect(sky).toContain('export const SETTLE = { tau: 6, for: 20 } as const;');
     expect(sky).toContain('const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));');
-    expect(read('CameraTrial.tsx')).toContain("eyeHeld: cameByShip ? (cameBy!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,");
+    expect(read('CameraTrial.tsx')).toContain("eyeHeld: asked.has('eye') ? number('eye', 1) : null,");
   });
 });

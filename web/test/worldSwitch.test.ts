@@ -98,16 +98,24 @@ describe('another world made ahead in the page, unseen, then placed in its stead
     expect(seen(m, true)).toEqual(opened);
   });
 
-  it('has its finer levels made round where it is aimed, by its own worker', { timeout: 240_000 }, async () => {
-    const m = await modules('?seed=3000');
-    const ahead = m.globe.makeAhead(there);
-    await ahead.planet;
-    expect(ahead.progress().tiles).toBe(0);
-    // (Aimed at where one comes down, a kilometre over its ground.)
-    ahead.aim(m.planet.worldOf(there).land!, 1000);
-    for (let i = 0; i < 400 && ahead.progress().tiles === 0; i++) await new Promise((r) => setTimeout(r, 10));
-    expect(ahead.progress().tiles).toBeGreaterThan(0);
-    ahead.stop();
+  it('has its land round its gate made first, by its own worker, its heights from there; then round where it is aimed', { timeout: 240_000 }, async () => {
+    // (The gate's world made ahead from another's page, as the ship comes back to it: levelled on its first level alone, its gate stood 246 m under its
+    // ground, 2026-12-15.)
+    const m = await modules('?seed=3000&body=1&land=-3.939,-143.003');
+    m.globe.planet();
+    const ahead = m.globe.makeAhead({ body: null, land: null });
+    // (Aimed at the other side of it from the start: its gate's land first all the same.)
+    ahead.aim([0, 0, 1], 100_000_000);
+    const p = await ahead.planet;
+    expect(ahead.ready()).toBe(false);
+    const [focus] = [p.lod as unknown as { focus: number[] }].map((l) => [...l.focus]);
+    for (let i = 0; i < 2000 && !ahead.ready(); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(ahead.ready()).toBe(true);
+    const held = m.globe.holdAhead(ahead);
+    expect(Math.abs(m.planet.within(held, () => m.land.groundAt(0, 0)))).toBeLessThan(0.01);
+    // (Held, where it is aimed.)
+    expect([...(p.lod as unknown as { focus: number[] }).focus]).not.toEqual(focus);
+    held.leave();
   });
 
   it('cannot be placed before its planet is made', async () => {
@@ -126,6 +134,59 @@ describe('another world made ahead in the page, unseen, then placed in its stead
     expect(came).toBe(false);
     expect(m.globe.planetMade()).toBeNull();
     expect(m.globe.planet().map.radiusKm * 1000).toBe(m.globe.RADIUS);
+  });
+});
+
+describe("a world held beside the page's own (planet.ts keepWorld, globe.ts holdAhead: docs/ONE_SYSTEM_PLAN.md phase 4)", () => {
+  const there = { body: '1', land: [-3.939, -143.003] as const };
+  const sun = (m: Modules) => m.world.heavensFor(1765000000000).sun.map((c) => Math.round(c * 1e9) / 1e9);
+
+  it("is, asked of, as a page opened on it; the page's own as it was, before and after; and each placed again as it was left", { timeout: 240_000 }, async () => {
+    const o = await modules('?seed=3000&body=1&land=-3.939,-143.003');
+    o.world.faceTo(o.globe.planet().place.facing);
+    const [opened, itsSun] = [seen(o, true), sun(o)];
+    const m = await modules('?seed=3000');
+    m.world.faceTo(m.globe.planet().place.facing);
+    const [before, ownSun] = [seen(m, true), sun(m)];
+    let told = 0;
+    m.planet.onPlaced(() => void (m.planet.isApart() || told++));
+    const ahead = m.globe.makeAhead(there);
+    await ahead.planet;
+    const held = m.globe.holdAhead(ahead, () => m.world.faceTo(m.globe.planet().place.facing));
+    expect(told).toBe(0);
+    expect([seen(m, true), sun(m)]).toEqual([before, ownSun]);
+    for (let i = 0; i < 2; i++) {
+      expect(m.planet.within(held, () => [seen(m, true), sun(m)])).toEqual([opened, itsSun]);
+      expect([seen(m, true), sun(m)]).toEqual([before, ownSun]);
+    }
+    // (Its chart moved while it is asked of: kept so with it, the page's own where it was.)
+    const at = m.planet.within(held, () => (m.globe.recentre({ x: 5000, z: 2000 }), { ...m.globe.origin }));
+    expect(m.globe.origin.atGate).toBe(true);
+    expect(m.planet.within(held, () => ({ ...m.globe.origin }))).toEqual(at);
+    // (What fails in it leaves the page's world the page's.)
+    expect(() => m.planet.within(held, () => { throw new Error('in it'); })).toThrow('in it');
+    expect(seen(m, true)).toEqual(before);
+    // (Its frame the page's now, the world left held in turn; then back.)
+    const own = m.globe.holdOwn();
+    m.planet.placeKept(held.kept);
+    expect(m.globe.planetMade()).toBe(held.planet);
+    expect({ ...m.globe.origin }).toEqual(at);
+    m.globe.recentre('gate');
+    expect([seen(m, true), sun(m)]).toEqual([opened, itsSun]);
+    m.planet.placeKept(own.kept);
+    expect([seen(m, true), sun(m)]).toEqual([before, ownSun]);
+  });
+
+  it('costs next to nothing to place', { timeout: 240_000 }, async () => {
+    const m = await modules('?seed=3000');
+    m.globe.planet();
+    const ahead = m.globe.makeAhead(there);
+    await ahead.planet;
+    const held = m.globe.holdAhead(ahead);
+    m.planet.within(held, () => 0);
+    const from = performance.now();
+    for (let i = 0; i < 1000; i++) m.planet.within(held, () => 0);
+    expect((performance.now() - from) / 1000).toBeLessThan(0.1);
   });
 });
 

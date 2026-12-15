@@ -5,7 +5,8 @@ can go)". The new system is the other planets' phases 6 to 8 ([real-sky-plan/10]
 camera alone:
 - the eye out in the system, kept from the body whose pull holds it (space.ts);
 - Supercruise;
-- each planet's page made ahead, unseen, and the ship handed to it (voyage.ts `approach`, `follow`).
+- each planet's page made ahead, unseen, and the ship handed to it (voyage.ts `approach`, `follow`; since 2026-12-15 one page and one scene for the
+  whole system, nothing handed: [ONE_SYSTEM_PLAN](../ONE_SYSTEM_PLAN.md)).
 
 This is that plan's phase 9, "Only by ship", for the jumper. How it flies today is [11-flown.md](11-flown.md).
 

@@ -164,10 +164,13 @@ export function laplaceAxis(axis: Vec3, orbit: Vec3, distance: number, radiusKm:
   return unit3(plus(times(axis, Math.cos(phi)), towards, Math.sin(phi)));
 }
 
-let made: { env: Environment; seed: number; from: number | string | null; system: System } | null = null;
+/** The last ones made, one for each world the sky is seen from (several are, the page's and those held beside it: docs/ONE_SYSTEM_PLAN.md phase 4), the last asked for first. */
+const made: { env: Environment; seed: number; from: number | string | null; system: System }[] = [];
+const MADE_MOST = 8;
 /** Its system as the sky is seen from its gate's world, or from another of its planets (`from`: its place in the system's planets), or a moon (its id). */
 function systemOf(env: Environment, seed: number, from: number | string | null = null): System {
-  if (made?.env === env && made.seed === seed && made.from === from) return made.system;
+  const was = made.findIndex((m) => m.env === env && m.seed === seed && m.from === from);
+  if (was >= 0) return made[was]!.system;
   const stars = starSystem(env, seed);
   const map = systemBodies(stars, env, seed);
   const gate = from === null ? map.gate : typeof from === 'string' ? map.byId.get(from)! : map.bodies.find((b) => b.role === 'planet' && b.planet === stars.planets[from])!;
@@ -237,7 +240,8 @@ function systemOf(env: Environment, seed: number, from: number | string | null =
   });
   const home = { id: gate.id, mass, sphere: hillOf(far * 1000, mass, hostMass) };
   const system = { map, self: gate, round, moons: moons.filter(Boolean), placed, sunRadius, starId: stars.star.id, star: stars.star, others, giant, planets, home };
-  made = { env, seed, from, system };
+  made.unshift({ env, seed, from, system });
+  made.splice(MADE_MOST);
   return system;
 }
 

@@ -51,7 +51,7 @@ describe("a thing's foot in its ground", () => {
     expect(FOOT_PLAIN_GLSL).toContain('vec3 aged(');
     expect(FOOT_PLAIN_GLSL).toContain('vec3 footed(');
     // (Its colour the land's own there: its covers' tones, as the land draws them.)
-    expect(trial).toMatch(/this\.gate\.foot = this\.groundAtGate\(floor, rock, grass\);/);
+    expect(trial).toMatch(/this\.gate\.foot = this\.groundAtGate\(v\.colors\.floor, rock, grass\);/);
     expect(trial).toMatch(/coversAt\(0, 0, 0, 0\)/);
     expect(read('tuner/rocks/glRocks.ts')).toMatch(/col = mix\(col, groundHere\(flat_\)/);
   });

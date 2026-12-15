@@ -158,9 +158,9 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     const globe = source('globeGlsl.ts');
     // (One light: the star's through the air, the sky's from its table, the brightest moon's, the stronger's straight down its way, as starLight.)
     expect(globe).toContain('void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {');
-    expect(globe).toContain('  vec3 sunDirect = star * u_sunShows * sunThrough(up, sun.y);');
+    expect(globe).toContain('  vec3 sunDirect = star * u_sunShows * sunOnLand(up, sun.y);');
     expect(globe).toContain('  ambient = star * u_sunShows * skyLightAt(up, sun.y);');
-    expect(globe).toContain('    vec3 bodyDirect = bodyLight * sunThrough(up, body.y);');
+    expect(globe).toContain('    vec3 bodyDirect = bodyLight * sunOnLand(up, body.y);');
     expect(globe).toContain('  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));');
     // (The 2D's rows of light, its eye used to the land, the air seen through greyed over it: gone.)
     for (const gone of ['dayAt', 'u_day', 'landSeen', 'DAY.wide']) expect(globe, gone).not.toContain(gone);

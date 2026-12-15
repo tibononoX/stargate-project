@@ -275,12 +275,11 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
 
 // Phase 3: the target kept as one goes, on the star system map, on the HUD.
 describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase 3)", () => {
-  it("is handed with the jumper to another planet's page, and taken there, as it is till it goes over", () => {
+  it('stays as it is over to another world, the page going on: nothing of it touched there', () => {
     const page = source('CameraTrial.tsx');
-    expect(page).toContain('  nav?: { picked: string | null; target: string | null; scroll?: number; close?: ');
-    expect(page).toContain(', orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target, scroll: nav.scroll, close: navClose && { ...navClose } },');
-    expect(page).toContain('const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: cameShip?.nav?.scroll ?? 0,');
-    expect(page).toContain('if (h.nav) [nav.picked, nav.target] = [h.nav.picked, h.nav.target];');
+    expect(page).toContain('const nav = { picked: null as string | null, target: null as string | null, scroll: 0,');
+    const over = page.slice(page.indexOf('    const goOver = ('), page.indexOf("performance.mark('world switch');"));
+    expect(over).not.toMatch(/\bnav\b|navClose/);
   });
 
   it('is on its HUD in any view, and marked on the star system map', () => {

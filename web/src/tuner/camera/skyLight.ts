@@ -3,7 +3,7 @@
 // (MANY_FS): blue under the Earth's air, reddish by day under Mars's, the twilight's own once the star has set, none without air. Bruneton and Neyret
 // 2008's irradiance, the sky's half summed weighted by how steeply each way comes down. A table made once a world on the graphics card (glSky360.ts),
 // its twin here for the tests, coarser. Pure.
-import { densities, highOf, sunLeft, sunOf, takesAt, type AirLayers } from './air.ts';
+import { airMassTable, densities, highOf, sunLeft, sunOf, takesAt, type AirLayers } from './air.ts';
 import type { V3 } from './globeMap.ts';
 
 /** Three numbers worked on in place, red, green, blue. */
@@ -108,7 +108,13 @@ export function manyTable(a: AirLayers, size = 8, ways = 6, steps = 12): { size:
 export const airKey = (a: AirLayers): string => JSON.stringify(a);
 /** The many-times-scattered light's numbers kept by air (manyTable's own size), made ahead for another world's (airWorker.ts: world.ts airAhead). */
 const manyKept = new Map<string, V3[]>();
-export const keepMany = (a: AirLayers, values: V3[]): void => void manyKept.set(airKey(a), values);
+export const keepMany = (a: AirLayers, values: V3[], mass: Float32Array | null = null): void => {
+  manyKept.set(airKey(a), values);
+  if (mass) massKept.set(airKey(a), mass);
+};
+/** And how its sun comes through it and sets (air.ts airMassTable), worked out aside with them, else now. */
+const massKept = new Map<string, Float32Array>();
+export const massTable = (a: AirLayers): Float32Array => massKept.get(airKey(a)) ?? airMassTable(a);
 /** Whether they are kept for an air (manyTable's own size). */
 export const manyHeld = (a: AirLayers): boolean => manyKept.has(airKey(a));
 

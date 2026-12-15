@@ -74,7 +74,7 @@ describe('one ground at every distance', () => {
   });
 
   it('lights the land in the bands of its big forms at every distance, what is finer softly over them', () => {
-    expect(trial).toContain('float big_ = dot(mesh, u_sunTo);');
+    expect(trial).toContain('float big_ = dot(mesh, from_);');
     // (No plain light of its own for the ground near the eye any more, crossfaded into the far land's.)
     expect(trial).not.toContain('lit = mix(lit, min(1.7, max(0.0, facing) / level), ground_)');
     expect(trial).not.toContain("mix(1.0, 0.45, ground_)");

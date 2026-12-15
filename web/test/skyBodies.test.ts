@@ -37,7 +37,7 @@ describe('the giant\'s other moons, the world\'s sisters', () => {
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain("b.of === undefined ? o.kind === 'home' : b.of < 0 ? o.kind === 'giant' : o.key === `planet${b.of}`");
     expect(trial).toContain("h.giant?.moons.forEach((m, i) => add(`giantmoon${i}`, m, 'giant'));");
-    expect(trial).toContain('g?.moons.forEach((m, i) => out.set(`giantmoon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [g.at[0] - m.at[0], g.at[1] - m.at[1], g.at[2] - m.at[2]]))));');
+    expect(source('world.ts')).toContain('g?.moons.forEach((m, i) => out.set(`giantmoon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [g.at[0] - m.at[0], g.at[1] - m.at[1], g.at[2] - m.at[2]]))));');
   });
 });
 

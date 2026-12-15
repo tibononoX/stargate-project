@@ -4,7 +4,7 @@ import { ATMOSPHERE_PRESETS, seededPlanet, type Environment } from '@stargate/sh
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { skyExposure } from '../src/lib/atmosphere.ts';
-import { airLayers, densities, EMPTY_AIR_HEIGHT, sunLeft } from '../src/tuner/camera/air.ts';
+import { airLayers, densities, EMPTY_AIR_HEIGHT, sunLeft, sunOnLand } from '../src/tuner/camera/air.ts';
 
 const R = 6_371_000;
 const H = 8000;
@@ -68,6 +68,17 @@ describe('the real sky’s air', () => {
     const a = airLayers(world('airless'), H, R);
     expect(a.gasScatters).toEqual([0, 0, 0]);
     expect(sunLeft(a, 0, 0.01)).toEqual([1, 1, 1]);
+  });
+
+  it("sets the sun at the land's own horizon on a world without water, at its sea's on one that has some", () => {
+    // (A moon of 1,820 km, its ground all some 12 km over its lowest: its sun 6 degrees under, night there.)
+    const [a, high, sun] = [airLayers(world('airless'), 0, 1_820_000), 12_000 / 1_820_000, Math.sin((-6 * Math.PI) / 180)];
+    expect(sunLeft(a, high, sun)).toEqual([1, 1, 1]);
+    expect(sunOnLand(a, high, sun, true)).toEqual([0, 0, 0]);
+    expect(sunOnLand(a, high, 0.02, true)).toEqual([1, 1, 1]);
+    expect(sunOnLand(a, high, sun, false)).toEqual(sunLeft(a, high, sun));
+    // (The card's the same: its sun's width, air.ts sunPath's.)
+    expect(readFileSync(new URL('../src/tuner/camera/globeGlsl.ts', import.meta.url), 'utf8')).toContain('return kit_.x > 0.5 ? left * clamp(sun / 0.0094 + 0.5, 0.0, 1.0) : left;');
   });
 
   it('stays finite with no scale height, as an airless world has (P3W-451, world 126: NaN had blacked out the whole view, 2026-12-13)', () => {

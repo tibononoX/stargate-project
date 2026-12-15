@@ -44,6 +44,9 @@ onWorld(() => {
   BLOCKS = Math.ceil(((Math.PI / 2) * BODY.radiusKm * 1000) / (CELL * BLOCK));
   CELLS = BLOCKS * BLOCK;
   CELL_ANGLE = Math.PI / 2 / CELLS;
+}, () => {
+  const was = [BLOCKS, CELLS, CELL_ANGLE] as const;
+  return () => void ([BLOCKS, CELLS, CELL_ANGLE] = was);
 });
 
 /**

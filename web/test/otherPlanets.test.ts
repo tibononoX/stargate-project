@@ -10,6 +10,7 @@ import { latLonOnPlanet, neighbourFrame, systemOfPlanet, wayOnPlanet, worldOfPla
 import { dangersOf, drawnOf, placeAt } from '../src/tuner/camera/place.ts';
 import { HOME_DISC, latLonUnder, outOfLand } from '../src/tuner/camera/space.ts';
 import { worldMap } from '../src/tuner/camera/worldMap.ts';
+import { PLANET, TAKEN_AT } from '../src/tuner/camera/systemWorlds.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const T = 1.765e12;
@@ -139,7 +140,7 @@ describe('its sky, from there (phase 8)', () => {
   });
 });
 
-describe('the ship going over from one page to the next (phase 8)', () => {
+describe('the ship going over from one world to the next (phase 8; docs/ONE_SYSTEM_PLAN.md phase 6)', () => {
   it('draws each planet with the same numbers from every page of its system, its own from far out too', () => {
     const fromGate = neighboursFrom(SYSTEM, ENV, SEED, null).find((n) => n.index === BODY)!;
     expect(planetAsSeen(SYSTEM, ENV, SEED, BODY)).toEqual(fromGate);
@@ -153,21 +154,15 @@ describe('the ship going over from one page to the next (phase 8)', () => {
     expect(world).toContain('own: neighboursFrom(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, MOON ? -1 : INDEX)');
   });
 
-  it('makes the world ahead unseen as the ship heads for it, and goes over to it while it is a disc there as here', () => {
-    const voyage = source('voyage.ts');
-    const swap = Number(voyage.match(/export const SWAP_AT = (\d+);/)![1]);
-    expect(swap).toBeGreaterThan(HOME_DISC);
-    // (A big moon's where its sphere has it: docs/real-sky-plan/11 phase 5.)
-    expect(voyage).toContain('if (a.ready && eye.near < (eye.over ?? SWAP_AT)) this.swap(a);');
-    // (The world left taken down, the one ahead's own page's takedown kept; given up, the one ahead's.)
-    expect(voyage).toContain('leaving: this.leave };');
-    expect(voyage).toContain('a.leaving?.();');
-    expect(voyage).toContain('if (this.leave !== a.leaving) this.leave?.();');
+  it('makes a world ahead unseen as the ship heads for it, and its frame takes the ship while it is a disc from both (test/systemWorlds.test.ts)', () => {
+    expect(TAKEN_AT).toBeGreaterThan(HOME_DISC);
+    expect(PLANET.from).toBeGreaterThan(TAKEN_AT * 10);
     const trial = source('CameraTrial.tsx');
-    expect(Number(trial.match(/const PREPARE_FROM = (\d+);/)![1])).toBeGreaterThan(swap * 10);
-    expect(trial).toContain("far = { of: 'home', at: following.at, ahead: following.ahead, up: following.up };");
-    expect(trial).toContain('if (heading > 0.7 || (isMoon(toward.b) ? toward.ratio < 1 : toward.near < PREPARE_FROM / 3)) {');
-    expect(trial).toContain('if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!cameByShip || homeGroundReady())) {');
+    // (The ship, or the free camera, where it is from the middle of the world that takes it.)
+    expect(trial).toContain("const f: Far = { of: 'home', ...jumper };");
+    expect(trial).toContain("craft = craftFrom(heavens, bodies, { of: 'home', ...eye });");
+    // (Only once its own ground is baked for its disc: the disc it is from there.)
+    expect(source('heldWorlds.ts')).toContain('return !!h?.world && !!h.scene && within(h.world, homeGroundReady);');
     expect(source('globe.ts')).toContain('export const gateHere = () => GATED && origin.atGate;');
   });
 });

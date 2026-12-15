@@ -554,11 +554,17 @@ ${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
 // starLight's, at each place its own height and its own star's height: docs/real-sky-plan/05 phase 3. The terrain near lit by it too, pixel by pixel
 // (glTrial.ts): one light near and far, nothing switched between two.
 ${MIST_GLSL}
+// The sun's light on the land so high over its sea (radii), as much as the air leaves; on a world without water setting at the land's own horizon (air.ts
+// sunOnLand: the same): its heights are over its lowest land, no sea.
+vec3 sunOnLand(float up, float sun) {
+  vec3 left = sunThrough(up, sun);
+  return kit_.x > 0.5 ? left * clamp(sun / 0.0094 + 0.5, 0.0, 1.0) : left;
+}
 void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {
   float up = max(0.0, high - u_land.x) / R_;
   vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
   vec3 star = u_star * (u_eye / 3.1415927);
-  vec3 sunDirect = star * u_sunShows * sunThrough(up, sun.y);
+  vec3 sunDirect = star * u_sunShows * sunOnLand(up, sun.y);
   ambient = star * u_sunShows * skyLightAt(up, sun.y);
   direct = sunDirect;
   from = sun;
@@ -571,7 +577,7 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
     vec3 body = carried(u_bodyAt[m], d, u_chart[1]) * u_chart;
     if (body.y <= -0.1) continue;
     vec3 bodyLight = star * u_bodyLight[m].rgb;
-    vec3 bodyDirect = bodyLight * sunThrough(up, body.y);
+    vec3 bodyDirect = bodyLight * sunOnLand(up, body.y);
     ambient += bodyLight * skyLightAt(up, body.y);
     float now = dot(direct, vec3(0.2126, 0.7152, 0.0722));
     if (now > 0.0 && dot(body, from) > 0.9986295) direct += bodyDirect;

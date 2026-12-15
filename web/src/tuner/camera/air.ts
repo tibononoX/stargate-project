@@ -200,6 +200,15 @@ export function sunLeft(a: AirLayers, high: number, sun: number): V3 {
   return depth.map((d) => shows * Math.exp(-d)) as V3;
 }
 
+/**
+ * The same on the land (GLSL sunOnLand). On a world without water (`dry`) the sun sets at its land's own horizon: its heights are over its lowest land, no
+ * sea, and ground all of it 12 km up there saw its sun 6 degrees past its setting (a moon of 1,820 km), lit as by day in the dark the eye had opened for.
+ */
+export function sunOnLand(a: AirLayers, high: number, sun: number, dry: boolean): V3 {
+  const left = sunLeft(a, high, sun);
+  return dry ? (left.map((c) => c * sunPath(a, 0, sun).shows) as V3) : left;
+}
+
 /** The whole table, four numbers a place: the optical depth towards the sun, how much of its disc shows. */
 export function airMassTable(a: AirLayers, wide = 0.0047): Float32Array {
   const out = new Float32Array(TABLE.sun * TABLE.high * 4);

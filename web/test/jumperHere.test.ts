@@ -103,7 +103,7 @@ describe('the jumper parked in Play in 3D', () => {
     expect(WORLD_FS).toContain('u_direct * max(nl, 0.0) * v_shine.w');
     // (Its program given the scene's uniforms with every other's each beat.)
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('...(this.ship?.lit ? [this.ship.lit] : [])]) {');
+    expect(trial).toContain('...(this.ship?.lit ? [this.ship.lit] : [])], v, bare);');
   });
 
   it('meters the eye inside by its cabin: all of it within, none outside, its lamps’ light and its openings’ share of the day', () => {
@@ -203,8 +203,8 @@ describe('the jumper parked by every gate, kept clear', () => {
     expect(trial).toContain('if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));');
     expect(turf).toContain('uniform vec2 u_shipYaw;');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8; but the one flown there, and a trial's start: docs/jumper-plan/12 phase 3.)
-    expect(page).toContain("let ship: Body | null = cameShip ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED || (PILOT_ASKED && asked.has('aloft'))) ? bodyAt(parkedOn(groundAt)) : null;");
+    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8; but a trial's start: docs/jumper-plan/12 phase 3.)
+    expect(page).toContain("let ship: Body | null = !jumped && (GATED || (PILOT_ASKED && asked.has('aloft'))) ? bodyAt(parkedOn(groundAt)) : null;");
     expect(page).toContain('const byShip = parked && JUMPER_ASKED && !cameBy');
     expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
   });

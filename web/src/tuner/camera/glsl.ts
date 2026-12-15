@@ -31,13 +31,13 @@ ${sampler}
 uniform mat4 u_landSee;
 uniform float u_landShaded;
 float landOpen(vec3 rel, vec3 n) {
-  if (u_landShaded < 0.5) return 1.0;
+  if (u_landShaded <= 0.0) return 1.0;
   vec3 q = (u_landSee * vec4(rel + n * ${LAND_LIFT}.0, 1.0)).xyz * 0.5 + 0.5;
   float inside = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
   if (inside <= 0.0 || q.z >= 1.0) return 1.0;
   float sum = 0.0;
   for (int i = 0; i < 4; i++) sum += 0.25 * ${read(`q.xy + (vec2(float(i & 1), float(i >> 1)) - 0.5) / ${LAND_SHADOWS}.0`)};
-  return mix(1.0, sum, inside);
+  return mix(1.0, sum, inside * u_landShaded);
 }
 #endif
 `;

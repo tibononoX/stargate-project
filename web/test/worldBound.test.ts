@@ -1,7 +1,8 @@
 // What a module makes of the world as it loads, it makes again when another world is placed in its stead (docs/ONE_SYSTEM_PLAN.md phase 1, planet.ts
 // onWorld; the owner, 2026-12-15: "Do 2 and 3"). Read with the bundler's own parser: every module-level declaration of Play in 3D whose value is made
 // of the world's own values (planet.ts), at once, through another such declaration, or by calling a function that reads one (at any depth), here or
-// imported, is set again in its file's onWorld (or onPlaced, which setWorld tells too).
+// imported, is set again in its file's onWorld (or onPlaced, which setWorld tells too); and kept with it (phase 4: onWorld's second function, what puts it
+// back), as is all else an onWorld sets.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,13 +83,24 @@ function worldBound(): Map<string, Set<string>> {
   const bound = new Map<string, Set<string>>([[PLANET, new Set(OWN)]]);
   /** And the functions that read the world when they run, by file. */
   const readers = new Map<string, Set<string>>();
+  /** And the world's values a file only hands on (`export { ENV }`), by file. */
+  const handed = new Map<string, Set<string>>();
   for (let grew = true; grew; ) {
     grew = false;
     for (const f of files) {
       const here = bound.get(f) ?? new Set<string>();
       const reading = readers.get(f) ?? new Set<string>();
       const seen = new Set([...here, ...reading]);
-      for (const [local, [file, name]] of imports.get(f)!) if (bound.get(file)?.has(name) || readers.get(file)?.has(name)) seen.add(local);
+      for (const [local, [file, name]] of imports.get(f)!) if (bound.get(file)?.has(name) || readers.get(file)?.has(name) || handed.get(file)?.has(name)) seen.add(local);
+      for (const st of parsed.get(f)!.body) {
+        if (st.type !== 'ExportNamedDeclaration' || st.source) continue;
+        for (const s of (st.specifiers as Node[]) ?? []) {
+          const [local, out] = [(s.local as { name: string }).name, (s.exported as { name: string }).name];
+          if (!seen.has(local) || handed.get(f)?.has(out)) continue;
+          handed.set(f, (handed.get(f) ?? new Set()).add(out));
+          grew = true;
+        }
+      }
       for (const [name, fn] of functionsOf(f))
         if (!reading.has(name) && names(fn, seen)) {
           reading.add(name);
@@ -113,19 +125,41 @@ function worldBound(): Map<string, Set<string>> {
   return bound;
 }
 
-/** What a file's onWorld and onPlaced calls set again: each from its call to its line's end, or to its block's close, its comments aside. */
-function remade(f: string): string {
-  const src = text.get(f)!;
-  return [...src.matchAll(/^(onWorld|onPlaced)\(/gm)]
-    .map((m) => {
-      const line = src.slice(m.index, src.indexOf('\n', m.index));
-      if (line.trimEnd().endsWith(');')) return line;
-      const close = src.indexOf('\n});', m.index);
-      return src.slice(m.index, close < 0 ? undefined : close);
-    })
-    .join('\n')
-    .replace(/\/\/[^\n]*/g, '');
+/** What a node sets, anywhere in it: each variable given a value (one of several at once too), each object whose fields are (`Object.assign`, a field's own). */
+function setsOf(node: Node | undefined): Set<string> {
+  const out = new Set<string>();
+  const target = (t: Node | null) => {
+    if (!t) return;
+    if (t.type === 'Identifier') out.add(t.name as string);
+    else if (t.type === 'MemberExpression') target(t.object as Node);
+    else if (t.type === 'ArrayPattern') (t.elements as Node[]).forEach(target);
+  };
+  const visit = (n: unknown) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(visit);
+    const v = n as Node;
+    if (v.type === 'AssignmentExpression') target(v.left as Node);
+    if (v.type === 'CallExpression') {
+      const c = v.callee as Node;
+      if (c.type === 'MemberExpression' && (c.object as Node).name === 'Object' && (c.property as Node).name === 'assign') target((v.arguments as Node[])[0]!);
+    }
+    for (const [k, c] of Object.entries(v)) if (k !== 'type' && typeof c === 'object') visit(c);
+  };
+  visit(node);
+  return out;
 }
+/** A file's calls of onWorld or onPlaced as it loads: what each's functions are. */
+const callsOf = (f: string, name: 'onWorld' | 'onPlaced'): Node[][] =>
+  statements(f).flatMap((st) => {
+    const call = st.type === 'ExpressionStatement' ? (st.expression as Node) : null;
+    return call?.type === 'CallExpression' && (call.callee as Node).name === name ? [call.arguments as Node[]] : [];
+  });
+const all = (sets: Set<string>[]) => new Set(sets.flatMap((s) => [...s]));
+/** What a file sets again for another world; what it puts back of one kept. */
+const remade = (f: string) => all([...callsOf(f, 'onWorld'), ...callsOf(f, 'onPlaced')].map((args) => setsOf(args[0])));
+const putBack = (f: string) => all(callsOf(f, 'onWorld').map((args) => setsOf(args[1])));
+/** What an onWorld sets that is no world's own, by file: how many worlds were placed (globe.ts). */
+const NOT_KEPT: Record<string, readonly string[]> = { 'globe.ts': ['placings'] };
 
 describe("what a module makes of the world as it loads (planet.ts onWorld)", () => {
   it('is made again when another world is placed in its stead', () => {
@@ -133,14 +167,28 @@ describe("what a module makes of the world as it loads (planet.ts onWorld)", () 
     let found = 0;
     for (const [f, names] of worldBound()) {
       if (f === PLANET) continue;
-      const again = remade(f);
+      const [again, back] = [remade(f), putBack(f)];
       for (const n of names) {
         found++;
-        if (!new RegExp(`(^|[^.\\w])${n}\\s*=[^=]|\\(${n}\\s*=[^=]|Object\\.assign\\(${n},`).test(again)) missing.push(`${f.slice(TUNER.length)}: ${n}`);
+        if (!again.has(n)) missing.push(`${f.slice(TUNER.length)}: ${n}`);
+        else if (!back.has(n)) missing.push(`${f.slice(TUNER.length)}: ${n}, not kept`);
       }
     }
     // (Some there are: the radius, the trees' cells, the air, the ground's bulges, the land's summer colours, a moon's dust...)
     expect(found).toBeGreaterThanOrEqual(11);
+    expect(missing).toEqual([]);
+  });
+  it('and all an onWorld lets go of is kept with a world kept (planet.ts keepWorld), put back with it', () => {
+    const missing: string[] = [];
+    let found = 0;
+    for (const f of files) {
+      const back = putBack(f);
+      for (const n of remade(f)) {
+        found++;
+        if (!back.has(n) && !NOT_KEPT[f.split(/[\\/]/).pop()!]?.includes(n)) missing.push(`${f.slice(TUNER.length)}: ${n}`);
+      }
+    }
+    expect(found).toBeGreaterThan(40);
     expect(missing).toEqual([]);
   });
 });

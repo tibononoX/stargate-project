@@ -693,8 +693,20 @@ export class Forest {
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
-    if (!this.atlas && this.baker.p && this.grouper.p && this.grown) this.bake();
-    else if (this.atlas) this.bakeNear();
+    if (this.atlas) this.bakeNear();
+    else while (this.warm() === 'on');
+  }
+  /** Its baking under way. */
+  private bakes: Generator<void> | null = null;
+  /**
+   * A part of it alone, a tree's picture or a page of its groups': a world's held beside the page's is baked so, one a beat (all at once, 0.2 s of the
+   * card; glTrial.ts sceneAside). Whether there is more ('on'), it waits for its trees or its programs, or it is all there.
+   */
+  warm(): 'on' | 'waits' | 'done' {
+    if (this.atlas) return 'done';
+    if (!this.baker.p || !this.grouper.p || !this.grown) return 'waits';
+    (this.bakes ??= this.baking()).next();
+    return this.atlas ? 'done' : 'on';
   }
 
   private squareOf(): Part {
@@ -766,15 +778,15 @@ export class Forest {
   private readonly squashes = new Float32Array(POOL.length * 3).fill(1);
   private readonly unsquashed = new Float32Array(POOL.length * 3).fill(1);
   /** Every tree's impostor baked, each halved into its layer of the far pictures (FAR_PX); the crowns read off them. */
-  private bake() {
+  private *baking(): Generator<void> {
     const gl = this.gl;
     const side = FRAMES * FRAME_PX;
     const far = (FRAMES * FAR_PX);
     const atlas = this.arrays(far, FAR_MIPS, this.layers + GROUP_PAGES);
     const [read, into_] = [gl.createFramebuffer()!, gl.createFramebuffer()!];
-    POOL.forEach((_, i) => {
+    for (let i = 0; i < POOL.length; i++) {
       const layer = this.layerOf[i]!;
-      if (layer < 0) return;
+      if (layer < 0) continue;
       const tree = this.trees[i]!;
       this.parts[i] = { full: this.meshOf(tree.full), mid: this.meshOf(tree.mid) };
       const baked = this.baked(i);
@@ -788,11 +800,15 @@ export class Forest {
         gl.blitFramebuffer(0, 0, side, side, 0, 0, far, far, gl.COLOR_BUFFER_BIT, gl.LINEAR);
         gl.deleteTexture(from);
       }
-    });
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      yield;
+    }
     gl.deleteFramebuffer(into_);
-    this.bakeGroups(atlas);
+    for (let page = 0; page < GROUP_PAGES; page++) {
+      this.bakeGroups(atlas, page);
+      yield;
+    }
     // (Each tree's pictures small, read back once: what the woods' crowns are on the whole, for the land painted as woods, canopy.ts.)
     const small = [atlas.colours, atlas.surfaces].map((t) => {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
@@ -817,7 +833,7 @@ export class Forest {
    * group's trees, far first, each its far picture the group's way, its kind in its surface's third number. Drawn a layer at a time aside and copied in (the
    * arrays cannot be read and drawn into at once).
    */
-  private bakeGroups(atlas: { colours: WebGLTexture; surfaces: WebGLTexture }) {
+  private bakeGroups(atlas: { colours: WebGLTexture; surfaces: WebGLTexture }, page: number) {
     const gl = this.gl;
     const side = FRAMES * FAR_PX;
     const { px, views, variants, sizes } = GROUPS;
@@ -872,7 +888,7 @@ export class Forest {
       return this.layerOf[at + v]! >= 0 ? at + v : [0, 1, 2].map((w) => at + w).find((t) => this.layerOf[t]! >= 0) ?? -1;
     };
     const F = FRAMES - 1;
-    for (let page = 0; page < GROUP_PAGES; page++) {
+    {
       gl.viewport(0, 0, side, side);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       for (let t = 0; t < GROUP_SIDE * GROUP_SIDE; t++) {

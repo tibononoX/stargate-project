@@ -134,6 +134,8 @@ export class Terrain {
   private beat = 0;
   /** How near each quarter drawn may come, m, in their order: those of the near part of its program first, then from `split` on those of the far. */
   private nears: number[] = [];
+  /** How many pieces it has made: what is drawn from them (the land's own shadow) is as old as it was then. */
+  version = 0;
   private split = 0;
   private sent = -1;
   private bounds: { of: unknown; bounds: MapBounds } | null = null;
@@ -168,14 +170,18 @@ export class Terrain {
 
   /** The one made last (the console's checks: compareTerrain). */
   static last: Terrain | null = null;
+  /** The page's own world's from now on, of those made (glTrial.ts: each world held has its own). */
+  static here(t: Terrain) {
+    Terrain.last = t;
+    // (The console reaches it there: a module imported from it is another copy, Vite's.)
+    (globalThis as { terrainNow?: Terrain }).terrainNow = t;
+  }
   /** What this beat cost the processor, ms: choosing, making, placing. */
   ms = { chosen: 0, made: 0, placed: 0 };
 
   constructor(gl: WebGL2RenderingContext, compile: (vs: string, fs: string) => Made) {
     this.gl = gl;
-    Terrain.last = this;
-    // (The console reaches it there: a module imported from it is another copy, Vite's.)
-    (globalThis as { terrainNow?: Terrain }).terrainNow = this;
+    Terrain.here(this);
     this.maker = compile(MAKER_VS, MAKER_FS);
     this.fbo = gl.createFramebuffer()!;
     // (A patch's heights at twice its resolution, its slopes are made from: terrainGlsl.ts u_pass 1 and 2. Its atlases: `sized`.)
@@ -399,6 +405,7 @@ export class Terrain {
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
         this.patches.set(keyOf(node), { node, frame: f, slot, made: now, used: this.beat });
         made++;
+        this.version++;
       }
       gl.bindVertexArray(null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, was.fbo);

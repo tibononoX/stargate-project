@@ -17,6 +17,7 @@ import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf,
 import { groundLight, groundTurn, moonFace, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
 import { latLonOnPlanet, moonSeed } from './otherWorld.ts';
 import { HOME_DISC, sunFrom, sunsFrom } from './space.ts';
+import { groundFrameOf, type GroundFrame } from './jumperSpace.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
@@ -196,12 +197,14 @@ export function airAhead(asked: WorldAsked): () => boolean {
   const held = () => typeof Worker === 'undefined' || manyHeld(air);
   if (held()) return held;
   airWorker ??= new Worker(new URL('./airWorker.ts', import.meta.url), { type: 'module' });
-  airWorker.onmessage = (e: MessageEvent<{ air: typeof air; values: [number, number, number][] }>) => keepMany(e.data.air, e.data.values);
+  airWorker.onmessage = (e: MessageEvent<{ air: typeof air; values: [number, number, number][]; mass: Float32Array }>) => keepMany(e.data.air, e.data.values, e.data.mass);
   airWorker.postMessage({ air });
   return held;
 }
 /** The 3D sky's exposure, a share of the 2D's (glSky360.ts: a day's eye; it adapts from there). */
 const EYE = 0.55;
+/** How far the eye opens by day on the world placed now: its planet's `exposure` (globeAt). */
+export const exposureHere = (): number => EXPOSED * EYE;
 /**
  * The air's own glow at night (airglow: docs/REAL_SKY_PLAN.md phase 4), in its layer's middle, per radius: as bright, straight up, as Earth's (some 1e-4 cd/m², 8e-10
  * of the Sun's light from Earth a steradian), in the colour of the world's air at night (lib/atmosphere.ts nightGlow); none without air.
@@ -292,6 +295,9 @@ onWorld(() => {
   AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
   REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
   EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
+}, () => {
+  const was = [AIR, REFRACT, EXPOSED] as const;
+  return () => void ([AIR, REFRACT, EXPOSED] = was);
 });
 /** What moves round the planet seen from above, or turns as it turns: its light's ways, the bodies that give it, where they are from the gate's ground. */
 function bodiesRound(h: Heavens, aurora: AuroraSky | null) {
@@ -701,6 +707,19 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'glar
 }
 /** A moon's face to its planet (neighbours.ts, which a page loads only through here). */
 export { moonFace, moonSeed };
+/**
+ * Each moon's ground as it lies now, by its key among the bodies (space.ts bodiesOf), in the land's frame: its axis and its face to its planet
+ * (neighbours.ts moonFace), as the sky draws it (planetsFrom: docs/real-sky-plan/11 phase 2).
+ */
+export function moonGroundsOf(h: Heavens): Map<string, GroundFrame> {
+  const out = new Map<string, GroundFrame>();
+  h.moons.forEach((m, i) => out.set(`moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [-m.at[0], -m.at[1], -m.at[2]]))));
+  for (const p of h.planets)
+    p.moons.forEach((m, i) => out.set(`planet${p.index}moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [p.way[0] * p.far - m.at[0], p.way[1] * p.far - m.at[1], p.way[2] * p.far - m.at[2]]))));
+  const g = h.giant;
+  g?.moons.forEach((m, i) => out.set(`giantmoon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [g.at[0] - m.at[0], g.at[1] - m.at[1], g.at[2] - m.at[2]]))));
+  return out;
+}
 /** The sky's bodies at a moment (heavens.ts), for skyFrom. */
 export const heavensFor = (time: number): Heavens => heavensNow(time);
 /** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */
@@ -762,8 +781,15 @@ onWorld(() => {
   reflectedBy = null;
   systemFor = null;
   neighboursFor = null;
-  groundsCame = 0;
   homeKept = null;
   homeSeen = null;
   auroraKept = null;
+}, () => {
+  // (Not how many of the planets' grounds have come, `groundsCame`: the system's.)
+  const was = [facing, lastHeavens, reflectedBy, systemFor, neighboursFor, homeKept, homeSeen, auroraKept] as const;
+  const colors = { ...COLORS };
+  return () => {
+    [facing, lastHeavens, reflectedBy, systemFor, neighboursFor, homeKept, homeSeen, auroraKept] = was;
+    Object.assign(COLORS, colors);
+  };
 });

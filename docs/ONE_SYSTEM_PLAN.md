@@ -83,14 +83,67 @@ shader's text"): one set of programs can draw any world.
 
 ## Option 3: one scene for the whole system
 
-4. **The system's worlds held at once**, each at its stage (a dot, a disc, a ball, land) by where the eye is and how big it is in view, within a memory
+4. **The system's worlds held at once** (built, 2026-12-15: below), each at its stage (a dot, a disc, a ball, land) by where the eye is and how big it is in view, within a memory
    budget (the farthest let go first); the eye's frame the body whose pull holds it (space.ts), what is near drawn from the eye (farOrigin.ts).
-5. **More than one land at once**: each world near enough or big enough in view drawn as land, its own terrain and tiles, culled and budgeted as the
+5. **More than one land at once** (built, 2026-12-15): each world near enough or big enough in view drawn as land, its own terrain and tiles, culled and budgeted as the
    page's own is now (CLAUDE.md "What the player cannot see is not drawn"); a moon's land under the jumper with its planet's land in its sky, and the
    other way round. Where a ball is enough (its relief under a pixel), it stays a ball: measured.
-6. **No hand-over**: no world is the page's own; the gate's world one body among the others; land streams in and out by distance, the swap point gone,
+6. **No hand-over** (built, 2026-12-15, but its last part): no world is the page's own; the gate's world one body among the others; land streams in and out by distance, the swap point gone,
    and with it the matching the pages needed. Last, if the owner wants it: through the gate to another system, that system made in the same page under
    the tunnel.
+
+### How phases 4 to 6 are built (worked out 2026-12-15, before any of it)
+
+Measured first (500 seeds' systems, their moons of 300 km and over): at its sphere, where the ship goes over to it today, a moon is 9 to 17 degrees wide in
+view for the gates' worlds (23 at most), 16 to 41 for other planets' (62 at most: its sphere only 1.9 of its radii out); a planet one may land on is never
+over some 45 degrees wide from its moons' ground. A ball's ground is baked 512 texels a face (the near one's 1024): a texel of it is a pixel, 1080 lines
+high, at 2.9 of its radii from its middle (1.4 for the near one's), and its relief (some 8 km on a moon) stands a pixel out of its edge from 5. So a
+planet's ball is enough wherever another world's pull holds the ship; a big moon's is not: its land is to be drawn before its sphere is reached, and after
+it is left. A moon with air (a haze moon's) stays a ball till then, its haze hiding its ground.
+
+- **A world kept, and placed again** (`planet.ts keepWorld`, `placeKept`, `within`): each module that makes something of the world says, beside how it makes
+  it again (`onWorld`), how to keep it as it is (a second function, whose answer puts it back). A world left is kept so, and another is placed for the time
+  of one drawing, then the page's own put back: a few microseconds. `worldBound.test.ts` holds every value made of the world to both.
+- **The worlds held** (`systemWorlds.ts`, pure): which of the system's worlds are made, kept and let go, by where the eye is; how far along each is (a dot, a
+  disc, a ball, land: by its pixels in view); a budget of memory, the farthest let go first. The world left stays held.
+- **A scene for each world** (glTrial.ts): its terrain, its woods and things, its map and tiles on the card, its air's tables, its numbers' block. Another
+  world's land drawn in the frame of the one that holds the ship: the same eye as that world has it, its terrain placed from that eye, its own sun,
+  behind all of the near world's, its ball left out of the sky.
+- **The frame changed, nothing made again**: where another body's pull takes the ship, the world there is placed, its scene the near one, and the ship, the
+  eye and whoever sits in it are put where they are from its middle, in the same beat of the same run. The page's effect is not made again.
+
+### Built, 2026-12-15 (the owner: "Finish the one star system first")
+
+Phases 4, 5 and 6, together: each needs the others. As designed above; what was found and put right on the way:
+
+- **When** (systemWorlds.ts): a planet is made ahead from 3,000 of its radii, the ship heading for it (1,000 whatever its way), and its frame takes the
+  ship at 240; a big moon's from 3 of its spheres, at its sphere; out of a moon's, its planet's at 1.1 of it. Four worlds held at most, two of them with
+  a scene on the card. Over only once its scene is whole and its own ground is baked for its disc. In play the free camera still never goes over
+  (`&roam`, a tool's word).
+- **Another world's land** is drawn only for an airless big moon (its relief, or a texel of its ball, half a pixel wide): after the sky, in a slice of the
+  depth of its own behind the page's land, its ball left out of the sky. Planets stay balls seen from another world: that is enough, as measured above.
+- **A world made ahead is levelled on its gate's own land.** Its heights are from its ground there, worked out as it is placed: on its first level alone,
+  World 3000 reached from its moon had its gate 246 m under its ground. Its land round its gate now comes first (globe.ts `makeAhead`), then where the
+  ship is over it.
+- **No beat stops for it.** The card and the page had their work all at once; now a part a beat: the scene, its trees' pictures (forest.ts `warm`), the
+  ground's textures (groundPaint.ts, 50 ms at once), the sunsets' table by the worker (airWorker.ts, 0.16 s), the name said and React's part a moment after.
+- **Faults older than this**, seen on the moons' low suns: the land's own shadow drawn from coarse pieces and never again once the fine ones came (black
+  patches); its box's edge seen from high up (it fades out from there now); the dust's light by the eye's sun for the whole land (a bright disc round the
+  eye), by each place's now; on a world without water the sun never set on its high ground (12 km up, 6 degrees past its setting it was lit as by day: all
+  white in the dark the eye had opened for), now at its land's own horizon (air.ts `sunOnLand`).
+
+Measured in the packaged Stargate 3D Dev, seed 3000, the longest frame at the change: to Moon b 102 ms before, 25 to 27 now; from Moon b to World 3000, a
+living world, 24; to planet II 57, timed before the name and React's part came a moment after, not since. A moon held and given its scene: 184 ms at first, 34 now (30 with no
+world held). World 3000 reached from Moon b against a page opened on it, the same moment, the eye settled: from 300 m up 0.08 of 255 apart on the mean,
+from 200 km 0.003. Flown: World 3000 to Moon b's ground, to planet II down to 140 km; Moon b to World 3000 down to 32 km. Near Moon b's ground some
+frames of 60 to 80 ms, and one of 0.2 s at the landing, as before this.
+
+Not seen or measured yet: planet II back to World 3000, someone walking aboard as it goes over, how it sounds, the card's time and memory with two lands.
+
+Removed: the page's effect made again at a change, the arrival held in memory, voyage.ts's `approach`, `follow` and swap, flyHand.ts `handedOn`. Tests:
+systemWorlds.test.ts, worldSwitch.test.ts (held, entered, levelled), inPlace.test.ts, skyAir.test.ts.
+
+Left, only if the owner wants it: through the gate to another system, that system made in the same page under the tunnel.
 
 ## Working with the other sessions
 

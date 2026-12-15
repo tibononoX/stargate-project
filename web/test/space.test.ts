@@ -370,9 +370,9 @@ describe('the other worlds only by ship (docs/real-sky-plan/10 phase 9; the owne
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain("const ROAM = asked.has('roam') || asked.has('planet');");
     expect(trial).toContain('const kept = ROAM ? reached : withinSphere(reached, heavens.home.sphere);');
-    expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
+    expect(trial).toContain('nearing(craft.at, craft.ahead, heavens, bodies, { beat, weather }, ROAM, (to) => {');
     // (The ship still goes over: its nearing is not the free camera's.)
-    expect(trial).toMatch(/nearing\(held\.p, ways\.nose, ways\.up, viewWas, heavens, bodies,/);
+    expect(trial).toMatch(/nearing\(own\.p, waysIn\(own\.q\)\.nose, heavens, bodies, \{ beat, weather \}, true,/);
   });
 });
 
@@ -390,8 +390,10 @@ describe('the planet seen from far, from the jumper too (the owner, 2026-12-15: 
     expect(depth(near, far, 1.3e8, 1)).toBeLessThan(SKY);
     for (const z of [1e5, 1.5e8, 3e8]) expect(depth(near, far, z, SKY - 1e-5)).toBeLessThan(SKY);
     expect(gl).toContain('const LAND_DEEPEST = SKY_DEPTH - 1e-5;');
-    expect(gl).toContain('this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, LAND_DEEPEST]);');
-    expect(gl).toContain('gl.depthRange(k / 2, k === halves.length - 1 ? LAND_DEEPEST : (k + 1) / 2);');
+    expect(gl).toContain('this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, this.deepest]);');
+    expect(gl).toContain('gl.depthRange(k / 2, k === halves.length - 1 ? this.deepest : (k + 1) / 2);');
+    // (Nearer still with another world's land drawn behind it, in a slice of its own before the sky's.)
+    expect(Number(gl.match(/const OTHERS_DEPTH = \[([\d.]+), ([\d.]+)\]/)![2])).toBeLessThan(SKY - 1e-5);
     expect(sky).toContain('gl_Position = vec4(a_at, ${SKY_DEPTH}, 1.0);');
     expect(trial).toContain('near: 0.08 }');
   });

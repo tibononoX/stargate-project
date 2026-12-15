@@ -348,7 +348,7 @@ describe('the free camera', () => {
     // (The renderer gives it the real sun, the brightest moon where the eye is, the star, the eclipse, the air's table and the eye; no 2D light but
     // before its planet's air is known.)
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('const lit = starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });');
+    expect(trial).toContain('const lit = starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunOnLand(air, high, sine, (planetMade()?.map.kit?.noWater ?? 0) > 0.5), sky, eye, night: globe.night });');
     // (Its other suns, and the giant: a second sun 2 degrees from the sun casts the same shadow, its light down it; 20 degrees off, as level ground has it.)
     const second = (deg: number) => ({ at: [Math.sin((deg * Math.PI) / 180) * 0.6, 0.8, Math.cos((deg * Math.PI) / 180) * 0.6] as [number, number, number], light: [0.5, 0.5, 0.5] as [number, number, number] });
     const sunWay: [number, number, number] = [0, 0.8, 0.6];

@@ -17,7 +17,10 @@ import { NO_CRATERS } from './craters.ts';
 type Name = (typeof WORLD_NUMBERS)[number][0];
 let locked = SEEDED.day.locked !== undefined;
 // (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
-onWorld(() => void (locked = SEEDED.day.locked !== undefined));
+onWorld(
+  () => void (locked = SEEDED.day.locked !== undefined),
+  () => ((was) => () => void (locked = was))(locked),
+);
 /** Its numbers (worldGlsl.ts says what each is). */
 export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   R_: RADIUS,
@@ -71,12 +74,12 @@ export function laidOut(numbers: Record<Name, number | readonly number[]>): Arra
   return out;
 }
 
-/** Each context's block. */
-const blocks = new WeakMap<WebGL2RenderingContext, WebGLBuffer>();
-/** This world's numbers given to every program of a context, before it draws: once a scene, in the same block (another world placed, the scene made again over it: docs/ONE_SYSTEM_PLAN.md phase 3). */
-export function bindWorld(gl: WebGL2RenderingContext): void {
-  let block = blocks.get(gl);
-  if (!block) blocks.set(gl, (block = gl.createBuffer()));
-  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, block);
+/** The world placed now's numbers in a block of their own: a scene of it draws by them (`useWorld`), others by theirs (docs/ONE_SYSTEM_PLAN.md phase 4). */
+export function worldBuffer(gl: WebGL2RenderingContext): WebGLBuffer {
+  const block = gl.createBuffer();
+  gl.bindBuffer(gl.UNIFORM_BUFFER, block);
   gl.bufferData(gl.UNIFORM_BUFFER, laidOut(worldNumbers()), gl.STATIC_DRAW);
+  return block;
 }
+/** Every program of a context draws by a world's numbers from now on. */
+export const useWorld = (gl: WebGL2RenderingContext, block: WebGLBuffer): void => gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, block);
