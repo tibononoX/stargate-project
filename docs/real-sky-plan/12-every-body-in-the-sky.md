@@ -52,6 +52,18 @@ The night sky beyond the system is the same on every world: no plan for it exist
    from the cells (each cell's lit, to see them all), no console error.
 2. **The Milky Way as seen from where the system lies.** Now a band about one fixed axis (glSky360.ts `MILKY`), the same on every world. Its plane's way
    could be the galaxy's as seen from the system's place, its brightest part and its dust lanes towards the galactic centre.
+   **How** (2026-12-15): the galaxy's own light along each way from where the system lies, its stars' (lib/galaxy/system.ts starsAt) summed out to
+   its edge through the disc's dust (galaxyStars.ts, as the stars dim: patchy, in clouds and lanes a few hundred light years across, reddening what
+   it dims), the bulge's older light warmer than the disc's. Its plane the stars' (galaxyTurn), so the band runs where they crowd. From the Earth's
+   place, at its brightest as bright as the band was (some 20.5 magnitudes a square arcsecond); from elsewhere as much brighter or fainter as the
+   galaxy makes it: near the middle the bulge a glow over much of the sky, from over the disc a wide band, from its edge a faint one. Baked once a
+   page in rows of the stars' own picture (glSky360.ts milkyAt), no texture more for the sky's program; a world of no place in the Milky Way, as before.
+   **Done, 2026-12-15** (galaxyStars.ts milkyFrom, dustAt; a picture of 128 by 64, each way summed in 72 steps out to 90,000 light years, 0.15 s). From
+   the Earth's place its brightest towards the galaxy's middle (6 degrees off it), a dark lane along the band's middle there, the band ten times its
+   poles square to the middle; from World 3000, 1,800 light years over the disc, a glow over the half of its sky the disc lies in, 3.7 times the
+   Earth's brightest; near the middle the whole sky aglow, the poles some forty times the Earth's; from the edge a faint band, a quarter of the
+   Earth's. A fine grain of star clouds over it in the sky's shader. Seen in the browser: the sky reads it (shown false-coloured to check, then as it
+   is: on Abydos at night a faint warm glow), no console error.
 3. **Other galaxies.** Faint smudges, as Andromeda and the Magellanic Clouds are from the Earth. From a world of another galaxy (shared lore.ts: Pegasus,
    Ida, Destiny), the Milky Way seen from outside, and that galaxy's own band.
 4. **Zodiacal light and the gegenschein.** The system's dust lit along its plane: a faint cone after dusk and before dawn, a glow opposite the sun.

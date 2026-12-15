@@ -2538,7 +2538,7 @@ export function CameraTrial() {
         // (A moon's land from high up lit as its dust is, as the other pages' ball of it.)
         dust: DUST,
         // (The galaxy's own stars round the system, worked out once: docs/real-sky-plan/12.)
-        starCells: galaxySky(),
+        galaxy: galaxySky(),
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,

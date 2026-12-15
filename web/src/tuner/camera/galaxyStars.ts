@@ -180,3 +180,109 @@ export function starCells(stars: readonly { way: V3; mag: number; temperature: n
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------------------ the Milky Way (the night sky's second)
+
+/** The Milky Way's picture of the sky, in the galaxy's ways: so many longitudes (and one more, its first again: no seam) by so many latitudes. */
+export const MILKY = { wide: 128, high: 64 } as const;
+/** How far out each way is summed (light years: past the galaxy's edge), in so many steps, each farther than the last. */
+const MILKY_REACH = { most: 90_000, steps: 72 } as const;
+/** How much more the dust dims each colour than the eye's (red, green, blue: the redder the less), as the galaxy's dust reddens light. */
+export const REDDENS = [0.75, 1, 1.3] as const;
+/** The stars' light's colour, the disc's (younger, whiter) and the bulge's (older, warmer). */
+const DISC_LIGHT = [1, 0.97, 0.93] as const;
+const BULGE_LIGHT = [1, 0.88, 0.72] as const;
+/** How much of the galaxy's light at a place is its bulge's (system.ts: a bulge 2.2 times the disc's at the middle, its own width 3,600 light years). */
+const bulgeShare = (x: number, y: number) => {
+  const r = Math.hypot(x, y);
+  const b = 2.2 * Math.exp(-((r / 3600) ** 2));
+  return b / (b + Math.exp(-r / 11_000));
+};
+
+/** A smooth noise of the galaxy's own (0 to 1), the same for everyone: its dust's clouds. */
+function cloud(x: number, y: number, z: number): number {
+  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  const [u, v, w] = [x - i, y - j, z - k].map((t) => t * t * (3 - 2 * t)) as [number, number, number];
+  const at = (a: number, b: number, c: number) => {
+    let h = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b, 0x165667b1) ^ Math.imul(c, 0x9e3779b1);
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+    h ^= h >>> 13;
+    return (h >>> 0) / 4294967296;
+  };
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  return lerp(
+    lerp(lerp(at(i, j, k), at(i + 1, j, k), u), lerp(at(i, j + 1, k), at(i + 1, j + 1, k), u), v),
+    lerp(lerp(at(i, j, k + 1), at(i + 1, j, k + 1), u), lerp(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), v),
+    w,
+  );
+}
+/** How thick the dust is at a place, a share of its plane's mean: in clouds some 600 and 150 light years across, none between some. */
+export function dustAt(x: number, y: number, z: number): number {
+  const c = 0.65 * cloud(x / 600, y / 600, z / 600) + 0.35 * cloud(x / 150 + 17, y / 150 + 31, z / 150 + 7);
+  return Math.exp(-Math.abs(z) / DUST.height) * Math.max(0, 2.2 * c - 0.45);
+}
+
+/**
+ * The Milky Way's light along each way from a place (light years), as its sky would have it, by colour, in the galaxy's ways (MILKY: its longitude from
+ * the galaxy's x axis round its z, then its latitude from the south): each way's stars' light summed out past the galaxy's edge (the density there times
+ * the way's length: a star's light falls as the square of its distance, their number in a solid angle grows so), dimmed by the dust before it, as
+ * bright as the same sum from the Earth's place makes the band's brightest (MILKY_EARTH) a share of: 1 there.
+ */
+export function milkyFrom(place: V3): Float32Array {
+  const out = new Float32Array((MILKY.wide + 1) * MILKY.high * 3);
+  const { most, steps } = MILKY_REACH;
+  const ratio = most ** (1 / steps);
+  for (let b = 0; b < MILKY.high; b++) {
+    const lat = ((b + 0.5) / MILKY.high - 0.5) * Math.PI;
+    for (let a = 0; a < MILKY.wide; a++) {
+      const lon = ((a + 0.5) / MILKY.wide - 0.5) * 2 * Math.PI;
+      const way = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+      const sum = [0, 0, 0];
+      let tau = 0;
+      let s0 = 0;
+      for (let k = 1; k <= steps; k++) {
+        const s1 = ratio ** k;
+        const s = 0.5 * (s0 + s1);
+        const ds = s1 - s0;
+        s0 = s1;
+        const [x, y, z] = [place[0] + way[0]! * s, place[1] + way[1]! * s, place[2] + way[2]! * s];
+        const light = starsAt([x, y, z]) * ds;
+        const warm = bulgeShare(x, y);
+        for (let c = 0; c < 3; c++) sum[c]! += light * (DISC_LIGHT[c]! + (BULGE_LIGHT[c]! - DISC_LIGHT[c]!) * warm) * Math.exp(-tau * REDDENS[c]! * 0.921);
+        // (Magnitudes of dust to its optical depth: 0.4 ln 10.)
+        tau += DUST.perLy * dustAt(x, y, z) * ds;
+      }
+      for (let c = 0; c < 3; c++) out[(b * (MILKY.wide + 1) + a) * 3 + c] = sum[c]! / MILKY_EARTH;
+    }
+    for (let c = 0; c < 3; c++) out[(b * (MILKY.wide + 1) + MILKY.wide) * 3 + c] = out[b * (MILKY.wide + 1) * 3 + c]!;
+  }
+  return out;
+}
+/** The brightest of milkyFrom's sums from the Earth's place (lib/galaxy/system.ts SUN), its eye's (test/galaxyStars.test.ts keeps it so). */
+export const MILKY_EARTH = 322.2;
+/** The Milky Way's light as its picture keeps it: log2 of its share of the Earth's brightest, from so low to so high (alpha 0 to 1). */
+export const MILKY_LOG = { low: -14, high: 8 } as const;
+
+/**
+ * The stars' own picture, as the sky reads it (glSky360.ts): the cells' rows (starCells), then the Milky Way's (milkyFrom: its colour, its brightest
+ * channel 255; its light in alpha, MILKY_LOG), side by side as wide as the cells' six faces.
+ */
+export function galaxyPicture(cells: Uint8Array, side: number, milky: Float32Array): Uint8Array {
+  const wide = 6 * side;
+  const out = new Uint8Array(wide * (side + MILKY.high) * 4);
+  out.set(cells, 0);
+  for (let b = 0; b < MILKY.high; b++)
+    for (let a = 0; a <= MILKY.wide; a++) {
+      const i = (b * (MILKY.wide + 1) + a) * 3;
+      const [r, g, bl] = [milky[i]!, milky[i + 1]!, milky[i + 2]!];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      if (!(l > 0)) continue;
+      const most = Math.max(r, g, bl);
+      const o = ((side + b) * wide + a) * 4;
+      out[o] = Math.round((r / most) * 255);
+      out[o + 1] = Math.round((g / most) * 255);
+      out[o + 2] = Math.round((bl / most) * 255);
+      out[o + 3] = Math.round(Math.min(1, Math.max(0, (Math.log2(l) - MILKY_LOG.low) / (MILKY_LOG.high - MILKY_LOG.low))) * 255);
+    }
+  return out;
+}

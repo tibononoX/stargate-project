@@ -2,7 +2,7 @@
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { addressPlace } from '../../lib/galaxy/places.ts';
-import { galaxyTurn, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
+import { galaxyPicture, galaxyTurn, milkyFrom, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
@@ -438,11 +438,12 @@ export function airPhase(n: AsDrawn, alpha: number): V3 | null {
 /**
  * The sky's own stars (docs/real-sky-plan/12, the night sky's first): the galaxy's round the system, where its gate's address puts it as the galaxy map
  * does (lib/galaxy/places.ts), as bright as they are from there (galaxyStars.ts), the canon worlds' own suns among them where theirs put them; turned into
- * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page. None for a world of another galaxy's
- * (shared lore.ts: Pegasus, Ida, Destiny), whose sky keeps the stars it had.
+ * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page; and the Milky Way's light from there, in
+ * rows under them (milkyAt, the night sky's second), the turn with it. None for a world of another galaxy's (shared lore.ts: Pegasus, Ida, Destiny), whose
+ * sky keeps the stars it had.
  */
-let galaxyCells: Uint8Array | null | undefined;
-export function galaxySky(): Uint8Array | null {
+let galaxyCells: { picture: Uint8Array; turn: number[] } | null | undefined;
+export function galaxySky(): { picture: Uint8Array; turn: number[] } | null {
   if (galaxyCells !== undefined) return galaxyCells;
   const lore = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED);
   const place = lore && lore.galaxy !== 'milky-way' ? null : addressPlace(GATE.address);
@@ -458,7 +459,9 @@ export function galaxySky(): Uint8Array | null {
     if (seen) stars.push(seen);
   }
   const turn = galaxyTurn(SYSTEM_SEED);
-  return (galaxyCells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS));
+  // (And the Milky Way's light from there, in the galaxy's own ways: the night sky's second.)
+  const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);
+  return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn });
 }
 /**
  * A moon's page's own world's dust's phase law (heavens.ts lawOf), or none: its land lit so from high up (glTrial.ts u_dust), as every other page draws its
