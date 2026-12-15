@@ -1,7 +1,7 @@
 // The scene's shader programs compiled without holding the page (lib/glProgram.ts), on a fake WebGL2 context that
 // says when each program and each fence is done and counts what the page would have waited on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Ahead, compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
+import { Ahead, compilesFor, compiling, fewAtOnce, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
 import { TORCH_BINDING } from '../src/tuner/camera/torch.ts';
 
 type FakeProgram = { id: number; shaders: string[]; done: boolean; ok: boolean };
@@ -353,5 +353,39 @@ describe('the scene’s shader programs, compiled aside', () => {
     f.programs[1]!.done = true;
     for (const s of f.syncs) s.signaled = true;
     expect(again.get()).not.toBeNull();
+  });
+});
+
+describe('a few programs at once (the owner: "it doesn\'t freeze up the whole computer by using its maximum amount of cpu")', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  it('sends the longest first, so many at a time, the next as one is done; those drawn without meanwhile after the others', () => {
+    const gl = new FakeGl(true);
+    const g = gl as unknown as WebGL2RenderingContext;
+    fewAtOnce(g, 2);
+    const body = (n: number) => 'x'.repeat(n);
+    const last = requestProgram(g, 'v', body(900), undefined, null, true);
+    const refs = [10, 500, 40, 300].map((n) => requestProgram(g, 'v', body(n)));
+    const sent = () => gl.programs.map((p) => p.shaders[1]!.length);
+    // (None before the task is done: all it asks for sorted together.)
+    expect(sent()).toEqual([]);
+    expect(refs[0]!.get()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(sent()).toEqual([500, 300]);
+    vi.advanceTimersByTime(1000);
+    expect(sent()).toEqual([500, 300]);
+    gl.programs[0]!.done = true;
+    vi.advanceTimersByTime(150);
+    expect(sent()).toEqual([500, 300, 40]);
+    expect(refs[1]!.get()).not.toBeNull();
+    for (let i = 0; i < 5; i++) {
+      gl.programs.forEach((p) => (p.done = true));
+      vi.advanceTimersByTime(150);
+    }
+    expect(sent()).toEqual([500, 300, 40, 10, 900]);
+    expect([...refs, last].every((r) => r.get() !== null)).toBe(true);
+  });
+  it('leaves most of a computer\'s threads free', () => {
+    expect([4, 8, 16, 32].map(compilesFor)).toEqual([3, 3, 4, 8]);
   });
 });

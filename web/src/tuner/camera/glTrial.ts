@@ -45,7 +45,7 @@ import { Terrain } from './glTerrain.ts';
 import { GRID } from './quadtree.ts';
 import { TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
-import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
+import { compilesFor, compiling, fewAtOnce, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { APRON, coversAt, groundAt, here, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 /** Its moving sky held still (the aurora's flow), as the plants are: ?still, or the player's reduced motion. */
@@ -1287,7 +1287,7 @@ export class TrialRenderer {
    */
   private aside: (() => boolean)[] = [];
   private optional(vertex: string, fragment: string): Made & { failed?: boolean } {
-    const ref = requestProgram(this.gl, vertex, fragment);
+    const ref = requestProgram(this.gl, vertex, fragment, undefined, null, true);
     const made: Made & { failed?: boolean } = { p: null as unknown as WebGLProgram, u: {} };
     const aside = !!this.gl.getExtension('KHR_parallel_shader_compile');
     const weight = aside ? 0 : vertex.length + fragment.length;
@@ -1366,6 +1366,8 @@ export class TrialRenderer {
     this.torch = new TorchBlock(gl);
     this.gateLamps = new GateBlock(gl);
     // (The puddle jumper parked by every gate: its program asked for with the rest, the same one its renderer gets once it is parked: glProgram.ts.)
+    // (A few at once, the computer usable as they compile.)
+    fewAtOnce(gl, compilesFor(globalThis.navigator?.hardwareConcurrency ?? 8));
     requestProgram(gl, SHIP_VS, SHIP_FS);
     this.mounds = new MoundBlock(gl);
     this.timingAsked = timing;

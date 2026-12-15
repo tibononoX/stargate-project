@@ -183,3 +183,5 @@ of devices of its own; it has one now (desktop/hid.js). Seen with the owner's VP
 browser's reading of a device goes on once it is read directly (binds.ts PadNow `aside`).
 In free view its right button held zooms in three times, eased, the mouse turning it as much less ("holding right click in free view mode zooms in": lookRound.ts
 `LOOK_ZOOM`, hand.ts `right`). On a world with no sea its ALT is from the height its land lies at about, not from its deepest ground (jumperHud.ts `datum`).
+The pilot flickered in flight ("The player character model flickers"): from 3.5 km over the ground he is drawn from the eye's own place (farOrigin.ts `HIGH_FROM`), the
+card's 32-bit steps being 2 to 4 mm at 30 km, more than lies between his uniform's layers.

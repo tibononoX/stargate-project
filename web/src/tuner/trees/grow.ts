@@ -3,7 +3,7 @@ import { makeKind, type KindName } from './kinds.ts';
 import { makeTree, type Tree, type TreeName } from './make.ts';
 
 const grown = new Map<string, Promise<Tree>>();
-/** At most so many grow at once (some seven seconds of work for all twelve, the broadleaves' leaves most of it), each worker with how many it has to do. */
+/** At most so many grow at once, and no more than a fifth of the computer's threads (some seven seconds of work for all twelve, the broadleaves' leaves most of it), each worker with how many it has to do. */
 const HANDS = 4;
 const workers: { worker: Worker; left: number }[] = [];
 type Waiting = { done: (tree: Tree) => void; make: () => Tree; by: { left: number } };
@@ -19,7 +19,7 @@ const given = (key: string, tree: (w: Waiting) => Tree) => {
 /** One of the workers, the one with the least to do; another while there may be more. */
 function hand(): { worker: Worker; left: number } {
   const least = [...workers].sort((a, b) => a.left - b.left)[0];
-  const most = Math.max(1, Math.min(HANDS, (globalThis.navigator?.hardwareConcurrency ?? HANDS) - 1));
+  const most = Math.max(1, Math.min(HANDS, Math.floor((globalThis.navigator?.hardwareConcurrency ?? 5 * HANDS) / 5)));
   if (least && (least.left === 0 || workers.length >= most)) return least;
   const worker = new Worker(new URL('./treeWorker.ts', import.meta.url), { type: 'module' });
   const one = { worker, left: 0 };

@@ -93,3 +93,8 @@ In the Dev app, 2560 by 1440 for the land's figures, Direct3D, no other copy ope
   all the same: 156,000 pieces on a moon of 370 km, 15,800 on one of 1,250, 1,024 held. The land was drawn at a third of its detail, hundreds of its pieces always
   waiting, black where none stood in. Now as fine as need be there, points 2.5 m apart (quadtree.ts `fineDepth`), finer only by the distance: 1,330, as an Earth. Seen
   down to Moon c: none waiting all the way, its detail whole.
+## The computer while it loads (2026-12-15)
+The owner: "on the initial game load, it doesn't freeze up the whole computer by using its maximum amount of cpu". The first load of a build (its programs not yet kept
+by the browser) had all 62 compiling at once: the graphics process on 11 of 16 threads, the trees' and the land's workers on the rest, 97 % for some 15 s. Now a quarter
+of the threads' worth of programs at once, 3 at least, the longest first (lib/glProgram.ts `fewAtOnce`, asked for by Play in 3D alone), and trees grown by a fifth of them
+(trees/grow.ts). The few longest programs decide how long it takes: 57.5 s before and after. The land's once-a-pixel program, not waited for, goes last.

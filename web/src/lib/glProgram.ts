@@ -41,6 +41,8 @@ type Entry = {
   setups: ((p: Program) => void)[];
   /** What its vertex shader gives back into a buffer, in their order (transform feedback), if anything. */
   feedback: readonly string[] | null;
+  /** Not waited for: after all others, where few compile at once. */
+  last: boolean;
 };
 
 /** Without the extension: programs compiled together, and the fence behind them. */
@@ -54,6 +56,10 @@ type Context = {
   wave: Wave | null;
   /** The next wave is to go once this task and the frame being drawn are done. */
   starting: boolean;
+  /** With the extension: how many compile at once (`fewAtOnce`), those on their way, those waiting for one to be done. */
+  most: number;
+  running: Entry[];
+  queue: Entry[];
 };
 
 const contexts = new WeakMap<WebGL2RenderingContext, Context>();
@@ -75,6 +81,9 @@ function contextOf(gl: WebGL2RenderingContext): Context {
       waiting: [],
       wave: null,
       starting: false,
+      most: Infinity,
+      running: [],
+      queue: [],
     };
     // A lost context takes its programs with it: made again when they are asked for once it is back (asking the
     // context whether an old one still is one could wait on the graphics process).
@@ -82,11 +91,46 @@ function contextOf(gl: WebGL2RenderingContext): Context {
       made.entries.clear();
       made.waiting = [];
       made.wave = null;
+      [made.running, made.queue] = [[], []];
     });
     contexts.set(gl, made);
     c = made;
   }
   return c;
+}
+
+/**
+ * From now on no more than `most` of the context's programs compile at once where the browser compiles aside: the longest first, so that the last is done as soon
+ * as if all went together (the few longest decide it), those asked for with `last` after the others. All at once they took every core of the player's computer,
+ * which froze for some fifteen seconds (Play in 3D's 62; the owner, 2026-12-15: "it doesn't freeze up the whole computer by using its maximum amount of cpu").
+ */
+export function fewAtOnce(gl: WebGL2RenderingContext, most: number): void {
+  contextOf(gl).most = Math.max(1, most);
+}
+/** How many programs a computer of so many threads compiles at once, left usable meanwhile. */
+export const compilesFor = (threads: number): number => Math.max(3, Math.floor(threads / 4));
+/** How often those waiting are looked at, ms, besides each time one is asked about. */
+const QUEUE_EVERY = 100;
+/** Those done taken off, the next sent. */
+function pump(gl: WebGL2RenderingContext, c: Context) {
+  if (gl.isContextLost()) return;
+  c.running = c.running.filter((e) => e.state === 'compiling' && !gl.getProgramParameter(e.program!, c.parallel!.COMPLETION_STATUS_KHR));
+  while (c.queue.length > 0 && c.running.length < c.most) {
+    c.queue.sort((a, b) => Number(a.last) - Number(b.last) || b.vs.length + b.fs.length - a.vs.length - a.fs.length);
+    const e = c.queue.shift()!;
+    compile(gl, e);
+    c.running.push(e);
+  }
+}
+/** The same once this task is done (all it asks for sorted together), and again while any waits. */
+function soon(gl: WebGL2RenderingContext, c: Context, after = 0) {
+  if (c.starting) return;
+  c.starting = true;
+  setTimeout(() => {
+    c.starting = false;
+    pump(gl, c);
+    if (c.queue.length > 0) soon(gl, c, QUEUE_EVERY);
+  }, after);
 }
 
 /** A program on its way: the same for every renderer of the context that asks for the same sources. */
@@ -111,16 +155,21 @@ export class ProgramRef {
  * The program of `vs` and `fs` in `gl`, on its way (compiled without waiting, at once or in the next wave), or the
  * one already made for the same sources. `setup` runs once when it is ready, with it in use (the samplers' units and
  * other uniforms that never change): the same for whoever asks for the same sources. `feedback`: what its vertex shader
- * gives back into a buffer, interleaved in that order (transform feedback: Play in 3D's grass tufts, tuner/camera/turf.ts).
+ * gives back into a buffer, interleaved in that order (transform feedback: Play in 3D's grass tufts, tuner/camera/turf.ts). `last`: drawn without till it is ready,
+ * compiled after the others (`fewAtOnce`).
  */
-export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void, feedback: readonly string[] | null = null): ProgramRef {
+export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void, feedback: readonly string[] | null = null, last = false): ProgramRef {
   const c = contextOf(gl);
   const key = `${vs}\u0000${fs}${feedback ? `\u0000${feedback.join(',')}` : ''}`;
   let e = c.entries.get(key);
   if (!e) {
-    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [], feedback };
+    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [], feedback, last };
     c.entries.set(key, e);
-    if (c.parallel) compile(gl, e);
+    if (c.parallel && c.most === Infinity) compile(gl, e);
+    else if (c.parallel) {
+      c.queue.push(e);
+      soon(gl, c);
+    }
     else {
       c.waiting.push(e);
       nextWave(gl, c);
@@ -194,7 +243,8 @@ function resolve(gl: WebGL2RenderingContext, c: Context, e: Entry): Program | nu
   if (e.state === 'ready') return e.value;
   if (e.state === 'failed' || gl.isContextLost()) return null;
   if (c.parallel) {
-    if (!gl.getProgramParameter(e.program!, c.parallel.COMPLETION_STATUS_KHR)) return null;
+    // (Waiting for one of the few on their way to be done: `fewAtOnce`.)
+    if (e.state === 'waiting' || !gl.getProgramParameter(e.program!, c.parallel.COMPLETION_STATUS_KHR)) return null;
     read(gl, e);
     return e.value;
   }
