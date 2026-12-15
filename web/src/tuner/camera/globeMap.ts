@@ -110,8 +110,25 @@ export function faceWay(face: number, s: number, t: number): V3 {
 }
 /** The same on the cube itself, not brought onto the sphere: straight lines of the face stay straight (the planet terrain's patches, terrain.ts). */
 export function facePoint(face: number, s: number, t: number): V3 {
-  const [a, b] = [2 * s - 1, 2 * t - 1];
-  return ([[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]] as const)[face]!.slice() as unknown as V3;
+  const a = 2 * s - 1;
+  const b = 2 * t - 1;
+  // (Its own row alone: the six made and one copied each call cost a world's map a second, some quarter of it; 2026-12-15.)
+  switch (face) {
+    case 0:
+      return [1, -b, -a];
+    case 1:
+      return [-1, -b, a];
+    case 2:
+      return [a, 1, b];
+    case 3:
+      return [a, -1, -b];
+    case 4:
+      return [a, -b, 1];
+    case 5:
+      return [-a, -b, -1];
+    default:
+      throw new RangeError(`No face ${face}`);
+  }
 }
 /** And back: which face, where on it. */
 export function wayFace(d: V3): [face: number, s: number, t: number] {
