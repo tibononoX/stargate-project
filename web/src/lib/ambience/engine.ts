@@ -20,7 +20,7 @@ import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 import type { CharacterCue } from '../character/cues.ts';
 import { DRIVE_TRIM, LAYERS, MUFFLE, driveMix, type CraftState } from './craft.ts';
 import { CraftVoice } from './craftVoice.ts';
-import { CRAFT_SHOTS, SHOT_TRIM, type CraftShot } from './craftShots.ts';
+import { CRAFT_SHOTS, SHOT_CLEAR, SHOT_TRIM, type CraftShot } from './craftShots.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -1162,13 +1162,14 @@ export class AmbienceEngine {
     this.craftVoice.set(driveMix(state), at);
   }
 
-  /** A moment of a craft (craftShots.ts: powered on or off, its pods or its ramp moving), played as its drive is, through the same muffle, not through the place. */
+  /** A moment of a craft (craftShots.ts: powered on or off, its pods or its ramp moving), played as its drive is, through the same muffle but its ramp's (SHOT_CLEAR), not through the place. */
   craftPlay(shot: CraftShot) {
     const at = this.ctx.currentTime;
     const made = CRAFT_SHOTS[shot];
     const g = new Graph(this.ctx, this.kit);
     const trim = g.gain(10 ** ((DRIVE_TRIM + SHOT_TRIM[shot]) / 20));
-    trim.connect(this.busForCraft().input);
+    const bus = this.busForCraft();
+    trim.connect(SHOT_CLEAR.has(shot) ? bus.volume : bus.input);
     g.made(`craft:${shot}`, { kind: 'made', made, rate: this.ctx.sampleRate, seed: 1 }, at, 1, () => g.stop(Math.max(at, this.ctx.currentTime) + made.length + 0.2)).connect(trim);
   }
   /** Its moments made ahead, once a craft is there: heard on time the first time. */

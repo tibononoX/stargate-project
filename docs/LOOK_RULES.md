@@ -195,7 +195,7 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
 - All in the sky moves every beat, the planet's day and night with it, never in hops (the owner, 2026-12-15; world.ts skyPlaced, placedAt: skySmooth.test.ts).
 - High up the stars, the Milky Way and the galaxies are always seen: at least a fifth as bright as an eye opened for the dark sees them (glSky360.ts
   STARS_IN_SPACE; the owner, 2026-12-15: "a middle ground ... 15 or 20%"), the eye itself set as before, so a sunlit jumper is never blown white. Looking at
-  the sun they go as the eye closes.
+  the sun they go as the eye closes. They come as one climbs, from 40 km to 120 (STARS_RISE), never all at once.
 - Every body of the system that could be seen is drawn (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"): from the
   faintest star drawn up, wherever the eye is, as big and as bright as it is there; none left out by the drawing's own shortcuts (docs/real-sky-plan/12).
 - A world is drawn alike by its own page and by the others where a ship goes over from one to the next (docs/real-sky-plan/11 phase 5): an airless

@@ -165,3 +165,19 @@ the keys held and the mouse as a stick (flyHand.ts handedOn, taken as the run be
 pressed anew); its HUD not coming on again, its power not heard coming on again (CameraTrial JumperHanded; test/jumperCarried.test.ts).
 Left to start again, each made anew at once or not seen: what is looked at (the nav's row, a dimmer), the nav's card, the views' easing after it (its
 chart's own), the leave key's hold (his seat is his again only once the run there has placed him), the other bodies' and moons' grounds as they were last beat.
+
+From the owner's video of 2026-12-15 (World 3000 to its moon): "The ramp sound in the jumper shouldn't be muffled from the inside": its run and its clunk
+past the muffle (craftShots.ts SHOT_CLEAR). "Getting into the pilot seat should lock your view like when the power is on and allow you to pan it by holding
+LAlt", and powering off keeps it: in a pilot's seat the view is the seat's whether it is powered or not, eased ahead from where he looked as he sat
+(lookRound.ts lookFrom). "sometimes it doesn't register my virpil inputs": a lever moved slowly never set the throttle, each beat's move less than its rest's
+tremble; counted now from where it last set it (binds.ts throttleOf). A device read directly is heard from before its axes count (hid.ts), and a lever's place
+told by its first report is no longer bound in place of the axis moved (binds.ts joined). "deadzone should be 1 by default": 1 for a device of its own; a
+standard controller's stays 8, its sticks resting off their middle and always bound (binds.ts DEAD). Its HUD on the screen only while flown seen from
+outside: not twice as the view changes, nor over the map; the map open, its own hint alone in the corner.
+Then, its look key: "when letting go of leftAlt, the view recenters itself (without needing a tap). Simple tapping Lalt should toggle the "Free view"
+instead. And when in free view mode ... the mouse inputs to control the jumper should be recentered": held, the mouse turns the view, back ahead once let
+go; tapped, free view till tapped again, or held and let go, "Press Left Alt to steer again" in the corner; its stick in its middle meanwhile. From outside
+the same, the view back behind the jumper. Alt+Tab is no tap (flyHand.ts `cut`).
+"on the dev build .exe at least, the virpil's base buttons aren't recognized": "Read a device directly" did nothing in the desktop app, Electron having no list
+of devices of its own; it has one now (desktop/hid.js). Seen with the owner's VPC Throttle MT-50CM2: 128 buttons, some held past 32. What was bound to the
+browser's reading of a device goes on once it is read directly (binds.ts PadNow `aside`).

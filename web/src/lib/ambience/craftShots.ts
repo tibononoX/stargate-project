@@ -20,6 +20,9 @@ export type CraftShot = keyof typeof CRAFT_SHOTS;
 /** Each one's level over its drive's trim (dB): its ramp louder (the owner: "ramp sound is much better but a bit too quiet"). */
 export const SHOT_TRIM: Readonly<Record<CraftShot, number>> = { powerUp: 0, powerDown: 0, podsOut: 0, podsIn: 0, rampRun: 6, rampClunk: 6 };
 
+/** Those heard whole from inside it too, not through its walls: its ramp, part of the cabin one stands in (the owner, 2026-12-15: "The ramp sound in the jumper shouldn't be muffled from the inside"). */
+export const SHOT_CLEAR: ReadonlySet<CraftShot> = new Set(['rampRun', 'rampClunk']);
+
 /** What of it is heard this beat, from how it was to how it is: powered on or off; its pods setting off out, or in (from rest, or turned back). */
 export function craftShots(was: { on: boolean; pods: { speed: number } }, now: { on: boolean; pods: { speed: number } }): CraftShot[] {
   const out: CraftShot[] = [];

@@ -3,9 +3,9 @@
 // kept read back, a key taken from another action; on foot, the keys as bound.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANY, DEFAULT_BINDS, LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, THROTTLE_SLIDES, throttleOf, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
+import { ANY, rawOf, pressOf, DEFAULT_BINDS, LEAVE_HOLD, LEVER_MOVES, deadOf, joined, NO_RAMPS, THROTTLE_NONE, THROTTLE_SLIDES, throttleOf, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
 import { fromKeys, isHis } from '../src/tuner/camera/footControls.ts';
-import { bitsOf, hidId, layoutOf, readReport } from '../src/tuner/camera/hid.ts';
+import { bitsOf, hidId, layoutOf, readDirectly, readReport } from '../src/tuner/camera/hid.ts';
 
 const nothing: Now = { keys: new Set(), mouse: { x: 0, y: 0 }, pads: [] };
 const pad = (axes: number[], pressed: number[] = [], standard = true, id = 'Xbox Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'): PadNow => ({
@@ -102,6 +102,20 @@ describe('flight asked of the binds', () => {
     expect(t.set).toBeCloseTo(0.75 - 1 / THROTTLE_SLIDES, 6);
     t = throttleOf(binds, { ...none, pads: [{ ...lever, axes: [-1] }] }, t, 1 / 60);
     expect(t.set).toBeCloseTo(0, 6);
+    // (Moved slowly, each beat less than its rest trembles, it sets it all the same: the owner, 2026-12-15, "sometimes it doesn't register my virpil inputs".)
+    for (let v = -1; v < 1; v += LEVER_MOVES / 2) t = throttleOf(binds, { ...none, pads: [{ ...lever, axes: [v] }] }, t, 1 / 60);
+    expect(t.set).toBeGreaterThan(0.99);
+    // (Trembling where it stands, it leaves what the keys made of it.)
+    t = { ...t, set: 0.4 };
+    for (let i = 0; i < 60; i++) t = throttleOf(binds, { ...none, pads: [{ ...lever, axes: [0.999 + (i % 2) * LEVER_MOVES * 0.4] }] }, t, 1 / 60);
+    expect(t.set).toBeCloseTo(0.4, 6);
+  });
+
+  it('bound with next to no dead zone for a device of its own (the owner: "deadzone should be 1 by default"), more for a standard controller, whose sticks rest off their middle', () => {
+    expect(deadOf({ kind: 'axis', device: 'VPC Stick', index: 0 })).toBe(0.01);
+    expect(deadOf({ kind: 'axis', device: ANY, index: 0 })).toBe(0.08);
+    expect(deadOf({ kind: 'mouse', axis: 'x' })).toBe(0.03);
+    expect(readFileSync(new URL('../src/tuner/camera/ControlsPage.tsx', import.meta.url), 'utf8')).toContain('tune: tuning({ dead: deadOf(p) })');
   });
 
   it('a throttle\'s full range: its whole way ahead, its dead zone at its bottom; its reverse, none by default, turns it back in hover; in flight mode it sets the throttle where it stands (the owner: "Add a "Full range" option to the throttle binding")', () => {
@@ -151,6 +165,13 @@ describe('binding', () => {
     expect(movedAxis(before, [before[0]!, pad([0, 0, 1], [], false, 'VPC Throttle')])).toEqual({ kind: 'axis', device: 'VPC Throttle', index: 2 });
     expect(pressedButton(before, [pad([0, 0, 0, 0], [5]), before[1]!])).toEqual({ kind: 'button', device: ANY, index: 5 });
     expect(pressedButton([pad([0, 0, 0, 0], [5])], [pad([0, 0, 0, 0], [5])])).toBeNull();
+    // (A device's first report tells its levers' places: none of them is taken as moved; once it is known, the one moved is.)
+    const first = pad([0, -1, 1], [2], false, 'VPC Throttle (HID 3344:8194)');
+    expect(movedAxis([before[0]!], [before[0]!, first])).toBeNull();
+    const known = joined([before[0]!], [before[0]!, first]);
+    expect(pressedButton(known, [before[0]!, first])).toBeNull();
+    expect(movedAxis(known, [before[0]!, { ...first, axes: [0.7, -1, 1] }])).toEqual({ kind: 'axis', device: first.id, index: 0 });
+    expect([first.id, 'VPC Stick MT-50CM2 (Vendor: 3344 Product: 0194)'].map(readDirectly)).toEqual([true, false]);
   });
 
   it('named as they are called: keys, the mouse, a controller’s, a device’s', () => {
@@ -247,5 +268,23 @@ describe('a device read straight from what it sends (hid.ts; the owner: "support
     expect(deviceName('VPC Throttle CM3 (HID 3344:8194)')).toBe('VPC Throttle CM3 (read directly)');
     expect(numbersOf('VPC Throttle CM3 (Vendor: 3344 Product: 8194)')).toBe('3344:8194');
     expect(numbersOf('3344-8194-VPC Throttle CM3')).toBe('3344:8194');
+  });
+
+  it('what was bound to the browser’s reading of it goes on once it is read directly; nothing new is bound to that', () => {
+    const id = 'VPC Throttle CM3 (Vendor: 3344 Product: 8194)';
+    const aside = (axes: number[], held: number[] = []) => ({ ...pad(axes, held, false, id), aside: true });
+    const now = { keys: new Set<string>(), mouse: { x: 0, y: 0 }, pads: [aside([0.5], [4])] };
+    expect(rawOf({ kind: 'axis', device: id, index: 0 }, now)).toBe(0.5);
+    expect(pressOf({ kind: 'button', device: id, index: 4 }, now)).toBe(1);
+    expect(movedAxis([aside([0])], [aside([1])])).toBeNull();
+    expect(pressedButton([aside([0])], [aside([0], [4])])).toBeNull();
+  });
+
+  it('in the desktop app too, which shows the list of devices itself and keeps what was picked (the owner: "on the dev build .exe at least, the virpil\'s base buttons aren\'t recognized")', () => {
+    const desktop = (f: string) => readFileSync(new URL(`../../desktop/${f}`, import.meta.url), 'utf8');
+    expect(desktop('hid.js')).toContain("session.on('select-hid-device'");
+    expect(desktop('hid.js')).toContain('session.setDevicePermissionHandler(');
+    for (const f of ['dev.js', 'site.js']) expect(desktop(f)).toContain('devicesFor(');
+    expect(JSON.parse(desktop('package.json')).build.files).toContain('hid.js');
   });
 });

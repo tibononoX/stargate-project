@@ -368,6 +368,8 @@ export function sunVeil(sun: number, off: number): number {
  * for them, a sunlit part of the jumper in view, which the meter does not read, was blown white.
  */
 export const STARS_IN_SPACE = 0.2;
+/** So from so high over the ground to so high, m: none of that lift under it, all of it over, between as even steps of brightness (all at once at 100 km, they all came on in one frame: the owner, 2026-12-15). */
+export const STARS_RISE = [40_000, 120_000] as const;
 /** What the eye meters in the dark: nothing. */
 const DARK = { sky: 0, below: 0, ground: 0, land: 0, sun: 0 } as const;
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
@@ -1530,7 +1532,7 @@ export class Sky360 {
       }
       // (High up, the stars as bright as a dark eye would see them at least so much (STARS_IN_SPACE), by the eye as it is set but for the sun's veil:
       // looking at the sun, as the eye closes, they go with it.)
-      this.starsLift = sky.sunLight !== undefined && meter.scale > 0 ? Math.max(1, (STARS_IN_SPACE * eyeFor(DARK, air.high, SUN_CD / g.exposure)) / want) : 1;
+      this.starsLift = meter.scale > 0 ? Math.max(1, (STARS_IN_SPACE * eyeFor(DARK, air.high, SUN_CD / g.exposure)) / want) ** smooth(STARS_RISE[0], STARS_RISE[1], air.high) : 1;
       // (Out in space, the sun where the eye looks: its glare's veil there closing the eye, a cabin's walls round it or not (sunVeil). From the ground as
       // before.)
       if (meter.scale > 0 && sky.sunLight !== undefined && this.lookWay) {

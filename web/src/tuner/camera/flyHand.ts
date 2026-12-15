@@ -24,7 +24,17 @@ export class FlyHand {
     if (this.holds.includes(e.code)) e.preventDefault();
     this.down.delete(e.code);
   };
-  private letGo = () => this.down.clear();
+  private letGo = () => {
+    this.down.clear();
+    this.lost = true;
+  };
+  /** Whether the window lost the keys since last asked (Alt+Tab): what was held was not let go of by the player. */
+  private lost = false;
+  cut(): boolean {
+    const was = this.lost;
+    this.lost = false;
+    return was;
+  }
 
   /** What is held this beat. */
   now(): Now {

@@ -9,9 +9,9 @@ import { HelpTip } from '../../features/HelpTip.tsx';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { FLIGHT } from './jumperFly.ts';
-import { AXES, BUTTONS, LEAVE_HOLD, codeName, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
+import { AXES, BUTTONS, LEAVE_HOLD, codeName, deadOf, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, joined, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, tuning, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
 import { bindsNow, setBinds, useBinds } from './bindsKept.ts';
-import { connectHid, hidHere, hidStart } from './hid.ts';
+import { connectHid, hidHere, hidStart, readDirectly } from './hid.ts';
 
 /** What is being bound: a key on foot; an axis, a pair (its first way, then its second), or a press of flight. */
 type Asking = { what: 'foot'; action: (typeof FOOT)[number] } | { what: 'axis'; action: FlightAxis } | { what: 'pair'; action: FlightAxis; minus?: Press } | { what: 'press'; action: (typeof BUTTONS)[number] };
@@ -30,7 +30,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
   // (While asking: the next key, the mouse moved far enough, a device's axis moved or its button pressed. Esc, or a click elsewhere, asks no more.)
   useEffect(() => {
     if (!asking) return;
-    const before = padsNow();
+    let before = padsNow();
     let mouse = { x: 0, y: 0 };
     const done = () => {
       setAsking(null);
@@ -40,7 +40,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
       const now = bindsNow();
       if (asking.what === 'axis') {
         if (p.kind !== 'axis' && p.kind !== 'mouse') return;
-        setBinds(flightWith(now, asking.action, [...now.axes[asking.action], { kind: 'axis', from: p, tune: { invert: false, dead: p.kind === 'mouse' ? 0.03 : 0.08, satX: 1, satY: 1, curve: 0 } }]));
+        setBinds(flightWith(now, asking.action, [...now.axes[asking.action], { kind: 'axis', from: p, tune: tuning({ dead: deadOf(p) }) }]));
         return done();
       }
       if (p.kind === 'axis' || p.kind === 'mouse') return;
@@ -85,14 +85,17 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
     };
     const stop = onBeat(() => {
       const now = padsNow();
+      // (A device read directly tells all of itself at its first report: where it stands then is where it was. A browser's gamepad comes by a press: that press.)
+      before = joined(before, now.filter((p) => readDirectly(p.id)));
       const a = asking.what === 'axis' ? movedAxis(before, now) : null;
       if (a) return got(a);
       const p = asking.what === 'pair' || asking.what === 'press' ? pressedButton(before, now) : null;
       if (p) {
         // (Its press taken as the first way: the next one must be pressed anew.)
-        before.splice(0, before.length, ...now);
+        before = now;
         got(p);
       }
+      before = joined(before, now);
     }, 'binding');
     window.addEventListener('keydown', key, true);
     window.addEventListener('mousemove', moved);
@@ -305,7 +308,7 @@ function Devices() {
   useEffect(
     () =>
       onBeat(() => {
-        const now = padsNow().map((p) => ({ ...p, axes: p.axes.map((v) => Math.round(v * 50) / 50) }));
+        const now = padsNow().filter((p) => !p.aside).map((p) => ({ ...p, axes: p.axes.map((v) => Math.round(v * 50) / 50) }));
         setPads((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
       }, 'devices'),
     [],
@@ -326,7 +329,8 @@ function Devices() {
             <HelpTip label="Read a device directly">
               The browser shows a stick or a throttle with many buttons only in part (some of its buttons do nothing). Read directly, all of its buttons are
               there by their own numbers, its axes, and each hat as four buttons after them. Click, then pick the device in the browser’s list: it is read
-              so from then on, here and each time the page opens. Bind its axes and buttons again once it is (it is a device of its own). Chrome and Edge.
+              so from then on, here and each time the page opens. What you bound to it before goes on as it was; the buttons it lacked can be bound now. Chrome,
+              Edge and the desktop app.
             </HelpTip>
           </span>
           <button type="button" onClick={() => void connectHid().then((got) => setSaid(got ? '' : 'None picked'))}>

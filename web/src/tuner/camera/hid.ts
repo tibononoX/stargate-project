@@ -136,7 +136,11 @@ const hex = (n: number) => n.toString(16).padStart(4, '0');
 /** A device as it is known when read so: its name, and its numbers (not the browser's gamepad's, which reads it otherwise). */
 export const hidId = (d: Pick<HidDevice, 'productName' | 'vendorId' | 'productId'>) => `${d.productName || 'Device'} (HID ${hex(d.vendorId)}:${hex(d.productId)})`;
 
-const open = new Map<HidDevice, { id: string; vendor: string; product: string; layout: Layout; state: HidState }>();
+/** Whether a device's name (`hidId`) is of one read so. */
+export const readDirectly = (id: string) => / \(HID [0-9a-f]{4}:[0-9a-f]{4}\)$/.test(id);
+
+/** Those opened; `heard`: once one has told where it is (it does as it changes: till then its axes are not known, and a lever was taken as half way). */
+const open = new Map<HidDevice, { id: string; vendor: string; product: string; layout: Layout; state: HidState; heard: boolean }>();
 /** Its reports read from now on (it opened, if it was not). */
 async function take(d: HidDevice): Promise<void> {
   if (open.has(d)) return;
@@ -144,8 +148,12 @@ async function take(d: HidDevice): Promise<void> {
   const layout = layoutOf(d.collections);
   if (!layout.buttons && !layout.axes && !layout.hats) return;
   const state: HidState = { axes: Array.from({ length: layout.axes }, () => 0), buttons: Array.from({ length: layout.buttons + layout.hats * 4 }, () => ({ pressed: false, value: 0 })) };
-  open.set(d, { id: hidId(d), vendor: hex(d.vendorId), product: hex(d.productId), layout, state });
-  d.addEventListener('inputreport', (e) => readReport(layout, state, e.reportId, e.data));
+  const it = { id: hidId(d), vendor: hex(d.vendorId), product: hex(d.productId), layout, state, heard: false };
+  open.set(d, it);
+  d.addEventListener('inputreport', (e) => {
+    readReport(layout, state, e.reportId, e.data);
+    it.heard = true;
+  });
 }
 /** What it may be: a joystick, a gamepad, a multi-axis controller (generic desktop's). */
 const KINDS = [0x04, 0x05, 0x08].map((usage) => ({ usagePage: DESKTOP, usage }));
@@ -170,8 +178,9 @@ export async function connectHid(): Promise<boolean> {
 }
 /** Whether this browser reads devices so. */
 export const hidHere = () => !!hid();
-/** The devices read so, as binds.ts reads a gamepad; and the numbers of each, to set the browser's own reading of them aside. */
+/** The devices read so and heard from, as binds.ts reads a gamepad; and the numbers of each, to set the browser's own reading of them aside. */
 export function hidPads(): { pads: { id: string; standard: false; axes: number[]; buttons: { pressed: boolean; value: number }[] }[]; numbers: string[] } {
-  const pads = [...open.values()].map((o) => ({ id: o.id, standard: false as const, axes: [...o.state.axes], buttons: o.state.buttons.map((b) => ({ ...b })) }));
-  return { pads, numbers: [...open.values()].map((o) => `${o.vendor}:${o.product}`) };
+  const heard = [...open.values()].filter((o) => o.heard);
+  const pads = heard.map((o) => ({ id: o.id, standard: false as const, axes: [...o.state.axes], buttons: o.state.buttons.map((b) => ({ ...b })) }));
+  return { pads, numbers: heard.map((o) => `${o.vendor}:${o.product}`) };
 }
