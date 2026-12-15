@@ -387,7 +387,8 @@ describe('the jumper, a body of its own', () => {
     const s = tiltedSkin(t, bone, shift);
     for (const [i, k] of [[0, 3], [1, 7], [2, 11]] as const) expect(s[k]!).toBeCloseTo(got[i], 2);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('skin: (sitting || aboard) && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),');
+    // (Far out his bones given from the drawing's origin, the tilt's pivot so too: farOrigin.ts.)
+    expect(page).toContain('skin: (sitting || aboard) && w && shipTilt ? tiltedSkin({ ...shipTilt, at: fromIt(shipTilt.at, drawnFrom) }, skinFrom(w, drawnFrom), shift) : ((k) => (k ? skinFrom(k, drawnFrom) : null))(belt?.w ?? w),');
   });
 
   it('aboard on foot, its frame is his world (the owner: "when entering a ship, it should become the new reference for the player, making the world around him move instead of him moving in the world"): over its floors he is aboard, in its frame as it is or level; moved, it carries him; his eye turned with its tilt', () => {

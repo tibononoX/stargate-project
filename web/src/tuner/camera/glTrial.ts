@@ -8,6 +8,7 @@ import { BODY, ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
 import type { FrameSplit } from './frameSplit.ts';
+import { fromIt, seenFrom } from './farOrigin.ts';
 import { SunSeen } from './sunSeen.ts';
 import { SHAFTS, SunShafts, sunOnWindow } from './sunShafts.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
@@ -123,6 +124,11 @@ export type TrialView = {
   skin: Float32Array | null;
   from: number;
   aside: number;
+  /**
+   * Far from the page's origin, the drawing's (farOrigin.ts, the eye's place): his bones (`skin`) given from it, the jumper's place and its eye so too, the
+   * views turned to it in 64-bit. None near.
+   */
+  origin?: V3 | null;
   light: LandLight;
   /** The wind at the ground: its way, how hard (0 to 1). */
   wind: readonly [x: number, z: number, hard: number];
@@ -1479,7 +1485,8 @@ export class TrialRenderer {
   }
   private person(made: Made, see: readonly number[], v: TrialView) {
     if (!v.model || !v.skin) return;
-    const u = this.use(made, see);
+    // (His bones given from the drawing's origin far out: the view turned to it, farOrigin.ts.)
+    const u = this.use(made, seenFrom(see, v.origin ?? null));
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
     if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
@@ -1523,7 +1530,8 @@ export class TrialRenderer {
     if (bare && far > SHIP_BARE) return;
     this.ship ??= ShipRenderer.inWorld(this.gl);
     this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
-    this.ship.prepare(jumperAt(this.shipLevel), parked, (v.jumper.lit ?? v.light).from, look);
+    // (Far out, its place given from the drawing's origin, its eye and its views so too: farOrigin.ts.)
+    this.ship.prepare(jumperAt(this.shipLevel), v.origin ? { ...parked, at: fromIt(parked.at, v.origin) } : parked, (v.jumper.lit ?? v.light).from, look);
     this.shipNow = { x, y, z, r: radius };
   }
 
@@ -1568,7 +1576,8 @@ export class TrialRenderer {
     // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
     const skyShare = v.jumper?.sky ?? 1;
     const light = v.jumper?.lit ?? v.light;
-    this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+    const o = v.origin ?? null;
+    this.ship!.drawIn(seenFrom(see, o), { at: fromIt([eye.x, eye.y, eye.z], o), right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }, o);
   }
 
   /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m; `range`, the share of the depth it is drawn into. */
@@ -1891,7 +1900,7 @@ export class TrialRenderer {
     const j = this.shipNow && v.jumper;
     const ship = j ? [...j.parked.at, j.parked.yaw, j.look.turn, j.look.pods, j.look.door, j.look.weapons, this.shipLevel] : [];
     const casting = (see: readonly number[], at: readonly number[], to: number, deep: number) => {
-      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);
+      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(seenFrom(see, v.origin ?? null));
     };
     const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     const drawn = isOld(s1.key, near, spare, rest);
