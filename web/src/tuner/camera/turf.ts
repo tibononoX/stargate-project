@@ -209,12 +209,11 @@ void main() {
   vec3 q_ = qAt(p);
   vec4 turf = turfAt(q_, p);
   // (Its cover (land.ts packCovers): the first of its square's two where that one's share, read between its corners, is over a half, its border as the
-  // ground has it, a tuft here and there over it; none: the old ring mesh's land, the gate's own grass, its climate's.)
-  bool old_ = cover.x < 0.0;
+  // ground has it, a tuft here and there over it.)
   vec3 tone_ = u_grass;
   int type_ = ${gi('meadow')};
   float grassy = grassyHere(y);
-  if (!old_) {
+  {
     ivec2 c_ = ivec2(cover);
     vec4 of_ = vec4((c_.x >> 14) & 31, (c_.x >> 19) & 31, (c_.y >> 8) & 31, (c_.y >> 13) & 31) / 31.0;
     float first = mix(mix(of_.x, of_.y, in_.x), mix(of_.z, of_.w, in_.x), in_.y) + 0.2 * (fract(chance * 13.7) - 0.5);
@@ -248,10 +247,10 @@ void main() {
   // (Nor under the sea.)
   shown *= smoothstep(0.2, 1.0, y - u_sea);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
-  vec3 own = old_ ? grassAt(u_grass, turf.w) : mix(tone_ * vec3(0.8, 0.9, 0.78), grassAt(tone_, ${look('tint', 'q_')}), 0.5) * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3(0.93, 0.985, 0.875);
+  vec3 own = mix(tone_ * vec3(0.8, 0.9, 0.78), grassAt(tone_, ${look('tint', 'q_')}), 0.5) * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3(0.93, 0.985, 0.875);
   // (As wide as it stands for: a card's whole patch, metres of it farther off.)
   float size = u_far > 0.5 ? wider : 0.06;
-  if (u_groundOn > 0.5 && !old_) own *= groundOf(ivec2(${MATERIALS.indexOf('grass')}, 0), vec2(1.0, 0.0), 0.0, vec3(p.x, y, p.y), vec3(size, 0.0, 0.0), vec3(0.0, 0.0, size), groundPlanes(n), size).x;
+  if (u_groundOn > 0.5) own *= groundOf(ivec2(${MATERIALS.indexOf('grass')}, 0), vec2(1.0, 0.0), 0.0, vec3(p.x, y, p.y), vec3(size, 0.0, 0.0), vec3(0.0, 0.0, size), groundPlanes(n), size).x;
   // (A card less so the more tufts it has, theirs in its picture: as much whatever their size, each had shown as a block from above.)
   own *= 1.0 + 0.16 * (u_far > 0.5 ? min(1.0, 1.5 / wider) : 1.0) * (fract(chance * 5.7) - 0.5);
   // (The gust crossing it: where its front is, in its own phase.)

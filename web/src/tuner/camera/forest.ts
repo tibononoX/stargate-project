@@ -1120,9 +1120,9 @@ export class Forest {
 
   /**
    * Draws the woods' trees, seen with `see` from `eye`, `zoom` (`zoomOf`) and as far as `reach`, those from `beyond` to `within` of the eye, m: as models the near
-   * ones, then as impostors, then as dots the rest, those of `runs` (glWoods.ts); far off, on the land as it is drawn (`land`; null: ?terrain=old).
+   * ones, then as impostors, then as dots the rest, those of `runs` (glWoods.ts); far off, on the land as it is drawn (`land`).
    */
-  draw(see: readonly number[], eye: V3, woods: Woods, runs: readonly Run[], land: Terrain | null, { zoom, reach, now, within, beyond, seen }: { zoom: number; reach: number; now: number; within: number; beyond: number; seen?: Seen }) {
+  draw(see: readonly number[], eye: V3, woods: Woods, runs: readonly Run[], land: Terrain, { zoom, reach, now, within, beyond, seen }: { zoom: number; reach: number; now: number; within: number; beyond: number; seen?: Seen }) {
     const gl = this.gl;
     if (!this.ready) return;
     let made = this.main.mesh;

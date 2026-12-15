@@ -211,7 +211,7 @@ describe('the jumper, solid', () => {
   it('is made apart from the page, and Play in 3D stands him on its floors, its land made anew under them leaving him there, its camera kept out of its walls', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (parked) void solidSoon().then(');
-    expect(page).toContain('if (NEW_TERRAIN && !free && m.grounded && !onSolid) {');
+    expect(page).toContain('if (!free && m.grounded && !onSolid) {');
     expect(page).toContain('ground.solids = shipMet ? floorsNear(shipMet.floors, shipFrame!, shift, him_, 2) : [];');
     expect(page).toContain('...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])');
     expect(page).toContain('floorRound(x - shift.x, z - shift.z) + OVER_GROUND');

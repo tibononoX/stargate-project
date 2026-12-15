@@ -115,27 +115,26 @@ describe('the page over to the world made ahead, in place (CameraTrial.tsx)', ()
 describe('the scene kept over another world in place (glTrial.ts worldPlaced)', () => {
   const trial = source('glTrial.ts');
   const page = source('CameraTrial.tsx');
-  it("gives the world's numbers again, makes its land, its trees and its things anew, makes its grass, its old near land, its far land, its shadows and its land's map again", () => {
+  it("gives the world's numbers again, makes its land, its trees and its things anew, makes its grass, its shadows and its land's map again", () => {
     const placed = trial.slice(trial.indexOf('  worldPlaced() {'), trial.indexOf('  /** The eye\'s cells of the land\'s look and relief'));
     for (const line of [
       'bindWorld(gl);',
       'this.forest.dispose();',
       'this.woods.dispose();',
       'this.things.dispose();',
-      'this.terrain?.dispose();',
-      'this.terrain = this.terrain ? new Terrain(gl, lazy) : null;',
+      'this.terrain.dispose();',
+      'this.terrain = new Terrain(gl, lazy);',
+      'this.landPlaced();',
       'this.forest = new Forest(gl, lazy);',
       'this.woods = new Woods(gl, lazy, maker);',
       'this.things = new Things(gl, lazy, { thing: this.main.thing, speck: this.main.speck, depth: this.depth.thing }, maker);',
       'this.turf.forget();',
-      'this.pieces.clear();',
-      'Object.assign(this.far, { land: null, at: null, stale: true });',
       '[this.shadow.key, this.shadow2.key, this.landMap.key, this.landMap.chart] = [[], [], [], []];',
     ])
       expect(placed).toContain(line);
     // (Its terrain's atlas and all it holds on the card let go, as the scene's is when it goes.)
     expect(source('glTerrain.ts')).toContain('for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.pieces.tex]) gl.deleteTexture(tex);');
-    expect(trial).toContain('    this.things.dispose();\n    this.terrain?.dispose();');
+    expect(trial).toContain('    this.things.dispose();\n    this.terrain.dispose();');
     // (Its grass made again, its covers read anew.)
     expect(source('turf.ts')).toContain('  forget() {\n    this.moved(0, 0, true);\n    this.corners.clear();\n    this.cornersOf = NaN;\n  }');
   });

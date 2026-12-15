@@ -3,13 +3,9 @@
 // planet terrain's (docs/PLANET_TERRAIN_PLAN.md phase 8) are here too, their code's own quadtree.ts TERRAIN_DEFAULTS. Pure.
 import kept from '../../defaults/camera.ts';
 import { saved } from '../../lib/saved.ts';
-import { PIECE } from './land.ts';
 
 export type Detail = {
-  /**
-   * How far round whom its ground has its fine look, m, where that gives way to the far land's. Its ground itself is the planet terrain's
-   * (docs/PLANET_TERRAIN_PLAN.md phase 5); with ?terrain=old, its own 2 m triangles, made piece by piece so far.
-   */
+  /** How far round whom its ground has its fine look, m, where that gives way to the far land's. */
   near: number;
   /** How far its grass is drawn, m: blades to 32 m, then pictures of tufts on cards, melting into the ground towards the end (turf.ts, grassCards.ts). */
   grass: number;
@@ -24,8 +20,6 @@ export type Detail = {
    * about a pixel wide; what is smaller (ferns, stones, flowers) to 250 m, whatever this says.
    */
   things: number;
-  /** How far its map's finer levels reach, times their own (lod.ts `REACH`, 40 of each level's cells). */
-  levels: number;
   /** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 8): a piece splits into four once the eye is nearer than K times its side (quadtree.ts). */
   K: number;
   /** As fine as can be this far round one, m, whatever K (quadtree.ts rangesOf). */
@@ -65,14 +59,13 @@ export type Detail = {
    */
   scale: number;
 };
-export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 750, trees: 6.5, things: 3, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 } }, kept).detail;
-/** What each may be set to: min, max, step. Its finer levels no farther than their slots hold (lod.ts `SLOTS`), nor nearer than its first view waits for. */
+export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 750, trees: 6.5, things: 3, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 } }, kept).detail;
+/** What each may be set to: min, max, step. */
 export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, number]> = {
   near: [200, 2000, 10],
   grass: [30, 1000, 2],
   trees: [1, 15, 0.5],
   things: [0.5, 6, 0.5],
-  levels: [0.5, 2, 0.05],
   K: [2, 8, 0.1],
   finest: [100, 500, 10],
   morph: [0.1, 0.5, 0.05],
@@ -101,23 +94,10 @@ export const PRESETS = {
 export const lodOf = (d: Detail) => ({ K: d.K, finest: d.finest, morph: d.morph });
 
 /**
- * What follows from how far its near land goes (`near`, m, round whom it is made: the piece's middle within it), as it was set by hand for 270 m:
- *  - `sure`: how far it is there all round, whatever piece is at its edge;
- *  - `ground`: from where to where its ground's fine detail (its grass, earth and litter) gives way to the far land's colours, from the eye: within
- *    `sure`, with room for the eye standing behind whom it follows;
- *  - `hidden`: how far the far land's mesh is left out under it once it is all made, its middle no more than 80 m off (glTrial.ts `farLand`);
- *  - `under`: how far the far land's mesh is sunk under it, from that mesh's middle, made again once whom it follows is 45 m off;
- *  - `fine`: how far the far land's mesh reads the near land's own bumps.
- * (`hidden`, `under` and `fine` are the old ring mesh's alone, ?terrain=old: the planet terrain is the ground at one's feet, sunk under nothing.)
+ * From where to where its ground's fine detail (its grass, earth and litter) gives way to the far land's colours, from the eye, m, as far as it goes
+ * (`near`), as it was set by hand for 270 m.
  */
-export function nearOf(near: number) {
-  const sure = near - PIECE / Math.SQRT2;
+export function nearOf(near: number): readonly [number, number] {
   const end = near - 35;
-  return {
-    sure,
-    ground: [(end * 130) / 235, end] as const,
-    hidden: Math.max(0, near - 120),
-    under: near + PIECE / Math.SQRT2 + 45,
-    fine: Math.max(700, near + PIECE / Math.SQRT2 + 45 + 100),
-  };
+  return [(end * 130) / 235, end];
 }

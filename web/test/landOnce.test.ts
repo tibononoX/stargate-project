@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { RADIUS } from '../src/tuner/camera/globe.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, G_INPUTS_GLSL, G_LAYERS, ONCE_BYTES, ONCE_ROUND, octOf, octTo, onceSize, onceWay } from '../src/tuner/camera/glLandOnce.ts';
 
-const flying = { once: 2, edges: 0, bare: true, terrain: true, close: false, plain: false, holes: false, grid: false, trial: 0, has1: true, has2: true, hasSmooth: true };
+const flying = { once: 2, edges: 0, bare: true, close: false, plain: false, holes: false, grid: false, trial: 0, has1: true, has2: true, hasSmooth: true };
 
 describe('the land coloured once a pixel', () => {
-  it('is drawn only from 3 km up, flying, with the planet terrain and its programs', () => {
+  it('is drawn only from 3 km up, flying, with its programs', () => {
     expect(onceWay(flying)).toEqual({ once: 2, smooth: false });
     expect(onceWay({ ...flying, edges: 1 })).toEqual({ once: 2, smooth: true });
     expect(onceWay({ ...flying, once: 1 })).toEqual({ once: 1, smooth: false });
-    for (const off of [{ once: 0 }, { bare: false }, { terrain: false }, { close: true }, { plain: true }, { holes: true }, { has1: false }]) expect(onceWay({ ...flying, ...off }).once, JSON.stringify(off)).toBe(0);
+    for (const off of [{ once: 0 }, { bare: false }, { close: true }, { plain: true }, { holes: true }, { has1: false }]) expect(onceWay({ ...flying, ...off }).once, JSON.stringify(off)).toBe(0);
     // (Step 2 falls back to step 1: with the grid shown, a trial program, or without its own programs.)
     for (const one of [{ grid: true }, { trial: 3 }, { has2: false }]) expect(onceWay({ ...flying, ...one }).once, JSON.stringify(one)).toBe(1);
     expect(onceWay({ ...flying, edges: 1, hasSmooth: false }).smooth).toBe(false);

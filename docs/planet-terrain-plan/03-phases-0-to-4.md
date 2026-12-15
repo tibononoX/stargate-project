@@ -13,7 +13,7 @@
    glTrial on `requestProgram`. Its heights a stack of layers (the owner, 2026-12-10: "make it able to take in change in the future, for more
    details or features"): each its own sizes, from the map's levels to the finest bumps, read in the same order by the processor and the graphics
    card; a layer added (craters, dunes, the ruins to come) is a new entry in it, and the patches kept are made again when it changes (its version in
-   each). It replaces the ring mesh (`?terrain=old` to compare). Checked: a patch against `heightAt` from the console (mm at the gate, cm 200 km
+   each). It replaces the ring mesh (`?terrain=old` to compare, till both went on 2026-12-15). Checked: a patch against `heightAt` from the console (mm at the gate, cm 200 km
    off); no holes over a magenta clear; a flight from the ground to orbit, the levels tinted, no switch; compile time and frame rate in Chrome and
    Floorp; the stored terrain unchanged.
    Under way (2026-12-10): `terrain.ts` (where a patch lies, from its middle on the cube by small numbers alone; its target height, where its

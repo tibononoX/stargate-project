@@ -164,7 +164,6 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(globe).toContain('  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));');
     // (The 2D's rows of light, its eye used to the land, the air seen through greyed over it: gone.)
     for (const gone of ['dayAt', 'u_day', 'landSeen', 'DAY.wide']) expect(globe, gone).not.toContain(gone);
-    expect(globe).toContain('  if (landHere) return asSeen(c * through + u_globe.z * light);');
     expect(globe).not.toMatch(/airLight\(o, d, t0, t1, steps[^\n]*\n  through = mix/);
     const trial = source('glTrial.ts');
     expect(trial).toContain('  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);');

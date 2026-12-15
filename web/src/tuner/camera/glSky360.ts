@@ -2,7 +2,6 @@
 // the stars, and the game's own clouds (lib/glDecks.ts) drawn twice, ahead and behind, each half of the sky into a picture. Rough: a trial.
 import { LAG } from '@stargate/shared';
 import type { SkyLook } from '../../lib/atmosphere.ts';
-import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
@@ -1648,8 +1647,6 @@ export class Sky360 {
   }
 
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
-  /** Whether it draws the land under it from high up: the old ring mesh's (?terrain=old); the planet terrain draws its own (glTerrain.ts). */
-  flatLand = true;
   setGlobe({ u }: Made, aloft: Aloft | null, as: 'raw' | 'seen' = 'seen') {
     // (A program of the air alone, the light scattered many times', may not read the eye's u_globe.)
     if (!u.u_globe && !u.u_airs) return;
@@ -1685,7 +1682,6 @@ export class Sky360 {
     if (u.u_eyeTurn) gl.uniformMatrix3fv(u.u_eyeTurn, false, frameAt((aloft ?? this.view.air)?.up ?? [0, 1, 0]).flat());
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
     if (u.u_sea) gl.uniform1f(u.u_sea, planet?.sea ?? -320);
-    if (u.u_flatLand) gl.uniform1f(u.u_flatLand, this.flatLand ? 1 : 0);
     // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
     if (u.u_here) gl.uniform4fv(u.u_here, (planet?.here ?? HERE).slice(0, 4));
     if (!aloft) {

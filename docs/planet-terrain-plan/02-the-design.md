@@ -33,7 +33,7 @@ way out: 06-small-steps-alone.md.)
 ahead of where one flies; the least used given up first, never a drawn node's parents; the coarser one drawn meanwhile.
 
 **What stays and what goes.** The near pieces keep their ground at first (the terrain sunk under them), their things, the grass, the shadows, the
-gate's clear ground. Goes in the end: far.ts's ring mesh (its trees stay), the far land's flattening from 30 to 70 km, the sky's flat land
+gate's clear ground. Goes in the end (gone, 2026-12-15): far.ts's ring mesh (its trees stay), the far land's flattening from 30 to 70 km, the sky's flat land
 (kept only while the terrain's program compiles), the `u_globe.x` switch; `BARE` only for what stands on the land. glTrial's programs go through
 lib/glProgram.ts (Floorp compiles them in waves). Programs: one more at phase 2, as many as today after phase 5.
 

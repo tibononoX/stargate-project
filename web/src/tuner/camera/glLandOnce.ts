@@ -24,12 +24,12 @@ export const ONCE_ROUND = 64;
 /** How the land is drawn this beat: 0 as always, 1 at one sample a pixel, 2 once a pixel; its edges smoothed by a filter or by the card's samples. */
 export type OnceWay = { once: 0 | 1 | 2; smooth: boolean };
 /**
- * Which way it can be drawn: only over BARE, with the planet terrain, flying (two halves of the depth), with neither the kawoosh's tool's plain
+ * Which way it can be drawn: only over BARE, flying (two halves of the depth), with neither the kawoosh's tool's plain
  * backdrop nor ?holes; step 2 not with the grid shown (its lines are its triangles'), nor a trial program (?landtrials), nor without its programs.
  */
-export function onceWay(o: { once: number; edges: number; bare: boolean; terrain: boolean; close: boolean; plain: boolean; holes: boolean; grid: boolean; trial: number; has1: boolean; has2: boolean; hasSmooth: boolean }): OnceWay {
+export function onceWay(o: { once: number; edges: number; bare: boolean; close: boolean; plain: boolean; holes: boolean; grid: boolean; trial: number; has1: boolean; has2: boolean; hasSmooth: boolean }): OnceWay {
   const asked = Math.round(Math.min(2, Math.max(0, o.once)));
-  if (!asked || !o.bare || !o.terrain || o.close || o.plain || o.holes || !o.has1) return { once: 0, smooth: false };
+  if (!asked || !o.bare || o.close || o.plain || o.holes || !o.has1) return { once: 0, smooth: false };
   const once = asked === 2 && o.has2 && !o.grid && !o.trial ? 2 : 1;
   return { once, smooth: o.edges >= 1 && o.hasSmooth };
 }

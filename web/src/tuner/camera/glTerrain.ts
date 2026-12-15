@@ -91,7 +91,7 @@ export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: 
   gl.uniform1f(u.u_high!, Math.round(mapHere(middle)[0]!));
 }
 
-/** With no planet terrain (?terrain=old), the units its heights are looked up on (`Terrain.stand`), and textures of its kinds with nothing in them, each context's. */
+/** With no land to stand on (a picture taken of them alone), the units its heights are looked up on (`Terrain.stand`), and textures of its kinds with nothing in them, each context's. */
 const NO_LAND_UNITS = [28, 29] as const;
 const nothing = new WeakMap<WebGL2RenderingContext, [WebGLTexture, WebGLTexture]>();
 /** The land as it is drawn (drawnLand.ts) given to a program in use, for what stands on it far off: `land`'s, or none's. */

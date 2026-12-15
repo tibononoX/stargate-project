@@ -69,6 +69,8 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
   36 s whole; a barren world's two 6 and 11 or so. Another kind's is asked for as the ship heads there (CameraTrial `madeAhead.land`).
 - **Off the first load's way**: the galaxy's stars in a worker from the page's first moment (galaxySky.ts), the gate's haze's programs asked for first, the land's
   for the view from 3 km up only once the first view is shown, the old ground's no more.
+- **The old land gone**: its ring mesh and its pieces of 40 m (far.ts, pieces.ts), `?terrain=old`, its slider of levels, its branches in the land's, the grass's and
+  the sky's programs: some 500 lines that were only ever compiled.
 - **No gain**, kept as they cost nothing: a dry world's covers told at once; no more steps of depth than pixels it moves.
 - The same pictures, old against new, at six to eight heights: under 0.1 % of the pixels off by more than 3 of 255, but for the grass in the wind.
 - **What is left on foot**, 6.0 ms: its depth 1.5, its ground's colours 0.9, its textures 0.8, its shape 0.5, its slopes 0.5, its covers 0.4 at most; and some 0.9 to

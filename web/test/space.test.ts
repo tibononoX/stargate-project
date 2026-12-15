@@ -183,7 +183,7 @@ describe('the eye out in space (phase 6)', () => {
     // (Nor its land, nor its terrain, made or drawn: glTrial.ts.)
     const trial = source('glTrial.ts');
     expect(trial).toContain('const discOnly = !!aloft && GLOBE + aloft.y > HOME_DISC * GLOBE;');
-    expect(trial).toContain('if (this.terrain && !discOnly) {');
+    expect(trial).toContain('if (!discOnly) {');
     expect(trial.indexOf('if (!discOnly) {')).toBeLessThan(trial.indexOf('this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0], [0, 0.5]);'));
   });
 

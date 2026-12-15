@@ -15,7 +15,7 @@ import { onWorld } from './planet.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
-/** A piece of the old near land (?terrain=old): its corner, its heights. */
+/** A square of the land on the chart (drawnLand.ts, the tests): its corner, its heights. */
 export type Piece = { x: number; z: number; heights: Float32Array };
 
 const hash = (x: number, y: number, n: number) => {
@@ -51,8 +51,6 @@ export const FLAT = 1;
 const apronAt = (gate: number) => smooth(APRON[0], APRON[1], gate);
 /** Its finest bumps' height at the gate, m: what its own ground stays at. */
 export const FINE_AT_GATE = fineOf(OWN_AT);
-/** How much of its hills it has, by how mountainous it is: its plains smoother than its uplands. */
-const reliefOf = (belts: number) => 0.45 + 0.55 * smooth(0, 0.6, belts);
 /** The trial's own relief at its point q (relief.ts `pointOf`), as mountainous and as cut as that (`belts`, `rugged`); its finest too, or not (the far land's), m. */
 /** Its relief's slope where it was last read (relief.ts heldRelief), and its parts' slopes²: what holds its finest bumps (`ownFine`). */
 const SLOPE = [0, 0, 0, 0, 0, 0];
@@ -153,11 +151,6 @@ export const planetLand = (at: typeof planetAt, sea: number, climate: typeof her
 };
 /** Its summer's warmth so high over the gate's ground, °C. */
 export const summerAt = (y: number, c: typeof here = here) => c.summer - c.lapse * y;
-/** How much woods there can be so high over the gate's ground, 0 to 1: where it rains enough over its dry edge and is warm enough for trees
- * (globeGlsl.ts groundAt's `wet`). */
-/** The old ring mesh (?terrain=old, CameraTrial): its trees by `woodyAt` again, as its colours. */
-export const oldLand = { on: false };
-export const woodyAt = (y: number, c: typeof here = here) => smooth(1, 2.6, c.rain / c.edge) * smooth(7, 10, summerAt(y, c));
 const SHARES = new Float32Array(N_COVERS);
 /**
  * How wooded a spot is (docs/LAND_UP_CLOSE_PLAN.md phase 3): its cover there (cover.ts, as the far land is painted: the same choice, crisp), the
@@ -213,10 +206,9 @@ export const COVER_ROOM = 32;
 /**
  * A square's covers in two numbers a card keeps whole (under 2^24), read by its tufts (turf.ts TUFT_VS): its two most, how far north it is, how many of
  * its trees are left, and how much of the first at each corner (x, then z), in 31sts: between them, a tuft stands on the first where that is over a half.
- * At a place in the square (s, t: a far card's own): the one cover there. The old ring mesh's land, the gate's own grass: -1.
+ * At a place in the square (s, t: a far card's own): the one cover there.
  */
 export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Covered], place?: readonly [number, number]): [number, number] {
-  if (oldLand.on) return [-1, 0];
   const four = [a, b, c, d];
   const [s, t] = place ?? [0.5, 0.5];
   const by = [(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t];
@@ -237,7 +229,6 @@ export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Co
 }
 export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
   if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false, wets: c.rain / c.edge, summer: summerAt(y, c), warm: summerAt(y, c) - c.half, field: 0, stand: GROVES, lies: [0, 0, 0] }).wooded;
   const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
@@ -435,7 +426,7 @@ export function pieceAt(px: number, pz: number): Piece {
 
 /**
  * How the land walked on is worked out (docs/PLANET_TERRAIN_PLAN.md phase 5): as the planet terrain's finest pieces draw it (`leaf`: the game's), or
- * as the old near land's 2 m triangles did (?terrain=old, glTrial.ts). Without a planet (the event horizon's tool, some tests), the old way.
+ * in triangles of 2 m on the chart: without a planet (the event horizon's tool, some tests).
  */
 export const walked = { leaf: true };
 /**
@@ -503,12 +494,12 @@ export function groundSquare(x0: number, z0: number, step: number, n: number, ou
     }
   return whole;
 }
-/** What the ground is read from: its version (-1: the old near land's, which never changes). */
+/** What the ground is read from: its version (-1: the chart's, which never changes). */
 export const groundVersion = () => (leafLand && walked.leaf ? leafLand.version() : -1);
 
-/** The old near land's ground as it was drawn (`groundOfPiece`: triangles of 2 m): ?terrain=old's, and without a planet. */
+/** The chart's ground in triangles of 2 m, without a planet. */
 const kept = new Map<string, number>();
-/** The old near land's grid's corner a, b (2 m steps along x and z), its height kept. */
+/** That grid's corner a, b (2 m steps along x and z), its height kept. */
 function chartAt(a: number, b: number): number {
   const key = `${a},${b}`;
   let h = kept.get(key);
@@ -539,7 +530,7 @@ export const GROUND_BLOCK = 6;
  * A square of the ground (its corner x0, z0 and side, m), as the grass stands on it (turf.ts TUFT_VS): exactly on the ground's triangles, each square of
  * their grid cut along its main diagonal. Written into `out` from `at`: how its places map onto that grid, from its corner (the grid's place =
  * ab0 + A (x - x0, z - z0): A's columns, then ab0), then the heights of the grid's corners round it, `GROUND_BLOCK` by `GROUND_BLOCK`, row by row
- * from ab0's whole cell. The finest pieces' grid (groundAt), turned over the flat land as it lies there; the old near land's, its 2 m squares along x
+ * from ab0's whole cell. The finest pieces' grid (groundAt), turned over the flat land as it lies there; the chart's, its 2 m squares along x
  * and z, its z turned the other way (their diagonal is the other); where the finest grid's corners round it are too many (near a corner of the map's
  * cube, where its steps shrink) or on two faces, the ground itself every fifth of its side.
  */
@@ -577,27 +568,6 @@ export function groundPatch(x0: number, z0: number, side: number, out: Float32Ar
   const step = side / (B - 1);
   write([1 / step, 0, 0, 1 / step], [0, 0], (k, l) => groundAt(x0 + k * step, z0 + l * step));
   return !coarseRead;
-}
-
-/** A piece's ground as triangles: place, way up. */
-export function groundOfPiece(p: Piece): { corners: Float32Array; triangles: Uint16Array } {
-  const side = CELLS + 1;
-  const step = PIECE / CELLS;
-  const h = (i: number, j: number) => p.heights[(j + 1) * (CELLS + 3) + i + 1]!;
-  const corners = new Float32Array(side * side * 6);
-  for (let j = 0; j < side; j++)
-    for (let i = 0; i < side; i++) {
-      const n = [(h(i - 1, j) - h(i + 1, j)) / (2 * step), 1, (h(i, j - 1) - h(i, j + 1)) / (2 * step)];
-      const long = Math.hypot(...n);
-      corners.set([p.x + i * step, h(i, j), p.z + j * step, n[0]! / long, n[1]! / long, n[2]! / long], (j * side + i) * 6);
-    }
-  const triangles = new Uint16Array(CELLS * CELLS * 6);
-  for (let j = 0, t = 0; j < CELLS; j++)
-    for (let i = 0; i < CELLS; i++, t += 6) {
-      const a = j * side + i;
-      triangles.set([a, a + side, a + 1, a + 1, a + side, a + side + 1], t);
-    }
-  return { corners, triangles };
 }
 
 // (Another world placed in this one's stead, in place: what was kept of this one let go, made again for the next as it is asked for. planet.ts setWorld,

@@ -1,7 +1,6 @@
-// The free camera's planet at its real size (src/tuner/camera/globe.ts, air.ts, far.ts): the flat land laid on the sphere and back, flying round it and out, its land, its air.
+// The free camera's planet at its real size (src/tuner/camera/globe.ts, air.ts): the flat land laid on the sphere and back, flying round it and out, its land, its air.
 import { describe, expect, it } from 'vitest';
 import { TABLE, airLayers, airMassTable, sunLeft } from '../src/tuner/camera/air.ts';
-import { FROM, TO, spanFor } from '../src/tuner/camera/far.ts';
 import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, mapHere, planet, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
 import { farHeight } from '../src/tuner/camera/land.ts';
 import { GLOBE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
@@ -54,7 +53,6 @@ describe('the free camera’s planet', () => {
     }
     expect(GLOBE_GLSL).toContain('vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;');
     expect(GLOBE_GLSL).toContain('look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;');
-    expect(GLOBE_GLSL).toContain('vec3 ex = carried(u_chart[0], u_chart[1], at);');
   });
 
   it('flies straight round it, as far as it is told, and out into space', () => {
@@ -102,13 +100,5 @@ describe('the free camera’s planet', () => {
     expect(table.length).toBe(TABLE.sun * TABLE.high * 4);
     // (Its optical depth towards the sun, held by a half float; how much of the sun's disc shows, 0 to 1.)
     expect(table.every((v, i) => v >= 0 && v <= (i % 4 === 3 ? 1 : 6e4))).toBe(true);
-  });
-
-  it('makes its far land coarser in the middle and longer as one rises, and not again for each small change', () => {
-    expect(spanFor(0)).toEqual([FROM, TO]);
-    const high = spanFor(40_000);
-    expect(high[0]).toBeGreaterThan(FROM);
-    expect(high[1]).toBeGreaterThan(TO);
-    expect(spanFor(42_000, high)).toBe(high);
   });
 });

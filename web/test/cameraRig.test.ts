@@ -3,14 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
-import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
 import { lightOf, reflects, starLight } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
-import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
 import { KINDS, farMesh, isRock, thingMesh, type Grown } from '../src/tuner/camera/things.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
-import { broadOf, FINE_AT_GATE, GROVES, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, points, wood, woodBy, WOODS, WOODS_COVER, woodsMean, type Stood } from '../src/tuner/camera/land.ts';
+import { broadOf, FINE_AT_GATE, GROVES, heightAt, noise, ownAt, pieceAt, PIECE, points, wood, woodBy, WOODS, WOODS_COVER, woodsMean, type Stood } from '../src/tuner/camera/land.ts';
 import { COVERS, STANDS, standOf, type Cover } from '../src/tuner/camera/cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
 
@@ -24,28 +22,19 @@ const run = (r: Rig, seconds: number, who: Partial<Who> = {}, ask: Partial<Ask> 
 const start = rigAt(WHO);
 
 describe('how far the land is detailed', () => {
-  // (The owner, 2026-12-10: its sliders, detail.ts. What follows from how far its near land goes keeps each seam inside it, as it was set by hand for 270 m.)
-  it('keeps its handovers inside its near land, whatever it is set to', () => {
+  // (The owner, 2026-12-10: its sliders, detail.ts. Where its ground's fine look gives way is within how far it goes, as it was set by hand for 270 m.)
+  it('keeps its handover inside its fine look, whatever it is set to', () => {
     const [min, max, step] = DETAIL_RANGES.near;
     for (let near = min; near <= max; near += step) {
-      const n = nearOf(near);
-      expect(n.sure).toBeCloseTo(near - PIECE / Math.SQRT2, 9);
+      const [from, to] = nearOf(near);
       // (The eye some metres behind whom it follows: room for it.)
-      expect(n.ground[1], String(near)).toBeLessThanOrEqual(n.sure - 6);
-      expect(n.ground[0]).toBeLessThan(n.ground[1]);
-      // (Its far mesh left out within 80 m of its middle, made again 45 m on.)
-      expect(n.hidden + 80).toBeLessThanOrEqual(n.sure);
-      expect(n.under).toBeGreaterThanOrEqual(near + PIECE / Math.SQRT2 + 45);
-      expect(n.fine).toBeGreaterThan(n.under);
+      expect(to, String(near)).toBeLessThan(near);
+      expect(from).toBeLessThan(to);
     }
     // As it was at 270 m: its ground from 130 to 235 m.
-    expect(nearOf(270).ground.map(Math.round)).toEqual([130, 235]);
-    expect(heldTo({ x: 0, z: 0 }, 400).length).toBeGreaterThan(heldTo({ x: 0, z: 0 }).length);
+    expect(nearOf(270).map(Math.round)).toEqual([130, 235]);
   });
-  it("keeps its finer levels' reach within what their slots hold and its first view waits for", () => {
-    const [lo, hi] = DETAIL_RANGES.levels;
-    expect(lo).toBeGreaterThanOrEqual(0.3);
-    expect(hi).toBeLessThanOrEqual(2.5);
+  it("has its grass past its blades, its trees and its grass farther the better its quality", () => {
     expect(DETAIL_RANGES.grass[0]).toBeGreaterThan(26 - 1);
     // (Its trees: farther the better its quality, High's own the code's; there a tree 12 m high is under two pixels, flying, 1,080 of them down the window: 6.5 km,
     // the owner's choice for performance, 2026-12-13, where 10 km made it about one. Its grass the same way.)
@@ -56,18 +45,6 @@ describe('how far the land is detailed', () => {
     expect(Object.values(PRESETS).map((p) => [p.trees, p.grass])).toEqual([[3, 200], [5, 500], [6.5, 750], [8, 1000]]);
     expect([DETAIL_DEFAULTS.trees, DETAIL_DEFAULTS.grass]).toEqual([PRESETS.High.trees, PRESETS.High.grass]);
     expect(Object.keys(DETAIL_DEFAULTS).sort()).toEqual(Object.keys(DETAIL_RANGES).sort());
-  });
-});
-
-describe('its far land from any height', () => {
-  // (docs/PLANET_TERRAIN_PLAN.md phase 0, 2026-12-10.)
-  it('keeps one span near the ground, and none with a hole under the eye where no near land is', () => {
-    expect(spanFor(0)).toBe(GROUND_SPAN);
-    expect(spanFor(50, spanFor(0))).toBe(GROUND_SPAN);
-    expect(spanFor(5000)[0]).toBeGreaterThan(FROM);
-    expect(spanFor(5000, GROUND_SPAN, true)[0]).toBe(FROM);
-    const high = spanFor(20_000);
-    expect(spanFor(21_000, high)).toBe(high);
   });
 });
 
@@ -406,13 +383,6 @@ describe('the free camera', () => {
     const planes = planesOf([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, -2, -1, 0]);
     expect([[0, 2, -50], [45, 2, -50], [0, 2, 50], [80, 2, -50]].map(([x, y, z]) => isSeen(planes, x!, y!, z!, 1))).toEqual([true, true, false, false]);
     expect(isSeen(planes, 80, 2, -50, 30)).toBe(true);
-    const shown = Array.from({ length: SECTORS }, (_, s) => sectorSees(s, 0, 0, planes));
-    expect(shown.filter(Boolean).length).toBeLessThan(SECTORS / 2);
-    for (let j = 0; j < ROUND; j++) {
-      const a = (j / ROUND) * 2 * Math.PI;
-      for (const r of [300, 5000, ringAt(RINGS - 1)]) if (isSeen(planes, r * Math.cos(a), 0, r * Math.sin(a), 0)) expect(shown[Math.floor((j * SECTORS) / ROUND)], String(j)).toBe(true);
-    }
-    expect(new Set(farTriangles()).size).toBe(RINGS * ROUND);
   });
   it('has things whose every corner faces somewhere, far ones of far fewer faces', () => {
     // (The rocks are each world's own: rocks.test.ts.)
@@ -425,15 +395,10 @@ describe('the free camera', () => {
       if (meshes[1]) expect(meshes[1].length).toBeLessThan(meshes[0]!.length / 3);
     }
   });
-  it('walks a land that is the same each time, the gate on its ground, without a step between its pieces', () => {
+  it('has a land that is the same each time, the gate on its ground', () => {
     expect(pieceAt(2, -3)).toEqual(pieceAt(2, -3));
     // (Without its planet, its own relief alone, its finest bumps as they are at the gate: the planet puts the gate on its ground, cameraPlace.test.ts.)
     expect(heightAt(0, 0)).toBeCloseTo(ownAt(OWN_AT, 0, 0, false) + FINE_AT_GATE, 9);
-    const { corners, triangles } = groundOfPiece(pieceAt(3, -2));
-    for (let t = 0; t < triangles.length; t += 93) {
-      const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, c) => sum + corners[triangles[t + c]! * 6 + k]! / 3, 0)) as [number, number, number];
-      expect(groundAt(x, z)).toBeCloseTo(y, 3);
-    }
     const [a, b] = [pieceAt(1, 1), pieceAt(2, 1)];
     expect(a.x + PIECE).toBe(b.x);
     expect(a.heights[5 * 23 + 21]).toBeCloseTo(b.heights[5 * 23 + 1]!, 4);

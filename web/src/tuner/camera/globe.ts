@@ -7,10 +7,9 @@ import { starSystem, type Environment } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
 import { coversHeld } from './coverMap.ts';
 import { boundsHeld, boundsOf } from './quadtree.ts';
-import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
+import { aside, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
-import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
 import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, ownAt, ownRise, planetLand, points } from './land.ts';
@@ -161,7 +160,7 @@ function planetOf(map: GlobeMap, place: Placed, seeded: Environment, levels = tr
   const turn = toMap(place, place.latitude);
   const s = place.latitude < 0 ? -1 : 1;
   const env = placedEnvironment(seeded, place);
-  return { planet: { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels, { reach: REACH * DETAIL_DEFAULTS.levels }) }, env };
+  return { planet: { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels, { reach: REACH }) }, env };
 }
 /** The page's own: its world placed as it is (planet.ts ENV). */
 function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {

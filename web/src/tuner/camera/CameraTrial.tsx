@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand, handedOn } from './flyHand.ts';
-import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, orbitOf, heightOver, parkedOf, quatOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
+import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, orbitOf, heightOver, parkedOf, quatOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
 import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf, type Ramps } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
@@ -50,14 +50,14 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DIMMER_NAMES, DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
+import { DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { airAhead, kindAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, skyPlaced, type GlobeNow } from './world.ts';
-import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
+import { ROCK_UNDER, inChart, rockCovered, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, squared, starsWay, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
@@ -71,7 +71,7 @@ import { playLog } from './debugLog.ts';
 import { fromIt, originFor, skinFrom } from './farOrigin.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, makeAhead, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, highestLand, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, takeAhead, wayTo, type Ahead, type Flyer, type V3 } from './globe.ts';
+import { makeAhead, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, gravityHere, highestLand, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, takeAhead, wayTo, type Ahead, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -113,7 +113,7 @@ import type { Heavens } from './heavens.ts';
 import { wayOnPlanet, worldOfPlanet } from './otherWorld.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
-import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
+import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, type Detail } from './detail.ts';
 import { GROUND_PX } from './groundPaint.ts';
 import { LEAST_PX, SMALL_REACH } from './glThings.ts';
 import { modelOf } from './things.ts';
@@ -122,12 +122,11 @@ import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
 import { GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
-import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
-import { cellKm, LEVELS, onMap } from './globeMap.ts';
+import { onMap } from './globeMap.ts';
 import { BiomesHere } from './BiomesHere.tsx';
 import { cellWay, nearestCover } from './coverMap.ts';
-import { coversAt, groundAt, heightAt, oldLand } from './land.ts';
+import { coversAt, groundAt, heightAt } from './land.ts';
 import { COVERS } from './cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import { TORCH, beamOf, easedBeam } from './torch.ts';
@@ -558,10 +557,6 @@ function doing(m: Mover, w: Walker | null, dashes: boolean): string {
   const runs = w?.recorded && motionNow(w.manner.motion)?.runs[Math.floor(w.recorded.at)];
   return runs || fast > 3 ? (dashes && fast > 4 ? 'sprinting' : 'jogging') : 'walking';
 }
-/** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 2), or the ring mesh it replaces (?terrain=old), whose finer levels' reach had its slider. */
-const NEW_TERRAIN = asked.get('terrain') !== 'old';
-// (The old ring mesh's trees by its old rule, as its colours: land.ts oldLand.)
-oldLand.on = !NEW_TERRAIN;
 /** A world without seasons (shared seasonAt: its axis tilted under 3°). */
 const STILL_YEAR = seasonAt(ENV, SEED, 0) === null;
 /** What a script waiting for the shot reads (`?shot`, scripts/bench/landShots.mjs): whether the land round is all made, where one is, the card's time. */
@@ -590,9 +585,7 @@ const AT_GATE = 30;
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
 // The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
 faceTo(planet().place.facing);
-const groundUnder = (x: number, z: number) => (NEW_TERRAIN || Math.hypot(x, z) < MADE ? Math.max(planet().sea, heightAt(x, z)) : globeHeight(x, z));
-/** As the sky has it: right, up, ahead. */
-const ahead = ([x, y, z]: V3): V3 => [x, y, -z];
+const groundUnder = (x: number, z: number) => Math.max(planet().sea, heightAt(x, z));
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
 const round360 = (d: number) => ((d % 360) + 360) % 360;
 /** How far the land is detailed: its sliders (detail.ts). */
@@ -603,11 +596,9 @@ const DETAIL_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
   { key: 'grass', label: 'Grass, how far', unit: ' m' },
   { key: 'trees', label: 'Trees, how far', unit: ' km' },
   { key: 'things', label: 'Rocks and plants, how far', unit: ' km' },
-  { key: 'levels', label: 'Terrain detail, how far', unit: ' ×' },
 ];
 /** How far off a big bush is as small as any is drawn, m, on a screen that shows a metre a metre away as some 900 pixels (the settings' "?"). */
 const BUSH_TO = (900 * 2 * modelOf('bush').radius * (SIZED.bush[0] + SIZED.bush[1])) / LEAST_PX;
-const DETAIL_SHOWN = DETAIL_ROWS.filter((r) => !(NEW_TERRAIN && r.key === 'levels'));
 /** The planet terrain's own (detail.ts; docs/PLANET_TERRAIN_PLAN.md phase 8). */
 const TERRAIN_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
   { key: 'K', label: 'How fine far off', unit: ' ×' },
@@ -655,7 +646,6 @@ const ORBIT_HIGH = 2.4;
 const PAN_MOST = 40_000;
 /** The map is made ready in the background at the latest so long after the view is first drawn, ms, the land round still coming or not. */
 const MAP_AHEAD = 20_000;
-const LOW_AFAR = 400;
 /** He lands and walks where the water is no deeper than this, m: the shore a wall past it (swimming: docs/BACKLOG.md). */
 const WADES = -0.4;
 /** The sky is worked out again for where it has flown to, each time it has gone so far round the planet (radians), more the higher it is. */
@@ -1007,12 +997,12 @@ export function CameraTrial() {
     const cameSpace = cameByShip && !cameShip ? (cameKept?.space ?? null) : null;
     let nodes = new NodesView();
     try {
-      // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?terrain=old the ring mesh it replaces, ?holes the holes it leaves in magenta.)
+      // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?holes the holes it leaves in magenta.)
       // (Over another world in place, the scene the last run drew with: kept, what it made of the world it left let go.)
       const kept = sceneKept.current;
       sceneKept.current = null;
       kept?.worldPlaced();
-      r = kept ?? new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa'), albedo: asked.get('show') === 'albedo' });
+      r = kept ?? new TrialRenderer(canvas.current!, { holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa'), albedo: asked.get('show') === 'albedo' });
       nodes = new NodesView();
     } catch (e) {
       setError(String(e));
@@ -1037,7 +1027,7 @@ export function CameraTrial() {
     });
     // (?at=latitude,longitude: the chart moved there before he is placed, x and z from there: docs/LAND_UP_CLOSE_PLAN.md phase 0.)
     const atAsked = (asked.get('at') ?? '').split(',').map(Number);
-    const jumped = NEW_TERRAIN && atAsked.length === 2 && atAsked.every(Number.isFinite);
+    const jumped = atAsked.length === 2 && atAsked.every(Number.isFinite);
     if (jumped) r.moved(recentre(chartOfLatLon(atAsked[0]!, atAsked[1]!)).by, origin.atGate);
     /** Set down on the land once it is all made where he is (after a jump its finer tiles come later). */
     let landed = !jumped;
@@ -1479,7 +1469,7 @@ export function CameraTrial() {
       }
       // The chart moves with one (docs/PLANET_TERRAIN_PLAN.md phase 6): back to the gate's own near it, elsewhere on to where one is. Nothing on the
       // planet moves: he, the view and the free camera are put where they were on it, his own space following the chart (`shift`).
-      if (NEW_TERRAIN) {
+      {
         const at = free ? { x: free.x, z: free.z } : chartOf(m);
         const fromGate = gateOff(wayTo(at.x, at.z));
         const moved = !origin.atGate && fromGate < GATE_HOME[0] ? recentre('gate') : (origin.atGate ? fromGate > GATE_HOME[1] : Math.hypot(at.x, at.z) > RECENTRE) ? recentre(at) : null;
@@ -1559,7 +1549,7 @@ export function CameraTrial() {
       // (On foot where his land still comes: stood on its ground anew each time it moves under him, the view with him.)
       // (Not on what stands on the land, the jumper's floor or its ramp: they stay where they are.)
       const onSolid = ground.solids.length > 0 && surfaceAt(ground, m.x, m.z, m.y + 0.05) > ground.earth(m.x, m.z) + 0.02;
-      if (NEW_TERRAIN && !free && m.grounded && !onSolid) {
+      if (!free && m.grounded && !onSolid) {
         const him = chartOf(m);
         const there = movedUnder(him.x, him.z, m.y - OVER_GROUND);
         if (there !== null) {
@@ -1602,7 +1592,7 @@ export function CameraTrial() {
       // (The gate's own only where the chart is the gate's: elsewhere it is far.)
       // (The shore a wall where the water is deeper than he wades: the metre squares round him whose ground lies so far under the sea.)
       const shore: Solid[] = [];
-      if (NEW_TERRAIN && !free)
+      if (!free)
         for (let i = -3; i <= 3; i++)
           for (let j = -3; j <= 3; j++) {
             const [x, z] = [Math.floor(him_.x) + i + 0.5, Math.floor(him_.z) + j + 0.5];
@@ -2159,12 +2149,12 @@ export function CameraTrial() {
         }
       }
       // (Where there is land to stand on: anywhere on the planet terrain, on dry land, the shore a wall (docs/PLANET_TERRAIN_PLAN.md phase 6).)
-      if (ask.here && free && (NEW_TERRAIN ? groundAt(free.x, free.z) > planet().sea + WADES : Math.hypot(free.x, free.z) < MADE)) {
+      if (ask.here && free && groundAt(free.x, free.z) > planet().sea + WADES) {
         Object.assign(shift, { x: 0, z: FROM });
         m = start(free.x, free.z);
         w = null;
         rig = rigAt(chartOf(m), free.yaw, s);
-      } else if (ask.here && free && NEW_TERRAIN) say('Water there: land on dry land.', now + 3000);
+      } else if (ask.here && free) say('Water there: land on dry land.', now + 3000);
       if (!ask.free) [free, craft, far, cruise] = [null, null, null, null];
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
@@ -2437,7 +2427,7 @@ export function CameraTrial() {
         let f = flyerOf(craft);
         const { x, z } = flatAt(f.up);
         // (Over the ground as it is drawn near, its finest pieces' (land.ts groundAt): the land's formula is a decimetre or two off them in places.)
-        const least = Math.max(groundUnder(x, z), groundAt(x, z)) + FLY_LEAST + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
+        const least = Math.max(groundUnder(x, z), groundAt(x, z)) + FLY_LEAST;
         if (s.over && f.y < least) {
           craft = atHeight(craft, least);
           f = flyerOf(craft);
@@ -3140,9 +3130,9 @@ export function CameraTrial() {
               title="How far the land is detailed"
               className="camera-trial-group"
               closed
-              tip={`Quality against speed. The ground's fine look: ${NEW_TERRAIN ? 'how far round you it is (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail'}.${NEW_TERRAIN ? ` The ground's depth: how far round you its textures' stones, grit and ripples stand out, hide what lies behind them as you move and shade themselves from the sun, and the ground pushed up round the gate's legs, the DHD and the rocks shows; none, ${PRESETS.Medium.parallax}, ${PRESETS.High.parallax} or ${PRESETS.Ultra.parallax} m from Low to Ultra.` : ''} The sun through the leaves: how strong its light is through the gaps of the crowns and round their edges, spread from the bright sky round it while it is in view or near it; none on Low. Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, each kind of grass its own with its seed heads and straw, bigger the farther, melting into the ground's colour towards the end. Trees: how far they are drawn: models near you, then pictures of them, smaller and simpler the farther, then far off fewer of them each standing for its neighbours as a small group of its wood's trees, always where trees really stand; to ${PRESETS.Low.trees}, ${PRESETS.Medium.trees}, ${PRESETS.High.trees} or ${PRESETS.Ultra.trees} km from Low to Ultra (some 10 km off one is about a pixel high), and beyond, their woods are painted in their colour. Rocks and plants: the same for each rock, bush and log, no farther than where it is about a pixel wide (a big bush some ${(BUSH_TO / 1000).toFixed(1)} km away, a big boulder farther); ferns, berry shrubs, lichen, stones and flowers go to ${SMALL_REACH} m, whatever this says.${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+              tip={`Quality against speed. The ground's fine look: how far round you it is (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ${GROUND_PX.toFixed(1)} m wide. The ground's depth: how far round you its textures' stones, grit and ripples stand out, hide what lies behind them as you move and shade themselves from the sun, and the ground pushed up round the gate's legs, the DHD and the rocks shows; none, ${PRESETS.Medium.parallax}, ${PRESETS.High.parallax} or ${PRESETS.Ultra.parallax} m from Low to Ultra. The sun through the leaves: how strong its light is through the gaps of the crowns and round their edges, spread from the bright sky round it while it is in view or near it; none on Low. Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, each kind of grass its own with its seed heads and straw, bigger the farther, melting into the ground's colour towards the end. Trees: how far they are drawn: models near you, then pictures of them, smaller and simpler the farther, then far off fewer of them each standing for its neighbours as a small group of its wood's trees, always where trees really stand; to ${PRESETS.Low.trees}, ${PRESETS.Medium.trees}, ${PRESETS.High.trees} or ${PRESETS.Ultra.trees} km from Low to Ultra (some 10 km off one is about a pixel high), and beyond, their woods are painted in their colour. Rocks and plants: the same for each rock, bush and log, no farther than where it is about a pixel wide (a big bush some ${(BUSH_TO / 1000).toFixed(1)} km away, a big boulder farther); ferns, berry shrubs, lichen, stones and flowers go to ${SMALL_REACH} m, whatever this says. The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.`}
             >
-              {DETAIL_SHOWN.map(({ key, label, unit }) => {
+              {DETAIL_ROWS.map(({ key, label, unit }) => {
                 const [min, max, step] = DETAIL_RANGES[key];
                 return (
                   <label key={key}>
@@ -3154,44 +3144,42 @@ export function CameraTrial() {
                 );
               })}
             </Section>
-            {NEW_TERRAIN && (
-              <Section
-                id="camera:The terrain"
-                title="The terrain"
-                className="camera-trial-group"
-                closed
-                tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); where the view would take more of them, the detail stops nearer, so that none is left out (the planet is mapped on a cube: by its edges and corners the pieces are smaller, and more are needed). The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills and the craters finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
-              >
-                {TERRAIN_ROWS.map(({ key, label, unit }) => {
-                  const [min, max, step] = DETAIL_RANGES[key];
-                  return (
-                    <label key={key}>
-                      <span>
-                        {label} <output>{`${detail[key]}${unit}`}</output>
-                      </span>
-                      <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
-                    </label>
-                  );
-                })}
-                {TERRAIN_SWITCHES.map(({ key, label }) => (
+            <Section
+              id="camera:The terrain"
+              title="The terrain"
+              className="camera-trial-group"
+              closed
+              tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); where the view would take more of them, the detail stops nearer, so that none is left out (the planet is mapped on a cube: by its edges and corners the pieces are smaller, and more are needed). The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills and the craters finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
+            >
+              {TERRAIN_ROWS.map(({ key, label, unit }) => {
+                const [min, max, step] = DETAIL_RANGES[key];
+                return (
                   <label key={key}>
-                    <input type="checkbox" checked={detail[key] > 0} onChange={(e) => setDetail({ ...detail, [key]: e.target.checked ? 1 : 0 })} /> {label}
+                    <span>
+                      {label} <output>{`${detail[key]}${unit}`}</output>
+                    </span>
+                    <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
                   </label>
-                ))}
-                {TERRAIN_CHOICES.map(({ key, label, values }) => (
-                  <label key={key}>
-                    <span>{label}</span>
-                    <select aria-label={label} value={detail[key]} onChange={(e) => setDetail({ ...detail, [key]: Number(e.target.value) })}>
-                      {values.map((name, i) => (
-                        <option key={name} value={i}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </Section>
-            )}
+                );
+              })}
+              {TERRAIN_SWITCHES.map(({ key, label }) => (
+                <label key={key}>
+                  <input type="checkbox" checked={detail[key] > 0} onChange={(e) => setDetail({ ...detail, [key]: e.target.checked ? 1 : 0 })} /> {label}
+                </label>
+              ))}
+              {TERRAIN_CHOICES.map(({ key, label, values }) => (
+                <label key={key}>
+                  <span>{label}</span>
+                  <select aria-label={label} value={detail[key]} onChange={(e) => setDetail({ ...detail, [key]: Number(e.target.value) })}>
+                    {values.map((name, i) => (
+                      <option key={name} value={i}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </Section>
             <Section id="camera:The view" title="The view" className="camera-trial-group">
               <label>
                 <span>

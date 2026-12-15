@@ -492,8 +492,8 @@ export class Things {
   view(eye: { x: number; y: number; z: number }, isSeen: Shows, hidden: Shows = () => false) {
     this.seenBy = { eye, isSeen, hidden };
   }
-  /** Draws them, seen with `see`, those from `beyond` to `within` m of the eye; far off, on the land as it is drawn (`land`; null: ?terrain=old). */
-  draw(see: readonly number[], land: Terrain | null, { now, within, beyond }: { now: number; within: number; beyond: number }) {
+  /** Draws them, seen with `see`, those from `beyond` to `within` m of the eye; far off, on the land as it is drawn (`land`). */
+  draw(see: readonly number[], land: Terrain, { now, within, beyond }: { now: number; within: number; beyond: number }) {
     const gl = this.gl;
     if (!this.reach || !this.pictures || !this.seenBy || beyond >= this.reach) return;
     const { thing, speck } = this.programs;

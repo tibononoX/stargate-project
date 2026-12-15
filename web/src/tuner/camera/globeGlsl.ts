@@ -16,7 +16,7 @@ export const BODIES_LIT = MOONS_LIT + 3;
 import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
-import { BY_SEA_GLSL, OWN_AT, RELIEF_GLSL } from './relief.ts';
+import { BY_SEA_GLSL, RELIEF_GLSL } from './relief.ts';
 import { COUNTRY_GOES, look } from './look.ts';
 import { CUT, WIDE } from './place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
@@ -26,7 +26,7 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 /**
  * The gate's own climate (globe.ts Planet `here`, land.ts `here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast its air
- * cools with height, °C a m; and what grows by it so high over its ground (land.ts woodyAt, grassyAt).
+ * cools with height, °C a m; and what grows by it so high over its ground (land.ts woodedAt).
  */
 export const HERE_GLSL = `uniform vec4 u_here;
 // The sea's height over the gate's ground, m (globe.ts Planet sea, land.ts limits.sea).
@@ -368,8 +368,6 @@ float dustLit(float mu0, float mu, float a) {
   float dust_ = 1.0 - sin(0.5 * a) * tan(0.5 * a) * log(1.0 / tan(0.25 * a));
   return 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + max(mu, 1e-3)) * pow(10.0, -0.4 * (u_dust.x * deg_ + u_dust.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
 }
-// Whether the sky draws the land under it from high up (1), or the planet terrain does (0: docs/PLANET_TERRAIN_PLAN.md phase 4).
-uniform float u_flatLand;
 // The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
 // the 2D's day table had (glSky360.ts GLOBE_UNITS).
 ${SKY_LIGHT_GLSL}
@@ -625,32 +623,6 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
   air.x = max(air.x, 0.0);
   vec2 land = meets(up, d, globeUnder_);
   bool hits = land.x <= land.y && land.x > 0.0;
-  vec3 c = behind;
-  bool landHere = false;
-  if (hits && u_flatLand > 0.5) {
-    vec3 at = normalize(o + d * land.x);
-    float grazing = max(0.06, -dot(at, d));
-    float wide = px * land.x * R_ / sqrt(grazing);
-    vec2 p = flatAt(at);
-    float home = homeAt(at);
-    vec4 w;
-    vec4 m = mapAt(at, w);
-    vec2 high_ = vec2(m.w * u_land.y, ruggedAt(at, m));
-    float e = max(70.0, wide);
-    vec3 q = pointOf(at);
-    float h = reliefAt(q, high_, wide);
-    float whole = whole_;
-    // (Its slopes, while they are bigger than a pixel: as steep as they are, never drawn steeper from space; TERRAIN_RULES section 9. Along the chart's
-    // x and z there.)
-    vec3 n = vec3(0.0, 1.0, 0.0);
-    vec3 ex = carried(u_chart[0], u_chart[1], at);
-    vec3 ez = carried(u_chart[2], u_chart[1], at);
-    if (wide < 4000.0) n = normalize(vec3(h - reliefAt(q + e * ex, high_, wide), e, h - reliefAt(q + e * ez, high_, wide)));
-    whole_ = whole;
-    h += overAt(at, p, m, wide);
-    c = litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, -d * u_eyeTurn, 1.0);
-    landHere = true;
-  }
   vec3 through;
   vec3 light;
   bool inside = length(o) - 1.0 < u_airs.z;
@@ -668,9 +640,6 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
       through *= far;
     }
   }
-  // (The land as it is lit, what the air lets through of its light and what it adds, all through the eye's curve at once: docs/real-sky-plan/05 phase 3.
-  // Before, the land's colour as the 2D lit it, seen through the air greyed, its light laid over as a screen.)
-  if (landHere) return asSeen(c * through + u_globe.z * light);
   through = mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25);
-  return throughAir(c, through, asSeen(u_globe.z * light));
+  return throughAir(behind, through, asSeen(u_globe.z * light));
 }`;
