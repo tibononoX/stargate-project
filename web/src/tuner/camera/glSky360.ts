@@ -133,6 +133,8 @@ export const SKY_VIEW = { wide: 256, high: 128 } as const;
 const SKY_VIEW_UNIT = 20;
 /** The galaxy's stars' cells (starsAt). */
 const STAR_UNIT = 23;
+/** The sky's depth, behind all else drawn (glTrial.ts LAND_DEEPEST: the land never as deep). */
+export const SKY_DEPTH = 0.99999;
 /** So many galaxies at most in the sky (galaxiesAt): the brightest. */
 const GALAXY_MOST = 8;
 const MANY_UNIT = 21;
@@ -362,7 +364,7 @@ const lum = (c: ArrayLike<number>) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 *
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_at;
 out vec2 v_at;
-void main() { v_at = a_at; gl_Position = vec4(a_at, 0.99999, 1.0); }`;
+void main() { v_at = a_at; gl_Position = vec4(a_at, ${SKY_DEPTH}, 1.0); }`;
 const FS = `#version 300 es
 precision highp float;
 // (Its integers too: a fragment shader's are mediump unless it says, which Vulkan on an NVIDIA card keeps to 16 bits, and the noise

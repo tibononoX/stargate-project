@@ -36,7 +36,9 @@ describe('how much of the sun is seen', () => {
 
   it('just before the sky, so that the sky does not hide it and all else does', () => {
     const point = Number(/gl_Position = vec4\(c\.xy, ([\d.]+) \* c\.w, c\.w\)/.exec(read('sunSeen.ts'))![1]);
-    const sky = Number(/gl_Position = vec4\(a_at, ([\d.]+), 1\.0\)/.exec(read('glSky360.ts'))![1]);
+    // (The sky's depth one constant, the land kept before it too: glTrial.ts LAND_DEEPEST.)
+    expect(read('glSky360.ts')).toContain('gl_Position = vec4(a_at, ${SKY_DEPTH}, 1.0);');
+    const sky = Number(/export const SKY_DEPTH = ([\d.]+);/.exec(read('glSky360.ts'))![1]);
     expect(point).toBeLessThan(sky);
     expect(sky - point).toBeLessThan(1e-4);
   });

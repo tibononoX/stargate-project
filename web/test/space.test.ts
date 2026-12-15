@@ -375,3 +375,24 @@ describe('the other worlds only by ship (docs/real-sky-plan/10 phase 9; the owne
     expect(trial).toMatch(/nearing\(held\.p, ways\.nose, ways\.up, viewWas, heavens, bodies,/);
   });
 });
+
+describe('the planet seen from far, from the jumper too (the owner, 2026-12-15: "Also the planet isn\'t visible from far")', () => {
+  it('its land never as deep as the sky: from the jumper\'s cockpit, its far half from 2,940 m, a planet 150,000 km off was the sky\'s depth, drawn over', () => {
+    const trial = source('CameraTrial.tsx');
+    const gl = source('glTrial.ts');
+    const sky = source('glSky360.ts');
+    const SKY = Number(sky.match(/export const SKY_DEPTH = ([\d.]+);/)![1]);
+    // (A perspective lens's depth in the window, its range [r0, r1]: as GL has it.)
+    const depth = (near: number, far: number, z: number, r1: number) => 0.5 + (r1 - 0.5) * (((far + near) / (far - near) - (2 * far * near) / ((far - near) * z)) * 0.5 + 0.5);
+    // (Its far end far past the land: as far as the sky, its depth from 2,940 m alone, the switch at 147,000 km.)
+    const [near, far] = [3000 * 0.98, 1e13];
+    expect(depth(near, far, 1.5e8, 1)).toBeGreaterThanOrEqual(SKY - 1e-7);
+    expect(depth(near, far, 1.3e8, 1)).toBeLessThan(SKY);
+    for (const z of [1e5, 1.5e8, 3e8]) expect(depth(near, far, z, SKY - 1e-5)).toBeLessThan(SKY);
+    expect(gl).toContain('const LAND_DEEPEST = SKY_DEPTH - 1e-5;');
+    expect(gl).toContain('this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, LAND_DEEPEST]);');
+    expect(gl).toContain('gl.depthRange(k / 2, k === halves.length - 1 ? LAND_DEEPEST : (k + 1) / 2);');
+    expect(sky).toContain('gl_Position = vec4(a_at, ${SKY_DEPTH}, 1.0);');
+    expect(trial).toContain('near: 0.08 }');
+  });
+});
