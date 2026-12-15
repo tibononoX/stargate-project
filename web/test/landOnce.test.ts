@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RADIUS } from '../src/tuner/camera/globe.ts';
-import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, G_INPUTS_GLSL, G_LAYERS, ONCE_BYTES, ONCE_ROUND, octOf, octTo, onceSize, onceWay } from '../src/tuner/camera/glLandOnce.ts';
+import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, G_INPUTS_GLSL, G_LAYERS, ONCE_BYTES, ONCE_ROUND, octOf, octTo, onceSize, onceWay, reliefPass } from '../src/tuner/camera/glLandOnce.ts';
 
 const flying = { once: 2, edges: 0, bare: true, close: false, plain: false, holes: false, grid: false, trial: 0, has1: true, has2: true, hasSmooth: true };
 
@@ -23,7 +23,7 @@ describe('the land coloured once a pixel', () => {
     expect(onceSize(1000, 700, [1920, 1088])).toEqual([1920, 1088]);
     expect(onceSize(2000, 1100, [1920, 1088])).toEqual([2048, 1152]);
     for (const v of onceSize(1, 1, [0, 0])) expect(v % ONCE_ROUND).toBe(0);
-    expect(ONCE_BYTES.once).toBe(8 + 16 * G_LAYERS + 4);
+    expect(ONCE_BYTES.once).toBe(8 + 16 * G_LAYERS + 4 + 4);
   });
 
   it("packs a normal in 32 bits within 8e-5 of a radian (16 bits a side), never wrapped", () => {
@@ -100,6 +100,29 @@ describe('the land coloured once a pixel', () => {
       expect([own(z - change / 4, z, change / 2), own(z - change, z, change / 2)], `land, ${change}`).toEqual([0, 1e9]);
       expect(beside(z - change, z, -change), `land beside it, ${change}`).toBeLessThan(1e-12);
     }
+  });
+});
+
+describe('its relief finer than its slopes, a step of its own', () => {
+  it('has the colour\'s inputs and its relief alone, its normal from G written for the colour to read', () => {
+    const source = `out vec4 o;\n${G_INPUTS_GLSL}\nfloat helper() { return 1.0; }\n${FROM_G_GLSL}\nvoid main() {\n  fromG();\n  o = vec4(COLOURS);\n}`;
+    const relief = reliefPass(source, '  n = FINER;');
+    expect(relief).toContain('layout(location = 0) out uint o;');
+    expect(relief).toContain('  g_n = octTo(d.x);');
+    expect(relief).toContain('  n = FINER;\n  o = octOf(n);');
+    expect(relief).not.toContain('COLOURS');
+    expect(relief.match(/void main\(\)/g)).toHaveLength(1);
+    expect(FROM_G_GLSL).toContain('  g_n = octTo(texelFetch(u_onceN, p, 0).r);');
+    expect(() => reliefPass('void main() {', '')).toThrow();
+  });
+
+  it('is drawn before it, given the map\'s numbers it needs, and how its corners read the map', () => {
+    const scene = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    expect(scene.indexOf('gl.useProgram(made.relief.p);')).toBeGreaterThan(0);
+    expect(scene.indexOf('gl.useProgram(made.relief.p);')).toBeLessThan(scene.indexOf('gl.useProgram(made.colour.p);'));
+    expect(scene).toContain('if (made === this.onceMade?.pack || made === this.onceMade?.relief) this.sky.setLand(made);');
+    expect(FS_PACK).toContain('uvec4(packHalf2x16(v_k.xy), packHalf2x16(vec2(v_k.z, v_lie.z)), packHalf2x16(v_lie.xy), octOf(mesh))');
+    expect(FROM_G_GLSL).toContain('  g_lie = vec3(unpackHalf2x16(c.z), kz_.y);');
   });
 });
 

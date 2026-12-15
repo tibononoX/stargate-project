@@ -349,47 +349,8 @@ vec2 meets(vec3 up, vec3 d, float high) {
   return b > 0.0 ? vec2(q, c / q) : vec2(c / q, q);
 }
 `;
-/**
- * An airless world's land lit as its dust is from so high up, in its radius, fully from DUST_TO (docs/real-sky-plan/11 phase 5, Option A): there the other
- * pages draw it as a ball by that law (glSky360.ts planetFace's and its moons'); on foot, its land's own light, as before.
- */
-export const DUST_FROM = 0.05;
-export const DUST_TO = 0.5;
-export const GLOBE_GLSL = `${ZERO_GLSL}
-${AIR_GLSL}
-// An airless world's dust (glSky360.ts setGlobe): its phase law's two terms (heavens.ts lawOf), how much it lights the land so (0 on foot, or with air).
-uniform vec3 u_dust;
-// Its light so, as a share of a white matte ground's lit straight on: Lommel and Seeliger's (\`mu0\` the light's cosine on the ground, \`mu\` the eye's),
-// darkened by its phase as its law has it over theirs (heavens.ts moonPhase over dustPhase: \`a\` the phase angle, radians), twice its ground's own
-// (its geometric albedo an eighth of its single scattering's). As the other pages' ball of it lights it.
-float dustLit(float mu0, float mu, float a) {
-  a = clamp(a, 1e-3, 3.1405927);
-  float deg_ = degrees(a);
-  float dust_ = 1.0 - sin(0.5 * a) * tan(0.5 * a) * log(1.0 / tan(0.25 * a));
-  return 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + max(mu, 1e-3)) * pow(10.0, -0.4 * (u_dust.x * deg_ + u_dust.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
-}
-// The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
-// the 2D's day table had (glSky360.ts GLOBE_UNITS).
-${SKY_LIGHT_GLSL}
-// How open the eye is: its exposure times how it has adapted (glSky360.ts, the sky's own); how much of the star's light an eclipse leaves.
-uniform float u_eye;
-uniform float u_sunShows;
-${REFLECTS_GLSL}
-// Its map (globeMap.ts): its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous it is; the way from the gate's land to it.
-uniform samplerCube u_map;
-uniform mat3 u_toMap;
-// Its water as it is drawn (globeMap.ts wet), the first level's and its tiles': the surface of its sea or lake there (m over the sea; far under any
-// ground where there is none), how much of it a river covers, its salt.
-uniform samplerCube u_water;
-// Its climate (globeMap.ts GlobeMap.climate, climate.ts CLIMATE): its seasons' swing, its rain's season, its driest moment; the first level's only.
-uniform samplerCube u_climate;
-// Its season now (cover.ts turnedNow): what each of its changing plants (woods, taiga, tundra, savanna: in its north, then in its south) is now over what it is painted
-// in; w: that half's season, 1 the middle of its summer, -1 of its winter.
-uniform vec4 u_turned[${CHANGING.length * 2}];
-// The chart's axes at its middle (globe.ts origin) and the eye's where it is (its right, its up, its back), as the planet has them, by columns.
-uniform mat3 u_chart;
-uniform mat3 u_eyeTurn;
-// Its finer levels round where one is (lod.ts): their tiles, then their water's (its layers ${SLOTS} on: one texture for both, glSky360.ts TILE_UNITS); which is where in each level (0: none; else its slot and one), how far each has faded in;
+/** GLSL: its map's finer levels, and its map read with them (`mapAt`), for the far land's pixels and, from high up, its corners (terrainGlsl.ts TERRAIN_VS `lie`). */
+const MAP_TILES_GLSL = `// Its finer levels round where one is (lod.ts): their tiles, then their water's (its layers ${SLOTS} on: one texture for both, glSky360.ts TILE_UNITS); which is where in each level (0: none; else its slot and one), how far each has faded in;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
 uniform highp sampler2DArray u_tiles;
 uniform highp usampler2DArray u_where;
@@ -398,9 +359,8 @@ uniform vec4 u_fade[${SLOTS / 4}];
 uniform vec3 u_mapFocus;
 uniform vec4 u_levelReach;
 uniform vec4 u_levelSeen;
-${HERE_GLSL}
-${LAND_GLSL}
-// Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
+`;
+const MAP_AT_GLSL = `// Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
 vec4 mapAt(vec3 d, out vec4 w) {
   vec3 q = asideOf(u_toMap * d);
@@ -442,7 +402,54 @@ vec4 mapAt(vec3 d, out vec4 w) {
   }
   return m;
 }
-// How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
+`;
+export const MAP_READ_GLSL = `uniform samplerCube u_map;
+uniform samplerCube u_water;
+${MAP_TILES_GLSL}${LAND_GLSL}
+${MAP_AT_GLSL}`;
+/**
+ * An airless world's land lit as its dust is from so high up, in its radius, fully from DUST_TO (docs/real-sky-plan/11 phase 5, Option A): there the other
+ * pages draw it as a ball by that law (glSky360.ts planetFace's and its moons'); on foot, its land's own light, as before.
+ */
+export const DUST_FROM = 0.05;
+export const DUST_TO = 0.5;
+export const GLOBE_GLSL = `${ZERO_GLSL}
+${AIR_GLSL}
+// An airless world's dust (glSky360.ts setGlobe): its phase law's two terms (heavens.ts lawOf), how much it lights the land so (0 on foot, or with air).
+uniform vec3 u_dust;
+// Its light so, as a share of a white matte ground's lit straight on: Lommel and Seeliger's (\`mu0\` the light's cosine on the ground, \`mu\` the eye's),
+// darkened by its phase as its law has it over theirs (heavens.ts moonPhase over dustPhase: \`a\` the phase angle, radians), twice its ground's own
+// (its geometric albedo an eighth of its single scattering's). As the other pages' ball of it lights it.
+float dustLit(float mu0, float mu, float a) {
+  a = clamp(a, 1e-3, 3.1405927);
+  float deg_ = degrees(a);
+  float dust_ = 1.0 - sin(0.5 * a) * tan(0.5 * a) * log(1.0 / tan(0.25 * a));
+  return 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + max(mu, 1e-3)) * pow(10.0, -0.4 * (u_dust.x * deg_ + u_dust.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
+}
+// The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
+// the 2D's day table had (glSky360.ts GLOBE_UNITS).
+${SKY_LIGHT_GLSL}
+// How open the eye is: its exposure times how it has adapted (glSky360.ts, the sky's own); how much of the star's light an eclipse leaves.
+uniform float u_eye;
+uniform float u_sunShows;
+${REFLECTS_GLSL}
+// Its map (globeMap.ts): its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous it is; the way from the gate's land to it.
+uniform samplerCube u_map;
+uniform mat3 u_toMap;
+// Its water as it is drawn (globeMap.ts wet), the first level's and its tiles': the surface of its sea or lake there (m over the sea; far under any
+// ground where there is none), how much of it a river covers, its salt.
+uniform samplerCube u_water;
+// Its climate (globeMap.ts GlobeMap.climate, climate.ts CLIMATE): its seasons' swing, its rain's season, its driest moment; the first level's only.
+uniform samplerCube u_climate;
+// Its season now (cover.ts turnedNow): what each of its changing plants (woods, taiga, tundra, savanna: in its north, then in its south) is now over what it is painted
+// in; w: that half's season, 1 the middle of its summer, -1 of its winter.
+uniform vec4 u_turned[${CHANGING.length * 2}];
+// The chart's axes at its middle (globe.ts origin) and the eye's where it is (its right, its up, its back), as the planet has them, by columns.
+uniform mat3 u_chart;
+uniform mat3 u_eyeTurn;
+${MAP_TILES_GLSL}${HERE_GLSL}
+${LAND_GLSL}
+${MAP_AT_GLSL}// How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
 // near its sea: relief.ts shored).
 float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + shored(m.x, midAt(d, px, m.x), whole_, mean_) - byShore_ * whole_; }
 // Its sea's colour where its floor lies so far over it, m (coasts.ts seaAt: the same).

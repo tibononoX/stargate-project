@@ -5,7 +5,8 @@ import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
 import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { kitOf } from './kit.ts';
-import { LIVING, PLANTS_ON, forKind, kindKey, kindOf, type LandKind } from './landParts.ts';
+import { AIR_FAR, AIR_ONCE, LIVING, PLANTS_ON, forKind, kindKey, kindOf, type LandKind } from './landParts.ts';
+import { AIR_FAR_GLSL } from './airTable.ts';
 import { BODY, ENV, SEED, SEEDED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
@@ -60,7 +61,7 @@ import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PARALLAX,
 import { FOOT_GLSL, landsGround, SANDY, UNGROWN } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
-import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
+import { reliefPass, FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
 import { LIVES, Things } from './glThings.ts';
 import { ROCK_OWN_GLSL, SPECK_PIXEL_GLSL, SPECK_READ_GLSL, speckVs, thingVs } from './thingsGlsl.ts';
 import { GROWS, ROCK_GLSL } from '../rocks/paint.ts';
@@ -486,13 +487,13 @@ const FOOT_HERE = `  vec3 footDx_ = dFdx(v_at);
  * or its near pieces' part alone or its far ones' (landParts.ts): the first with no relief finer than its mesh, the other with nothing of the ground near.
  */
 const fs = (kind: number, cover = 0, once = false, range: 'whole' | 'near' | 'far' = 'whole') => `${HEAD}
-${kind === KIND.far ? '// (Its relief read at three places a pixel: relief.ts latticeD_.)\n#define RELIEF_KEPT\n' : ''}${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
+${kind === KIND.far ? '// (Its craters seen at three places a pixel: relief.ts cratersOf6.)\n#define RELIEF_KEPT\n' : ''}${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
 ${once || kind === KIND.speck ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
 ${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${ROCK_OWN_GLSL('in')}\n${FOOT_GLSL}\n// The way its shaded side faces, level (nothing by the equator).\nuniform vec3 u_shady;\n${SHOWN_GLSL}\n${ROCK_GLSL}` : ''}
 ${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : kind === KIND.speck ? '' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far && once ? `uniform float u_tintLevels;\nuniform float u_gridShown;\nuniform float u_finer;\n// (Its slopes worked out in G: every piece has them.)\nconst ivec4 v_slots = ivec4(0);\nuniform mat3 u_origin;\n${G_INPUTS_GLSL}` : kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;\nuniform float u_gridShown;\n// Whether the relief finer than its pieces lights it pixel by pixel (Graphics, detail.ts relief).\nuniform float u_finer;\n// Its slopes' places and frame (terrainGlsl.ts TERRAIN_VS; the old ring mesh: none), the slopes' atlas.\nflat in ivec4 v_slots;\nin vec3 v_abk;\nflat in vec3 v_along;\n" + SLOPES_AT_GLSL + "\n// Where its own relief is read, from the eye's point (relief.ts: u_cell and u_in the eye's; the old ring mesh: the point itself, none set).\nin vec3 v_q;\nin vec3 v_way;\n// The chart's axes at its origin (globe.ts origin).\nuniform mat3 u_origin;" : 'in vec4 v_air;\nin vec4 v_shine;'}
-${once ? '// (Nothing near from 3 km up: no sun map read, glsl.ts OPEN_GLSL.)\nuniform float u_shaded;\nconst float mapped_ = 0.0;\nfloat openAt(vec3 at, vec3 n) { return 1.0; }' : OPEN_GLSL}
+${once ? `${AIR_FAR_GLSL}\n` : ''}${once ? '// (Nothing near from 3 km up: no sun map read, glsl.ts OPEN_GLSL.)\nuniform float u_shaded;\nconst float mapped_ = 0.0;\nfloat openAt(vec3 at, vec3 n) { return 1.0; }' : OPEN_GLSL}
 ${kind === KIND.far ? (cover === 9 ? '// (Its own shadow never read: LAND_TRIALS 9.)\nuniform float u_landShaded;\nfloat landOpen(vec3 rel, vec3 n) { return 1.0; }' : LAND_SHADOW_GLSL) : ''}
 uniform vec4 u_wash;
 uniform vec3 u_floor;
@@ -808,7 +809,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
-${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near') : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, dot(mesh, normalize(v_way)));\n' : ''}
+${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near' && !once) : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, dot(mesh, normalize(v_way)));\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
 ${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, ${kind === KIND.far ? 'from_' : 'u_sunTo'});
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
@@ -921,7 +922,7 @@ ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     vec3 to = u_frame * way;
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     float into = max(0.0, meets(u_frame[1], to, u_airs.z).x);
-    airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);
+    ${once ? AIR_ONCE : AIR_FAR}
     // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
     // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
     // (The gate's light and the flashlight's in it, before its curve as the star's.)
@@ -936,7 +937,9 @@ const landSources = (kind: LandKind, range: 'near' | 'far'): readonly [string, s
 /** This world's. */
 const kindNow = () => kindOf(kitOf(SEEDED, BODY), SEEDED.atmosphere.pressure);
 /** Its land's once a pixel from 3 km up, the same (glLandOnce.ts). */
-const onceSource = (kind: LandKind) => forKind(fs(KIND.far, 0, true), kind);
+const onceSource = (kind: LandKind) => forKind(fs(KIND.far, 0, true, 'far'), kind);
+/** The relief finer than its slopes, worked out before it, a step of its own (glLandOnce.ts reliefPass). */
+const onceRelief = (kind: LandKind) => reliefPass(onceSource(kind), finerGlsl(false, true, true));
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
 /** How far the light turns, radians, before the near shadows are drawn again: a twelve-thousandth of a turn, as often as the sky was worked out (dayClock.ts skyEvery). */
@@ -975,8 +978,8 @@ ${once ? '  // (Its slopes\' normal, G\'s.)\n  n = g_n;' : SLOPES_NORMAL_GLSL}
   vec3 d_ = vec3(0.0, 1.0, 0.0);
   vec4 m_ = vec4(0.0);
   vec4 w_ = vec4(0.0);
-${finer ? finerBlock(was) : ''}`;
-const finerBlock = (was: boolean) => `  {
+${finer ? finerBlock(was, once) : ''}`;
+const finerBlock = (was: boolean, once = false) => `  {
     // (How finely its slopes are kept here, m: its mesh's spacing by its depth, less as far as it has turned into its parent, and half that, its
     // slopes at twice its resolution.)
     float spacing = spacing_ / exp2(v_depth) * (v_slots.x >= 0 ? 0.5 : 1.0);
@@ -986,35 +989,37 @@ ${was ? `    float fade = smoothstep(e, 2.0 * e, spacing);
     // nearest pieces' slopes are 77 m apart, faded in at a thirtieth: their six reads had been half the land's time there, 2026-12-11.)
     float fade = max(0.0, smoothstep(e, 2.0 * e, spacing) - 0.05) / 0.95;
     if (fade > 0.0 && u_finer > 0.5) {`}
-      mapRead = true;
       d_ = normalize(v_way);
+${once ? `      // (As its corners read its map, its warmth its climate's at the sea's level, cooler as high as the map has it.)
+      vec2 up = g_lie.xy;
+      byShore_ = hilled(g_lie.z);
+      float over_ = g_lie.z;
+      formBy(v_climate.x - u_land.z * over_, v_climate.y, k_.y);
+` : `      mapRead = true;
       m_ = mapAt(d_, w_);
       vec2 up = vec2(m_.w * u_land.y, ruggedAt(d_, m_));
+      float over_ = m_.x;
       // (Its crests as its climate rounds them, as its mesh has them: relief.ts FORMED.)
       formBy(m_.y, m_.z, k_.y);
-      // (Along the chart's x and z there.)
+`}      // (Along the chart's x and z there.)
       vec3 ex = carried(u_origin[0], u_origin[1], d_) * e;
       vec3 ez = carried(u_origin[2], u_origin[1], d_) * e;
       float g = ${GEOMETRY.toFixed(2)} * spacing;
 ${was ? `      float h = reliefAt(v_q, up, px);
       vec2 seen = vec2(h - reliefAt(v_q + ex, up, px), h - reliefAt(v_q + ez, up, px)) / e;
       float k = reliefOf(v_q, up, g, g);
-      vec2 held = vec2(k - reliefOf(v_q + ex, up, g, g), k - reliefOf(v_q + ez, up, g, g)) / e;` : `      // (As the pixel sees it and as its mesh has it, each point's lattices read once for both: relief.ts reliefOf2. Its three points in a loop the
-      // compiler can't unroll (u_zero, relief.ts): its body compiled once. Copied out three times, with reliefOf twice in each, Windows' compiler
-      // took minutes over the land's shader, the screen black meanwhile in Floorp, 2026-12-11.)
-      vec2 hs[3];
-      keptNone_();
-      for (int i = 0; i < 3 + u_zero; i++) {
-        vec3 qi = v_q + (i == 1 ? ex : i == 2 ? ez : vec3(0.0));
-        hs[i] = reliefOf2(qi, up, px, 3.0 * px, g, g);
-      }
+      vec2 held = vec2(k - reliefOf(v_q + ex, up, g, g), k - reliefOf(v_q + ez, up, g, g)) / e;` : `      // (As the pixel sees it and as its mesh has it, its lattices read once for both: relief.ts reliefSlopes.)
+      vec2 hs[3] = vec2[3](vec2(0.0), vec2(0.0), vec2(0.0));
+      reliefSlopes(v_q, up, px, 3.0 * px, g, g);
+      vec2 seen = -vec2(dot(slopeSeen_, ex), dot(slopeSeen_, ez)) / e;
+      vec2 held = -vec2(dot(slopeHeld_, ex), dot(slopeHeld_, ez)) / e;
       // (Its craters with it, as the pixel and its mesh see them.)
-      cratersOf6(v_q, ex, ez, e, d_, m_.x, px, g, hs);
+      cratersOf6(v_q, ex, ez, e, d_, over_, px, g, hs);
       vec2 h0 = hs[0];
       vec2 hx = hs[1];
       vec2 hz = hs[2];
-      vec2 seen = vec2(h0.x - hx.x, h0.x - hz.x) / e;
-      vec2 held = vec2(h0.y - hx.y, h0.y - hz.y) / e;`}
+      seen += vec2(h0.x - hx.x, h0.x - hz.x) / e;
+      held += vec2(h0.y - hx.y, h0.y - hz.y) / e;`}
       // (Kept as smooth as its land on a valley's floor: relief.ts floored, docs/LAND_UP_CLOSE_PLAN.md phase 2.)
       n = normalize(n + vec3(seen.x - held.x, 0.0, seen.y - held.y) * fade * (1.0 - ${(1 - SHAPE.keep).toFixed(3)} * v_shape.x));
     }
@@ -1176,7 +1181,7 @@ export class TrialRenderer {
   private nearLandBy: Made;
   private kind: LandKind = LIVING;
   /** Each kind of world's, asked for so far: its near pieces', its far ones', its own once a pixel from 3 km up (glLandOnce.ts). */
-  private readonly kinds = new Map<string, { near: Made; far: Made; colour: (Made & { failed?: boolean }) | null }>();
+  private readonly kinds = new Map<string, { near: Made; far: Made; relief: (Made & { failed?: boolean }) | null; colour: (Made & { failed?: boolean }) | null }>();
   private depth: Record<'thing' | 'stone' | 'person' | 'grass', Made>;
   /** What lies and grows among the trees, near and far (glThings.ts); how far what is big of it is drawn, m (0: none). */
   things: Things;
@@ -1331,7 +1336,7 @@ export class TrialRenderer {
    * The land coloured once a pixel from high up (glLandOnce.ts; detail.ts `once`, `edges`): its programs, asked for with the rest (in Firefox in the
    * first wave: a longer first load, never a pause in flight, the owner's choice, 2026-12-11), its buffers, and how it is drawn this beat.
    */
-  private onceMade: Record<'copy' | 'pack' | 'classify' | 'colour' | 'smooth', Made & { failed?: boolean }> | null = null;
+  private onceMade: Record<'copy' | 'pack' | 'classify' | 'relief' | 'colour' | 'smooth', Made & { failed?: boolean }> | null = null;
   private readonly onceBuf: OnceBuffers | null = null;
   private onceNow: OnceWay = { once: 0, smooth: false };
   /** How it is drawn now, which of its programs are ready or failed, its buffers' memory (the bench's scripts: landShot.once). */
@@ -1413,7 +1418,7 @@ export class TrialRenderer {
     const maker = Woods.maker((v, f) => this.lazy(v, f));
     this.woods = new Woods(gl, (v, f) => this.lazy(v, f), maker);
     this.things = new Things(gl, (v, f) => this.lazy(v, f), { thing: this.main.thing, speck: this.main.speck, depth: this.depth.thing }, maker);
-    this.kinds.set(kindKey(this.kind), { near: this.nearLandBy, far: this.main.far, colour: null });
+    this.kinds.set(kindKey(this.kind), { near: this.nearLandBy, far: this.main.far, relief: null, colour: null });
     this.onceBuf = new OnceBuffers(gl);
   }
 
@@ -1792,9 +1797,14 @@ export class TrialRenderer {
       gl.useProgram(made.classify.p);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.colorMask(true, true, true, true);
-      // (The rest of the land, once a pixel.)
+      // (The rest of the land, once a pixel: its relief, then its colour.)
       gl.stencilFunc(gl.EQUAL, 1, 0xff);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      buf.bindN();
+      gl.useProgram(made.relief.p);
+      this.terrain.frameFor(made.relief.u);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      buf.bindA();
       gl.useProgram(made.colour.p);
       this.terrain.frameFor(made.colour.u);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -2191,8 +2201,8 @@ export class TrialRenderer {
       if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((gateHere() ? [0, 0] : [1e6, 1e6]) as [number, number]));
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);
-      // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
-      if (made === this.onceMade?.pack) this.sky.setLand(made);
+      // (G's program and its relief's read no air: their map, climate and lapse given as the patch maker's are, glLandOnce.ts.)
+      if (made === this.onceMade?.pack || made === this.onceMade?.relief) this.sky.setLand(made);
       if (u.u_nearGround) gl.uniform2fv(u.u_nearGround, this.nearGround);
       if (u.u_parallax) gl.uniform1f(u.u_parallax, detail.parallax);
       if (u.u_albedo) gl.uniform1f(u.u_albedo, this.albedo ? 1 : 0);
@@ -2218,6 +2228,7 @@ export class TrialRenderer {
       if (u.u_onceDepth) gl.uniform1i(u.u_onceDepth, ONCE_UNITS.depth);
       if (u.u_g) gl.uniform1i(u.u_g, ONCE_UNITS.g);
       if (u.u_w) gl.uniform1i(u.u_w, ONCE_UNITS.w);
+      if (u.u_onceN) gl.uniform1i(u.u_onceN, ONCE_UNITS.n);
     }
   }
 
@@ -2476,7 +2487,7 @@ export class TrialRenderer {
       const made = this.onceMade;
       const buf = this.onceBuf;
       const ready = (m: (Made & { failed?: boolean }) | undefined) => !!m && !m.failed && !!m.p;
-      this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
+      this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.relief) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
       if (this.onceNow.once && !buf!.fit(w, h, this.onceNow.once === 2)) this.onceNow = buf!.failed.one ? { once: 0, smooth: false } : { ...this.onceNow, once: 1 };
       if (discOnly) this.onceNow = { once: 0, smooth: false };
       const skyNow = () => {
@@ -2618,7 +2629,7 @@ export class TrialRenderer {
   landAhead(kind: LandKind): () => boolean {
     const key = kindKey(kind);
     let made = this.kinds.get(key);
-    if (!made) this.kinds.set(key, (made = { near: this.optional(...landSources(kind, 'near')), far: this.optional(...landSources(kind, 'far')), colour: this.optional(FULL_VS, onceSource(kind)) }));
+    if (!made) this.kinds.set(key, (made = { near: this.optional(...landSources(kind, 'near')), far: this.optional(...landSources(kind, 'far')), relief: this.optional(FULL_VS, onceRelief(kind)), colour: this.optional(FULL_VS, onceSource(kind)) }));
     const { near, far } = made;
     return () => !!near.p && !!far.p;
   }
@@ -2631,8 +2642,9 @@ export class TrialRenderer {
     const kind = this.kinds.get(kindKey(this.kind))!;
     this.onceMade = {
       copy: this.optional(TERRAIN_VS(HEAD), FS_COPY),
-      pack: this.optional(TERRAIN_VS(HEAD, true), FS_PACK),
+      pack: this.optional(TERRAIN_VS(HEAD, true, false, true), FS_PACK),
       classify: this.optional(FULL_VS, FS_CLASSIFY),
+      relief: (kind.relief ??= this.optional(FULL_VS, onceRelief(this.kind))),
       colour: (kind.colour ??= this.optional(FULL_VS, onceSource(this.kind))),
       smooth: this.optional(FULL_VS, FS_SMOOTH),
     };
@@ -2644,7 +2656,10 @@ export class TrialRenderer {
     if (!there()) this.pending.push(there);
     const made = this.kinds.get(kindKey(this.kind))!;
     [this.nearLandBy, this.main.far] = [made.near, made.far];
-    if (this.onceMade) this.onceMade.colour = made.colour ??= this.optional(FULL_VS, onceSource(this.kind));
+    if (this.onceMade) {
+      this.onceMade.relief = made.relief ??= this.optional(FULL_VS, onceRelief(this.kind));
+      this.onceMade.colour = made.colour ??= this.optional(FULL_VS, onceSource(this.kind));
+    }
   }
   /**
    * A scene for another world of the system, the one placed now (planet.ts within: each call of what this answers made in it), beside the page's own: a part

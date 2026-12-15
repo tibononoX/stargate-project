@@ -27,7 +27,8 @@ describe("the land's program by its kind of world", () => {
     // (A line it stands for gone from the land's shader: said at once, not left in silence.)
     expect(() => forKind('void main() {}', KINDS[3]!)).toThrow('landParts.ts');
     expect(source('glTrial.ts')).toContain(AIR_NEAR.trim());
-    expect(source('glTrial.ts')).toContain(AIR_FAR);
+    // (Once a pixel from 3 km up, the same read in its picture first: airTable.ts.)
+    expect(source('glTrial.ts')).toContain('${once ? AIR_ONCE : AIR_FAR}');
   });
 
   it('has nothing growing on a world without plants, nor any mist on one without air (the owner, 2026-12-15: "remove it from every world where nothing grows")', () => {
@@ -77,10 +78,12 @@ describe("the land's program by its kind of world", () => {
     const scene = source('glTrial.ts');
     expect(scene).toContain("([[this.nearLandBy, 'near'], [this.main.far, 'far']] as const)");
     expect(scene).toContain("${range === 'far' ? '' : '    if (off < u_nearGround.y) c = nearGround(");
-    expect(scene).toContain("finerGlsl(cover === 5, once, range !== 'near')");
+    expect(scene).toContain("finerGlsl(cover === 5, once, range !== 'near' && !once)");
     // (And the land's own for the view from 3 km up, one of the biggest, only once the first view is shown: docs/frame-rate-plan/05.)
     expect(source('CameraTrial.tsx')).toMatch(/setPreparing\(false\);\n\s+drawnAt = now;\n.*\n\s+r\.askOnce\(\);/);
-    expect(scene.match(/onceSource\(/g)!.length).toBe(3);
+    // (Its relief's step cut from the same source: glLandOnce.ts reliefPass.)
+    expect(scene.match(/onceSource\(/g)!.length).toBe(4);
+    expect(scene.match(/onceRelief\(/g)!.length).toBe(3);
     // (The old land gone, its programs, its mesh and its switch: the owner, 2026-12-15, "check if there's old settings not needed anymore".)
     for (const f of ['glTrial.ts', 'land.ts', 'detail.ts', 'CameraTrial.tsx', 'glSky360.ts', 'globeGlsl.ts']) expect(source(f), f).not.toMatch(/terrain=old|KIND\.ground|oldLand|u_flatLand/);
     expect(source('glTerrain.ts')).toContain('Number(a.depth <= deep) - Number(b.depth <= deep) || a.near - b.near');

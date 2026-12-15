@@ -384,14 +384,6 @@ float lattice_(int i, mat3 m, vec3 q, int n) {
   return 0.5 + ${f(SPREAD)} * (mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5);
 }
 float soft_(int i, mat3 m, float size, vec3 q, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(lattice_(i, m, q, n), 0.5, k); }
-#ifdef RELIEF_KEPT
-// (Where a pixel reads the relief at three places a step apart, seen two ways each (glTrial.ts finerGlsl): a lattice's last cell read and its eight corners
-// kept, read again only where the next place is in another: some nine in ten were the same ones worked out again, half the land's time from 5 km up, 2026-12-15.)
-ivec3 keptAt_[12];
-vec4 keptA_[12];
-vec4 keptB_[12];
-void keptNone_() { for (int k = 0; k < 12 + u_zero; k++) keptAt_[k] = ivec3(1 << 30); }
-#endif
 // The same with its slope per m (relief.ts noiseD, softD, crestD): its value, then its slope in the point's frame. (slot: its own in what is kept.)
 vec4 latticeD_(int i, mat3 m, vec3 q, int n, int slot) {
   vec3 p = u_in[i] + m * q;
@@ -400,18 +392,8 @@ vec4 latticeD_(int i, mat3 m, vec3 q, int n, int slot) {
   vec3 f = p - cell;
   vec3 u = f * f * (3.0 - 2.0 * f);
   vec3 du = 6.0 * f * (1.0 - f);
-#ifdef RELIEF_KEPT
-  if (any(notEqual(keptAt_[slot], c))) {
-    keptAt_[slot] = c;
-    keptA_[slot] = vec4(one3(c, n), one3(c + ivec3(1, 0, 0), n), one3(c + ivec3(0, 1, 0), n), one3(c + ivec3(1, 1, 0), n));
-    keptB_[slot] = vec4(one3(c + ivec3(0, 0, 1), n), one3(c + ivec3(1, 0, 1), n), one3(c + ivec3(0, 1, 1), n), one3(c + ivec3(1, 1, 1), n));
-  }
-  vec4 low_ = keptA_[slot];
-  vec4 high_ = keptB_[slot];
-#else
   vec4 low_ = vec4(one3(c, n), one3(c + ivec3(1, 0, 0), n), one3(c + ivec3(0, 1, 0), n), one3(c + ivec3(1, 1, 0), n));
   vec4 high_ = vec4(one3(c + ivec3(0, 0, 1), n), one3(c + ivec3(1, 0, 1), n), one3(c + ivec3(0, 1, 1), n), one3(c + ivec3(1, 1, 1), n));
-#endif
   float a = low_.x, b = low_.y, c2 = low_.z, d = low_.w;
   float e = high_.x, f2 = high_.y, g = high_.z, h = high_.w;
   float k1 = b - a, k2 = c2 - a, k3 = e - a, k4 = a - b - c2 + d, k5 = a - c2 - e + g, k6 = a - b - e + f2, k7 = -a + b + c2 - d + e - f2 - g + h;
@@ -427,13 +409,18 @@ vec4 softFrom_(vec4 r, float size, float px) {
   return vec4(0.5 + s * (r.x - 0.5), s * r.yzw);
 }
 float roundedAbs(float a, float e) { return a >= e ? a : (a * a + e * e) / (2.0 * e); }
+// (How steep the crest read last still is there, 0 on its rounded top's line to 1 past it: its slope's share, for reliefSlope.)
+float crestTop_ = 1.0;
 // (J: the warp the point was read through, its slope taken back by J^T; none, mat3(1.0).)
 vec4 crestFrom_(vec4 r, float size, float px, mat3 J) {
   float k = lost(px, size);
   if (k >= 1.0) return vec4(${f(RIDGED)}, 0.0, 0.0, 0.0);
   float v = 0.5 + ${f(SPREAD)} * (r.x - 0.5);
   // (Rounded over px, as CREASE has it, along its slope at the point itself; its slope the sharp crest's.)
-  float a = roundedAbs(abs(2.0 * v - 1.0), max(round_, min(${f(CREASE.px)} * px, ${f(CREASE.size)} * size)) * ${f(2 * SPREAD)} * length(transpose(J) * r.yzw));
+  float a0_ = abs(2.0 * v - 1.0);
+  float e_ = max(round_, min(${f(CREASE.px)} * px, ${f(CREASE.size)} * size)) * ${f(2 * SPREAD)} * length(transpose(J) * r.yzw);
+  float a = roundedAbs(a0_, e_);
+  crestTop_ = a0_ >= e_ ? 1.0 : a0_ / e_;
   return vec4(1.0 - a + (${f(RIDGED)} - 1.0 + a) * k, -2.0 * (2.0 * v - 1.0 < 0.0 ? -1.0 : 1.0) * ${f(SPREAD)} * (1.0 - k) * r.yzw);
 }
 // (Read only where px sees it at all.)
@@ -550,6 +537,91 @@ float reliefOf(vec3 q, vec2 land, float px, float hills) {
   whole_ = h;
   mean_ += hk * ${f(RELIEF_MEAN.hills)} + max(0.0, land.x) * ${f(RELIEF_MEAN.massif)};
   return h;
+}
+// Its slope there seen two ways at once (px and hills a, and b: the pixel's and its mesh's, glTrial.ts finerGlsl), rise over run along the point's frame, near its
+// sea less of it (byShore_): each size's own slope from the read that gave its height, how much the larger ones hold it taken as even round there. One place
+// read, once, where three places a step apart had been, for the far land's pixels, whose relief was half the land's time from high up (2026-12-16).
+vec3 slopeSeen_;
+vec3 slopeHeld_;
+void reliefSlopes(vec3 q, vec2 land, float pa, float ha, float pb, float hb) {
+  vec4 Q[7];
+  readsQ_(q, land, min(pa, pb), min(ha, hb), Q);
+  vec3 w = q;
+  mat3 J = mat3(1.0);
+  if (land.x > 0.0 || land.y > 0.0) {
+    // (Warped as its mesh is, for both: the same crests in the same places.)
+    vec4 w0 = softFrom_(Q[1], ${f(LATTICES[7]!)}, max(pa, pb));
+    vec4 w1 = softFrom_(Q[2], ${f(LATTICES[7]!)}, max(pa, pb));
+    vec4 w2 = softFrom_(Q[3], ${f(LATTICES[7]!)}, max(pa, pb));
+    w = q + 2600.0 * (vec3(w0.x, w1.x, w2.x) - 0.5);
+    // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
+    J = mat3(1.0) + 2600.0 * transpose(mat3(w0.yzw, w1.yzw, w2.yzw));
+  }
+  vec4 W[5];
+  readsW_(w, land, min(pa, pb), W);
+  mat3 Jt = transpose(J);
+  for (int way = 0; way < 2 + u_zero; way++) {
+    float px = way == 0 ? pa : pb;
+    float hills = way == 0 ? ha : hb;
+    float hk = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+    vec4 A = softFrom_(Q[0], ${f(LATTICES[4]!)}, hills);
+    vec3 g = hk * 400.0 * A.yzw;
+    float sq = sq_(hk * 400.0, A.yzw);
+    float r = 0.0;
+    float s = 0.0;
+    vec4 C = vec4(0.0);
+    vec4 S = vec4(0.0);
+    vec3 gS = vec3(0.0);
+    if (land.x > 0.0 || land.y > 0.0) {
+      if (land.y > 0.0) {
+        vec4 a = crestFrom_(W[0], ${f(LATTICES[8]!)}, px, J);
+        g += land.y * 420.0 * 0.6 * crestTop_ * (Jt * a.yzw);
+        vec4 b = crestFrom_(W[1], ${f(LATTICES[9]!)}, px, J);
+        g += land.y * 420.0 * 0.4 * crestTop_ * (Jt * b.yzw);
+        // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
+        sq += sq_(land.y * 420.0 * 0.6, Jt * a.yzw) + sq_(land.y * 420.0 * 0.4, Jt * b.yzw);
+      }
+      if (land.x > 0.0) {
+        C = crestFrom_(W[2], ${f(LATTICES[10]!)}, px, J);
+        r = C.x;
+        vec3 gC = crestTop_ * (Jt * C.yzw);
+        g += land.x * 2500.0 * 0.76 * r * gC;
+        sq += sq_(land.x * 2500.0 * 0.76 * r, Jt * C.yzw);
+        S = crestFrom_(W[3], ${f(LATTICES[11]!)}, px, J);
+        s = S.x;
+        gS = crestTop_ * (Jt * S.yzw);
+        float k = held_(sq);
+        float sK = ${f(RIDGED)} + k * (s - ${f(RIDGED)});
+        g += land.x * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS);
+        sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, Jt * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, Jt * S.yzw);
+      }
+    }
+    // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
+    vec4 B = vec4(0.0);
+    float k = 1.0;
+    if (land.x > 0.0) {
+      B = crestFrom_(W[4], ${f(LATTICES[12]!)}, px, J);
+      k = held_(sq);
+      float tK = ${f(RIDGED)} + k * (B.x - ${f(RIDGED)});
+      g += land.x * 2500.0 * 0.14 * (0.8 * tK * gS + (0.2 + 0.8 * s) * k * crestTop_ * (Jt * B.yzw));
+      sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, Jt * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, Jt * B.yzw);
+    }
+    B = softFrom_(Q[4], ${f(LATTICES[5]!)}, hills);
+    k = held_(sq);
+    g += hk * 120.0 * k * B.yzw;
+    sq += sq_(hk * 120.0 * k, B.yzw);
+    if (land.x > 0.0) {
+      B = crestFrom_(Q[5], ${f(LATTICES[13]!)}, px, mat3(1.0));
+      k = held_(sq);
+      g += land.x * 2500.0 * 0.06 * k * crestTop_ * B.yzw;
+      sq += sq_(land.x * 2500.0 * 0.06 * k, B.yzw);
+    }
+    B = softFrom_(Q[6], ${f(LATTICES[6]!)}, hills);
+    k = held_(sq);
+    g = byShore_ * (g + hk * 34.0 * k * B.yzw);
+    if (way == 0) slopeSeen_ = g;
+    else slopeHeld_ = g;
+  }
 }
 // (As its slopes are drawn: less of it near its sea.)
 float reliefAt(vec3 q, vec2 land, float px) { return byShore_ * reliefOf(q, land, px, 3.0 * px); }

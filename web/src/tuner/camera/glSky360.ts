@@ -4,6 +4,7 @@ import { LAG } from '@stargate/shared';
 import type { SkyLook } from '../../lib/atmosphere.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
+import { AIR_FAR_FROM, AIR_FAR_FS, AIR_FAR_ROWS, AIR_FAR_TABLE, airReach } from './airTable.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG, STAR_CELLS } from './galaxyStars.ts';
@@ -137,6 +138,8 @@ export const SKY_DEPTH = 0.99999;
 /** So many galaxies at most in the sky (galaxiesAt): the brightest. */
 const GALAXY_MOST = 8;
 const MANY_UNIT = 21;
+/** The air between the eye and the land from high up (airTable.ts): bound as each program that reads it is given it, others bind theirs there. */
+const FAR_AIR_UNIT = 29;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
 export { STAR_CELLS };
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
@@ -1261,6 +1264,19 @@ export class Sky360 {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+    if (fine) {
+      const tex = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0 + FAR_AIR_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, AIR_FAR_TABLE.around, AIR_FAR_ROWS);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE0);
+      this.farAir = { made: program(gl, VS, AIR_FAR_FS(WORLD_GLSL, AIR_GLSL)), tex, fbo, of: null, reach: [0, 1], drawnAt: 1 };
+    }
     const own = this.fresh();
     this.tables = own.tables;
     this.lightTable = own.lightTable;
@@ -1271,6 +1287,25 @@ export class Sky360 {
 
   /** The programs that make an air's tables on the card, where it draws floats: the light scattered many times, the sky's light on the land. */
   private readonly airPrograms: { many: Made; light: Made } | null = null;
+  /** The air between the eye and the land below it, for which eye it was last drawn, its nearest and farthest, how open the eye was (airTable.ts); none, no floats. */
+  private farAir: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: Aloft | null; reach: [number, number]; drawnAt: number } | null = null;
+  /** It drawn for this eye, from high enough, on a world with air. */
+  private drawFarAir(air: Aloft) {
+    const t = this.farAir;
+    if (!t) return;
+    t.of = null;
+    if (air.high < AIR_FAR_FROM || air.space <= 0 || !(air.globe.air.top > 0)) return;
+    const gl = this.gl;
+    t.of = air;
+    t.reach = airReach(air.y, RADIUS).map(Math.log2) as [number, number];
+    t.drawnAt = air.globe.exposure * this.adapt;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.viewport(0, 0, AIR_FAR_TABLE.around, AIR_FAR_ROWS);
+    gl.useProgram(t.made.p);
+    this.setGlobe(t.made, air, 'raw');
+    if (t.made.u.u_farAir) gl.uniform4f(t.made.u.u_farAir, ...t.reach, t.drawnAt, 1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
   /** A world's, none of it made yet but its tables' room. */
   fresh(): SkyWorld {
     const gl = this.gl;
@@ -1383,6 +1418,7 @@ export class Sky360 {
     if (made.u.u_view) gl.uniform2f(made.u.u_view, air.globe.exposure * this.adapt, this.fine ? 0 : 1);
     if (made.u.u_adapted && !this.fine) gl.uniform2f(made.u.u_adapted, this.adapt, SUN_CD / (air.globe.exposure * this.adapt));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.drawFarAir(air);
     gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.metered(air, sky);
@@ -1722,11 +1758,22 @@ export class Sky360 {
     if (u.u_tiles) gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
     if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
     if (u.u_climate) gl.uniform1i(u.u_climate, CLIMATE_UNIT);
+    if (u.u_water) gl.uniform1i(u.u_water, WATER_UNITS[0]);
+    this.setLevels(u, planet);
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
     if (u.u_sea) gl.uniform1f(u.u_sea, planet?.sea ?? -320);
   }
 
+  /** Its map's finer levels, how far each reaches and how much of it shows (globeGlsl.ts mapAt), for a program in use. */
+  private setLevels(u: Made['u'], planet: Planet | null) {
+    const gl = this.gl;
+    const lod = planet?.lod;
+    if (u.u_fade && lod) gl.uniform4fv(u.u_fade, lod.fades);
+    if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);
+    if (u.u_levelReach) gl.uniform4fv(u.u_levelReach, lod ? lod.reach : [0, 0, 0, 0]);
+    if (u.u_levelSeen) gl.uniform4fv(u.u_levelSeen, lod ? lod.seen : [0, 0, 0, 0]);
+  }
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
   setGlobe({ u }: Made, aloft: Aloft | null, as: 'raw' | 'seen' = 'seen') {
     // (A program of the air alone, the light scattered many times', may not read the eye's u_globe.)
@@ -1738,6 +1785,15 @@ export class Sky360 {
     if (u.u_frame) gl.uniformMatrix3fv(u.u_frame, false, (aloft ? frameAt(aloft.up) : frameAt([0, 1, 0])).flat());
     // (An airless world's dust lights its land from high up as the other pages' ball of it: from DUST_FROM to DUST_TO of its radius up.)
     if (u.u_dust) gl.uniform3f(u.u_dust, this.dust?.[0] ?? 0, this.dust?.[1] ?? 0, this.dust && aloft ? smooth(DUST_FROM * RADIUS, DUST_TO * RADIUS, aloft.y) : 0);
+    if (u.u_farAirs) {
+      const t = this.farAir;
+      gl.activeTexture(gl.TEXTURE0 + FAR_AIR_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, t?.tex ?? null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(u.u_farAirs, FAR_AIR_UNIT);
+      // (Its light holds the eye's opening as it was drawn; the land's program gives it its own, u_globe.z.)
+      gl.uniform4f(u.u_farAir!, ...(t?.reach ?? ([0, 1] as const)), 1 / (t?.drawnAt ?? 1), t && aloft && t.of === aloft ? 1 : 0);
+    }
     const planet = planetMade();
     if (u.u_map) {
       this.bindMap(planet);
@@ -1749,11 +1805,7 @@ export class Sky360 {
       this.bindTiles(planet);
       gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
       if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
-      const lod = planet?.lod;
-      if (u.u_fade && lod) gl.uniform4fv(u.u_fade, lod.fades);
-      if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);
-      if (u.u_levelReach) gl.uniform4fv(u.u_levelReach, lod ? lod.reach : [0, 0, 0, 0]);
-      if (u.u_levelSeen) gl.uniform4fv(u.u_levelSeen, lod ? lod.seen : [0, 0, 0, 0]);
+      this.setLevels(u, planet);
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_turned) gl.uniform4fv(u.u_turned, this.turnedNow());

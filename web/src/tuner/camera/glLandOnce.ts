@@ -13,11 +13,11 @@ import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES, WATER_KEPT_GLSL } from './t
 import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
-export const ONCE_UNITS = { color: 22, depth: 23, g: 24, w: 25 } as const;
+export const ONCE_UNITS = { color: 22, depth: 23, g: 24, w: 25, n: 2 } as const;
 /** G's layers, RGBA32UI each, and its 1/w (R32UI): what each holds, in step with FS_PACK and B's `fromG`. */
 export const G_LAYERS = 4;
-/** Bytes a pixel: A's colour and depth, G's layers and its 1/w. */
-export const ONCE_BYTES = { one: 8, once: 8 + 16 * G_LAYERS + 4 } as const;
+/** Bytes a pixel: A's colour and depth, G's layers and its 1/w, its normal with its relief. */
+export const ONCE_BYTES = { one: 8, once: 8 + 16 * G_LAYERS + 4 + 4 } as const;
 /** The buffers are made a little larger than the window, rounded up to so many pixels, and kept as it shrinks: not made again at each pixel of a window dragged. */
 export const ONCE_ROUND = 64;
 
@@ -172,7 +172,7 @@ void main() {
 /**
  * G: what the far land's colour needs at each pixel, packed in four layers and its 1/w (the land: not 0). Its slopes' normal worked out here, on
  * its triangle; the pixel's footprint (fwidth of its place) too: both as the far land's own shader has them.
- *  0: its point v_q (3), its footprint L;  1: its height v_at.y, its water (terrain.ts WATER_KEPT_GLSL), its climate (2);  2: its climate's year v_k (3), its mesh's normal;
+ *  0: its point v_q (3), its footprint L;  1: its height v_at.y, its water (terrain.ts WATER_KEPT_GLSL), its climate (2);  2: its climate's year v_k (3) and how its map has it v_lie (3), halves, its mesh's normal;
  *  3: its slopes' normal, the way north (x, y), its z and how deep a hollow (v_shape.z), v_shape.x less its y (never both) and v_depth. Normals octahedral, the rest 16-bit halves.
  */
 export const FS_PACK = `${TOP}
@@ -187,6 +187,7 @@ flat in vec3 v_along;
 in vec2 v_climate;
 in vec3 v_shape;
 in vec3 v_k;
+in vec3 v_lie;
 in vec3 v_north;
 uniform mat3 u_origin;
 ${SLOPES_AT_GLSL}
@@ -203,7 +204,7 @@ void main() {
 ${SLOPES_NORMAL_GLSL}
   g0 = uvec4(floatBitsToUint(v_q), floatBitsToUint(max(length(fwidth(v_at.xz)), 1e-30)));
   g1 = uvec4(floatBitsToUint(v_at.y), waterKept() ? waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w) : 0u, floatBitsToUint(v_climate));
-  g2 = uvec4(floatBitsToUint(v_k), octOf(mesh));
+  g2 = uvec4(packHalf2x16(v_k.xy), packHalf2x16(vec2(v_k.z, v_lie.z)), packHalf2x16(v_lie.xy), octOf(mesh));
   g3 = uvec4(octOf(n), packHalf2x16(v_north.xy), packHalf2x16(vec2(v_north.z, v_shape.z)), packHalf2x16(vec2(v_shape.x - v_shape.y, v_depth)));
   gw = floatBitsToUint(gl_FragCoord.w);
 }`;
@@ -214,6 +215,7 @@ ${SLOPES_NORMAL_GLSL}
  * its height are G's own.
  */
 export const G_INPUTS_GLSL = `uniform highp usampler2DArray u_g;
+uniform highp usampler2D u_onceN;
 uniform mat3 u_eyeFrame;
 uniform vec3 u_lift;
 uniform vec3 u_up;
@@ -232,6 +234,8 @@ vec3 v_north;
 // (Its footprint and its slopes' normal, G's.)
 float g_L;
 vec3 g_n;
+// (How its map has it: how mountainous, how cut, how high over its sea.)
+vec3 g_lie;
 vec4 pieceWater_ = vec4(-60.0, 0.0, 0.0, 0.0);`;
 /** B's own: its inputs filled from G at its pixel (after the shader's helpers: angleOf, u_eyeAt, u_origin). */
 export const FROM_G_GLSL = `${WORLD_GLSL}${WATER_KEPT_GLSL}
@@ -246,9 +250,11 @@ void fromG() {
   float h = uintBitsToFloat(b.x);
   if (waterKept()) pieceWater_ = waterFrom(b.y);
   v_climate = uintBitsToFloat(b.zw);
-  v_k = uintBitsToFloat(c.xyz);
+  vec2 kz_ = unpackHalf2x16(c.y);
+  v_k = vec3(unpackHalf2x16(c.x), kz_.x);
+  g_lie = vec3(unpackHalf2x16(c.z), kz_.y);
   v_out = octTo(c.w);
-  g_n = octTo(d.x);
+  g_n = octTo(texelFetch(u_onceN, p, 0).r);
   vec2 zs = unpackHalf2x16(d.z);
   v_north = vec3(unpackHalf2x16(d.y), zs.x);
   vec2 ld = unpackHalf2x16(d.w);
@@ -268,6 +274,29 @@ void fromG() {
   v_rel = (v_q - u_lift + ((h < u_land.x - dips_ - 0.01 ? h : max(h, u_land.x)) - R_ * bent / (long_ * (1.0 + long_))) * v_way) * u_eyeFrame;
   v_color = vec3(0.0);
 }`;
+
+/**
+ * R: G's slopes' normal with the relief finer than its slopes, a step of its own before B, whose source is cut at its main() (the same inputs, the same
+ * relief). In one program with B's colours, its seas and its light, the card had so much to hold at once that all of it ran slower: 22 ms at 37 km over
+ * World 3000, whatever was taken out of it (2026-12-16). `finer`: that relief (glTrial.ts finerGlsl), over `n`.
+ */
+export function reliefPass(source: string, finer: string): string {
+  const main = source.lastIndexOf('\nvoid main() {');
+  const put = (t: string, a: string, b: string) => {
+    if (!t.includes(a)) throw new Error(`glLandOnce.ts: no ${a}`);
+    return t.replace(a, b);
+  };
+  const head = put(put(source.slice(0, main), 'out vec4 o;', 'layout(location = 0) out uint o;'), 'octTo(texelFetch(u_onceN, p, 0).r)', 'octTo(d.x)');
+  return `${head}
+void main() {
+  fromG();
+  vec3 n = normalize(v_out);
+  ownClimate();
+  float px = max(g_L * 0.7, 0.0005);
+${finer}
+  o = octOf(n);
+}`;
+}
 
 /**
  * classify: over the window, in the card's own squares of four: a square whose 1/w (affine across a plane on the screen) jumps between its two
@@ -404,8 +433,10 @@ export class OnceBuffers {
   private depth: WebGLTexture | null = null;
   private g: WebGLTexture | null = null;
   private w: WebGLTexture | null = null;
+  private n: WebGLTexture | null = null;
   private a: Target | null = null;
   private gTarget: Target | null = null;
+  private nTarget: Target | null = null;
   /** Each step's buffers found incomplete, or out of memory: that step not drawn again (said once). */
   failed = { one: false, once: false };
 
@@ -456,6 +487,13 @@ export class OnceBuffers {
     for (let i = 0; i < G_LAYERS; i++) gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, this.g, 0, i);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + G_LAYERS, gl.TEXTURE_2D, this.w, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
+    this.n = this.texture(ONCE_UNITS.n, (gl) => gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32UI, W, H), gl.NEAREST);
+    const relief = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, relief);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.n, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
+    this.nTarget = { fbo: relief, size: [W, H] };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     const whole = gl.getParameter(gl.MAX_DRAW_BUFFERS) > G_LAYERS && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.gTarget = { fbo, size: [W, H] };
@@ -471,6 +509,15 @@ export class OnceBuffers {
   bindA() {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.a!.fbo);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+  }
+  /** Its normal with its relief bound, drawn into; on its unit, for B to read. */
+  bindN() {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + ONCE_UNITS.n);
+    gl.bindTexture(gl.TEXTURE_2D, this.n);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.nTarget!.fbo);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
   }
   /** G bound, its layers and its 1/w drawn into. */
@@ -519,9 +566,9 @@ export class OnceBuffers {
 
   free() {
     const gl = this.gl;
-    for (const t of [this.color, this.depth, this.g, this.w]) if (t) gl.deleteTexture(t);
-    for (const f of [this.a, this.gTarget]) if (f) gl.deleteFramebuffer(f.fbo);
-    [this.color, this.depth, this.g, this.w, this.a, this.gTarget] = [null, null, null, null, null, null];
+    for (const t of [this.color, this.depth, this.g, this.w, this.n]) if (t) gl.deleteTexture(t);
+    for (const f of [this.a, this.gTarget, this.nTarget]) if (f) gl.deleteFramebuffer(f.fbo);
+    [this.color, this.depth, this.g, this.w, this.n, this.a, this.gTarget, this.nTarget] = [null, null, null, null, null, null, null, null];
     this.size = [0, 0];
   }
 }

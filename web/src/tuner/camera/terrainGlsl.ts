@@ -6,7 +6,7 @@
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
 import { CRATERS_FOR_COVERS, FROST, SHAPE_GLSL } from './relief.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
-import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
+import { MAP_READ_GLSL, ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS, WATER_KEPT_GLSL } from './terrain.ts';
@@ -427,8 +427,9 @@ void main() {
  * patch's middle (terrain.ts placedOf), so far turned into its parent as the quadtree has it (quadtree.ts morphOf).
  * `field`: the covers' choosing field worked out at its vertices, as its piece's spacing fades it, not in each pixel (the cost cut tried side by
  * side, Play in 3D's ?landtrials: docs/LAND_UP_CLOSE_PLAN.md phase 3; as the atlas would keep it, made once a piece, but for its parent's).
+ * `lie`: how its map has it there, for the relief each pixel adds from high up (glLandOnce.ts FS_PACK): read at every pixel it took 6 of the land's 23 ms.
  */
-export const TERRAIN_VS = (head: string, climate = false, field = false) => `${head}
+export const TERRAIN_VS = (head: string, climate = false, field = false, lie = false) => `${head}
 precision highp usampler2D;
 layout(location = 0) in vec2 a_grid;
 // Its patch: its middle on the cube (the gate's land's frame) and its depth; a quad's step along and which quarter; across and how far faded in;
@@ -469,20 +470,23 @@ flat out vec3 v_along;
 out vec2 v_climate;
 out vec3 v_shape;
 ${KEPT_READ_GLSL}
-${WORLD_GLSL}${ANGLE_GLSL}
+${lie ? `${TURF_GLSL}
+uniform mat3 u_toMap;
+${MAP_READ_GLSL}` : `${WORLD_GLSL}${ANGLE_GLSL}`}
 ${climate ? `// Its climate's year (globeMap.ts climate: half its year's swing, °C, what its rain's season adds to its dry edge, m, its driest moment's rain over
 // its year's), read aside as its map is (globe.ts climateAt); the way north on the chart at its origin and its latitude's sine (land.ts points.north):
 // at its vertices, slow enough (cover.ts, docs/LAND_UP_CLOSE_PLAN.md phases 3 and 4).
-uniform mat3 u_toMap;
-uniform samplerCube u_climate;
+${lie ? '' : 'uniform mat3 u_toMap;\n'}uniform samplerCube u_climate;
 out vec3 v_k;
 out vec3 v_north;
-${ASIDE_GLSL}${NORTH_GLSL}` : ''}
+${lie ? '' : ASIDE_GLSL}${NORTH_GLSL}` : ''}
 ${field ? `// The covers' choosing field at this vertex (cover.ts choiceAt), as its piece's spacing fades it.
 ${LOOK_GLSL}
 ${CHOICE_GLSL}
 out float v_choice;` : ''}
-vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
+${lie ? `// How mountainous, how cut into hills and valleys, how high over its sea its map has it.
+out vec3 v_lie;` : ''}
+${lie ? '' : 'vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }'}
 // Its way, and how far that is from its middle's (terrain.ts wayOf).
 vec3 offOf(vec2 ab, out vec3 d) {
   vec3 m = a_middle.xyz;
@@ -541,7 +545,10 @@ ${climate ? `  v_k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
   float lat_ = dot(pole_, d);
   vec3 north_ = transpose(u_origin) * carried(pole_ - d * lat_, d, u_origin[1]);
   v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), northBy(lat_));` : ''}
-  v_q = a_from.xyz + R_ * off + u_lift;
+${lie ? `  vec4 wet_;
+  vec4 map_ = mapAt(d, wet_);
+  v_lie = vec3(map_.w * u_land.y, ruggedAt(d, map_), map_.x);
+` : ''}  v_q = a_from.xyz + R_ * off + u_lift;
 ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spacing, its parent's as it turns into it.)
   v_choice = choiceAt(v_q, ${f(GEOMETRY)} * R_ * length(a_along.xyz) / length(a_middle.xyz) * (1.0 + k));
 ` : ''}  // (Where it is on the chart: near the eye from the eye, in small numbers, as exact as the land under it; far off, as the chart has its way.)

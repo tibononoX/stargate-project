@@ -28,6 +28,11 @@ const NO_AIR_NEAR = `  through_ = vec3(1.0);
 /** The same seen through all of it, from high up. */
 export const AIR_FAR = 'airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);';
 const NO_AIR_FAR = 'through = vec3(1.0);\n    inAir = vec3(0.0);';
+/** The same once a pixel from 3 km up: read in its picture (airTable.ts), worked out only where the eye has none (another world near, a card that draws no floats). */
+export const AIR_ONCE = `if (u_farAir.w > 0.5) airTo(way, off, v_at.y, through, inAir);
+    else {
+      ${AIR_FAR}
+    }`;
 
 /** The land's shader's text for a kind of world: what it has not written in (worldBlock.ts `kit_`, its first two numbers). */
 export function forKind(text: string, kind: LandKind): string {

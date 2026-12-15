@@ -87,8 +87,7 @@ In the Dev app, 2560 by 1440 for the land's figures, Direct3D, no other copy ope
   without grass too (turf.ts `PATCHES_MS`); and what the land does to sounds, with no air to carry any (spatial/scene.ts).
 - **The land from 5 to 90 km up is its pixels**: one plain colour takes 0.5 ms of its 25 to 30. Its relief pixel by pixel is half of it: read at three places a step
   apart, twice each. Its noises' corners kept between these (relief.ts `RELIEF_KEPT`) and its craters drawn once for the three (`cratersOf6`): World 3000 from 37 km
-  30.7 ms to 26.2, the same picture. Still over a 60th of a second: next, its slope worked out from one read and not three (some 6 ms more), then its colours far
-  off, worked out twice where the planet's own replace them (some 4), and its air (some 6, at one sample a pixel).
+  30.7 ms to 26.2, the same picture. Still over a 60th of a second: what brought it under is below (2026-12-16).
 - **A small moon's land was never all made**: its finest pieces, the same number of halvings as an Earth's, are a few metres wide, and they were asked for within 200 m
   all the same: 156,000 pieces on a moon of 370 km, 15,800 on one of 1,250, 1,024 held. The land was drawn at a third of its detail, hundreds of its pieces always
   waiting, black where none stood in. Now as fine as need be there, points 2.5 m apart (quadtree.ts `fineDepth`), finer only by the distance: 1,330, as an Earth. Seen
@@ -98,3 +97,20 @@ The owner: "on the initial game load, it doesn't freeze up the whole computer by
 by the browser) had all 62 compiling at once: the graphics process on 11 of 16 threads, the trees' and the land's workers on the rest, 97 % for some 15 s. Now a quarter
 of the threads' worth of programs at once, 3 at least, the longest first (lib/glProgram.ts `fewAtOnce`, asked for by Play in 3D alone), and trees grown by a fifth of them
 (trees/grow.ts). The few longest programs decide how long it takes: 57.5 s before and after. The land's once-a-pixel program, not waited for, goes last.
+## The land from high up at 60 a second (2026-12-16)
+At 37 km over World 3000 (2560 x 1440, Direct3D, an RTX 4060 Ti, noon, 35 degrees down) the land took 31.2 ms of a frame of 32.9, its new water in: 31 frames a second.
+Now 12 to 14 ms, 60 a second once warm (the app's first run after it opens shows some 51 to 54). Moon c from 12 km: 15 ms, 57 a second. Three things:
+- **The air** between the eye and the land, eight steps a pixel: 31.2 to 21.9 ms. It hangs on how far, which way and how high a point is, so it is worked out once a frame
+  for 96 ways, 64 distances and 20 heights, and read between them (airTable.ts; the same steps). Only the program that colours the land once a pixel reads it: the near
+  land's has its 16 textures already.
+- **The relief finer than its slopes in a pass of its own** (glLandOnce.ts `reliefPass`), before the colours: 21 to 11 ms. In one program with the colours, the seas and
+  the light, nothing taken out of it alone made it quicker (the map's read, the relief read once: no gain till it was split). A program of that size is worth cutting.
+- With the split, the relief read at one place for both its uses (relief.ts `reliefSlopes`, its slope worked out, not three heights apart) and its map read at the land's
+  corners (terrainGlsl.ts TERRAIN_VS `lie`): some 19 to 12 ms against the old way of both and of the air in the same two passes.
+
+Under 3 km, where the land is coloured as it is drawn, the relief's one place alone helps: from 1.5 km over World 3000, 28.4 to 19.4 ms, a frame of 24: **still under 60**,
+and the next to look at (its air and its relief in one program with all the rest, some 2.7 colourings a pixel).
+
+Told against the old sums put back in the new programs, four views (4, 9 and 37 km, Moon c at 12): under 0.1 of 255 apart on average, 17 at most on single pixels.
+Tried, no gain: not working out both the far land's colours and the planet's where only one shows; the edges' squares (under 1 ms).
+How to time it: the card's busy share (nvidia-smi) times the frame's length. The passes' own timers wander by some ms from run to run.
