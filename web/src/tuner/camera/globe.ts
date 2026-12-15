@@ -15,12 +15,12 @@ import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, 
 import { lookPoint } from './look.ts';
 import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
-import { BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, placeWorld } from './planet.ts';
+import { BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, onWorld, placeWorld } from './planet.ts';
 import { worldMap } from './worldMap.ts';
 
 export type V3 = readonly [number, number, number];
-/** Its radius, m, where the gate stands. */
-export const RADIUS = BODY.radiusKm * 1000;
+/** Its radius, m, where the gate stands; another world's once it is placed (planet.ts setWorld). */
+export let RADIUS = BODY.radiusKm * 1000;
 /** The land made piece by piece (trees, grass) goes so far from the gate, m: further off, only its shape and its colours. */
 export const MADE = 200_000;
 /** This far from the gate its far land is coloured as the woods and meadows round it, m; wholly by the planet's climates from there (its heights are the planet's everywhere). */
@@ -410,3 +410,13 @@ export function latLonAt(x: number, z: number): { latitude: number; longitude: n
 }
 /** Where a latitude and longitude is on the chart as it is now. */
 export const chartOfLatLon = (latitude: number, longitude: number) => flatAt(offMap(planet().turn, mapWayOf(latitude, longitude)));
+
+// (Another world placed in this one's stead, in place: its radius, the chart back where one comes down on it, what was made of this one let go. planet.ts
+// setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  RADIUS = BODY.radiusKm * 1000;
+  Object.assign(origin, { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: UP, atGate: true, unrolled: [0, 0] });
+  made = null;
+  gravity = null;
+  readying = null;
+});

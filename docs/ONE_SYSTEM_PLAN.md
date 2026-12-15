@@ -1,0 +1,66 @@
+# One star system in one page (Play in 3D)
+
+The owner's request, 2026-12-15: "What are our options to have a fully seamless, fullscale star system that allows planetary landings without loading
+times? Maybe the way we built the worlds around "pages" isn't right?", then, of the options laid out (1: keep the pages; 2: one page, the world swapped
+in place; 3: one scene for the whole system), "Do 2 and 3". Play in 3D only (`web/src/tuner/camera/`); the 2D game is untouched. One phase at a time,
+each with the owner's OK before the next.
+
+## What there is
+
+A world is worked out once, as its page opens, from its address (voyage.ts, its header): `planet.ts` reads the seed, the body (`?body=`, a planet's index
+or a moon's id) and where one lands, and keeps them as constants (SEED, BODY, ENV, INDEX, MOON, GATED, LAND...); `globe.ts` its radius and the chart's
+origin; some 26 more constants are derived from them as their modules load, and some 40 module-level variables hold what is made of them (world.ts 11,
+land.ts, relief.ts, mapClient.ts, heavens.ts...). Another world is another page: made ahead in an iframe as the ship nears it, unseen, the ship handed
+over where both pages draw the same (docs/real-sky-plan/10 phase 8, 11 phase 5), the first page then let go.
+
+What that costs (the play logs and the owner's flights of 2026-12-14 and 15):
+- Two whole games during every approach: two WebGL contexts, every program compiled twice (5 s with the shaders' text cached, 25 s without:
+  worldPrograms.test.ts), two sound graphs, two map workers.
+- The hand-over only where both pages draw alike: a planet and its moon had to be made to match (11 phase 5); each new thing drawn must too.
+- What crosses is packed and unpacked (`Handed`): each arrival a place for bugs (the pilot on foot for a moment, the page's own planet not drawn from
+  far, a callback before its word was known: 2026-12-15).
+- One world's land at a time: a moon's land and its planet's are never both in detail.
+
+What carries over to all of it: every body where it is in the system's frame (heavens.ts, space.ts), each from the eye (the floating origin for what is
+near it: farOrigin.ts), each body by its stage as it comes (a dot, a disc, a ball: docs/real-sky-plan/08 and 10), maps made in workers for any seed and
+body (mapClient.ts `other`), and the shaders the same for every world, its numbers in one block (worldBlock.ts; CLAUDE.md "No world's own number in a
+shader's text"): one set of programs can draw any world.
+
+## Option 2: one page, the world swapped in place
+
+1. **The world as a value** (done, 2026-12-15; no change seen). `planet.ts` and `globe.ts` export their world as variables (`export let`: an ES module's
+   exports are live, every importer sees them change), set by `setWorld` (a world asked for: its body, where one comes down), which then tells every
+   module holding something made of the world (`onWorld`; `placeWorld` and `onPlaced` stay for its environment once its gate's place is worked out).
+   Found with the bundler's parser (rolldown parseAst): 9 values made of the world as their modules load (the radius, the trees' cells, the air, its
+   refraction and its eye, the ground's bulges, a locked day, the world's name), made again there; and what keeps one world's data (the made planet and
+   its gravity, the chart's origin and the page's shift, the land's function, its tiles' reads, its sea, climate and craters, the sounds' covers, the
+   sky's heavens, neighbours and aurora, the rocks and floors round one, the air for the jumper's speed) let go. What is the system's (its galaxy's
+   stars, its small moons' shapes, which planets one may land on) or the player's (the torch) kept. Tests: worldSwitch.test.ts (a page on the gate's
+   world switched to planet II in place is, every value and its land's heights, a page opened on planet II; and back; it fails with any of those let
+   go missed), worldBound.test.ts (the parser's search: every value made of the world as a module loads is set again in its onWorld). Still one
+   world a page: nothing switches it yet.
+2. **The next world made in the same page, unseen.** For a body ahead (where the iframe is made today): its map in its worker, its ground's pictures,
+   its world block's numbers, its land's first tiles, each at its time, the frame never held (the frame rate kept: a budget a beat, as the land's
+   tiles are now); the renderer's own of a world (the terrain's tiles, the forest's, the things', the ground's textures) made for it beside the
+   current one's. Its memory measured, and the iframe's before it: no more than one page's.
+3. **Switched in place** where the ship goes over (the hand-over's point, as now): the world placed (`placeWorld`), the renderer's turned to the next
+   world's, the ship, the eye, the sound and all that the page keeps carried in memory, no longer packed into an address; the old world's freed after.
+   The iframe kept only for the gate, to another system, under the wormhole's tunnel. Flown in the browser: gate world to another planet, a planet to
+   its big moon and back, landed on each; the play log for each swap's beat.
+
+## Option 3: one scene for the whole system
+
+4. **The system's worlds held at once**, each at its stage (a dot, a disc, a ball, land) by where the eye is and how big it is in view, within a memory
+   budget (the farthest let go first); the eye's frame the body whose pull holds it (space.ts), what is near drawn from the eye (farOrigin.ts).
+5. **More than one land at once**: each world near enough or big enough in view drawn as land, its own terrain and tiles, culled and budgeted as the
+   page's own is now (CLAUDE.md "What the player cannot see is not drawn"); a moon's land under the jumper with its planet's land in its sky, and the
+   other way round. Where a ball is enough (its relief under a pixel), it stays a ball: measured.
+6. **No hand-over**: no world is the page's own; the gate's world one body among the others; land streams in and out by distance, the swap point gone,
+   and with it the matching the pages needed. Last, if the owner wants it: through the gate to another system, that system made in the same page under
+   the tunnel.
+
+## Working with the other sessions
+
+Every phase touches much of `camera/`. While it is built: each session merges rebuild before it commits; no new module-level constant made of the world
+(a seed, a body, a radius): read it where it is used, or make it again on `onWorld` (phase 1 on; worldBound.test.ts holds it); a new thing drawn for a world holds its own per world
+(phase 2 on). Each phase merged as soon as it is done, so that the others build on it.

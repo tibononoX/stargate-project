@@ -125,6 +125,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Displacement against parallax for the ground near: what each costs, what Play in 3D uses each for | [render tricks 03](render-tricks/03-the-ground-in-relief.md) |
 | The sun through the leaves in Play in 3D: its glare held to the share of its disc seen (none through the gate, the land, the leaves), its light through the crowns' gaps and round their edges | [render tricks 04](render-tricks/04-the-sun-through-the-leaves.md) |
 | Far from the page's origin in space: what 32-bit numbers hold, the pilot torn apart 7 AU out, what is near the eye drawn from its place | [render tricks 05](render-tricks/05-far-from-the-origin.md) |
+| **One star system in one page**: why a world was a page, what it cost, the world swapped in place and then one scene for the whole system, phase by phase (the owner, 2026-12-15: "Do 2 and 3") | [ONE_SYSTEM_PLAN](ONE_SYSTEM_PLAN.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |

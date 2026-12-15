@@ -11,6 +11,7 @@ import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
 import { NO_CRATERS, type CraterWorld } from './craters.ts';
 import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
+import { onWorld } from './planet.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -137,6 +138,8 @@ export const limits = { sea: -Infinity };
  * its air cools with height, °C a m, Köppen's dry edge there, m a year (climate.ts edgeOf). As a 2D forest's till the planet says.
  */
 export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54, half: 10, term: 0.14, driest: 0.06 };
+/** And as it was before any planet said: what another world placed in this one's stead starts from (planet.ts setWorld). */
+const HERE_FIRST = { ...here };
 /** Its craters (craters.ts: its map's, globe.ts; none with no planet). */
 export const craters: { world: CraterWorld } = { world: NO_CRATERS };
 export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null, world: CraterWorld = NO_CRATERS) => {
@@ -596,3 +599,18 @@ export function groundOfPiece(p: Piece): { corners: Float32Array; triangles: Uin
     }
   return { corners, triangles };
 }
+
+// (Another world placed in this one's stead, in place: what was kept of this one let go, made again for the next as it is asked for. planet.ts setWorld,
+// docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  grids.clear();
+  planetAt = null;
+  limits.sea = -Infinity;
+  Object.assign(here, HERE_FIRST);
+  craters.world = NO_CRATERS;
+  leafLand = null;
+  leafKept.clear();
+  leafCoarse.clear();
+  coarseRead = false;
+  kept.clear();
+});

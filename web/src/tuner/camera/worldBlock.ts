@@ -4,7 +4,7 @@ import { planetMade, RADIUS } from './globe.ts';
 import { EARTHLIKE } from './kit.ts';
 import { WARP } from './globeMap.ts';
 import { CUT, midShift } from './place.ts';
-import { BODY, SEED, SEEDED } from './planet.ts';
+import { BODY, SEED, SEEDED, onWorld } from './planet.ts';
 import { GRID, nodeSide } from './quadtree.ts';
 import { OVERLAP } from './terrain.ts';
 import { FINE } from './thingPlaces.ts';
@@ -15,7 +15,9 @@ import { bulgeNumbers } from './bulges.ts';
 import { NO_CRATERS } from './craters.ts';
 
 type Name = (typeof WORLD_NUMBERS)[number][0];
-const locked = SEEDED.day.locked !== undefined;
+let locked = SEEDED.day.locked !== undefined;
+// (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => void (locked = SEEDED.day.locked !== undefined));
 /** Its numbers (worldGlsl.ts says what each is). */
 export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   R_: RADIUS,

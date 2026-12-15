@@ -8,7 +8,7 @@
 import { seededRandom } from '@stargate/shared';
 import { centreOf } from '../../lib/gateShine.ts';
 import { BAND, RADIUS, RAISED, RISE } from '../../lib/gate3d/layout.ts';
-import { SEED } from './planet.ts';
+import { SEED, onWorld } from './planet.ts';
 import { feetAt } from '../../lib/dhd/mesh.ts';
 import { toWorld } from '../../lib/dhd/place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
@@ -88,7 +88,9 @@ export function bulgesFor(seed: number): Bulges {
   };
 }
 /** This world's. */
-export const BULGES = bulgesFor(SEED);
+export let BULGES = bulgesFor(SEED);
+// (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => void (BULGES = bulgesFor(SEED)));
 /** As the world's block holds them (worldBlock.ts): bulge_, bulgeLook_, bulgeShift_. */
 export const bulgeNumbers = (b: Bulges = BULGES) => ({
   bulge_: [b.gate.high, b.gate.wide, b.dhd.high, b.dhd.wide],

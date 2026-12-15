@@ -24,7 +24,7 @@ import type { Hearing } from '../../lib/spatial/scene.ts';
 import { gateHere, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
 import { TREE, climates, grassyAt, heightAt, limits, woodedAt } from './land.ts';
-import { BODY, ENV, SEED } from './planet.ts';
+import { BODY, ENV, SEED, onWorld } from './planet.ts';
 import { onRockAt, type RockHere } from './rockSolids.ts';
 
 /** Where the gate is heard from when it is not on the chart: beyond any sound's way. */
@@ -290,3 +290,14 @@ export function tellSteps(w: Walker, m: Mover, ground: Ground, figure: Figure, o
     sayCue({ ...d, who: '', figure, x: cx, y, z: cz, behind: cz < 0, surface: on.kind, wet: on.wet, vx: m.vx, vz: m.vz, n: ++told, ...(on.brush > 0 ? { brush: on.brush } : {}) });
   }
 }
+
+// (Another world placed in this one's stead, in place: what was kept of this one let go, made again for the next as it is asked for. planet.ts setWorld,
+// docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  world = null;
+  shore = null;
+  coverWorlds.clear();
+  covered.clear();
+  coveredFor = '';
+  sunWas = null;
+});

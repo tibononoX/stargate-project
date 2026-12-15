@@ -38,7 +38,7 @@ import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
 import { soundWorld } from '../../lib/ambience/world.ts';
 import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
-import { BODY, onPlaced } from './planet.ts';
+import { BODY, onPlaced, onWorld } from './planet.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
 import { pressedSoFar } from '../../lib/state.ts';
 import { LandWatch, landShown } from './landShown.ts';
@@ -247,6 +247,14 @@ const PILOT_ASKED = asked.has('pilot');
 const LOOKS = 0.0035;
 /** The air of the world where the gate stands, for the jumper's speed (airSpeed.ts), worked out again as the world is placed. */
 let airKept: { env: Environment; air: AirSpeed } | null = null;
+// (Another world placed in this one's stead: what was round him on it, and its air, let go. planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  Object.assign(shift, { x: 0, z: FROM });
+  rocksRound = [];
+  floorRound = () => -Infinity;
+  aboardLow = null;
+  airKept = null;
+});
 const airHere = (): AirSpeed => {
   if (airKept?.env !== ENV) airKept = { env: ENV, air: airSpeedOf(ENV.atmosphere, surfaceTemperature(ENV), BODY.scaleHeight) };
   return airKept.air;
@@ -561,7 +569,10 @@ function moonName(id: string): string {
 }
 const GATE_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED)?.name ?? `World ${SYSTEM_SEED}`;
 /** (Another planet of its system: so many from its star, docs/real-sky-plan/10 phase 8; a moon, as the star system map names it: docs/real-sky-plan/11 phase 5.) */
-const WORLD_NAME = GATED ? GATE_NAME : MOON ? `${GATE_NAME}'s system, ${moonName(MOON)}` : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;
+const worldName = () => (GATED ? GATE_NAME : MOON ? `${GATE_NAME}'s system, ${moonName(MOON)}` : `${GATE_NAME}'s system, planet ${INDEX! + 1}`);
+let WORLD_NAME = worldName();
+// (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => void (WORLD_NAME = worldName()));
 const SPACE_FROM = 100_000;
 const AT_GATE = 30;
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;

@@ -22,7 +22,7 @@ import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
-import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced } from './planet.ts';
+import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced, onWorld } from './planet.ts';
 
 export { ENV, SEED };
 let picked = 0;
@@ -157,7 +157,7 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }
-const AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
+let AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
 /** The 3D sky's exposure, a share of the 2D's (glSky360.ts: a day's eye; it adapts from there). */
 const EYE = 0.55;
 /**
@@ -218,7 +218,7 @@ function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] 
     .map((b) => ({ ...b, bright: lum(b.light) > 1e-4 }));
 }
 /** How much the air bends light near the horizon, Earth's 1 (its refractivity, by its column and what it is made of). */
-const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
+let REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
 /**
  * Every moon's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, as a share of the star's: as bright as the sky draws it
  * (glSky360.ts: its albedo by its ground times its colour, heavens.ts albedoOf: rock 0.15, ice some 4.7 times that; (R/d)² of it full), by its ground's phase
@@ -244,7 +244,13 @@ function moonLightsOf(h: Heavens): { at: V3; light: V3; which: number }[] {
  * airless sky a dark blue (P3W-451, 2026-12-13).
  */
 const EARTH_AIR = { pressure: 1, gases: { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.05, haze: 0, clouds: 0 };
-export const EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
+export let EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
+// (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
+  REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
+  EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
+});
 /** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them (from its ground, m), as big as they are. */
 export function globeAt(time: number, kind: WeatherKind) {
   const h = heavensNow(time);
@@ -728,3 +734,16 @@ function auroraSkyAt(time: number, h: Heavens): AuroraSky | null {
   auroraKept = { key, env: ENV, facing, sky };
   return sky;
 }
+
+// (Another world placed in this one's stead, in place: what was kept of this one let go, made again for the next as it is asked for. planet.ts setWorld,
+// docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  lastHeavens = null;
+  reflectedBy = null;
+  systemFor = null;
+  neighboursFor = null;
+  groundsCame = 0;
+  homeKept = null;
+  homeSeen = null;
+  auroraKept = null;
+});

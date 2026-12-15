@@ -24,7 +24,7 @@ import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
 import { bigSlope, clearOfGate, edgeBy, heightAt, limits, points, climates, TREE, woodBy, woodedAt } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
-import { BODY } from './planet.ts';
+import { BODY, onWorld } from './planet.ts';
 import { SALTS } from './salts.ts';
 
 /** A cell's side at its widest, m; a block's, a tile's, a patch's in cells: 1.4 km, 360 m and 90 m. */
@@ -33,12 +33,18 @@ export const BLOCK = 256;
 export const TILE = 64;
 export const PATCH = 16;
 /** Blocks a face's side, as the planet is big; cells; tiles and patches a block. */
-export const BLOCKS = Math.ceil(((Math.PI / 2) * BODY.radiusKm * 1000) / (CELL * BLOCK));
-export const CELLS = BLOCKS * BLOCK;
+export let BLOCKS = Math.ceil(((Math.PI / 2) * BODY.radiusKm * 1000) / (CELL * BLOCK));
+export let CELLS = BLOCKS * BLOCK;
 export const TILES = (BLOCK / TILE) ** 2;
 export const PATCHES = (BLOCK / PATCH) ** 2;
 /** A cell's angle, radians. */
-export const CELL_ANGLE = Math.PI / 2 / CELLS;
+export let CELL_ANGLE = Math.PI / 2 / CELLS;
+// (Made again for another world placed in this one's stead: planet.ts setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
+onWorld(() => {
+  BLOCKS = Math.ceil(((Math.PI / 2) * BODY.radiusKm * 1000) / (CELL * BLOCK));
+  CELLS = BLOCKS * BLOCK;
+  CELL_ANGLE = Math.PI / 2 / CELLS;
+});
 
 /**
  * The forest's trees, the flora's kinds (trees/kinds.ts), in their pool's order: the woods' spruce, oak, beech and birch; the taiga's and the cold woods'

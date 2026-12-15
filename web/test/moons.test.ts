@@ -216,7 +216,7 @@ describe('a big moon\'s own page: its world, its sky from there (docs/real-sky-p
   it('so in the page: its id asked for (big enough), the sky seen from it, no other world\'s page made while its own holds the eye but what goes round within it', () => {
     const planet = readFileSync(new URL('../src/tuner/camera/planet.ts', import.meta.url), 'utf8');
     expect(planet).toContain("const own = moonAsked ? (moonWorld && moonWorld.body.radiusKm * 1000 >= ROCK_UNDER ? moonWorld : null)");
-    expect(planet).toContain('export const GATED = WHICH === null;');
+    expect(planet).toContain('const gated = which === null;');
     expect(source('world.ts')).toContain("return { index: INDEX ?? MOON_OF!, longitude: up ? latLonOnPlanet(SEED, up)[1] : 0, ...(MOON ? { moon: MOON } : {}) };");
     const trial = source('CameraTrial.tsx');
     // (Within the page's own world's sphere only what goes round within it: its big moons.)
