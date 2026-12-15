@@ -1126,7 +1126,7 @@ export class TrialRenderer {
   private ground: Made | null = null;
   private depth: Record<'thing' | 'stone' | 'person' | 'grass', Made>;
   /** What lies and grows among the trees, near and far (glThings.ts); how far what is big of it is drawn, m (0: none). */
-  readonly things: Things;
+  things: Things;
   private thingsTo = 0;
   /** The terrain's depth alone: what of it stands before the gate's lights. */
   private terrainDepth: Made | null = null;
@@ -1176,14 +1176,14 @@ export class TrialRenderer {
   /** The far land: being made, as it is drawn, where round, how far; the map's levels it was made from (lod.ts `version`), whether they have changed since. */
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   /** The planet's trees (treePlaces.ts): those round the eye, kept (glWoods.ts), and what draws them (forest.ts). */
-  readonly woods: Woods;
-  readonly forest: Forest;
+  woods: Woods;
+  forest: Forest;
   /** How big things are seen this beat (forest.ts zoomOf): what each tree's level goes by; how far trees are drawn, m (0: none). */
   private zoom = 1;
   private treesTo = 0;
 
   /** The planet terrain (glTerrain.ts; none: the old ring mesh, far.ts, ?terrain=old); the holes it leaves shown in magenta, no sky (?holes). */
-  private readonly terrain: Terrain | null;
+  private terrain: Terrain | null;
   private readonly holes: boolean;
   /** How far the far pass reaches, m: to the horizon with the terrain. */
   private farOut = 70_000;
@@ -2576,6 +2576,35 @@ export class TrialRenderer {
     this.shadow.key = [];
     this.landMap.key = [];
   }
+  /**
+   * Another world placed in this one's stead, in place (docs/ONE_SYSTEM_PLAN.md phase 3): the scene kept (its programs, its sky and the eye's opening,
+   * its shadows' maps, the gate, the grass's cards), all it made of the world it left let go: the world's numbers given again; its land, its trees and
+   * its things made anew for this one, as a scene that opens makes them; its grass, its old near land, its far land, its shadows and its land's map
+   * made again (`moved`, fresh).
+   */
+  worldPlaced() {
+    const gl = this.gl;
+    bindWorld(gl);
+    const lazy = (v: string, f: string) => this.lazy(v, f);
+    this.forest.dispose();
+    this.woods.dispose();
+    this.things.dispose();
+    this.terrain?.dispose();
+    this.terrain = this.terrain ? new Terrain(gl, lazy) : null;
+    this.forest = new Forest(gl, lazy);
+    const maker = Woods.maker(lazy);
+    this.woods = new Woods(gl, lazy, maker);
+    this.things = new Things(gl, lazy, { thing: this.main.thing, speck: this.main.speck, depth: this.depth.thing }, maker);
+    this.turf.forget();
+    for (const { ground } of this.pieces.values()) {
+      gl.deleteVertexArray(ground.vao);
+      ground.buffers.forEach((b) => gl.deleteBuffer(b));
+    }
+    this.pieces.clear();
+    Object.assign(this.far, { land: null, at: null, stale: true });
+    [this.shadow.key, this.shadow2.key, this.landMap.key, this.landMap.chart] = [[], [], [], []];
+    [this.farSeen, this.landSee] = [null, null];
+  }
   /** The eye's cells of the land's look and relief (look.ts, relief.ts), each beat. */
   private eyeLook = { cell: new Int32Array(3 * LOOK_COUNT), inside: new Float32Array(3 * LOOK_COUNT) };
   private eyeRelief = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
@@ -2591,6 +2620,7 @@ export class TrialRenderer {
     this.forest.dispose();
     this.woods.dispose();
     this.things.dispose();
+    this.terrain?.dispose();
     for (const { ground } of this.pieces.values()) {
       this.gl.deleteVertexArray(ground.vao);
       ground.buffers.forEach((b) => this.gl.deleteBuffer(b));

@@ -142,6 +142,8 @@ export class Terrain {
   private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
   private fine: { tex: WebGLTexture; fbo: WebGLFramebuffer };
   /** Which of its pieces is drawn where this beat (drawnLand.ts), a window a face that has some: what stands far off stands on them. */
+  /** Its quarters' grid and their triangles' corners (made once a terrain: `dispose`). */
+  private readonly grid: [WebGLBuffer, WebGLBuffer];
   private readonly pieces: { tex: WebGLTexture; maps: Uint32Array[]; faces: number[]; bases: [number, number][]; depth: number };
   /** How many quarters the land's shadow drew last (the debug view's). */
   shadowCount = 0;
@@ -187,7 +189,7 @@ export class Terrain {
     const at = (i: number, j: number) => j * (H + 1) + i;
     for (let j = 0; j < H; j++) for (let i = 0; i < H; i++) index.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
     this.indices = index.length;
-    const [gridBuffer, indexBuffer] = [gl.createBuffer()!, gl.createBuffer()!];
+    const [gridBuffer, indexBuffer] = (this.grid = [gl.createBuffer()!, gl.createBuffer()!]);
     gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
@@ -214,6 +216,16 @@ export class Terrain {
       return vao;
     });
     [this.vao, this.shadowVao] = [vao!, shadowVao!];
+  }
+
+  /** All it holds on the graphics card let go: another world placed in this one's stead, a terrain made anew for it (glTrial.ts worldPlaced). */
+  dispose() {
+    const gl = this.gl;
+    for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.pieces.tex]) gl.deleteTexture(tex);
+    for (const fbo of [this.fbo, this.fine.fbo, this.slopes.fbo]) gl.deleteFramebuffer(fbo);
+    for (const b of [this.instances, this.shadowInstances, ...this.grid]) gl.deleteBuffer(b);
+    for (const vao of [this.vao, this.shadowVao, this.empty]) gl.deleteVertexArray(vao);
+    this.patches.clear();
   }
 
   /**

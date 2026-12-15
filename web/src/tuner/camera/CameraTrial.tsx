@@ -674,6 +674,8 @@ export function CameraTrial() {
   const stage = useRef<HTMLDivElement>(null);
   /** The world ahead placed in this one's stead where the ship went over, in place: the arrival the page is made again over, and which run of it this is (docs/ONE_SYSTEM_PLAN.md phase 3). */
   const inPlace = useRef<InPlace | null>(null);
+  /** The scene the page draws with, passed from one run to the next over another world in place, kept (glTrial.ts worldPlaced). */
+  const sceneKept = useRef<TrialRenderer | null>(null);
   const [worldRun, setWorldRun] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pin = useRef<HTMLDivElement>(null);
@@ -1005,7 +1007,11 @@ export function CameraTrial() {
     let nodes = new NodesView();
     try {
       // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?terrain=old the ring mesh it replaces, ?holes the holes it leaves in magenta.)
-      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa'), albedo: asked.get('show') === 'albedo' });
+      // (Over another world in place, the scene the last run drew with: kept, what it made of the world it left let go.)
+      const kept = sceneKept.current;
+      sceneKept.current = null;
+      kept?.worldPlaced();
+      r = kept ?? new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa'), albedo: asked.get('show') === 'albedo' });
       nodes = new NodesView();
     } catch (e) {
       setError(String(e));
@@ -1293,6 +1299,8 @@ export function CameraTrial() {
     let madeAhead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean } | null = null;
     /** Over to it at the next beat's start: it, what the page made again over it is handed, the ship as it was then. */
     let switching: { ahead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean }; handed: Handed; following: Following } | null = null;
+    /** Its scene passed on to the next run, over the world it goes to (`sceneKept`). */
+    let passScene = false;
     /** The ship placed as it was handed (the arrival held in memory let out the beat after). */
     let cameFollowed = false;
     /**
@@ -1423,6 +1431,9 @@ export function CameraTrial() {
         switching = null;
         stop();
         playLog?.note('switch', { to: to.key, name: to.name, near: following.near, over: following.over, at: performance.now() });
+        // (Marked for whoever times it: the page's longest frames round it, a bench's.)
+        performance.mark('world switch');
+        passScene = true;
         takeAhead(to.made);
         inPlace.current = arrivalInPlace(GATE, given, following);
         setWorldRun((n) => n + 1);
@@ -2886,7 +2897,8 @@ export function CameraTrial() {
       controls.dispose();
       flyHand.dispose(true);
       height.dispose();
-      r.dispose();
+      if (passScene) sceneKept.current = r;
+      else r.dispose();
     };
   }, [worldRun]);
 

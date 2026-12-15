@@ -57,8 +57,10 @@ shader's text"): one set of programs can draw any world.
    ahead is ready (its planet made, its covers and its air's light kept from their workers): the next beat, the world placed in the page's stead
    (`takeAhead`), and the page's main effect made again over it (CameraTrial `worldRun`) from an arrival held in memory (voyage.ts `arrivalInPlace`):
    what the page made ahead would have been handed (the ship from that planet's middle, the jumper as it is, the eye's opening), the page set up as
-   one arriving by ship is, then let out once the ship is placed. Its scene made again on the same canvas: every program from the context's own
-   (lib/glProgram.ts), the world's numbers given again in the context's one block (worldBlock.ts). No page of its own is made for a ship any more;
+   one arriving by ship is, then let out once the ship is placed. Its scene kept (glTrial.ts `worldPlaced`: its programs, its sky and the eye's
+   opening, its shadows' maps, the gate, the grass's cards), what it made of the world it left let go: the world's numbers given again in the
+   context's one block (worldBlock.ts), its land (its terrain's atlas freed, glTerrain.ts dispose), its trees and things made anew, its grass, its
+   old near land, its far land, its shadows and its land's map made again. No page of its own is made for a ship any more;
    the gate keeps its trip and its page under the tunnel. voyage.ts's approach, follow and swap are no longer called (removed with the hand-over,
    phase 6).
    What the page stopped for, and how it was taken out, timed in a headless Edge (a script beside the bench's, scripts/bench/browser.mjs), the free
@@ -66,11 +68,13 @@ shader's text"): one set of programs can draw any world.
    half a second): worked out ahead by a worker (airWorker.ts, world.ts `airAhead`, kept by air: skyLight.ts `keepMany`), and the land's last
    light held a few beats meanwhile (`HELD_LIGHT`); the forest's covers of the map (coverMap.ts coversOf, 0.1 s): worked out by the map's worker
    too and kept (`keepCovers`); what every scene makes the same (the gate and the DHD, 0.2 s; the grass's cards, 0.1 s; the gate's side and back,
-   each model's corners): made once a page. The longest frame at the switch from 1.6 s to 0.15 to 0.2 s (React making the page again, some 0.05 s;
-   the turf's cards sent to the card, 0.05 s; the first beat's), steady from 0.3 to 0.45 s. Flown so (headless, the play log's `switch`): the free
-   camera and the jumper from the gate's world to planet II, the jumper to the gate world's big moon (Moon b, 1,820 km); seated, the jumper where it
-   was, its view the same. Not flown yet: landed after a switch, back from a moon to its planet, to the gate's world from another planet; the sound
-   across it. Tests: inPlace.test.ts, worldSwitch.test.ts (the air worked out ahead is the one the world has once placed).
+   each model's corners): made once a page; the scene kept. The longest frame at the switch from 1.6 s to 0.15 to 0.2 s, then, the scene kept, 67 to
+   75 ms (React making the page again, some 45 ms of it), a few of 40 to 58 ms after; `performance.mark('world switch')` marks it for a bench. Flown
+   so (headless, the play log's `switch`, a picture): the free camera and the jumper from the gate's world to planet II; the jumper to the gate
+   world's big moon (Moon b, 1,820 km), fallen 3 km after it onto its ground and at rest there, seated, its land a moon's (a picture); from outside
+   Moon b's sphere back to World 3000; from planet II to World 3000. Seated each time, the jumper where it was, its view the same; the cockpit as
+   the pilot left it (ships' dimmers, the head turned, the keys held: JumperHanded, flyHand.ts handedOn, the jumper's session). Not heard: the sound
+   across it. Tests: inPlace.test.ts, worldSwitch.test.ts (the air worked out ahead is the one the world has once placed), jumperCarried.test.ts.
 
 ## Option 3: one scene for the whole system
 

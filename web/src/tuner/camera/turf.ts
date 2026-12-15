@@ -418,6 +418,12 @@ export class Turf {
    * whoever comes another way, as what stands is: treePlaces.ts, thingPlaces.ts).
    */
   unrolled: readonly [number, number] = [0, 0];
+  /** Another world placed in this one's stead (glTrial.ts worldPlaced): all it made of the land made again, its covers read anew. */
+  forget() {
+    this.moved(0, 0, true);
+    this.corners.clear();
+    this.cornersOf = NaN;
+  }
   /** The chart moved (globe.ts recentre): what it holds moved as far (dx, dz, m), or, `fresh`, all of it made again (it went back to the gate's own). */
   moved(dx: number, dz: number, fresh: boolean) {
     if (fresh) [this.patches, this.coarse].forEach((m) => m.clear());
