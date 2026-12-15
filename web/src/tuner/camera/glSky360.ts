@@ -8,7 +8,7 @@ import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG, STAR_CELLS } from './galaxyStars.ts';
 import { SMUDGE, type GalaxySeen } from './galaxies.ts';
-import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
+import { DRY, LEVELS, NEAR, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { manyTable, massTable, SKY_LIGHT, SKY_LIGHT_FS, skyLightAt, skyLightHigh, skyLightSun } from './skyLight.ts';
@@ -285,6 +285,10 @@ const WATER_UNITS = [12] as const;
 const CLIMATE_UNIT = 14;
 /** A tile that came without its water: dry. */
 const NO_WATER = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? DRY : 0));
+/** And with no river by it (globeMap.ts NEAR). */
+const NO_RIVERS = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? 1e6 : k % WET === 3 ? 1 : 0));
+/** How many of its layers a tile takes: its land, its water, its two for the land near one. (512 in all: every card Chromium runs on has 2,048, Direct3D 11's and desktop OpenGL's.) */
+const TILE_LAYERS = 1 + (WET + NEAR) / WET;
 /** The widest of the levels' tile grids, a face's side: the finest's. */
 const WHERE_SIDE = levelSize(LEVELS) / TILE;
 /** The eye's meter: the level of the sky's picture it reads (4 by 2 px), and its size. */
@@ -1661,10 +1665,10 @@ export class Sky360 {
     const [atlasUnit, whereUnit] = TILE_UNITS;
     if (!this.tiles) {
       const [atlas, where] = [gl.createTexture()!, gl.createTexture()!];
-      // (The land's tiles, then their water's: SLOTS layers each.)
+      // (The land's tiles, then their water's, then its two for the land near one (globeMap.ts NEAR): SLOTS layers each.)
       gl.activeTexture(gl.TEXTURE0 + atlasUnit);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, 2 * SLOTS);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, TILE_LAYERS * SLOTS);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
       gl.activeTexture(gl.TEXTURE0 + whereUnit);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, where);
@@ -1692,7 +1696,11 @@ export class Sky360 {
         if (h) {
           gl.activeTexture(gl.TEXTURE0 + atlasUnit);
           gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.data);
-          gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SLOTS + slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.water ?? NO_WATER);
+          for (let k = 1; k < TILE_LAYERS; k++) {
+            const each = TILE_SIDE * TILE_SIDE * WET;
+            const layer = h.water && h.water.length >= k * each ? h.water.subarray((k - 1) * each, k * each) : k === 1 ? NO_WATER : NO_RIVERS;
+            gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k * SLOTS + slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, layer);
+          }
           mark(h, slot + 1);
         }
         t.shown[slot] = h;

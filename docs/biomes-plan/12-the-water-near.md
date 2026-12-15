@@ -1,0 +1,49 @@
+# 12. The water near: lakes, rivers, salt flats
+
+Part of [the biomes plan](../BIOMES_PLAN.md), its phase 4: how it works. What it checked and left is in [part 09](09-what-each-phase-did.md). Code in
+web/src/tuner/camera unless said.
+
+**The cause of the dry disc.** The planet's map had its lakes, rivers, salt and gravel, and the land near read none of them: painted from afar alone, they
+went as one came near. Now the land itself is made from them, so that they are one thing from space to a man's height.
+
+## What a tile of the map says of its water (globeMap.ts `tileOf`, its card's twin tileGlsl.ts)
+
+| Number | What it is |
+|---|---|
+| Surface | Its sea's level (0), its lake's, or none. A lake is level all over (`lakeAt`: its own cells' level alone). At its end its surface falls away under a sill of land that holds it (`LAKES`), so that water never ends in the open |
+| Salt, gravel, loess | As before |
+| Two rivers | For each of the two nearest: how far off its middle (m, signed), half its width, its bed's height, how much of a river it is yet (`besideAt`; from its source to its whole width in 3.5 km, `HEAD`) |
+| Calm | 0 on a lake, 1 clear of it: how far its land is held down to it |
+
+**Why a river is kept as a distance, not as a picture.** The finest cells are some 330 to 640 m wide. A river 3 m or 3 km wide is then as sharp as the
+ground's own points; a share of each cell could show none under a kilometre. Two of them, the larger off first, so that both stay smooth where they meet.
+From one cell to the next a river is followed by its off (`FOLLOWS`, `SWAPS`): read cell by cell without that, the blend between two different rivers went
+through nought and dug a valley where none runs.
+
+**A hollow lower than the sea** is land, or its own lake, never the sea's level drawn flat over it: the sea is held back from it by a sill (`SEA_OVER`), and
+each place knows whether its sea reaches it (land.ts `seaAt`; the card's `sealess`). No beach there.
+
+**A district's small lakes** take one level each, its ground's at its own middle, and hold the ground round them to it (shapes.ts `lakeGround`).
+
+## What its water makes of the land (nearWater.ts: one rule, the card's and the processor's)
+
+1. **Its land over its water** (`overWater`): what its relief goes by near a shore, the lake's as the sea's.
+2. **Its banks** (`banksAt`): a river's plain at its bed's height; its hills rise from it over 800 m and two widths, down to about their lowest by the
+   water: a brook runs in a valley, never in a trench through a hill. A salt flat is flat, and its hollow's hills come back by degrees above it, over 10 to
+   150 m up (globeMap.ts `SALT_SIDES`: a tenth of its salt's share, too little to see), so that it ends on a gentle rim.
+3. **Its bed and its water** (`waterOn`): cut into the ground, deepest in its middle, its edge shallow enough to wade in (no steeper than 1 in 3). Braided
+   rivers run in threads over bare gravel, others part round islands.
+4. **Too narrow for a piece of the land**: told as so much of that ground (`riverSeen`), not by its depth, or it broke in beads from high up.
+
+Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), a river's share, its salt and its gravel (terrain.ts
+`WATER_KEPT`, 32 bits a point).
+
+## What is drawn and done of it
+
+- **Painted** (nearWaterPaint.ts), in the planet's own colours from afar: a change to one is a change to the other. Its bed seen through its shallows, wet
+  ground and bare ground along it, gravel, the salt's crust. Ice where its season or its year is cold; a hand's depth of still water on a salt flat
+  after its rains (`FILM`), where its rain has a season.
+- **Nothing grows** in it, on its salt nor on its gravel (`BARRED`); glasswort alone on a salt flat's rim (`RIM`).
+- **Walked on**: one wades in to 0.4 m, as at the sea; its ice holds; the jumper lands on it as on the sea. Steps sound in water, on ice, on salt, on gravel
+  (hearing.ts `underFoot`).
+- **The gate** stands clear of its rivers' valleys and 3 m over a lake at least (place.ts).

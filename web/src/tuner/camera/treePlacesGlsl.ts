@@ -24,6 +24,7 @@ import { AGES, APART, BLOCK, BURNS, HEIGHTS, MOUNDS, ONE_KIND, BROAD_BY, CLIMB, 
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
+import { BARRED, RIM } from './nearWater.ts';
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** A grown block's side in cells, its border round it. */
 export const GROWN_SIDE = BLOCK + 2 * ROUND;
@@ -143,6 +144,7 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
   bool heath_ = cover == ${COVERS.indexOf('heath and moor')};
   if (${is('heather')}) return med_ || heath_ ? (1.0 - rock) * (1.0 - wooded) : 0.0;
   if (${is('tussock')}) return (savanna_ || cover == ${COVERS.indexOf('tussock moor')} ? 1.0 : evergreen_ ? gumsBy(wets) : med_ ? 0.7 : cover == ${COVERS.indexOf('beach')} ? 0.5 * (1.0 - kit_.y) : cover == ${COVERS.indexOf('tundra')} ? 0.6 : cover == ${COVERS.indexOf('cold desert')} ? 0.7 : desert_ && (forms_ & ${FORM_BITS.cactus}) == 0 ? 0.6 : 0.0) * (1.0 - rock);
+  if (${is('glasswort')}) return 1.0 - rock;
   if (${is('drift')}) return cover == ${COVERS.indexOf('beach')} ? 0.15 * (1.0 - kit_.y) : 0.0;
   float soil = grows * soilOf_(cover);
   float patches_ = mix(${f(PATCHES_OF.few)}, ${f(PATCHES_OF.many)}, smoothstep(${f(PATCHES_OF.from)}, ${f(PATCHES_OF.to)}, ${look('groves', 'q')}));
@@ -329,6 +331,8 @@ void main() {
   own3[0] = own3[1] = own3[2] = vec3(0.0);
   vec4 map0 = vec4(0.0);
   vec3 shape0 = vec3(0.0);
+  float salt0 = 0.0;
+  bool sea0 = true;
   vec3 da = vec3(0.0);
   vec3 db = vec3(0.0);
   // (Its heights from its middle's own, level_(), as a piece's are: small numbers.)
@@ -347,12 +351,16 @@ void main() {
       if (i == 0) {
         map0 = lastMap;
         shape0 = lastShape;
+        salt0 = lastWater.z;
+        sea0 = seaHere_;
+        // (None in its lakes, its rivers, nor on their salt and their gravel: nearWater.ts barredBy.)
+        if (lastWater.x > ${f(BARRED.depth)} || lastWater.z > ${f(BARRED.salt)} || lastWater.w > ${f(BARRED.gravel)}) return;
       }
     } else if (i < 3) da += i == 1 ? p : -p;
     else db += i == 3 ? p : -p;
   }
   y += level_();
-  if (y < u_land.x + (u_what > 0 ? ${f(DRY)} : ${f(SHORE)})) return;
+  if (sea0 && y < u_land.x + (u_what > 0 ? ${f(DRY)} : ${f(SHORE)})) return;
   vec3 n = normalize(cross(da, db));
   n *= sign(dot(n, d));
   // Its cover there (land.ts sharesAt, glTrial.ts coversHere): its climate so high, moved by where it lies and how its slope faces.
@@ -368,7 +376,7 @@ void main() {
   float wets = sr.y / max(0.02, 0.02 * warm + k.y);
   float growing = growingWarmth(warm, k.x);
   float field = choiceAt(q, 0.0);
-  coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), k.y, 0.0, field, 0.0, y - u_land.x);
+  coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), k.y, 0.0, field, 0.0, overSea(y - u_land.x, sea0 ? 0.0 : 1.0));
   // Its woods' pattern there, as its covers' trees stand where it lies (land.ts woodBy, cover.ts standHere; treePlaces.ts standing).
   vec3 stood_ = standHere(shape0.x, shape0.y, sunny);
   float wood = woodsBy(q, 0.0, ${WOODS.soft}, stood_);
@@ -414,7 +422,8 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     n3 *= sign(dot(n3, d));
     vec2 up = vec2(dot(n3, d), dot(n, d));
     vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
-    kind_ = ofCover(kind_, top, float((h3 >> 8) & 255u) / 256.0);
+    // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
+    kind_ = u_what > 1 && salt0 > ${f(RIM)} && kind_ != ${kn('stone')} ? ${kn('glasswort')} : ofCover(kind_, top, float((h3 >> 8) & 255u) / 256.0);
     if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_)) return;
     float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)

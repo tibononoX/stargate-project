@@ -5,9 +5,9 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Its gate is placed on it apart (place.ts,
 // section 0). Pure, from the seed.
-import { chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
+import { bendAt, besideAt, type Beside, chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widePacked, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
-import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
+import { ANASTOMOSING, BRAIDED, districtLake, type DistrictLake, lakeGround, LAKE_HOLDS, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
 import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS, tropicsOf, windAt, windFrom, zonalOf, type Climate } from './climate.ts';
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
@@ -54,10 +54,28 @@ export type GlobeMap = {
  * the first level).
  */
 export const WET = 4;
+/**
+ * Its water for the land near one (nearWater.ts; docs/biomes-plan/12), after a tile's `WET` numbers, two blocks of four a cell: its rivers as valleys.ts
+ * `besideAt` has them: how far off the first's middle (m, signed), half its width and how much of a river it is yet (valleys.ts widePacked), its bed's height (m); then `calm`: how far its land's own relief is let be,
+ * 0 at a lake to 1 clear of it. The second's the same; then the nearest's pattern (`threads`).
+ */
+export const NEAR = 8;
 /** Where there is no water, its surface, m. */
 export const DRY = -30_000;
 /** A salt flat is the lowest of its hollow: on the finer levels its salt lies where their ground stands no higher than that over the first level's, m (all of it, none of it). */
 export const SALT_LIES = [2, 20] as const;
+/** And a last `share` of it higher up its hollow's sides (so high, m: all of that, none): no salt to see, but where its land's hills come back by degrees (nearWater.ts SALT_FLAT): a flat's edge was the foot of a hill. */
+export const SALT_SIDES = { share: 0.1, high: [10, 150] } as const;
+/** How much of its salt lies where a finer level's ground stands so high over the first's, m. */
+export const saltLies = (over: number): number => (1 - SALT_SIDES.share) * (1 - smooth(SALT_LIES[0], SALT_LIES[1], over)) + SALT_SIDES.share * (1 - smooth(SALT_SIDES.high[0], SALT_SIDES.high[1], over));
+/**
+ * A lake of the first level's on its finer ones: so much of it (its cells' share there, 0 to 1): under `falls`, its surface falls away under its land (`by`,
+ * m), so that it ends nowhere in the open; under `sill`'s first its land no lower than that surface, as far as its second.
+ * Its sea's the same where it ends before a hollow lower than it (`SEA_OVER`: its land over it there, m, past what its low coasts rise and fall by): dry land, or
+ * a lake at its own level, under the sea's.
+ */
+export const LAKES = { falls: 0.1, by: 600, sill: [0.15, 0.3] } as const;
+export const SEA_OVER = 6;
 /** Next to a lake, its surface so far under its own ground, m. */
 const SHORE = 50;
 /** How far inland its finer levels' sea may come past where the first has its coast, its cells: their coasts wander, and what lies under its sea there is its sea (cut square along its first
@@ -366,6 +384,23 @@ export function oneAt(values: Float32Array, size: number, d: V3): number {
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 
+/** How much of a lake there is the way d, between the first level's cells, and its level (m): the lakes' own cells' alone, so that it lies level all over; and how much of its sea's level. */
+export function lakeAt(lakes: Float32Array, surface: Float32Array, size: number, d: V3): [share: number, level: number, sea: number] {
+  const [face, s, t] = wayFace(d);
+  const [x, y] = [s * size - 0.5, t * size - 0.5];
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const [u, v] = [x - i, y - j];
+  let [share, level, sea] = [0, 0, 0];
+  for (let k = 0; k < 4; k++) {
+    const c = cellAround(face, i + (k & 1), j + (k >> 1), size);
+    const by = (k & 1 ? u : 1 - u) * (k >> 1 ? v : 1 - v);
+    const w = by * lakes[c]!;
+    share += w;
+    level += w * surface[c]!;
+    if (!lakes[c] && surface[c]! >= 0) sea += by;
+  }
+  return [share, share > 0 ? level / share : 0, sea];
+}
 const NEIGHBOURS = new Map<number, Int32Array>();
 /** Each cell's neighbours, up to 8 (−1: none), across the cube's faces too: a cell's side or corner stepped over, onto whichever face that is. */
 export function neighboursOf(size: number): Int32Array {
@@ -1385,7 +1420,9 @@ export function tileSetup(plan: MapPlan, base: GlobeMap, key: TileKey) {
   return { G, finer, cellRad, volcanoes, step, box, cutter, fans, mouths, faceSide, twigs, streams, piecesAt, piecesOf };
 }
 export type TileSetup = ReturnType<typeof tileSetup>;
-/** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
+/** Numbers a tile's water takes: what the card draws from afar, then the land near one's. */
+export const TILE_WATER = TILE_SIDE * TILE_SIDE * (WET + NEAR);
+/** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`; `NEAR` after them where it has room: `TILE_WATER`). */
 export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float32Array | null = null): Float32Array {
   const { G, finer, cellRad, volcanoes, step, box, cutter, fans, mouths, faceSide, twigs, streams, piecesAt } = tileSetup(plan, base, key);
   const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
@@ -1398,111 +1435,153 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   const radiusM = plan.radiusKm * 1000;
   const domesG = Math.max(1, Math.round(faceSide / DOMES.spacing));
   const { land, tropics } = plan;
+  const beside: Beside = { one: 0, wideOne: 0, bedOne: 0, fullOne: 0, two: 0, wideTwo: 0, bedTwo: 0, fullTwo: 0, threads: 0 };
+  const pond: DistrictLake = { at: null, id: 0, off: 0, deep: 0, knob: 0, holds: 0 };
+  // (Its lake districts' lakes' levels, each once: its ground at its middle.)
+  const levels = new Map<number, number>();
+  const nearWater = water !== null && water.length >= TILE_WATER;
+  let [mount, lat, lake, level, still] = [0, 0, 0, 0, DRY];
+  let lists: Piece[][] = [];
+  let wd: V3 = [0, 1, 0];
+  /** Its ground the way d, before its lake districts' lakes: `mount`, `lat`, the lake there, its rivers and its gravel left as they are there. */
+  const groundOf = (d: V3): number => {
+    mapAt(plan.shelves, base.size, d, marked);
+    const [fill, brink, steeper, deep] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
+    shapeAt(plan, d, plan.plates.length ? roundOf(plan.plates, swerved(land, d, finer.warp)) : null, deep, finer, shape);
+    mount = shape.mount;
+    let raw = shape.raw;
+    // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved. Its
+    // craters hollows of its land, worn with it, as the first level has them.)
+    let [rise, rough] = [0, 0];
+    for (const v of volcanoes) {
+      const off = angle(d, v.at);
+      if (v.kind === 'impact' || v.kind === 'basin') raw += riseOf(v, off, cellRad);
+      else rise += riseOf(v, off, cellRad);
+      rough = Math.max(rough, roughOf(v, off, cellRad));
+    }
+    // (Its latitude; on a world locked to its sun, how high that stands.)
+    lat = Math.asin(Math.max(-1, Math.min(1, plan.sunward ? dot(d, plan.sunward) : d[1]))) / RAD;
+    // (Worn down towards its sea, or its sea's floor filled by what came off it, then worn by its glaciers, as the first level is.)
+    mapAt(plan.mantle, base.size, d, marked);
+    const [loess, domes, scab, stand] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
+    let h = standsAt(plan, raw - plan.level, rise, stand, fill, brink, steeper) - rise;
+    if (h > 300) {
+      const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.summers[Math.round((lat + 90) * 10)]!));
+      h -= cut;
+      mount *= 1 - 0.6 * smooth(0, 1500, cut);
+    }
+    // (Its hollows filled by its rivers' rock as the first level's are: flat where they settled.)
+    const raise = oneAt(plan.raised, base.size, d);
+    if (raise > 0) h += raise * Math.max(0, oneAt(plan.settled, base.size, d) - h);
+    // Its loess (marks.ts): a mantle over its land, smoothing it, cut by steep gullies where its cells show them. Its inselbergs and scablands below.
+    if (loess > 0 && h > 0) {
+      mount *= 1 - 0.6 * smooth(0, 150, loess);
+      const k = radiusM / GULLIES.size;
+      h += loess * (1 - (box < GULLIES.shown ? GULLIES.cut * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, GULLIES.salt), 0.82, 0.95) : 0));
+    }
+    // (Its rivers' valleys cut into it, never filled up to a river's bed after: a small stream is laid out on its land as it stands before the great valley
+    // beside it is cut, and the ground heaped up to its bed, left hanging over it, stood as cones a kilometre high, 2026-12-12.)
+    // (Its ridges stand over its mean as far as its valleys go under it: TERRAIN_RULES 3.8.)
+    h += RIDGES[key.level]! * ridgeOver(mount, h);
+    // (Its fans laid over the basin floor, before its rivers cut through them.)
+    [shaped.h, shaped.river, shaped.gravel, shaped.sea] = [h, 0, 0, false];
+    for (const l of fans) shapedAt(l, d, cutter.radiusM, box, shaped);
+    h = shaped.h;
+    wd = cutter.warp(d);
+    lists = [piecesAt(wd)];
+    // (A level's streams only in tiles finer than its own cells: in its own, a cell's mean hardly shows them.)
+    for (let l = 1; l <= Math.min(TRIBUTARIES, key.level - 1); l++) lists.push(streamsNear(cutter, l, wd, twigs, streams[l - 1]!));
+    valleyAt(cutter, lists, wd, box, h, valley);
+    if (valley.low < h) {
+      const cut = h - valley.low;
+      h = valley.low;
+      // Its valley's sides in steps (marks.ts): its terraces, the first few up from its river; a canyon's walls, all the way; where a tread is
+      // as wide as its cells, and its valley has cut a step's height at least (none at its rim: its land there as it is).
+      const s = Math.abs(valley.step);
+      if (s > 0 && h > valley.bed) {
+        const rel = h - valley.bed;
+        const k = smooth(0.5 * box, 1.5 * box, s / valley.slope) * smooth(0, s, cut) * (valley.step > 0 ? 1 - smooth((TERRACES.steps - 1) * s, TERRACES.steps * s, rel) : 1);
+        h += k * (valley.bed + stepped(rel, s) - h);
+      }
+    }
+    // (Under a lake's water, never higher than its floor: its finer land's ridges and noise stay under its surface.)
+    let sea: number;
+    [lake, level, sea] = lakeAt(plan.lakes, plan.surface, base.size, d);
+    still = DRY;
+    if (lake > 0) {
+      h += lake * Math.min(0, oneAt(plan.settled, base.size, d) - h);
+      // (Its surface falling away under its land at its end, and its land no lower there: LAKES.)
+      level -= LAKES.by * (1 - smooth(0, LAKES.falls, lake));
+      h = Math.max(h, level + 2 - 1000 * smooth(LAKES.sill[0], LAKES.sill[1], lake));
+      still = level;
+    }
+    // (Its sea, where no lake is: held back from a hollow lower than it the same way.)
+    sea *= 1 - smooth(0, LAKES.falls, lake);
+    if (sea > 0) {
+      const top = -LAKES.by * (1 - smooth(0, LAKES.falls, sea));
+      if (sea < LAKES.sill[1]) h = Math.max(h, top + SEA_OVER - 20_000 * smooth(LAKES.sill[0], LAKES.sill[1], sea));
+      still = Math.max(still, top);
+    }
+    // (Its rivers' mouths: deltas built out over the sea, funnels letting it in.)
+    shaped.h = h;
+    for (const l of mouths) shapedAt(l, d, cutter.radiusM, box, shaped);
+    h = shaped.h;
+    // Its benches (marks.ts): raised beaches, a dried lake's old shorelines, level steps between two heights.
+    const bench = mapAt(plan.benches, base.size, d, marked)[0]!;
+    if (bench > 0) {
+      const c0 = cutter.cellAt(d) * 4;
+      const [lo, hi, st] = [plan.benches[c0 + 1]!, plan.benches[c0 + 2]!, plan.benches[c0 + 3]!];
+      // (None at the edge of the cells that have them, where the next cell's land is as it is: read between them, half there.)
+      if (st > 0 && h > lo && h < hi) h += smooth(0.5, 1, bench) * (1 - smooth(BENCHES_SHOWN[0], BENCHES_SHOWN[1], box)) * (1 - smooth(0.2, 0.5, mount)) * (lo + stepped(h - lo, st) - h);
+    }
+    // A megaflood's scabland: bare rock, cut in dry channels.
+    if (scab > 0 && h > 0) {
+      const k = radiusM / SCABS.size;
+      if (box < SCABS.shown) h -= scab * FLOODS.deep * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, SCABS.salt), 0.55, 0.75);
+      shaped.gravel = Math.max(shaped.gravel, 0.7 * scab);
+    }
+    h += rise;
+    // Its inselbergs: domes of sound rock over its worn plain.
+    if (domes > 0 && h > 5 && !shaped.sea) {
+      const [face, s, t] = wayFace(d);
+      const [a2, b2] = [(2 * s - 1) ** 2, (2 * t - 1) ** 2];
+      h += domes * domesAt(face, s, t, domesG, (radiusM * 2 * Math.sqrt(1 + b2)) / (1 + a2 + b2), (radiusM * 2 * Math.sqrt(1 + a2)) / (1 + a2 + b2), box);
+    }
+    // (Its low coasts never flat at the sea's level: river plains, deltas and filled basins there rise and fall by a metre or two, marshes and
+    // flats, each size only where this level's cells show it; flat, its coast followed its cells, the sea in their squares.)
+    const low = 1 - smooth(1.5, LOW_COAST.within, Math.abs(h));
+    if (low > 0) {
+      let wobble = 0;
+      for (const [km, n] of LOW_COAST.sizes)
+        if (box < (km * 1000) / 2.5) {
+          const p = turned(d, n + 7);
+          wobble += noise3(p[0] * (plan.radiusKm / km) + n, p[1] * (plan.radiusKm / km) - n, p[2] * (plan.radiusKm / km), 2070 + n) - 0.5;
+        }
+      h += low * LOW_COAST.by * wobble;
+    }
+    mount = Math.max(mount, rough);
+    return h;
+  };
   for (let b = 0; b < TILE_SIDE; b++)
     for (let a = 0; a < TILE_SIDE; a++) {
       // (Its cells one more all round: past its face's edge, the next face's land there, so that it is read across the edge as within a face.)
       const [gi, gj] = [key.i * TILE - 1 + a, key.j * TILE - 1 + b];
       const d = faceWay(key.face, (gi + 0.5) / G, (gj + 0.5) / G);
-      mapAt(plan.shelves, base.size, d, marked);
-      const [fill, brink, steeper, deep] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
-      shapeAt(plan, d, plan.plates.length ? roundOf(plan.plates, swerved(land, d, finer.warp)) : null, deep, finer, shape);
-      let mount = shape.mount;
-      let raw = shape.raw;
-      // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved. Its
-      // craters hollows of its land, worn with it, as the first level has them.)
-      let [rise, rough] = [0, 0];
-      for (const v of volcanoes) {
-        const off = angle(d, v.at);
-        if (v.kind === 'impact' || v.kind === 'basin') raw += riseOf(v, off, cellRad);
-        else rise += riseOf(v, off, cellRad);
-        rough = Math.max(rough, roughOf(v, off, cellRad));
-      }
-      // (Its latitude; on a world locked to its sun, how high that stands.)
-      const lat = Math.asin(Math.max(-1, Math.min(1, plan.sunward ? dot(d, plan.sunward) : d[1]))) / RAD;
-      // (Worn down towards its sea, or its sea's floor filled by what came off it, then worn by its glaciers, as the first level is.)
-      mapAt(plan.mantle, base.size, d, marked);
-      const [loess, domes, scab, stand] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
-      let h = standsAt(plan, raw - plan.level, rise, stand, fill, brink, steeper) - rise;
-      if (h > 300) {
-        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.summers[Math.round((lat + 90) * 10)]!));
-        h -= cut;
-        mount *= 1 - 0.6 * smooth(0, 1500, cut);
-      }
-      // (Its hollows filled by its rivers' rock as the first level's are: flat where they settled.)
-      const raise = oneAt(plan.raised, base.size, d);
-      if (raise > 0) h += raise * Math.max(0, oneAt(plan.settled, base.size, d) - h);
-      // Its loess (marks.ts): a mantle over its land, smoothing it, cut by steep gullies where its cells show them. Its inselbergs and scablands below.
-      if (loess > 0 && h > 0) {
-        mount *= 1 - 0.6 * smooth(0, 150, loess);
-        const k = radiusM / GULLIES.size;
-        h += loess * (1 - (box < GULLIES.shown ? GULLIES.cut * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, GULLIES.salt), 0.82, 0.95) : 0));
-      }
-      // (Its rivers' valleys cut into it, never filled up to a river's bed after: a small stream is laid out on its land as it stands before the great valley
-      // beside it is cut, and the ground heaped up to its bed, left hanging over it, stood as cones a kilometre high, 2026-12-12.)
-      // (Its ridges stand over its mean as far as its valleys go under it: TERRAIN_RULES 3.8.)
-      h += RIDGES[key.level]! * ridgeOver(mount, h);
-      // (Its fans laid over the basin floor, before its rivers cut through them.)
-      [shaped.h, shaped.river, shaped.gravel, shaped.sea] = [h, 0, 0, false];
-      for (const l of fans) shapedAt(l, d, cutter.radiusM, box, shaped);
-      h = shaped.h;
-      const wd = cutter.warp(d);
-      const lists = [piecesAt(wd)];
-      // (A level's streams only in tiles finer than its own cells: in its own, a cell's mean hardly shows them.)
-      for (let l = 1; l <= Math.min(TRIBUTARIES, key.level - 1); l++) lists.push(streamsNear(cutter, l, wd, twigs, streams[l - 1]!));
-      valleyAt(cutter, lists, wd, box, h, valley);
-      if (valley.low < h) {
-        const cut = h - valley.low;
-        h = valley.low;
-        // Its valley's sides in steps (marks.ts): its terraces, the first few up from its river; a canyon's walls, all the way; where a tread is
-        // as wide as its cells, and its valley has cut a step's height at least (none at its rim: its land there as it is).
-        const s = Math.abs(valley.step);
-        if (s > 0 && h > valley.bed) {
-          const rel = h - valley.bed;
-          const k = smooth(0.5 * box, 1.5 * box, s / valley.slope) * smooth(0, s, cut) * (valley.step > 0 ? 1 - smooth((TERRACES.steps - 1) * s, TERRACES.steps * s, rel) : 1);
-          h += k * (valley.bed + stepped(rel, s) - h);
+      // A lake district's lakes, as many of each size as the power law has them, on its land: each level at its ground's at its own middle.
+      const share = oneAt(plan.shapes.lakeShare, base.size, d);
+      districtLake(d, share, share > 0 ? plan.shapes.district[cutter.cellAt(d)]! : 0, box, faceSide, wayFace, faceWay, cutter.radiusM, pond);
+      let pondAt = NaN;
+      if (pond.at) {
+        if (!levels.has(pond.id)) {
+          const at = groundOf(pond.at);
+          levels.set(pond.id, at > 2 && !shaped.sea && lake <= 0 ? Math.round(at) : NaN);
         }
+        pondAt = levels.get(pond.id)!;
       }
-      // (Under a lake's water, never higher than its floor: its finer land's ridges and noise stay under its surface.)
-      const lake = oneAt(plan.lakes, base.size, d);
-      if (lake > 0) h += lake * Math.min(0, oneAt(plan.settled, base.size, d) - h);
-      // (Its rivers' mouths: deltas built out over the sea, funnels letting it in.)
-      shaped.h = h;
-      for (const l of mouths) shapedAt(l, d, cutter.radiusM, box, shaped);
-      h = shaped.h;
-      // Its benches (marks.ts): raised beaches, a dried lake's old shorelines, level steps between two heights.
-      const bench = mapAt(plan.benches, base.size, d, marked)[0]!;
-      if (bench > 0) {
-        const c0 = cutter.cellAt(d) * 4;
-        const [lo, hi, st] = [plan.benches[c0 + 1]!, plan.benches[c0 + 2]!, plan.benches[c0 + 3]!];
-        // (None at the edge of the cells that have them, where the next cell's land is as it is: read between them, half there.)
-        if (st > 0 && h > lo && h < hi) h += smooth(0.5, 1, bench) * (1 - smooth(BENCHES_SHOWN[0], BENCHES_SHOWN[1], box)) * (1 - smooth(0.2, 0.5, mount)) * (lo + stepped(h - lo, st) - h);
-      }
-      // A megaflood's scabland: bare rock, cut in dry channels.
-      if (scab > 0 && h > 0) {
-        const k = radiusM / SCABS.size;
-        if (box < SCABS.shown) h -= scab * FLOODS.deep * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, SCABS.salt), 0.55, 0.75);
-        shaped.gravel = Math.max(shaped.gravel, 0.7 * scab);
-      }
-      h += rise;
-      // Its inselbergs: domes of sound rock over its worn plain.
-      if (domes > 0 && h > 5 && !shaped.sea) {
-        const [face, s, t] = wayFace(d);
-        const [a2, b2] = [(2 * s - 1) ** 2, (2 * t - 1) ** 2];
-        h += domes * domesAt(face, s, t, domesG, (radiusM * 2 * Math.sqrt(1 + b2)) / (1 + a2 + b2), (radiusM * 2 * Math.sqrt(1 + a2)) / (1 + a2 + b2), box);
-      }
-      // (Its low coasts never flat at the sea's level: river plains, deltas and filled basins there rise and fall by a metre or two, marshes and
-      // flats, each size only where this level's cells show it; flat, its coast followed its cells, the sea in their squares.)
-      const low = 1 - smooth(1.5, LOW_COAST.within, Math.abs(h));
-      if (low > 0) {
-        let wobble = 0;
-        for (const [km, n] of LOW_COAST.sizes)
-          if (box < (km * 1000) / 2.5) {
-            const p = turned(d, n + 7);
-            wobble += noise3(p[0] * (plan.radiusKm / km) + n, p[1] * (plan.radiusKm / km) - n, p[2] * (plan.radiusKm / km), 2070 + n) - 0.5;
-          }
-        h += low * LOW_COAST.by * wobble;
-      }
-      mount = Math.max(mount, rough);
+      let h = groundOf(d);
+      // (None where it would stand in the sea or in a greater lake.)
+      const ponded = !Number.isNaN(pondAt) && h > 2 && !shaped.sea && lake <= 0;
+      if (ponded) h = lakeGround(pond, pondAt, h);
       // Its warmth: the first level's, cooler or warmer as it stands higher or lower than the first level has it.
       mapAt(base.cells, base.size, d, m);
       const [rain0, h0] = [m[2]!, m[0]!];
@@ -1524,32 +1603,30 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       if (water) {
         // Its water: the surface of its sea or lake between the first level's cells, the river that covers so much of it, its salt.
         const w = (b * TILE_SIDE + a) * WET;
-        // (Away from its lakes' own cells, no water but its sea's, whatever it is between a lake's level and the sea's.)
-        const surface = oneAt(plan.surface, base.size, d);
-        water[w] = shaped.sea ? 0 : Math.round(lake > 0 ? surface : Math.min(0, surface));
+        water[w] = shaped.sea ? 0 : Math.round(ponded ? pondAt : still);
         // Its river by its pattern (shapes.ts): meanders wandering over its floodplain, braids across a wide bed of bare gravel, several channels
         // round long islands, or one straight.
         const W = valley.wide;
         let [river, gravel] = [0, shaped.gravel];
         if (valley.pattern === MEANDERING) {
-          // (Its bends by its phase along it, some irregular: larger and smaller, closer and further apart.)
-          const p = valley.phase;
-          const bend = Math.sin(p + 0.9 * Math.sin(p / 3.7)) * (0.75 + 0.25 * Math.sin(p / 5.3));
-          river = riverIn(valley.side * valley.off - SWAY * 2 * W * bend, W, box);
+          river = riverIn(valley.side * valley.off - SWAY * 2 * W * bendAt(valley.phase), W, box);
         } else if (valley.pattern === BRAIDED) {
           const bed = riverIn(valley.off, 2.5 * W, box);
           [river, gravel] = [0.4 * bed, Math.max(gravel, 0.6 * bed)];
         } else if (valley.pattern === ANASTOMOSING) river = 0.5 * riverIn(valley.off, 2 * W, box);
         else river = riverIn(valley.off, W, box);
-        // A lake district's lakes, as many of each size as the power law has them, on its land.
-        const share = oneAt(plan.shapes.lakeShare, base.size, d);
-        const kind = share > 0 ? plan.shapes.district[cutter.cellAt(d)]! : 0;
-        const deep = share > 0 && h > 2 && !shaped.sea ? districtLake(d, share, kind, box, faceSide, wayFace, faceWay, cutter.radiusM) : 0;
-        if (deep > 0) [water[w], river] = [Math.max(water[w]!, Math.round(h + deep)), 0];
+        if (ponded && pond.off < 0) river = 0;
         water[w + 1] = Math.round(Math.max(river, shaped.river) * 1000) / 1000;
         const salt = oneAt(plan.salt, base.size, d);
-        water[w + 2] = Math.round((salt > 0 ? salt * (1 - smooth(SALT_LIES[0], SALT_LIES[1], h - h0)) : salt) * 1000) / 1000;
+        water[w + 2] = Math.round((salt > 0 ? salt * saltLies(h - h0) : salt) * 1000) / 1000;
         water[w + 3] = Math.round(gravel * 1000) / 1000;
+        if (nearWater) {
+          besideAt(cutter, lists, wd, box, beside);
+          const [A, B] = [TILE_SIDE * TILE_SIDE * WET + w, TILE_SIDE * TILE_SIDE * 2 * WET + w];
+          [water[A], water[A + 1], water[A + 2]] = [Math.round(beside.one * 10) / 10, widePacked(beside.wideOne, beside.fullOne), Math.round(beside.bedOne * 10) / 10];
+          water[A + 3] = lake > 0 ? 0 : ponded ? Math.round(smooth(0, pond.holds - LAKE_HOLDS[1] * box, pond.off) * 1000) / 1000 : 1;
+          [water[B], water[B + 1], water[B + 2], water[B + 3]] = [Math.round(beside.two * 10) / 10, widePacked(beside.wideTwo, beside.fullTwo), Math.round(beside.bedTwo * 10) / 10, beside.threads];
+        }
       }
     }
   return out;

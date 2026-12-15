@@ -105,9 +105,7 @@ ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
 **Started** (2026-12-13): its glasswort modelled in three ages, green, crimson in autumn, on the 3D models page only ([FLORA](../FLORA.md)).
-**Waits on** (2026-12-13, found starting it): the near land draws no water but the sea's. Its maker (terrainGlsl.ts `landAt`) and its CPU twin
-(land.ts) read none of the tiles' water; Play in 3D's ground (glTrial.ts) paints the map's lakes, rivers and salt only past 210 to 400 km, so a lake
-vanishes round the player. It is a change to the land's maker and to glTrial.ts, which the grass work holds: one session at a time on them.
+**Done 2026-12-15**: what it built and checked, [part 09](09-what-each-phase-did.md); how it works, [part 12](12-the-water-near.md).
 
 ## Phase 5: jungles and warm shores
 

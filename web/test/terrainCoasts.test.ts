@@ -281,11 +281,11 @@ describe('their shores as they are drawn', () => {
       for (const [mid, relief, mean] of [[-300, 20, 60], [250, 900, 1400], [0, -250, 30], [-90, 1900, 700]] as const) expect(land.shored!(over, mid, relief, mean)).toBeCloseTo(shored(over, mid, relief, mean), 6);
     }
     // (Its maker's land: both its parts by it; a coarse piece's points a little under its sea where its ground is.)
-    expect(LAND_AT_GLSL).toContain('m.x + shored(lastMap.x, midHere(own, g), floored(relief, lastShape.x), mean_)');
-    expect(LAND_AT_GLSL).toContain('bumped(lastMap.x) * (u_fine +');
-    expect(LAND_AT_GLSL).toContain(`return max(h, -u_high - ${DIPS.by} * max(0.0, px - ${DIPS.from}.0));`);
-    // (But drawn at its sea's surface: under it, the deep sea had more air before it than its coasts, seen from space.)
-    expect(TERRAIN_VS('')).toContain('vec3 rel = a_from.xyz + R_ * off + max(h, u_terrain.y) * d;');
+    expect(LAND_AT_GLSL).toContain('banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y)');
+    expect(LAND_AT_GLSL).toContain('bumped(over) * banks.w * (u_fine +');
+    expect(LAND_AT_GLSL).toContain(`return max(h, wet.y - ${DIPS.by} * max(0.0, px - ${DIPS.from}.0));`);
+    // (But drawn at its sea's surface: under it, the deep sea had more air before it than its coasts, seen from space. A hollow lower than its sea as it lies.)
+    expect(TERRAIN_VS('')).toContain('vec3 rel = a_from.xyz + R_ * off + (h < u_terrain.y - dips - 0.01 ? h : max(h, u_terrain.y)) * d;');
     expect(TERRAIN_VS('')).toContain('v_at = vec3(p.x, h, p.y);');
     const tile = glsl(TILE_FS, ['drowned', 'plainAt']) as unknown as { drowned: (d: number, s: { x: number; y: number; z: number }) => number; plainAt: (h: number, f: number) => number };
     for (const [x, y, z] of [[0, 130, 4], [300, 130, 2], [2200, 70, 6], [900, 28, 12]] as const)

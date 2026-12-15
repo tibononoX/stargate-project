@@ -137,8 +137,8 @@ After it, the rest of the 3D world (the owner, 2026-12-09): far richer biomes, t
 (walked and streamed as one travels since docs/PLANET_TERRAIN_PLAN.md phase 6) ("What the 3D world is to become" there, with the room for each).
 
 ### The terrain plan's phase 9 (docs/TERRAIN_PLAN.md; the owner, 2026-12-09: "create plans in phases to follow")
-Water at one's feet (a river or a lake by the gate, its banks and sound, the far land's water meeting it): the last of TERRAIN_RULES 3.8 to 3.11;
-its zones come with docs/LAND_UP_CLOSE_PLAN.md phase 4. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, phase 6, the gate placed, phase 7, rivers' and lakes' shapes, phase 7b, the climate map, phase 7c, volcanoes, and phase 8, the marks of deep time, done
+Water at one's feet: lakes, rivers and salt are near the player since 2026-12-15 (docs/biomes-plan/12). Left: the sound of a river and of a lake's shore;
+its banks' plants by height, reeds and willows (docs/BIOMES_PLAN.md phase 8). Before it (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, phase 6, the gate placed, phase 7, rivers' and lakes' shapes, phase 7b, the climate map, phase 7c, volcanoes, and phase 8, the marks of deep time, done
 2026-12-09). The game's own worlds made the same way (TERRAIN_RULES section 0, its step 7): when the owner says.
 
 ### Render tricks for the 3D world (the owner, 2026-12-10: "keep a markdown for potential optimizations")

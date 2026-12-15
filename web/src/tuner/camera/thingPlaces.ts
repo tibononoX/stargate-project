@@ -13,7 +13,8 @@ import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, gumsBy, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
-import { bigSlope, climates, craters, groundAt, limits, points, summerAt, TREE, woodBy, woodedAt } from './land.ts';
+import { bigSlope, climates, craters, groundAt, points, seaAt, summerAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
+import { barredBy, rimmed } from './nearWater.ts';
 import { craterBlocksAt, OWN_AT } from './relief.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
@@ -122,7 +123,7 @@ export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   // (The flora's own heights: things.ts scaleOf.)
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
-  hummock: [0.15, 0.3], tipMound: [0.5, 0.7], bracken: [0.7, 0.8], heather: [0.2, 0.3], gorse: [0.75, 1.5],
+  hummock: [0.15, 0.3], tipMound: [0.5, 0.7], bracken: [0.7, 0.8], heather: [0.2, 0.3], gorse: [0.75, 1.5], glasswort: [0.15, 0.2],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
 export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8,
@@ -220,6 +221,7 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   if (kind === 'heather') return cover === 'mediterranean' || cover === 'heath and moor' ? (1 - at.rock) * (1 - at.wooded) : 0;
   // (A beach's dune grass, and its driftwood, a few, thrown up by its storms: none on a world where nothing grows, its kit.)
   if (kind === 'tussock') return (cover === 'savanna' || cover === 'tussock moor' ? 1 : evergreen ? gumsBy(at.wets) : cover === 'mediterranean' ? 0.7 : cover === 'beach' ? 0.5 * (1 - worldKit.noPlants) : cover === 'tundra' ? 0.6 : cover === 'cold desert' ? 0.7 : cover === 'desert' && !has(worldForms().bits, 'cactus') ? 0.6 : 0) * (1 - at.rock);
+  if (kind === 'glasswort') return 1 - at.rock;
   if (kind === 'drift') return cover === 'beach' ? 0.15 * (1 - worldKit.noPlants) : 0;
   const soil = grows * SOIL[cover];
   // (Bushes in patches, some 60 m across; a heath's gorse and bracken, an evergreen forest's bracken on its dry side, the same.)
@@ -273,7 +275,10 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   if (!site && !mayBe(which, p, 1, area, (h2 & 65535) / 65536, (h3 & 255) / 256)) return null;
   const { x, z } = points.chart(d);
   const y = groundAt(x, z);
-  if (y < limits.sea + DRY) return null;
+  const water = watersHere(x, z);
+  if (y < seaAt(x, z, y) + DRY || barredBy(water)) return null;
+  // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
+  const rim = which === 'small' && rimmed(water);
   const climate = climates.at(x, z, y);
   const trees = woodedAt(x, z, y, climate);
   const pattern = woodBy(p, TREE.stand);
@@ -288,7 +293,7 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const e = 0.02;
   const slope = [(groundAt(x + e, z) - groundAt(x - e, z)) / (2 * e), (groundAt(x, z + e) - groundAt(x, z - e)) / (2 * e)] as const;
   const cover = TREE.cover ?? 'meadows';
-  const kind = ofCover(may, cover, ((h3 >>> 8) & 255) / 256);
+  const kind = rim && may !== 'stone' ? 'glasswort' : ofCover(may, cover, ((h3 >>> 8) & 255) / 256);
   const savanna = cover === 'savanna' && which === 'big';
   const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover, summer, rock, wets, near: savanna ? moundNear(face, i, j, u, v) : Infinity, clump: savanna ? clumpOf(lookAt(p, 'earth')) : 1 };
   if ((h2 >>> 16) / 65536 >= keptAt(kind, p, place)) return null;

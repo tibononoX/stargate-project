@@ -6,7 +6,7 @@ import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type 
 import { NO_CRATERS } from './craters.ts';
 import { EARTHLIKE } from './kit.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
-import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
+import { FINE_AT_GATE, groundAt, heightAt, surfaceAt } from './land.ts';
 import { apartOf, boundsOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
 import { farFrom } from './landParts.ts';
 import { BIG_FORMS, BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
@@ -19,10 +19,12 @@ import type { Sky360 } from './glSky360.ts';
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes and its big forms' (twice as fine, two). */
 export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 8;
-/** And a dry world's, its craters with its slopes (terrain.ts CRATERS_KEPT_GLSL: four numbers there, one of them unused: no card draws into three). */
+/** And where it keeps its water or, on a dry world, its craters with its slopes (terrain.ts WATER_KEPT_GLSL, CRATERS_KEPT_GLSL: four numbers there, one of them unused: no card draws into three). */
 export const CRATERED_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 16;
 /** Whether a world's pieces keep its craters (GLSL cratersKept: the same). */
 export const keepsCraters = (map: Pick<GlobeMap, 'kit' | 'craters'>) => (map.kit ?? EARTHLIKE).noWater > 0.5 && (map.craters ?? NO_CRATERS).rate > 0;
+/** Whether they keep a third number with their slopes: its craters, or its water (GLSL waterKept: the same). */
+export const keepsMore = (map: Pick<GlobeMap, 'kit' | 'craters'>) => (map.kit ?? EARTHLIKE).noWater < 0.5 || keepsCraters(map);
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
 /** The unit of the map of which piece is drawn where (drawnLand.ts; the trees' pictures have 26 and 27). */
@@ -150,7 +152,7 @@ export class Terrain {
   /** The view's quarters again, from where the far part's start (`split`). */
   private farVao: WebGLVertexArrayObject;
   private shadowInstances: WebGLBuffer;
-  /** Whether its slopes' atlas has room for its craters (keepsCraters), as its world is. */
+  /** Whether its slopes' atlas has room for its craters or its water (keepsMore), as its world is. */
   private cratered = false;
   /** Each patch's slopes, in its slot (terrain.ts SLOPES); the heights at twice a patch's resolution they are made from, one patch's at a time. */
   private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
@@ -292,8 +294,8 @@ export class Terrain {
     if (!p) return void (this.count = 0);
     this.beat++;
     const rows = Math.max(1, Math.min(COLS, Math.round(memory / COLS)));
-    if (rows !== this.rows || keepsCraters(p.map) !== this.cratered) {
-      this.cratered = keepsCraters(p.map);
+    if (rows !== this.rows || keepsMore(p.map) !== this.cratered) {
+      this.cratered = keepsMore(p.map);
       this.sized(rows);
     }
     if (this.bounds?.of !== p.map) {
@@ -687,14 +689,15 @@ export function compareTerrain(depths: readonly number[] = [16, 14, 12, 10]): { 
           const { x: fx, z: fz } = flatAt(d);
           // (The finest against the land walked on, groundAt: its corners, the same rule; the rest against heightAt.)
           const walkedAt = depth === LEAF ? groundAt : heightAt;
-          const cpu = Math.max(p.sea, walkedAt(fx, fz));
+          const overWaters = (px: number, pz: number) => Math.max(walkedAt(px, pz), surfaceAt(px, pz));
+          const cpu = overWaters(fx, fz);
           const diff = Math.abs(heights[(y * SIDE + x) * 2]! - cpu);
           // (Where it is worst: the card's and the processor's there and either side, to tell which is off.)
           if (diff > worst && x > 0 && x < SIDE - 1) {
             const card = [-1, 0, 1].map((k) => Math.round(heights[(y * SIDE + x + k) * 2]! * 100) / 100);
             const cpus = [-1, 0, 1].map((k) => {
               const q = flatAt(wayOf(f, x - BORDER + k, y - BORDER).d);
-              return Math.round(Math.max(p.sea, walkedAt(q.x, q.z)) * 100) / 100;
+              return Math.round(overWaters(q.x, q.z) * 100) / 100;
             });
             there = { card, cpus, at: [Math.round(fx), Math.round(fz)] };
           }

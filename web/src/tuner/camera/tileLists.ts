@@ -4,7 +4,7 @@
 // their trees are followed here, one cell after the other; the card only measures each of its cells against them), its volcanoes, its mouths and fans
 // laid out (shapes.ts). Four numbers a texel, as the card's texture has them. Pure.
 import { faceWay, TILE, TILE_SIDE, tileSetup, type GlobeMap, type MapPlan, type TileKey, type TileSetup, type V3 } from './globeMap.ts';
-import type { Laid } from './shapes.ts';
+import { DISTRICT_SCALES, LAKE_HOLDS, type Laid } from './shapes.ts';
 import { sideAt, spotAt, streamsNear, TRIBUTARIES, type Piece } from './valleys.ts';
 import { KINDS, type Volcano } from './volcanoes.ts';
 
@@ -44,6 +44,8 @@ class Texels {
   }
 }
 
+/** A face's cells' mean side over its narrowest, at its corners (π/2 over 2√2/3). */
+const NARROW = 1.67;
 function putPieces(t: Texels, pieces: readonly Piece[]): number {
   const at = t.take(pieces.length * PIECE_TEXELS);
   pieces.forEach((k, n) => {
@@ -51,7 +53,8 @@ function putPieces(t: Texels, pieces: readonly Piece[]): number {
     t.set(o, k.a[0], k.a[1], k.a[2], k.bedA);
     t.set(o + 1, k.b[0], k.b[1], k.b[2], k.bedB);
     t.set(o + 2, k.side, k.floor, k.reach, k.wide);
-    t.set(o + 3, k.pattern, k.phase, k.wave, k.step);
+    // (One that begins there: 16 more, valleys.ts `head`.)
+    t.set(o + 3, k.pattern + (k.head ? 16 : 0), k.phase, k.wave, k.step);
   });
   return at;
 }
@@ -105,11 +108,15 @@ export function tileLists(plan: MapPlan, base: GlobeMap, key: TileKey, setup: Ti
         grow(l, p.face, p.i, p.j);
       }
     }
+  // (And those a lake district's lake's middle may be in, off its edge: its level is its ground's there, shapes.ts districtLake. A face's cells are as narrow
+  // as 0.6 of their mean at its corners: `NARROW`.)
+  const ponds = plan.shapes.lakeShare.some((v) => v > 0) ? NARROW * 0.3 * DISTRICT_SCALES[0] * (1.3 + LAKE_HOLDS[0]) + NARROW * LAKE_HOLDS[1] * setup.box : 0;
   const rects: Rect[][] = [];
   for (let l = 0; l < RIVER_LEVELS; l++) {
     const side = sideAt(cutter, l);
+    const more = 1 + Math.ceil((ponds * side) / setup.faceSide);
     // (The most of a face first: a tile at a cube's corner reaches three faces, never more.)
-    const found = [...boxes[l]!].map(([face, b]) => ({ face, i0: Math.max(0, b[0] - 1), j0: Math.max(0, b[1] - 1), i1: Math.min(side - 1, b[2] + 1), j1: Math.min(side - 1, b[3] + 1) }));
+    const found = [...boxes[l]!].map(([face, b]) => ({ face, i0: Math.max(0, b[0] - more), j0: Math.max(0, b[1] - more), i1: Math.min(side - 1, b[2] + more), j1: Math.min(side - 1, b[3] + more) }));
     found.sort((x, y) => (y.i1 - y.i0 + 1) * (y.j1 - y.j0 + 1) - (x.i1 - x.i0 + 1) * (x.j1 - x.j0 + 1));
     rects.push(
       found.slice(0, RECTS).map((r) => {

@@ -3,7 +3,7 @@
 // owner's request, 2026-12-09), on the processor while the card's program compiles or where it cannot. Nothing of it holds the page.
 // The page's one card is this worker's: the baked ground's tiles (system/surfaceBake.ts) are made here too, once what is wanted is, and only on the
 // card (its own workers make theirs on the processor meanwhile, and take whichever comes first).
-import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { tileOf, TILE_WATER, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import { prepareCard, TileMaker } from './glTiles.ts';
 import type { FromMap, ToMap } from './mapClient.ts';
 import { coversOf } from './coverMap.ts';
@@ -68,7 +68,7 @@ function next() {
     const { run, maker } = made;
     const key = queue.shift();
     if (key) {
-      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      const water = new Float32Array(TILE_WATER);
       const drawn = maker?.tile(key, water) ?? null;
       const data = drawn ?? tileOf(made.plan, made.map, key, water);
       post({ kind: 'tile', run, key, data, water, card: drawn !== null }, [data.buffer, water.buffer]);
@@ -84,7 +84,7 @@ function next() {
       setTimeout(next, ASK);
       return;
     }
-    const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+    const water = new Float32Array(TILE_WATER);
     const baked = baking.pop()!;
     const data = maker.tile(baked, water);
     if (data) post({ kind: 'baked', run, key: baked, data, water }, [data.buffer, water.buffer]);

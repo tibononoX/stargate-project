@@ -55,9 +55,9 @@ describe('the land coloured once a pixel', () => {
 
   it("has its air to the ground itself from space: to the sea's surface where a coarse piece's points lie under it, to the sphere, not to its flat triangles (their net showed in the air before the sea, 2026-12-12)", () => {
     // (The shader's own lines, run here: how far along its way its point is put from its triangle's.)
-    const along = FROM_G_GLSL.match(/v_rel = \(v_q - u_lift \+ \((max\(h, u_land\.x\)[^;]*)\) \* v_way\) \* u_eyeFrame;/)![1]!;
+    const along = FROM_G_GLSL.match(/v_rel = \(v_q - u_lift \+ \((\(h < u_land\.x - dips_ - 0\.01 \? h : max\(h, u_land\.x\)\)[^;]*)\) \* v_way\) \* u_eyeFrame;/)![1]!;
     const lines = FROM_G_GLSL.slice(FROM_G_GLSL.indexOf('float bent ='), FROM_G_GLSL.indexOf('v_rel =')).replace(/\bfloat /g, 'const ');
-    const added = new Function('dot', 'sqrt', 'max', 'R_', 'u_up', 'v_q', 'h', 'u_land', `${lines} return ${along};`) as (...a: unknown[]) => number;
+    const added = new Function('dot', 'sqrt', 'max', 'R_', 'u_up', 'v_q', 'h', 'u_land', 'exp2', 'spacing_', 'v_depth', `${lines} return ${along};`) as (...a: unknown[]) => number;
     const dot = (a: number[], b: number[]) => a.reduce((s, v, k) => s + v * b[k]!, 0);
     const up = [0, 1, 0];
     // (Two of its points so far apart, m, the middle of their triangle's side between them, all over the half of the planet one sees.)
@@ -65,9 +65,10 @@ describe('the land coloured once a pixel', () => {
       for (const off of [0, 0.02, 0.4, 1.2]) {
         const [a, b] = [off, off + apart / RADIUS].map((t) => [RADIUS * Math.sin(t), RADIUS * Math.cos(t), 0]);
         const middle = a!.map((v, k) => (v + b![k]!) / 2);
-        for (const [h, stands] of [[-1400, -320], [-320, -320], [2500, 2500]] as const) {
-          const x = added(dot, Math.sqrt, Math.max, RADIUS, up, middle.map((v, k) => v - RADIUS * up[k]!), h, { x: -320 });
-          expect(Math.hypot(...middle) * (1 + x / RADIUS) - RADIUS, `${apart}, ${off}, ${h}`).toBeCloseTo(stands * (Math.hypot(...middle) / RADIUS), 3);
+        // (The last two: a fine piece's ground in a hollow lower than the sea stays where it lies, docs/biomes-plan/12; a coarse one's at its sea's.)
+        for (const [h, stands, depth] of [[-1400, -320, 0], [-320, -320, 0], [2500, 2500, 0], [-1400, -1400, 14], [-321, -321, 16]] as const) {
+          const x = added(dot, Math.sqrt, Math.max, RADIUS, up, middle.map((v, k) => v - RADIUS * up[k]!), h, { x: -320 }, (v: number) => 2 ** v, (2 * RADIUS) / 3 / 32, depth);
+          expect(Math.hypot(...middle) * (1 + x / RADIUS) - RADIUS, `${apart}, ${off}, ${h}, ${depth}`).toBeCloseTo(stands * (Math.hypot(...middle) / RADIUS), 3);
         }
       }
   });

@@ -8,8 +8,8 @@
 //  - or its edges smoothed by a filter (`edges` 1): the sky drawn into A behind it, then the whole laid into the view at once.
 // Programs and buffers here; glTrial.ts draws them. Nothing changes under 3 km (glTrial.ts BARE).
 import { GRID } from './quadtree.ts';
-import { COLS } from './terrainGlsl.ts';
-import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES } from './terrain.ts';
+import { COLS, DIPS } from './terrainGlsl.ts';
+import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES, WATER_KEPT_GLSL } from './terrain.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
@@ -75,6 +75,9 @@ export const SLOPES_AT_GLSL = `uniform highp usampler2D u_slopes;
 ${WORLD_GLSL}
 ${SLOPE_READ_GLSL}
 ${CRATERS_KEPT_GLSL}
+${WATER_KEPT_GLSL}
+// Its water where its slopes were read last (terrain.ts WATER_KEPT_GLSL): how deep it is, m (under 0: how high the ground stands over it), what a river covers of it, its salt, its gravel.
+vec4 pieceWater_ = vec4(-60.0, 0.0, 0.0, 0.0);
 // A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
 vec2 pieceCraters_ = vec2(0.0);
 vec4 slopesAt(int slot, vec2 t) {
@@ -86,7 +89,8 @@ vec4 slopesAt(int slot, vec2 t) {
   uvec4 b_ = texelFetch(u_slopes, base + i + ivec2(1, 0), 0);
   uvec4 c_ = texelFetch(u_slopes, base + i + ivec2(0, 1), 0);
   uvec4 e_ = texelFetch(u_slopes, base + i + ivec2(1, 1), 0);
-  if (cratersKept()) pieceCraters_ = mix(mix(cratersFrom(a_.b), cratersFrom(b_.b), w.x), mix(cratersFrom(c_.b), cratersFrom(e_.b), w.x), w.y);
+  if (waterKept()) pieceWater_ = mix(mix(waterFrom(a_.b), waterFrom(b_.b), w.x), mix(waterFrom(c_.b), waterFrom(e_.b), w.x), w.y);
+  else if (cratersKept()) pieceCraters_ = mix(mix(cratersFrom(a_.b), cratersFrom(b_.b), w.x), mix(cratersFrom(c_.b), cratersFrom(e_.b), w.x), w.y);
   uvec2 a = a_.rg, b = b_.rg, c = c_.rg, e = e_.rg;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
 }`;
@@ -100,8 +104,10 @@ export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its m
     vec4 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
       vec2 craters = pieceCraters_;
+      vec4 water = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
+      pieceWater_ = mix(water, pieceWater_, v_abk.z);
     }
     vec3 d = normalize(v_way);
     vec3 e1 = normalize(v_along - d * dot(d, v_along));
@@ -166,8 +172,8 @@ void main() {
 /**
  * G: what the far land's colour needs at each pixel, packed in four layers and its 1/w (the land: not 0). Its slopes' normal worked out here, on
  * its triangle; the pixel's footprint (fwidth of its place) too: both as the far land's own shader has them.
- *  0: its point v_q (3), its footprint L;  1: its height v_at.y, v_depth, its climate (2);  2: its climate's year v_k (3), its mesh's normal;
- *  3: its slopes' normal, the way north (x, y), its z and how deep a hollow (v_shape.z), v_shape.xy. Normals octahedral, the rest 16-bit halves.
+ *  0: its point v_q (3), its footprint L;  1: its height v_at.y, its water (terrain.ts WATER_KEPT_GLSL), its climate (2);  2: its climate's year v_k (3), its mesh's normal;
+ *  3: its slopes' normal, the way north (x, y), its z and how deep a hollow (v_shape.z), v_shape.x less its y (never both) and v_depth. Normals octahedral, the rest 16-bit halves.
  */
 export const FS_PACK = `${TOP}
 in vec3 v_at;
@@ -196,9 +202,9 @@ void main() {
   vec3 mesh = n;
 ${SLOPES_NORMAL_GLSL}
   g0 = uvec4(floatBitsToUint(v_q), floatBitsToUint(max(length(fwidth(v_at.xz)), 1e-30)));
-  g1 = uvec4(floatBitsToUint(v_at.y), floatBitsToUint(v_depth), floatBitsToUint(v_climate));
+  g1 = uvec4(floatBitsToUint(v_at.y), waterKept() ? waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w) : 0u, floatBitsToUint(v_climate));
   g2 = uvec4(floatBitsToUint(v_k), octOf(mesh));
-  g3 = uvec4(octOf(n), packHalf2x16(v_north.xy), packHalf2x16(vec2(v_north.z, v_shape.z)), packHalf2x16(v_shape.xy));
+  g3 = uvec4(octOf(n), packHalf2x16(v_north.xy), packHalf2x16(vec2(v_north.z, v_shape.z)), packHalf2x16(vec2(v_shape.x - v_shape.y, v_depth)));
   gw = floatBitsToUint(gl_FragCoord.w);
 }`;
 
@@ -225,9 +231,11 @@ vec3 v_k;
 vec3 v_north;
 // (Its footprint and its slopes' normal, G's.)
 float g_L;
-vec3 g_n;`;
+vec3 g_n;
+vec4 pieceWater_ = vec4(-60.0, 0.0, 0.0, 0.0);`;
 /** B's own: its inputs filled from G at its pixel (after the shader's helpers: angleOf, u_eyeAt, u_origin). */
-export const FROM_G_GLSL = `${WORLD_GLSL}void fromG() {
+export const FROM_G_GLSL = `${WORLD_GLSL}${WATER_KEPT_GLSL}
+void fromG() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   uvec4 a = texelFetch(u_g, ivec3(p, 0), 0);
   uvec4 b = texelFetch(u_g, ivec3(p, 1), 0);
@@ -236,14 +244,16 @@ export const FROM_G_GLSL = `${WORLD_GLSL}void fromG() {
   v_q = uintBitsToFloat(a.xyz);
   g_L = uintBitsToFloat(a.w);
   float h = uintBitsToFloat(b.x);
-  v_depth = uintBitsToFloat(b.y);
+  if (waterKept()) pieceWater_ = waterFrom(b.y);
   v_climate = uintBitsToFloat(b.zw);
   v_k = uintBitsToFloat(c.xyz);
   v_out = octTo(c.w);
   g_n = octTo(d.x);
   vec2 zs = unpackHalf2x16(d.z);
   v_north = vec3(unpackHalf2x16(d.y), zs.x);
-  v_shape = vec3(unpackHalf2x16(d.w), zs.y);
+  vec2 ld = unpackHalf2x16(d.w);
+  v_depth = ld.y;
+  v_shape = vec3(max(ld.x, 0.0), max(-ld.x, 0.0), zs.y);
   v_way = u_up + v_q / R_;
   vec3 o_ = transpose(u_origin) * v_way;
   float r_ = length(o_.xz);
@@ -254,7 +264,8 @@ export const FROM_G_GLSL = `${WORLD_GLSL}void fromG() {
   // its triangle, which sags under it between its points, by some hundreds of metres from space: their grid showed in the air before the sea.)
   float bent = (2.0 * dot(u_up, v_q) + dot(v_q, v_q) / R_) / R_;
   float long_ = sqrt(1.0 + bent);
-  v_rel = (v_q - u_lift + (max(h, u_land.x) - R_ * bent / (long_ * (1.0 + long_))) * v_way) * u_eyeFrame;
+  float dips_ = ${DIPS.by} * max(0.0, 2.0 * spacing_ / exp2(v_depth) - ${DIPS.from.toFixed(1)});
+  v_rel = (v_q - u_lift + ((h < u_land.x - dips_ - 0.01 ? h : max(h, u_land.x)) - R_ * bent / (long_ * (1.0 + long_))) * v_way) * u_eyeFrame;
   v_color = vec3(0.0);
 }`;
 

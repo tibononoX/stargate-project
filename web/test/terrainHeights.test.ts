@@ -208,7 +208,7 @@ describe('how high the land stands', () => {
   });
 
   it('is the same on the graphics card, by the same numbers', () => {
-    expect(TILE_FS).toContain('float h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;');
+    expect(TILE_FS).toContain('h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;');
     expect(TILE_FS).toContain(`smooth_(${STANDS.ranges[0]}.0, ${STANDS.ranges[1]}.0, e)`);
     expect(TILE_FS).toContain(`float w = ${STANDS.round} * inside;`);
     expect(TILE_FS).toContain(`min(${SHORE_BANK}.0, ${SHORE_RISE}.0 * h) + h`);

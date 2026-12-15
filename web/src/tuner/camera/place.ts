@@ -6,7 +6,9 @@ import type { KitNumbers } from './kit.ts';
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
-import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
+import { clearOfRiver } from './nearWater.ts';
+import { wideFrom } from './valleys.ts';
+import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAbout, ownAt, steepAround } from './land.ts';
 import { BY_SEA, bumped, fineOf, footed, formedBy, OWN_AT, rolled, shored } from './relief.ts';
 
@@ -24,6 +26,8 @@ export const LIGHT = { times: 4, down: 6 } as const;
 export const RIVER = 1000;
 /** So high over its sea at least, as it is drawn there, m. */
 const DRY = 2;
+/** So high over a lake by it at least, m. */
+const OVER_WATER = 3;
 /** Tries at a place drawn within its cell before its cell's middle. */
 const TRIES = 8;
 /**
@@ -203,7 +207,7 @@ export function finestOf(plan: MapPlan, map: GlobeMap, level = LEVELS): Finest {
   const tileAt = (w: ReturnType<typeof where>) => {
     let tile = kept.get(w.id);
     if (!tile) {
-      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      const water = new Float32Array(TILE_WATER);
       tile = { land: tileOf(plan, map, { level, face: w.face, i: w.i, j: w.j }, water), water };
       kept.set(w.id, tile);
     }
@@ -238,10 +242,16 @@ export function finestOf(plan: MapPlan, map: GlobeMap, level = LEVELS): Finest {
         const [x, y] = [s * G, t * G];
         const ground = read(w, x, y, tile.land, 4, 0);
         const [surface, river] = [read(w, x, y, tile.water, WET, 0), read(w, x, y, tile.water, WET, 1)];
-        return surface > ground || river > 0.02 ? null : ground;
+        return surface > ground - OVER_WATER || river > 0.02 ? null : ground;
       };
       const middle = at(d);
       if (middle === null) return null;
+      // (Nor in a river's valley, whose hills rise from it as its own ground does not: nearWater.ts. Its nearest cell's rivers: so far off, as good as between.)
+      const [a, b] = [Math.min(TILE, Math.max(1, Math.round(w.x - w.i * TILE + 0.5))), Math.min(TILE, Math.max(1, Math.round(w.y - w.j * TILE + 0.5)))];
+      for (const block of [1, 2]) {
+        const c = (block * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET;
+        if (!clearOfRiver(tile.water[c]!, ...wideFrom(tile.water[c + 1]!), tile.water[(2 * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET + 3]!)) return null;
+      }
       const [e, n] = tangents(d);
       let most = 0;
       for (const r of OWN)

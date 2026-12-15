@@ -115,7 +115,9 @@ describe("the ground's textures", () => {
     const globe = source('globeGlsl.ts');
     expect(globe).not.toContain('u_waterTiles');
     expect(globe).toContain('textureLod(u_tiles, st3 + vec3(0.0, 0.0, ${f(SLOTS)}), 0.0)');
-    expect(source('glSky360.ts')).toContain('TILE_SIDE, TILE_SIDE, 2 * SLOTS');
+    // (Its land's, its water's, then its two rivers': docs/biomes-plan/12.)
+    expect(source('glSky360.ts')).toContain('TILE_SIDE, TILE_SIDE, TILE_LAYERS * SLOTS');
+    expect(source('glSky360.ts')).toContain('const TILE_LAYERS = 1 + (WET + NEAR) / WET;');
   });
 });
 

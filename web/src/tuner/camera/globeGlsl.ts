@@ -481,7 +481,7 @@ ${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
   float lost_ = smoothstep(600.0, 2000.0, px);
   float field = mix(choiceAt(q, px), 0.0, lost_);
   float growing = growingWarmth(warm, k.x);
-  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), high - u_land.x);
+  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), overSea(high - u_land.x, step(w.x, -0.5)));
   float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
   vec3 grass = mix(tonesOf(${N_COVERS}, 0), tonesOf(0, 0), north);
   vec3 leaf = mix(tonesOf(${N_COVERS}, 1), tonesOf(0, 1), north) * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops));

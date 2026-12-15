@@ -10,7 +10,8 @@ Five things are missing, the widest first:
 
 1. **Half of all worlds are painted as another Earth when, by their facts today, they are not** (49 in 100; 35 once the owner's decision B1 gives
    plants to those with oxygen and water). Nothing in the covers asks whether the world has life or water.
-2. **Water near the player.** No lake, river, salt or gravel is drawn within some 210 km of them (faded in from there to 400): no wet biome can be.
+2. **Water near the player** (mended 2026-12-15, phase 4: [part 12](12-the-water-near.md)). No lake, river, salt or gravel was drawn within some 210 km of them
+   (faded in from there to 400): no wet biome could be.
 3. **Thirteen of the 2D game's twenty-two surface biomes** are on no planet: mediterranean, heath, swamp, beach, salt flat, volcanic, geothermal,
    crystal, and the five alien ones (fungal, frond, lantern, floaters, spires).
 4. **The finer biomes the climate calls for** (the terrain rules' section 6): monsoon forest, cloud forest, temperate rainforest, alpine meadow, thorn
@@ -40,6 +41,8 @@ crystal (5.2 %), desert (4.1), volcanic (4.1), rocky (2.6), salt flat (1.9) and 
 crystal world of microbes, a green meadow; world 68, a lava world, orange grassland; world 8, a fungal world, red-brown grassland.
 
 ## The water that goes when one comes near
+
+(As it was until phase 4, 2026-12-15: [part 12](12-the-water-near.md).)
 
 World 3000 has a salt lake of 2 million km² at 17.66° N, 61.37° E. From 600 km up it is blue, but for a round dry disc centred on the player, desert
 with patches of grass; from 1.5 km up, over its middle, there is no water at all. The cause: lakes, rivers, salt, gravel and loess are painted by the

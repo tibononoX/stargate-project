@@ -181,7 +181,8 @@ started; where the code departs from the rules, and what of them is not started,
 ## Phase 9: water at one's feet
 
 The trial's near land: a river or a lake by the gate drawn as the land round it is (its surface, its banks, its sound through the place), and the
-far land's water meeting it. Not started; for the water the map already has, planned as docs/BIOMES_PLAN.md phase 4 (2026-12-12).
+far land's water meeting it. Done for the water the map has (docs/biomes-plan/12, 2026-12-15) but for its sound: a river's and a lake's shore are heard
+only in one's steps.
 
 
 ## The owner's decisions (TERRAIN_RULES section 13)

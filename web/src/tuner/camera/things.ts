@@ -8,7 +8,7 @@ import { STRIDE, type Tree } from '../trees/make.ts';
 
 /** (The rocks' forms side by side, worn then broken, and the stones': one is told by how many it comes after the first, thingPlaces.ts formOf; the flora's
  * plants after them, phases 2 to 5 of the biomes plan; the ground's own shapes last, part 10: 64 kinds, six bits, thingPlaces.ts KIND_BITS.) */
-export const KINDS = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse'] as const;
+export const KINDS = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse', 'glasswort'] as const;
 export type Kind = (typeof KINDS)[number];
 /** What is rock: its model each world's own (../rocks/quarry.ts), the ball it fills the same in all of them. */
 export const isRock = (kind: Kind): kind is Form => (FORMS as readonly Kind[]).includes(kind);
@@ -36,9 +36,11 @@ export const PLANTS = {
   heather: 'heather',
   // (A heath's gorse: phase 7.)
   gorse: 'gorse',
+  // (The salt's ring of glasswort: phase 4.)
+  glasswort: 'glasswort',
 } as const satisfies Partial<Record<Kind, KindName>>;
 /** The plants new with the flora, none of today's in their place: their models a metre to their grown height (scaleOf). */
-export const NEW_PLANTS: readonly Kind[] = ['berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse'];
+export const NEW_PLANTS: readonly Kind[] = ['berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse', 'glasswort'];
 export type Plant = keyof typeof PLANTS;
 export const isPlant = (kind: Kind): kind is Plant => kind in PLANTS;
 const plants = new Map<Plant, Tree>();

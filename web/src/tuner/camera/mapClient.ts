@@ -4,7 +4,7 @@
 // would compile again for each new worker; each world its own run, what an older one still sends passed over. That card is the page's only one: the
 // baked ground's tiles are asked of it too (`bake`), and a page may make its worker ahead of its first world (`prepareMap`), its program compiling
 // meanwhile.
-import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { tileOf, TILE_WATER, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import { keepCovers } from './coverMap.ts';
 import { keepBounds, type BoundsParts } from './quadtree.ts';
 import type { Placed } from './place.ts';
@@ -102,7 +102,7 @@ export class MapClient {
       const key = p.queue.shift();
       p.timer = 0;
       if (!key) return;
-      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      const water = new Float32Array(TILE_WATER);
       this.onTile?.(key, tileOf(p.plan, p.map, key, water), water);
       // (Not an animation: a tile made, then the page's turn again.)
       p.timer = setTimeout(next, 0) as unknown as number;

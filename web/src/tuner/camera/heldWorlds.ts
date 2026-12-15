@@ -4,10 +4,9 @@
 // where it does (`enter`), the world left held in its turn, nothing of either made again.
 import type { WeatherKind } from '@stargate/shared';
 import { flyerOf } from './flight.ts';
-import { aimHeld, flatAt, highestLand, holdAhead, holdOwn, makeAhead, planet, RADIUS, type Ahead, type HeldWorld } from './globe.ts';
+import { aimHeld, flatAt, globeHeight, highestLand, holdAhead, holdOwn, makeAhead, planet, RADIUS, type Ahead, type HeldWorld } from './globe.ts';
 import type { OtherWorld, TrialRenderer, TrialView, WorldScene } from './glTrial.ts';
 import type { Heavens, V3 } from './heavens.ts';
-import { heightAt } from './land.ts';
 import { wayOnPlanet } from './otherWorld.ts';
 import { placeKept, SEED, within, worldOf, type WorldAsked } from './planet.ts';
 import { bodiesOf, craftFrom, latLonUnder, outOfLand, type Body } from './space.ts';
@@ -175,7 +174,7 @@ function viewFrom(h: Held, eye: { of: string; at: V3; ahead: V3; up: V3 }, own: 
   const { x, z } = flatAt(f.up);
   if (!h.sky || now - h.sky.at > SKY_AGAIN.after || Math.hypot(...f.up.map((c, i) => c - h.sky!.up[i]!)) > SKY_AGAIN.round) h.sky = { at: now, up: f.up, sky: skyAt(beat, weather, { up: f.up, was: h.sky?.sky ?? skyAt(beat, weather) }), globe: globeAt(beat, weather) };
   const globe = placedAt(h.sky.globe, beat);
-  const ground = Math.max(planet().sea, heightAt(x, z));
+  const ground = globeHeight(x, z);
   const land = f.up.map((c) => c * (RADIUS + f.y)) as unknown as V3;
   const sky = { ...skyPlaced(h.sky.sky, beat, f.up), ...skyFrom(heavens, land, f.up) };
   return {

@@ -254,7 +254,7 @@ const built = (h: number) => 1 - smooth(SHELF / 2, SHELF, -h);
 export const PLAIN = 300;
 const plain = (h: number) => 1 - smooth(PLAIN / 4, PLAIN, h);
 
-/** A mouth or a fan at the way d (over a cell \`box\` m wide), over its ground \`out.h\`, as its kind shapes it (TERRAIN_RULES 3.10). */
+/** A mouth or a fan at the way d (over a cell `box` m wide), over its ground \`out.h\`, as its kind shapes it (TERRAIN_RULES 3.10). */
 /** How soft a shape's edge is (m): its own, never sharper than one and a half of the cells that read it (`box` m). */
 const soft = (own: number, box: number) => Math.max(own, 1.5 * box);
 export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shaped): void {
@@ -338,17 +338,25 @@ export function shapeAt(l: Laid, d: V3, radiusM: number, box: number, out: Shape
 
 /** A lake district's scales (m): its lakes some a fifth of so far across, as many of each size as the power law has them (N over A as 1 / A). */
 export const DISTRICT_SCALES = [16_000, 4000, 1000] as const;
+/** A district's lake has room in cells so wide, its half width at least so many of them: a smaller one fell between their middles. */
+export const LAKE_CELLS = 0.8;
+/** How far from its shore a district's lake holds its land round it down to it, of its half width and of the cells that read it. */
+export const LAKE_HOLDS = [0.8, 1.5] as const;
 /**
- * How deep a lake district's lake is the way d (m; 0: none), as a cell \`box\` m wide sees it: on each of its scales a lake in so many cells of the
- * face's grid (salt 2053), as big as its scale; ragged with islands where the ice scoured, round and shallow in frozen ground.
+ * A lake district's lake by the way d: its middle (none: no lake so near), how far off its shore it is (m; under 0 in it), how deep it is there, how high its
+ * islands' knobs of rock stand in it (m), and how far from its shore it holds its land (m). As a cell `box` m wide sees it: on each of its scales a lake in so
+ * many cells of the face's grid (salt 2053), as big as its scale; ragged with islands where the ice scoured, round and shallow in frozen ground. The one whose
+ * shore is the nearest, in its own size. Its level: its ground's at its middle (globeMap.ts tileOf), one for all of it.
  */
-export function districtLake(d: V3, share: number, kind: number, box: number, faceSide: number, wayFace: (d: V3) => [number, number, number], faceWay: (f: number, s: number, t: number) => V3, radiusM: number): number {
-  if (share <= 0 || !kind) return 0;
+export type DistrictLake = { at: V3 | null; id: number; off: number; deep: number; knob: number; holds: number };
+export function districtLake(d: V3, share: number, kind: number, box: number, faceSide: number, wayFace: (d: V3) => [number, number, number], faceWay: (f: number, s: number, t: number) => V3, radiusM: number, out: DistrictLake): void {
+  out.at = null;
+  let nearest = Infinity;
+  if (share <= 0 || !kind) return;
   const [face, s, t] = wayFace(d);
   // (Metres a step of the face's ways is, here, each way: its lakes measured in them, not on the sphere.)
   const e = 1e-4;
   const [js, jt] = [Math.acos(Math.min(1, dot(faceWay(face, s + e, t), d))) * radiusM / e, Math.acos(Math.min(1, dot(faceWay(face, s, t + e), d))) * radiusM / e];
-  let deepest = 0;
   for (let k = 0; k < DISTRICT_SCALES.length; k++) {
     const g = DISTRICT_SCALES[k]!;
     if (g < 2 * box) break;
@@ -363,16 +371,29 @@ export function districtLake(d: V3, share: number, kind: number, box: number, fa
         // (A scale's lakes cover some 0.165 of its cells where each has one: each so likely that all its scales together cover its share.)
         if (h(0) > 2 * share) continue;
         const r = g * (0.15 + 0.15 * h(3));
+        if (r < LAKE_CELLS * box) continue;
         const off = Math.hypot(((i + h(1)) / G - s) * js, ((j + h(2)) / G - t) * jt);
-        if (off > 1.5 * r) continue;
+        const holds = LAKE_HOLDS[0] * r + LAKE_HOLDS[1] * box;
+        if (off > 1.3 * r + holds) continue;
         const k2 = radiusM / (0.6 * r);
         const edge = off / r + (kind === 1 ? 0.55 : 0.15) * (noise(d[0] * k2, d[1] * k2, d[2] * k2, 2055 + k) - 0.5);
-        if (edge >= 1) continue;
+        if (edge >= nearest || (edge - 1) * r >= holds) continue;
+        nearest = edge;
+        const deep = edge < 1 ? (kind === 1 ? 4 + 16 * h(4) : 1 + 2 * h(4)) * (1 - edge * edge) : 0;
         // (Islands where the ice left its knobs of rock.)
         const k3 = radiusM / (0.25 * r);
-        if (kind === 1 && noise(d[0] * k3, d[1] * k3, d[2] * k3, 2063 + k) > 0.8) continue;
-        deepest = Math.max(deepest, (kind === 1 ? 4 + 16 * h(4) : 1 + 2 * h(4)) * (1 - edge * edge));
+        const n = kind === 1 && edge < 1 ? noise(d[0] * k3, d[1] * k3, d[2] * k3, 2063 + k) : 0;
+        [out.at, out.id, out.off, out.deep, out.knob, out.holds] = [faceWay(face, (i + h(1)) / G, (j + h(2)) / G), id * 4 + k, (edge - 1) * r, deep * (1 - smooth(0.7, 0.8, n)), 20 * Math.max(0, n - 0.8), holds];
       }
   }
-  return deepest;
+}
+/**
+ * The ground by a district's lake at so high a level (m): its floor in it, its knobs of rock over it; round it, no lower than its shore and rising from it no
+ * steeper than `LAKE_BANKS`, up or down to its land (`h`).
+ */
+export const LAKE_BANKS = 0.12;
+export function lakeGround(l: DistrictLake, level: number, h: number): number {
+  if (l.off < 0) return l.knob > 0 ? level + l.knob : level - Math.max(0.2, l.deep);
+  const low = level + Math.min(0.6, 0.03 * l.off) - LAKE_BANKS * Math.max(0, l.off - 0.5 * l.holds);
+  return Math.min(level + 0.6 + LAKE_BANKS * l.off, Math.max(low, h));
 }

@@ -128,7 +128,8 @@ import { REACH as GRASS_NEAR } from './turf.ts';
 import { onMap } from './globeMap.ts';
 import { BiomesHere } from './BiomesHere.tsx';
 import { cellWay, nearestCover } from './coverMap.ts';
-import { coversAt, groundAt, heightAt } from './land.ts';
+import { coversAt, groundAt, heightAt, seaAt, surfaceAt as surfaceOver, watersHere, waterTop } from './land.ts';
+import { BARRED } from './nearWater.ts';
 import { COVERS } from './cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import { TORCH, beamOf, easedBeam } from './torch.ts';
@@ -228,7 +229,7 @@ const PILOT_VIEWS: readonly View[] = ['eyes', 'far'];
 /** The jumper as if it stood level, round as it is: what is posed in it before it is turned with its tilt (jumperFly.ts tiltOf). */
 const levelOf = (p: Parked): Parked => ({ at: p.at, yaw: p.yaw });
 /** What the jumper's radio altimeter meets at a place of the chart: the land, or the sea's top over it. */
-const radioAt = (x: number, z: number) => Math.max(groundAt(x, z), planet().sea);
+const radioAt = (x: number, z: number) => Math.max(groundAt(x, z), surfaceOver(x, z));
 /** The jumper's eye seen from as the free camera's is (the land from above, the sky from where it is) from so high over the land, m. */
 const JUMPER_ALOFT = 1000;
 /** Coming down out of space (airSpeed.ts spaceFrom), the jumper is on the chart again so much lower, a share of where it begins (not back and forth across it). */
@@ -528,7 +529,7 @@ const AT_GATE = 30;
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
 // The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
 faceTo(planet().place.facing);
-const groundUnder = (x: number, z: number) => Math.max(planet().sea, heightAt(x, z));
+const groundUnder = (x: number, z: number) => ((y) => Math.max(y, seaAt(x, z, y), watersHere(x, z).surface))(heightAt(x, z));
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
 const round360 = (d: number) => ((d % 360) + 360) % 360;
 /** How far the land is detailed: its sliders (detail.ts). */
@@ -1496,13 +1497,13 @@ export function CameraTrial() {
       const shut = wormhole && !wormhole.ready ? [SHUT] : [];
       const him_ = chartOf(m);
       // (The gate's own only where the chart is the gate's: elsewhere it is far.)
-      // (The shore a wall where the water is deeper than he wades: the metre squares round him whose ground lies so far under the sea.)
+      // (The shore a wall where the water is deeper than he wades: the metre squares round him whose ground lies so far under the sea, its lake or its river.)
       const shore: Solid[] = [];
       if (!free)
         for (let i = -3; i <= 3; i++)
           for (let j = -3; j <= 3; j++) {
             const [x, z] = [Math.floor(him_.x) + i + 0.5, Math.floor(him_.z) + j + 0.5];
-            if (groundAt(x, z) < planet().sea + WADES) shore.push(post(x, z, 0.5));
+            if (groundAt(x, z) < surfaceOver(x, z) + WADES) shore.push(post(x, z, 0.5));
           }
       // (The stumps and trunks round him round posts; the rocks as they lie, their sides as they are, their tops where he meets them.)
       const nearHim = r.near(him_.x, him_.z);
@@ -2007,7 +2008,7 @@ export function CameraTrial() {
         }
       }
       // (Where there is land to stand on: anywhere on the planet terrain, on dry land, the shore a wall (docs/PLANET_TERRAIN_PLAN.md phase 6).)
-      if (ask.here && free && groundAt(free.x, free.z) > planet().sea + WADES) {
+      if (ask.here && free && groundAt(free.x, free.z) > surfaceOver(free.x, free.z) + WADES) {
         Object.assign(shift, { x: 0, z: FROM });
         m = start(free.x, free.z);
         w = null;
@@ -2665,13 +2666,15 @@ export function CameraTrial() {
         const p = latLonAt(round.x, round.z);
         const under = groundAt(round.x, round.z);
         const shares = coversAt(round.x, round.z, under, 8).shares;
-        const biome = COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;
+        // (Its lake, its river, their salt and their gravel over its biome: nearWater.ts.)
+        const wet = watersHere(round.x, round.z);
+        const biome = wet.depth > 0 ? (under >= waterTop(round.x, round.z) ? 'ice over water' : 'water') : wet.salt > BARRED.salt ? 'a salt flat' : wet.gravel > BARRED.gravel ? 'a gravel bed' : COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;
         const where =
           free && high > SPACE_FROM
             ? 'in space'
             : free
               ? `in the air, ${told_(high)} over ${biome}`
-              : under < planet().sea && who.y < planet().sea
+              : under < seaAt(round.x, round.z, under) && who.y < planet().sea
                 ? `under the sea, over ${biome}`
                 : gateHere() && Math.hypot(who.x, who.z) < AT_GATE
                   ? `at the gate, ${biome}`

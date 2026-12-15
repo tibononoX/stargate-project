@@ -70,6 +70,7 @@ export function shored(over: number, mid: number, relief: number, mean: number):
 }
 /** GLSL: the same. `byShore_`: `hilled` where its land was last read (`cutBy`), what its relief's slopes are drawn by; `whole_` and `mean_`: its relief there (`reliefOf`), and what it rises about. */
 export const BY_SEA_GLSL = `
+float lowOf(float about, float rugged) { return 0.6 * about - 20.0 - 60.0 * rugged; }
 float byShore_ = 1.0;
 float whole_ = 0.0;
 float mean_ = 0.0;
@@ -326,6 +327,11 @@ export function formedBy(mean: number, rain: number, term: number): Formed {
 }
 /** Its relief with its slopes' feet worn back (`FORMED`): under what it rises about (`about`: reliefAbout), only `foot` of its fall. GLSL footed. */
 export const footed = (relief: number, about: number, foot: number) => (relief >= about ? relief : about - (about - relief) * foot);
+/**
+ * About its lowest (m, some one place in twenty lower), where its relief rises about so much and it is cut so much (`rugged`): what its rivers' plains lie at
+ * (nearWater.ts), so that a mountain's streams run in valleys of its hills, not in trenches as deep as all it stands on. GLSL lowOf: the same.
+ */
+export const lowOf = (about: number, rugged: number) => 0.6 * about - 20 - 60 * rugged;
 /** What the relief read last by `reliefAt` rises about (`shored`'s mean), as mountainous as that. */
 export const seenAbout = (up: number) => reliefAbout(up, G_);
 

@@ -10,11 +10,11 @@
 // one place only, in a loop it cannot count (to N + u_zero): the land's noises all in one loop (NOISES), the fans and the mouths in one (two turns
 // of main's), a mouth's ragged edge one noise chosen by its kind.
 import { EDGES, PLAINS, STRAYS } from './coasts.ts';
-import { BENCHES_SHOWN, CHANNELS, CRUST, JUNCTION, LOW_COAST, SALT_LIES, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
+import { BENCHES_SHOWN, CHANNELS, CRUST, DRY, JUNCTION, LAKES, LOW_COAST, SEA_OVER, SALT_LIES, SALT_SIDES, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
 import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
-import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
+import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, LAKE_BANKS, LAKE_CELLS, LAKE_HOLDS, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
-import { SHORE_BANK, SHORE_RISE, SWAY } from './valleys.ts';
+import { HEAD, NARROWEST, RIVERS_FELT, SHORE_BANK, SHORE_RISE, SWAY, THREADED, WAVES_SEEN } from './valleys.ts';
 import { CRATER_SHAPE_GLSL } from './craters.ts';
 
 /** The lists' texture is so many texels wide. */
@@ -35,7 +35,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp sampler2DArray;
-// One picture a draw, its land or its water (u_pass): a program that writes two at once is compiled a second time at its first draw (ANGLE on
+// One picture a draw, its land, its water or one of its two for the land near one (u_pass): a program that writes two at once is compiled a second time at its first draw (ANGLE on
 // Direct3D makes its pixel shader again for each set of pictures but the plainest: 6 s more in Floorp, measured 2026-12-09).
 out vec4 o_tile;
 uniform int u_pass;
@@ -232,6 +232,22 @@ vec4 plane(sampler2DArray tex, vec3 d) {
   vec4 c = texelFetch(tex, around(face, ij.x, ij.y + 1, u_size), 0);
   vec4 e = texelFetch(tex, around(face, ij.x + 1, ij.y + 1, u_size), 0);
   return (a * (1.0 - uv.x) + b * uv.x) * (1.0 - uv.y) + (c * (1.0 - uv.x) + e * uv.x) * uv.y;
+}
+// How much of a lake there is the way d, its level (globeMap.ts lakeAt): its own cells' alone; how much of its sea's level.
+vec3 lakeAt(vec3 d) {
+  int face;
+  vec2 st;
+  wayFace(d, face, st);
+  vec2 xy = st * float(u_size) - 0.5;
+  ivec2 ij = ivec2(floor(xy));
+  vec2 uv = xy - floor(xy);
+  vec3 sum = vec3(0.0);
+  for (int k = 0; k < 4 + u_zero; k++) {
+    vec4 c = texelFetch(u_planeB, around(face, ij.x + (k & 1), ij.y + (k >> 1), u_size), 0);
+    float by = ((k & 1) == 1 ? uv.x : 1.0 - uv.x) * ((k >> 1) == 1 ? uv.y : 1.0 - uv.y);
+    sum += by * vec3(c.z, c.z * c.w, c.z == 0.0 && c.w >= 0.0 ? 1.0 : 0.0);
+  }
+  return vec3(sum.x, sum.x > 0.0 ? sum.y / sum.x : 0.0, sum.z);
 }
 vec4 listed(int at) { return texelFetch(u_lists, ivec2(at % ${LIST_WIDE}, at / ${LIST_WIDE}), 0); }
 
@@ -499,6 +515,59 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
 
 // Its valleys (valleys.ts valleyAt, rise): the lowest they let the ground be, the nearest river.
 struct Valley { float low; float bed; float off; float floor_; float wide; float phase; float side; int pattern; float stepHigh; float slope; };
+// The rivers beside a place (valleys.ts besideAt): the nearest, then the two nearest of those the way to them meets square, in one go through the lists:
+// each how far off it is as it wanders, half its width, its bed, how far off its middle line; which piece each is.
+vec4 beside_[3];
+float full_[3];
+int which_[3];
+float threads_;
+void besides(int at, vec4 p0, vec4 p1, vec4 p2, vec3 d, float box) {
+  if (p2.w < ${f(NARROWEST)}) return;
+  float R = u_radiusKm * 1000.0;
+  vec3 ab = p1.xyz - p0.xyz;
+  float len2 = dot(ab, ab);
+  float halfLen = sqrt(len2) / 2.0;
+  float reach = ${f(RIVERS_FELT)} * box + p2.w * ${f(1 + 2 * SWAY)};
+  vec3 md = d - (p0.xyz + p1.xyz) / 2.0;
+  float far = reach / R + halfLen;
+  if (dot(md, md) > far * far) return;
+  vec3 ad = d - p0.xyz;
+  float along = len2 > 0.0 ? dot(ad, ab) / len2 : 0.0;
+  float t = clamp(along, 0.0, 1.0);
+  vec3 ov = ad - t * ab;
+  float off = length(ov) * R;
+  bool square = along > 0.0 && along < 1.0;
+  if (off > reach || (off >= beside_[0].w && !(square && off < beside_[2].w))) return;
+  vec4 p3 = listed(at + 3);
+  float s = dot(ov, cross(p0.xyz, ab)) < 0.0 ? -off : off;
+  int pattern = int(p3.x + 0.5) & 15;
+  if (pattern == ${MEANDERING} && p3.z > 0.0) {
+    float p = p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / p3.z;
+    s -= ${f(SWAY)} * 2.0 * p2.w * smooth_(${f(WAVES_SEEN[0])}, ${f(WAVES_SEEN[1])}, p3.z / box) * sin(p + 0.9 * sin(p / 3.7)) * (0.75 + 0.25 * sin(p / 5.3));
+  }
+  vec4 it = vec4(s, p2.w, p0.w + (p1.w - p0.w) * t, off);
+  // (How much of a river it is yet, from its source: valleys.ts HEAD.)
+  float full = p3.x > 15.5 ? smooth_(0.0, min(${f(HEAD)}, 1.6 * halfLen * R), 2.0 * t * halfLen * R) : 1.0;
+  if (off < beside_[0].w) {
+    beside_[0] = it;
+    full_[0] = full;
+    which_[0] = at;
+    threads_ = pattern == ${BRAIDED} && p2.w >= ${f(THREADED.braids)} ? 1.0 : pattern == ${ANASTOMOSING} && p2.w >= ${f(THREADED.branches)} ? -1.0 : 0.0;
+  }
+  if (!square) return;
+  if (off < beside_[1].w) {
+    beside_[2] = beside_[1];
+    full_[2] = full_[1];
+    which_[2] = which_[1];
+    beside_[1] = it;
+    full_[1] = full;
+    which_[1] = at;
+  } else if (off < beside_[2].w) {
+    beside_[2] = it;
+    full_[2] = full;
+    which_[2] = at;
+  }
+}
 float rise(float x, float floor_, float side, float up) {
   float y = abs(x);
   float top = floor_ + up / side;
@@ -513,6 +582,7 @@ void valleys(ivec2 list, vec3 d, float box, float h, inout Valley o) {
     vec4 p0 = listed(at);
     vec4 p1 = listed(at + 1);
     vec4 p2 = listed(at + 2);
+    if (u_pass > 1) besides(at, p0, p1, p2, d, box);
     vec3 ab = p1.xyz - p0.xyz;
     float len2 = dot(ab, ab);
     float halfLen = sqrt(len2) / 2.0;
@@ -535,7 +605,7 @@ void valleys(ivec2 list, vec3 d, float box, float h, inout Valley o) {
       o.bed = bed;
       o.floor_ = p2.y;
       o.wide = p2.w;
-      o.pattern = int(p3.x + 0.5);
+      o.pattern = int(p3.x + 0.5) & 15;
       o.phase = p3.z > 0.0 ? p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / p3.z : 0.0;
       o.side = dot(ov, cross(p0.xyz, ab)) < 0.0 ? -1.0 : 1.0;
       o.stepHigh = p3.w;
@@ -558,8 +628,12 @@ ivec2 listOf(int level, ivec3 cell) {
   return ivec2(0);
 }
 
-// A lake district's lake, how deep (shapes.ts districtLake).
-float districtLake(vec3 d, float share, int kind, float box, float radiusM) {
+// A lake district's lake by a place (shapes.ts districtLake): its middle, how far off its shore, how deep, its islands' knobs, how far it holds its land.
+struct Pond { vec3 at; float off; float deep; float knob; float holds; bool here; };
+Pond districtLake(vec3 d, float share, int kind, float box, float radiusM) {
+  Pond o = Pond(vec3(0.0), 0.0, 0.0, 0.0, 0.0, false);
+  if (share <= 0.0 || kind == 0) return o;
+  float nearest = BIG;
   int face;
   vec2 st;
   wayFace(d, face, st);
@@ -568,7 +642,6 @@ float districtLake(vec3 d, float share, int kind, float box, float radiusM) {
   float q = 1.0 + dot(ab, ab);
   float js = radiusM * 2.0 * sqrt(1.0 + ab.y * ab.y) / q;
   float jt = radiusM * 2.0 * sqrt(1.0 + ab.x * ab.x) / q;
-  float deepest = 0.0;
   for (int k = 0; k < ${DISTRICT_SCALES.length}; k++) {
     float g = k == 0 ? ${f(DISTRICT_SCALES[0])} : k == 1 ? ${f(DISTRICT_SCALES[1])} : ${f(DISTRICT_SCALES[2])};
     if (g < 2.0 * box) break;
@@ -583,15 +656,26 @@ float districtLake(vec3 d, float share, int kind, float box, float radiusM) {
 #define lakeHash(n) (float(((uint(id + 1) * 0x9e3779b1u) ^ (uint(2053 + 31 * k + (n)) * 0x632be5abu)) * 0x85ebca6bu) / 4294967296.0)
         if (lakeHash(0) > 2.0 * share) continue;
         float r = g * (0.15 + 0.15 * lakeHash(3));
-        float off = length(vec2(((float(i) + lakeHash(1)) / float(G) - st.x) * js, ((float(j) + lakeHash(2)) / float(G) - st.y) * jt));
-        if (off > 1.5 * r) continue;
+        if (r < ${f(LAKE_CELLS)} * box) continue;
+        vec2 at = vec2(float(i) + lakeHash(1), float(j) + lakeHash(2)) / float(G);
+        float off = length(vec2((at.x - st.x) * js, (at.y - st.y) * jt));
+        float holds = ${f(LAKE_HOLDS[0])} * r + ${f(LAKE_HOLDS[1])} * box;
+        if (off > 1.3 * r + holds) continue;
         float edge = off / r + (kind == 1 ? 0.55 : 0.15) * (noise3(d * (radiusM / (0.6 * r)), 2055 + k) - 0.5);
-        if (edge >= 1.0) continue;
-        if (kind == 1 && noise3(d * (radiusM / (0.25 * r)), 2063 + k) > 0.8) continue;
-        deepest = max(deepest, (kind == 1 ? 4.0 + 16.0 * lakeHash(4) : 1.0 + 2.0 * lakeHash(4)) * (1.0 - edge * edge));
+        if (edge >= nearest || (edge - 1.0) * r >= holds) continue;
+        nearest = edge;
+        float deep = edge < 1.0 ? (kind == 1 ? 4.0 + 16.0 * lakeHash(4) : 1.0 + 2.0 * lakeHash(4)) * (1.0 - edge * edge) : 0.0;
+        float n = kind == 1 && edge < 1.0 ? noise3(d * (radiusM / (0.25 * r)), 2063 + k) : 0.0;
+        o = Pond(unit(faceVec(face, 2.0 * at.x - 1.0, 2.0 * at.y - 1.0)), (edge - 1.0) * r, deep * (1.0 - smooth_(0.7, 0.8, n)), 20.0 * max(0.0, n - 0.8), holds, true);
       }
   }
-  return deepest;
+  return o;
+}
+// The ground by it at so high a level (shapes.ts lakeGround).
+float lakeGround(Pond l, float level, float h) {
+  if (l.off < 0.0) return l.knob > 0.0 ? level + l.knob : level - max(0.2, l.deep);
+  float low = level + min(0.6, 0.03 * l.off) - ${f(LAKE_BANKS)} * max(0.0, l.off - 0.5 * l.holds);
+  return min(level + 0.6 + ${f(LAKE_BANKS)} * l.off, max(low, h));
 }
 
 // Its inselbergs (marks.ts domesAt): how high they stand there.
@@ -635,9 +719,31 @@ void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   // (Its cells one more all round: past its face's edge, the next face's land there.)
   vec2 g = vec2(u_tile.zw * ${TILE} - 1 + here);
-  vec3 d = unit(faceVec(u_tile.y, 2.0 * ((g.x + 0.5) / u_G) - 1.0, 2.0 * ((g.y + 0.5) / u_G) - 1.0));
+  vec3 own = unit(faceVec(u_tile.y, 2.0 * ((g.x + 0.5) / u_G) - 1.0, 2.0 * ((g.y + 0.5) / u_G) - 1.0));
   float radiusM = u_radiusKm * 1000.0;
   float box = u_box;
+  // A lake district's lake by it: its level its ground's at its own middle (globeMap.ts tileOf), worked out first, the same way.
+  // (Its planes there, read once: its salt, its belts' rain, its lakes' share.)
+  vec4 C = plane(u_planeC, own);
+  float share = C.z;
+  Pond pond = districtLake(own, share, share > 0.0 ? int(texelFetch(u_planeC, cellIn(own, u_size), 0).w + 0.5) : 0, box, radiusM);
+  float pondAt = -BIG;
+  vec3 d;
+  float h;
+  float mount;
+  float lat;
+  float river;
+  float gravel;
+  bool sea;
+  Valley valley;
+  vec4 B;
+  vec3 lake;
+  float still;
+  for (int turn_ = pond.here ? 0 : 1; turn_ < 2 + u_zero; turn_++) {
+  d = turn_ == 0 ? pond.at : own;
+  beside_[0] = beside_[1] = beside_[2] = vec4(0.0, 0.0, 0.0, BIG);
+  which_[0] = which_[1] = which_[2] = -1;
+  threads_ = 0.0;
   ivec4 who = ivec4(0, 0, 0, -1);
   vec4 off = vec4(BIG);
   float N[NOISE_COUNT];
@@ -646,16 +752,15 @@ void main() {
   if (u_plates > 0) roundOf(d, N, who, off);
   vec4 F = plane(u_planeF, d);
   float raw;
-  float mount;
   landAt(d, N, who, off, F.w, raw, mount);
   // Its volcanoes stand over all the rest.
   float lift = 0.0;
   float rough = 0.0;
   for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough, raw);
-  float lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
+  lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
   // Worn down towards its sea, or its sea's floor filled by what came off it; then worn by its glaciers, as the first level is (globeMap.ts standsAt; iceCap, worn).
   vec4 E = plane(u_planeE, d);
-  float h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;
+  h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;
   if (h > 300.0 && u_ice.y > 0.5) {
     float summer = texelFetch(u_summers, ivec2(clamp(int(floor((lat + 90.0) * 10.0 + 0.5)), 0, 1800), 0), 0).r - u_ice.x;
     float cap = max(0.0, (summer / u_lapse) * 1000.0) + 300.0;
@@ -664,8 +769,7 @@ void main() {
     mount *= 1.0 - 0.6 * smooth_(0.0, 1500.0, cut);
   }
   // Its hollows filled by its rivers' rock; its ridges over its mean as far as its valleys go under it (valleys.ts ridgeOver).
-  vec4 B = plane(u_planeB, d);
-  vec4 C = plane(u_planeC, d);
+  B = plane(u_planeB, d);
   if (B.x > 0.0) h += B.x * max(0.0, B.y - h);
   // Its loess: a mantle over its land, smoothing it, cut by steep gullies where its cells show them.
   if (E.x > 0.0 && h > 0.0) {
@@ -675,10 +779,10 @@ void main() {
   h += h > 0.0 ? min((300.0 + 2700.0 * min(1.0, mount)) / 2.0, min(${f(SHORE_BANK)}, ${f(SHORE_RISE)} * h) + h) : 0.0;
   // Its fans, before its rivers cut through them; then its rivers' valleys; then its mouths (two turns of one loop: the compiler pastes a mouth's
   // whole shape in wherever it is called from).
-  float river = 0.0;
-  float gravel = 0.0;
-  bool sea = false;
-  Valley valley = Valley(BIG, 0.0, BIG, 0.0, 0.0, 0.0, 1.0, 0, 0.0, 1.0);
+  river = 0.0;
+  gravel = 0.0;
+  sea = false;
+  valley = Valley(BIG, 0.0, BIG, 0.0, 0.0, 0.0, 1.0, 0, 0.0, 1.0);
   for (int turn = 0; turn < 2 + u_zero; turn++) {
   ivec2 laid = turn == 0 ? u_fans : u_mouths;
   for (int n = 0; n < laid.y; n++) shaped(laid.x + n * ${LAID_TEXELS}, d, radiusM, box, h, river, gravel, sea);
@@ -709,7 +813,22 @@ void main() {
     }
   }
   // Under a lake's water, never higher than its floor.
-  if (B.z > 0.0) h += B.z * min(0.0, B.y - h);
+  // (Its surface falling away under its land at its end, and its land no lower there: globeMap.ts LAKES.)
+  lake = lakeAt(d);
+  still = ${f(DRY)};
+  if (lake.x > 0.0) {
+    h += lake.x * min(0.0, B.y - h);
+    lake.y -= ${f(LAKES.by)} * (1.0 - smooth_(0.0, ${f(LAKES.falls)}, lake.x));
+    h = max(h, lake.y + 2.0 - 1000.0 * smooth_(${f(LAKES.sill[0])}, ${f(LAKES.sill[1])}, lake.x));
+    still = lake.y;
+  }
+  // (Its sea, where no lake is: held back from a hollow lower than it the same way.)
+  float seas = lake.z * (1.0 - smooth_(0.0, ${f(LAKES.falls)}, lake.x));
+  if (seas > 0.0) {
+    float top = -${f(LAKES.by)} * (1.0 - smooth_(0.0, ${f(LAKES.falls)}, seas));
+    if (seas < ${f(LAKES.sill[1])}) h = max(h, top + ${f(SEA_OVER)} - 20000.0 * smooth_(${f(LAKES.sill[0])}, ${f(LAKES.sill[1])}, seas));
+    still = max(still, top);
+  }
   }
   // Its benches: raised beaches, a dried lake's old shorelines, level steps between two heights.
   vec4 D = plane(u_planeD, d);
@@ -741,6 +860,11 @@ void main() {
     h += low * ${f(LOW_COAST.by)} * wobble;
   }
   mount = max(mount, rough);
+  if (turn_ == 0 && h > 2.0 && !sea && lake.x <= 0.0) pondAt = floor(h + 0.5);
+  }
+  // (None where it would stand in the sea or in a greater lake.)
+  bool ponded = pondAt > -1.0e20 && h > 2.0 && !sea && lake.x <= 0.0;
+  if (ponded) h = lakeGround(pond, pondAt, h);
   // Its warmth: the first level's, cooler or warmer as it stands higher or lower; its rain: the first level's, but for its own height on a slope the
   // wind climbs (climate.ts windFrom) and on a range.
   vec4 m = plane(u_cells, d);
@@ -757,8 +881,7 @@ void main() {
   vec4 land = vec4(floor(h * 10.0 + 0.5) / 10.0, floor(warmth * 10.0 + 0.5) / 10.0, floor(max(0.0, rain) * 1000.0 + 0.5) / 1000.0, floor(mount * 1000.0 + 0.5) / 1000.0);
 
   // Its water: its sea's or its lake's surface, the river that covers so much of it by its pattern, its salt, its gravel.
-  // (Away from its lakes' own cells, no water but its sea's.)
-  float surface = sea ? 0.0 : floor((B.z > 0.0 ? B.w : min(0.0, B.w)) + 0.5);
+  float surface = sea ? 0.0 : floor((ponded ? pondAt : still) + 0.5);
   float W = valley.wide;
   float stream = 0.0;
   if (valley.pattern == ${MEANDERING}) {
@@ -771,16 +894,21 @@ void main() {
     gravel = max(gravel, 0.6 * bed);
   } else if (valley.pattern == ${ANASTOMOSING}) stream = 0.5 * channel(valley.off, 2.0 * W, box);
   else stream = channel(valley.off, W, box);
-  if (C.z > 0.0 && h > 2.0 && !sea) {
-    ivec3 c = cellIn(d, u_size);
-    int kind = int(texelFetch(u_planeC, c, 0).w + 0.5);
-    float deep = kind > 0 ? districtLake(d, C.z, kind, box, radiusM) : 0.0;
-    if (deep > 0.0) {
-      surface = max(surface, floor(h + deep + 0.5));
-      stream = 0.0;
-    }
-  }
-  float salt = C.x > 0.0 ? C.x * (1.0 - smooth_(${f(SALT_LIES[0])}, ${f(SALT_LIES[1])}, h - m.x)) : C.x;
+  if (ponded && pond.off < 0.0) stream = 0.0;
+  float salt = C.x > 0.0 ? C.x * (${f(1 - SALT_SIDES.share)} * (1.0 - smooth_(${f(SALT_LIES[0])}, ${f(SALT_LIES[1])}, h - m.x)) + ${f(SALT_SIDES.share)} * (1.0 - smooth_(${f(SALT_SIDES.high[0])}, ${f(SALT_SIDES.high[1])}, h - m.x))) : C.x;
   vec4 water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
+  // Its rivers for the land near one (globeMap.ts NEAR, valleys.ts besideAt): the larger off first; the nearest's both where there is but one.
+  if (u_pass > 1) {
+    // (Each half its width and how much of a river it is yet in one: valleys.ts widePacked.)
+    for (int i = 0; i < 3; i++) beside_[i].y = floor(beside_[i].y * 10.0 + 0.5) * 128.0 + floor(full_[i] * 127.0 + 0.5);
+    vec4 one = beside_[0].w < BIG ? beside_[0] : vec4(${f(RIVERS_FELT)} * box, 0.0, 0.0, 0.0);
+    int k = which_[1] == which_[0] ? 2 : 1;
+    vec4 two = which_[0] >= 0 && which_[k] >= 0 ? beside_[k] : one;
+    bool first = one.x >= two.x;
+    vec3 r = first == (u_pass == 2) ? one.xyz : two.xyz;
+    float calm = lake.x > 0.0 ? 0.0 : ponded ? smooth_(0.0, pond.holds - ${f(LAKE_HOLDS[1])} * box, pond.off) : 1.0;
+    o_tile = vec4(floor(r.x * 10.0 + 0.5) / 10.0, r.y, floor(r.z * 10.0 + 0.5) / 10.0, u_pass == 2 ? floor(calm * 1000.0 + 0.5) / 1000.0 : threads_);
+    return;
+  }
   o_tile = u_pass == 0 ? land : water;
 }`;

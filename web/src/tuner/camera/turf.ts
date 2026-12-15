@@ -244,8 +244,8 @@ void main() {
   shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * u_here.z, 14.0 * u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
   // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
   shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - u_drop));
-  // (Nor under the sea.)
-  shown *= smoothstep(0.2, 1.0, y - u_sea);
+  // (Nor by the sea's edge. Well under its level, its squares are bare already where that stands, land.ts coversAt; else a hollow lower than it.)
+  shown *= y < u_sea - 0.6 ? 1.0 : smoothstep(0.2, 1.0, y - u_sea);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
   vec3 own = mix(tone_ * vec3(0.8, 0.9, 0.78), grassAt(tone_, ${look('tint', 'q_')}), 0.5) * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3(0.93, 0.985, 0.875);
   // (As wide as it stands for: a card's whole patch, metres of it farther off.)

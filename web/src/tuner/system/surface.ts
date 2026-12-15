@@ -10,7 +10,7 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
-import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, N_COVERS, standOf, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
+import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, inland, N_COVERS, standOf, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
 import { wetEnough } from '../camera/climate.ts';
 import { coverShares } from '../camera/coverMap.ts';
 import type { KitNumbers } from '../camera/kit.ts';
@@ -202,7 +202,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // Its covers there, by the chain the land near one goes by (camera/cover.ts coverWeights), as globeGlsl.ts groundAt has them from afar: the field lost
   // so far off, their borders the band its ragged ones average to (FAR_SOFT); each in its own summer's tones, turned with the season by season.ts.
   const climate: CoverClimate = { summer, warm, winter, wets, growing: growingWarmth(warm, summer - warm), dry: wetEnough(rain * 1000) - (rain * kz * 1000) / 12, belts: 0, term: f[o + F.term]! };
-  const w = coverWeights(climate, 0, FAR_SOFT, SHARES, p.kit, high);
+  const w = coverWeights(climate, 0, FAR_SOFT, SHARES, p.kit, surface < -0.5 ? inland(high) : high);
   const tones = (t: number): C3 => {
     const sum: C3 = [0, 0, 0];
     for (let i = 0; i < N_COVERS; i++) {

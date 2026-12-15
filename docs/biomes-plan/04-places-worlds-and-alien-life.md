@@ -5,13 +5,13 @@ alien ones. Then what waits for later, and the looks to come. The [S…] are in 
 
 ## Water and salt
 
-### Lakes and rivers, near as from afar (phase 4)
-- **Where**: where the planet's map already has them (rules 3.1, 3.10, 3.11): today seen from afar and gone within 210 km of the player.
+### Lakes and rivers, near as from afar (phase 4, done: [part 12](12-the-water-near.md))
+- **Where**: where the planet's map already has them (rules 3.1, 3.10, 3.11).
 - **Drawn**: a lake as the sea is, flat at its own level over its carved bed, its water the sea's own material; frozen where its winter is cold
-  enough. A river as wide as the map says, its gravel beside it. Streams under a kilometre or so wait for the land up close's phase 7.
+  enough. A river as wide as the map says, its gravel beside it, down to streams 3 m wide; smaller ones wait for the land up close's phase 7.
 - **Meets**: a crisp waterline; its banks zoned by height (below).
 
-### Salt flat
+### Salt flat (done with phase 4)
 - **Where**: the floor of a closed basin in a dry land, up to some 5 m over its lake's level: the map's salt, narrowed (since 2026-12-13 its floor
   alone, to some 2 to 20 m over the first level's ground: globeMap.ts `SALT_LIES`). A ring of salt-loving plants round it, green, then red in autumn
   or at the dry season's end, then the country's own cover.

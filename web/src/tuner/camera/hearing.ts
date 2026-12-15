@@ -23,7 +23,8 @@ import { worldNear } from '../../lib/spatial/near.ts';
 import type { Hearing } from '../../lib/spatial/scene.ts';
 import { gateHere, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
-import { TREE, climates, grassyAt, heightAt, limits, woodedAt } from './land.ts';
+import { TREE, climates, frozenAt, grassyAt, heightAt, limits, points, seaAt, watersHere, woodedAt } from './land.ts';
+import { BARRED, FILM, filmNow } from './nearWater.ts';
 import { BODY, ENV, SEED, onWorld } from './planet.ts';
 import { onRockAt, type RockHere } from './rockSolids.ts';
 
@@ -69,14 +70,18 @@ function shoreNear(x: number, z: number): { x: number; z: number; far: number } 
   if (!Number.isFinite(limits.sea)) return null;
   if (shore && Math.hypot(x - shore.x, z - shore.z) < SHORE.again) return shore.found;
   let found: { x: number; z: number; far: number } | null = null;
-  if (heightAt(x, z) < limits.sea) found = { x, z, far: 0 };
+  const underSea = (px: number, pz: number) => {
+    const y = heightAt(px, pz);
+    return y < seaAt(px, pz, y);
+  };
+  if (underSea(x, z)) found = { x, z, far: 0 };
   else
     for (let w = 0; w < SHORE.ways; w++) {
       const [dx, dz] = [Math.cos((2 * Math.PI * w) / SHORE.ways), Math.sin((2 * Math.PI * w) / SHORE.ways)];
       for (let k = 0; k <= SHORE.steps; k++) {
         const r = 10 * (SHORE.reach / 10) ** (k / SHORE.steps);
         if (found && r >= found.far) break;
-        if (heightAt(x + dx * r, z + dz * r) < limits.sea) {
+        if (underSea(x + dx * r, z + dz * r)) {
           found = { x: x + dx * r, z: z + dz * r, far: r };
           break;
         }
@@ -144,7 +149,7 @@ let covered = new Map<string, { cover: Cover | null; south: boolean } | null>();
 let coveredFor = '';
 function coverOf(x: number, z: number): { cover: Cover | null; south: boolean } | null {
   const y = heightAt(x, z);
-  if (y < limits.sea) return null;
+  if (y < seaAt(x, z, y)) return null;
   woodedAt(x, z, y, climates.at(x, z, y));
   return { cover: TREE.cover, south: TREE.south };
 }
@@ -263,7 +268,15 @@ const TALL: Partial<Record<string, number>> = fieldOf('tall');
  */
 export function underFoot(x: number, z: number): { kind: SurfaceKind; wet: number; brush: number } {
   const y = heightAt(x, z);
-  if (y < limits.sea) return { kind: 'puddle', wet: 1, brush: 0 };
+  if (y < seaAt(x, z, y)) return { kind: 'puddle', wet: 1, brush: 0 };
+  // (In a lake's or a river's shallows, on its ice, on a salt flat's crust, on a braided river's gravel: nearWater.ts.)
+  const water = watersHere(x, z);
+  if (water.depth > 0) return frozenAt(x, z, water.depth) ? { kind: 'ice', wet: 0, brush: 0 } : { kind: 'puddle', wet: 1, brush: 0 };
+  if (water.salt > BARRED.salt) {
+    const turn = Math.cos(2 * Math.PI * (season.phase - 0.25 - LAG)) * (points.north(x, z)[1] < 0 ? -1 : 1);
+    return filmNow(climates.at(x, z, y).term, turn) > FILM.from[0] ? { kind: 'puddle', wet: 1, brush: 0 } : { kind: 'salt', wet: 0, brush: 0 };
+  }
+  if (water.gravel > BARRED.gravel) return { kind: 'gravel', wet: water.depth > -0.3 ? 1 : 0, brush: 0 };
   const climate = climates.at(x, z, y);
   woodedAt(x, z, y, climate);
   if (TREE.steep) return { kind: 'rock', wet: 0, brush: 0 };

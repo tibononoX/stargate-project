@@ -22,7 +22,8 @@ import { BIOME_ROWS } from './biomeKit.ts';
 const COVERS_ORDER: readonly string[] = BIOME_ROWS.map((r) => r.name);
 import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
-import { bigSlope, clearOfGate, edgeBy, heightAt, limits, points, climates, TREE, woodBy, woodedAt } from './land.ts';
+import { bigSlope, clearOfGate, edgeBy, heightAt, limits, points, climates, seaAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
+import { barredBy } from './nearWater.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { BODY, onWorld } from './planet.ts';
 import { SALTS } from './salts.ts';
@@ -449,7 +450,7 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   const p = lookPoint(d, points.radius);
   const { x, z } = points.chart(d);
   const y = heightAt(x, z);
-  if (y < limits.sea + SHORE) return null;
+  if (y < seaAt(x, z, y) + SHORE || barredBy(watersHere(x, z))) return null;
   const share = woodedAt(x, z, y, climates.at(x, z, y));
   // (Standing as its covers' trees stand there, where it lies: under one roof and its gaps, or in groves and glades: biomeKit.ts stand.)
   const wood = standing(woodBy(p, TREE.stand));

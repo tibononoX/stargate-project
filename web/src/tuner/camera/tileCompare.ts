@@ -2,11 +2,12 @@
 // tiles made by both, each number's worst and mean difference, level by level, and how long each takes. From the console of any of the tools' pages:
 // (await import('/src/tuner/camera/tileCompare.ts')).compareTiles(3000).then(console.log). The two never agree to the last bit (32 bits against 64, the card's own sines);
 // a rule changed in one and not the other shows here as metres.
-import { levelSize, TILE, TILE_SIDE, tileOf, wayFace, WET, type TileKey, type V3 } from './globeMap.ts';
+import { levelSize, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, type TileKey, type V3 } from './globeMap.ts';
 import { TileMaker } from './glTiles.ts';
 import { worldMap } from './worldMap.ts';
 
-const NAMES = ['height m', 'warmth', 'rain', 'mountains', 'surface m', 'river', 'salt', 'gravel'];
+const NAMES = ['height m', 'warmth', 'rain', 'mountains', 'surface m', 'river', 'salt', 'gravel', 'river one m', 'half width m', 'bed m', 'calm', 'river two m', 'half width m', 'bed m', 'threads'];
+const N = NAMES.length;
 export type Compared = { level: number; tiles: number; cardMs: number; listsMs: number; processorMs: number; worst: number[]; mean: number[]; over: number[]; at: string[] };
 
 /** The tiles round a way at a level: so many each way. */
@@ -35,9 +36,9 @@ export async function compareTiles(seed: number, ways: V3[] = [], levels = [1, 2
   for (const level of levels) {
     const keys = [gate, ...ways].flatMap((d) => tilesRound(d, level, 1));
     if (level === 1) for (let f = 0; f < 6; f++) keys.push({ level, face: f, i: 0, j: 0 }, { level, face: f, i: 2, j: 3 }, { level, face: f, i: 5, j: 5 });
-    const r: Compared = { level, tiles: keys.length, cardMs: 0, listsMs: 0, processorMs: 0, worst: new Array(8).fill(0), mean: new Array(8).fill(0), over: new Array(8).fill(0), at: new Array(8).fill('') };
+    const r: Compared = { level, tiles: keys.length, cardMs: 0, listsMs: 0, processorMs: 0, worst: new Array(N).fill(0), mean: new Array(N).fill(0), over: new Array(N).fill(0), at: new Array(N).fill('') };
     for (const key of keys) {
-      const [w1, w2] = [new Float32Array(TILE_SIDE * TILE_SIDE * WET), new Float32Array(TILE_SIDE * TILE_SIDE * WET)];
+      const [w1, w2] = [new Float32Array(TILE_WATER), new Float32Array(TILE_WATER)];
       const t0 = performance.now();
       const cpu = tileOf(plan, map, key, w1);
       r.processorMs += performance.now() - t0;
@@ -46,12 +47,15 @@ export async function compareTiles(seed: number, ways: V3[] = [], levels = [1, 2
       r.cardMs += maker.last.draw;
       r.listsMs += maker.last.lists;
       for (let c = 0; c < TILE_SIDE * TILE_SIDE; c++)
-        for (let k = 0; k < 8; k++) {
-          const diff = k < 4 ? Math.abs(cpu[c * 4 + k]! - gpu[c * 4 + k]!) : Math.abs(w1[c * 4 + k - 4]! - w2[c * 4 + k - 4]!);
+        for (let k = 0; k < N; k++) {
+          // (Its water in blocks of four numbers a cell: globeMap.ts NEAR.)
+          const at = k < 4 ? c * 4 + k : ((k >> 2) - 1) * TILE_SIDE * TILE_SIDE * 4 + c * 4 + (k & 3);
+          const [own, card] = k < 4 ? [cpu[at]!, gpu[at]!] : [w1[at]!, w2[at]!];
+          const diff = Math.abs(own - card);
           r.mean[k] = r.mean[k]! + diff;
           // (How many cells differ by more than a little: a metre, a tenth of a degree, a hundredth.)
-          if (diff > (k === 0 || k === 4 ? 1 : k === 1 ? 0.15 : 0.01)) r.over[k] = r.over[k]! + 1;
-          if (diff > r.worst[k]!) [r.worst[k], r.at[k]] = [diff, `${key.level}/${key.face}/${key.i}/${key.j} cell ${c % TILE_SIDE},${Math.floor(c / TILE_SIDE)}: ${k < 4 ? cpu[c * 4 + k] : w1[c * 4 + k - 4]} against ${k < 4 ? gpu[c * 4 + k] : w2[c * 4 + k - 4]}`];
+          if (diff > ([0, 4, 8, 9, 10, 12, 13, 14].includes(k) ? 1 : k === 1 ? 0.15 : 0.01)) r.over[k] = r.over[k]! + 1;
+          if (diff > r.worst[k]!) [r.worst[k], r.at[k]] = [diff, `${key.level}/${key.face}/${key.i}/${key.j} cell ${c % TILE_SIDE},${Math.floor(c / TILE_SIDE)}: ${own} against ${card}`];
         }
     }
     const cells = keys.length * TILE_SIDE * TILE_SIDE;

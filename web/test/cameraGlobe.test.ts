@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TABLE, airLayers, airMassTable, sunLeft } from '../src/tuner/camera/air.ts';
 import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, mapHere, planet, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
-import { farHeight } from '../src/tuner/camera/land.ts';
+import { farHeight, seaAt } from '../src/tuner/camera/land.ts';
 import { GLOBE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
 import { BODY, ENV } from '../src/tuner/camera/planet.ts';
 
@@ -74,7 +74,12 @@ describe('the free camera’s planet', () => {
     expect(homeAt(0)).toBe(1);
     expect(homeAt(MADE)).toBe(1);
     expect(homeAt(HOME[1] + 1)).toBe(0);
-    for (const [x, z] of [[0, 0], [3000, -9000], [150_000, 20_000]]) expect(globeHeight(x!, z!)).toBe(Math.max(planet().sea, farHeight(x!, z!)));
+    // (Its sea's level but where that does not reach, a hollow lower than it: docs/biomes-plan/12.)
+    for (const [x, z] of [[0, 0], [3000, -9000], [150_000, 20_000]]) {
+      const land = farHeight(x!, z!);
+      expect(globeHeight(x!, z!)).toBe(Math.max(seaAt(x!, z!, land), land));
+      expect([planet().sea, -Infinity]).toContain(seaAt(x!, z!, land));
+    }
   });
 
   it('has the gate on land, over its sea, and both land and sea elsewhere', () => {

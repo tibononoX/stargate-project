@@ -12,7 +12,7 @@
 // from it (mapClient.ts `bake`) and compiles nothing (six more programs, each compiled in turn, held Floorp's page some 15 s a world: measured
 // there, 2026-12-09). Where it compiles aside (Chrome, Edge), those workers have a card each as well: their tiles' lists are made side by side.
 import { jetsOf } from './climate.ts';
-import { CHANNELS, COOLING, ownSalt, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { CHANNELS, COOLING, ownSalt, TILE_SIDE, TILE_WATER, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import { DOMES } from './marks.ts';
 import { DISTRICT_SCALES } from './shapes.ts';
 import { LIST_WIDE, PLATES, TILE_FS, TILE_VS } from './tileGlsl.ts';
@@ -276,9 +276,13 @@ export class TileMaker {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.readPixels(0, 0, TILE_SIDE, TILE_SIDE, gl.RGBA, gl.FLOAT, out);
     if (water) {
-      gl.uniform1i(at(c, 'u_pass'), 1);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, TILE_SIDE, TILE_SIDE, gl.RGBA, gl.FLOAT, water);
+      // (Its water as the card draws it, then its two pictures for the land near one, where asked for: globeMap.ts NEAR.)
+      const each = TILE_SIDE * TILE_SIDE * WET;
+      for (let pass = 1; pass <= (water.length >= TILE_WATER ? 3 : 1); pass++) {
+        gl.uniform1i(at(c, 'u_pass'), pass);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.readPixels(0, 0, TILE_SIDE, TILE_SIDE, gl.RGBA, gl.FLOAT, water.subarray((pass - 1) * each, pass * each));
+      }
     }
     this.last = { lists: t1 - t0, draw: performance.now() - t1 };
     return gl.isContextLost() ? null : out;

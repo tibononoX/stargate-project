@@ -183,6 +183,8 @@ export const gumsBy = (wets: number) => {
 };
 /** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
 export const BEACH = { top: 1, soft: 0.4 } as const;
+/** How high a place stands for its covers where its sea does not reach (a hollow lower than the sea, the land round it): no beach there, however near the sea's level. GLSL overSea: the same. */
+export const inland = (above: number): number => Math.abs(above) + BEACH.top + 2 * BEACH.soft;
 /** How near (m) the heights that part a world without water's high ground, plains and old sea floors its own must be for its craters to count (`crater`):
  * past it, its covers as its height has them (the card's cost: cover.ts craterNear, land.ts the same). */
 export const CRATER_NEAR = 600;
@@ -498,6 +500,8 @@ float side_(float m, float field, float s) { return smoothstep(-s, s, m + field)
 // Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them; only where
 // its height is near the ones that part them (craterNear: farther, its craters change nothing of it but on a big one's rim).
 float craterUnder_ = 0.0;
+// (So high over its sea, m, for its covers; sealess: 1 where that does not reach, cover.ts inland.)
+float overSea(float above, float sealess) { return sealess > 0.5 ? abs(above) + ${f(BEACH.top + 2 * BEACH.soft)} : above; }
 bool craterNear(float above) { return abs(above - kit_.w) < ${f(CRATER_NEAR)} || abs(oldSea_ - above) < ${f(CRATER_NEAR)}; }
 // How fresh its ground is there, 0 to 1 (relief.ts craterFresh): a young crater's bowl, ejecta and rays.
 float craterFresh_ = 0.0;

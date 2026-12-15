@@ -7,14 +7,14 @@ import { starSystem, type Environment } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
 import { coversHeld } from './coverMap.ts';
 import { boundsHeld, boundsOf } from './quadtree.ts';
-import { aside, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
+import { aside, CHANNELS, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, ownAt, ownRise, planetLand, points } from './land.ts';
+import { climates, farHeight, groundAt, heightAt, here, landOf, planetLand, points, seaAt } from './land.ts';
 import { lookPoint } from './look.ts';
-import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
+import { OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
 import { ASKED, BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, apart, keepWorld, onWorld, placeWorld, setWorld, worldOf, type Kept, type WorldAsked } from './planet.ts';
 import { worldMap } from './worldMap.ts';
@@ -261,6 +261,7 @@ export function movedUnder(x: number, z: number, y: number): number | null {
   const ground = groundAt(x, z);
   return Math.abs(ground - y) > 0.02 ? ground : null;
 }
+const WATER_AT = new Float32Array(CHANNELS);
 /** Its sea under the gate's ground, as high as the map has the gate over it; the land told what it is. */
 function settle(p: Planet) {
   const m = mapHere(UP);
@@ -268,9 +269,8 @@ function settle(p: Planet) {
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
   // (Its hills by its climate there: relief.ts FORMED.)
   const year = yearOf(p, UP, m);
-  const form = formedBy(year.mean, year.rain, year.term);
-  const own = footed(ownAt(OWN_AT, belts, rugged, false, form), ownAbout(belts), form.foot);
-  const ground = m[0]! + shored(m[0]!, midAt(UP), floored(own, shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()), ownAbout(belts)) + bumped(m[0]!) * FINE_AT_GATE;
+  // (As its land is worked out anywhere, by its own water too: land.ts landOf, nearWater.ts.)
+  const ground = landOf({ over: m[0]!, high: m[0]!, mid: midAt(UP), belts, rugged, q: OWN_AT, gate: 0, shape: shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!), water: waterHere(p, UP), ...year });
   p.sea = -ground;
   // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
   // warmth and its rain's season (climate.ts).
@@ -304,7 +304,7 @@ function settle(p: Planet) {
     (x, z) => {
       const d = wayTo(x, z);
       const m = mapHere(d);
-      return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!), ...yearOf(p, d, m) };
+      return { water: waterHere(p, d), over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!), ...yearOf(p, d, m) };
     },
     p.sea,
     { summer: p.here[0]!, rain: p.here[1]!, lapse, edge: p.here[3]!, half: p.here[4]!, term: p.here[5]!, driest: p.here[6]! },
@@ -329,11 +329,14 @@ function settle(p: Planet) {
           return v;
         };
         const shape = shapeAt(d, m[0]!, ring);
-        return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole, ...yearOf(p, d, m) };
+        const water = p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, finest);
+        return { water, over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole, ...yearOf(p, d, m) };
       },
       version: () => p.lod.version,
     },
     p.map.craters,
+    // (Its map's own word of it; a world without water: as ever, none of its land drawn lower than its level.)
+    (x, z) => p.map.kit.noWater > 0.5 || p.lod.at(aside(mapWayAt(x, z), p.map.radiusKm), WATER_AT, true)[0]! > -0.5,
   );
 }
 /**
@@ -398,6 +401,12 @@ const yearOf = (p: Planet, d: V3, m: Float32Array) => {
   const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
   return { mean: m[1]!, summer: m[1]! + k[0]!, rain: m[2]!, term: k[1]! };
 };
+/** Its water's numbers the way d (the gate's frame), its finest level's there (nearWater.ts). */
+const waterHere = (p: Planet, d: V3) => {
+  const [face, s, t] = wayFace(aside(onMap(p.turn, d), p.map.radiusKm));
+  const size = levelSize(LEVELS);
+  return p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, LEVELS);
+};
 /** Where the way d (the gate's frame) lies among its map's land round it (relief.ts shapeFrom), its map's height there h, read round it by `read`. */
 const shapeAt = (d: V3, h: number, read: (w: V3) => number) => shapeFrom(h, ringOf(d, RADIUS).map(read));
 /** How far the way d (the gate's frame) is from the gate, m on the planet. */
@@ -418,7 +427,8 @@ export function mapHere(d: V3): Float32Array {
 
 /** The planet's ground, m: its map's, its hills and ranges, down to its sea. */
 export function globeHeight(x: number, z: number): number {
-  return Math.max(planet().sea, farHeight(x, z));
+  const h = farHeight(x, z);
+  return Math.max(seaAt(x, z, h), h);
 }
 
 const DEG = Math.PI / 180;

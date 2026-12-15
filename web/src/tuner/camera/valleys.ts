@@ -147,7 +147,7 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
 /** A piece of a river's curve: from `a` to `b`, its bed at each end, its valley's sides and half its floor, how far off it its valley reaches at most
  * (m: `REACH` of its level's cell, so that a sample needs look no further than its own cell's neighbours), half its own width (m), its river's pattern
  * (shapes.ts `PATTERNS`, its first level's cell's), its meanders' phase at its lower end and their wavelength (m; none: 0). */
-export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number; step: number };
+export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number; step: number; head?: boolean };
 /** How far a valley reaches off its river at most, of its level's cell: its rivers wander some 0.3 of one, so one a cell further off is always
  * further than this. */
 const REACH = 0.6;
@@ -261,7 +261,7 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
     curve(mid(wanderOf(cut, u), here), (v.bed[u]! + bed) / 2);
     any = true;
   }
-  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave, step });
+  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave, step, head: true });
   // Its mouth: on under its sea, cut to its low sea of then.
   if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide, pattern, phase: 0, wave, step });
   return out;
@@ -328,6 +328,74 @@ export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: num
     }
   return out;
 }
+
+/**
+ * The rivers beside the way d, for the land near one (nearWater.ts; docs/biomes-plan/12): how far off their middle it is, signed (m: over 0 on their left,
+ * looking downstream; as their meanders wander), half their width and their bed there (m). The nearest, then the next that the way to it meets square (another
+ * river's, not the same one's next piece): the larger of the two offs first (`one`), so that each stays a smooth field up to where they meet; both the
+ * nearest's where there is but one; each how much of a river it is yet (`fullOne`, 0 at its source to 1 `HEAD` m down). None within `RIVERS_FELT` of the cells that read them (`box`, m): their widths 0. `threads`: the nearest's pattern, 1
+ * braided, -1 several channels, 0 one.
+ */
+export type Beside = { one: number; wideOne: number; bedOne: number; fullOne: number; two: number; wideTwo: number; bedTwo: number; fullTwo: number; threads: number };
+/** A stream comes to its full width, its valley to its full depth, so far from its source, m (no further than most of its first piece). */
+export const HEAD = 3500;
+export const RIVERS_FELT = 5;
+/** The narrowest river near one, half its width, m: a brook of three paces. */
+export const NARROWEST = 1.5;
+/** How many of its cells a meander's wave takes to be drawn: none under the first, all of it from the second (a smaller one, between its cells' middles, would come out at random). */
+export const WAVES_SEEN = [2.5, 5] as const;
+/** Half a river's width from which it braids, and from which it parts into several channels, m: a brook runs in one whatever its country's great rivers do. */
+export const THREADED = { braids: 12, branches: 60 } as const;
+/** A meander's bend by its phase, -1 to 1 or so: some irregular, larger and smaller, closer and further apart. */
+export const bendAt = (p: number) => Math.sin(p + 0.9 * Math.sin(p / 3.7)) * (0.75 + 0.25 * Math.sin(p / 5.3));
+export function besideAt(cut: Pick<Cutter, 'radiusM'>, lists: readonly Piece[][], d: V3, box: number, out: Beside): void {
+  const R = cut.radiusM;
+  const felt = RIVERS_FELT * box;
+  let first: Piece | null = null;
+  const [s, wide, bed, full] = [[felt, felt], [0, 0], [0, 0], [0, 0]];
+  out.threads = 0;
+  // (Its nearest, then the next.)
+  for (let turn = 0; turn < 2; turn++) {
+    let off = Infinity;
+    let found: Piece | null = null;
+    for (const near of lists)
+      for (const k of near) {
+        if (k.wide < NARROWEST || k === first) continue;
+        const reach = felt + k.wide * (1 + 2 * SWAY);
+        const far = reach / R + k.halfLen;
+        const [mx, my, mz] = [d[0] - k.m[0], d[1] - k.m[1], d[2] - k.m[2]];
+        if (mx * mx + my * my + mz * mz > far * far) continue;
+        const [ax, ay, az]: V3 = [d[0] - k.a[0], d[1] - k.a[1], d[2] - k.a[2]];
+        const along: number = k.len2 > 0 ? (ax * k.ab[0] + ay * k.ab[1] + az * k.ab[2]) / k.len2 : 0;
+        if (turn && (along <= 0 || along >= 1)) continue;
+        const t = along < 0 ? 0 : along > 1 ? 1 : along;
+        const [ox, oy, oz]: V3 = [ax - t * k.ab[0], ay - t * k.ab[1], az - t * k.ab[2]];
+        const o: number = Math.sqrt(ox * ox + oy * oy + oz * oz) * R;
+        if (o > reach || o >= off) continue;
+        [off, found] = [o, k];
+        s[turn] = ox * k.left[0] + oy * k.left[1] + oz * k.left[2] < 0 ? -o : o;
+        wide[turn] = k.wide;
+        bed[turn] = k.bedA + (k.bedB - k.bedA) * t;
+        full[turn] = k.head ? smooth(0, Math.min(HEAD, 1.6 * k.halfLen * R), 2 * t * k.halfLen * R) : 1;
+        // (Wandered by its meanders, where its cells are small enough to show them.)
+        if (k.pattern === MEANDERS && k.wave > 0) s[turn]! -= SWAY * 2 * k.wide * smooth(WAVES_SEEN[0], WAVES_SEEN[1], k.wave / box) * bendAt(k.phase + (2 * Math.PI * (1 - t) * 2 * k.halfLen * R) / k.wave);
+      }
+    if (!turn) {
+      first = found;
+      out.threads = threadsOf(found);
+      [s[1], wide[1], bed[1], full[1]] = [s[0]!, wide[0]!, bed[0]!, full[0]!];
+      if (!first) break;
+    }
+  }
+  const [a, b] = s[0]! >= s[1]! ? [0, 1] : [1, 0];
+  [out.one, out.wideOne, out.bedOne, out.fullOne, out.two, out.wideTwo, out.bedTwo, out.fullTwo] = [s[a]!, wide[a]!, bed[a]!, full[a]!, s[b]!, wide[b]!, bed[b]!, full[b]!];
+}
+const threadsOf = (k: Piece | null) => (!k ? 0 : k.pattern === BRAIDS && k.wide >= THREADED.braids ? 1 : k.pattern === BRANCHES && k.wide >= THREADED.branches ? -1 : 0);
+/** A river's half width (m, to a decimetre) and how much of a river it is yet (0 to 1), in one of a tile's numbers (globeMap.ts NEAR), and back. */
+export const widePacked = (wide: number, full: number) => Math.round(wide * 10) * 128 + Math.round(full * 127);
+export const wideFrom = (v: number): [wide: number, full: number] => [Math.floor(v / 128) / 10, (v % 128) / 127];
+/** shapes.ts PATTERNS' indexes (it reads this file). */
+const [MEANDERS, BRAIDS, BRANCHES] = [2, 3, 4];
 
 /** How much a valley's side has risen in all from its river to x off it (m × m): flat over its floor, then `side` up to the ground, `up` over its bed;
  * odd in x. */
@@ -443,6 +511,8 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
     out.set(keyOf(cut, spots[k]!), { own, into: [] });
   }
   for (let k = 0; k < n; k++) if (down[k]! >= 0) out.get(keyOf(cut, spots[down[k]!]!))!.into.push(out.get(keyOf(cut, spots[k]!))!.own!);
+  // (Those nothing runs into: where they begin, `besideAt`.)
+  for (const twig of out.values()) twig.own!.head = !twig.into.length;
   return out;
 }
 

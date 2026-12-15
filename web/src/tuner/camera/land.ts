@@ -1,17 +1,19 @@
 // The rising camera's trial land: rough, only to walk about in (the real one is docs/GROUND_PLAN.md's, not started). Its planet's land with hills of its
 // own, the pattern of its woods, what its climate lets grow there, the room its gate keeps; what stands on it is treePlaces.ts's and thingPlaces.ts's. In
 // metres, the gate at its middle. Pure.
+import { LAG } from '@stargate/shared';
 import { roomiest, VORTEX_DEFAULTS } from '../../lib/vortex.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { CACTI, CRATER_NEAR, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { CACTI, CRATER_NEAR, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, inland, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, SNOW, season, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
 import { NO_CRATERS, type CraterWorld } from './craters.ts';
-import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
+import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, lowOf, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 import { onWorld } from './planet.ts';
+import { BANKS, banksAt, barredBy, CALM, CLEAR, hilly, GRAVEL, NO_WATER_HERE, overWater, riverWithin, SALT, SURFACE, waterOn, WETNESS, type WaterHere } from './nearWater.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -116,7 +118,7 @@ let planetAt: ((x: number, z: number) => Land) | null = null;
  * The planet's numbers at a place (`planetAt`'s), `over` the gate's ground and as `high` over its sea, m, with its rolling land there (`mid`, m), where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m;
  * where it lies among its map's land round it (relief.ts shapeFrom: a valley's floor, a ridge, a closed hollow's depth).
  */
-export type Land = { over: number; high: number; mid: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number]; mean?: number; summer?: number; rain?: number; term?: number };
+export type Land = { over: number; high: number; mid: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number]; mean?: number; summer?: number; rain?: number; term?: number; water?: WaterHere };
 /** As much with no planet: the land flat, round the gate. */
 const flatLand = (x: number, z: number): Land => ({ over: 0, high: Infinity, mid: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z), shape: [0, 0, 0] });
 /**
@@ -131,6 +133,10 @@ export type LeafLand = {
 };
 let leafLand: LeafLand | null = null;
 export const limits = { sea: -Infinity };
+/** Whether its sea reaches a place of the chart (globe.ts tells it): not a hollow lower than it, which is land (globeMap.ts SEA_OVER). */
+let seaReaches: (x: number, z: number) => boolean = () => true;
+/** Its sea's level at a place whose ground stands at `y` there, m over the gate's ground: -Infinity where that lies lower than a sea that does not reach it. */
+export const seaAt = (x: number, z: number, y: number): number => (y < limits.sea + 5 && !seaReaches(x, z) ? -Infinity : limits.sea);
 /**
  * The gate's own climate, what grows round it (globeGlsl.ts `u_here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast
  * its air cools with height, °C a m, Köppen's dry edge there, m a year (climate.ts edgeOf). As a 2D forest's till the planet says.
@@ -140,7 +146,8 @@ export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54, half: 10
 const HERE_FIRST = { ...here };
 /** Its craters (craters.ts: its map's, globe.ts; none with no planet). */
 export const craters: { world: CraterWorld } = { world: NO_CRATERS };
-export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null, world: CraterWorld = NO_CRATERS) => {
+export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null, world: CraterWorld = NO_CRATERS, reaches: typeof seaReaches = () => true) => {
+  seaReaches = reaches;
   planetAt = at;
   leafLand = leaf;
   limits.sea = sea;
@@ -148,6 +155,7 @@ export const planetLand = (at: typeof planetAt, sea: number, climate: typeof her
   Object.assign(here, climate);
   kept.clear();
   leafKept.clear();
+  leafWet.clear();
 };
 /** Its summer's warmth so high over the gate's ground, °C. */
 export const summerAt = (y: number, c: typeof here = here) => c.summer - c.lapse * y;
@@ -180,7 +188,8 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
   const field = choiceAt(points.at(x, z));
   // (Its borders so wide (`wide`, m) as the field changes across it, as the ground's are a pixel wide: glTrial.ts coversHere.)
   const soft = wide > 0 ? 0.6 * (Math.abs(choiceAt(points.at(x + wide, z)) - field) + Math.abs(choiceAt(points.at(x, z + wide)) - field)) + 0.002 : 0;
-  const above = y - (Number.isFinite(limits.sea) ? limits.sea : 0);
+  const over = y - (Number.isFinite(limits.sea) ? limits.sea : 0);
+  const above = over < 5 && Number.isFinite(limits.sea) && !seaReaches(x, z) ? inland(over) : over;
   // (Its craters, on a world without water, where its height is near the ones that part its covers: cover.ts CRATER_NEAR, as the card has it.)
   const near = Math.abs(above - worldKit.high) < CRATER_NEAR || Math.abs(worldKit.oldSea - above) < CRATER_NEAR;
   coverWeights(climate, field, soft, SHARES, worldKit, above, worldKit.noWater > 0.5 && near ? craterHeight(x, z) : 0);
@@ -199,6 +208,12 @@ export type Covered = { shares: Float32Array; only: number; north: number; thin:
  */
 export function coversAt(x: number, z: number, y: number, wide: number, slope?: readonly [number, number], c: typeof here = climates.at(x, z, y)): Covered {
   const { climate, field, lat } = sharesAt(x, z, y, c, slope, wide);
+  // (No grass in its lakes, its rivers, nor on their salt and their gravel: as on bare rock, nearWater.ts.)
+  const water = planetAt ? (planetAt(x, z).water ?? NO_WATER_HERE) : NO_WATER_HERE;
+  if (water !== NO_WATER_HERE && (barredBy(watersHere(x, z)) || riverWithin(water, 0.7 * wide))) {
+    SHARES.fill(0);
+    SHARES[COVERS.indexOf('bare rock')] = 1;
+  }
   return { shares: SHARES.slice(), only: SHARES.findIndex((s) => s > 0.999), north: smooth(-0.05, 0.05, lat), thin: THIN.fewest + (1 - THIN.fewest) * grownAt(climate, field) };
 }
 /** So many covers have room in a place's numbers (packCovers): more than there are (cover.ts COVERS), for those to come (docs/BIOMES_PLAN.md: 31). */
@@ -259,8 +274,10 @@ export const climates = { at: (_x: number, _z: number, _y: number): typeof here 
 
 /** The land, m over the gate's ground: the planet's (globe.ts), its hills and its ranges (globeGlsl.ts highAt and overAt: the same). */
 export function farHeight(x: number, z: number): number {
-  const { over, high, mid, belts, rugged, q, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
-  return over + shored(high, mid, floored(ownAt(q, belts, rugged, false), shape[0], ownRise()), ownAbout(belts));
+  const land = planetAt ? planetAt(x, z) : flatLand(x, z);
+  const relief = floored(ownAt(land.q, land.belts, land.rugged, false), land.shape[0], ownRise());
+  if (!Number.isFinite(land.high)) return land.over + shored(land.high, land.mid, relief, ownAbout(land.belts));
+  return land.over - land.high + shoredOver(land, relief, ownAbout(land.belts));
 }
 
 export function heightAt(x: number, z: number): number {
@@ -268,17 +285,71 @@ export function heightAt(x: number, z: number): number {
 }
 /** Its forms by its climate (relief.ts FORMED), from its map's numbers there (globe.ts yearOf); none with no planet. */
 const formOf = ({ mean, rain, term }: Land): Formed => (mean === undefined ? UNFORMED : formedBy(mean, rain!, term!));
+/**
+ * Its map's height over its sea and its relief's share of it, by its own water (nearWater.ts): its rivers' plains, its shores' low land; how high it stands over
+ * that water left in `OVER`, how much of its bumps is let be in `BANKS`. GLSL landAt: the same.
+ */
+let OVER = 0;
+function shoredOver({ high, mid, rugged, water = NO_WATER_HERE }: Land, relief: number, about: number): number {
+  const banks = banksAt(water, high);
+  OVER = overWater(banks.base, water[SURFACE]!, water[CALM]!);
+  return banks.base + shored(OVER, mid * banks.mid, ...hilly(relief, about, lowOf(about, rugged), banks));
+}
+/** The water where the land was last read (`landOf`): nearWater.ts `WETNESS`, its heights over the gate's ground; its salt and its gravel. */
+const WATER_READ = { depth: CLEAR, surface: -Infinity, salt: 0, gravel: 0, sea: false };
 /** The land where the planet's numbers are these (`planetAt`'s, or `LeafLand`'s at): its own relief over them. */
-function landOf(land: Land): number {
+export function landOf(land: Land): number {
   const { over, high, mid, belts, rugged, q, gate, shape, mean, summer, rain, term } = land;
   const form = formOf(land);
+  const relief = floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise());
+  const fine = ownFine(q);
+  if (!Number.isFinite(high)) return over + shored(high, mid, relief, ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
   // (Its finest bumps evened out towards their height at the gate, never down to nothing: the gate on the land's own height, in no pit.)
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
-  // (Less of all three near its sea's level: relief.ts `BY_SEA`.)
+  // (Less of all three near its sea's level, its lake's, its river's: relief.ts `BY_SEA`, nearWater.ts.)
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostAt, peatAt, its map's
   // year, summer and rain; its relief's slopes as ownAt left them.)
   // (Its craters, none round the gate: relief.ts cratersAt, by its ground's age there.)
-  return over + shored(high, mid, floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(high)) + (craters.world.rate > 0 ? cratersAt(q, upOf(q), high, 0, craters.world) * apronAt(gate) : 0);
+  const water = land.water ?? NO_WATER_HERE;
+  const h = shoredOver(land, relief, ownAbout(belts)) + bumped(OVER) * BANKS.bumps * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(OVER) * BANKS.bumps) + (craters.world.rate > 0 ? cratersAt(q, upOf(q), high, 0, craters.world) * apronAt(gate) : 0);
+  if (water === NO_WATER_HERE) {
+    [WATER_READ.depth, WATER_READ.surface, WATER_READ.salt, WATER_READ.gravel, WATER_READ.sea] = [CLEAR, -Infinity, 0, 0, false];
+    return over - high + h;
+  }
+  // Its rivers' beds cut into it, its water (nearWater.ts).
+  const wet = waterOn(water, h, fine, 0, WETNESS);
+  [WATER_READ.depth, WATER_READ.surface, WATER_READ.salt, WATER_READ.gravel, WATER_READ.sea] = [wet.depth, wet.depth > 0 ? over - high + wet.surface : -Infinity, water[SALT]!, water[GRAVEL]!, wet.depth > 0 && Math.abs(wet.surface) < 0.5];
+  return over - high + wet.ground;
+}
+/** The water of its own a place has (nearWater.ts), its lake's or its river's, not its sea's: how deep it is (m; under 0, how high the ground stands over it, down to CLEAR), its surface, m over the gate's ground (-Infinity: none); its salt and its gravel (globeMap.ts WET). Kept for the place asked last. */
+export type Waters = { depth: number; surface: number; salt: number; gravel: number };
+const DRY_LAND: Waters = { depth: CLEAR, surface: -Infinity, salt: 0, gravel: 0 };
+let watersAt: { x: number; z: number; version: number; of: Waters } | null = null;
+export function watersHere(x: number, z: number): Waters {
+  if (!planetAt) return DRY_LAND;
+  const version = leafLand?.version() ?? 0;
+  if (watersAt && watersAt.x === x && watersAt.z === z && watersAt.version === version) return watersAt.of;
+  const land = planetAt(x, z);
+  let of = DRY_LAND;
+  if (land.water && land.water !== NO_WATER_HERE) {
+    landOf(land);
+    of = { ...WATER_READ };
+  }
+  watersAt = { x, z, version, of };
+  return of;
+}
+/**
+ * Whether its water stands frozen there now, `deep` m of it: all year where its summer stays cold, else while its season is (nearWaterPaint.ts waterOver: the same
+ * line, its ragged edge aside): walked on (`groundAt`).
+ */
+export function frozenAt(x: number, z: number, deep: number): boolean {
+  const c = climates.at(x, z, heightAt(x, z));
+  const summer = summerAt(heightAt(x, z), c);
+  const sooner = 1.5 * smooth(-300, 0, -deep);
+  const turn = Math.cos(2 * Math.PI * (season.phase - 0.25 - LAG));
+  const north = smooth(-0.05, 0.05, points.north(x, z)[1]);
+  const now = summer - c.half + c.half * turn * (2 * north - 1);
+  return summer - sooner < 0.5 || now < SNOW.at + sooner;
 }
 /** Its craters' height at a place, m (none round the gate): what its covers are told by on a world without water (cover.ts coverWeights `crater`). */
 export function craterHeight(x: number, z: number): number {
@@ -303,9 +374,11 @@ export function bigHeight(x: number, z: number): number {
   const land = planetAt ? planetAt(x, z) : flatLand(x, z);
   const { over, high, mid, belts, rugged, q, gate, shape } = land;
   const form = formOf(land);
-  const relief = heldRelief(q, belts, rugged, FORMS, FORMS, BIG, form);
-  const h = over + shored(high, mid, floored(footed(relief, reliefAbout(belts, BIG), form.foot), shape[0], BIG[4]!), reliefAbout(belts, BIG));
-  return h + bumped(high) * (FINE_AT_GATE + (heldFine(q, FORMS, BIG) - FINE_AT_GATE) * apronAt(gate));
+  const relief = floored(footed(heldRelief(q, belts, rugged, FORMS, FORMS, BIG, form), reliefAbout(belts, BIG), form.foot), shape[0], BIG[4]!);
+  const fine = heldFine(q, FORMS, BIG);
+  if (!Number.isFinite(high)) return over + shored(high, mid, relief, reliefAbout(belts, BIG)) + bumped(high) * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
+  const h = shoredOver(land, relief, reliefAbout(belts, BIG)) + bumped(OVER) * BANKS.bumps * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
+  return over - high + (land.water && land.water !== NO_WATER_HERE ? waterOn(land.water, h, fine, BIG_FORMS, WETNESS).ground : h);
 }
 /** Their slope there along x and z (rise over run). */
 export const bigSlope = (x: number, z: number): [number, number] => [(bigHeight(x + 5, z) - bigHeight(x - 5, z)) / 10, (bigHeight(x, z + 5) - bigHeight(x, z - 5)) / 10];
@@ -436,19 +509,49 @@ export const walked = { leaf: true };
  * terrain.ts exactRead). Under the sea, its bed (the terrain draws the sea's surface over it).
  */
 export function groundAt(x: number, z: number): number {
+  const bed = bedAt(x, z);
+  if (!leafWet.size) return bed;
+  const top = waterTop(x, z);
+  return top > bed && frozenAt(x, z, top - bed) ? top : bed;
+}
+/** Its lake's or its river's surface over a place, as it is drawn (its finest pieces' triangles, each corner its water's where that is over it), m over the gate's ground; -Infinity where there is none. */
+export function waterTop(x: number, z: number): number {
+  const leaf = leafLand;
+  if (!leaf || !walked.leaf || !leafWet.size) return -Infinity;
+  let wet = false;
+  const top = onTriangle(leaf, x, z, (face, i, j) => {
+    const h = leafHeight(leaf, face, i, j);
+    const s = leafWet.get((face * (LEAF_WHOLE + 1) + i) * (LEAF_WHOLE + 1) + j);
+    if (s === undefined || s <= h) return h;
+    wet = true;
+    return s;
+  });
+  return wet ? top : -Infinity;
+}
+/** The surface over a place's ground: its sea's, its lake's or its river's (`waterTop`, its ground read first), m over the gate's ground. */
+export const surfaceAt = (x: number, z: number): number => {
+  const y = groundAt(x, z);
+  return Math.max(seaAt(x, z, y), waterTop(x, z));
+};
+/** The ground itself, under whatever water lies on it. */
+export function bedAt(x: number, z: number): number {
   const leaf = leafLand;
   if (!leaf || !walked.leaf) return chartGroundAt(x, z);
+  return onTriangle(leaf, x, z, (face, i, j) => leafHeight(leaf, face, i, j));
+}
+/** A height over a place between its finest triangle's three corners (a place of the finest grid on its face), as glTerrain.ts draws it. */
+function onTriangle(leaf: LeafLand, x: number, z: number, height: (face: number, i: number, j: number) => number): number {
   const { node, a, b } = nodeAt(leaf.toMap(x, z), LEAF);
   const [i, j] = [Math.min(GRID - 1, Math.floor(a)), Math.min(GRID - 1, Math.floor(b))];
   const [u, v] = [a - i, b - j];
   const [gi, gj] = [node.i * GRID + i, node.j * GRID + j];
-  const h00 = leafHeight(leaf, node.face, gi, gj);
-  const h11 = leafHeight(leaf, node.face, gi + 1, gj + 1);
+  const h00 = height(node.face, gi, gj);
+  const h11 = height(node.face, gi + 1, gj + 1);
   if (u >= v) {
-    const h10 = leafHeight(leaf, node.face, gi + 1, gj);
+    const h10 = height(node.face, gi + 1, gj);
     return h00 + (h10 - h00) * u + (h11 - h10) * v;
   }
-  const h01 = leafHeight(leaf, node.face, gi, gj + 1);
+  const h01 = height(node.face, gi, gj + 1);
   return h00 + (h11 - h01) * u + (h01 - h00) * v;
 }
 /**
@@ -457,6 +560,8 @@ export function groundAt(x: number, z: number): number {
  */
 let leafKept = new Map<number, number>();
 let leafCoarse = new Map<number, number>();
+/** Those of them under water of their own (nearWater.ts): its surface. */
+let leafWet = new Map<number, number>();
 const LEAF_WHOLE = GRID * across(LEAF);
 /** Whether a height read since it was last set false came from coarser than the map's finest level (`groundPatch`'s). */
 let coarseRead = false;
@@ -465,9 +570,11 @@ function leafHeight(leaf: LeafLand, face: number, i: number, j: number): number 
   let h = leafKept.get(key);
   const was = leafCoarse.get(key);
   if (h === undefined || (was !== undefined && was !== leaf.version())) {
-    if (leafKept.size > 40_000) [leafKept.clear(), leafCoarse.clear()];
+    if (leafKept.size > 40_000) [leafKept.clear(), leafCoarse.clear(), leafWet.clear()];
     const at = leaf.at(faceWay(face, i / LEAF_WHOLE, j / LEAF_WHOLE));
     leafKept.set(key, (h = landOf(at)));
+    if (WATER_READ.depth > 0 && !WATER_READ.sea) leafWet.set(key, WATER_READ.surface);
+    else leafWet.delete(key);
     if (at.whole) leafCoarse.delete(key);
     else leafCoarse.set(key, leaf.version());
   }
@@ -576,22 +683,28 @@ onWorld(() => {
   grids = new Map();
   planetAt = null;
   limits.sea = -Infinity;
+  seaReaches = () => true;
   Object.assign(here, HERE_FIRST);
   craters.world = NO_CRATERS;
   leafLand = null;
   leafKept = new Map();
   leafCoarse = new Map();
+  leafWet = new Map();
   coarseRead = false;
   kept = new Map();
+  watersAt = null;
 }, () => {
-  const was = [grids, planetAt, leafLand, leafKept, leafCoarse, coarseRead, kept] as const;
+  const was = [grids, planetAt, leafLand, leafKept, leafCoarse, leafWet, coarseRead, kept] as const;
+  const reaches = seaReaches;
   const [sea, climate, world, p, c] = [limits.sea, { ...here }, craters.world, { ...points }, climates.at];
   return () => {
-    [grids, planetAt, leafLand, leafKept, leafCoarse, coarseRead, kept] = was;
+    [grids, planetAt, leafLand, leafKept, leafCoarse, leafWet, coarseRead, kept] = was;
     limits.sea = sea;
+    seaReaches = reaches;
     Object.assign(here, climate);
     craters.world = world;
     Object.assign(points, p);
     climates.at = c;
+    watersAt = null;
   };
 });

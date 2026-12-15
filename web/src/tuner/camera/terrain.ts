@@ -324,6 +324,41 @@ vec2 cratersFrom(uint v) { return vec2((float(v >> 8) - 8388608.0) / 256.0, floa
 export const cratersPacked = (high: number, fresh: number) => Math.floor(Math.min(32_000, Math.max(-32_000, high)) * 256 + 8_388_608.5) * 256 + Math.floor(Math.min(1, Math.max(0, fresh)) * 255 + 0.5);
 export const cratersFrom = (v: number): [number, number] => [(Math.floor(v / 256) - 8_388_608) / 256, (v % 256) / 255];
 /**
+ * What a world with water keeps in the same number (docs/biomes-plan/12; nearWater.ts): how deep its water is there (m; under 0, how high the ground stands over
+ * it), as a root, finest by its shores (`WATER_KEPT.deep`: its steps from under 0); how much of it a river covers that its piece is too coarse to hold, its
+ * salt (under 0: its loess), its gravel, each a share. Its gravel less 1, turned over, where its sea does not reach (`gravelOf`, `sealess`): a hollow lower
+ * than the sea is land, with no beach. Made once a piece with its slopes.
+ */
+export const WATER_KEPT = { deep: { steps: 8191, from: -8, over: 24 }, river: 127, salt: 63, gravel: 15 } as const;
+export const WATER_KEPT_GLSL = `
+#ifndef WATER_KEPT_ONCE
+#define WATER_KEPT_ONCE
+bool waterKept() { return kit_.x < 0.5; }
+uint waterPacked(float deep, float river, float salt, float gravel) {
+  float root = sign(deep) * sqrt(abs(deep));
+  uint d = uint(clamp((root - ${num(WATER_KEPT.deep.from)}) / ${num(WATER_KEPT.deep.over)}, 0.0, 1.0) * ${num(WATER_KEPT.deep.steps)} + 0.5);
+  return (d << 19) | (uint(clamp(river, 0.0, 1.0) * ${num(WATER_KEPT.river)} + 0.5) << 12) | (uint(clamp(salt, -1.0, 1.0) * ${num(WATER_KEPT.salt)} + ${num(WATER_KEPT.salt + 0.5)}) << 5) | (gravel < -0.5 ? 16u : 0u) | uint(clamp(gravel < -0.5 ? -1.0 - gravel : gravel, 0.0, 1.0) * ${num(WATER_KEPT.gravel)} + 0.5);
+}
+// Its gravel, and whether its sea does not reach there, from the last of the four (mixed between its places).
+float gravelOf(float w) { return max(0.0, w < -0.5 ? -1.0 - w : w); }
+float sealess(float w) { return step(w, -0.5); }
+vec4 waterFrom(uint v) {
+  float root = float(v >> 19) * ${num(WATER_KEPT.deep.over / WATER_KEPT.deep.steps)} + ${num(WATER_KEPT.deep.from)};
+  return vec4(root * abs(root), float((v >> 12) & 127u) / ${num(WATER_KEPT.river)}, (float((v >> 5) & 127u) - ${num(WATER_KEPT.salt)}) / ${num(WATER_KEPT.salt)}, (v & 16u) != 0u ? -1.0 - float(v & 15u) / ${num(WATER_KEPT.gravel)} : float(v & 15u) / ${num(WATER_KEPT.gravel)});
+}
+#endif`;
+/** And on the processor (the tests'): the same number, and back. */
+export function waterPacked(deep: number, river: number, salt: number, gravel: number): number {
+  const root = Math.sign(deep) * Math.sqrt(Math.abs(deep));
+  const share = (v: number, least: number) => Math.min(1, Math.max(least, v));
+  const d = Math.floor(share((root - WATER_KEPT.deep.from) / WATER_KEPT.deep.over, 0) * WATER_KEPT.deep.steps + 0.5);
+  return ((d << 19) | (Math.floor(share(river, 0) * WATER_KEPT.river + 0.5) << 12) | (Math.floor(share(salt, -1) * WATER_KEPT.salt + WATER_KEPT.salt + 0.5) << 5) | (gravel < -0.5 ? 16 : 0) | Math.floor(share(gravel < -0.5 ? -1 - gravel : gravel, 0) * WATER_KEPT.gravel + 0.5)) >>> 0;
+}
+export function waterFrom(v: number): [deep: number, river: number, salt: number, gravel: number] {
+  const root = ((v >>> 19) * WATER_KEPT.deep.over) / WATER_KEPT.deep.steps + WATER_KEPT.deep.from;
+  return [root * Math.abs(root), ((v >>> 12) & 127) / WATER_KEPT.river, (((v >>> 5) & 127) - WATER_KEPT.salt) / WATER_KEPT.salt, v & 16 ? -1 - (v & 15) / WATER_KEPT.gravel : (v & 15) / WATER_KEPT.gravel];
+}
+/**
  * A slope's two parts (of a unit way along the ground: -1 to 1) kept in a whole number of 32 bits, in even steps of a 32,767th, level exactly: in half floats
  * some eight times coarser where the land is steep, the covers' borders by it stepping aside. Each pixel reads sixteen: raw, blended, then brought back once
  * (SLOPE_READ_GLSL's slopesFrom), as quick as half floats (measured).

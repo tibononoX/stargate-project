@@ -2,7 +2,7 @@
 // salt; the first level's cells and its finer levels' tiles.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, DRY, faceWay, globeSteps, levelSize, LOESS_SHOWS, mapAt, neighboursOf, oneAt, SALT_LIES, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, DRY, faceWay, globeSteps, lakeAt, LAKES, levelSize, LOESS_SHOWS, mapAt, neighboursOf, oneAt, SALT_LIES, SALT_SIDES, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
 import { riverIn, widthOf } from '../src/tuner/camera/valleys.ts';
 import { WATER } from '../src/tuner/camera/water.ts';
 
@@ -78,9 +78,10 @@ describe("the planet's water as it is drawn", () => {
         const gi = Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a));
         const gj = Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b));
         const d = faceWay(f, (gi + 0.5) / G, (gj + 0.5) / G);
-        // (Its lake's level among its lake's cells, its sea's elsewhere: no water between the two.)
-        const surface = oneAt(plan.surface, size, d);
-        expect(water[s * WET]).toBe(Math.round(oneAt(plan.lakes, size, d) > 0 ? surface : Math.min(0, surface)));
+        // (Its lake's level among its lake's cells, falling away under its land at its end: no water between the two. globeMap.ts LAKES.)
+        const [share, level] = lakeAt(plan.lakes, plan.surface, size, d);
+        if (share >= LAKES.falls) expect(water[s * WET]).toBe(Math.round(level));
+        else if (water[s * WET]! !== 0) expect(water[s * WET]!).toBeLessThan(land[s * CHANNELS]!);
         expect(water[s * WET + 1]).toBeGreaterThanOrEqual(0);
         expect(water[s * WET + 1]).toBeLessThanOrEqual(1);
         if (water[s * WET + 1]! > 0) rivers++;
@@ -133,7 +134,8 @@ describe("the planet's water as it is drawn", () => {
       for (let b = 0; b < TILE_SIDE; b++)
         for (let a = 0; a < TILE_SIDE; a++) {
           const s = b * TILE_SIDE + a;
-          if (water[s * WET + 2]! <= 0) continue;
+          // (Its last tenth higher up its hollow's sides: no salt to see, globeMap.ts SALT_SIDES.)
+          if (water[s * WET + 2]! <= SALT_SIDES.share) continue;
           const d = faceWay(f, (Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a)) + 0.5) / G, (Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b)) + 0.5) / G);
           const rise = land[s * CHANNELS]! - mapAt(map.cells, size, d, m)[0]!;
           expect(rise, String(s)).toBeLessThan(SALT_LIES[1] + 0.1);

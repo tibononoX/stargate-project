@@ -2,7 +2,10 @@
 // the low LODs"): its first level for the whole of it (globeMap.ts), and round where one is, its finer levels, tile by tile (`tileOf`, made in a worker:
 // mapWorker.ts), each blended over the last within its reach. A tile's numbers are the same whichever tiles are there: the land under one's feet never
 // changes once made. The shaders read them by the same rule (globeGlsl.ts mapAt), from the same tiles (glSky360.ts): one land. Pure.
-import { CHANNELS, LEVELS, TILE, TILE_SIDE, cellKm, faceWay, levelSize, mapAt, tileId, wayFace, type GlobeMap, type TileKey, type V3 } from './globeMap.ts';
+import { CHANNELS, LEVELS, NEAR, TILE_WATER, WET, TILE, TILE_SIDE, cellKm, faceWay, levelSize, mapAt, tileId, wayFace, type GlobeMap, type TileKey, type V3 } from './globeMap.ts';
+
+import { FOLLOWS, NO_WATER_HERE, SWAPS, YET, type WaterHere } from './nearWater.ts';
+import { wideFrom } from './valleys.ts';
 
 /** How far round its focus a level reaches, in its cells: all of it within some half of that, none past most of it. */
 export const REACH = 40;
@@ -400,6 +403,58 @@ export class Lod {
       return out;
     }
     return mapAt(this.base.cells, this.base.size, q, out);
+  }
+  /**
+   * Its water at the same place, read the same way (nearWater.ts `WaterHere`; terrainGlsl.ts waterThere): `NO_WATER_HERE` itself where there is none near
+   * (no tile there, or none of it). Its rivers smoothed over the nine cells round the place (a quadratic B-spline: a straight line kept, no kink at a cell's edge),
+   * each followed from cell to cell (nearWater.ts FOLLOWS).
+   */
+  waterWhole(face: number, x4: number, y4: number, level: number, out: WaterHere = new Float32Array(WET + NEAR + 2)): WaterHere {
+    for (let l = Math.min(level, this.levels ? LEVELS : 0); l >= 1; l--) {
+      const k = 4 ** (LEVELS - l);
+      const [x, y] = [(x4 + 0.5) / k - 0.5, (y4 + 0.5) / k - 0.5];
+      const T = levelSize(l) / TILE;
+      const [ti, tj] = [Math.max(0, Math.min(T - 1, Math.floor(x / TILE))), Math.max(0, Math.min(T - 1, Math.floor(y / TILE)))];
+      const h = this.held.get(((l * 6 + face) * 1024 + ti) * 1024 + tj);
+      if (!h) continue;
+      const t = h.water;
+      if (!t || t.length < TILE_WATER) return NO_WATER_HERE;
+      const [ax, ay] = [x - ti * TILE + 1, y - tj * TILE + 1];
+      const [i, j] = [Math.min(TILE, Math.floor(ax)), Math.min(TILE, Math.floor(ay))];
+      const [u, v] = [ax - i, ay - j];
+      const whole = TILE_SIDE * TILE_SIDE * WET;
+      const a = (j * TILE_SIDE + i) * WET;
+      const c = a + TILE_SIDE * WET;
+      for (let n = 0; n < WET; n++) out[n] = (t[a + n]! * (1 - u) + t[a + WET + n]! * u) * (1 - v) + (t[c + n]! * (1 - u) + t[c + WET + n]! * u) * v;
+      const [mi, mj] = [Math.min(TILE, Math.max(1, i + (u >= 0.5 ? 1 : 0))), Math.min(TILE, Math.max(1, j + (v >= 0.5 ? 1 : 0)))];
+      const [s, r] = [ax - mi, ay - mj];
+      const wx = [0.5 * (0.5 - s) ** 2, 0.75 - s * s, 0.5 * (0.5 + s) ** 2];
+      const wy = [0.5 * (0.5 - r) ** 2, 0.75 - r * r, 0.5 * (0.5 + r) ** 2];
+      out.fill(0, WET);
+      // (The middle cell's two, and how far from them another cell's may be: m.)
+      const m0 = whole + (mj * TILE_SIDE + mi) * WET;
+      const cell = ((Math.PI / 2) * this.base.radiusKm * 1000) / levelSize(l);
+      for (let q = 0; q < 3; q++)
+        for (let p = 0; p < 3; p++) {
+          const at = whole + ((mj + q - 1) * TILE_SIDE + mi + p - 1) * WET;
+          const by = wx[p]! * wy[q]!;
+          for (let k = 0; k < 2; k++) {
+            const own = m0 + k * whole;
+            const [same, other] = [at + k * whole, at + (1 - k) * whole];
+            const [a1, a2] = [same, other].map((c) => (t[c + 1]! > 0 ? Math.abs(t[c]! - t[own]!) : Infinity)) as [number, number];
+            const from = Math.min(a1, a2 + SWAPS * cell) > FOLLOWS * cell ? own : a2 + SWAPS * cell < a1 ? other : same;
+            const o = (k + 1) * WET;
+            const [wide, full] = wideFrom(t[from + 1]!);
+            out[o] = out[o]! + by * t[from]!;
+            out[o + 1] = out[o + 1]! + by * wide;
+            out[o + 2] = out[o + 2]! + by * t[from + 2]!;
+            out[YET + k] = out[YET + k]! + by * full;
+            out[(k + 1) * WET + 3] = out[(k + 1) * WET + 3]! + by * t[at + k * whole + 3]!;
+          }
+        }
+      return out[0]! < -1000 && !out[5] && !out[9] && !out[2] && !out[3] && out[7]! > 0.9999 ? NO_WATER_HERE : out;
+    }
+    return NO_WATER_HERE;
   }
   /** The level `whole` last read (0: the first map). */
   wholeLevel = 0;

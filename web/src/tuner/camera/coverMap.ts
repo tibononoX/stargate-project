@@ -4,7 +4,7 @@
 import { surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
 import { BEACH, COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
 import { groundKind, kitOf } from './kit.ts';
-import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3 } from './globeMap.ts';
+import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3, WET } from './globeMap.ts';
 
 /** How much of the sphere each cell of a face of so many cells a side stands for (a face's corners are smaller on it), the whole sphere 1. */
 const AREAS = new Map<number, Float32Array>();
@@ -33,7 +33,8 @@ export const NOT_ON_MAPS: readonly Cover[] = ['beach'];
 export function coverOfCell(map: GlobeMap, c: number, weights: Float32Array = new Float32Array(N_COVERS)): number {
   const o = c * CHANNELS;
   // (Under its sea, none; a world without water has no sea, its lowest land under its datum too.)
-  if (map.cells[o]! <= 0 && map.kit.noWater < 0.5) return -1;
+  // (Nor is a hollow lower than its sea under it: globeMap.ts SEA_OVER.)
+  if (map.cells[o]! <= 0 && map.kit.noWater < 0.5 && !(map.wet[c * WET]! < -0.5)) return -1;
   const half = map.climate[o]!;
   // (A beach is narrower than a cell: none on the maps, cover.ts BEACH; its height counts only for a world without water, its kit.)
   const above = map.kit.noWater > 0.5 ? map.cells[o]! : Math.max(map.cells[o]!, BEACH.top + 2 * BEACH.soft);

@@ -67,6 +67,23 @@ its dry season, its thorn bushes flowering at the first rain), its deserts on fo
 noise left them streaks). Left: grass to the thigh (B11: the grass is the other session's), small thorns in dry riverbeds (the rivers: phase 4),
 sand seas on worlds without water, a stony desert's own ground texture (its ground's ripples are the sand's: groundPaint.ts, the other session's).
 
+## Phase 4: water and salt that stay
+
+**Done 2026-12-15**, after phases 5 to 7 (web/src/tuner/camera; how it works: [part 12](12-the-water-near.md)). The land near the player is made from the map's
+lakes, rivers, salt and gravel, where it read only the sea: one rule for the card and the processor (nearWater.ts). Lakes level, with banks and a bed one wades
+into; rivers from 3 m wide, from their sources down, meandering, braided over gravel or parted round islands; salt flats with their crust, their wet season's
+film and their ring of glasswort (a new thing to plant); ice in the cold; steps in water, on ice, salt and gravel. Hollows lower than the sea are land
+now, or their own lake, where the sea's level was drawn flat over them (part 07's line). The gate keeps clear of rivers' valleys and lakes: some worlds' gates
+moved (world 3000's from some 11.9° S, 99° W to 10.25° S, 72.95° W), and the stored lands were made again.
+Put right on the way: valleys dug where no river runs, as one river's distance was blended into another's; headwalls at streams' sources (the steepest slope
+in one place 2.7, now 0.4); rivers broken in beads from high up; a lake district's lakes on the card where its kind of land has none.
+Checked: world 3000's great salt lake from 1,500 km to its shore, no disc round the player; the card's heights the processor's on foot to the millimetre, by a
+stream, a lake's shore, a salt flat and in a hollow; the tiles of five worlds made both ways, under 0.1 % of their cells apart for most, up to 1.5 % by the
+rivers of world 44 (a river just within reach or not, its heights the same but for 0.3 %); the ice, the wet salt and the glasswort each seen at one place; all the web's
+tests. Not checked: **the card's time, before and after** (put off, on the owner's word); a world of small lakes on foot (compared in numbers alone); the
+jumper landing on a lake; the sound of the steps heard. A piece of the land's slopes keeps one more number a point on worlds with water (some 37 MB).
+Left: a river's and a lake's own sound; what grows on banks by height, reeds and willows (phase 8); the great lakes' waves.
+
 ## Phase 5: jungles and warm shores
 
 **Done 2026-12-13**, before phase 4 (web/src/tuner/camera: treePlaces.ts and its card's twin, thingPlaces.ts, cover.ts, biomeKit.ts, forest.ts).

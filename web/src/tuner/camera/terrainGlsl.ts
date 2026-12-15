@@ -9,8 +9,10 @@ import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
-import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS } from './terrain.ts';
+import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS, WATER_KEPT_GLSL } from './terrain.ts';
+import { FOLLOWS, NEAR_WATER_GLSL, RIVER_TOLD, SWAPS } from './nearWater.ts';
 import type { Node } from './quadtree.ts';
+import { SLOTS } from './lod.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
@@ -122,10 +124,54 @@ void placeBy(vec3 x) {
   by = onFace(by);
   local_ = u_inBase[axis_] + ${f((FACE * 4 ** LEVELS) / 2)} * (by.xy * was.z - was.xy * by.z) / (was.z * (was.z + by.z));
 }
+// Where mapThere read last: its tile's layer (-1: none, the first map), its cell there, how far between its cells.
+int read_ = -1;
+ivec2 readAt_;
+vec2 readIn_;
+// How wide its cells are, m.
+float readCell_;
+${NEAR_WATER_GLSL}
+// Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers
+// smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each followed from cell to cell (nearWater.ts FOLLOWS).
+Water_ waterThere() {
+  // (Its sea's level alone where no finer tile is, and on a world without water: its land never drawn under that.)
+  Water_ w = Water_(vec4(0.0), vec4(1e6, 0.0, 0.0, 1.0), vec4(1e6, 0.0, 0.0, 0.0), vec2(0.0));
+  if (read_ < 0 || kit_.x > 0.5) return w;
+  int z = read_ + ${SLOTS};
+  w.a = mix(mix(texelFetch(u_tiles, ivec3(readAt_, z), 0), texelFetch(u_tiles, ivec3(readAt_ + ivec2(1, 0), z), 0), readIn_.x), mix(texelFetch(u_tiles, ivec3(readAt_ + ivec2(0, 1), z), 0), texelFetch(u_tiles, ivec3(readAt_ + ivec2(1, 1), z), 0), readIn_.x), readIn_.y);
+  ivec2 mid = clamp(readAt_ + ivec2(step(0.5, readIn_)), ivec2(1), ivec2(${TILE}));
+  vec2 t = vec2(readAt_ - mid) + readIn_;
+  vec3 wx = vec3(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
+  vec3 wy = vec3(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  vec4 b = vec4(0.0);
+  vec4 c = vec4(0.0);
+  vec4 p0 = texelFetch(u_tiles, ivec3(mid, z + ${SLOTS}), 0);
+  vec4 q0 = texelFetch(u_tiles, ivec3(mid, z + ${2 * SLOTS}), 0);
+  for (int k = 0; k < 9 + u_zero; k++) {
+    ivec2 o = ivec2(k % 3, k / 3);
+    float by = wx[o.x] * wy[o.y];
+    vec4 p = texelFetch(u_tiles, ivec3(mid + o - 1, z + ${SLOTS}), 0);
+    vec4 q = texelFetch(u_tiles, ivec3(mid + o - 1, z + ${2 * SLOTS}), 0);
+    vec2 same = vec2(p.y > 0.0 ? abs(p.x - p0.x) : 1e9, q.y > 0.0 ? abs(q.x - q0.x) : 1e9);
+    vec2 other = vec2(q.y > 0.0 ? abs(q.x - p0.x) : 1e9, p.y > 0.0 ? abs(p.x - q0.x) : 1e9) + ${f(SWAPS)} * readCell_;
+    vec2 least = min(same, other);
+    vec3 one = least.x > ${f(FOLLOWS)} * readCell_ ? p0.xyz : other.x < same.x ? q.xyz : p.xyz;
+    vec3 two = least.y > ${f(FOLLOWS)} * readCell_ ? q0.xyz : other.y < same.y ? p.xyz : q.xyz;
+    // (Each's half width and how much of a river it is yet, apart: valleys.ts wideFrom.)
+    vec2 wide = floor(vec2(one.y, two.y) / 128.0);
+    w.full += by * (vec2(one.y, two.y) - 128.0 * wide) / 127.0;
+    b += by * vec4(one.x, 0.1 * wide.x, one.z, p.w);
+    c += by * vec4(two.x, 0.1 * wide.y, two.z, q.w);
+  }
+  w.b = b;
+  w.c = c;
+  return w;
+}
 // The map's numbers there at a level (lod.ts whole, the same): the finest that has its tile there (never a coarser, once the patch is made: glTerrain.ts),
 // whole, between its cells, read exactly (as the processor does, not by the card's filtering); its height from u_high.
 vec4 mapThere(int level) {
   vec4 from = vec4(u_high, 0.0, 0.0, 0.0);
+  read_ = -1;
   if (level <= 0) return textureLod(u_map, way_, 0.0) - from;
   ivec3 base = u_base[axis_];
   // (The finest level that has its tile there: found first, read once after. Read inside the loop and returned from it, the card's compiler
@@ -156,6 +202,10 @@ vec4 mapThere(int level) {
   ivec2 i = min(ivec2(${TILE}), at);
   vec2 w = vec2(at - i) + fx;
   int z = int(slot) - 1;
+  read_ = z;
+  readAt_ = i;
+  readIn_ = w;
+  readCell_ = ${f(Math.PI / 2)} * R_ / float(${FACE} << (2 * found));
   vec4 c = mix(texelFetch(u_tiles, ivec3(i, z), 0) - from, texelFetch(u_tiles, ivec3(i + ivec2(1, 0), z), 0) - from, w.x);
   vec4 e = mix(texelFetch(u_tiles, ivec3(i + ivec2(0, 1), z), 0) - from, texelFetch(u_tiles, ivec3(i + ivec2(1, 1), z), 0) - from, w.x);
   return mix(c, e, w.y);
@@ -173,6 +223,10 @@ ${SHAPE_GLSL}
 // The map read last (landAt): its climate is kept for the vertex (pass 0); and where it lies (shapeFrom).
 vec4 lastMap;
 vec3 lastShape;
+// Its water there: how deep (m; under 0, how high the ground stands over it), what a river covers that the piece can't hold, its salt, its gravel (nearWater.ts).
+vec4 lastWater;
+// Whether its sea reaches there: not in a hollow lower than it (globeMap.ts SEA_OVER).
+bool seaHere_;
 // What its heights are counted from, m over the gate's ground: near its own there (u_high), so that 32 bits keep them to a fraction of a millimetre, not
 // half of one as they do some km up.
 float level_() { return u_high + u_land.x; }
@@ -185,6 +239,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec4 m = vec4(0.0);
   float sum = 0.0;
   float low = 1e9;
+  Water_ water = Water_(vec4(0.0), vec4(0.0), vec4(0.0), vec2(0.0));
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   vec3 mapWay = vec3(0.0);
   for (int i = 0; i < 7 + u_zero; i++) {
@@ -199,6 +254,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
     if (i == 0) {
       m = r;
       mapWay = way_;
+      water = waterThere();
     } else {
       sum += r.x - m.x;
       low = min(low, r.x - m.x);
@@ -216,22 +272,34 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec4 year = textureLod(u_climate, mapWay, 0.0);
   formBy(lastMap.y, lastMap.z, year.y);
   float relief = footed(reliefOf(own, up, g, g), mean_);
-  float h = m.x + shored(lastMap.x, midHere(own, g), floored(relief, lastShape.x), mean_);
+  // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
+  vec4 banks = banksAt(water, m.x, u_high);
+  float over = overWater(banks.x + u_high, water.a.x, water.b.w);
+  vec2 hills = hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks);
+  float h = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
-  h += bumped(lastMap.x) * (u_fine + (fineOf(own, g) - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
+  float fine = fineOf(own, g);
+  h += bumped(over) * banks.w * (u_fine + (fine - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   float wets = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
-  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(lastMap.x / ${f(FROST.shore)}, 0.0, 1.0) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
+  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / ${f(FROST.shore)}, 0.0, 1.0) * banks.w * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
+  // (Its rivers' beds cut into it, its water: nearWater.ts.)
+  vec4 wet = waterOn(water, h, fine, px, u_high);
+  // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
+  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0)), ${f(RIVER_TOLD)} * wet.w), water.a.z, water.a.w);
+  seaHere_ = water.a.x > -0.5;
+  h = wet.x;
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
   if (gatePx > 0.0) h = mix(-level_(), h, smoothstep(${f(GATE_ON[0])} * gatePx, ${f(GATE_ON[1])} * gatePx, gate));
   // (Its sea's surface, but for a point of a coarse piece whose ground is under it: so much under it as that ground is, no more than DIPS of its spacing,
   // a tenth of a pixel from where such a piece is drawn. Level, its shore was drawn from one of its points to the next, in steps.)
-  return max(h, -u_high - ${f(DIPS.by)} * max(0.0, px - ${f(DIPS.from)}));
+  // (Its lake's and its river's surface the same: whichever is there, nearWater.ts. None in a dry hollow lower than the sea.)
+  return max(h, wet.y - ${f(DIPS.by)} * max(0.0, px - ${f(DIPS.from)}));
 }`;
 
 export const MAKER_FS = `#version 300 es
@@ -282,6 +350,7 @@ vec3 finePoint(ivec2 t, bool big) {
 // Its slopes there along the slope frame's axes (terrain.ts slopeFrame), packed in 16 bits each (SLOPE_PACK_GLSL).
 ${SLOPE_PACK_GLSL}
 ${CRATERS_KEPT_GLSL}
+${WATER_KEPT_GLSL}
 uint slopeAt(ivec2 t, bool big) {
   vec3 n = cross(finePoint(t + ivec2(0, 1), big) - finePoint(t - ivec2(0, 1), big), finePoint(t + ivec2(1, 0), big) - finePoint(t - ivec2(1, 0), big));
   vec3 d = normalize(u_middle + stepOf(vec2(t) * 0.5));
@@ -296,7 +365,8 @@ void main() {
     ivec2 t = ivec2(gl_FragCoord.xy) - u_origin;
     // (And its craters', pass 1's: terrain.ts CRATERS_KEPT_GLSL.)
     vec2 craters = uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).ba);
-    o = uvec4(slopeAt(t, false), slopeAt(t, true), cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);
+    // (Or its water, pass 1's as it is: WATER_KEPT_GLSL.)
+    o = uvec4(slopeAt(t, false), slopeAt(t, true), waterKept() ? texelFetch(u_fineHeights, t + 1, 0).b : cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);
     return;
   }
   // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
@@ -313,6 +383,7 @@ void main() {
   float hs[3];
   vec4 map0 = vec4(0.0);
   vec3 shape0 = vec3(0.0);
+  vec4 water0 = vec4(0.0);
   for (int i = 0; i < 3 + u_zero; i++) {
     if (i >= count) break;
     vec2 at = fine || i == 0 || odd == ivec2(0) ? ab : i == 1 ? ab - e : ab + e;
@@ -322,7 +393,12 @@ void main() {
     if (i == 0) {
       map0 = lastMap;
       shape0 = lastShape;
+      water0 = vec4(lastWater.xyz, seaHere_ ? lastWater.w : -1.0 - lastWater.w);
     }
+  }
+  if (fine && waterKept()) {
+    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), waterPacked(water0.x, water0.y, water0.z, water0.w), 0u);
+    return;
   }
   if (fine) {
     // (A dry world's craters there, none round the gate: how high its widest lie, cover.ts craterUnder_; on an airless one how fresh they are, relief.ts
@@ -475,7 +551,9 @@ ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spac
   vec2 p = mix(u_eyeAt.xz + (v_q * u_eyeFrame).xz, chart_, smoothstep(2000.0, 4000.0, length(v_q)));
   // (Where it is drawn, its sea's surface: how far under it a coarse piece's points lie (DIPS) is for where its shores run alone, v_at's height. Drawn down
   // there, the deep sea had more air before it than its coasts, from space: paler, 2026-12-12.)
-  vec3 rel = a_from.xyz + R_ * off + max(h, u_terrain.y) * d;
+  // (A hollow lower than the sea, further under it than that, as it lies.)
+  float dips = ${f(DIPS.by)} * max(0.0, 2.0 * R_ * length(a_along.xyz) / length(a_middle.xyz) - ${f(DIPS.from)});
+  vec3 rel = a_from.xyz + R_ * off + (h < u_terrain.y - dips - 0.01 ? h : max(h, u_terrain.y)) * d;
   // (No slope of its own: each pixel has its patch's, at twice its grid's resolution, glLandOnce.ts SLOPES_NORMAL_GLSL.)
   v_out = vec3(0.0, 1.0, 0.0);
   v_at = vec3(p.x, h, p.y);
