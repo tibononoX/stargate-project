@@ -98,7 +98,7 @@ describe('what every scene makes the same, made once a page', () => {
 describe('the page over to the world made ahead, in place (CameraTrial.tsx)', () => {
   const trial = source('CameraTrial.tsx');
   it('once it is ready and its air kept, where the ship goes over; the page made again over it, from the arrival held in memory', () => {
-    expect(trial).toContain('if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && held.near < held.over && !switching) {');
+    expect(trial).toContain('if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && madeAhead.land() && held.near < held.over && !switching) {');
     expect(trial).toContain('        takeAhead(to.made);\n        inPlace.current = arrivalInPlace(GATE, given, following);\n        setWorldRun((n) => n + 1);');
     expect(trial).toContain('    const cameBy: Arrival | null = inPlace.current ?? ARRIVAL;');
     expect(trial).toContain('  }, [worldRun]);');

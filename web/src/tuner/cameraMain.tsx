@@ -2,8 +2,10 @@
 // made first, in a worker (camera/globe.ts planetReady, camera/mapWorker.ts): the trial, which works out its land from it, only once it is there.
 import { createRoot } from 'react-dom/client';
 import { playLog } from './camera/debugLog.ts';
+import { askGalaxySky } from './camera/galaxySky.ts';
 import { planetReady } from './camera/globe.ts';
 import { endMaps } from './camera/mapClient.ts';
+import { GATE, SYSTEM_SEED } from './camera/planet.ts';
 import { voyages } from './camera/voyage.ts';
 import { isFirefox, NoFirefox } from './camera/firefox.tsx';
 
@@ -34,6 +36,8 @@ else start();
 
 function start() {
   root.render(<p style={{ margin: 0, padding: '40vh 0', textAlign: 'center', font: "15px 'Exo 2', sans-serif", color: 'rgb(200, 196, 190)', background: 'rgb(12, 12, 14)', minHeight: '100vh', boxSizing: 'border-box' }}>Making the planet…</p>);
+  // (Its sky's stars made aside meanwhile: galaxySky.ts.)
+  askGalaxySky({ seed: SYSTEM_SEED, address: GATE.address });
   void (async () => {
     // (?levels=0: the planet's map without its finer levels, to compare.)
     await planetReady(new URLSearchParams(location.search).get('levels') !== '0');

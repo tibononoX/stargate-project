@@ -82,7 +82,7 @@ describe('one ground at every distance', () => {
     expect(BIG_FORMS).toBeGreaterThan(0);
     expect(SLOPES_AT_GLSL).toContain('.rg');
     expect(SLOPES_NORMAL_GLSL).toContain('mesh = normalize(');
-    expect(MAKER_FS).toContain('o = uvec4(slopeAt(t, false), slopeAt(t, true), 0u, 0u);');
+    expect(MAKER_FS).toContain('o = uvec4(slopeAt(t, false), slopeAt(t, true), ');
   });
 
   it('reads every height of its patch maker at one call of landAt, its relief compiled once', () => {

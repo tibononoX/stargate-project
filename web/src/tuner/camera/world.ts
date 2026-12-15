@@ -1,9 +1,9 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
-import { addressPlace } from '../../lib/galaxy/places.ts';
-import { galaxyPicture, galaxyTurn, milkyFrom, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
-import { GALAXIES, galaxiesFrom, placeIn, type GalaxySeen } from './galaxies.ts';
+import { galaxySkyNow, type GalaxySky } from './galaxySky.ts';
+import { kitOf } from './kit.ts';
+import { kindOf, type LandKind } from './landParts.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
@@ -122,10 +122,39 @@ function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; glare: 
   const suns = h.suns.map((s) => ({ at: inSky(s.way), radius: s.radius, light: sunTint(s), behind: s.behind }));
   return { phase: h.phase, hour: h.hour, sun: local(h.sun), glare: local(seenMiddle(h.sun, h.sunRadius, covers)), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h, giant, suns };
 }
+/** A body's way in the sky as it has them: right, up, ahead. */
+const skyWay = (b: { altitude: number; across: number; ahead: number }) => [b.across, Math.sin((b.altitude * Math.PI) / 180), b.ahead] as const;
+/** The sky's bodies as it draws them, from where one stands (clockFrom): all of it that moves as the planet turns and everything goes round, nothing of its weather. */
+function bodiesThere(clock: ReturnType<typeof clockFrom>) {
+  // (Each moon's ground: what it reflects and how it darkens from full; the planet's light on it, its dark side's (planetshine).)
+  const reflected = planetReflects();
+  const moons = clock.moons.map((m, i) => {
+    const { albedo, law, at } = clock.heavens.moons[i]!;
+    const shine = planetshine(at, clock.heavens.sun, RADIUS);
+    return { at: skyWay(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1, albedo, law, shine: reflected.map((c) => c * shine) as unknown as V3 };
+  });
+  return {
+    sun: skyWay(clock.sun),
+    glare: skyWay(clock.glare),
+    moons,
+    // (The stars where they are among the bodies: from the land's ways to the system's, by columns.)
+    stars: clock.heavens.axes.flat(),
+    sunRadius: clock.heavens.sunRadius,
+    eclipsed: clock.eclipsed,
+    giant: clock.giant,
+    suns: clock.suns,
+    planets: planetsFrom(clock.heavens, null),
+  };
+}
+/**
+ * The sky as it was last worked out (`was`: skyAt, its weather and its colours, every so often: dayClock.ts skyEvery), everything in it where it is at
+ * this beat's moment, as seen from a place (`up`). Every beat: the sun, the stars and the day's edge stood still between two skies, six a second on world
+ * 3000, then hopped 0.03 degrees on (the owner, 2026-12-15: "The planets rotation day/night cycle jumps like the moon used to on their orbit").
+ */
+export const skyPlaced = (was: SkyThere, time: number, up: V3 = UP): SkyThere => ({ ...was, ...bodiesThere(clockFrom(time, up)) });
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same); `there`: elsewhere on the planet than at the gate, its hour and its light with it, the clouds going on (`was`). */
 export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: SkyNow }): SkyThere {
   const clock = clockFrom(time, there ? there.up : UP);
-  const way = (b: { altitude: number; across: number; ahead: number }) => [b.across, Math.sin((b.altitude * Math.PI) / 180), b.ahead] as const;
   const w = weatherAt(ENV, SEED, time, kind);
   // (A moon in its world's shadow gives as little light as it gets: lib/atmosphere.ts by how lit it is.)
   const shown = { ...clock, moons: clock.moons.map((m, i) => ({ ...m, illumination: m.illumination * (clock.lit[i] ?? 1) })) };
@@ -134,28 +163,13 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
   const decks = decksOf(w, ENV, SEED, BODY);
   const { low, convection } = decks;
   const blown = Math.hypot(...low.wind) || 1;
-  // (Each moon's ground: what it reflects and how it darkens from full; the planet's light on it, its dark side's (planetshine).)
-  const reflected = planetReflects();
-  const moons = clock.moons.map((m, i) => {
-    const { albedo, law, at } = clock.heavens.moons[i]!;
-    const shine = planetshine(at, clock.heavens.sun, RADIUS);
-    return { at: way(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1, albedo, law, shine: reflected.map((c) => c * shine) as unknown as V3 };
-  });
+  const bodies = bodiesThere(clock);
   return {
+    ...bodies,
     look,
     picked: there ? there.was.picked : ++picked,
-    sun: way(clock.sun),
-    glare: way(clock.glare),
-    moons,
-    // (The stars where they are among the bodies: from the land's ways to the system's, by columns.)
-    stars: clock.heavens.axes.flat(),
-    sunRadius: clock.heavens.sunRadius,
     umbra: ENV.atmosphere.pressure > 0.003 ? UMBRA : [0, 0, 0],
-    eclipsed: clock.eclipsed,
-    giant: clock.giant,
-    suns: clock.suns,
-    planets: planetsFrom(clock.heavens, null),
-    light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
+    light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: bodies.sun, moons: bodies.moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }
@@ -170,6 +184,11 @@ let airWorker: Worker | null = null;
 export function airOf(asked: WorldAsked) {
   const w = worldOf(asked);
   return airLayers(w.seeded, w.body.scaleHeight * 1000, w.body.radiusKm * 1000);
+}
+/** The kind of world it is, for its land's programs (landParts.ts), known before it is made. */
+export function kindAhead(asked: WorldAsked): LandKind {
+  const w = worldOf(asked);
+  return kindOf(kitOf(w.seeded, w.body), w.seeded.atmosphere.pressure);
 }
 export function airAhead(asked: WorldAsked): () => boolean {
   const air = airOf(asked);
@@ -274,18 +293,28 @@ onWorld(() => {
   REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
   EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
 });
-/** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them (from its ground, m), as big as they are. */
-export function globeAt(time: number, kind: WeatherKind) {
-  const h = heavensNow(time);
-  const w = weatherAt(ENV, SEED, time, kind);
-  const { low, convection } = decksOf(w, ENV, SEED, BODY);
-  const aurora = auroraSkyAt(time, h);
+/** What moves round the planet seen from above, or turns as it turns: its light's ways, the bodies that give it, where they are from the gate's ground. */
+function bodiesRound(h: Heavens, aurora: AuroraSky | null) {
   return {
     moonLights: moonLightsOf(h),
     bodyLights: bodyLightsOf(h, aurora),
     aurora,
     giant: h.giant && { at: [h.giant.at[0], h.giant.at[1] - RADIUS, h.giant.at[2]] as V3, radius: h.giant.radius, axis: h.giant.axis, meridian: h.giant.meridian, face: h.giant.face },
     suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
+    sun: h.sun,
+    sunRadius: h.sunRadius,
+    moons: h.moons.map((m) => ({ at: [m.at[0], m.at[1] - RADIUS, m.at[2]] as V3, radius: m.radius, lit: sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS) })),
+  };
+}
+/** How far its clouds have drifted from above, hours. */
+const driftAt = (time: number) => (time / 3_600_000) % 1000;
+/** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them (from its ground, m), as big as they are. */
+export function globeAt(time: number, kind: WeatherKind) {
+  const h = heavensNow(time);
+  const w = weatherAt(ENV, SEED, time, kind);
+  const { low, convection } = decksOf(w, ENV, SEED, BODY);
+  return {
+    ...bodiesRound(h, auroraSkyAt(time, h)),
     airglow: airglowOf(),
     night: nightLightOf(),
     // (The weather's fog and blown dust in the air near the ground: air.ts mistOf.)
@@ -295,11 +324,8 @@ export function globeAt(time: number, kind: WeatherKind) {
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,
     // (Less than the 2D's: its curve whitens a bright blue sky, this one keeps it blue, so the same exposure ran it into its shoulder, the sun's aureole a white blot.)
     exposure: EXPOSED * EYE,
-    sun: h.sun,
-    sunRadius: h.sunRadius,
-    moons: h.moons.map((m) => ({ at: [m.at[0], m.at[1] - RADIUS, m.at[2]] as V3, radius: m.radius, lit: sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS) })),
     cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share, ENV.atmosphere.clouds * 0.9)),
-    drift: (time / 3_600_000) % 1000,
+    drift: driftAt(time),
   };
 }
 export type GlobeNow = ReturnType<typeof globeAt>;
@@ -464,41 +490,8 @@ export function airPhase(n: AsDrawn, alpha: number): V3 | null {
  * The page's own world as the sky draws its system's other planets, from far out: as every other planet's page draws it (neighbours.ts planetAsSeen, its
  * ground's mean once baked), so that nothing of it changes as the ship goes over from one page to the next (docs/real-sky-plan/10 phase 8).
  */
-/**
- * The sky's own stars (docs/real-sky-plan/12, the night sky's first): the galaxy's round the system, where its gate's address puts it as the galaxy map
- * does (lib/galaxy/places.ts), as bright as they are from there (galaxyStars.ts), the canon worlds' own suns among them where theirs put them; turned into
- * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page; and the Milky Way's light from there, in
- * rows under them (milkyAt, the night sky's second), the turn with it; the galaxies near enough to be seen (galaxies.ts, the night sky's third). A world of
- * another galaxy's (shared lore.ts: Pegasus, Ida, Destiny) at a place of its own there, its stars and band as ours are made, the Milky Way among the
- * galaxies; one whose address is nowhere, none (its sky keeps the stars it had).
- */
-// (The system's, from its gate's address: kept when another world of it is placed in the page's stead, planet.ts setWorld.)
-let galaxyCells: { picture: Uint8Array; turn: number[]; galaxies: GalaxySeen[] } | null | undefined;
-export function galaxySky(): { picture: Uint8Array; turn: number[]; galaxies: GalaxySeen[] } | null {
-  if (galaxyCells !== undefined) return galaxyCells;
-  // (A world of another galaxy's (shared lore.ts) at a place of its own there, its galaxy made as ours is: the night sky's third.)
-  const lore = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED);
-  const home = GALAXIES.find((g) => g.id === (lore?.galaxy ?? 'milky-way')) ?? GALAXIES[0]!;
-  const place = home.id === 'milky-way' ? addressPlace(GATE.address) : placeIn(SYSTEM_SEED);
-  if (!place) return (galaxyCells = null);
-  const stars: GalaxyStar[] = starsFrom(place);
-  for (const w of LORE_WORLDS) {
-    if (home.id !== 'milky-way') break;
-    const seed = LORE_SEEDS[w.name]?.[0];
-    if (w.galaxy !== 'milky-way' || seed === undefined || seed === SYSTEM_SEED) continue;
-    const at = addressPlace(loreAddress(w, seed).address);
-    if (!at) continue;
-    const { star } = starSystem(seededPlanet(seed), seed);
-    const seen = sunSeen(place, at, star.luminosity, star.temperature);
-    if (seen) stars.push(seen);
-  }
-  const turn = galaxyTurn(SYSTEM_SEED);
-  // (And the Milky Way's light from there, in the galaxy's own ways: the night sky's second.)
-  const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);
-  // (And the galaxies near enough to be seen from there, in the system's ways.)
-  const galaxies = galaxiesFrom(home, place).map((g) => ({ ...g, way: turned(turn, g.way), axis: turned(turn, g.axis) }));
-  return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn, galaxies });
-}
+/** The galaxy's stars round the system, its Milky Way and the galaxies seen from there (galaxySky.ts); null: none; undefined: still being made aside. */
+export const galaxySky = (): GalaxySky | null | undefined => galaxySkyNow({ seed: SYSTEM_SEED, address: GATE.address });
 /**
  * A moon's page's own world's dust's phase law (heavens.ts lawOf), or none: its land lit so from high up (glTrial.ts u_dust), as every other page draws its
  * ball (docs/real-sky-plan/11 phase 5, Option A).
@@ -713,16 +706,12 @@ export const heavensFor = (time: number): Heavens => heavensNow(time);
 /** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */
 export const systemMap = () => systemMapOf(systemEnv(), SYSTEM_SEED);
 /**
- * The planet's sky as it was last worked out (`g`, world.ts globeAt), its moons and the giant where they are at this beat's moment (`h`, heavens.ts,
- * from the planet's middle; the globe's from the gate's ground): what the eye high up draws them by, smoothly from beat to beat.
+ * The planet's sky from above as it was last worked out (`g`, globeAt: its air, its weather), its light and every body round it where they are at this
+ * beat's moment: the day's edge on it goes round smoothly as it turns, as they do (before, its moons and its giant alone: skyPlaced).
  */
-export function placedAt(g: GlobeNow, h: Pick<Heavens, 'moons' | 'giant'>): GlobeNow {
-  const fromGround = (at: readonly number[]): V3 => [at[0]!, at[1]! - RADIUS, at[2]!];
-  return {
-    ...g,
-    moons: g.moons.map((m, i) => (h.moons[i] ? { ...m, at: fromGround(h.moons[i]!.at) } : m)),
-    giant: g.giant && h.giant ? { ...g.giant, at: fromGround(h.giant.at) } : g.giant,
-  };
+export function placedAt(g: GlobeNow, time: number): GlobeNow {
+  const h = heavensNow(time);
+  return { ...g, ...bodiesRound(h, auroraSkyAt(time, h)), drift: driftAt(time) };
 }
 
 /**
@@ -748,7 +737,8 @@ export type AuroraSky = { now: AuroraNow; pole: V3; night: V3; land: V3; from: V
 let auroraKept: { key: number; env: typeof ENV; facing: number; sky: AuroraSky | null } | null = null;
 function auroraSkyAt(time: number, h: Heavens): AuroraSky | null {
   const key = Math.floor(time / 2000);
-  if (auroraKept?.key === key && auroraKept.env === ENV && auroraKept.facing === facing) return auroraKept.sky;
+  // (Its night's side where it is now, as the planet turns under it: kept with the rest, its oval hopped every two seconds.)
+  if (auroraKept?.key === key && auroraKept.env === ENV && auroraKept.facing === facing) return auroraKept.sky && { ...auroraKept.sky, night: h.sun.map((c) => -c) as unknown as V3 };
   const now = auroraAt(time);
   let sky: AuroraSky | null = null;
   if (now) {

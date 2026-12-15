@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { planet, RADIUS } from '../src/tuner/camera/globe.ts';
 import { WIDE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
 import { aside, faceWay, hash3, LEVELS, levelSize, noise3, offMap, onMap, wayFace, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { SLOPES_AT_GLSL } from '../src/tuner/camera/glLandOnce.ts';
+import { SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL } from '../src/tuner/camera/glLandOnce.ts';
 import { gapsIn } from '../src/tuner/camera/glTerrain.ts';
 import { CUT, midOf, MIDS, midShift, WIDE, wideCells } from '../src/tuner/camera/place.ts';
 import { across, GRID, gridAt, LEAF, nodeSide, type Node } from '../src/tuner/camera/quadtree.ts';
 import { ringAxis, ringOf, SHAPE, SHAPE_GLSL } from '../src/tuner/camera/relief.ts';
-import { exactAt, exactRead, EXACT_FROM, KEPT, keptFrom, keptOf, mapCellOf, mapSteps, OVERLAP, overlapAt, patchFrame, ringFrom, slopeFrom, slopeKept, steppedTo, wayOf } from '../src/tuner/camera/terrain.ts';
+import { exactAt, exactRead, EXACT_FROM, KEPT, keptFrom, keptOf, mapCellOf, mapSteps, OVERLAP, overlapAt, patchFrame, ringFrom, cratersFrom, cratersPacked, slopeFrom, slopeKept, steppedTo, wayOf } from '../src/tuner/camera/terrain.ts';
 import { MAKER_FS, TERRAIN_VS } from '../src/tuner/camera/terrainGlsl.ts';
 import { worldNumbers } from '../src/tuner/camera/worldBlock.ts';
 
@@ -227,6 +227,23 @@ describe('the height maker and the terrain’s vertices', () => {
     expect(own).toContain('return slopeKept(');
     expect(SLOPES_AT_GLSL).toContain('return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));');
     for (const halves of [own, SLOPES_AT_GLSL]) expect(halves).not.toContain('ackHalf2x16');
+  });
+
+  it("keeps a dry world's craters beside them: how high they lie to a 256th of a metre, how fresh to a 255th; its slopes as every world's", () => {
+    for (const [high, fresh] of [[0, 0], [-1843.21, 1], [612.5, 0.5], [0.004, 0.03], [-31_999, 0.97]] as const) {
+      const back = cratersFrom(cratersPacked(high, fresh));
+      expect(Math.abs(back[0] - high), `${high}`).toBeLessThanOrEqual(1 / 512 + 1e-9);
+      expect(Math.abs(back[1] - fresh)).toBeLessThanOrEqual(0.5 / 255 + 1e-9);
+    }
+    expect(cratersFrom(cratersPacked(0, 0))).toEqual([0, 0]);
+    expect(cratersPacked(1e9, 1)).toBeLessThan(2 ** 32);
+    // (The world's numbers it asks for declared before it, in every shader that reads or makes them: without, none of them compiled.)
+    for (const shader of [SLOPES_AT_GLSL, MAKER_FS]) {
+      expect(shader.indexOf('uniform World_')).toBeGreaterThan(-1);
+      expect(shader.indexOf('uniform World_')).toBeLessThan(shader.indexOf('bool cratersKept()'));
+    }
+    // (Blended with its parent's as its slopes are, so that nothing jumps as a piece turns into it.)
+    expect(SLOPES_NORMAL_GLSL).toContain('pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);');
   });
 });
 

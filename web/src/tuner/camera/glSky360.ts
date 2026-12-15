@@ -7,7 +7,7 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
-import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG } from './galaxyStars.ts';
+import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG, STAR_CELLS } from './galaxyStars.ts';
 import { SMUDGE, type GalaxySeen } from './galaxies.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
@@ -139,7 +139,7 @@ export const SKY_DEPTH = 0.99999;
 const GALAXY_MOST = 8;
 const MANY_UNIT = 21;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
-export const STAR_CELLS = 180;
+export { STAR_CELLS };
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
 /** How much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
 const LIMB = 'vec3(0.397, 0.503, 0.652)';

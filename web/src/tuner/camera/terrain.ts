@@ -307,6 +307,23 @@ export function keptFrom([x, y]: readonly [number, number]): { warmth: number; r
 }
 
 /**
+ * What a dry world's pieces keep of their craters beside their slopes (docs/CRATER_PLAN.md; a third whole number of 32 bits, its slopes' atlas's: glTerrain.ts):
+ * how high its widest craters lie there, m to a 256th (what parts its high ground from its plains is its ground without them: cover.ts craterUnder_), and how
+ * fresh they are, 0 to 1 in 255 steps (relief.ts craterFresh: an airless world's alone, 0 elsewhere). Made once a piece (terrainGlsl.ts pass 1), at its slopes'
+ * resolution, blended with its parent's as they are: worked out for every pixel of every beat, the two took 7.5 ms of the land's 13.8 on foot on world 3000's
+ * planet 2 at 2560 by 1440 (docs/frame-rate-plan/05). From 3 km up still each pixel's own (glTrial.ts `once`). No other world keeps any.
+ */
+export const CRATERS_KEPT_GLSL = `
+#ifndef CRATERS_KEPT_ONCE
+#define CRATERS_KEPT_ONCE
+bool cratersKept() { return kit_.x > 0.5 && craterRule_.x > 0.0; }
+uint cratersPacked(float high, float fresh) { return (uint(clamp(high, -32000.0, 32000.0) * 256.0 + 8388608.5) << 8) | uint(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5); }
+vec2 cratersFrom(uint v) { return vec2((float(v >> 8) - 8388608.0) / 256.0, float(v & 255u) / 255.0); }
+#endif`;
+/** And on the processor (the tests'): the same number, and back. */
+export const cratersPacked = (high: number, fresh: number) => Math.floor(Math.min(32_000, Math.max(-32_000, high)) * 256 + 8_388_608.5) * 256 + Math.floor(Math.min(1, Math.max(0, fresh)) * 255 + 0.5);
+export const cratersFrom = (v: number): [number, number] => [(Math.floor(v / 256) - 8_388_608) / 256, (v % 256) / 255];
+/**
  * A slope's two parts (of a unit way along the ground: -1 to 1) kept in a whole number of 32 bits, in even steps of a 32,767th, level exactly: in half floats
  * some eight times coarser where the land is steep, the covers' borders by it stepping aside. Each pixel reads sixteen: raw, blended, then brought back once
  * (SLOPE_READ_GLSL's slopesFrom), as quick as half floats (measured).

@@ -167,6 +167,6 @@ describe('the sun\'s glare from what is seen of it (the owner, 2026-12-14: "The 
     const world = read('world.ts');
     expect(world).toContain('glare: local(seenMiddle(h.sun, h.sunRadius, covers))');
     expect(world).toContain('    covers.push({ way, radius: Math.asin(wide) });');
-    expect(world).toContain('    glare: way(clock.glare),');
+    expect(world).toContain('    glare: skyWay(clock.glare),');
   });
 });

@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { airAhead, kindAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, skyPlaced, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
@@ -1297,7 +1297,7 @@ export function CameraTrial() {
     /** The world whose page is made ahead as the ship nears it (voyage.ts approach): its key among the bodies (a planet's, a big moon's), or none. */
     let approaching: string | null = null;
     /** And that world made in this page (`MADE_AHEAD`): its key, its name, its seed (its map's ways under the ship are by it). */
-    let madeAhead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean } | null = null;
+    let madeAhead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean; land: () => boolean } | null = null;
     /** Over to it at the next beat's start: it, what the page made again over it is handed, the ship as it was then. */
     let switching: { ahead: { key: string; name: string; seed: number; made: Ahead; air: () => boolean }; handed: Handed; following: Following } | null = null;
     /** Its scene passed on to the next run, over the world it goes to (`sceneKept`). */
@@ -1361,8 +1361,8 @@ export function CameraTrial() {
           const land = url.searchParams.get('land')?.split(',').map(Number);
           const w = { body: url.searchParams.get('body'), land: land?.length === 2 ? ([land[0]!, land[1]!] as const) : null };
           madeAhead?.made.stop();
-          // (And its air's light scattered many times, aside: world.ts airAhead.)
-          madeAhead = { key: b.key, name: nameOf(b), seed: worldOf(w).seed, made: makeAhead(w), air: airAhead(w) };
+          // (And its air's light scattered many times, aside: world.ts airAhead; its land's programs, if it is of another kind than this one: landParts.ts.)
+          madeAhead = { key: b.key, name: nameOf(b), seed: worldOf(w).seed, made: makeAhead(w), air: airAhead(w), land: r?.landAhead(kindAhead(w)) ?? (() => true) };
           playLog?.note('approach', { to: approaching, near: toward.near, heading, url: url.href, space });
         }
       } else if (approaching !== null && (!toward || toward.b.key !== approaching || (isMoon(toward.b) ? toward.ratio > MOON_GIVE_UP : toward.near > GIVE_UP))) {
@@ -1374,7 +1374,7 @@ export function CameraTrial() {
       const held = approaching !== null && toward?.b.key === approaching ? toward : null;
       // (Its planet made and the ship where it goes over (SWAP_AT, a planet's; a big moon's, its sphere): over to it, in place, at the next beat's start,
       // the ship as it is now, as the page made ahead was handed it: docs/ONE_SYSTEM_PLAN.md phase 3.)
-      if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && held.near < held.over && !switching) {
+      if (held && madeAhead?.key === held.b.key && madeAhead.made.ready() && madeAhead.air() && madeAhead.land() && held.near < held.over && !switching) {
         const space = { at: from(held.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
         switching = {
           ahead: madeAhead,
@@ -1453,16 +1453,16 @@ export function CameraTrial() {
       const logWas = playLog?.isOn;
       playLog?.set(kept.debug);
       if (playLog?.isOn && !logWas) playLog.note('page', { url: location.href, world: WORLD_NAME, seed: SYSTEM_SEED, index: INDEX, moon: MOON, byShip: cameByShip, roam: ROAM, browser: navigator.userAgent });
-      if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
-        const at = momentOf(clock, serverNow());
-        skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
-      }
-      const { sky: home_, globe, time } = skies;
-      // (Out in space every body where it is this very beat, its place worked out anew each one (heavens.ts: a few hundredths of a ms): the sky itself
-      // is worked out again only every so often (skyEvery, some 150 ms), its bodies standing still in between and hopping on to their next place (the
-      // owner: "the planets/moons orbits aren't smooth, they constantly jump to their next position"); the jumper carried with a moon hopped with it.)
       const beat = momentOf(clock, serverNow());
-      let sky = home_;
+      if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
+        skies = { clock, weather, placed: placedNow, at: now, time: beat, sky: skyAt(beat, weather), globe: globeAt(beat, weather) };
+      }
+      const { sky: home_, time } = skies;
+      // (Every body where it is this very beat, from the ground as from space, its place worked out anew each one (heavens.ts: a few hundredths of a ms):
+      // the sky's weather and colours are worked out again only every so often (skyEvery, some 150 ms), and all in it stood still in between and hopped on
+      // to its next place (the owner: "the planets/moons orbits aren't smooth, they constantly jump to their next position"; then of the sun, the stars and
+      // the day's edge, "The planets rotation day/night cycle jumps like the moon used to on their orbit"). world.ts placedAt, skyPlaced.)
+      const globe = placedAt(skies.globe, beat);
       const { slow } = animation;
       if (!size || size.w < 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -1572,10 +1572,13 @@ export function CameraTrial() {
       // (Shown once its land round him is all there, as at the end of a trip, never while it is still coming: landShown.ts.)
       const still = landWatch.step(t_?.counts, now);
       if (preparingNow.current && r.firstDrawn) firstDrawnAt ||= now;
-      if (preparingNow.current && r.firstDrawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor: (now - firstDrawnAt) / 1000, stillFor: still })) {
+      // (And its sky's own stars there, made aside: galaxySky.ts.)
+      if (preparingNow.current && r.firstDrawn && galaxySky() !== undefined && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor: (now - firstDrawnAt) / 1000, stillFor: still })) {
         preparingNow.current = false;
         setPreparing(false);
         drawnAt = now;
+        // (What the view from high up alone is drawn by, not waited for: glTrial.ts askOnce.)
+        r.askOnce();
       } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
       // The map made ready in the background once the land round is loaded, nothing more being made for a second (or after a while, if it keeps
       // coming): its renderer and its programs, and the planet's real ground baked and sent to it, so that it opens with it (maps/renderers.ts).
@@ -1587,7 +1590,7 @@ export function CameraTrial() {
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
         // (Ready with no piece of the land left out, nor any of its trees to come: a hole is not a place loaded.)
-        Object.assign(SHOT, { ready: landed && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0 && r.things.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
+        Object.assign(SHOT, { ready: landed && galaxySky() !== undefined && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0 && r.things.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
       }
       // (Where its year is: its covers' seasons, cover.ts.)
       // (A world without seasons, its axis hardly tilted: held in its summer, as the 2D game shows it, shared seasonAt.)
@@ -2539,10 +2542,11 @@ export function CameraTrial() {
         free = { ...free, x, z, y, pitch, roll: 0 };
       }
       const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
-      if (away && gateOff(away.up) > 5000) {
-        if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
-        sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
+      const afar = away && gateOff(away.up) > 5000 ? away : null;
+      if (afar) {
+        if (there?.of !== home_ || (afar.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - afar.up[i]!)) > ANEW * Math.max(1, (afar.y - groundUnder(afar.x, afar.z)) / 5000))) there = { up: afar.up, of: home_, sky: skyAt(time, weather, { up: afar.up, was: home_ }) };
       }
+      let sky = afar && there ? skyPlaced(there.sky, beat, afar.up) : skyPlaced(home_, beat);
       // (In its pilot's seat while it is powered or moves: from his eyes, turned as the jumper is: its nose ahead, its roll his.)
       // (Seated in the far view: round the jumper, from behind it as it turns, level; never under the ground.)
       let piloted: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; level: number } | null = null;
@@ -2604,7 +2608,7 @@ export function CameraTrial() {
       const shipHigh = !free && piloted && piloted.y - groundUnder(piloted.x, piloted.z) > JUMPER_ALOFT ? { ...piloted, up: wayTo(piloted.x, piloted.z) } : null;
       if ((free && flyer && flyer.y > ORBIT_FROM) || (shipHigh && shipHigh.y > ORBIT_FROM)) {
         const [up, y] = free && flyer ? [flyer.up, flyer.y] : [shipHigh!.up, shipHigh!.y];
-        sky = { ...sky, ...skyFrom(heavensFor(beat), up.map((c) => c * (RADIUS + y)) as unknown as V3, away && gateOff(away.up) > 5000 ? away.up : UP) };
+        sky = { ...sky, ...skyFrom(heavensFor(beat), up.map((c) => c * (RADIUS + y)) as unknown as V3, afar?.up ?? UP) };
       }
       const walking = bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
       // (Aboard on foot, his view turned with it as it is tilted, as he is: jumperFly.ts tiltOf.)
@@ -2678,7 +2682,7 @@ export function CameraTrial() {
         tint: tinted,
         freeze: frozen,
         grid: gridded,
-        aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe: placedAt(globe, heavensFor(beat)) } : shipHigh ? { up: shipHigh.up, y: shipHigh.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe: placedAt(globe, heavensFor(beat)), near: 0.08 } : null,
+        aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : shipHigh ? { up: shipHigh.up, y: shipHigh.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe, near: 0.08 } : null,
         width: size.w,
         height: size.h,
         // (At the share of the window's resolution the Graphics ask for: detail.ts `scale`.)
