@@ -3,7 +3,7 @@
 // y up, z towards the viewer), its middle straight under the gate. Its land is its map's (globeMap.ts: its plates, seas and climates from its own data), the gate
 // placed on it among the places it can stand (place.ts); over its map, the trial's own hills. What the shaders do of it is globeGlsl.ts's. Pure.
 import { worldKit } from './cover.ts';
-import { starSystem } from '@stargate/shared';
+import { starSystem, type Environment } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
 import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
 import { LEAF } from './quadtree.ts';
@@ -15,7 +15,7 @@ import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, 
 import { lookPoint } from './look.ts';
 import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
-import { BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, onWorld, placeWorld } from './planet.ts';
+import { BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, onWorld, placeWorld, setWorld, worldOf, type WorldAsked } from './planet.ts';
 import { worldMap } from './worldMap.ts';
 
 export type V3 = readonly [number, number, number];
@@ -154,11 +154,18 @@ const poleOf = ({ map, turn: t }: Pick<Planet, 'map' | 'turn'>): V3 => {
 /** The gate's own climate before the planet says (`Planet.here`): a 2D forest's. */
 export const HERE: number[] = [20, 1.2, 0.0065, 0.54, 10, 0.14, 0.06];
 let made: Planet | null = null;
-function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {
+/** Its planet of its map and where one is placed on it, a world's (`seeded`: its own, as the game has it), and its world there (place.ts): none of the page's touched. */
+function planetOf(map: GlobeMap, place: Placed, seeded: Environment, levels = true): { planet: Planet; env: Environment } {
   const turn = toMap(place, place.latitude);
   const s = place.latitude < 0 ? -1 : 1;
-  placeWorld(placedEnvironment(SEEDED, place));
-  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels, { reach: REACH * DETAIL_DEFAULTS.levels }) };
+  const env = placedEnvironment(seeded, place);
+  return { planet: { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels, { reach: REACH * DETAIL_DEFAULTS.levels }) }, env };
+}
+/** The page's own: its world placed as it is (planet.ts ENV). */
+function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {
+  const { planet, env } = planetOf(map, place, SEEDED, levels);
+  placeWorld(env);
+  return planet;
 }
 /** The way of the map under a place of the flat land (as its map has it: read aside). */
 export function mapWayAt(x: number, z: number): V3 {
@@ -184,6 +191,9 @@ export function planet(): Planet {
   return made;
 }
 let readying: Promise<Planet> | null = null;
+/** Its map's worker's client (its tiles still come by it); which world this is, counted as they are placed (planet.ts setWorld): one still coming for a world left is dropped. */
+let client: MapClient | null = null;
+let placings = 0;
 /** So far round the gate its land is all there before it is shown, m. */
 const FIRST = 3000;
 /**
@@ -193,8 +203,11 @@ const FIRST = 3000;
 export function planetReady(levels = true): Promise<Planet> {
   if (made) return Promise.resolve(made);
   return (readying ??= (async () => {
-    const client = new MapClient(SYSTEM_SEED, {}, GATED ? null : { body: WHICH!, at: LAND });
-    const { map, placed } = await client.ready;
+    const placing = placings;
+    const own = (client = new MapClient(SYSTEM_SEED, {}, GATED ? null : { body: WHICH!, at: LAND }));
+    const { map, placed } = await own.ready;
+    // (Another world placed in this one's stead meanwhile: this one's never made the page's.)
+    if (placing !== placings) return new Promise<Planet>(() => {});
     const p = planetFrom(map, placed, levels);
     made = p;
     const around = [UP, ...[0, 1, 2, 3, 4, 5].map((k) => wayTo(FIRST * Math.cos(k), FIRST * Math.sin(k)))].map((d) => aside(onMap(p.turn, d), map.radiusKm));
@@ -202,12 +215,12 @@ export function planetReady(levels = true): Promise<Planet> {
     const shown = new Promise<void>((resolve) => (begin.start = resolve));
     // (Before it is shown, a tile is there at once: nothing to fade from.)
     let early = true;
-    client.onTile = (key: TileKey, data: Float32Array, water: Float32Array) => {
+    own.onTile = (key: TileKey, data: Float32Array, water: Float32Array) => {
       p.lod.add(key, data, early ? -Infinity : performance.now(), water);
       p.lod.tick(performance.now());
       if (early && around.every((q) => p.lod.ready(q))) begin.start();
     };
-    p.lod.onWant = (keys) => client.want(keys);
+    p.lod.onWant = (keys) => own.want(keys);
     p.lod.follow(around[0]!, 0, performance.now());
     if (around.every((q) => p.lod.ready(q))) begin.start();
     await shown;
@@ -411,6 +424,83 @@ export function latLonAt(x: number, z: number): { latitude: number; longitude: n
 /** Where a latitude and longitude is on the chart as it is now. */
 export const chartOfLatLon = (latitude: number, longitude: number) => flatAt(offMap(planet().turn, mapWayOf(latitude, longitude)));
 
+/**
+ * Another world of the system made ahead in this page, unseen (docs/ONE_SYSTEM_PLAN.md phase 2), where a page of its own was made before: its map by a
+ * worker of its own, its planet of it, its finer levels round where one comes to it as they come (`aim`); none of the page's own world touched, till it
+ * is placed in its stead (`takeAhead`).
+ */
+export type Ahead = {
+  readonly asked: WorldAsked;
+  /** Its planet, once its first level is there; null till then. */
+  made(): Planet | null;
+  readonly planet: Promise<Planet>;
+  /** Where one is now over it: the way on its map under them (x and z its equator, y its north pole), how high over its ground, m. */
+  aim(way: V3, high: number): void;
+  /** What it has made so far: since when it was asked for, in how long its planet's first level (ms), its tiles held. */
+  progress(): { since: number; planetIn: number | null; tiles: number };
+  /** Given up (the ship turned away from it): its worker kept for the next. */
+  stop(): void;
+};
+/** What placing it takes: its map's client, its world there. */
+const aheadsOwn = new WeakMap<Ahead, () => { client: MapClient; env: Environment }>();
+export function makeAhead(asked: WorldAsked): Ahead {
+  const world = worldOf(asked);
+  const since = performance.now();
+  const own = new MapClient(SYSTEM_SEED, {}, world.gated ? null : { body: world.which!, at: world.land });
+  let p: Planet | null = null;
+  let env: Environment | null = null;
+  let planetIn: number | null = null;
+  let tiles = 0;
+  let aimed: { way: V3; high: number } | null = null;
+  const follow = () => {
+    if (aimed && p) p.lod.follow(aside(aimed.way, p.map.radiusKm), aimed.high, performance.now());
+  };
+  const planet = own.ready.then(({ map, placed }) => {
+    const made_ = planetOf(map, placed, world.seeded);
+    [p, env, planetIn] = [made_.planet, made_.env, performance.now() - since];
+    const q = made_.planet;
+    // (Before it is shown, a tile is there at once: nothing to fade from.)
+    own.onTile = (key: TileKey, data: Float32Array, water: Float32Array) => {
+      q.lod.add(key, data, -Infinity, water);
+      q.lod.tick(performance.now());
+      tiles++;
+    };
+    q.lod.onWant = (keys) => own.want(keys);
+    follow();
+    return q;
+  });
+  const ahead: Ahead = {
+    asked,
+    made: () => p,
+    planet,
+    aim(way, high) {
+      aimed = { way, high };
+      follow();
+    },
+    progress: () => ({ since, planetIn, tiles }),
+    stop: () => own.close(),
+  };
+  aheadsOwn.set(ahead, () => ({ client: own, env: env! }));
+  return ahead;
+}
+/**
+ * The world made ahead placed in the page's stead, in place (planet.ts setWorld): its planet the page's, as a page opened there has it (its land, its
+ * climate, its sea where one came down), its tiles still coming by its own worker. Only once its planet is there (`Ahead.made`).
+ */
+export function takeAhead(a: Ahead): Planet {
+  const p = a.made();
+  const own = aheadsOwn.get(a);
+  if (!p || !own) throw new Error('takeAhead: its planet is not made yet');
+  const { client: its, env } = own();
+  setWorld(a.asked);
+  made = p;
+  readying = Promise.resolve(p);
+  client = its;
+  placeWorld(env);
+  settle(p);
+  return p;
+}
+
 // (Another world placed in this one's stead, in place: its radius, the chart back where one comes down on it, what was made of this one let go. planet.ts
 // setWorld, docs/ONE_SYSTEM_PLAN.md phase 1.)
 onWorld(() => {
@@ -419,4 +509,8 @@ onWorld(() => {
   made = null;
   gravity = null;
   readying = null;
+  // (The world left: its map's worker let go, kept for the next; a planet still coming for it dropped.)
+  client?.close();
+  client = null;
+  placings++;
 });

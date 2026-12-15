@@ -39,10 +39,20 @@ shader's text"): one set of programs can draw any world.
    world switched to planet II in place is, every value and its land's heights, a page opened on planet II; and back; it fails with any of those let
    go missed), worldBound.test.ts (the parser's search: every value made of the world as a module loads is set again in its onWorld). Still one
    world a page: nothing switches it yet.
-2. **The next world made in the same page, unseen.** For a body ahead (where the iframe is made today): its map in its worker, its ground's pictures,
-   its world block's numbers, its land's first tiles, each at its time, the frame never held (the frame rate kept: a budget a beat, as the land's
-   tiles are now); the renderer's own of a world (the terrain's tiles, the forest's, the things', the ground's textures) made for it beside the
-   current one's. Its memory measured, and the iframe's before it: no more than one page's.
+2. **The next world made in the same page, unseen** (done, 2026-12-15). `globe.ts makeAhead`: a world asked for (its body, where one comes down) made
+   beside the page's own, none of that touched: its map by a worker of its own (mapClient.ts: two run at once), its planet of it (`planetOf`, its
+   world there worked out but not placed), its finer levels round where the ship is over it as they come (`aim`, by its height: from far, none).
+   `takeAhead` places it in the page's stead (planet.ts setWorld, then its planet the page's, its world placed, its land settled): the page is then as
+   one opened on it, every value and its land's heights. And a planet still coming by its worker for a world left is dropped, never made the page's.
+   In the page, with `?ahead` while phase 3 is not done: made where the page ahead is, aimed each beat, given up with it, its progress in the debug
+   panel ("World ahead"). Nothing on the graphics card is made for it beforehand: the hand-over is at SWAP_AT, 240 of its radii, where its own page
+   draws it as a disc, as the sky draws the others (from its baked ground, made for the sky already), its land only from 200 radii in (space.ts
+   HOME_DISC); its land's tiles come as the ship goes lower, as on a page opened in space. Measured in Chrome, seed 3000 nearing planet II (8,410 km)
+   from 900 of its radii (`?planet=1&away=900`): its page made ahead ready in 10.4 to 10.9 s (its programs already in the browser's cache), a whole
+   second game (its own graphics card's context and programs, its own sky, its own map worker; its land's buffers alone 52 MB on the card, as the
+   page's own); made in the page, its map in 1.6 s alone (4.7 s beside its page made ahead), 3.5 MB of it, 6.6 MB with its 22 finest tiles round where
+   one comes down, 1 km over its ground, in half a second. Tests: worldSwitch.test.ts (made ahead, the page's world untouched; placed, as a page
+   opened on it; its tiles where aimed; not placed before it is made; a planet for a world left dropped).
 3. **Switched in place** where the ship goes over (the hand-over's point, as now): the world placed (`placeWorld`), the renderer's turned to the next
    world's, the ship, the eye, the sound and all that the page keeps carried in memory, no longer packed into an address; the old world's freed after.
    The iframe kept only for the gate, to another system, under the wormhole's tunnel. Flown in the browser: gate world to another planet, a planet to

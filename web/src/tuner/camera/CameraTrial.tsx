@@ -63,7 +63,7 @@ import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, f
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
-import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED } from './planet.ts';
+import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED, worldOf } from './planet.ts';
 import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
@@ -71,7 +71,7 @@ import { playLog } from './debugLog.ts';
 import { fromIt, originFor, skinFrom } from './farOrigin.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
+import { MADE, makeAhead, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Ahead, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -109,7 +109,7 @@ import { bodyCard, bodyName, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
 import { STEPS_OUT, SWAP_AT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
 import type { Heavens } from './heavens.ts';
-import { worldOfPlanet } from './otherWorld.ts';
+import { wayOnPlanet, worldOfPlanet } from './otherWorld.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -136,6 +136,8 @@ const WEATHERS = [['few', 'A few clouds'], ['scattered', 'Scattered clouds'], ['
 /** The character's own rules end at the gate and the screen's sides: he walks this far in front of it, where there are none. */
 const FROM = 4000;
 const asked = new URLSearchParams(location.search);
+/** The world ahead made in this page too as the ship nears it, unseen (`?ahead`: docs/ONE_SYSTEM_PLAN.md phase 2, to measure it beside its page made ahead). */
+const MADE_AHEAD = asked.has('ahead');
 /** How often the ear is placed again (ms): the sounds' ways glide between. */
 const HEAR_EVERY = 100;
 let heardAt = -Infinity;
@@ -1263,6 +1265,8 @@ export function CameraTrial() {
     let cruiseNow: { most: number; by: SpaceBody | null } | null = null;
     /** The world whose page is made ahead as the ship nears it (voyage.ts approach): its key among the bodies (a planet's, a big moon's), or none. */
     let approaching: string | null = null;
+    /** And that world made in this page (`MADE_AHEAD`): its key, its name, its seed (its map's ways under the ship are by it). */
+    let madeAhead: { key: string; name: string; seed: number; made: Ahead } | null = null;
     /**
      * Nearing another world one may come down to: its own page made ahead, unseen, the ship handed to it each beat; it takes the ship once there (voyage.ts
      * approach, docs/real-sky-plan/10 phase 8). A planet within PREPARE_FROM of its radii, heading for it, over at SWAP_AT; given up past GIVE_UP. A big moon
@@ -1318,15 +1322,32 @@ export function CameraTrial() {
           }
           const space = { at: from(b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
           trips.approach({ url: url.href, handed: { ...latest.current.kept, view, torch: torchLit, flyingWide: flyingNow.current, space, ...handed(b) }, from: GATE });
+          if (MADE_AHEAD) {
+            // (The world its page is asked for, made here as well: its body, where one comes down.)
+            const land = url.searchParams.get('land')?.split(',').map(Number);
+            const w = { body: url.searchParams.get('body'), land: land?.length === 2 ? ([land[0]!, land[1]!] as const) : null };
+            madeAhead?.made.stop();
+            madeAhead = { key: b.key, name: nameOf(b), seed: worldOf(w).seed, made: makeAhead(w) };
+          }
           playLog?.note('approach', { to: approaching, near: toward.near, heading, url: url.href, space });
         }
       } else if (approaching !== null && (!toward || toward.b.key !== approaching || (isMoon(toward.b) ? toward.ratio > MOON_GIVE_UP : toward.near > GIVE_UP))) {
         playLog?.note('abandon', { was: approaching, toward: toward && { to: toward.b.key, near: toward.near } });
         approaching = null;
         trips.abandon();
+        madeAhead?.made.stop();
+        madeAhead = null;
       }
       const held = approaching !== null && toward?.b.key === approaching ? toward : null;
       if (held) trips.follow({ at: from(held.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up), ...more(held.b), near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined });
+      // (The world made here aimed where the ship is over it, as its ground is turned there: its finer levels round there, by its height.)
+      if (held && madeAhead?.key === held.b.key) {
+        const b = held.b;
+        const q = isMoon(b) ? null : heavens.planets.find((p) => p.index === b.index);
+        const turned = isMoon(b) ? moonGroundsOf(heavens).get(b.key) : null;
+        const under = q ? latLonUnder(at.map((c, i) => c - b.at[i]!), q.axis, q.meridian) : turned ? latLonUnder(at.map((c, i) => c - b.at[i]!), turned[2], turned[0]) : null;
+        if (under) madeAhead.made.aim(wayOnPlanet(madeAhead.seed, under[0], under[1]), Math.max(0, held.near - 1) * b.radius);
+      }
     };
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
@@ -2748,6 +2769,8 @@ export function CameraTrial() {
           ['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(Math.abs(p.longitude), 3)}° ${p.longitude < 0 ? 'W' : 'E'}`],
           ['Local time', timeNow],
           ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
+          // (The world made ahead here, `?ahead`: its map's first level in how long, its tiles round where the ship is over it.)
+          ...(madeAhead ? [((pr) => ['World ahead', `${madeAhead!.name}: its map ${pr.planetIn === null ? `coming, ${n((performance.now() - pr.since) / 1000)} s` : `in ${n(pr.planetIn / 1000, 1)} s`}, ${pr.tiles} tiles`] as [string, string])(madeAhead.made.progress())] : []),
           ...(free
             ? ([
                 'The flight',

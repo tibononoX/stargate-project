@@ -30,8 +30,8 @@ export const GATE = gateOfSeed(SYSTEM_SEED);
  */
 export type WorldAsked = { readonly body: string | null; readonly land: readonly [number, number] | null };
 
-/** A world asked for, worked out (each value as the variables below have it). */
-function worldOf(w: WorldAsked) {
+/** A world asked for, worked out (each value as the variables below have it): the page's, or one made ahead (globe.ts makeAhead). */
+export function worldOf(w: WorldAsked) {
   const moonAsked = w.body !== null && !/^\d+$/.test(w.body) ? w.body : null;
   const moonWorld = moonAsked ? worldOfMoon(SYSTEM_SEED, moonAsked) : null;
   // (A moon too small for a world of its own is the rock it is in the scene: rock.ts ROCK_UNDER; a planet the system has not, a giant: none, the gate's world.)
