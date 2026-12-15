@@ -15,6 +15,7 @@ import { app, BrowserWindow, session, shell } from 'electron';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { devicesFor } from './hid.js';
 
 const SITE = process.env.STARGATE_SITE ?? 'https://stargate-app-rebuild.dev.tibuntu.fr';
 const ORIGIN = new URL(SITE).origin;
@@ -66,6 +67,7 @@ async function open() {
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.removeMenu();
+  devicesFor(win.webContents.session, { ours, window: () => win });
 
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;

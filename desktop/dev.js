@@ -32,6 +32,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { devicesFor } from './hid.js';
 
 const run = promisify(execFile);
 const SITE = new URL(process.env.STARGATE_SITE ?? 'https://stargate-app-rebuild.dev.tibuntu.fr').origin;
@@ -46,6 +47,8 @@ const SERVER_LIST = '/__stargate-dev/servers';
 const PROBE = process.argv.includes('--probe');
 const DRIVE = process.argv.includes('--drive');
 const AT = process.argv.find((a) => a.startsWith('--at='))?.slice(5);
+/** A driven copy's: the device picked when its page asks for one, by its numbers (--hid=3344:8196; hid.js). */
+const HID = DRIVE ? process.argv.find((a) => a.startsWith('--hid='))?.slice(6) : undefined;
 const WHO = process.argv.find((a) => a.startsWith('--who='))?.slice(6).trim() || '';
 if (DRIVE && !WHO) {
   console.error('--drive needs the driving session\'s name: --who="<its title>" (CLAUDE.md, the owner\'s rule).');
@@ -128,10 +131,14 @@ function restart(change) {
   app.exit(0);
 }
 
-/** The repository: STARGATE_REPO, or the folder above this app that holds packages/shared. */
+/**
+ * The repository: STARGATE_REPO, or the folder above this app that holds packages/shared. The portable .exe (npm run
+ * pack:dev) unpacks itself into a temporary folder at each start: above that is nothing of ours, so the search starts from
+ * where the .exe itself is (electron-builder's PORTABLE_EXECUTABLE_DIR).
+ */
 function repository() {
   if (process.env.STARGATE_REPO) return path.resolve(process.env.STARGATE_REPO);
-  for (let dir = app.getAppPath(); ; ) {
+  for (let dir = process.env.PORTABLE_EXECUTABLE_DIR || app.getAppPath(); ; ) {
     if (existsSync(path.join(dir, 'packages', 'shared'))) return dir;
     const up = path.dirname(dir);
     if (up === dir) return null;
@@ -287,6 +294,8 @@ function place(origin) {
   fit();
   shown = origin;
   wire(view.webContents);
+  // (Its sticks and throttles read directly: hid.js.)
+  if (origin !== 'list') devicesFor(view.webContents.session, { ours: (o) => originOf(o) !== null, window: () => win, auto: HID });
 }
 
 /** Opens an address: a server's or the site's in its own profile, anything else in the player's browser. */

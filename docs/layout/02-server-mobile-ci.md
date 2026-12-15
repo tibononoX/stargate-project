@@ -50,7 +50,7 @@ mobile/               the Android app: a Trusted Web Activity (androidbrowserhel
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
                       once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the
                       signing key. Not a workspace, not in CI or Docker. Build: mobile\gradlew.bat assembleDebug
-desktop/              Play in 3D in windows of their own (the owner's requests, 2026-12-11): Electron 45 (Chromium 156), two
+desktop/              Play in 3D in windows of their own (the owner's requests, 2026-12-11): Electron 46 beta (Chromium 160, ahead of Edge's 159: the owner's choice, 2026-12-14), two
                       builds of one code, main.js picking by the build's name (or --dev). site.js, "Stargate 3D": the site's
                       /tools/camera (STARGATE_SITE, the test site by default), nothing of the game inside, so a push is
                       in it at its next start or F5; signed out, the site sends it to /play, and the session's cookie
@@ -65,7 +65,14 @@ desktop/              Play in 3D in windows of their own (the owner's requests, 
                       --drive, --vulkan, --at=<origin>): a copy of its own beside the owner's for a session to try things in
                       over Chromium's remote debugging (port 9334), a throwaway profile, never slowed behind other windows. Own package-lock, not a
                       workspace, not in CI. Build (Windows): cd desktop; npm.cmd install; npm.cmd run pack (pack:dev) ->
-                      desktop\dist\Stargate 3D-win32-x64\Stargate 3D.exe (Stargate 3D Dev-win32-x64\Stargate 3D Dev.exe)
+                      (hid.js: the list of sticks and throttles for "Read a device directly", which Electron lacks, what was picked kept in the profile's
+                      devices.json; a driven copy picks --hid=<maker>:<product>)
+                      each app both ways (pack.mjs, electron-builder: the owner's choice, 2026-12-14): one portable file,
+                      desktop\dist\Stargate 3D.exe (Stargate 3D Dev.exe), unpacked into a temporary folder at each start, and the
+                      folder as before, desktop\dist\Stargate 3D-win32-x64\Stargate 3D.exe (Stargate 3D Dev-win32-x64\...), starting
+                      at once; the profile stays in %APPDATA%\<its name>. The Dev one looks for the repository above where the .exe is
+                      (the portable one: PORTABLE_EXECUTABLE_DIR), so keep it in it. The portable Stargate 3D.exe is on GitHub's
+                      releases (alpha dev build 1.0, 2026-12-14)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000; the server's packages a layer of their own
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check; on `rebuild`, the image published and the test site told to download it
 ```
