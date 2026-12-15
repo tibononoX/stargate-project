@@ -132,13 +132,17 @@ Phases 4, 5 and 6, together: each needs the others. As designed above; what was 
   eye), by each place's now; on a world without water the sun never set on its high ground (12 km up, 6 degrees past its setting it was lit as by day: all
   white in the dark the eye had opened for), now at its land's own horizon (air.ts `sunOnLand`).
 
-Measured in the packaged Stargate 3D Dev, seed 3000, the longest frame at the change: to Moon b 102 ms before, 25 to 27 now; from Moon b to World 3000, a
-living world, 24; to planet II 57, timed before the name and React's part came a moment after, not since. A moon held and given its scene: 184 ms at first, 34 now (30 with no
-world held). World 3000 reached from Moon b against a page opened on it, the same moment, the eye settled: from 300 m up 0.08 of 255 apart on the mean,
-from 200 km 0.003. Flown: World 3000 to Moon b's ground, to planet II down to 140 km; Moon b to World 3000 down to 32 km. Near Moon b's ground some
-frames of 60 to 80 ms, and one of 0.2 s at the landing, as before this.
+  And the sun's light shafts, drawn only while the sun was over the eye's level: they went out as the moon's pull took the ship, its up the other way
+  round; now while it is over the planet's edge (sunShafts.ts `sunIsUp`).
 
-Not seen or measured yet: planet II back to World 3000, someone walking aboard as it goes over, how it sounds, the card's time and memory with two lands.
+Measured in the packaged Stargate 3D Dev, seed 3000, the longest frame at the change: to Moon b 102 ms before, 22 to 27 now; from Moon b to World 3000, a
+living world, 24; from planet II to World 3000, 27. A moon held and given its scene: 184 ms at first, 34 now (30 with no world held). World 3000 reached
+from Moon b against a page opened on it, the same moment, the eye settled: from 300 m up 0.08 of 255 apart on the mean, from 200 km 0.003. Near Moon b's
+ground some frames of 60 to 80 ms, as before this, and one of 0.2 s at the landing.
+The card, 2560 by 1440: Moon a's land from 9 of its radii takes 6.2 ms drawn from World 3000's frame, 7.0 from its own (its ball, 1.2 with all the sky): two
+lands cost what is seen of them, no more. The card's memory 150 to 380 MB more with that second scene.
+Flown: World 3000 to Moon b's ground, to planet II down to 140 km and back; Moon b to World 3000 down to 32 km; seen from the seat and from outside, the same
+before and after. Nobody is on foot aboard as it goes over (one stands up only once it is landed): he would be carried with it. Not heard: the sound across it.
 
 Removed: the page's effect made again at a change, the arrival held in memory, voyage.ts's `approach`, `follow` and swap, flyHand.ts `handedOn`. Tests:
 systemWorlds.test.ts, worldSwitch.test.ts (held, entered, levelled), inPlace.test.ts, skyAir.test.ts.

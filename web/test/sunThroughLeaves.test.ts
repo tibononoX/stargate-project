@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SUN_SEEN, SUN_SPOTS, inWindow, spotsOf } from '../src/tuner/camera/sunSeen.ts';
-import { SHAFTS, sunOnWindow } from '../src/tuner/camera/sunShafts.ts';
+import { SHAFTS, sunIsUp, sunOnWindow } from '../src/tuner/camera/sunShafts.ts';
 import { DETAIL_DEFAULTS, PRESETS } from '../src/tuner/camera/detail.ts';
 
 const read = (name: string) => readFileSync(new URL(`../src/tuner/camera/${name}`, import.meta.url), 'utf8');
@@ -65,6 +65,13 @@ describe('its light through the gaps of the crowns', () => {
     expect(sunOnWindow(SEE, [0, 0, 1], 720)).toBeNull();
     expect(sunOnWindow(SEE, unit([20, 0, -1]), 720)).toBeNull();
     expect(sunOnWindow(SEE, unit([(1 + SHAFTS.out) * (16 / 9) / f, 0, -1]), 720)).not.toBeNull();
+  });
+  it('are drawn while the sun is over the planet\'s edge: over the horizon from the ground, anywhere but behind it from out in space', () => {
+    expect([0.5, 0, -0.019, -0.021, -0.5].map((sine) => sunIsUp(sine))).toEqual([true, true, true, false, false]);
+    // (Some 15 radii out, the planet under one 4 degrees from its middle to its edge: the sun by that edge, its height's sine -0.994, in plain view.)
+    expect(sunIsUp(-0.9938, 14.6)).toBe(true);
+    // (400 km over an Earth its edge is 20 degrees under the level.)
+    expect([-0.3, -0.4].map((sine) => sunIsUp(sine, 400 / 6371))).toEqual([true, false]);
   });
 
   it('a setting: none on Low, full from Medium up', () => {

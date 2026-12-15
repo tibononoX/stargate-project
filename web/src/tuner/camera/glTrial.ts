@@ -12,7 +12,7 @@ import { CardTimer } from './cardTimer.ts';
 import type { FrameSplit } from './frameSplit.ts';
 import { fromIt, seenFrom } from './farOrigin.ts';
 import { SunSeen } from './sunSeen.ts';
-import { SHAFTS, SunShafts, sunOnWindow } from './sunShafts.ts';
+import { SHAFTS, SunShafts, sunIsUp, sunOnWindow } from './sunShafts.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
 import type { Footing } from '../../lib/character/ground.ts';
 import type { Model } from '../../lib/character/rig/model.ts';
@@ -2525,7 +2525,7 @@ export class TrialRenderer {
     const seeSun = v.close ? times(shape(0.08, 900), turn) : see;
     if (!v.plain && !this.holes) this.sunSeen.measure(seeSun, this.sunWay, v.sky.sunRadius);
     // (Its light through the gaps of the crowns and round their edges, spread from the bright sky round it: while it is up and in the view or near it.)
-    const sunAt = !v.plain && !this.holes && detail.shafts > 0 && this.sunWay[1] > -0.02 ? sunOnWindow(seeSun, this.sunWay, h) : null;
+    const sunAt = !v.plain && !this.holes && detail.shafts > 0 && sunIsUp(this.sunWay[1], aloft ? aloft.y / GLOBE : 0) ? sunOnWindow(seeSun, this.sunWay, h) : null;
     if (sunAt) this.shafts.draw(w, h, sunAt, this.sky.sunTint, (SHAFTS.strength * detail.shafts * this.sky.sunLeft) / 100);
     this.timer?.end('after');
     // (The gate is far too small to see.)

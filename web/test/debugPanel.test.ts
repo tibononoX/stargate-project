@@ -29,7 +29,9 @@ describe('the debug panel', () => {
     // (A moon's page: its name as the star system map has it, docs/real-sky-plan/11 phase 5.)
     expect(trial).toContain("const worldName = () => (GATED ? GATE_NAME : MOON ? `${GATE_NAME}'s system, ${moonName(MOON)}` : `${GATE_NAME}'s system, planet ${INDEX! + 1}`);");
     // (Made again for another world placed in the page's stead: docs/ONE_SYSTEM_PLAN.md phase 1.)
-    expect(trial).toContain("onWorld(() => void (WORLD_NAME = worldName()));");
+    expect(trial).toMatch(/onWorld\(\(\) => \{\n  WORLD_NAME = worldName\(\);/);
+    // (The worlds held beside it, how each is drawn and what it has made: docs/ONE_SYSTEM_PLAN.md phase 4.)
+    expect(trial).toContain("...worlds.told(near, perRadian).map((h) => [h.name, `${h.stage ?? 'far'}, ${h.made}`] as [string, string]),");
   });
 
   it('keeps each value short: the terrain in two rows, none of a paragraph', () => {

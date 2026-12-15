@@ -9,6 +9,13 @@
  * window the sun may be (a share of the window). */
 export const SHAFTS = { steps: 32, reach: 0.9, fall: 1, bright: [0.8, 0.96], near: 16, far: 18, strength: 2.2, out: 0.6 } as const;
 
+/**
+ * Whether the sun, its height's sine there `sine`, is over the planet's edge (a little under it still: its glow), from so `high` over it (its radii): from
+ * the ground, over the horizon; from out in space, anywhere but behind the planet, whichever way is up there. (Only over the eye's level before: the
+ * shafts went out as another world's pull took the ship, its up the other way round, the sun as much in view as before: 2026-12-15.)
+ */
+export const sunIsUp = (sine: number, high = 0): boolean => sine > -0.02 - Math.sqrt(Math.max(0, 1 - 1 / (1 + Math.max(0, high)) ** 2));
+
 /** Where the way to the sun falls on the window (0 to 1 each way) and how many pixels a radian is there; null: behind the eye or too far out of the window. */
 export function sunOnWindow(see: readonly number[], sun: readonly [number, number, number], h: number): { x: number; y: number; perRad: number } | null {
   const c = [0, 1, 3].map((r) => see[r]! * sun[0] + see[4 + r]! * sun[1] + see[8 + r]! * sun[2]);

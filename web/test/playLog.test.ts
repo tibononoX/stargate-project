@@ -121,7 +121,10 @@ describe("Play in 3D's log, on the dev server (web/playLog.ts)", () => {
     expect(page).toContain('      r.timing(kept.debug);\n');
     expect(page).toContain('      playLog?.set(kept.debug);\n');
     expect(page).toContain("playLog.note(wrong && !logged.wrong ? 'not a number' : phase !== logged.phase ? 'phase' : 'state', {");
-    expect(page).toContain("playLog?.note('approach', { to: approaching, near: toward.near, heading, url: url.href, space });");
+    // (The system's worlds as they are made, held and let go of, and the ship going over to one: heldWorlds.ts, goOver.)
+    expect(page).toContain('new HeldWorlds(r, GATE_INDEX, nameOf, (what, about) => playLog?.note(what, about));');
+    expect(read('../src/tuner/camera/heldWorlds.ts')).toContain("this.note('approach', { to: id, near, heading, asked });");
+    expect(page).toContain("playLog?.note('over', { to: id, name: WORLD_NAME, left: own.name, ms: performance.now() - from });");
     const main = read('../src/tuner/cameraMain.tsx');
     expect(main).toContain("playLog?.error('react, uncaught', error, info.componentStack);");
     // (Sent only from the dev server's pages; the site has no such address.)
