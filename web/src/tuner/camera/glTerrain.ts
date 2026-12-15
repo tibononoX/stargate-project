@@ -2,7 +2,9 @@
 // by the graphics card into an atlas a few a beat, the coarsest first, then the nearest (terrainGlsl.ts MAKER_FS), kept while they are used, and
 // drawn as quarters of a patch, each placed from the eye (terrainGlsl.ts TERRAIN_VS, with the far land's fragment shader: glTrial.ts).
 // The processor only chooses and places: it never works out a height for the drawing.
-import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
+import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type GlobeMap, type TileKey, type V3 } from './globeMap.ts';
+import { NO_CRATERS } from './craters.ts';
+import { EARTHLIKE } from './kit.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
 import { apartOf, boundsOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
@@ -16,6 +18,10 @@ import type { Sky360 } from './glSky360.ts';
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes and its big forms' (twice as fine, two). */
 export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 8;
+/** And a dry world's, its craters with its slopes (terrain.ts CRATERS_KEPT_GLSL: four numbers there, one of them unused: no card draws into three). */
+export const CRATERED_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 16;
+/** Whether a world's pieces keep its craters (GLSL cratersKept: the same). */
+export const keepsCraters = (map: Pick<GlobeMap, 'kit' | 'craters'>) => (map.kit ?? EARTHLIKE).noWater > 0.5 && (map.craters ?? NO_CRATERS).rate > 0;
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
 /** The unit of the map of which piece is drawn where (drawnLand.ts; the trees' pictures have 26 and 27). */
@@ -138,6 +144,8 @@ export class Terrain {
   private frameNow: { E: V3; frame: V3[]; toMap: (v: V3) => V3; radius: number; bounds: MapBounds; ground: number; sea: number } | null = null;
   private shadowVao: WebGLVertexArrayObject;
   private shadowInstances: WebGLBuffer;
+  /** Whether its slopes' atlas has room for its craters (keepsCraters), as its world is. */
+  private cratered = false;
   /** Each patch's slopes, in its slot (terrain.ts SLOPES); the heights at twice a patch's resolution they are made from, one patch's at a time. */
   private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
   private fine: { tex: WebGLTexture; fbo: WebGLFramebuffer };
@@ -238,7 +246,7 @@ export class Terrain {
     const was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
     // (Its heights, own and its parent's, and its climate: docs/LAND_UP_CLOSE_PLAN.md phase 1.)
     this.atlas = blank(gl, gl.RGBA32UI, COLS * SIDE, rows * SIDE);
-    this.slopes.tex = blank(gl, gl.RG32UI, SLOPE_ATLAS, rows * SLOPES);
+    this.slopes.tex = blank(gl, this.cratered ? gl.RGBA32UI : gl.RG32UI, SLOPE_ATLAS, rows * SLOPES);
     for (const [fbo, tex] of [[this.fbo, this.atlas], [this.slopes.fbo, this.slopes.tex]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
@@ -257,7 +265,7 @@ export class Terrain {
   }
   /** What its atlases take on the graphics card, MB. */
   get megabytes(): number {
-    return (this.rows * COLS * PIECE_BYTES) / 2 ** 20;
+    return (this.rows * COLS * (this.cratered ? CRATERED_BYTES : PIECE_BYTES)) / 2 ** 20;
   }
 
   /** How far the map's finer levels must reach, times their own (lod.ts setReach), for every node to have its tiles: some K times its side (farther, or past what their slots hold, a node waits for its own: `prepare`). */
@@ -274,7 +282,10 @@ export class Terrain {
     if (!p) return void (this.count = 0);
     this.beat++;
     const rows = Math.max(1, Math.min(COLS, Math.round(memory / COLS)));
-    if (rows !== this.rows) this.sized(rows);
+    if (rows !== this.rows || keepsCraters(p.map) !== this.cratered) {
+      this.cratered = keepsCraters(p.map);
+      this.sized(rows);
+    }
     if (this.bounds?.of !== p.map) {
       this.bounds = { of: p.map, bounds: boundsOf(p.map) };
       this.forget();

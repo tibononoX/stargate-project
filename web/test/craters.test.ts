@@ -1,11 +1,13 @@
 // Craters by rule 2.9 (docs/CRATER_PLAN.md phases 0 and 2; craters.ts, relief.ts cratersAt).
-import { FRESH_KEPT_GLSL } from '../src/tuner/camera/terrain.ts';
+import { keepsCraters } from '../src/tuner/camera/glTerrain.ts';
+import { CRATERS_KEPT_GLSL } from '../src/tuner/camera/terrain.ts';
 import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
 import { describe, expect, it } from 'vitest';
 import { airCut, airLets, cellsHold, complexFrom, crater, craters1km, craterSeen, cratersOver, craterWorld, CRATER_CELLS, CRATER_SHAPE, depthsOf, FILLS, groundAge, NO_CRATERS, seenOver, VOLUMES, widthOf, type CraterWorld } from '../src/tuner/camera/craters.ts';
 import { readFileSync } from 'node:fs';
-import { craterBlocksAt, cratersAt, CRATERS, FRESH, freshMean, LATTICES, RELIEF_GLSL } from '../src/tuner/camera/relief.ts';
+import { craterBlocksAt, cratersAt, CRATERS, CRATERS_FOR_COVERS, FRESH, freshMean, LATTICES, RELIEF_GLSL } from '../src/tuner/camera/relief.ts';
 import { discFresh, MAP_NARROWEST, mapCraters } from '../src/tuner/camera/mapCraters.ts';
+import { EARTHLIKE } from '../src/tuner/camera/kit.ts';
 import { riseOf } from '../src/tuner/camera/volcanoes.ts';
 import type { Environment } from '@stargate/shared';
 
@@ -162,14 +164,20 @@ describe("fresh craters' ground (relief.ts craterFresh, glTrial.ts)", () => {
     expect(FRESH.youngMost).toBeLessThanOrEqual(0.3);
     expect(RELIEF_GLSL).toContain(`if (young_ >= ${FRESH.youngMost.toFixed(2)}`);
     const land = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    // (Made once a piece with its slopes, on an airless world alone, none worked out a pixel: terrain.ts FRESH_KEPT_GLSL; the owner, 2026-12-15: "do both".)
-    expect(land).toContain('craterFresh_ = slopeFresh_;');
+    // (Made once a piece and kept with its slopes, on a dry world alone, none worked out a pixel: terrain.ts CRATERS_KEPT_GLSL; the owner, 2026-12-15:
+    // "do both", then "optimize, optimize and optimize". How high they lie, which parts its high ground from its plains, the same.)
+    expect(land).toContain("'    craterFresh_ = pieceCraters_.y;\\n'");
+    expect(land).toContain("'      craterUnder_ = pieceCraters_.x;\\n'");
+    expect(MAKER_FS).toContain(`craters.x = cratersOf2(stepTo(x), d, map0.x, spacing, spacing, ${CRATERS_FOR_COVERS}, false).x;`);
     // (From 3 km up each pixel's own, the smallest finer than its pieces keep them.)
     expect(land.match(/craterFresh\(/g)).toHaveLength(1);
     expect(land).toContain("(once ? '    if (craterRule_.y < 1e-3) {");
-    expect(MAKER_FS).toContain('fresh = craterFresh(stepTo(x), d, map0.x, spacing) * smoothstep(');
-    expect(MAKER_FS).toContain('if (freshKept()) s = withFresh(s, uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).b));');
-    expect(FRESH_KEPT_GLSL).toContain('return kit_.x > 0.5 && craterRule_.x > 0.0 && craterRule_.y < 1e-3;');
+    expect(MAKER_FS).toContain('if (craterRule_.y < 1e-3) craters.y = craterFresh(stepTo(x), d, map0.x, spacing);');
+    expect(MAKER_FS).toContain('o = uvec4(slopeAt(t, false), slopeAt(t, true), cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);');
+    // (Its pieces' atlas with room for them on the same worlds alone: glTerrain.ts keepsCraters.)
+    expect(CRATERS_KEPT_GLSL).toContain('return kit_.x > 0.5 && craterRule_.x > 0.0;');
+    const dry = { ...EARTHLIKE, noWater: 1 };
+    expect([{ kit: dry, craters: { ...NO_CRATERS, rate: 1 } }, { kit: dry, craters: NO_CRATERS }, { kit: EARTHLIKE, craters: { ...NO_CRATERS, rate: 1 } }].map((m) => keepsCraters(m as never))).toEqual([true, false, false]);
   });
 });
 

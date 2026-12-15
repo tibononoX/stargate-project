@@ -307,48 +307,30 @@ export function keptFrom([x, y]: readonly [number, number]): { warmth: number; r
 }
 
 /**
- * Whether its pieces keep how fresh their craters are (relief.ts craterFresh, docs/CRATER_PLAN.md phase 4) with their slopes: an airless world's alone, the
- * one whose fresh ground is bright. Its slopes then in 14 bits each, not 16, a step of an 8,192th; every other world's as they were. Made once a piece
- * (terrainGlsl.ts pass 1), at its slopes' resolution, blended with its parent's as they are: worked out for every pixel of every beat, it took 3.5 ms
- * of the land's 13.8 on foot at 2560 by 1440 (docs/frame-rate-plan/05). From 3 km up still each pixel's own (glTrial.ts `once`).
+ * What a dry world's pieces keep of their craters beside their slopes (docs/CRATER_PLAN.md; a third whole number of 32 bits, its slopes' atlas's: glTerrain.ts):
+ * how high its widest craters lie there, m to a 256th (what parts its high ground from its plains is its ground without them: cover.ts craterUnder_), and how
+ * fresh they are, 0 to 1 in 255 steps (relief.ts craterFresh: an airless world's alone, 0 elsewhere). Made once a piece (terrainGlsl.ts pass 1), at its slopes'
+ * resolution, blended with its parent's as they are: worked out for every pixel of every beat, the two took 7.5 ms of the land's 13.8 on foot on world 3000's
+ * planet 2 at 2560 by 1440 (docs/frame-rate-plan/05). From 3 km up still each pixel's own (glTrial.ts `once`). No other world keeps any.
  */
-export const FRESH_KEPT_GLSL = `
-#ifndef FRESH_KEPT_ONCE
-#define FRESH_KEPT_ONCE
-bool freshKept() { return kit_.x > 0.5 && craterRule_.x > 0.0 && craterRule_.y < 1e-3; }
+export const CRATERS_KEPT_GLSL = `
+#ifndef CRATERS_KEPT_ONCE
+#define CRATERS_KEPT_ONCE
+bool cratersKept() { return kit_.x > 0.5 && craterRule_.x > 0.0; }
+uint cratersPacked(float high, float fresh) { return (uint(clamp(high, -32000.0, 32000.0) * 256.0 + 8388608.5) << 8) | uint(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5); }
+vec2 cratersFrom(uint v) { return vec2((float(v >> 8) - 8388608.0) / 256.0, float(v & 255u) / 255.0); }
 #endif`;
+/** And on the processor (the tests'): the same number, and back. */
+export const cratersPacked = (high: number, fresh: number) => Math.floor(Math.min(32_000, Math.max(-32_000, high)) * 256 + 8_388_608.5) * 256 + Math.floor(Math.min(1, Math.max(0, fresh)) * 255 + 0.5);
+export const cratersFrom = (v: number): [number, number] => [(Math.floor(v / 256) - 8_388_608) / 256, (v % 256) / 255];
 /**
  * A slope's two parts (of a unit way along the ground: -1 to 1) kept in a whole number of 32 bits, in even steps of a 32,767th, level exactly: in half floats
  * some eight times coarser where the land is steep, the covers' borders by it stepping aside. Each pixel reads sixteen: raw, blended, then brought back once
  * (SLOPE_READ_GLSL's slopesFrom), as quick as half floats (measured).
  */
-export const SLOPE_PACK_GLSL = `uint slopeKept(vec2 s) { uvec2 u = uvec2(clamp(s, -1.0, 1.0) * 32767.0 + 32768.5); return u.x | (u.y << 16); }
-${FRESH_KEPT_GLSL}
-// Its slopes and its big forms' (slopeKept's) with how fresh its craters are (0 to 1) in their last bits: FRESH_KEPT.
-uvec2 withFresh(uvec2 v, float fresh) {
-  uint k = uint(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5);
-  uvec4 u = min((uvec4(v.x & 65535u, v.x >> 16, v.y & 65535u, v.y >> 16) + 2u) >> 2u, uvec4(16383u));
-  return uvec2(u.x | (u.y << 14) | ((k & 15u) << 28), u.z | (u.w << 14) | ((k >> 4) << 28));
-}`;
-export const SLOPE_READ_GLSL = `${FRESH_KEPT_GLSL}
-vec4 slopesRaw(uvec2 v) {
-  if (freshKept()) return 4.0 * vec4(v.x & 16383u, (v.x >> 14) & 16383u, v.y & 16383u, (v.y >> 14) & 16383u);
-  return vec4(v.x & 65535u, v.x >> 16, v.y & 65535u, v.y >> 16);
-}
-vec4 slopesFrom(vec4 raw) { return raw * ${1 / 32767} - ${32768 / 32767}; }
-// How fresh its craters are (withFresh), 0 to 255.
-float freshRaw(uvec2 v) { return float((v.x >> 28) | ((v.y >> 28) << 4)); }`;
-/** The same on the processor (the tests'): a slope's two numbers with how fresh its craters are, and back. */
-export function withFresh(x: number, y: number, fresh: number): [number, number] {
-  const k = Math.floor(Math.min(1, Math.max(0, fresh)) * 255 + 0.5);
-  const short = (v: number) => Math.min(16383, (v + 2) >> 2);
-  const part = (v: number) => short(v & 65535) | (short(v >>> 16) << 14);
-  return [(part(x) | ((k & 15) << 28)) >>> 0, (part(y) | ((k >> 4) << 28)) >>> 0];
-}
-export function freshFrom([x, y]: readonly [number, number]): { slopes: [number, number, number, number]; fresh: number } {
-  const back = (v: number) => (4 * v) / 32767 - 32768 / 32767;
-  return { slopes: [back(x & 16383), back((x >>> 14) & 16383), back(y & 16383), back((y >>> 14) & 16383)], fresh: ((x >>> 28) | ((y >>> 28) << 4)) / 255 };
-}
+export const SLOPE_PACK_GLSL = `uint slopeKept(vec2 s) { uvec2 u = uvec2(clamp(s, -1.0, 1.0) * 32767.0 + 32768.5); return u.x | (u.y << 16); }`;
+export const SLOPE_READ_GLSL = `vec4 slopesRaw(uvec2 v) { return vec4(v.x & 65535u, v.x >> 16, v.y & 65535u, v.y >> 16); }
+vec4 slopesFrom(vec4 raw) { return raw * ${1 / 32767} - ${32768 / 32767}; }`;
 /** And on the processor (the tests'): the same number, and back. */
 export const slopeKept = (a: number, b: number) => [a, b].reduce((sum, v, i) => sum + Math.floor(Math.min(1, Math.max(-1, v)) * 32767 + 32768.5) * 65536 ** i, 0);
 export const slopeFrom = (kept: number): [number, number] => [kept % 65536, Math.floor(kept / 65536)].map((raw) => raw / 32767 - 32768 / 32767) as [number, number];

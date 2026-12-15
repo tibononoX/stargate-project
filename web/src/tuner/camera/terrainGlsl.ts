@@ -4,12 +4,12 @@
 //   the map at the patch's level (globeMap.ts, its finer levels lod.ts), read aside; its rolling land (midAt); its hills and ranges (highAt);
 //   its finest bumps, evened out round the gate (land.ts fineOf, APRON); the gate's own ground under it, as far as a piece is coarse (GATE_ON).
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
-import { FROST, SHAPE_GLSL } from './relief.ts';
+import { CRATERS_FOR_COVERS, FROST, SHAPE_GLSL } from './relief.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
-import { BIG_FORMS, BORDER, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS } from './terrain.ts';
+import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
@@ -281,6 +281,7 @@ vec3 finePoint(ivec2 t, bool big) {
 }
 // Its slopes there along the slope frame's axes (terrain.ts slopeFrame), packed in 16 bits each (SLOPE_PACK_GLSL).
 ${SLOPE_PACK_GLSL}
+${CRATERS_KEPT_GLSL}
 uint slopeAt(ivec2 t, bool big) {
   vec3 n = cross(finePoint(t + ivec2(0, 1), big) - finePoint(t - ivec2(0, 1), big), finePoint(t + ivec2(1, 0), big) - finePoint(t - ivec2(1, 0), big));
   vec3 d = normalize(u_middle + stepOf(vec2(t) * 0.5));
@@ -293,10 +294,9 @@ void main() {
   if (u_pass == 2) {
     // (Its slopes, and its big forms' slopes: the land's light in bands by those, R2.)
     ivec2 t = ivec2(gl_FragCoord.xy) - u_origin;
-    uvec2 s = uvec2(slopeAt(t, false), slopeAt(t, true));
-    // (How fresh its craters are there, pass 1's: terrain.ts FRESH_KEPT_GLSL.)
-    if (freshKept()) s = withFresh(s, uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).b));
-    o = uvec4(s, 0u, 0u);
+    // (And its craters', pass 1's: terrain.ts CRATERS_KEPT_GLSL.)
+    vec2 craters = uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).ba);
+    o = uvec4(slopeAt(t, false), slopeAt(t, true), cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);
     return;
   }
   // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
@@ -325,14 +325,17 @@ void main() {
     }
   }
   if (fine) {
-    // (How fresh its craters' ground is there, none round the gate: relief.ts craterFresh, an airless world's alone.)
-    float fresh = 0.0;
-    if (freshKept()) {
+    // (A dry world's craters there, none round the gate: how high its widest lie, cover.ts craterUnder_; on an airless one how fresh they are, relief.ts
+    // craterFresh. terrain.ts CRATERS_KEPT_GLSL.)
+    vec2 craters = vec2(0.0);
+    if (cratersKept()) {
       vec3 x = stepOf(ab);
       vec3 d = normalize(u_middle + x);
-      fresh = craterFresh(stepTo(x), d, map0.x, spacing) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, R_ * angleOf(length(d.xz), d.y));
+      craters.x = cratersOf2(stepTo(x), d, map0.x, spacing, spacing, ${CRATERS_FOR_COVERS}, false).x;
+      if (craterRule_.y < 1e-3) craters.y = craterFresh(stepTo(x), d, map0.x, spacing);
+      craters *= smoothstep(${f(APRON[0])}, ${f(APRON[1])}, R_ * angleOf(length(d.xz), d.y));
     }
-    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), floatBitsToUint(fresh), 0u);
+    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), floatBitsToUint(craters));
     return;
   }
   for (int i = 0; i < 3; i++) hs[i] += level_();

@@ -9,7 +9,7 @@
 // Programs and buffers here; glTrial.ts draws them. Nothing changes under 3 km (glTrial.ts BARE).
 import { GRID } from './quadtree.ts';
 import { COLS } from './terrainGlsl.ts';
-import { SLOPE_READ_GLSL, SLOPES } from './terrain.ts';
+import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES } from './terrain.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
@@ -74,18 +74,20 @@ vec3 octTo(uint u) {
 export const SLOPES_AT_GLSL = `uniform highp usampler2D u_slopes;
 ${WORLD_GLSL}
 ${SLOPE_READ_GLSL}
-// How fresh its craters are where its slopes were read last (terrain.ts FRESH_KEPT_GLSL), 0 to 1; none but on an airless world.
-float slopeFresh_ = 0.0;
+${CRATERS_KEPT_GLSL}
+// A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
+vec2 pieceCraters_ = vec2(0.0);
 vec4 slopesAt(int slot, vec2 t) {
   ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
   vec2 f = clamp(t, 0.0, ${(SLOPES - 1).toFixed(1)});
   ivec2 i = min(ivec2(f), ivec2(${SLOPES - 2}));
   vec2 w = f - vec2(i);
-  uvec2 a = texelFetch(u_slopes, base + i, 0).rg;
-  uvec2 b = texelFetch(u_slopes, base + i + ivec2(1, 0), 0).rg;
-  uvec2 c = texelFetch(u_slopes, base + i + ivec2(0, 1), 0).rg;
-  uvec2 e = texelFetch(u_slopes, base + i + ivec2(1, 1), 0).rg;
-  slopeFresh_ = freshKept() ? mix(mix(freshRaw(a), freshRaw(b), w.x), mix(freshRaw(c), freshRaw(e), w.x), w.y) / 255.0 : 0.0;
+  uvec4 a_ = texelFetch(u_slopes, base + i, 0);
+  uvec4 b_ = texelFetch(u_slopes, base + i + ivec2(1, 0), 0);
+  uvec4 c_ = texelFetch(u_slopes, base + i + ivec2(0, 1), 0);
+  uvec4 e_ = texelFetch(u_slopes, base + i + ivec2(1, 1), 0);
+  if (cratersKept()) pieceCraters_ = mix(mix(cratersFrom(a_.b), cratersFrom(b_.b), w.x), mix(cratersFrom(c_.b), cratersFrom(e_.b), w.x), w.y);
+  uvec2 a = a_.rg, b = b_.rg, c = c_.rg, e = e_.rg;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
 }`;
 /**
@@ -97,9 +99,9 @@ export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its m
   if (v_slots.x >= 0) {
     vec4 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
-      float fresh = slopeFresh_;
+      vec2 craters = pieceCraters_;
       s = mix(s, slopesAt(v_slots.y, vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z);
-      slopeFresh_ = mix(fresh, slopeFresh_, v_abk.z);
+      pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
     }
     vec3 d = normalize(v_way);
     vec3 e1 = normalize(v_along - d * dot(d, v_along));
