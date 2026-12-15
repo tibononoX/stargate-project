@@ -1,9 +1,11 @@
 // The spatial sound engine's rules (lib/spatial/): the ways a sound takes to the ear, the land that answers, the air by height.
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Biome } from '@stargate/shared';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BREEZE, aloft, airAt, breezeAt } from '../src/lib/spatial/air.ts';
 import { SURF_REACH, worldNear } from '../src/lib/spatial/near.ts';
+import type { Renderer } from '../src/lib/ambience/renderer.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
+import { SpatialScene, type Hearing } from '../src/lib/spatial/scene.ts';
 import { RINGS, closedOf, echoesOf, enclosureOf, landHeard, lateOf, reverberant, surroundings } from '../src/lib/spatial/land.ts';
 import { REFERENCE, blocking, direct, groundOf, screened, towards, type Ear, type Heights } from '../src/lib/spatial/paths.ts';
 
@@ -215,7 +217,8 @@ describe("the land looked at for its sounds, flying low and fast (the owner's vi
       return new Proxy(this, { get: (_, k) => (k === 'connect' ? (to: unknown) => to : k === 'disconnect' ? () => undefined : param()), set: () => true });
     }
   };
-  for (const name of ['GainNode', 'DelayNode', 'BiquadFilterNode', 'ConvolverNode', 'PannerNode']) vi.stubGlobal(name, node);
+  beforeAll(() => ['GainNode', 'DelayNode', 'BiquadFilterNode', 'ConvolverNode', 'PannerNode'].forEach((name) => vi.stubGlobal(name, node)));
+  afterAll(() => void vi.unstubAllGlobals());
   const heard = (more: Partial<Hearing>, beats: number, move = 40) => {
     let asks = 0;
     // (A valley, slopes answering on both sides.)
