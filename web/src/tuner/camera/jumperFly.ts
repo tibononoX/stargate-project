@@ -129,6 +129,11 @@ export type World = {
    * would come in past what it could stop from) and no less (or the drive gone, its speed fell to nothing and rose again: the owner, 2026-12-15).
    */
   closes?: number;
+  /**
+   * What its flight computer holds its speed against, m/s, in its frame: the ground where none (the frame turns with it); far from a planet the stars, which
+   * go round it there at many km/s (jumperSpace.ts `starsWay`).
+   */
+  still?: V3;
 };
 /**
  * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
@@ -295,7 +300,8 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
     const resting = touching && ask.lift <= 0.02;
     let spin: V3 = [0, 0, 0];
     if (drive > 0 && !resting) {
-      const own = into(r, v);
+      const held = world.still ? add(v, world.still, -1) : v;
+      const own = into(r, held);
       // (Ahead, in flight mode, its throttle's setting (0 to 1) from its least speed to its most; else as far as it is pushed.)
       const ahead_ = b.flies ? lim.least + Math.min(1, Math.max(0, ask.throttle)) * Math.max(0, lim.forward - lim.least) : ask.throttle >= 0 ? ask.throttle * lim.forward : ask.throttle * lim.back;
       let want: V3 = [-ask.strafe * lim.side, ask.lift >= 0 ? ask.lift * lim.up : ask.lift * lim.down, ahead_];
@@ -337,7 +343,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       if (a[2] * pushAhead >= 0 && Math.abs(a[2]) > Math.abs(pushAhead) && lim.ease > 0) a[2] = pushAhead + Math.sign(a[2]) * Math.min(Math.abs(a[2]) - Math.abs(pushAhead), (most[2] / lim.ease) * h);
       pushAhead = a[2];
       // (Its way turned with it as it turns, its speed kept along its own axes: what turning would leave behind, met before it drifts.)
-      const carry = cross(outOf(r, w), v);
+      const carry = cross(outOf(r, w), held);
       // (What it asks of its drive past turning its way with it and meeting the pull, no harder than it bears (`bear`): from an orbit's speed, minutes,
       // not hundreds of G; but clearing the land ahead as hard as it must; its way turned with its nose as tuned near the ground.)
       let asked = outOf(r, a);
@@ -450,7 +456,7 @@ export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; fastest?: number; closes?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[]; shape?: (way: V3) => number },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; fastest?: number; closes?: number; still?: V3; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[]; shape?: (way: V3) => number },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -493,7 +499,7 @@ export function flownAloft(
   const next = flown(
     local,
     ask,
-    { gravity: world.gravity, ground: ground ?? (() => -1e15), radio: ground ?? (() => sea), ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.fastest !== undefined ? { fastest: world.fastest } : {}), ...(world.closes !== undefined ? { closes: world.closes } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
+    { gravity: world.gravity, ground: ground ?? (() => -1e15), radio: ground ?? (() => sea), ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.fastest !== undefined ? { fastest: world.fastest } : {}), ...(world.closes !== undefined ? { closes: world.closes } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), ...(world.still ? { still: ownWay(L, world.still) } : {}), bodies, field },
     dt,
     f,
   );

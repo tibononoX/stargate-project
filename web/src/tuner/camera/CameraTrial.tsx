@@ -60,7 +60,7 @@ import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeA
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
-import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceMost, spaceShare, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, squared, starsWay, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED, worldOf } from './planet.ts';
@@ -105,7 +105,8 @@ import { navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
 import { MARK_SHARE, markOf, markWords, targetOf } from './navMark.ts';
 import type { MarkShow } from './glNavMark.ts';
-import { bodyCard, bodyName, type BodyCard } from '../../lib/starMapCards.ts';
+import { bodyName, type BodyCard } from '../../lib/starMapCards.ts';
+import { bodyCard } from './lightWords.ts';
 import { useDialling } from './useDialling.ts';
 import { STEPS_OUT, SWAP_AT, arrivalHere, arrivalInPlace, stepsOut, voyages, worldUrl, type Arrival, type Following, type Handed, type InPlace } from './voyage.ts';
 import type { Heavens } from './heavens.ts';
@@ -1870,8 +1871,9 @@ export function CameraTrial() {
             const rock = rockUnder('land', heavens);
             next = byMoon
               ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step, { fastest: shipSpace?.most, closes: closing(byMoon) }, rock ?? undefined)
-              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
-            aloft = { ...next.aloft, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
+              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), still: starsWay(aloft!.p, spin, RADIUS), bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
+            // (Its own speed kept as the stars see it as its drive moves it; by a moon, as that has it.)
+            aloft = movedBy(next.aloft, add3(noseOf(next.aloft.q), drivePart * step), byMoon ? [0, 0, 0] : spin);
             const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));
             if (out.hit) [aloft, drivePart] = [{ ...aloft, p: out.p, v: out.v }, 0];
             const kept = withinReach(bodies, aloft.p);
@@ -1906,6 +1908,11 @@ export function CameraTrial() {
             };
             const ways = waysIn(held.q);
             nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));
+          }
+          // (In space mode its drive brings its own speed round to its nose, the ground's turning matched with it: jumperSpace.ts squared. Not while he asks it aside.)
+          if (ship.on && ship.flies && share > 0 && Math.abs(asks.strafe) < 0.02 && Math.abs(asks.lift) < 0.02) {
+            aloft = { ...aloft!, v: squared(aloft!.v, noseOf(aloft!.q), moonNow ? [0, 0, 0] : starsWay(aloft!.p, spin, RADIUS), step) };
+            if (shipFar) shipFar = { ...shipFar, v: squared(shipFar.v, noseOf(shipFar.q), [0, 0, 0], step) };
           }
           // (Coming in, its drive hands its speed on to its own engines, the two together as they were: jumperSpace.ts handedOver.)
           const own = dotV(held.v, noseOf(held.q));

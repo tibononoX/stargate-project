@@ -291,6 +291,33 @@ export function spinShare(d: number, radius: number): number {
   const t = Math.min(1, Math.max(0, (2 * SPIN_NEAR * radius - d) / (SPIN_NEAR * radius)));
   return t * t * (3 - 2 * t);
 }
+/**
+ * What the jumper's speed is held against round its planet, m/s, in the land's frame, which turns with it (`spin`, radians a second; `p`, from its middle, m):
+ * the stars, which go round in that frame the faster the farther (world 3000's: 14 km/s 40 of its radii out, where its ground goes 0.35), less and less from
+ * twice SPIN_NEAR of its radii in, and the ground itself within them (`spinShare`). Held against the ground from 30 radii, it took on those 14 km/s to lose
+ * them again, two minutes at its 12 g, and landed still going aside (the owner, 2026-12-15: "The matching ground speed needs to be more efficient").
+ */
+export const starsWay = (p: V3, spin: V3, radius: number): V3 => {
+  const way = cross(spin, p);
+  const k = spinShare(Math.hypot(...p), radius) - 1;
+  return [way[0] * k, way[1] * k, way[2] * k];
+};
+/**
+ * It moved by what its drive adds (`by`, m, in the land's frame), its own speed the same as the stars see it: in a frame that turns (`spin`), the less of the
+ * turning in it the nearer the middle it is brought.
+ */
+export const movedBy = <A extends { p: V3; v: V3 }>(a: A, by: V3, spin: V3): A => ({ ...a, p: add(a.p, by), v: add(a.v, cross(spin, by), -1) });
+/** In space mode its drive brings its own speed round to its nose in about so long, s. */
+export const SQUARES = 1;
+/**
+ * Its own speed a beat later (`dt` s) as its drive brings it round to its nose (`still`: what it is held against, `starsWay`): what goes aside of it taken
+ * off, what goes along it left; not felt, as nothing of the drive's is. What is left of the ground's turning to match is gone well before flight mode.
+ */
+export function squared(v: V3, nose: V3, still: V3, dt: number): V3 {
+  const held = add(v, still, -1);
+  const aside = add(held, nose, -dot(held, nose));
+  return add(v, aside, Math.exp(-dt / SQUARES) - 1);
+}
 /** A moon's ground as it lies now (its rows, in the frame the jumper is kept in): its prime meridian, the way east of it, its axis. */
 export type GroundFrame = readonly [V3, V3, V3];
 export const groundFrameOf = (axis: V3, face: V3): GroundFrame => [face, cross(axis, face), axis];

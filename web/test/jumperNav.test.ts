@@ -243,7 +243,8 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
   it('says how far, and how long at the speed it is closed on', () => {
     expect(farWords(850)).toBe('850 m');
     expect(farWords(384_400_000)).toBe('384,400 km');
-    expect(farWords(2.2e11)).toBe('1.47 AU');
+    // (Out between the planets as far as light goes: the owner, 2026-12-15, "Replace the AU unit display for distanc with ls and ly".)
+    expect(farWords(2.2e11)).toBe('734 ls');
     expect(soonWords(42)).toBe('42 s');
     expect(soonWords(600)).toBe('10 min');
     expect(soonWords(9000)).toBe('2 h 30 min');

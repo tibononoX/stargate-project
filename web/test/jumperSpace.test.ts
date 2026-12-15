@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { aloftOf, apsesOf, chartField, chartOf, flown, flownAloft, quatOf, spun, type Aloft, type Body } from '../src/tuner/camera/jumperFly.ts';
 import { AIR_EDGE, SPACE_TIME, airLimit, airSpeedOf, spaceFrom, type AirSpeed } from '../src/tuner/camera/airSpeed.ts';
 import { FLIGHT, GUARD, MOVING_NEAR, closingAt, limitsAt, orbitOf, waysIn } from '../src/tuner/camera/jumperFly.ts';
-import { GM_EARTH, KEPT_OVER, MOON_REACH_LEAST, SPACE_BLEND, aloftOfFar, carriedBy, carriedV, carryOf, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceMost, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, MOON_REACH_LEAST, SPACE_BLEND, aloftOfFar, carriedBy, carriedV, carryOf, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, SPIN_NEAR, squared, starsWay, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
 import { MATCHING_LEAST, hudOf, matchingOf } from '../src/tuner/camera/jumperHud.ts';
 import { worldUrl } from '../src/tuner/camera/voyage.ts';
@@ -366,7 +366,7 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(trial).toContain('const most = spaceMost(bodies, aloft!.p, noseOf(aloft!.q), meets);\n          shipSpace = share > 0 ? most : null;');
     expect(trial).toContain('const given = ship.on && ship.flies ? handedOver(own, drivePart, share, -dotV(unitOf(over), noseOf(held.q)), closing(moonNow)!) : 0;');
     expect(trial).toContain('drivePart = ship.on ? drivenOn(drivePart - given, ship.flies ? driveTo(throttle.set, most.most, own + given, share) : 0, own + given, share, most.by, step) : 0;');
-    expect(trial).toContain('air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), bodies: others, drift:');
+    expect(trial).toContain('air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), still:');
     expect(trial).toContain('if (Math.hypot(...aloft.p) > FAR_FROM * RADIUS && !shipCarry) [shipFar, farPull] = [farOf(aloft, heavens.axes, spin), { gravity, radius: RADIUS }];');
     expect(trial).toContain("if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS && !shipCarry) [shipFar, farPull] = [null, null];");
     expect(trial).toContain('if (holds.key !== f.of) f = rebased(f, holds.key, by.at, holds.at, heavens.axes);');
@@ -480,6 +480,68 @@ describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase
     expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
     expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5&still', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
     expect(source('voyage.ts')).toContain('  jumper?: Handed;\n};');
+  });
+});
+
+describe('the ground\'s turning matched as the jumper nears it (the owner, 2026-12-15: "The matching ground speed needs to be more efficient")', () => {
+  const spin: V3 = [0, 0, 4.55e-5];
+  it('is held against the stars far out, against the ground near it, less and less of the one between', () => {
+    // (Far out: still among the stars is going the other way as fast as the land's frame turns there, many km/s; near, the ground.)
+    const far = starsWay([0, 20 * R, 0], spin, R);
+    close3(far, cross(spin, [0, 20 * R, 0]).map((c) => -c), 1e-9);
+    expect(Math.hypot(...far)).toBeGreaterThan(5000);
+    expect(Math.hypot(...starsWay([0, SPIN_NEAR * R, 0], spin, R))).toBe(0);
+    const mid = Math.hypot(...starsWay([0, 1.5 * SPIN_NEAR * R, 0], spin, R));
+    expect(mid).toBeCloseTo(0.5 * Math.hypot(...cross(spin, [0, 1.5 * SPIN_NEAR * R, 0])), 6);
+  });
+
+  it('keeps its own speed as the stars see it as its drive moves it, and its drive brings that round to its nose in about a second', () => {
+    const a = { p: [0, 20 * R, 0] as V3, v: cross(spin, [0, 20 * R, 0]).map((c) => -c) as V3 };
+    const b = movedBy(a, [0, -15 * R, 0], spin);
+    expect(b.p).toEqual([0, 5 * R, 0]);
+    close3(b.v.map((c, i) => c + cross(spin, b.p)[i]!), [0, 0, 0], 1e-6);
+    // (What goes aside taken off, what goes along its nose left; held against what is given.)
+    const one = squared([300, -2000, 0], [0, -1, 0], [0, 0, 0], 1);
+    close3(one, [300 / Math.E, -2000, 0], 1e-9);
+    close3(squared([300, -2000, 0], [0, -1, 0], [300, 0, 0], 1), [300, -2000, 0], 1e-9);
+  });
+
+  it('comes from far out to where flight mode takes over with nothing left to match, whatever the world\'s day', { timeout: 30_000 }, () => {
+    for (const w of [4.55e-5, 3.5e-4]) {
+      const [turns, top]: [V3, number] = [[0, 0, w], 110_000];
+      const home: SpaceBody = { key: 'home', kind: 'home', at: [0, 0, 0], radius: R, mass: 1, sphere: 1e12 };
+      const meets = () => ({ top, ground: 0, own: ownMost(top) });
+      const from: V3 = [0, 29 * R, 0];
+      let a: Aloft = { p: from, v: cross(turns, from).map((c) => -c) as V3, q: [Math.SQRT1_2, Math.SQRT1_2, 0, 0], w: [0, 0, 0] };
+      let b: Body = { ...body([0, 0, 0], [0, 0, 0], true), flies: true, pods: { at: 1, speed: 0 } };
+      let drive = driveTo(1, spaceMost([home], a.p, noseOf(a.q), meets).most, 0, 1);
+      let aside = Infinity;
+      for (let t = 0; t < 300 && Math.hypot(...a.p) - R > top; t += 1 / 20) {
+        const drift = noseOf(a.q).map((c) => c * drive) as V3;
+        const next = flownAloft(b, a, { ...NOTHING, throttle: 1 }, { gravity: g, radius: R, spin: turns, sea: 0, top, fastest: spaceMost([home], a.p, noseOf(a.q), meets).most, closes: closesAt(1, top, handsAt(top)), still: starsWay(a.p, turns, R), drift }, levelFrame, 1 / 20);
+        b = next.body;
+        const nose = noseOf(next.aloft.q);
+        a = movedBy(next.aloft, nose.map((c) => (c * drive) / 20) as V3, turns);
+        const share = spaceShare(Math.hypot(...a.p) - R, top);
+        a = { ...a, v: squared(a.v, nose, starsWay(a.p, turns, R), 1 / 20) };
+        const ahead = a.v[0] * nose[0] + a.v[1] * nose[1] + a.v[2] * nose[2];
+        const most = spaceMost([home], a.p, nose, meets);
+        const given = handedOver(ahead, drive, share, 1, closesAt(1, top, handsAt(top)));
+        a = { ...a, v: a.v.map((c, i) => c + nose[i]! * given) as V3 };
+        drive = drivenOn(drive - given, driveTo(1, most.most, ahead + given, share), ahead + given, share, most.by, 1 / 20);
+        aside = Math.hypot(...a.v.map((c, i) => c - nose[i]! * (ahead + given)));
+      }
+      // (Held against the ground from so far, it came in still going aside at some 4 km/s, its engines at 12 g all the way.)
+      expect(Math.hypot(...a.p) - R, `${w}`).toBeLessThanOrEqual(top);
+      expect(aside, `${w}`).toBeLessThan(20);
+    }
+  });
+
+  it('so in the page', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain('closes: closing(null), still: starsWay(aloft!.p, spin, RADIUS), bodies: others,');
+    expect(trial).toContain('aloft = movedBy(next.aloft, add3(noseOf(next.aloft.q), drivePart * step), byMoon ? [0, 0, 0] : spin);');
+    expect(trial).toContain('if (ship.on && ship.flies && share > 0 && Math.abs(asks.strafe) < 0.02 && Math.abs(asks.lift) < 0.02) {');
   });
 });
 

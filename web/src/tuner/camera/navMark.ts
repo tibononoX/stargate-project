@@ -3,6 +3,7 @@
 // it"): collimated, as at infinity, its mark lies where the way to the target from the pilot's eye crosses the windshield's pane (ships/jumper.ts onGlass,
 // the pane flat), so that it sits on the target however one's head is; only where the glass is (windshield.ts GLASS), the frame hiding it. Off the glass
 // or out of the view (the glass wraps round far past it), an arrow on the glass out from the view's middle towards it, the way to turn. Its words: how far, and at the speed one closes on it how long. Pure, tested (test/jumperNav.test.ts).
+import { lightWords } from './lightWords.ts';
 import { onGlass } from '../ships/jumper.ts';
 import { GLASS } from '../ships/windshield.ts';
 import type { Heavens } from './heavens.ts';
@@ -100,13 +101,8 @@ export function targetOf(h: Heavens, id: string, radius: number): { at: V3; radi
   return moon ? { at: moon.at, radius: moon.radius } : null;
 }
 
-const AU_M = 1.495978707e11;
-/** How far, said: metres, kilometres, then astronomical units. */
-export function farWords(m: number): string {
-  if (m < 10_000) return `${Math.round(m).toLocaleString('en')} m`;
-  if (m < 0.01 * AU_M) return `${Math.round(m / 1000).toLocaleString('en')} km`;
-  return `${(m / AU_M).toFixed(m < 10 * AU_M ? 2 : 1)} AU`;
-}
+/** How far, said: metres, kilometres, then as far as light goes (lightWords.ts). */
+export const farWords = (m: number): string => (m < 10_000 ? `${Math.round(m).toLocaleString('en')} m` : lightWords(m));
 /** How long, said: seconds, minutes, hours, days. */
 export function soonWords(s: number): string {
   if (s < 60) return `${Math.max(1, Math.round(s))} s`;

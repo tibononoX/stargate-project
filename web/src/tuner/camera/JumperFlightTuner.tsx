@@ -66,7 +66,8 @@ export function JumperFlightTuner() {
           by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds growing with its altitude over the sea, alike on every
           world, twice as fast so high, slowly near the sea and faster and faster higher (as the altitude to some power: 1 in a straight line), never past
           what it could stop from where space begins: the top of its air, or as high over its highest land as its orbital speed goes in 10 s. That speed is
-          its space mode&apos;s lowest: there its drive takes over, or hands it back coming in. Pushes at most: how hard its drive speeds it up or brakes it along its way, in
+          its space mode&apos;s lowest: there its drive takes over, or hands it back coming in. Far out its speed is held against the stars, from six
+          of the planet&apos;s radii in more and more against its turning ground, wholly within three. Pushes at most: how hard its drive speeds it up or brakes it along its way, in
           g (clearing the land ahead as hard as it must; its turns as they are); it never closes on the ground nor on a moon faster than it could stop
           from at part of that (how fast a body comes at it counted within 50 of its radii). Near a moon it is carried along with it, wholly within its
           sphere of influence, then flown by it as by its world, its speeds the moon&apos;s way of seeing them; and with its ground&apos;s turning,

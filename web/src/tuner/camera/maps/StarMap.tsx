@@ -26,7 +26,8 @@ import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
 import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
-import { bodyCard, bodyKind, bodyName, shortKind } from '../../../lib/starMapCards.ts';
+import { bodyKind, bodyName, shortKind } from '../../../lib/starMapCards.ts';
+import { bodyCard } from '../lightWords.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../../../lib/starMapScene.ts';
 import { serverNow } from '../../../lib/store.ts';
 import '../../../features/starMap.css';

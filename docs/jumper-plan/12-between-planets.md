@@ -145,9 +145,11 @@ Each phase waits for the owner's word before the next.
    - The ground's turning (fixed after, the owner: "Make sure the HUD notifies you when that happens"): its physics turned the land as fast as the
      game's day goes, minutes long (sixty times its world's own, shared EARTH_PACE), so its ground went round faster than an orbit goes: near the gate,
      with the clock running, the jumper was flung up at some 18 g once powered off, and coming down from space it had tens of km/s to match. Turned
-     now by its world's own day: some 600 m/s at an equator, a few seconds' matching at its 12 g, the sky turning as fast as ever. While it matches
-     more than 150 m/s of it, its drive pushing hard that way, its HUD says MATCHING GROUND SPIN, how much is left and how long (jumperHud.ts
-     `matchingOf`, JumperHud.tsx). Seen: still among the stars at 300 km, powered up, "258 m/s · 3 s", gone once matched; powered off by the gate,
+     now by its world's own day: some 600 m/s at an equator, the sky turning as fast as ever. Far out it is held against the stars, against the ground
+     within 3 radii (jumperSpace.ts `starsWay`, `movedBy`), its drive taking off what goes aside of its nose (`squared`, 1 s): held against the ground
+     from 30 radii, it had 14 km/s to lose, two minutes at 12 g, and landed going aside (the owner, 2026-12-15). While it matches more than 150 m/s of
+     it, its drive pushing hard that way, its HUD says MATCHING GROUND SPIN, how much is left and how long (jumperHud.ts `matchingOf`, JumperHud.tsx).
+     Seen: still among the stars at 300 km, powered up, "258 m/s · 3 s", gone once matched; powered off by the gate,
      it falls back. `&still` with `&aloft=` starts it so.
 
 ## Coming to a moon (after phase 3)
