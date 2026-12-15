@@ -289,6 +289,8 @@ export type GlobeSteps = {
   cut: Float32Array;
   /** Its big volcanoes, those its first level shows (volcanoes.ts), and how much they raise each cell, m (its glaciers wear the land under them). */
   volcanoes: Volcano[];
+  /** Its big craters, those its map holds (mapCraters.ts), the widest first. */
+  craters: Volcano[];
   rose: Float32Array;
   level: number;
   continents: number;
@@ -916,7 +918,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
             }
         }
   }
-  if (steps) Object.assign(steps, { rose, asMade: raw.slice() });
+  if (steps) Object.assign(steps, { rose, asMade: raw.slice(), craters });
   // Its sea: the lowest of its land filled until the water covers its share (geology.ts seaShare).
   const order = Array.from(raw.keys()).sort((a, b) => raw[a]! - raw[b]!);
   const total = areas.reduce((s, v) => s + v, 0);

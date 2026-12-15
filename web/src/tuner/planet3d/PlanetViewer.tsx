@@ -1,6 +1,6 @@
 // The 3D planet viewer (web/planet3d.html via planet3dMain.tsx; on the hub at /tools/planet3d; docs/PLANET_VIEWER_PLAN.md, the owner's request,
 // 2026-12-09): a world's 3D map step by step as it is made (src/tuner/system/made.ts): its body, its plates, where they meet, its continents, its
-// relief and volcanoes, its history, its sea, its mountains, its warmth, its rain, its climate, its rivers, valleys and their shapes, its biomes, its
+// relief, volcanoes and craters, its history, its sea, its mountains, its warmth, its rain, its climate, its rivers, valleys and their shapes, its biomes, its
 // gate; each map flat or a globe turned by hand, what is under the pointer, the numbers that made it; zoomed in, the map's finer levels (camera/lod.ts),
 // made in a worker as the 3D planet's are (camera/mapWorker.ts). The numbers it is made from can be set by hand, in the 2D scene viewer's look
 // (Tuning.tsx, camera/tuning.ts): to test the generation. ?seed=3000&step=plates&view=globe, and what is set by hand. Its star system is the star
@@ -585,6 +585,20 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, season, onView,
   );
 }
 
+/** The relief step's rings of its big craters: young (bright, rayed), old (worn, filled). */
+const CRATER_COLOURS = { young: 'rgba(170, 235, 255, 0.95)', old: 'rgba(80, 130, 230, 0.75)' } as const;
+/** The ring so far round the way `at` on its ball (`far`, radians), closed. */
+function rimOf(at: V3, far: number, steps = 64): V3[] {
+  const t1 = cross(at, Math.abs(at[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+  const l = Math.hypot(t1[0], t1[1], t1[2]);
+  const a: V3 = [t1[0] / l, t1[1] / l, t1[2] / l];
+  const b = cross(at, a);
+  const [c, s] = [Math.cos(far), Math.sin(far)];
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const [x, y] = [Math.cos((2 * Math.PI * i) / steps) * s, Math.sin((2 * Math.PI * i) / steps) * s];
+    return [at[0] * c + a[0] * x + b[0] * y, at[1] * c + a[1] * x + b[1] * y, at[2] * c + a[2] * x + b[2] * y] as V3;
+  });
+}
 /** What is drawn over the map: its latitudes and longitudes, and the step's own (its plates' ways, its volcanoes, the tropics, the gate and its view). */
 function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View) {
   const dpr = window.devicePixelRatio || 1;
@@ -675,6 +689,23 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
     }
   }
   if (step === 'relief') {
+    // Its big craters (mapCraters.ts), under its volcanoes, each a ring on its rim, on the ball (as the land is drawn: foreshortened, cut at the globe's
+    // edge); one too small for that a dot's ring. Pale if young and still bright, deep blue if old.
+    for (const v of steps.craters) {
+      const colour = v.age === 0 ? CRATER_COLOURS.young : CRATER_COLOURS.old;
+      const r = view.kind === 'flat' ? (v.crater * 180 * w) / (Math.PI * 360) : v.crater * globeRadius(w, h, view.zoom);
+      if (r > 3 * dpr) {
+        stroke(rimOf(v.at, v.crater), colour);
+        continue;
+      }
+      const at = pixelOf(view, v.at, w, h);
+      if (!at) continue;
+      g.setLineDash([]);
+      g.strokeStyle = colour;
+      g.beginPath();
+      g.arc(at[0], at[1], 2 * dpr, 0, 2 * Math.PI);
+      g.stroke();
+    }
     // Its big volcanoes, by their state; each chain joined from its youngest.
     const STATE_COLOURS = { active: 'rgba(255, 70, 40, 0.95)', dormant: 'rgba(255, 170, 60, 0.9)', extinct: 'rgba(200, 200, 200, 0.35)' } as const;
     steps.volcanoes.forEach((v, i) => {
