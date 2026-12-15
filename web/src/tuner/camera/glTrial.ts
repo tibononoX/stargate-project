@@ -5,7 +5,7 @@ import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
 import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { kitOf } from './kit.ts';
-import { LIVING, forKind, kindKey, kindOf, type LandKind } from './landParts.ts';
+import { LIVING, PLANTS_ON, forKind, kindKey, kindOf, type LandKind } from './landParts.ts';
 import { BODY, ENV, SEED, SEEDED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
@@ -705,14 +705,18 @@ vec3 strewn(vec2 p, float size, float narrow, int n, float px) {
 // where its cover is woods, its cover's rock and snow, its snow lying now, its lines), each with its detail round it, its mean theirs, so that as it
 // fades into the far land's nothing changes but the detail: blades over its grass, litter under the trees, grit and stones over rock, snow a little
 // uneven. steep and lines by its big forms, as the far land's.
+${PLANTS_ON}
 vec3 nearGround(vec3 q, vec2 p, float steep, float px, vec2 lines, out float wood) {
-  vec4 turf = turfAt(q, p);
-  // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
-  float wild = turf.y;
-  turf.y = woodAt(q, p, STAND_) * WOODED_;
-  turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
-  turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
-  turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
+  vec4 turf = vec4(0.0);
+  if (plantsOn_) {
+    turf = turfAt(q, p);
+    // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
+    float wild = turf.y;
+    turf.y = woodAt(q, p, STAND_) * WOODED_;
+    turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
+    turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
+    turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
+  }
   wood = turf.y;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   vec3 grass = meadow_ * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3(0.93, 0.985, 0.875);

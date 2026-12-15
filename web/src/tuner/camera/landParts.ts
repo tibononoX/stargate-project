@@ -14,11 +14,16 @@ export const LIVING: LandKind = { dry: false, bare: false, airless: false };
 export const kindOf = (kit: Pick<Kit, 'water' | 'plants'>, pressure: number): LandKind => ({ dry: !kit.water, bare: !kit.plants, airless: pressure <= 0 });
 export const kindKey = (k: LandKind) => `${k.dry ? 'dry ' : ''}${k.bare ? 'bare ' : ''}${k.airless ? 'airless' : ''}`.trim() || 'living';
 
-/** Where the air between the eye and the land is worked out (glTrial.ts), and what is left of it on a world without: the eye's own glare, and the mist of the
- * gate country's valleys (glsl.ts airAt `low`), which dims low ground far off there too: as it looks today, kept till the owner says otherwise. */
+/** Whether anything grows on its ground near (glTrial.ts nearGround): its grass, the litter under its trees. Nothing on a world without air (the owner,
+ * 2026-12-15: "remove them from airless planets"): its ground had the grass's texture, its blades and its meadow's green at its edges, whatever its covers. */
+export const PLANTS_ON = 'const bool plantsOn_ = true;';
+const NO_PLANTS_ON = 'const bool plantsOn_ = false;';
+
+/** Where the air between the eye and the land is worked out (glTrial.ts), and what is left of it on a world without: the eye's own glare, no mist in its
+ * valleys (glsl.ts airAt `low`: the same). */
 export const AIR_NEAR = '  vec4 v_air = airAt(v_at, way, off, home, through_);';
-const NO_AIR_NEAR = `  through_ = vec3(exp(-max(0.0, off - 220.0) * home * exp(-max(0.0, v_at.y + 110.0) / 120.0) / 4200.0));
-  vec4 v_air = vec4(glareAt(vec3(way.x, way.y, -way.z)), 1.0 - through_.x);`;
+const NO_AIR_NEAR = `  through_ = vec3(1.0);
+  vec4 v_air = vec4(glareAt(vec3(way.x, way.y, -way.z)), 0.0);`;
 /** The same seen through all of it, from high up. */
 export const AIR_FAR = 'airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);';
 const NO_AIR_FAR = 'through = vec3(1.0);\n    inAir = vec3(0.0);';
@@ -33,6 +38,7 @@ export function forKind(text: string, kind: LandKind): string {
   if (kind.dry) put('kit_.x', '1.0');
   if (kind.bare) put('kit_.y', '1.0');
   if (kind.airless) {
+    put(PLANTS_ON, NO_PLANTS_ON);
     put(AIR_NEAR, NO_AIR_NEAR);
     put(AIR_FAR, NO_AIR_FAR);
   }

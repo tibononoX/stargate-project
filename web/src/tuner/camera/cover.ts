@@ -311,10 +311,13 @@ const hexOf = (h: string): C3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2)
 const blend = (a: readonly number[], b: readonly number[], t: number): C3 => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as C3;
 /** Dry grass's colour (the 2D game's straw, shared palette.ts landCover). */
 const STRAW = hexOf('#c9b36a');
-/** Without free oxygen, no red (the rules' section 7): its grey, a little green, as bright; `rust` 1 as it is. */
-export const unrusted = (c: readonly number[], rust: number): C3 => {
+/**
+ * Without free oxygen, no red (the rules' section 7): its grey, a little green, as bright; `rust` 1 as it is. `airless`: its grey alone (the owner,
+ * 2026-12-15: no green on an airless planet; that green is of iron worn by water and air, and nothing wears a ground so without either).
+ */
+export const unrusted = (c: readonly number[], rust: number, airless = false): C3 => {
   const l = (c[0]! + c[1]! + c[2]!) / 3;
-  return blend(c, [l * 0.96, l * 1.02, l * 0.95], 0.65 * (1 - rust));
+  return blend(c, airless ? [l, l, l] : [l * 0.96, l * 1.02, l * 0.95], 0.65 * (1 - rust));
 };
 /** The colour rust gives a weathered earth, a dust (a Mars's: iron oxides, ochre to red), a basalt. */
 const RUSTED = { earth: [0.45, 0.3, 0.2], dust: [0.76, 0.48, 0.3], basalt: [0.36, 0.25, 0.19] } as const;
@@ -328,23 +331,24 @@ const RUSTED = { earth: [0.45, 0.3, 0.2], dust: [0.76, 0.48, 0.3], basalt: [0.36
 export function bareTone(env: Environment, seed: number, paint: NonNullable<BiomeRow['paint']>): C3 {
   const kind = groundKind(env);
   const rust = rustOf(env);
+  const airless = kind === 'airless';
   const rock = hexOf(ROCK_COLORS[rockOf(env, seed)]);
   if (paint === 'clay') {
     if (env.biome === 'crystal') return rgb(landCover(env, seed).soil);
-    return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust);
+    return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust, airless);
   }
-  if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust);
+  if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust, airless);
   // (A beach's sand: its rock ground pale, the paler the older; rusted a little where there is oxygen.)
-  if (paint === 'shore') return unrusted(blend(blend(rock, [0.88, 0.83, 0.72], 0.6), RUSTED.dust, 0.15 * rust), rust);
+  if (paint === 'shore') return unrusted(blend(blend(rock, [0.88, 0.83, 0.72], 0.6), RUSTED.dust, 0.15 * rust), rust, airless);
   // (A stony desert's gravel: its rock, browned and darkened by its varnish, redder the more it has rusted.)
-  if (paint === 'reg') return unrusted(blend(blend(rock, [0.52, 0.45, 0.36], 0.45), RUSTED.earth, 0.35 * rust).map((v) => v * 0.92), rust);
-  if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust);
+  if (paint === 'reg') return unrusted(blend(blend(rock, [0.52, 0.45, 0.36], 0.45), RUSTED.earth, 0.35 * rust).map((v) => v * 0.92), rust, airless);
+  if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust, airless);
   if (kind === 'titan') return paint === 'dust' ? [0.5, 0.46, 0.4] : [0.22, 0.18, 0.14];
   if (paint === 'dust') {
-    const pale = kind === 'airless' ? blend(hexOf('#bdbab3'), rock, 0.2).map((v) => v * 0.86) : blend(rock, [0.8, 0.76, 0.7], 0.35);
-    return unrusted(blend(pale, RUSTED.dust, (kind === 'mars' ? 0.75 : 0.35) * rust), rust);
+    const pale = airless ? blend(hexOf('#bdbab3'), rock, 0.2).map((v) => v * 0.86) : blend(rock, [0.8, 0.76, 0.7], 0.35);
+    return unrusted(blend(pale, RUSTED.dust, (kind === 'mars' ? 0.75 : 0.35) * rust), rust, airless);
   }
-  return unrusted(blend(blend(hexOf(ROCK_COLORS.basalt), rock, 0.2), RUSTED.basalt, 0.3 * rust), rust);
+  return unrusted(blend(blend(hexOf(ROCK_COLORS.basalt), rock, 0.2), RUSTED.basalt, 0.3 * rust), rust, airless);
 }
 /**
  * How many of their leaves its woods' trees have in each season (summer, autumn, winter, spring): the mean of the flora's broadleaves' year (trees/kinds.ts
@@ -383,7 +387,7 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     // (A steppe: the plains' grass dried towards its soil.)
     const grass = cover === 'steppe' ? rgb(lc.grass).map((v, i) => v * 0.6 + rgb(lc.soil)[i]! * 0.4) : rgb(lc.grass);
     // (Its soil without the red of rust where there is no oxygen to rust it: unrusted.)
-    const soil = atLeast(unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env)), SAND_ALBEDO[cover] ?? 0);
+    const soil = atLeast(unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env), groundKind(env) === 'airless'), SAND_ALBEDO[cover] ?? 0);
     // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES; in its
     // autumn its world's own, a little redder or yellower: forms.ts.)
     const leaves = cover === 'woods' ? WOODS_LEAVES[k]! : 1;

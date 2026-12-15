@@ -57,7 +57,7 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
 
 | | Before | After |
 |---|---|---|
-| The land on foot on planet 2 | 13.4 ms | 6.0 |
+| The land on foot on planet 2 | 13.4 ms | 6.0, then 5.1 without its grass |
 | The land by world 3000's gate | not timed so | 6.1 |
 | The first load, world 3000 | 69 s | 49 |
 | The first load, planet 2 | not timed | 32 |
@@ -73,9 +73,10 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
   the sky's programs: some 500 lines that were only ever compiled.
 - **No gain**, kept as they cost nothing: a dry world's covers told at once; no more steps of depth than pixels it moves.
 - The same pictures, old against new, at six to eight heights: under 0.1 % of the pixels off by more than 3 of 255, but for the grass in the wind.
-- **What is left on foot**, 6.0 ms: its depth 1.5, its ground's colours 0.9, its textures 0.8, its shape 0.5, its slopes 0.5, its covers 0.4 at most; and some 0.9 to
+- **What is left on foot**, of the 6.0 ms: its depth 1.5, its ground's colours 0.9, its textures 0.8, its shape 0.5, its slopes 0.5, its covers 0.4 at most; and some 0.9 to
   write a picture of many colours at all (a plain one, 0.6, is no floor to count from). No one part stands out any more.
 - **What is left of the first load**: the land's near and far parts and where the trees stand, ready 33 to 36 s in; then some 12 s from the first picture drawn to
   the view shown, 3 once all is kept: the card's driver compiling each again at its first use, it seems; not looked into.
-- **Seen on the way, left as they are** (the owner's to say): on an airless world the gate country's valley mist still dims low ground far off, and the ground at
-  one's feet has blades of grass painted on it.
+- **An airless world's grass, green and mist gone** (the owner, the same day: "remove them from airless planets"): its ground near had a meadow's texture, its blades
+  and its green at its patches' edges, whatever its covers; the land on foot on planet 2 5.8 ms to 5.1 with them gone, in three rounds each. A Mars's ground
+  still has the grass's texture: it has air, so not asked for.

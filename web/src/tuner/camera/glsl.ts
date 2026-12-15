@@ -71,7 +71,7 @@ vec3 skyLight_(vec3 d) {
 }
 // The air between the eye and a place (docs/real-sky-plan/05 phase 6): what it leaves of the light from it, by colour (Beer's law, all the air along
 // the way, as thick as it is at each height, the way straight from the eye's height to the place's over the planet's round: its fall over so far
-// undone; the mist low in the valleys with it, mist: as much as there is of it), in through; what it adds of its own, before the eye's curve: the
+// undone; the mist low in the valleys with it, mist: as much as there is of it, none without air), in through; what it adds of its own, before the eye's curve: the
 // light the air scatters towards the eye along the way, as much as it takes from behind (Koschmieder's law by colour: the air's own light along a
 // way to the horizon, the sky's there, as the land far enough fades into it; the weather's fog and dust with it, each its own light, by how much each
 // takes: MIST_GLSL), and the sun's glare in the eye; in its fourth how much it takes on
@@ -83,7 +83,7 @@ vec4 airAt(vec3 at, vec3 way, float off, float mist, out vec3 through) {
   float h1 = max(-2000.0, at.y + off * off / twiceR_);
   vec3 e0 = exp(-h0 / u_hazeHigh);
   vec3 thick = abs(h1 - h0) < 1.0 ? e0 : u_hazeHigh * (e0 - exp(-h1 / u_hazeHigh)) / (h1 - h0);
-  float low = mist * exp(-max(0.0, at.y + 110.0) / 120.0);
+  float low = u_hazeGas.b > 0.0 ? mist * exp(-max(0.0, at.y + 110.0) / 120.0) : 0.0;
   vec3 clear = (u_hazeGas * thick.x + u_hazeDust * thick.y + u_hazeHaze * thick.z) * off + max(0.0, off - 220.0) * low / 4200.0;
   vec2 weather = mistAlong(off, h1 - h0);
   vec3 all = clear + weather.x + weather.y;

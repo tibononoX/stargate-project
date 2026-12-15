@@ -56,6 +56,7 @@ moons (`moons.ts` `MoonSurface`) and for later.
 - **Oxygen**: rust needs it. A world without free oxygen has no red soils or red deserts: its weathered rock stays grey, green-grey, dark (the early
   Earth's). A thin carbon dioxide air with a trace of oxygen (a Mars) rusts its dust slowly red over billions of years. `gases.o2` decides, from
   some 2 % of the Earth's (red beds); a Mars's trace is its carbon dioxide's, split by its star's ultraviolet, so it rusts where its numbers give none.
+  That green-grey is iron worn by water and air: an airless world has none of it, its ground a plain grey with a third of its rock's own hue.
 - **Sand**: its rock's: quartz pale gold (most deserts), basalt black (volcanic beaches), gypsum white, coral pink-white, organic dark (Titan).
 - **Space weathering**: an airless world darkens and reddens with age; its fresh craters and rays bright, its old ones the ground's.
 - **Ice**: white fresh, blue where clear and deep, grey-brown where dusty; tinted by what the star's wind and dust do to it.

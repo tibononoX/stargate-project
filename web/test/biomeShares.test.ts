@@ -203,6 +203,18 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     const noOxygen = { ...seededPlanet(33), atmosphere: { ...seededPlanet(33).atmosphere, gases: { ...seededPlanet(33).atmosphere.gases, o2: 0 } } };
     const grey = bareTone(noOxygen as never, 33, 'clay');
     expect(grey[0] - grey[1]).toBeLessThan(0.02);
+    // (Green-grey where water and air wear it; on an airless world, none of it: the owner, 2026-12-15. Its green never over the mean of its red and its blue
+    // by more than its own rock's is.)
+    const green = (c: readonly number[]) => c[1]! - (c[0]! + c[2]!) / 2;
+    expect(green(grey)).toBeGreaterThan(0.01);
+    const { worldOfPlanet } = await import('../src/tuner/camera/otherWorld.ts');
+    const { unrusted } = await import('../src/tuner/camera/cover.ts');
+    for (const [seed, index] of [[3000, 0], [3000, 1], [3003, 2], [3006, 4], [12, 2]] as const) {
+      const w = worldOfPlanet(seed, index)!;
+      expect(w.env.atmosphere.pressure).toBe(0);
+      for (const paint of ['dust', 'basalt', 'stone', 'seabed'] as const) expect(green(bareTone(w.env, w.seed, paint)), `${seed} ${index} ${paint}`).toBeLessThan(0.005);
+    }
+    expect(unrusted([0.5, 0.5, 0.5], 0, true)).toEqual([0.5, 0.5, 0.5]);
   });
 });
 

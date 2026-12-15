@@ -2,11 +2,13 @@
 // world has not written into its shader's text, by its kind alone; its near pieces' part and its far ones'.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AIR_FAR, AIR_NEAR, LIVING, farFrom, forKind, kindKey, kindOf, type LandKind } from '../src/tuner/camera/landParts.ts';
+import { AIR_FAR, AIR_NEAR, LIVING, PLANTS_ON, farFrom, forKind, kindKey, kindOf, type LandKind } from '../src/tuner/camera/landParts.ts';
+import { airLayers } from '../src/tuner/camera/air.ts';
+import { worldOfPlanet } from '../src/tuner/camera/otherWorld.ts';
 import { BIG_FORMS } from '../src/tuner/camera/terrain.ts';
 
 const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
-const text = `uniform vec4 kit_;\n  a = kit_.x * kit_.y + kit_.z;\n${AIR_NEAR}\n  ${AIR_FAR}\n`;
+const text = `uniform vec4 kit_;\n${PLANTS_ON}\n  a = kit_.x * kit_.y + kit_.z;\n${AIR_NEAR}\n  ${AIR_FAR}\n`;
 const KINDS: LandKind[] = [LIVING, { dry: false, bare: true, airless: false }, { dry: true, bare: true, airless: false }, { dry: true, bare: true, airless: true }];
 
 describe("the land's program by its kind of world", () => {
@@ -19,15 +21,29 @@ describe("the land's program by its kind of world", () => {
     const airless = forKind(text, KINDS[3]!);
     expect(airless).not.toContain('airAt(');
     expect(airless).not.toContain('airLight(');
-    expect(airless).toContain('vec4 v_air = vec4(glareAt(vec3(way.x, way.y, -way.z)), 1.0 - through_.x);');
-    // (And the mist of the valleys as airAt has it, where there is nothing else in the way: the same picture.)
-    expect(source('glsl.ts')).toContain('float low = mist * exp(-max(0.0, at.y + 110.0) / 120.0);');
-    expect(source('glsl.ts')).toContain('max(0.0, off - 220.0) * low / 4200.0');
-    expect(airless).toContain('exp(-max(0.0, off - 220.0) * home * exp(-max(0.0, v_at.y + 110.0) / 120.0) / 4200.0)');
+    expect(airless).toContain('through_ = vec3(1.0);\n  vec4 v_air = vec4(glareAt(vec3(way.x, way.y, -way.z)), 0.0);');
     // (A line it stands for gone from the land's shader: said at once, not left in silence.)
     expect(() => forKind('void main() {}', KINDS[3]!)).toThrow('landParts.ts');
     expect(source('glTrial.ts')).toContain(AIR_NEAR.trim());
     expect(source('glTrial.ts')).toContain(AIR_FAR);
+  });
+
+  it('has nothing growing nor any mist on a world without air (the owner, 2026-12-15: "remove them from airless planets")', () => {
+    for (const k of KINDS) expect(forKind(text, k).includes('const bool plantsOn_ = false;'), kindKey(k)).toBe(k.airless);
+    // (Its ground near has its grass and its trees' litter by it alone: none, and neither the grass's texture nor its meadow's green.)
+    const scene = source('glTrial.ts');
+    expect(scene).toContain('${PLANTS_ON}\nvec3 nearGround(');
+    expect(scene).toMatch(/vec4 turf = vec4\(0\.0\);\n {2}if \(plantsOn_\) \{\n {4}turf = turfAt\(q, p\);/);
+    expect(scene).toContain('float grown = turf.x * ');
+    expect(scene).toContain('mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear)');
+    // (What stands on it the same: the valleys' mist is of its air, none of it where its gas takes nothing.)
+    expect(source('glsl.ts')).toContain('float low = u_hazeGas.b > 0.0 ? mist * exp(-max(0.0, at.y + 110.0) / 120.0) : 0.0;');
+    const { env, body } = worldOfPlanet(3000, 1)!;
+    expect(env.atmosphere.pressure).toBe(0);
+    expect(airLayers(env, body.scaleHeight * 1000, body.radiusKm * 1000).gasTakes).toEqual([0, 0, 0]);
+    // (The thinnest there is, a Mars's, has some.)
+    const thin = { ...env, atmosphere: { ...env.atmosphere, pressure: 0.003 } };
+    expect(airLayers(thin, 8000, body.radiusKm * 1000).gasTakes[2]).toBeGreaterThan(0);
   });
 
   it('is told by its kind alone: a handful of texts, however many worlds', () => {
