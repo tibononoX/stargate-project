@@ -167,7 +167,7 @@ export class Terrain {
     this.maker = compile(MAKER_VS, MAKER_FS);
     this.fbo = gl.createFramebuffer()!;
     // (A patch's heights at twice its resolution, its slopes are made from: terrainGlsl.ts u_pass 1 and 2. Its atlases: `sized`.)
-    this.fine = { tex: blank(gl, gl.RG32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
+    this.fine = { tex: blank(gl, gl.RGBA32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fine.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fine.tex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

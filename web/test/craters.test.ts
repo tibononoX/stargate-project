@@ -1,4 +1,6 @@
 // Craters by rule 2.9 (docs/CRATER_PLAN.md phases 0 and 2; craters.ts, relief.ts cratersAt).
+import { FRESH_KEPT_GLSL } from '../src/tuner/camera/terrain.ts';
+import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
 import { describe, expect, it } from 'vitest';
 import { airCut, airLets, cellsHold, complexFrom, crater, craters1km, craterSeen, cratersOver, craterWorld, CRATER_CELLS, CRATER_SHAPE, depthsOf, FILLS, groundAge, NO_CRATERS, seenOver, VOLUMES, widthOf, type CraterWorld } from '../src/tuner/camera/craters.ts';
 import { readFileSync } from 'node:fs';
@@ -160,7 +162,14 @@ describe("fresh craters' ground (relief.ts craterFresh, glTrial.ts)", () => {
     expect(FRESH.youngMost).toBeLessThanOrEqual(0.3);
     expect(RELIEF_GLSL).toContain(`if (young_ >= ${FRESH.youngMost.toFixed(2)}`);
     const land = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(land).toContain('if (craterRule_.y < 1e-3) craterFresh_ = craterFresh(v_q, dc_, mh_, px) * apron_;');
+    // (Made once a piece with its slopes, on an airless world alone, none worked out a pixel: terrain.ts FRESH_KEPT_GLSL; the owner, 2026-12-15: "do both".)
+    expect(land).toContain('craterFresh_ = slopeFresh_;');
+    // (From 3 km up each pixel's own, the smallest finer than its pieces keep them.)
+    expect(land.match(/craterFresh\(/g)).toHaveLength(1);
+    expect(land).toContain("(once ? '    if (craterRule_.y < 1e-3) {");
+    expect(MAKER_FS).toContain('fresh = craterFresh(stepTo(x), d, map0.x, spacing) * smoothstep(');
+    expect(MAKER_FS).toContain('if (freshKept()) s = withFresh(s, uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).b));');
+    expect(FRESH_KEPT_GLSL).toContain('return kit_.x > 0.5 && craterRule_.x > 0.0 && craterRule_.y < 1e-3;');
   });
 });
 

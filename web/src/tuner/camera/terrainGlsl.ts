@@ -293,7 +293,10 @@ void main() {
   if (u_pass == 2) {
     // (Its slopes, and its big forms' slopes: the land's light in bands by those, R2.)
     ivec2 t = ivec2(gl_FragCoord.xy) - u_origin;
-    o = uvec4(slopeAt(t, false), slopeAt(t, true), 0u, 0u);
+    uvec2 s = uvec2(slopeAt(t, false), slopeAt(t, true));
+    // (How fresh its craters are there, pass 1's: terrain.ts FRESH_KEPT_GLSL.)
+    if (freshKept()) s = withFresh(s, uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).b));
+    o = uvec4(s, 0u, 0u);
     return;
   }
   // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
@@ -322,7 +325,14 @@ void main() {
     }
   }
   if (fine) {
-    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), 0u, 0u);
+    // (How fresh its craters' ground is there, none round the gate: relief.ts craterFresh, an airless world's alone.)
+    float fresh = 0.0;
+    if (freshKept()) {
+      vec3 x = stepOf(ab);
+      vec3 d = normalize(u_middle + x);
+      fresh = craterFresh(stepTo(x), d, map0.x, spacing) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, R_ * angleOf(length(d.xz), d.y));
+    }
+    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), floatBitsToUint(fresh), 0u);
     return;
   }
   for (int i = 0; i < 3; i++) hs[i] += level_();

@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { planet, RADIUS } from '../src/tuner/camera/globe.ts';
 import { WIDE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
 import { aside, faceWay, hash3, LEVELS, levelSize, noise3, offMap, onMap, wayFace, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { SLOPES_AT_GLSL } from '../src/tuner/camera/glLandOnce.ts';
+import { SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL } from '../src/tuner/camera/glLandOnce.ts';
 import { gapsIn } from '../src/tuner/camera/glTerrain.ts';
 import { CUT, midOf, MIDS, midShift, WIDE, wideCells } from '../src/tuner/camera/place.ts';
 import { across, GRID, gridAt, LEAF, nodeSide, type Node } from '../src/tuner/camera/quadtree.ts';
 import { ringAxis, ringOf, SHAPE, SHAPE_GLSL } from '../src/tuner/camera/relief.ts';
-import { exactAt, exactRead, EXACT_FROM, KEPT, keptFrom, keptOf, mapCellOf, mapSteps, OVERLAP, overlapAt, patchFrame, ringFrom, slopeFrom, slopeKept, steppedTo, wayOf } from '../src/tuner/camera/terrain.ts';
+import { exactAt, exactRead, EXACT_FROM, KEPT, keptFrom, keptOf, mapCellOf, mapSteps, OVERLAP, overlapAt, patchFrame, ringFrom, freshFrom, slopeFrom, slopeKept, steppedTo, wayOf, withFresh } from '../src/tuner/camera/terrain.ts';
 import { MAKER_FS, TERRAIN_VS } from '../src/tuner/camera/terrainGlsl.ts';
 import { worldNumbers } from '../src/tuner/camera/worldBlock.ts';
 
@@ -227,6 +227,24 @@ describe('the height maker and the terrain’s vertices', () => {
     expect(own).toContain('return slopeKept(');
     expect(SLOPES_AT_GLSL).toContain('return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));');
     for (const halves of [own, SLOPES_AT_GLSL]) expect(halves).not.toContain('ackHalf2x16');
+  });
+
+  it("keeps how fresh an airless world's craters are with them, each slope to a 16,384th, level exactly, none spilling into the next", () => {
+    for (const [a, b, c, d, fresh] of [[0, 0, 0, 0, 0], [1, -1, 1, 1, 1], [-1, 1, -1, -1, 0.5], [0.123, -0.456, 0.789, -0.999, 0.03], [0.99999, 0.5, -0.00003, 1, 0.97]] as const) {
+      const back = freshFrom(withFresh(slopeKept(a, b), slopeKept(c, d), fresh));
+      for (const [i, v] of [a, b, c, d].entries()) expect(Math.abs(back.slopes[i]! - v), `${v}`).toBeLessThan(1 / 8000);
+      expect(Math.abs(back.fresh - fresh)).toBeLessThanOrEqual(0.5 / 255 + 1e-9);
+    }
+    expect(freshFrom(withFresh(slopeKept(0, 0), slopeKept(0, 0), 1)).slopes.map(Math.abs)).toEqual([0, 0, 0, 0]);
+    // (The world's numbers it asks for declared before it, in every shader that reads or makes them: without, none of them compiled.)
+    for (const shader of [SLOPES_AT_GLSL, MAKER_FS]) {
+      expect(shader.indexOf('uniform World_')).toBeGreaterThan(-1);
+      expect(shader.indexOf('uniform World_')).toBeLessThan(shader.indexOf('bool freshKept()'));
+    }
+    // (Every other world's as they were: 16 bits each.)
+    expect(SLOPES_AT_GLSL).toContain('  return vec4(v.x & 65535u, v.x >> 16, v.y & 65535u, v.y >> 16);');
+    // (Blended with its parent's as its slopes are, so that nothing jumps as a piece turns into it.)
+    expect(SLOPES_NORMAL_GLSL).toContain('slopeFresh_ = mix(fresh, slopeFresh_, v_abk.z);');
   });
 });
 

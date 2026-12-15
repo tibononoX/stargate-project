@@ -72,7 +72,10 @@ vec3 octTo(uint u) {
 
 /** Its patch's slopes, kept at twice its mesh's resolution (terrain.ts patchSlopes), and its big forms' (terrain.ts BIG_FORMS): read by the far land's shader and by FS_PACK alike. */
 export const SLOPES_AT_GLSL = `uniform highp usampler2D u_slopes;
+${WORLD_GLSL}
 ${SLOPE_READ_GLSL}
+// How fresh its craters are where its slopes were read last (terrain.ts FRESH_KEPT_GLSL), 0 to 1; none but on an airless world.
+float slopeFresh_ = 0.0;
 vec4 slopesAt(int slot, vec2 t) {
   ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
   vec2 f = clamp(t, 0.0, ${(SLOPES - 1).toFixed(1)});
@@ -82,6 +85,7 @@ vec4 slopesAt(int slot, vec2 t) {
   uvec2 b = texelFetch(u_slopes, base + i + ivec2(1, 0), 0).rg;
   uvec2 c = texelFetch(u_slopes, base + i + ivec2(0, 1), 0).rg;
   uvec2 e = texelFetch(u_slopes, base + i + ivec2(1, 1), 0).rg;
+  slopeFresh_ = freshKept() ? mix(mix(freshRaw(a), freshRaw(b), w.x), mix(freshRaw(c), freshRaw(e), w.x), w.y) / 255.0 : 0.0;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
 }`;
 /**
@@ -92,7 +96,11 @@ export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its m
   // phase 7, terrain.ts patchSlopes and slopeOf.)
   if (v_slots.x >= 0) {
     vec4 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
-    if (v_slots.y >= 0 && v_abk.z > 0.0) s = mix(s, slopesAt(v_slots.y, vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z);
+    if (v_slots.y >= 0 && v_abk.z > 0.0) {
+      float fresh = slopeFresh_;
+      s = mix(s, slopesAt(v_slots.y, vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z);
+      slopeFresh_ = mix(fresh, slopeFresh_, v_abk.z);
+    }
     vec3 d = normalize(v_way);
     vec3 e1 = normalize(v_along - d * dot(d, v_along));
     vec3 e2 = cross(d, e1);
