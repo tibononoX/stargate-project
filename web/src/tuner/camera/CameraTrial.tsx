@@ -2558,7 +2558,7 @@ export function CameraTrial() {
       sought = false;
       const others = near.length && ((free && flyer) || shipHigh) ? worlds.others(near, craftOf(flyerAt(eye), eye.roll ?? 0), heavensFor(beat), perRadian, { beat, weather }, now) : [];
       // (The drawing's origin: far from the page's own, the eye's place, what is near it given from there. farOrigin.ts.)
-      const drawnFrom = originFor(eye);
+      const drawnFrom = originFor(eye, eye.y - groundUnder(eye.x, eye.z));
       r.draw({
         rocks,
         others,

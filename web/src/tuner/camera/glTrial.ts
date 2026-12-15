@@ -1475,6 +1475,8 @@ export class TrialRenderer {
     // (His bones given from the drawing's origin far out: the view turned to it, farOrigin.ts.)
     const u = this.use(made, seenFrom(see, v.origin ?? null));
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
+    // (And where he is seen from: else the air and the light on him are as from as far as the eye is high.)
+    if (u.u_eyeAt) this.gl.uniform3fv(u.u_eyeAt, fromIt([v.eye.x, v.eye.y, v.eye.z], v.origin ?? null));
     this.gl.uniform4fv(u.u_bones!, v.skin);
     if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
     drawModel(this.gl, v.model);

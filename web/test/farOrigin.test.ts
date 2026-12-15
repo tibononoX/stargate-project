@@ -22,6 +22,10 @@ describe("far out, what is near the eye drawn from the eye's place (farOrigin.ts
     expect(originFor({ x: 900, y: 3000, z: -400 })).toBeNull();
     expect(originFor({ x: 0, y: FAR_FROM - 1, z: 0 })).toBeNull();
     expect(originFor({ x: EYE[0], y: EYE[1], z: EYE[2] })).toEqual(EYE);
+    // (And high over the ground, past all that stands on it: the pilot's uniform flickered, its layers nearer than the card's steps there.)
+    expect(originFor({ x: 0, y: 30_000, z: 0 }, 30_000)).toEqual([0, 30_000, 0]);
+    expect(originFor({ x: 0, y: 6000, z: 0 }, 400)).toBeNull();
+    expect(read('camera/glTrial.ts')).toContain('if (u.u_eyeAt) this.gl.uniform3fv(u.u_eyeAt, fromIt([v.eye.x, v.eye.y, v.eye.z], v.origin ?? null));');
   });
 
   it('keeps the pilot whole 7 AU out: his bones given from the origin where they are to a tenth of a millimetre, as near the gate; given as they are, kilometres off', () => {
@@ -75,7 +79,7 @@ describe("far out, what is near the eye drawn from the eye's place (farOrigin.ts
 
   it('gives his bones, the jumper and its eye from the origin, the views turned to it, the gate\'s light from where the jumper truly is', () => {
     const page = read('camera/CameraTrial.tsx');
-    expect(page).toContain('      const drawnFrom = originFor(eye);\n      r.draw({\n');
+    expect(page).toContain('      const drawnFrom = originFor(eye, eye.y - groundUnder(eye.x, eye.z));\n      r.draw({\n');
     expect(page).toContain('tiltedSkin({ ...shipTilt, at: fromIt(shipTilt.at, drawnFrom) }, skinFrom(w, drawnFrom), shift)');
     expect(page).toContain('        origin: drawnFrom,\n');
     const scene = read('camera/glTrial.ts');

@@ -12,9 +12,14 @@ import { skinOf, type Model } from '../../lib/character/rig/model.ts';
 
 /** From so far from the page's origin, m, what is near the eye is drawn from its place: nearer, 32-bit steps are under a centimetre. */
 export const FAR_FROM = 100_000;
+/**
+ * And from so high over the ground, m, past where anything is drawn on it or shaded by the sun's near maps (glTrial.ts BARE): 30 km up the steps are 2 to 4 mm, more than
+ * lies between the layers of the pilot's uniform, and his cap and his face were blotched, otherwise each frame (the owner's video, 2026-12-15).
+ */
+export const HIGH_FROM = 3500;
 
-/** The drawing's origin for an eye so placed (the page's frame): its own place, far out; none near, the page's own. */
-export const originFor = (eye: { x: number; y: number; z: number }): V3 | null => (Math.hypot(eye.x, eye.y, eye.z) > FAR_FROM ? [eye.x, eye.y, eye.z] : null);
+/** The drawing's origin for an eye so placed (the page's frame), so `high` over its ground: its own place, far out or high up; none near, the page's own. */
+export const originFor = (eye: { x: number; y: number; z: number }, high = 0): V3 | null => (high > HIGH_FROM || Math.hypot(eye.x, eye.y, eye.z) > FAR_FROM ? [eye.x, eye.y, eye.z] : null);
 
 /** A place less the origin, worked out in 64-bit before any of it goes to the card. */
 export const fromIt = (at: V3, o: V3 | null): V3 => (o ? [at[0] - o[0], at[1] - o[1], at[2] - o[2]] : at);
