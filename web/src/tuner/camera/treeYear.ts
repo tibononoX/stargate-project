@@ -78,7 +78,17 @@ int yearPixel(int at, float k, float leaves) {
   if (k < fruit.a + bloom.a) return 1;
   return k < leaves ? 0 : -1;
 }
-vec3 yearColour(int at, int is, float k) { return is == 2 ? u_kindYears[at * 2 + 1].rgb * (0.82 + 0.36 * fract(k * 97.3)) : u_kindYears[at * 2].rgb * (0.86 + 0.2 * fract(k * 61.7)); }`;
+vec3 yearColour(int at, int is, float k) { return is == 2 ? u_kindYears[at * 2 + 1].rgb * (0.82 + 0.36 * fract(k * 97.3)) : u_kindYears[at * 2].rgb * (0.86 + 0.2 * fract(k * 61.7)); }
+// Its leaves' colour with its flowers and its fruit among them, on the whole, as it is seen from where none is told from the next: each a pixel alone, they were
+// white specks over the far crowns (the owner's video, 2026-12-15).
+vec3 yearMean(int at, vec3 leaf, float leaves) {
+  vec4 bloom = u_kindYears[at * 2], fruit = u_kindYears[at * 2 + 1];
+  float on = fruit.a + bloom.a;
+  float all = max(max(leaves, on), 1e-3);
+  return (leaf * (all - on) + bloom.rgb * bloom.a * 0.96 + fruit.rgb * fruit.a) / all;
+}
+// How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
+const float STEM_AO = 0.55;`;
 
 /**
  * The impostors' looks: for each tree of the forest's pool (treePlaces.ts POOL: its names, each in VARIANTS shapes), its north's then its south's,

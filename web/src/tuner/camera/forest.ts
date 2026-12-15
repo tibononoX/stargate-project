@@ -309,6 +309,8 @@ ${SPIN}
 ${depth ? '' : LIT + GATE_LAMPS_GLSL}
 out vec4 o;
 void main() {
+  // (How wide a pixel is there, m.)
+  float seen_ = 0.7 * length(fwidth(v_p));
   if (!shownBy(vec2(v_gone, v_how.w))) discard;
   vec3 col, n; float depth, foliage, ao;
   // (Its pictures are of the tree as it stands in its own frame: so is the eye's way, and what it shows.)
@@ -329,7 +331,12 @@ ${
   float open_ = openAt(at, world) * v_shine.w;
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
-  vec3 own_ = (is_ > 0 ? yearColour(v_year, is_, k_) : col * mix(vec3(1.0), v_own.rgb, foliage)) * v_how.y;
+  vec3 leaf_ = col * mix(vec3(1.0), v_own.rgb, foliage);
+  vec3 own_ = is_ > 0 ? yearColour(v_year, is_, k_) : leaf_;
+  // (Its flowers one by one while a pixel is narrower than one, 0.35 m.)
+  if (foliage > 0.5) own_ = mix(own_, yearMean(v_year, leaf_, v_look.a), smoothstep(0.1, 0.35, seen_));
+  else ao *= STEM_AO;
+  own_ *= v_how.y;
   o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
@@ -571,7 +578,7 @@ void main() {
   float k_ = fract(sin(dot(floor((f * 0.5 + 0.5) * 16.0), vec2(12.9898, 78.233)) + float((its >> 8) & 255u) * 7.13) * 43758.5453);
   int is_ = leaf ? yearPixel(year_, k_, leaves_) : 0;
   if (is_ < 0) discard;
-  float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : 1.0;
+  float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : STEM_AO;
   float facing = dot(vec3(xy, z), sun);
   float d = litFacing(facing, leaf ? 1.0 : 0.0);
   float high = grouped ? float((v_group.x >> 1) & 3u) / ${GROUPS.views - 1}.0 : wayOf(-1.0 + 2.0 * cell / ${FRAMES - 1}.0).y;
@@ -582,7 +589,7 @@ void main() {
   float always = float((v_light.w >> 8) & 255u) / 127.5;
   // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader): docs/real-sky-plan/05 phase 2; the air's own light
   // with it before the screen's encoding, as the land's: phase 6.)
-  vec3 col = reflects(is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? leafC : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
+  vec3 col = reflects(leaf ? yearMean(year_, c.rgb / c.a * leafC, leaves_) : c.rgb / c.a) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
   vec3 r_ = richer(col) + from30(v_light.z);
   vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);

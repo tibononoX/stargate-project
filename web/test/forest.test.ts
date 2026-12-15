@@ -49,6 +49,9 @@ describe('the forest', () => {
     // (Both the impostors' and the dots' pixels go through it, their leaves' colour their own kind's tint.)
     const forest = source('camera/forest.ts');
     expect(forest.match(/yearPixel\(/g)?.length).toBe(2);
+    // (Far off, their mean and not each a pixel alone: white specks over the far crowns, the owner's video, 2026-12-15; its stems in their crown's shade.)
+    expect(forest.match(/yearMean\(/g)?.length).toBe(2);
+    expect(forest.match(/STEM_AO/g)?.length).toBe(2);
     expect(forest).toContain('in30(leaf * look_.rgb)');
   });
 
