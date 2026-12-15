@@ -89,7 +89,10 @@ one: the small moons, the planets' land from orbit to the ground, the sky's far 
    (tileGlsl.ts volcano), within 0.3 m of the processor's (`compareTiles` on world 531; on world 3000 up to 16 m in the same cells as on rebuild). Counted on its old crust; on a world of plates only those on its
    continents (its sea floors too young to keep any so big). A Moon of 1,737 km some 250 over 82 km, 40 over 200; a Mars some 900; an Earth some 50.
    The system viewer's relief step says how many and the widest ("Its big craters"). Each place's age by its regime and its height, not its own history:
-   left as rule 2.9's code status says.
+   left as rule 2.9's code status says. Then (the owner: "Did you add craters view in the planet viewer?", "Yes, mark them", 2026-12-15): the 3D planet
+   viewer's relief step, now "Its relief, volcanoes and craters", rings each big crater on its rim, drawn on the ball (foreshortened and cut at the
+   globe's edge, wrapped on the flat map), pale blue if young, deep blue if old, under its volcanoes' warm rings; its text says what they are (made.ts,
+   planet3d/PlanetViewer.tsx `rimOf`, the steps' `craters`). Seen on world 531 flat and as a globe, and on world 3000.
 4. **Their look up close.** Fresh against old ground (2.11): a young crater's bowl, ejecta and rays bright, darkening and reddening with age to its
    ground's; its ejecta rougher, strewn with the blocks it threw (the rocks of [land 14](land-up-close-plan/14-the-rocks.md), more the fresher), culled as
    they are; its old ones soft-rimmed in regolith. The airless worlds' painted craters of [biomes-plan/04](biomes-plan/04-places-worlds-and-alien-life.md)
