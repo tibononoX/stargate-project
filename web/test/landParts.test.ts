@@ -53,6 +53,10 @@ describe("the land's program by its kind of world", () => {
     expect(scene).toContain("([[this.nearLandBy!, 'near'], [this.main.far, 'far']] as const)");
     expect(scene).toContain("${range === 'far' ? '' : '    if (off < u_nearGround.y) c = nearGround(");
     expect(scene).toContain("finerGlsl(cover === 5, once, range !== 'near')");
+    // (And the land's own for the view from 3 km up, one of the biggest, only once the first view is shown: docs/frame-rate-plan/05.)
+    expect(source('CameraTrial.tsx')).toMatch(/setPreparing\(false\);\n\s+drawnAt = now;\n.*\n\s+r\.askOnce\(\);/);
+    expect(scene.match(/onceSource\(/g)!.length).toBe(3);
+    expect(scene).toContain('if (!terrain) this.ground = this.lazy(vs(), fs(KIND.ground));');
     expect(source('glTerrain.ts')).toContain('Number(a.depth <= deep) - Number(b.depth <= deep) || a.near - b.near');
     const page = source('CameraTrial.tsx');
     expect(page).toContain('land: r?.landAhead(kindAhead(w)) ?? (() => true)');

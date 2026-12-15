@@ -1153,7 +1153,7 @@ export class TrialRenderer {
   private nearLandBy: Made | null = null;
   private kind: LandKind = LIVING;
   /** Each kind of world's, asked for so far: its near pieces', its far ones', its own once a pixel from 3 km up (glLandOnce.ts). */
-  private readonly kinds = new Map<string, { near: Made; far: Made; colour: Made & { failed?: boolean } }>();
+  private readonly kinds = new Map<string, { near: Made; far: Made; colour: (Made & { failed?: boolean }) | null }>();
   /** The near land's own ground's (?terrain=old's): with the planet terrain, it draws the ground at one's feet (docs/PLANET_TERRAIN_PLAN.md phase 5). */
   private ground: Made | null = null;
   private depth: Record<'thing' | 'stone' | 'person' | 'grass', Made>;
@@ -1317,7 +1317,7 @@ export class TrialRenderer {
    * The land coloured once a pixel from high up (glLandOnce.ts; detail.ts `once`, `edges`): its programs, asked for with the rest (in Firefox in the
    * first wave: a longer first load, never a pause in flight, the owner's choice, 2026-12-11), its buffers, and how it is drawn this beat.
    */
-  private readonly onceMade: Record<'copy' | 'pack' | 'classify' | 'colour' | 'smooth', Made & { failed?: boolean }> | null = null;
+  private onceMade: Record<'copy' | 'pack' | 'classify' | 'colour' | 'smooth', Made & { failed?: boolean }> | null = null;
   private readonly onceBuf: OnceBuffers | null = null;
   private onceNow: OnceWay = { once: 0, smooth: false };
   /** How it is drawn now, which of its programs are ready or failed, its buffers' memory (the bench's scripts: landShot.once). */
@@ -1373,7 +1373,8 @@ export class TrialRenderer {
     if (terrain) this.nearLandBy = this.lazy(...landSources(this.kind, 'near'));
     if (terrain) this.terrainDepth = this.lazy(TERRAIN_VS(HEAD), FS_DEPTH);
     if (terrain && landTrials) for (const trial of [1, 2, 3, 4, 5, 6, 7, 8, 9]) this.trials.push(this.lazy(TERRAIN_VS(HEAD, true, trial === 1 || trial === 2), trial === 4 ? FS_PLAIN : fs(KIND.far, trial)));
-    else this.ground = this.lazy(vs(), fs(KIND.ground));
+    // (The old near land's ground, ?terrain=old's alone: asked for with the new terrain too since 2026-12-11, compiled and never drawn.)
+    if (!terrain) this.ground = this.lazy(vs(), fs(KIND.ground));
     const { mesh, gate } = built();
     this.built = this.solid(mesh, 9);
     this.ofGate = gate;
@@ -1409,14 +1410,7 @@ export class TrialRenderer {
     this.woods = new Woods(gl, (v, f) => this.lazy(v, f), maker);
     this.things = new Things(gl, (v, f) => this.lazy(v, f), { thing: this.main.thing, speck: this.main.speck, depth: this.depth.thing }, maker);
     if (terrain) {
-      this.onceMade = {
-        copy: this.optional(TERRAIN_VS(HEAD), FS_COPY),
-        pack: this.optional(TERRAIN_VS(HEAD, true), FS_PACK),
-        classify: this.optional(FULL_VS, FS_CLASSIFY),
-        colour: this.optional(FULL_VS, onceSource(this.kind)),
-        smooth: this.optional(FULL_VS, FS_SMOOTH),
-      };
-      this.kinds.set(kindKey(this.kind), { near: this.nearLandBy!, far: this.main.far, colour: this.onceMade.colour });
+      this.kinds.set(kindKey(this.kind), { near: this.nearLandBy!, far: this.main.far, colour: null });
       this.onceBuf = new OnceBuffers(gl);
     }
   }
@@ -2638,6 +2632,21 @@ export class TrialRenderer {
     const { near, far } = made;
     return () => !!near.p && !!far.p;
   }
+  /**
+   * The land's programs for the view from 3 km up (glLandOnce.ts), asked for once the first view is shown (CameraTrial): one of the biggest there is, some 28 s of
+   * the processor's time on Windows, and nothing of what that view waits for; from up there it is drawn by the others till they are ready.
+   */
+  askOnce() {
+    if (this.onceMade || !this.terrain) return;
+    const kind = this.kinds.get(kindKey(this.kind))!;
+    this.onceMade = {
+      copy: this.optional(TERRAIN_VS(HEAD), FS_COPY),
+      pack: this.optional(TERRAIN_VS(HEAD, true), FS_PACK),
+      classify: this.optional(FULL_VS, FS_CLASSIFY),
+      colour: (kind.colour ??= this.optional(FULL_VS, onceSource(this.kind))),
+      smooth: this.optional(FULL_VS, FS_SMOOTH),
+    };
+  }
   /** This world's kind's programs its land is drawn by from now on; nothing drawn till they are there. */
   private landPlaced() {
     if (!this.terrain) return;
@@ -2646,7 +2655,7 @@ export class TrialRenderer {
     if (!there()) this.pending.push(there);
     const made = this.kinds.get(kindKey(this.kind))!;
     [this.nearLandBy, this.main.far] = [made.near, made.far];
-    if (this.onceMade) this.onceMade.colour = made.colour;
+    if (this.onceMade) this.onceMade.colour = made.colour ??= this.optional(FULL_VS, onceSource(this.kind));
   }
   /**
    * Another world placed in this one's stead, in place (docs/ONE_SYSTEM_PLAN.md phase 3): the scene kept (its programs, its sky and the eye's opening,

@@ -1,8 +1,8 @@
 # 05. The land on the ground, and the first load (measured 2026-12-15)
 
 The owner, on world 3000's planet 2: "when on the ground, where does the land ms from the GPU go"; then "find out what those 11ms are"; and "why it
-takes so long to load initially, preparing the 3d view and the loading making the planet just before". Measured in Stargate 3D Dev (`--drive`), on
-their RTX 4060 Ti. Nothing is changed yet.
+takes so long to load initially, preparing the 3d view and the loading making the planet just before"; then "do both", and "optimize, optimize and
+optimize". Measured in Stargate 3D Dev (`--drive`), on their RTX 4060 Ti. What was done about it: the last section.
 
 ## The land on foot: 13.8 ms of a 16.4 ms frame
 
@@ -52,3 +52,28 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
   galaxy's stars 2.1 s (world.ts `galaxySky`), the gate's signs' picture 1.1 s (symbols.ts `symbolAtlas`), the bloom's programs waited for 0.8 s
   (glBloom.ts `compile`, not through lib/glProgram.ts).
 - Not looked into: what the 7.8 s of the second load wait for.
+
+## What was done (2026-12-15)
+
+| | Before | After |
+|---|---|---|
+| The land on foot on planet 2 | 13.4 ms | 6.0 |
+| The land by world 3000's gate | not timed so | 6.1 |
+| The first load, world 3000 | 69 s | 49 |
+| The first load, planet 2 | not timed | 32 |
+
+- **A dry world's craters made once a piece** (terrain.ts `CRATERS_KEPT_GLSL`, glTerrain.ts `keepsCraters`): how fresh they are, 3.3 ms; how high they lie, which
+  parts its high ground from its plains, 2.6. From 3 km up each pixel's own still: the smallest bright ones are finer there than its pieces keep them.
+- **The land's program in parts** (landParts.ts), 1.5 ms: its near pieces' (textures, depth, near shadows) and its far ones' (relief finer than the mesh), no piece
+  needing both; and what a kind of world has not (water, plants, air) written into the text. The kinds alone gained 0.2 ms of the frame but most of the compiling:
+  36 s whole; a barren world's two 6 and 11 or so. Another kind's is asked for as the ship heads there (CameraTrial `madeAhead.land`).
+- **Off the first load's way**: the galaxy's stars in a worker from the page's first moment (galaxySky.ts), the gate's haze's programs asked for first, the land's
+  for the view from 3 km up only once the first view is shown, the old ground's no more.
+- **No gain**, kept as they cost nothing: a dry world's covers told at once; no more steps of depth than pixels it moves.
+- The same pictures, old against new, at six to eight heights: under 0.1 % of the pixels off by more than 3 of 255, but for the grass in the wind.
+- **What is left on foot**, 6.0 ms: its depth 1.5, its ground's colours 0.9, its textures 0.8, its shape 0.5, its slopes 0.5, its covers 0.4 at most; and some 0.9 to
+  write a picture of many colours at all (a plain one, 0.6, is no floor to count from). No one part stands out any more.
+- **What is left of the first load**: the land's near and far parts and where the trees stand, ready 33 to 36 s in; then some 12 s from the first picture drawn to
+  the view shown, 3 once all is kept: the card's driver compiling each again at its first use, it seems; not looked into.
+- **Seen on the way, left as they are** (the owner's to say): on an airless world the gate country's valley mist still dims low ground far off, and the ground at
+  one's feet has blades of grass painted on it.

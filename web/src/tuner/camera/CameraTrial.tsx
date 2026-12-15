@@ -1576,6 +1576,8 @@ export function CameraTrial() {
         preparingNow.current = false;
         setPreparing(false);
         drawnAt = now;
+        // (What the view from high up alone is drawn by, not waited for: glTrial.ts askOnce.)
+        r.askOnce();
       } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
       // The map made ready in the background once the land round is loaded, nothing more being made for a second (or after a while, if it keeps
       // coming): its renderer and its programs, and the planet's real ground baked and sent to it, so that it opens with it (maps/renderers.ts).
