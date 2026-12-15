@@ -1,9 +1,11 @@
 // The land's program in parts (src/tuner/camera/landParts.ts; the owner, 2026-12-15: "Can't you just split all our planets shaders to become modular?"): what a
 // world has not written into its shader's text, by its kind alone; its near pieces' part and its far ones'.
 import { readFileSync } from 'node:fs';
+import { planetBody, seededPlanet, type Environment, type PlanetBody } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { AIR_FAR, AIR_NEAR, LIVING, PLANTS_ON, farFrom, forKind, kindKey, kindOf, type LandKind } from '../src/tuner/camera/landParts.ts';
 import { airLayers } from '../src/tuner/camera/air.ts';
+import { kitOf } from '../src/tuner/camera/kit.ts';
 import { worldOfPlanet } from '../src/tuner/camera/otherWorld.ts';
 import { BIG_FORMS } from '../src/tuner/camera/terrain.ts';
 
@@ -14,7 +16,7 @@ const KINDS: LandKind[] = [LIVING, { dry: false, bare: true, airless: false }, {
 describe("the land's program by its kind of world", () => {
   it('has what a world has not written in, and nothing else changed', () => {
     expect(forKind(text, LIVING)).toBe(text);
-    expect(forKind(text, KINDS[1]!)).toBe(text.replace('kit_.y', '1.0'));
+    expect(forKind(text, KINDS[1]!)).toBe(text.replace('kit_.y', '1.0').replace('plantsOn_ = true', 'plantsOn_ = false'));
     expect(forKind(text, KINDS[2]!)).toContain('a = 1.0 * 1.0 + kit_.z;');
     expect(forKind(text, KINDS[2]!)).toContain(AIR_NEAR);
     // (Without air the eye's own glare is left, and nothing in the way.)
@@ -28,8 +30,15 @@ describe("the land's program by its kind of world", () => {
     expect(source('glTrial.ts')).toContain(AIR_FAR);
   });
 
-  it('has nothing growing nor any mist on a world without air (the owner, 2026-12-15: "remove them from airless planets")', () => {
-    for (const k of KINDS) expect(forKind(text, k).includes('const bool plantsOn_ = false;'), kindKey(k)).toBe(k.airless);
+  it('has nothing growing on a world without plants, nor any mist on one without air (the owner, 2026-12-15: "remove it from every world where nothing grows")', () => {
+    for (const k of KINDS) expect(forKind(text, k).includes('const bool plantsOn_ = false;'), kindKey(k)).toBe(k.bare);
+    // (An airless world, a Mars, a world of rain without plants: each is one; world 3000 is not.)
+    const bareOf = (w: { env: Environment; body: PlanetBody }) => kindOf(kitOf(w.env, w.body), w.env.atmosphere.pressure);
+    const gateOf = (seed: number) => ({ env: seededPlanet(seed), body: planetBody(seededPlanet(seed), seed) });
+    expect(bareOf(worldOfPlanet(3000, 1)!)).toEqual({ dry: true, bare: true, airless: true });
+    expect(bareOf(worldOfPlanet(3001, 3)!)).toEqual({ dry: true, bare: true, airless: false });
+    expect(bareOf(gateOf(33))).toEqual({ dry: false, bare: true, airless: false });
+    expect(bareOf(gateOf(3000))).toEqual(LIVING);
     // (Its ground near has its grass and its trees' litter by it alone: none, and neither the grass's texture nor its meadow's green.)
     const scene = source('glTrial.ts');
     expect(scene).toContain('${PLANTS_ON}\nvec3 nearGround(');

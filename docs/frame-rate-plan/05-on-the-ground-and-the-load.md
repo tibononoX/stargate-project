@@ -78,5 +78,5 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
 - **What is left of the first load**: the land's near and far parts and where the trees stand, ready 33 to 36 s in; then some 12 s from the first picture drawn to
   the view shown, 3 once all is kept: the card's driver compiling each again at its first use, it seems; not looked into.
 - **An airless world's grass, green and mist gone** (the owner, the same day: "remove them from airless planets"): its ground near had a meadow's texture, its blades
-  and its green at its patches' edges, whatever its covers; the land on foot on planet 2 5.8 ms to 5.1 with them gone, in three rounds each. A Mars's ground
-  still has the grass's texture: it has air, so not asked for.
+  and its green at its patches' edges, whatever its covers; the land on foot on planet 2 5.8 ms to 5.1 with them gone, in three rounds each. Then the
+  grass of every world where nothing grows ("remove it from every world where nothing grows"): a Mars's land (`?seed=3001&body=3&land=5,20`) 6.1 ms to 5.5.

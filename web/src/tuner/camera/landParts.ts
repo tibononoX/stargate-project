@@ -14,8 +14,9 @@ export const LIVING: LandKind = { dry: false, bare: false, airless: false };
 export const kindOf = (kit: Pick<Kit, 'water' | 'plants'>, pressure: number): LandKind => ({ dry: !kit.water, bare: !kit.plants, airless: pressure <= 0 });
 export const kindKey = (k: LandKind) => `${k.dry ? 'dry ' : ''}${k.bare ? 'bare ' : ''}${k.airless ? 'airless' : ''}`.trim() || 'living';
 
-/** Whether anything grows on its ground near (glTrial.ts nearGround): its grass, the litter under its trees. Nothing on a world without air (the owner,
- * 2026-12-15: "remove them from airless planets"): its ground had the grass's texture, its blades and its meadow's green at its edges, whatever its covers. */
+/** Whether anything grows on its ground near (glTrial.ts nearGround): its grass, the litter under its trees. Nothing on a world without plants (the owner,
+ * 2026-12-15: "remove it from every world where nothing grows"), an airless one, a Mars, one of rain and bare rock: its ground had the grass's texture, its
+ * blades and its meadow's green at its edges, whatever its covers. */
 export const PLANTS_ON = 'const bool plantsOn_ = true;';
 const NO_PLANTS_ON = 'const bool plantsOn_ = false;';
 
@@ -36,9 +37,11 @@ export function forKind(text: string, kind: LandKind): string {
     t = t.split(a).join(b);
   };
   if (kind.dry) put('kit_.x', '1.0');
-  if (kind.bare) put('kit_.y', '1.0');
-  if (kind.airless) {
+  if (kind.bare) {
+    put('kit_.y', '1.0');
     put(PLANTS_ON, NO_PLANTS_ON);
+  }
+  if (kind.airless) {
     put(AIR_NEAR, NO_AIR_NEAR);
     put(AIR_FAR, NO_AIR_FAR);
   }
