@@ -364,15 +364,21 @@
   font: 600 12px 'Exo 2', sans-serif;
   text-shadow: none;
 }
-/* Till its first frame, while its programs compile (a minute in Firefox, none kept from before): said in the middle of the view. */
+/* Till the world is shown: its programs compile, then its land comes, the view drawn behind it half made (CameraTrial.tsx landShown). Said in its middle. */
 .camera-trial-preparing {
   position: absolute;
-  top: 40%;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #000;
   color: rgb(200 196 190);
   text-align: center;
   pointer-events: none;
+}
+.camera-trial-preparing::before {
+  content: '';
+  flex: 0 0 40%;
 }
 .camera-trial-preparing p {
   margin: 0 0 0.6em;

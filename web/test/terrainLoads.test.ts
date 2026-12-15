@@ -139,6 +139,9 @@ describe('Play in 3D shown', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     const lines = page.split('\n');
     expect(lines.find((l) => l.includes('if (preparingNow.current && r.firstDrawn && '))).toContain('landShown({');
+    // (Nothing of it seen before, half made: the preparing view covers all of it; the owner, 2026-12-15.)
+    const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8').replace(/\r/g, '');
+    expect(css).toMatch(/\.camera-trial-preparing \{[^}]*inset: 0;[^}]*background: #000;/);
     expect(lines.find((l) => l.includes('if (comes.drawn && '))).toContain('landShown({');
   });
 });

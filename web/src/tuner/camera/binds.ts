@@ -69,7 +69,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   lights: 'Headlight on / off',
   ramp: 'Ramp up / down',
   leave: 'Leave the seat (held)',
-  look: 'Look round, and at the nav (held; tapped, ahead again)',
+  look: 'Free view, and the nav (held; tapped, on or off)',
 };
 /** Each pair's two ways, as they are said. */
 export const WAYS: Record<FlightAxis, [string, string]> = {
@@ -83,7 +83,13 @@ export const WAYS: Record<FlightAxis, [string, string]> = {
 
 /** Any controller laid out as the browser's standard (an Xbox controller): its sticks and buttons are where that has them. */
 export const ANY = '';
-export const tuning = (t: Partial<Tuning> = {}): Tuning => ({ invert: false, dead: 0.08, satX: 1, satY: 1, curve: 0, ...t });
+/**
+ * The dead zone an axis is bound with, a share of its way: a stick or a throttle of its own next to none (the owner, 2026-12-15: "deadzone should be 1 by
+ * default"); a standard controller's sticks more (they rest off their middle, and are always bound), and the mouse's.
+ */
+export const DEAD = { device: 0.01, standard: 0.08, mouse: 0.03 } as const;
+export const deadOf = (s: AxisSource | MouseSource): number => (s.kind === 'mouse' ? DEAD.mouse : s.device === ANY ? DEAD.standard : DEAD.device);
+export const tuning = (t: Partial<Tuning> = {}): Tuning => ({ invert: false, dead: DEAD.standard, satX: 1, satY: 1, curve: 0, ...t });
 const key = (code: string): KeySource => ({ kind: 'key', code });
 const button = (index: number, device = ANY): ButtonSource => ({ kind: 'button', device, index });
 const axis = (index: number, t: Partial<Tuning> = {}, device = ANY): AxisBind => ({ kind: 'axis', from: { kind: 'axis', device, index }, tune: tuning(t) });
@@ -93,8 +99,8 @@ const keys = (minus: Press, plus: Press): AxisBind => ({ kind: 'keys', minus, pl
  * As they are until the player changes them (the owner's, 2026-12-14: "Forward/Backward: W/S, Translate Left/Right: A/D, Translate Up/Down: Space/LCTRL,
  * Roll Left/Right: A/E, Yaw and pitch should follow the mouse ... Power on/off: U"; down on C, "let the player rebind it", Ctrl with W closing the tab;
  * A and E a French keyboard's, KeyQ and KeyE): an Xbox controller's left stick to go, its right stick to turn, its bumpers to roll, its triggers down and
- * up, Y to power. The mouse up lifts the nose, as in Star Citizen; the right stick too. Left Alt held, the mouse looks round, its stick left where it
- * is (the owner: "Holding LAlt should make you move the camera freely with the mouse (preventing you from yawing/pitching the jumper while held)").
+ * up, Y to power. The mouse up lifts the nose, as in Star Citizen; the right stick too. Left Alt held or tapped, the mouse looks round, its stick in
+ * its middle (lookRound.ts; the owner: "Holding LAlt should make you move the camera freely with the mouse (preventing you from yawing/pitching the jumper while held)").
  */
 export const DEFAULT_BINDS: Binds = {
   foot: { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', walk: 'AltLeft', jump: 'Space', crouch: 'KeyC' },
@@ -102,8 +108,8 @@ export const DEFAULT_BINDS: Binds = {
     throttle: [keys(key('KeyS'), key('KeyW')), axis(1, { invert: true })],
     strafe: [keys(key('KeyA'), key('KeyD')), axis(0)],
     lift: [keys(key('KeyC'), key('Space')), keys(button(6), button(7))],
-    yaw: [{ kind: 'axis', from: { kind: 'mouse', axis: 'x' }, tune: tuning({ dead: 0.03 }) }, axis(2)],
-    pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
+    yaw: [{ kind: 'axis', from: { kind: 'mouse', axis: 'x' }, tune: tuning({ dead: DEAD.mouse }) }, axis(2)],
+    pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: DEAD.mouse, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
   buttons: { power: [key('KeyU'), button(3)], mode: [key('KeyX'), button(10)], reverse: [], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
@@ -125,8 +131,11 @@ export function tuned(v: number, t: Tuning): number {
   return Math.sign(x) * Math.max(0, Math.min(1, t.satY)) * along ** power;
 }
 
-/** A device as read: its name, whether it is laid out as the browser's standard, its axes and buttons. */
-export type PadNow = { id: string; standard: boolean; axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] };
+/**
+ * A device as read: its name, whether it is laid out as the browser's standard, its axes and buttons. `aside`: the browser's reading of one read directly
+ * too (hid.ts): what was bound to it goes on, nothing new is.
+ */
+export type PadNow = { id: string; standard: boolean; aside?: boolean; axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] };
 /** What is held this beat: the keys down, the mouse as a stick (each way -1 to 1), the devices. */
 export type Now = { keys: ReadonlySet<string>; mouse: { x: number; y: number }; pads: readonly PadNow[] };
 
@@ -188,9 +197,12 @@ export function stickMoved(at: { x: number; y: number }, dx: number, dy: number,
  * In flight mode, the throttle a setting (0 to 1: its least speed to its most) kept where it is left (the owner, 2026-12-14: "when in flight mode,
  * Forward/Backward speed control becomes a slider for M+K (holding W will make the slider go up until released etc) Joysticks should follow their axis"):
  * its keys and buttons, and sticks that spring back (a standard controller's, the mouse), move it while held, all of its way in `THROTTLE_SLIDES` s; a
- * device's own axis (a throttle's lever) sets it where the lever stands, as soon as it moves (`levers`: where each was last beat).
+ * device's own axis (a throttle's lever) sets it where the lever stands, as soon as it moves (`levers`: where each
+ * stood as it last set it, so that one moved slowly, less a beat than LEVER_MOVES, sets it too).
  */
 export const THROTTLE_SLIDES = 3;
+/** A lever sets the throttle once so far from where it last did: its rest trembles. */
+export const LEVER_MOVES = 0.004;
 export type Throttle = { set: number; levers: Readonly<Record<string, number>> };
 export const THROTTLE_NONE: Throttle = { set: 0, levers: {} };
 export function throttleOf(b: Binds, now: Now, t: Throttle, dt: number): Throttle {
@@ -207,9 +219,11 @@ export function throttleOf(b: Binds, now: Now, t: Throttle, dt: number): Throttl
     // (Its whole way one way, or a device's own lever: where it stands sets it.)
     if (from.kind === 'axis' && padsOf(now, from.device).length > 0 && (bind.tune.full || (from.device !== ANY && padsOf(now, from.device).some((p) => !p.standard)))) {
       const id = `${from.device}#${from.index}`;
-      levers[id] = v;
+      const was = t.levers[id];
+      const moves = was === undefined || Math.abs(v - was) > LEVER_MOVES;
+      levers[id] = moves ? v : was;
       // (Where it stands, as soon as it moves: the keys may change the setting meanwhile.)
-      if (t.levers[id] === undefined || Math.abs(v - t.levers[id]) > 0.004) set = bind.tune.full ? v : (v + 1) / 2;
+      if (moves) set = bind.tune.full ? v : (v + 1) / 2;
     } else if (Math.abs(v) > Math.abs(pushed)) pushed = v;
   }
   set += (Math.max(-1, Math.min(1, pushed)) * dt) / THROTTLE_SLIDES;
@@ -226,21 +240,29 @@ export function recentred(at: { x: number; y: number }, dt: number, time: number
   return { x: at.x * k, y: at.y * k };
 }
 
-/** An axis moved well off where it was (by half its way at least), the one moved most: a device's, as it is bound. */
+/** An axis moved well off where it was (by half its way at least), the one moved most: a device's, as it is bound; none of a device not seen before (`joined`). */
 export function movedAxis(before: readonly PadNow[], now: readonly PadNow[]): AxisSource | null {
   let best: { source: AxisSource; by: number } | null = null;
-  now.forEach((pad, k) => {
-    const was = before.find((p) => p.id === pad.id) ?? before[k];
+  now.forEach((pad) => {
+    if (pad.aside) return;
+    const was = before.find((p) => p.id === pad.id) ;
+    if (!was) return;
     pad.axes.forEach((v, i) => {
-      const by = Math.abs(v - (was?.axes[i] ?? 0));
+      const by = Math.abs(v - (was.axes[i] ?? 0));
       if (by >= 0.5 && (!best || by > best.by)) best = { source: { kind: 'axis', device: pad.standard ? ANY : pad.id, index: i }, by };
     });
   });
   return (best as { source: AxisSource } | null)?.source ?? null;
 }
+/**
+ * The devices not seen before, as they come, with those that were: a lever's place or a switch left on, told by its device's first report, is no move of the
+ * player's, and was bound in place of the one moved.
+ */
+export const joined = (before: readonly PadNow[], now: readonly PadNow[]): PadNow[] => [...before, ...now.filter((p) => !before.some((b) => b.id === p.id))];
 /** A button pressed since: a device's, as it is bound. */
 export function pressedButton(before: readonly PadNow[], now: readonly PadNow[]): ButtonSource | null {
   for (const pad of now) {
+    if (pad.aside) continue;
     const was = before.find((p) => p.id === pad.id);
     const i = pad.buttons.findIndex((b, k) => (b.pressed || b.value > 0.5) && !(was?.buttons[k]?.pressed || (was?.buttons[k]?.value ?? 0) > 0.5));
     if (i >= 0) return { kind: 'button', device: pad.standard ? ANY : pad.id, index: i };
@@ -334,11 +356,11 @@ export const numbersOf = (id: string) => {
 };
 /**
  * The devices connected now, as read: the browser's gamepads (a controller, a stick, a throttle), and those read straight from what they send (hid.ts:
- * all of their buttons), the browser's own reading of these set aside.
+ * all of their buttons), the browser's own reading of these set aside (PadNow `aside`).
  */
 export function padsNow(): PadNow[] {
   const all = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : [];
   const direct = hidPads();
   const pads: PadNow[] = all.filter((p): p is Gamepad => !!p && p.connected).map((p) => ({ id: p.id, standard: p.mapping === 'standard', axes: [...p.axes], buttons: p.buttons.map((b) => ({ pressed: b.pressed, value: b.value })) }));
-  return [...pads.filter((p) => p.standard || !direct.numbers.includes(numbersOf(p.id))), ...direct.pads];
+  return [...pads.map((p) => (!p.standard && direct.numbers.includes(numbersOf(p.id)) ? { ...p, aside: true } : p)), ...direct.pads];
 }

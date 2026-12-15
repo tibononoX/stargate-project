@@ -1,8 +1,8 @@
 // Looking round from the puddle jumper's cockpit (src/tuner/camera/lookRound.ts; the owner, 2026-12-14: "Holding alt while panning the mouse in cockpit
-// view should let you pan the camera around. Quick press of Alt recenters it"). Its wiring read as text: it needs a page.
+// view should let you pan the camera around"; 2026-12-15: let go, it recenters itself; tapped, free view on or off). Its wiring read as text: it needs a page.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOOK_AHEAD, LOOK_MOST, LOOK_TAP, lookMoved, lookStep, type Look } from '../src/tuner/camera/lookRound.ts';
+import { LOOK_AHEAD, LOOK_MOST, LOOK_TAP, homed, lookFree, lookFrom, lookMoved, lookStep, type Look } from '../src/tuner/camera/lookRound.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const beats = (l: Look, down: boolean, seconds: number, dt = 1 / 60) => {
@@ -11,41 +11,48 @@ const beats = (l: Look, down: boolean, seconds: number, dt = 1 / 60) => {
 };
 
 describe('looking round from the cockpit (lookRound.ts)', () => {
-  it('turns his head as the mouse goes while its key is held, and keeps it turned once let go', () => {
+  it('turns his head as the mouse goes while its key is held, and eases back ahead by itself once let go (the owner: "the view recenters itself (without needing a tap)")', () => {
     let l = beats(LOOK_AHEAD, true, 0.2);
+    expect(lookFree(l)).toBe(true);
     l = lookMoved(l, 120, -40, 0.004);
     l = beats(l, true, 0.5);
     expect(l.yaw).toBeCloseTo(0.48, 9);
     expect(l.pitch).toBeCloseTo(-0.16, 9);
-    l = beats(l, false, 2);
-    expect(l.yaw).toBeCloseTo(0.48, 9);
-    expect(l.pitch).toBeCloseTo(-0.16, 9);
-    expect(l.back).toBe(false);
-  });
-
-  it('eases back ahead as its key is tapped, the mouse hardly moved; held again meanwhile, it stays where it got to', () => {
-    const turned: Look = { ...LOOK_AHEAD, yaw: 1.2, pitch: 0.4 };
-    let l = beats(turned, true, LOOK_TAP.held * 0.6);
-    l = lookMoved(l, 2, 1, 0.004);
     l = lookStep(l, false, 1 / 60);
-    expect(l.back).toBe(true);
-    expect(Math.abs(l.yaw)).toBeLessThan(1.2);
-    // (Eased, not snapped: still turned a tenth of a second on, ahead in a second.)
+    expect(lookFree(l)).toBe(false);
+    // (Eased, not snapped.)
+    expect(l.yaw).toBeGreaterThan(0.3);
+    expect(beats(l, false, 1)).toMatchObject({ yaw: 0, pitch: 0, back: false, on: false });
+    // (Held again on the way back: stopped where it got to.)
     const soon = beats(l, false, 0.1);
-    expect(soon.yaw).toBeGreaterThan(0.3);
-    expect(beats(l, false, 1)).toMatchObject({ yaw: 0, pitch: 0, back: false });
-    // (Held again on the way back: stopped where it got to, and kept there once let go after a look round; tapped again, back ahead.)
-    const held = beats(soon, true, 0.1);
-    expect(held.back).toBe(false);
-    expect(held.yaw).toBeCloseTo(soon.yaw, 9);
-    expect(beats(beats(held, true, LOOK_TAP.held), false, 1).yaw).toBeCloseTo(soon.yaw, 9);
-    expect(beats(held, false, 1).yaw).toBe(0);
+    expect(beats(soon, true, 0.5).yaw).toBeCloseTo(soon.yaw, 9);
   });
 
-  it('is no tap once held longer, or once the mouse went round meanwhile', () => {
-    const turned: Look = { ...LOOK_AHEAD, yaw: 1.2 };
-    expect(lookStep(beats(turned, true, LOOK_TAP.held * 1.5), false, 1 / 60).back).toBe(false);
-    expect(lookStep(lookMoved(beats(turned, true, 0.1), 30, 0, 0.004), false, 1 / 60).back).toBe(false);
+  it('tapped, free view stays on, the mouse turning the view, till it is tapped again (the owner: "Simple tapping Lalt should toggle the "Free view" instead"), or held and let go', () => {
+    const tap = (l: Look) => lookStep(beats(l, true, LOOK_TAP * 0.6), false, 1 / 60);
+    let l = tap(LOOK_AHEAD);
+    expect(lookFree(l)).toBe(true);
+    l = beats(lookMoved(l, 200, 50, 0.004), false, 3);
+    expect([l.yaw, l.pitch]).toEqual([expect.closeTo(0.8, 9), expect.closeTo(0.2, 9)]);
+    const off = tap(l);
+    expect(lookFree(off)).toBe(false);
+    expect(beats(off, false, 1)).toMatchObject({ yaw: 0, pitch: 0 });
+    const held = lookStep(beats(l, true, LOOK_TAP * 2), false, 1 / 60);
+    expect(lookFree(held)).toBe(false);
+    expect(beats(held, false, 1).yaw).toBe(0);
+    // (The mouse moving as it is tapped, a tap all the same.)
+    expect(lookFree(lookStep(lookMoved(beats(LOOK_AHEAD, true, 0.1), 60, 0, 0.004), false, 1 / 60))).toBe(true);
+    // (Let go by Alt+Tab: no tap.)
+    expect(lookFree(lookStep(beats(LOOK_AHEAD, true, 0.1), false, 1 / 60, true))).toBe(false);
+  });
+
+  it('eases a view home the short way round', () => {
+    let at = { yaw: 2 * Math.PI - 0.5, pitch: 1, there: false };
+    for (let i = 0; i < 6; i++) at = homed(at, { yaw: 0, pitch: 0.06 }, 1 / 60);
+    expect(at.yaw).toBeLessThan(0);
+    expect(at.yaw).toBeGreaterThan(-0.5);
+    for (let i = 0; i < 90; i++) at = homed(at, { yaw: 0, pitch: 0.06 }, 1 / 60);
+    expect(at).toEqual({ yaw: 0, pitch: 0.06, there: true });
   });
 
   it('turns no farther round, down or up than so far', () => {
@@ -54,10 +61,26 @@ describe('looking round from the cockpit (lookRound.ts)', () => {
     expect(l.pitch).toBe(-LOOK_MOST.pitch);
   });
 
+  it('holds his view in a pilot\'s seat, powered or not, eased ahead from where he looked as he sat (the owner: "Getting into the pilot seat should lock your view")', () => {
+    // (In the jumper's own frame: its port +x, up, its nose +z.)
+    const c = Math.cos(0.4);
+    const l = lookFrom([-Math.sin(1.1) * c, -Math.sin(0.4), Math.cos(1.1) * c]);
+    expect(l.yaw).toBeCloseTo(1.1, 9);
+    expect(l.pitch).toBeCloseTo(0.4, 9);
+    expect(beats(l, false, 2)).toMatchObject({ yaw: 0, pitch: 0, back: false });
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('const looking = pilots && lookFree(head);');
+    expect(page).toContain('(ship.on || !ship.asleep || PILOTS.includes(sitting.place)) && rig.eyes > 0.5');
+    expect(page).toContain('if (PILOTS.includes(sitting.place) && lastEye) head = lookFrom(');
+  });
+
   it('is wired so in the cockpit, its key named so on the Controls page', () => {
     const page = source('CameraTrial.tsx');
-    expect(page).toContain('head = lookStep(head, looking, dt);');
+    expect(page).toContain('head = lookStep(head, pilots && heldOf(binds.buttons.look, flyNow), dt, flyHand.cut());');
+    // (The jumper's stick in its middle meanwhile: "the mouse inputs to control the jumper should be recentered, not kept as it is right now".)
+    expect(page).toContain('if (!piloting || looking) flyHand.mouse = { x: 0, y: 0 };');
+    expect(page).toContain("what: 'to steer again'");
     expect(page).toContain('else head = lookMoved(head, dx, dy, LOOKS);');
-    expect(source('binds.ts')).toContain("look: 'Look round, and at the nav (held; tapped, ahead again)',");
+    expect(source('binds.ts')).toContain("look: 'Free view, and the nav (held; tapped, on or off)',");
   });
 });

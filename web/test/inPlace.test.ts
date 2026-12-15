@@ -12,7 +12,7 @@ import { airKey, keepMany, manyHeld, manyTable, manyValues } from '../src/tuner/
 import { useWorld, worldBuffer } from '../src/tuner/camera/worldBlock.ts';
 import { seededPlanet } from '@stargate/shared';
 
-const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
+const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // (A checkout on Windows may end its lines so.)
 
 describe('what is made ahead, kept', () => {
   it("an air's light scattered many times: the same air whatever object holds it; kept, its table is read from what was kept", () => {

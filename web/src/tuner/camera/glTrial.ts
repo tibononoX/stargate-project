@@ -160,7 +160,7 @@ export type TrialView = {
     /** Flown: its cockpit's lamps lower still at night. */
     flies?: boolean;
     /** Its HUD on its dashboard, its numbers and how far it has come on or gone off (glHudPane.ts); none, off. */
-    hud?: { data: Hud; show: Showing } | null;
+    hud?: { data: Hud; show: Showing; /** Seen from outside it, its pilot flying: its picture on the screen too. */ outside: boolean } | null;
     /** Its nav on its dashboard, its list and the picked body's card: glNavPane.ts; none, off. */
     nav?: { show: NavShow } | null;
     /** Its target marked on its windshield, from the pilot's eyes (glNavMark.ts); none, no target or not seen from there. */
@@ -2248,7 +2248,8 @@ export class TrialRenderer {
   }
   /** From outside the jumper, its HUD low in the middle of the view, over all the rest (the owner: "in external view show the hud at the bottom of the screen"). */
   private hudOnScreen(v: TrialView) {
-    if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright, this.hudSeen);
+    // (Not as the view goes from one to the other, the dashboard's own in it, nor over the map: the owner's video, 2026-12-15.)
+    if (v.jumper?.hud?.outside) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright, this.hudSeen);
   }
   private drawn(v: TrialView) {
     // (What is to be drawn got ready: the land's, the trees' and the rest's uploads, the sky's own view, the aurora's: cardTimer.ts `ready`.)

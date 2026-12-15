@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DRIVE_TRIM, HOVERING, LAYERS, MUFFLE, SPOOL, driveMix } from '../src/lib/ambience/craft.ts';
 import { FLIGHT as FLOWN } from '../src/tuner/camera/jumperFly.ts';
-import { CRAFT_SHOTS, SHOT_TRIM, craftShots } from '../src/lib/ambience/craftShots.ts';
+import { CRAFT_SHOTS, SHOT_CLEAR, SHOT_TRIM, craftShots } from '../src/lib/ambience/craftShots.ts';
 import { FLIGHT, HOVER } from '../src/lib/ambience/craftMade.ts';
 import { PODS } from '../src/tuner/ships/pods.ts';
 import { RAMP } from '../src/tuner/ships/ramp.ts';
@@ -76,7 +76,7 @@ describe('the jumper’s drive', () => {
     expect(page).toContain('audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);');
   });
 
-  it('is muffled from inside it, mostly its lows let in; full from outside; all of it, its drive, its moments, its ramp', () => {
+  it('is muffled from inside it, mostly its lows let in; full from outside; its drive and its moments; its ramp never', () => {
     // (The owner: "make a "muffled" effect letting mostly the lows in when in cockpit view, full sounds for when you're outside".)
     expect(MUFFLE.cutoff).toBeLessThan(1000);
     expect(MUFFLE.open).toBeGreaterThanOrEqual(20000);
@@ -84,7 +84,9 @@ describe('the jumper’s drive', () => {
     expect(engine).toContain('f.frequency.setTargetAtTime(state.inside ? MUFFLE.cutoff : MUFFLE.open, at, MUFFLE.glide)');
     expect(engine).toContain('input.connect(muffle[0]!).connect(muffle[1]!).connect(volume).connect(this.out);');
     expect(engine).toContain('this.craftVoice.out.connect(this.busForCraft().input);');
-    expect(engine).toContain('trim.connect(this.busForCraft().input);');
+    // (Its ramp whole: "The ramp sound in the jumper shouldn't be muffled from the inside", the owner, 2026-12-15.)
+    expect([...SHOT_CLEAR]).toEqual(['rampRun', 'rampClunk']);
+    expect(engine).toContain('trim.connect(SHOT_CLEAR.has(shot) ? bus.volume : bus.input);');
     // (The eye in its cabin: its cockpit or its aft cabin, first person.)
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const inside = !!ship && !!parked && cabinFor(parked, { cockpit: 0, aft: 0 }, eye).share > 0.5;');

@@ -14,7 +14,7 @@ import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { onGlass } from '../src/tuner/ships/jumper.ts';
 import { GLASS } from '../src/tuner/ships/windshield.ts';
 
-const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
+const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // (A checkout on Windows may end its lines so.)
 const mapOf = (seed: number): SystemBodies => {
   const env = seededPlanet(seed);
   return systemBodies(starSystem(env, seed), env, seed);
