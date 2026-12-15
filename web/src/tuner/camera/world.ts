@@ -10,6 +10,7 @@ import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, STAR_CELLS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
+import { keepMany, manyHeld } from './skyLight.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { albedoOf, covered, gateBasis, heavensAt, lawOf, litShare, seenMiddle, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
@@ -23,7 +24,7 @@ import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
-import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced, onWorld } from './planet.ts';
+import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced, onWorld, worldOf, type WorldAsked } from './planet.ts';
 
 export { ENV, SEED };
 let picked = 0;
@@ -159,6 +160,27 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
   };
 }
 let AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
+/**
+ * Another world's air, as it will be once placed in this one's stead (planet.ts setWorld: its own environment, before its gate's place), its light
+ * scattered many times worked out aside as the ship nears it (airWorker.ts, skyLight.ts manyValues: some half a second), kept for it: the page placed
+ * over it in place does not stop for it (docs/ONE_SYSTEM_PLAN.md phase 3). Without workers (the tests), worked out when it is asked for.
+ */
+let airWorker: Worker | null = null;
+/** A world's air as it will be once placed in this one's stead: as `AIR` is made again then (planet.ts setWorld, its environment before its gate's place). */
+export function airOf(asked: WorldAsked) {
+  const w = worldOf(asked);
+  return airLayers(w.seeded, w.body.scaleHeight * 1000, w.body.radiusKm * 1000);
+}
+export function airAhead(asked: WorldAsked): () => boolean {
+  const air = airOf(asked);
+  // (Whether it is kept: without workers, worked out when asked for.)
+  const held = () => typeof Worker === 'undefined' || manyHeld(air);
+  if (held()) return held;
+  airWorker ??= new Worker(new URL('./airWorker.ts', import.meta.url), { type: 'module' });
+  airWorker.onmessage = (e: MessageEvent<{ air: typeof air; values: [number, number, number][] }>) => keepMany(e.data.air, e.data.values);
+  airWorker.postMessage({ air });
+  return held;
+}
 /** The 3D sky's exposure, a share of the 2D's (glSky360.ts: a day's eye; it adapts from there). */
 const EYE = 0.55;
 /**

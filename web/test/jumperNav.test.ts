@@ -278,7 +278,7 @@ describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase
     const page = source('CameraTrial.tsx');
     expect(page).toContain('  nav?: { picked: string | null; target: string | null };\n};');
     expect(page).toContain(', orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target } };');
-    expect(page).toContain('const nav = { picked: SHIP_CAME?.nav?.picked ?? null, target: SHIP_CAME?.nav?.target ?? null, scroll: 0,');
+    expect(page).toContain('const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: 0,');
     expect(page).toContain('if (h.nav) [nav.picked, nav.target] = [h.nav.picked, h.nav.target];');
   });
 

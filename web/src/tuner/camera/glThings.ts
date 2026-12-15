@@ -218,7 +218,7 @@ export class Things {
       if (!isRock(kind))
         // (The small plants, FEWER, in their fewer faces: the flora's middle level.)
         this.full[kind] = isPlant(kind) ? this.meshOf(shared(plantOf(kind)[FEWER.includes(kind) ? 'mid' : 'full'], STRIDE), true) : this.meshOf(shared(modelOf(kind).corners));
-    this.rough.bush = this.meshOf(shared(farMesh()));
+    this.rough.bush = this.meshOf(shared((farBush ??= farMesh())));
   }
 
   /** The programs it has made, for what the trial gives them all each beat. */
@@ -789,8 +789,20 @@ export class Things {
 }
 /** A model told the card: its corners, its triangles (a plant's may need more than 16 bits). */
 type Shared = { corners: Float32Array; triangles: Uint16Array | Uint32Array };
-/** A model's corners told once each, however many faces share them (so many numbers each: 9 a thing's, STRIDE a plant's). */
+/** A model's corners told once each, however many faces share them (so many numbers each: 9 a thing's, STRIDE a plant's); once a page each (a scene made
+ * again over another world: docs/ONE_SYSTEM_PLAN.md phase 3). */
+const sharedOf = new Map<number, WeakMap<Float32Array, Shared>>();
+let farBush: Float32Array | null = null;
 function shared(mesh: Float32Array, stride = 9): Shared {
+  const of = sharedOf.get(stride) ?? new WeakMap<Float32Array, Shared>();
+  sharedOf.set(stride, of);
+  const kept = of.get(mesh);
+  if (kept) return kept;
+  const made = shareCorners(mesh, stride);
+  of.set(mesh, made);
+  return made;
+}
+function shareCorners(mesh: Float32Array, stride: number): Shared {
   const seen = new Map<string, number>();
   const corners: number[] = [];
   const n = mesh.length / stride;

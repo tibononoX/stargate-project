@@ -89,6 +89,31 @@ function wayOut(from: V3, d: V3, top: number): { end: number; ground: boolean } 
  * albedo of 0.25), on a grid by the star's height's sine (-1 to 1) and the height (0 to the top), `size` a side.
  */
 export function manyTable(a: AirLayers, size = 8, ways = 6, steps = 12): { size: number; at: (high: number, sun: number) => V3 } {
+  const values = (size === 8 && ways === 6 && steps === 12 ? manyKept.get(airKey(a)) : undefined) ?? manyValues(a, size, ways, steps);
+  const at = (high: number, sun: number): V3 => {
+    const x = Math.min(size - 1, Math.max(0, ((sun + 1) / 2) * (size - 1)));
+    const y = Math.min(size - 1, Math.max(0, (high / a.top) * (size - 1)));
+    const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+    const [fx, fy] = [x - i, y - j];
+    const v = (ii: number, jj: number) => values[jj * size + ii]!;
+    return [0, 1, 2].map((c) => (v(i, j)[c]! * (1 - fx) + v(i + 1, j)[c]! * fx) * (1 - fy) + (v(i, j + 1)[c]! * (1 - fx) + v(i + 1, j + 1)[c]! * fx) * fy) as Rgb;
+  };
+  return { size, at };
+}
+
+/**
+ * An air as a key: the same numbers, the same air, whichever object holds them (another world's made ahead, then its own once placed: docs/ONE_SYSTEM_PLAN.md
+ * phase 3).
+ */
+export const airKey = (a: AirLayers): string => JSON.stringify(a);
+/** The many-times-scattered light's numbers kept by air (manyTable's own size), made ahead for another world's (airWorker.ts: world.ts airAhead). */
+const manyKept = new Map<string, V3[]>();
+export const keepMany = (a: AirLayers, values: V3[]): void => void manyKept.set(airKey(a), values);
+/** Whether they are kept for an air (manyTable's own size). */
+export const manyHeld = (a: AirLayers): boolean => manyKept.has(airKey(a));
+
+/** manyTable's numbers, `size` by `size`, by the star's height's sine and the height: some half a second for an air, worked out once. */
+export function manyValues(a: AirLayers, size = 8, ways = 6, steps = 12): V3[] {
   const values: V3[] = [];
   const dirs = sphere(ways);
   for (let j = 0; j < size; j++)
@@ -134,15 +159,7 @@ export function manyTable(a: AirLayers, size = 8, ways = 6, steps = 12): { size:
       }
       values.push(second.map((s, c) => s / (1 - Math.min(back[c]!, 0.95))) as Rgb);
     }
-  const at = (high: number, sun: number): V3 => {
-    const x = Math.min(size - 1, Math.max(0, ((sun + 1) / 2) * (size - 1)));
-    const y = Math.min(size - 1, Math.max(0, (high / a.top) * (size - 1)));
-    const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
-    const [fx, fy] = [x - i, y - j];
-    const v = (ii: number, jj: number) => values[jj * size + ii]!;
-    return [0, 1, 2].map((c) => (v(i, j)[c]! * (1 - fx) + v(i + 1, j)[c]! * fx) * (1 - fy) + (v(i, j + 1)[c]! * (1 - fx) + v(i + 1, j + 1)[c]! * fx) * fy) as Rgb;
-  };
-  return { size, at };
+  return values;
 }
 
 /**

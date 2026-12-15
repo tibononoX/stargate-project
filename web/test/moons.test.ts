@@ -257,7 +257,7 @@ describe('flown over to a big moon\'s page and back (docs/real-sky-plan/11 phase
     expect(trial).toContain('const home = out < sphere * (MOON ? MOON_LEAVES : 1);');
     expect(trial).toMatch(/const MOON_LEAVES = 1\.1;/);
     expect(trial).toContain("url.searchParams.set('body', b.id!);");
-    expect(trial).toContain('near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined });');
+    expect(trial).toContain('following: { ...space, ...more(held.b), near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined },');
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
     expect(sky).toContain('if (this.held !== null && exposure) this.adapt = this.held / exposure;');
     expect(readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8')).toContain('this.sky.held = v.eyeHeld ?? null;');
@@ -320,6 +320,6 @@ describe('the two pages drawing each world alike at the handover (docs/real-sky-
     const sky = read('glSky360.ts');
     expect(sky).toContain('export const SETTLE = { tau: 6, for: 20 } as const;');
     expect(sky).toContain('const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));');
-    expect(read('CameraTrial.tsx')).toContain("eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,");
+    expect(read('CameraTrial.tsx')).toContain("eyeHeld: cameByShip ? (cameBy!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,");
   });
 });

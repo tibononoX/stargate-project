@@ -9,7 +9,7 @@ describe('Play in 3D', () => {
   const trial = read('tuner/camera/CameraTrial.tsx');
 
   it('opens through his eyes, unless a trip handed another view or the address asks one', () => {
-    expect(trial).toMatch(/new CameraHand\(canvas\.current!, KEPT\?\.view \?\? \(VIEWS\.find\(\(v\) => v === asked\.get\('view'\)\) as View \| undefined\) \?\? 'eyes'\)/);
+    expect(trial).toMatch(/new CameraHand\(canvas\.current!, cameKept\?\.view \?\? \(VIEWS\.find\(\(v\) => v === asked\.get\('view'\)\) as View \| undefined\) \?\? 'eyes'\)/);
   });
 
   it('lets its free camera down to the ground, kept over it when told so, no lower than its view cuts the ground', () => {

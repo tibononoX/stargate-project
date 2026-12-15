@@ -5,6 +5,7 @@
 // baked ground's tiles are asked of it too (`bake`), and a page may make its worker ahead of its first world (`prepareMap`), its program compiling
 // meanwhile.
 import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { keepCovers } from './coverMap.ts';
 import type { Placed } from './place.ts';
 import type { Tuning } from './tuning.ts';
 import { worldMap, type Body } from './worldMap.ts';
@@ -14,6 +15,7 @@ export type ToMap = { kind: 'start'; run: number; seed: number; tuning?: Tuning;
 export type FromMap =
   | { kind: 'card'; aside: boolean }
   | { kind: 'map'; run: number; map: GlobeMap; placed: Placed }
+  | { kind: 'covers'; run: number; covers: Int8Array }
   | { kind: 'tile'; run: number; key: TileKey; data: Float32Array; water: Float32Array; card: boolean }
   | { kind: 'baked'; run: number; key: TileKey; data: Float32Array; water: Float32Array };
 
@@ -68,11 +70,13 @@ export class MapClient {
       const worker = spare ?? newWorker();
       spare = null;
       this.worker = worker;
+      let got: GlobeMap | null = null;
       this.ready = new Promise((resolve) => {
         worker.onmessage = (e: MessageEvent<FromMap>) => {
           const m = e.data;
           if (m.kind === 'card' || m.run !== this.run) return;
-          if (m.kind === 'map') return resolve({ map: m.map, placed: m.placed });
+          if (m.kind === 'map') return resolve({ map: (got = m.map), placed: m.placed });
+          if (m.kind === 'covers') return void (got && keepCovers(got, m.covers));
           this.card = m.kind === 'baked' || m.card;
           (m.kind === 'baked' ? this.onBaked : this.onTile)?.(m.key, m.data, m.water);
         };

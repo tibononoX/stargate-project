@@ -9,7 +9,7 @@ const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.
 describe("the page's word on arriving", () => {
   it('is known before the arrival can ask for it', () => {
     const said = page.indexOf('    const say = (text: string, until = Infinity) => {');
-    const out = page.indexOf('    ARRIVAL?.onOut(() => {');
+    const out = page.indexOf('    cameBy?.onOut(() => {');
     expect(said).toBeGreaterThan(0);
     expect(out).toBeGreaterThan(said);
   });

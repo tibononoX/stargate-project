@@ -97,6 +97,16 @@ const HEAD_FROM = 0.7;
  * worked out along each of four lines a texel high. Each as bright on the whole: CARD_TONE.
  */
 export function cardPictures(first = 0, end = LAYERS()): Uint8Array<ArrayBuffer> {
+  // (Painted once a page: a scene made again over another world paints none again, docs/ONE_SYSTEM_PLAN.md phase 3.)
+  const key = `${first}:${end}`;
+  const kept = paintedCards.get(key);
+  if (kept) return kept;
+  const made = paintCards(first, end);
+  paintedCards.set(key, made);
+  return made;
+}
+const paintedCards = new Map<string, Uint8Array<ArrayBuffer>>();
+function paintCards(first: number, end: number): Uint8Array<ArrayBuffer> {
   const { each, kinds, wide, high } = CARDS;
   const out = new Uint8Array((end - first) * wide * high * 4);
   const LINES = 4;

@@ -54,6 +54,12 @@ export function coversOf(map: GlobeMap): Int8Array {
   return covers;
 }
 
+/** A map's covers as its worker worked them out (mapClient.ts: docs/ONE_SYSTEM_PLAN.md phase 3), kept for it unless they already are. */
+export const keepCovers = (map: GlobeMap, covers: Int8Array): void => void (KEPT.has(map) || KEPT.set(map, covers));
+
+/** Whether a map's covers are worked out (on the page, or kept from its worker). */
+export const coversHeld = (map: GlobeMap): boolean => KEPT.has(map);
+
 /** How much of its land each cover is, 0 to 1, by `COVERS` (all 0 on a world of sea alone). */
 export function coverShares(map: GlobeMap): Float64Array {
   const [covers, areas] = [coversOf(map), cellAreas(map.size)];

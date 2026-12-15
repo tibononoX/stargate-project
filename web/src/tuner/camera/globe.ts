@@ -5,6 +5,7 @@
 import { worldKit } from './cover.ts';
 import { starSystem, type Environment } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
+import { coversHeld } from './coverMap.ts';
 import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
@@ -433,6 +434,8 @@ export type Ahead = {
   readonly asked: WorldAsked;
   /** Its planet, once its first level is there; null till then. */
   made(): Planet | null;
+  /** Its planet made, and its covers kept from its worker (coverMap.ts: the forest's, as the scene is made again over it); without workers, its planet made. */
+  ready(): boolean;
   readonly planet: Promise<Planet>;
   /** Where one is now over it: the way on its map under them (x and z its equator, y its north pole), how high over its ground, m. */
   aim(way: V3, high: number): void;
@@ -472,6 +475,7 @@ export function makeAhead(asked: WorldAsked): Ahead {
   const ahead: Ahead = {
     asked,
     made: () => p,
+    ready: () => p !== null && (typeof Worker === 'undefined' || coversHeld(p.map)),
     planet,
     aim(way, high) {
       aimed = { way, high };

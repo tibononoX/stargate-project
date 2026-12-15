@@ -352,10 +352,10 @@ describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain('const SHIP_CAME = BY_SHIP ? (KEPT?.jumper ?? null) : null;');
     expect(trial).toContain('const LANDED = BY_SHIP && !SHIP_CAME ? (KEPT?.space ?? null) : null;');
-    expect(trial).toContain('let ship: Body | null = SHIP_CAME ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED ||');
-    expect(trial).toContain('const handedNow = SHIP_CAME && !shipOut ? ((ARRIVAL!.follow?.()?.jumper as JumperHanded | undefined) ?? SHIP_CAME) : null;');
+    expect(trial).toContain('let ship: Body | null = cameShip ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED ||');
+    expect(trial).toContain('const handedNow = cameShip && !shipOut ? ((cameBy!.follow?.()?.jumper as JumperHanded | undefined) ?? cameShip) : null;');
     expect(trial).toContain("nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));");
-    expect(trial).toContain('sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[SHIP_CAME.seat]!, levelOf(parked), STANDS, model.size, shift), place: SHIP_CAME.seat, view: SHIP_CAME.view };');
+    expect(trial).toContain('sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[cameShip.seat]!, levelOf(parked), STANDS, model.size, shift), place: cameShip.seat, view: cameShip.view };');
     // (The free camera handed over as a tool's word only, `&roam`: docs/real-sky-plan/10 phase 9.)
     expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
     expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5&still', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');

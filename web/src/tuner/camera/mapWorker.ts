@@ -6,6 +6,7 @@
 import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import { prepareCard, TileMaker } from './glTiles.ts';
 import type { FromMap, ToMap } from './mapClient.ts';
+import { coversOf } from './coverMap.ts';
 import { worldMap } from './worldMap.ts';
 
 let made: { run: number; plan: MapPlan; map: GlobeMap; maker: TileMaker | null } | null = null;
@@ -32,6 +33,9 @@ self.onmessage = (e: MessageEvent<ToMap>) => {
     // (A copy of its cells goes: the tiles' rain is read from its own.)
     const cells = map.cells.slice();
     post({ kind: 'map', run: m.run, map: { ...map, cells }, placed }, [cells.buffer]);
+    // (And its covers, a copy: its own kept here for its tiles.)
+    const covers = coversOf(map).slice();
+    post({ kind: 'covers', run: m.run, covers }, [covers.buffer]);
     return work();
   }
   // (An older world's list: passed over.)

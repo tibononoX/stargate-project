@@ -128,3 +128,21 @@ describe('another world made ahead in the page, unseen, then placed in its stead
     expect(m.globe.planet().map.radiusKm * 1000).toBe(m.globe.RADIUS);
   });
 });
+
+describe('what the page placed over another world in place has ready from ahead (docs/ONE_SYSTEM_PLAN.md phase 3)', () => {
+  const there = { body: '1', land: [-3.939, -143.003] as const };
+
+  it("works out ahead the very air the world will have once placed: its light scattered many times, made aside, is the one it asks for", { timeout: 240_000 }, async () => {
+    const m = await modules('?seed=3000');
+    const sky = await import('../src/tuner/camera/skyLight.ts');
+    const ahead = m.world.airOf(there);
+    // (Without workers, nothing made aside: worked out when asked for.)
+    expect(m.world.airAhead(there)()).toBe(true);
+    m.planet.setWorld(there);
+    const placed = m.world.globeAt(1765000000000, 'clear').air;
+    expect(sky.airKey(placed)).toBe(sky.airKey(ahead));
+    // (And not the world it left's.)
+    m.planet.setWorld({ body: null, land: null });
+    expect(sky.airKey(m.world.globeAt(1765000000000, 'clear').air)).not.toBe(sky.airKey(ahead));
+  });
+});

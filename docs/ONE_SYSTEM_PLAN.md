@@ -53,10 +53,24 @@ shader's text"): one set of programs can draw any world.
    page's own); made in the page, its map in 1.6 s alone (4.7 s beside its page made ahead), 3.5 MB of it, 6.6 MB with its 22 finest tiles round where
    one comes down, 1 km over its ground, in half a second. Tests: worldSwitch.test.ts (made ahead, the page's world untouched; placed, as a page
    opened on it; its tiles where aimed; not placed before it is made; a planet for a world left dropped).
-3. **Switched in place** where the ship goes over (the hand-over's point, as now): the world placed (`placeWorld`), the renderer's turned to the next
-   world's, the ship, the eye, the sound and all that the page keeps carried in memory, no longer packed into an address; the old world's freed after.
-   The iframe kept only for the gate, to another system, under the wormhole's tunnel. Flown in the browser: gate world to another planet, a planet to
-   its big moon and back, landed on each; the play log for each swap's beat.
+3. **Switched in place** (done, 2026-12-15). Where the ship goes over (SWAP_AT, 240 of a planet's radii; a big moon's sphere), once the world made
+   ahead is ready (its planet made, its covers and its air's light kept from their workers): the next beat, the world placed in the page's stead
+   (`takeAhead`), and the page's main effect made again over it (CameraTrial `worldRun`) from an arrival held in memory (voyage.ts `arrivalInPlace`):
+   what the page made ahead would have been handed (the ship from that planet's middle, the jumper as it is, the eye's opening), the page set up as
+   one arriving by ship is, then let out once the ship is placed. Its scene made again on the same canvas: every program from the context's own
+   (lib/glProgram.ts), the world's numbers given again in the context's one block (worldBlock.ts). No page of its own is made for a ship any more;
+   the gate keeps its trip and its page under the tunnel. voyage.ts's approach, follow and swap are no longer called (removed with the hand-over,
+   phase 6).
+   What the page stopped for, and how it was taken out, timed in a headless Edge (a script beside the bench's, scripts/bench/browser.mjs), the free
+   camera going over to seed 3000's planet II: the land's light as the new air's sky makes its table (glTrial.ts starLit, skyLight.ts manyTable,
+   half a second): worked out ahead by a worker (airWorker.ts, world.ts `airAhead`, kept by air: skyLight.ts `keepMany`), and the land's last
+   light held a few beats meanwhile (`HELD_LIGHT`); the forest's covers of the map (coverMap.ts coversOf, 0.1 s): worked out by the map's worker
+   too and kept (`keepCovers`); what every scene makes the same (the gate and the DHD, 0.2 s; the grass's cards, 0.1 s; the gate's side and back,
+   each model's corners): made once a page. The longest frame at the switch from 1.6 s to 0.15 to 0.2 s (React making the page again, some 0.05 s;
+   the turf's cards sent to the card, 0.05 s; the first beat's), steady from 0.3 to 0.45 s. Flown so (headless, the play log's `switch`): the free
+   camera and the jumper from the gate's world to planet II, the jumper to the gate world's big moon (Moon b, 1,820 km); seated, the jumper where it
+   was, its view the same. Not flown yet: landed after a switch, back from a moon to its planet, to the gate's world from another planet; the sound
+   across it. Tests: inPlace.test.ts, worldSwitch.test.ts (the air worked out ahead is the one the world has once placed).
 
 ## Option 3: one scene for the whole system
 

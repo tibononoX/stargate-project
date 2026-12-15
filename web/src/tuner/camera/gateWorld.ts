@@ -405,6 +405,9 @@ const sum = (c: V3) => c[0] + c[1] + c[2];
 
 type Lit = { world: Shine; vortex: Vortex | null; level: number; ms: number };
 
+/** The gate's side and back, made once a page (a scene made again over another world: docs/ONE_SYSTEM_PLAN.md phase 3). */
+let sideOnce: ReturnType<typeof sideMesh> | null = null;
+let backOnce: ReturnType<typeof backMesh> | null = null;
 export class GateWorld {
   /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts); how high the land is drawn under its legs, m. */
   foot: V3 = [0.36, 0.33, 0.24];
@@ -459,7 +462,7 @@ export class GateWorld {
     this.gl = gl;
     this.programs = { faces: make(FACES), cuts: make(CUTS), dhd: make(DHD), vortex: make(VORTEX), disc: make(DISC), lay: make(LAY), bubbles: make(bubbleSources(`${SEE_GLSL}\nuniform vec4 u_view;`)) };
     const { sector, ring } = gateMeshes();
-    this.pieces = { sector: uploadGate(gl, sector), ring: uploadGate(gl, ring), side: uploadGate(gl, sideMesh()), back: uploadGate(gl, backMesh()) };
+    this.pieces = { sector: uploadGate(gl, sector), ring: uploadGate(gl, ring), side: uploadGate(gl, (sideOnce ??= sideMesh())), back: uploadGate(gl, (backOnce ??= backMesh())) };
     this.dhd = uploadDhd(gl, KEYS);
     void dhdSymbols(gl, KEYS, () => !this.gone).then((s) => (this.symbols = s));
     this.picture = new DiscPicture(gl);

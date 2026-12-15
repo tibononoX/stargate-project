@@ -71,9 +71,12 @@ export function laidOut(numbers: Record<Name, number | readonly number[]>): Arra
   return out;
 }
 
-/** This world's numbers given to every program of a context: once, before it draws. */
+/** Each context's block. */
+const blocks = new WeakMap<WebGL2RenderingContext, WebGLBuffer>();
+/** This world's numbers given to every program of a context, before it draws: once a scene, in the same block (another world placed, the scene made again over it: docs/ONE_SYSTEM_PLAN.md phase 3). */
 export function bindWorld(gl: WebGL2RenderingContext): void {
-  const block = gl.createBuffer();
+  let block = blocks.get(gl);
+  if (!block) blocks.set(gl, (block = gl.createBuffer()));
   gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, block);
   gl.bufferData(gl.UNIFORM_BUFFER, laidOut(worldNumbers()), gl.STATIC_DRAW);
 }

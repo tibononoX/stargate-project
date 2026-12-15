@@ -68,6 +68,32 @@ export type Arrival = Pick<Departure, 'from' | 'aside' | 'handed'> & {
   onOut(f: () => void): void;
 };
 
+/**
+ * An arrival by ship held in memory (docs/ONE_SYSTEM_PLAN.md phase 3): the world ahead placed in the page's stead, in place, the page made again over
+ * it as one arriving by ship is, from what it was handed and the ship as it was the beat it went over (`follow`, till it is let out); let out once
+ * the page has placed the ship so (`goOut`), as a page made ahead is once it has taken the ship.
+ */
+export type InPlace = Arrival & { goOut(): void };
+export function arrivalInPlace(from: Departure['from'], handed: Handed, following: Following): InPlace {
+  let out = false;
+  const outs: (() => void)[] = [];
+  return {
+    from,
+    aside: 0,
+    handed,
+    by: 'ship',
+    follow: () => (out ? null : following),
+    expect: () => undefined,
+    ready: () => undefined,
+    onOut: (f) => void (out ? f() : outs.push(f)),
+    goOut() {
+      if (out) return;
+      out = true;
+      for (const f of outs.splice(0)) f();
+    },
+  };
+}
+
 /** How long a world is expected to take before it says, s: one whose programs the browser has (worldBlock.ts: any, once it has had one). */
 const EXPECTED = 8;
 /** However slow a world is, it is waited for while it says how far it is (several times a second): with no word of it for so long, ms, one arrives at whatever it shows. */

@@ -1044,8 +1044,14 @@ type Shadow = { tex: WebGLTexture; fbo: WebGLFramebuffer };
 type Solid = { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
 
 const DHD_COLORS: Record<number, V3> = { [DHD.key]: [0.27, 0.25, 0.225], [DHD.bevel]: [0.4, 0.36, 0.32], [DHD.dome]: [0.36, 0.07, 0.05], [DHD.rim]: [0.3, 0.28, 0.26] };
-/** Our gate and the DHD where they stand: place, way out, colour. */
+/** Our gate and the DHD where they stand: place, way out, colour; made once a palette (a scene made again over another world: docs/ONE_SYSTEM_PLAN.md phase 3). */
+let builtFor: { palette: unknown; made: { mesh: Float32Array; gate: number } } | null = null;
 function built(): { mesh: Float32Array; gate: number } {
+  const { palette: now } = textureNow();
+  if (builtFor?.palette !== now) builtFor = { palette: now, made: buildIt() };
+  return builtFor.made;
+}
+function buildIt(): { mesh: Float32Array; gate: number } {
   const out: number[] = [];
   const { palette } = textureNow();
   const middle = CENTRE;
@@ -1110,6 +1116,8 @@ function seasonDrop(): number {
 const DIMMER_SPOTS = dimmersAt(CABIN_FLOOR, CABIN_AFT);
 const DIMMER_REACH = 14;
 
+/** So many beats at most the land's light is held for another world's air while the sky makes its own table for it (`starLit`): some two seconds. */
+const HELD_LIGHT = 120;
 export class TrialRenderer {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
@@ -2002,6 +2010,8 @@ export class TrialRenderer {
 
   /** The sky's light worked out on the processor, where the card draws no floats (skyLight.ts's twin), by the body's height to the hundredth of its sine. */
   private skyTwin: { air: GlobeNow['air']; many: ReturnType<typeof manyTable>; at: Map<number, V3> } | null = null;
+  /** The land's last light, its air's, and for how many beats it has been held for another's (`starLit`). */
+  private litWas: { air: GlobeNow['air']; lit: LandLight; held: number } | null = null;
   /** The land's light this beat, and its parts, for the shot helper (landShot.light). */
   lightNow: unknown = null;
   /** How open the eye is this beat (its exposure and adaptation: starLight's `eye`), for what lights itself (the puddle jumper's lamps). */
@@ -2011,6 +2021,14 @@ export class TrialRenderer {
     const globe = v.globe;
     if (!globe || !v.sky) return null;
     const air = globe.air;
+    // (Another world placed in this one's stead, in place (docs/ONE_SYSTEM_PLAN.md phase 3): its air's light on the land is the sky's to make on the
+    // card, in a few beats; till then the light the land had, not the twin of it worked out here at once, half a second (scripts' switch timing, 2026-12-15).
+    // A page that opens has had none: the twin. One whose card never makes it: the twin, after HELD_LIGHT beats.)
+    const was = this.litWas;
+    if (was && was.air !== air && was.held < HELD_LIGHT && !this.sky.skyLightOn(air, 0, 0)) {
+      was.held++;
+      return was.lit;
+    }
     const high = Math.max(0, groundAt(v.eye.x, v.eye.z) - (planetMade()?.sea ?? -320)) / GLOBE;
     const sky = (sine: number): V3 => {
       const seen = this.sky.skyLightOn(air, high, sine);
@@ -2026,7 +2044,9 @@ export class TrialRenderer {
     const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : b.kind === 'sun' ? sky_.suns?.[b.which]?.at : null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
     const lit = starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });
     // (Through the weather's fog and dust over the eye: air.ts mistVeil, as starLitAt.)
-    return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };
+    const out = { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };
+    this.litWas = { air, lit: out, held: 0 };
+    return out;
   }
 
   /**
