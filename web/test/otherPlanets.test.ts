@@ -66,7 +66,9 @@ describe('another planet as a world of its own (phase 8)', () => {
     const again = placeAt(map, own.env, own.body.gravity, dangersOf(own.env, systemOfPlanet(SYSTEM, own)), drawnOf(map), way);
     expect(again).toEqual(placed);
     expect(['rocky', 'desert', 'volcanic', 'ice']).toContain(placed.biome);
-  });
+    // (A whole planet's map made and placed on twice: some 3 s warm, more cold, all the more when the machine is busy; 15 s on 2026-12-15 before
+    // globeMap.ts facePoint was made cheap.)
+  }, 30_000);
 });
 
 describe('its sky, from there (phase 8)', () => {
