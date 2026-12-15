@@ -276,9 +276,9 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
 describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase 3)", () => {
   it("is handed with the jumper to another planet's page, and taken there, as it is till it goes over", () => {
     const page = source('CameraTrial.tsx');
-    expect(page).toContain('  nav?: { picked: string | null; target: string | null };\n};');
-    expect(page).toContain(', orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target } };');
-    expect(page).toContain('const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: 0,');
+    expect(page).toContain('  nav?: { picked: string | null; target: string | null; scroll?: number; close?: ');
+    expect(page).toContain(', orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target, scroll: nav.scroll, close: navClose && { ...navClose } },');
+    expect(page).toContain('const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: cameShip?.nav?.scroll ?? 0,');
     expect(page).toContain('if (h.nav) [nav.picked, nav.target] = [h.nav.picked, h.nav.target];');
   });
 

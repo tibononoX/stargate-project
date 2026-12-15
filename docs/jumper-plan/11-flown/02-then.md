@@ -159,3 +159,9 @@ knob, "Holo displays", fades the HUD, the nav and its card alike (glHudPane.ts, 
 none, the nav then nothing under the mouse; their brightness the cabin's as before. The lowest is named "Desk lights". Seen headless: each named, the
 displays at 20 % faint and see-through over the night.
 
+Over to another world in place (docs/ONE_SYSTEM_PLAN.md phase 3, the page's run made again over the world ahead), the cockpit as the pilot left it, not
+started again mid-flight: its dimmers, his head turned with Left Alt, the far view moved by hand, the nav's list scrolled and its target's closing speed,
+the keys held and the mouse as a stick (flyHand.ts handedOn, taken as the run before let go of them), the keys' ramps, its buttons held (none read as
+pressed anew); its HUD not coming on again, its power not heard coming on again (CameraTrial JumperHanded; test/jumperCarried.test.ts).
+Left to start again, each made anew at once or not seen: what is looked at (the nav's row, a dimmer), the nav's card, the views' easing after it (its
+chart's own), the leave key's hold (his seat is his again only once the run there has placed him), the other bodies' and moons' grounds as they were last beat.

@@ -21,9 +21,9 @@ import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/charac
 import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
-import { FlyHand } from './flyHand.ts';
+import { FlyHand, handedOn } from './flyHand.ts';
 import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, heightOver, parkedOf, quatOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
-import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf } from './binds.ts';
+import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf, type Ramps } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
 import { keyName } from '../../lib/character/useKey.ts';
@@ -165,8 +165,18 @@ type JumperHanded = {
   seat: number;
   view: View;
   orbit: { yaw: number; pitch: number; far: number };
-  /** Its nav's picked body and its target, kept as it goes (docs/jumper-plan/13-nav.md phase 3). */
-  nav?: { picked: string | null; target: string | null };
+  /** Its nav's picked body and its target, kept as it goes (docs/jumper-plan/13-nav.md phase 3); how far its list is scrolled; how fast it closed on its target. */
+  nav?: { picked: string | null; target: string | null; scroll?: number; close?: { id: string; at: number; far: number; closing: number } | null };
+  /**
+   * The cockpit as the pilot left it, over to another world in place (docs/ONE_SYSTEM_PLAN.md phase 3): its dimmers (ships/controls.ts DIMMERS); his head
+   * turned (lookRound.ts); when its far view was last moved by hand (ms); the keys' share of its axes on their way (binds.ts); its keys and buttons held
+   * last beat, none held across read as pressed anew. (The keys held and the mouse as a stick: flyHand.ts handedOn.)
+   */
+  dials?: [number, number, number];
+  looked?: Look;
+  orbitMoved?: number;
+  ramps?: Ramps;
+  held?: { power: boolean; lights: boolean; ramp: boolean; mode: boolean; reverse: boolean };
 };
 /**
  * (`space`: the ship where it was from the planet's middle and its ways, in the system's axes, as one came down to it: docs/real-sky-plan/10 phase 8;
@@ -1069,51 +1079,55 @@ export function CameraTrial() {
     /** How long it has been flown, s (as its steps go, slowed or not). */
     let flownFor = 0;
     let parked: Parked | null = ship ? parkedOf(ship) : null;
-    const flyHand = new FlyHand();
+    // (Its keys held and the mouse as a stick as the run left them, flown over to this world in place.)
+    const flyHand = new FlyHand(cameShip ? handedOn() : null);
+    /** The mouse as a stick where the pilot left it, till he is seated again here. */
+    let stickHanded: { x: number; y: number } | null = cameShip ? { ...flyHand.mouse } : null;
     /** Its power's key or button held last beat; the keys' share of each of its axes on their way (binds.ts). */
-    let powerWas = false;
+    let powerWas = cameShip?.held?.power ?? false;
     /** Its headlight on (binds.ts `lights`), lit while it is powered; its key or button held last beat. */
     let headOn = false;
     /**
      * Its nav (docs/jumper-plan/13-nav.md): the body picked, its target, how far its list is scrolled (rows), what the mouse is on; its rows, made once; the
      * body whose pull holds it and the picked one's card, made again each second.
      */
-    const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: 0, hover: null as NavHit | null };
+    const nav = { picked: cameShip?.nav?.picked ?? null, target: cameShip?.nav?.target ?? null, scroll: cameShip?.nav?.scroll ?? 0, hover: null as NavHit | null };
     let navList: readonly NavRow[] | null = null;
     let navHere: { at: number; id: string | null } = { at: -Infinity, id: null };
     let navCard: { id: string; at: number; card: BodyCard } | null = null;
     /** Its target: how far it was (m) half a second or so ago, and how fast it closed on it then (m/s): its mark's words (navMark.ts). */
-    let navClose: { id: string; at: number; far: number; closing: number } | null = null;
+    let navClose: { id: string; at: number; far: number; closing: number } | null = cameShip?.nav?.close ?? null;
     /** How wide the view was last beat, from its middle to its nearer edge, radians: where its target's arrow stands (navMark.ts markOf). */
     let viewHalf = 0.3;
-    let lightsWas = false;
+    let lightsWas = cameShip?.held?.lights ?? false;
     /** Its ramp's key or button held last beat (binds.ts `ramp`). */
-    let rampWas = false;
+    let rampWas = cameShip?.held?.ramp ?? false;
     /** How long the key or button to leave a seat has been held, s (binds.ts `leave`, LEAVE_HOLD). */
     let leaveHeld = 0;
-    let flyRamps = NO_RAMPS;
+    let flyRamps = cameShip?.ramps ?? NO_RAMPS;
     /** In flight mode, its throttle's setting (binds.ts `throttleOf`); its mode's key or button held last beat. */
     let throttle = THROTTLE_NONE;
-    /** Its dimmers (ships/controls.ts DIMMERS: its cockpit's lamps, its panels, its HUD), 0 to 1, kept while the page is open; the one under the mouse. */
-    const dials: [number, number, number] = [1, 1, 1];
+    /** Its dimmers (ships/controls.ts DIMMERS: its cockpit's lamps, its panels, its HUD), 0 to 1, kept while the page is open and flown over to another world; the one looked at. */
+    const dials: [number, number, number] = cameShip?.dials ? [...cameShip.dials] : [1, 1, 1];
     let dimmerOver: number | null = null;
     /** Its HUD this beat (none: not shown); when it came on and went off (ms), and whether it was on last beat. */
     let hudNow: Hud | null = null;
-    let [hudOn, hudOff, hudWasOn] = [-Infinity, -Infinity, false];
-    let modeWas = false;
+    // (Flown over to this world powered, its HUD already on: not coming on again.)
+    let [hudOn, hudOff, hudWasOn] = [-Infinity, -Infinity, !!cameShip?.on];
+    let modeWas = cameShip?.held?.mode ?? false;
     /** A full-range throttle turned to back (binds.ts `reverse`); its key or button held last beat. */
     let reversed = false;
-    let reverseWas = false;
+    let reverseWas = cameShip?.held?.reverse ?? false;
     /**
      * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
      * ahead, radians, right and down, kept so once let go, back ahead as its key is tapped (lookRound.ts; the owner: "Quick press of Alt recenters it"); the far view's orbit round the jumper (the owner: "add an orbit view around the jumper when in
      * external camera mode/3rd person far"): round from behind it, down, how far, m (the wheel).
      */
-    let head: Look = LOOK_AHEAD;
+    let head: Look = cameShip?.looked ?? LOOK_AHEAD;
     // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
     const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };
     /** When the view from outside was last moved round it by hand (ms). */
-    let orbitMoved = -Infinity;
+    let orbitMoved = cameShip?.orbitMoved ?? -Infinity;
     /** The views from the jumper as they follow it (jumperFly.ts followed): from outside, chasing it; from the seat, faintly. */
     let chase: Follow | null = null;
     let cockpit: Follow | null = null;
@@ -1138,7 +1152,9 @@ export function CameraTrial() {
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
     /** Its jumper as its drive's moments were last heard: powered, its pods' way. */
-    let shipHeard = { on: ship?.on ?? false, pods: { speed: ship?.pods.speed ?? 0 } };
+    // (Flown over to this world powered: its power not heard coming on again.)
+    const heardFrom = cameShip ?? ship;
+    let shipHeard = { on: heardFrom?.on ?? false, pods: { speed: heardFrom?.pods.speed ?? 0 } };
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -1685,6 +1701,8 @@ export function CameraTrial() {
       // (Kept turned once let go; its key tapped, back ahead: lookRound.ts.)
       head = lookStep(head, looking, dt);
       if (!piloting) flyHand.mouse = { x: 0, y: 0 };
+      // (Flown over to this world in place: the stick where he left it, once he is seated again.)
+      else if (stickHanded) [flyHand.mouse, stickHanded] = [stickHanded, null];
       // (Back to the middle by itself as the mouse rests, flying: the owner, "make the mouse auto-recenter in flight"; binds.ts `recenter`.)
       else if (!looking) flyHand.mouse = recentred(flyHand.mouse, dt, binds.recenter);
       // (Seated, Left Alt is not the walk key: it would toggle his walking.)
@@ -1857,7 +1875,7 @@ export function CameraTrial() {
             const jumper = (to: SpaceBody): JumperHanded => {
               const home: Far = farHeld ? (farHeld.of === 'home' ? farHeld : rebased(farHeld, 'home', bodies.find((b) => b.key === farHeld.of)!.at, [0, 0, 0], heavens.axes)) : farOf(held, heavens.axes, spin);
               const there = rebased(home, to.key, [0, 0, 0], to.at, heavens.axes);
-              return { far: { p: there.p, v: there.v, q: there.q, w: there.w }, drivePart, on: ship!.on, power: ship!.drive, flies: ship!.flies, pods: ship!.pods, throttle, reversed, head: headOn, lamps: shipLamps, lampsWay: shipLampsWay, ramp: shipTo, rampWay: shipWay, seat: sitting!.place, view: viewWas, orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target } };
+              return { far: { p: there.p, v: there.v, q: there.q, w: there.w }, drivePart, on: ship!.on, power: ship!.drive, flies: ship!.flies, pods: ship!.pods, throttle, reversed, head: headOn, lamps: shipLamps, lampsWay: shipLampsWay, ramp: shipTo, rampWay: shipWay, seat: sitting!.place, view: viewWas, orbit: { ...orbit }, nav: { picked: nav.picked, target: nav.target, scroll: nav.scroll, close: navClose && { ...navClose } }, dials: [...dials], looked: { ...head }, orbitMoved, ramps: { ...flyRamps }, held: { power: powerWas, lights: lightsWas, ramp: rampWas, mode: modeWas, reverse: reverseWas } };
             };
             const ways = waysIn(held.q);
             nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));
@@ -2866,7 +2884,7 @@ export function CameraTrial() {
       Object.assign(JOGS, { from: 2.1, above: false });
       MOVES.sprint = MOVES_DEFAULTS.sprint;
       controls.dispose();
-      flyHand.dispose();
+      flyHand.dispose(true);
       height.dispose();
       r.dispose();
     };
