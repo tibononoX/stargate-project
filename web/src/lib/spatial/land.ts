@@ -83,16 +83,23 @@ const ON_THE_FACE = 1.5;
 /** Where a way to a slope ends, to see what stands across it: on its face, over its ground (its echo comes back from under it, `Answer.at`). */
 const onTheFace = (ground: Heights, at: At): At => ({ x: at.x, y: ground(at.x, at.z) + 1, z: at.z });
 
+/** How far the land stands over a source's way to each slope and on to the ear, at its highest (m; 0 or less: clear): what its echoes are muffled by. */
+export const waysOver = (from: At, ear: At, answers: readonly Answer[], ground: Heights): number[] =>
+  answers.map((a) => {
+    const face = onTheFace(ground, a.at);
+    return Math.max(blocking(from, face, ground, 12), blocking(face, ear, ground, 12)) - ON_THE_FACE;
+  });
 /**
  * A source's early echoes off the slopes round the ear: its way to each and on to the ear, the strongest `most`; a ridge across either leg of it
- * muffles it as it does the straight way (`screened`): a gate behind a hill is not heard louder off the slopes that cannot see it.
+ * muffles it as it does the straight way (`screened`): a gate behind a hill is not heard louder off the slopes that cannot see it. `ground`: the land, or
+ * what stands over each way as last looked at (`waysOver`).
  */
-export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number, ground?: Heights, heard: Heard = AS_THE_GATE): Way[] {
+export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number, ground?: Heights | readonly number[], heard: Heard = AS_THE_GATE): Way[] {
+  const overs = typeof ground === 'function' ? waysOver(from, ear, answers, ground) : ground;
   return answers
-    .map((a) => {
+    .map((a, i) => {
       const way = Math.hypot(a.at.x - from.x, a.at.y - from.y, a.at.z - from.z) + Math.hypot(a.at.x - ear.x, a.at.y - ear.y, a.at.z - ear.z);
-      const face = ground ? onTheFace(ground, a.at) : a.at;
-      const screen = screened(ground ? Math.max(blocking(from, face, ground, 12), blocking(face, ear, ground, 12)) - ON_THE_FACE : 0);
+      const screen = screened(overs?.[i] ?? 0);
       return {
         delay: way / Math.max(1, air.speed),
         gain: SENDS_BACK * a.strength * (heard.reference / Math.max(heard.nearest, way)) * 10 ** (-screen.loss / 20),

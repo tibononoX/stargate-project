@@ -12,7 +12,7 @@
 import type { Renderer } from '../ambience/renderer.ts';
 import { bufferOf } from '../ambience/kit.ts';
 import { AS_THE_GATE, GROUND_DIP, GROUND_Q, direct, type At, type Ear, type Heard, type Heights, type Medium, type Towards, type Way } from './paths.ts';
-import { echoesOf, lateOf, reverberant, surroundings, type Answer } from './land.ts';
+import { echoesOf, lateOf, reverberant, surroundings, waysOver, type Answer } from './land.ts';
 
 /** What the ear hears from now: where it is, the land, the air there (its medium, its level and highs: air.ts `airAt`), how soft the ground is (0 rock to 1 grass, snow). */
 export type Hearing = { ear: Ear; ground: Heights; medium: Medium; level: number; cutoff: number; soft: number };
@@ -23,6 +23,8 @@ export const LONGEST = 12;
 export const ECHOES = 5;
 /** The land is looked at again once the ear has moved this far (m), or the land has changed (another world, the chart moved). */
 export const AGAIN = 30;
+/** And no more often than this (s), however fast it goes. */
+export const LOOKS_EVERY = 0.5;
 /**
  * A way whose length changes faster than this (its delay, s, against the time it has to change) is not glided over but faded out and back in at its
  * new length: a slope's echo handed to another slope, the ear sent elsewhere. Slower, it glides (Doppler's shift: half as high or low at most).
@@ -100,6 +102,8 @@ export class Emitter {
   at: At = { x: 0, y: 0, z: 0 };
   /** The ways it was last heard by (the straight one first), for whoever measures. */
   heard: { direct: Way & { distance: number; over: number }; echoes: Way[] } | null = null;
+  /** What stood over its echoes' ways as last looked at, and when (audio time). */
+  private over: { answers: readonly Answer[]; when: number; ways: number[] } | null = null;
   private readonly direct: Tap;
   private readonly echoes: Tap[];
   private readonly late: GainNode;
@@ -115,8 +119,17 @@ export class Emitter {
   }
 
   hear(h: Hearing, answers: readonly Answer[], send: number, at: number, nyquist: number) {
+    // (Farther than any way heard, `Tap.set`: silent, the land between never gone through. A gate on another world is put 10,000 km off.)
+    if (Math.hypot(this.at.x - h.ear.x, this.at.y - h.ear.y, this.at.z - h.ear.z) / Math.max(1, h.medium.speed) >= LONGEST - 0.05) {
+      this.heard = null;
+      for (const t of [this.direct, ...this.echoes]) t.set(null, at, nyquist);
+      this.late.gain.setTargetAtTime(0, at, 0.15);
+      return;
+    }
     const d = direct(this.at, h.ear, h.ground, h.medium, h.soft, this.heardAs);
-    const e = this.echoes.length > 0 ? echoesOf(this.at, h.ear, answers, h.medium, this.echoes.length, h.ground, this.heardAs) : [];
+    // (What stands over its echoes' ways looked at again at most so often: some 24 places of the land each, for each slope and each sound.)
+    if (this.echoes.length > 0 && (this.over?.answers !== answers || at - this.over.when >= LOOKS_EVERY)) this.over = { answers, when: at, ways: waysOver(this.at, h.ear, answers, h.ground) };
+    const e = this.echoes.length > 0 ? echoesOf(this.at, h.ear, answers, h.medium, this.echoes.length, this.over!.ways, this.heardAs) : [];
     this.heard = { direct: d, echoes: e };
     this.direct.set(d, at, nyquist);
     this.echoes.forEach((t, i) => t.set(e[i] ?? null, at, nyquist));
@@ -140,7 +153,7 @@ export class SpatialScene {
   private live = 0;
   private readonly emitters = new Set<Emitter>();
   private answers: Answer[] = [];
-  private lookedFrom: { at: At; ground: Heights } | null = null;
+  private lookedFrom: { at: At; ground: Heights; when: number } | null = null;
   private late = { decay: 0, predelay: 0, brightness: 0, send: 0 };
   private asked = 0;
 
@@ -181,15 +194,27 @@ export class SpatialScene {
 
   /** The ear, the land and the air now, at `at` (audio time): every emitter heard again. */
   hear(h: Hearing, at = this.ctx.currentTime) {
-    const was = this.lookedFrom;
-    if (!was || was.ground !== h.ground || Math.hypot(h.ear.x - was.at.x, h.ear.y - was.at.y, h.ear.z - was.at.z) > AGAIN) {
-      this.answers = surroundings(h.ear, h.ground);
-      this.lookedFrom = { at: { x: h.ear.x, y: h.ear.y, z: h.ear.z }, ground: h.ground };
-      this.lateFor(lateOf(this.answers), at);
-    }
     const nyquist = this.ctx.sampleRate / 2 - 100;
     this.out.gain.setTargetAtTime(h.level, at, 0.3);
     this.air.frequency.setTargetAtTime(Math.min(nyquist, Math.max(200, h.cutoff || 200)), at, 0.3);
+    // (No air: nothing heard, the land round not looked at either.)
+    if (h.level <= 0) {
+      this.answers = [];
+      this.lookedFrom = null;
+      return;
+    }
+    const was = this.lookedFrom;
+    // (Flying, looked at again at most so often: each look is a thousand places of the land.)
+    const moved = was ? Math.hypot(h.ear.x - was.at.x, h.ear.y - was.at.y, h.ear.z - was.at.z) : Infinity;
+    if (was && was.ground === h.ground && moved < AGAIN * 20 && at - was.when < LOOKS_EVERY) {
+      for (const e of this.emitters) e.hear(h, this.answers, this.late.send, at, nyquist);
+      return;
+    }
+    if (!was || was.ground !== h.ground || moved > AGAIN) {
+      this.answers = surroundings(h.ear, h.ground);
+      this.lookedFrom = { at: { x: h.ear.x, y: h.ear.y, z: h.ear.z }, ground: h.ground, when: at };
+      this.lateFor(lateOf(this.answers), at);
+    }
     for (const e of this.emitters) e.hear(h, this.answers, this.late.send, at, nyquist);
   }
 

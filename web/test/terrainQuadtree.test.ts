@@ -133,6 +133,23 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
     }
   });
 
+  it('covers it once too with pieces not made yet, coarser ones in their place: never a hole (the owner\'s video: black squares flying down to a moon)', () => {
+    const ranges = rangesOf(R);
+    const shareOf = (list: readonly Drawn[]) => list.reduce((sum, { node, quarters }) => sum + [1, 2, 4, 8].filter((q) => quarters & q).length / 4 / 4 ** node.depth, 0);
+    const whole = shareOf(selected([0, 0, R * 3], R, 0, ranges));
+    for (const high of [2, 3000, 60_000, 900_000]) {
+      const eye = [0.2, 0.5, 0.84].map((c) => (c / Math.hypot(0.2, 0.5, 0.84)) * (R + high)) as unknown as V3;
+      for (const every of [2, 3, 7]) {
+        const asked: Node[] = [];
+        const made = (n: Node) => n.depth === 0 || (n.i * 31 + n.j * 17 + n.depth * 7 + n.face) % every !== 0;
+        const drawn = selected(eye, R, 0, ranges, null, { ready: made, used: () => {}, missing: (n) => void asked.push(n) });
+        expect(shareOf(drawn), `${high} m up, one in ${every} not made`).toBeCloseTo(whole, 9);
+        expect(drawn.every(({ node }) => made(node))).toBe(true);
+        expect(asked.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('has neighbours one level apart at most, across faces and corners too', () => {
     for (const { name, eye } of eyes) {
       const drawn = selected(eye, R, 0, ranges);

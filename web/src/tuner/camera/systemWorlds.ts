@@ -50,17 +50,19 @@ export function stageOf(radius: number, off: number, perRadian: number, relief =
 export type Own = { moon: string | null; round: string | null; sphere: number };
 /**
  * A world one may come down to, from where the ship is: how near (its radii from its middle), where its frame takes the ship (its radii; 0: not from here), how
- * near that is as a share of it (under 1 within), how straight the ship heads for it (a cosine), how many pixels its relief is; whether it is to be made ahead
- * now, whether it may be given up, whether its frame takes the ship now.
+ * near that is as a share of it (under 1 within), how straight the ship heads for it (a cosine), how many pixels its relief is; whether it is the jumper's target;
+ * whether it is to be made ahead now, whether it may be given up, whether its frame takes the ship now.
  */
-export type Near = { b: Body; id: string; near: number; over: number; share: number; heading: number; px: number; make: boolean; done: boolean; takes: boolean };
+export type Near = { b: Body; id: string; near: number; over: number; share: number; heading: number; px: number; aimed: boolean; make: boolean; done: boolean; takes: boolean };
 
 /**
  * Every world of the system one may come down to but the page's own, the one the ship is deepest in (or nearest to be in) first. `at`, `ahead`: where the ship is
  * (m, from the page's world's middle, in its land's frame), its way; `canLand`: a planet with ground (its place in the system); `bigAs`: how big a moon is a
- * world, m (rock.ts ROCK_UNDER); `perRadian`: how many pixels a radian of the view is.
+ * world, m (rock.ts ROCK_UNDER); `perRadian`: how many pixels a radian of the view is; `target`: the jumper's, by its nav (its id): made ahead however far, as
+ * soon as the ship is up where space begins. (Made from some 72,000 km off, a moon flown to at a tenth of light's speed had 3 s of the 10 it takes, its land
+ * popping in when it was reached: the owner's video, 2026-12-15.)
  */
-export function worldsNear(at: V3, ahead: V3, own: Own, bodies: readonly Body[], canLand: (index: number) => boolean, bigAs: number, perRadian: number): Near[] {
+export function worldsNear(at: V3, ahead: V3, own: Own, bodies: readonly Body[], canLand: (index: number) => boolean, bigAs: number, perRadian: number, target: string | null = null): Near[] {
   const out = Math.hypot(...at);
   const outward = dot(at, ahead) > 0;
   // (Within the sphere of the page's own world's pull, only what goes round within it takes the ship; out of a moon's, its planet, a little past its edge.)
@@ -79,13 +81,14 @@ export function worldsNear(at: V3, ahead: V3, own: Own, bodies: readonly Body[],
     const inside = !home || Math.hypot(...b.at) <= own.sphere;
     const round = b.key === own.round;
     const px = detailPx(b.radius, off, perRadian);
-    const make = moon
+    const aimed = b.id === target;
+    const make = aimed || (moon
       ? inside && ((share < MOON.from && heading > 0.7) || share < MOON.anyway || (heading > 0.7 && px > MADE_PX))
       : round && home
         ? out > LEAVING.from * own.sphere && outward
-        : inside && radii < PLANET.from && (heading > 0.7 || radii < PLANET.anyway);
-    const done = moon ? share > MOON.until && px < MADE_PX : round && home ? out < LEAVING.kept * own.sphere : radii > PLANET.until;
-    near.push({ b, id: b.id, near: radii, over: inside ? over : 0, share, heading, px, make, done, takes: inside && radii < over });
+        : inside && radii < PLANET.from && (heading > 0.7 || radii < PLANET.anyway));
+    const done = !aimed && (moon ? share > MOON.until && px < MADE_PX : round && home ? out < LEAVING.kept * own.sphere : radii > PLANET.until);
+    near.push({ b, id: b.id, near: radii, over: inside ? over : 0, share, heading, px, aimed, make, done, takes: inside && radii < over });
   }
   return near.sort((a, b) => a.share - b.share);
 }
@@ -94,10 +97,11 @@ export function worldsNear(at: V3, ahead: V3, own: Own, bodies: readonly Body[],
 export type HeldAs = { id: string; whole: boolean; scene: boolean };
 /**
  * What to do this beat (`near`: worldsNear, the deepest in first; `held`): the world to begin making, if any (one at a time); those that are to have a scene;
- * those to let go of: one being made the ship turned away from, and past HELD_MOST the farthest.
+ * those to let go of: one being made the ship turned away from, and past HELD_MOST the farthest. The target before any other.
  */
 export function worldsWanted(near: readonly Near[], held: readonly HeldAs[]): { make: Near | null; scenes: string[]; leave: string[] } {
   const by = new Map(held.map((h) => [h.id, h]));
+  near = [...near.filter((n) => n.aimed), ...near.filter((n) => !n.aimed)];
   const rank = new Map(near.map((n, i) => [n.id, i]));
   const leave = held.filter((h) => !h.whole && (near.find((n) => n.id === h.id)?.done ?? true)).map((h) => h.id);
   const making = held.some((h) => !h.whole && !leave.includes(h.id));
@@ -107,7 +111,7 @@ export function worldsWanted(near: readonly Near[], held: readonly HeldAs[]): { 
   const scenes = near
     .filter((n) => {
       const h = by.get(n.id);
-      return h?.whole && !leave.includes(n.id) && (n.share < SCENE_FROM * (h.scene ? 2 : 1) || n.px > MADE_PX);
+      return h?.whole && !leave.includes(n.id) && (n.aimed || n.share < SCENE_FROM * (h.scene ? 2 : 1) || n.px > MADE_PX);
     })
     .slice(0, SCENES_MOST)
     .map((n) => n.id);

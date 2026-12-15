@@ -158,16 +158,17 @@ export type Care = { ready(n: Node): boolean; used(n: Node): void; missing(n: No
 export function selected(eye: V3, radius: number, hRef: number, ranges: { range: number[]; start: number[] }, cull: Culling | null = null, care: Care | null = null): Drawn[] {
   const out: Drawn[] = [];
   const at = radius + hRef;
-  // (True: drawn by it or its children; false: past its range, its parent draws it; null: not made yet, and too fine for its parent to stand in for
-  // it (two levels and more): left out till it is.)
-  const visit = (n: Node): boolean | null => {
+  // (True: drawn by it or its children, or hidden; false: past its range, or not made yet: what it comes from draws it, however much coarser than what is
+  // asked there. Its edge may then not meet finer land's beside it, a line here and there till it is made. Left out where two levels were wanting, as it
+  // was, flying fast down to a moon left black squares some tens of km wide, the sky through the land: the owner's video, 2026-12-15.)
+  const visit = (n: Node): boolean => {
     const near = nearest(n, eye, at);
     // (Past its own range: its parent draws it.)
     if (near > ranges.range[n.depth]!) return false;
     if (cull && hidden(n, eye, radius, cull)) return true;
     if (care && !care.ready(n)) {
       care.missing(n, near);
-      return n.depth < LEAF && near <= ranges.range[n.depth + 1]! ? null : false;
+      return false;
     }
     care?.used(n);
     if (n.depth === LEAF || near > ranges.range[n.depth + 1]!) {
@@ -175,7 +176,7 @@ export function selected(eye: V3, radius: number, hRef: number, ranges: { range:
       return true;
     }
     let quarters = 0;
-    for (let q = 0; q < 4; q++) if (visit(childOf(n, q)) === false) quarters |= 1 << q;
+    for (let q = 0; q < 4; q++) if (!visit(childOf(n, q))) quarters |= 1 << q;
     if (quarters) out.push({ node: n, quarters });
     return true;
   };

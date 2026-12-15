@@ -1227,7 +1227,7 @@ export function CameraTrial() {
       // (A moon's: as far as it carries a ship wholly, or its pull holds it if that is nearer, as it takes one: worldsNear.)
       const sphere = round ? Math.min(heavens.home.sphere, moonReach({ radius: RADIUS, mass: heavens.home.mass }, Math.hypot(...round.at), round.mass)) : heavens.home.sphere;
       sought = true;
-      near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian);
+      near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian, nav.target);
       worlds.step(near, at, heavens, moment);
       const to = may ? near.find((n) => n.takes && worlds.whole(n.id)) : undefined;
       if (to) taken = { id: to.id, ...carried(to.b) };

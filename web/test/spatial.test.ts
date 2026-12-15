@@ -206,3 +206,41 @@ describe('the planet heard from the land round the ear', () => {
     expect(worldNear(sea, at('plains'), null, 9)).toBe(sea);
   });
 });
+
+describe("the land looked at for its sounds, flying low and fast (the owner's video, 2026-12-15: 7 frames a second over a moon)", () => {
+  /** An audio graph that does nothing: every node's every parameter takes anything. */
+  const param = () => new Proxy({}, { get: () => () => undefined, set: () => true });
+  const node = class {
+    constructor() {
+      return new Proxy(this, { get: (_, k) => (k === 'connect' ? (to: unknown) => to : k === 'disconnect' ? () => undefined : param()), set: () => true });
+    }
+  };
+  for (const name of ['GainNode', 'DelayNode', 'BiquadFilterNode', 'ConvolverNode', 'PannerNode']) vi.stubGlobal(name, node);
+  const heard = (more: Partial<Hearing>, beats: number, move = 40) => {
+    let asks = 0;
+    // (A valley, slopes answering on both sides.)
+    const ground = (x: number) => (asks++, Math.max(0, Math.abs(x) - 200) * 0.8);
+    const scene = new SpatialScene({ sampleRate: 48000, currentTime: 0 } as unknown as BaseAudioContext, new node() as unknown as AudioNode, { run: () => undefined } as unknown as Renderer);
+    const [near, far] = [scene.emitter(), scene.emitter()];
+    near.at = { x: 10, y: 2, z: 0 };
+    far.at = { x: 1e7, y: 0, z: 0 };
+    const each: number[] = [];
+    for (let k = 0; k < beats; k++) {
+      asks = 0;
+      scene.hear({ ear: { x: 0, y: 5, z: -k * move, yaw: 0 }, ground, medium: { absorb: 1, speed: 340 }, level: 1, cutoff: 20000, soft: 0, ...more }, k * 0.1);
+      each.push(asks);
+    }
+    return { each, near, far, scene };
+  };
+  it('is not at all where there is no air', () => {
+    expect(heard({ level: 0 }, 5).each).toEqual([0, 0, 0, 0, 0]);
+  });
+  it('is twice a second at most, its slopes and what stands over its echoes; a sound too far to be heard costs nothing', () => {
+    const { each, near, far, scene } = heard({}, 11);
+    expect(scene.land.length).toBeGreaterThan(4);
+    expect(near.heard!.echoes.length).toBeGreaterThan(0);
+    expect(far.heard).toBeNull();
+    expect(each[0]).toBeGreaterThan(500);
+    expect(each.filter((n) => n > 100).length).toBeLessThanOrEqual(3);
+  });
+});
