@@ -407,13 +407,15 @@ ${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${
       // (The view's steps, fewer the more it looks down (shorter there); then the sun's from where the view met the relief, back up through it: what stands
       // between takes the sun from it, the sky's light left, the shade of the Witness-like look (docs/LOOK_RULES.md). Both in one loop, one reading of the
       // relief: a shader's call is copied where it is written, and the land's program is compiled at every load.)
-      int gSteps = int(mix(${PARALLAX.steps.toFixed(1)}, ${PARALLAX.fewest.toFixed(1)}, gDown));
+      // (And none finer than the pixels it moves what is seen by: two or three steps where that is two.)
+      int gSteps = min(int(mix(${PARALLAX.steps.toFixed(1)}, ${PARALLAX.fewest.toFixed(1)}, gDown)), 2 + int(length(gAlong) * (gAmp + gTop) / px));
       float gSpan = gAmp + gTop;
       float gStep = gSpan / float(gSteps);
       float gSunUp = dot(u_sunTo, n);
-      int gSun = gSunUp > 0.05 ? ${PARALLAX.sunSteps} : 0;
       vec2 gSunAlong = u_sunTo.xz / max(gSunUp, 0.05);
-      float gRise = min(gSpan, ${PARALLAX.side.toFixed(2)} / max(length(gSunAlong), 1e-4)) / ${PARALLAX.sunSteps.toFixed(1)};
+      float gLong = min(gSpan, ${PARALLAX.side.toFixed(2)} / max(length(gSunAlong), 1e-4));
+      int gSun = gSunUp > 0.05 ? min(${PARALLAX.sunSteps}, 1 + int(length(gSunAlong) * gLong / px)) : 0;
+      float gRise = gLong / float(max(gSun, 1));
       float gWas = 0.0;
       float gHit = gAmp;
       int gI = 0;

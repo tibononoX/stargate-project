@@ -505,6 +505,17 @@ float ${COVERS.map((_, i) => `cw${i}_`).join(', ')};
 void coverWeights(float summer, float warm, float winter, float wets, float growing, float dry, float term, float belts, float field, float s, float above) {
 ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   s = max(s, 1e-6);
+  // (A world without water's, by its caps, its old seas' floors and its high ground alone, at once: nothing of what follows is of one. The same as above.)
+  if (kit_.x > 0.5) {
+    float caps = side_((kit_.z - summer) / ${f(CHOICE.warmth)}, field, s);
+    float sea = side_((oldSea_ - (above - craterUnder_)) / ${f(HIGH_EDGE)}, field, s);
+    float high = side_((above - craterUnder_ - kit_.w) / ${f(HIGH_EDGE)}, field, s);
+    cw${AT.ice}_ = caps;
+    cw${AT['dried sea bed']}_ = (1.0 - caps) * sea;
+    cw${AT['high ground']}_ = (1.0 - caps) * (1.0 - sea) * high;
+    cw${AT['lava plain']}_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
+    return;
+  }
   float lw = log(max(wets, 1e-6));
   float W = ${f(Math.log(1 + CHOICE.wets))};
   float rest = 1.0;
@@ -573,16 +584,6 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   // but its caps, its ground by its past.)
   if (kit_.y > 0.5) {
 ${PLANT_COVERS.map((p) => `    cw${AT[COLD_PLANTS.includes(p) ? 'frost-broken stone' : 'badlands']}_ += cw${AT[p]}_;\n    cw${AT[p]}_ = 0.0;`).join('\n')}
-  }
-  if (kit_.x > 0.5) {
-    float caps = side_((kit_.z - summer) / ${f(CHOICE.warmth)}, field, s);
-    float sea = side_((oldSea_ - (above - craterUnder_)) / ${f(HIGH_EDGE)}, field, s);
-    float high = side_((above - craterUnder_ - kit_.w) / ${f(HIGH_EDGE)}, field, s);
-${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
-    cw${AT.ice}_ = caps;
-    cw${AT['dried sea bed']}_ = (1.0 - caps) * sea;
-    cw${AT['high ground']}_ = (1.0 - caps) * (1.0 - sea) * high;
-    cw${AT['lava plain']}_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
   }
 }
 // A spot's summer warmth and rain, shifted by where it lies and how sunny its slope is (cover.ts shiftedBy).
