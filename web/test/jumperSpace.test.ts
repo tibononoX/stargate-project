@@ -359,7 +359,7 @@ describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase
     // (The free camera handed over as a tool's word only, `&roam`: docs/real-sky-plan/10 phase 9.)
     expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
     expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5&still', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
-    expect(source('voyage.ts')).toContain('near: number; jumper?: Handed };');
+    expect(source('voyage.ts')).toContain('  jumper?: Handed;\n};');
   });
 });
 

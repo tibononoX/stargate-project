@@ -183,6 +183,10 @@ happen on its own just like the ground matching". Seen in their video: by its mo
 - The cabin's flicker in the owner's video (145 to 166 s) was not this: its sun's shadow in the cabin, its map redrawn every beat in flight, on the
   windscreen's frame grazed by the sun (glShip.ts `prepare`, `sunny`): told to the jumper's own session.
 
+**Far from the page's origin** (2026-12-15; the owner: "the character basically bugged out (coordinates issue probably)", then "switch the reference to
+the ship itself so it becomes 0,0,0"): past 100 km from it, what is near the eye is drawn from the eye's place, the pilot and the jumper whole 7 AU out
+(farOrigin.ts; docs/render-tricks/05). The HUD and the nav drawn past 200 radii too, the planet a disc (glTrial.ts).
+
 ## Not in it
 
 - Its own look in space mode (the streaks, the sound, the cockpit's light).

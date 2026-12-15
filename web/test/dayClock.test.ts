@@ -47,6 +47,17 @@ describe("Play in 3D's clock", () => {
     expect(momentOf(fast, T0)).toBe(T0);
   });
 
+  it('held at ?moment= itself, whatever the world\'s day: a planet\'s page and its moon\'s at the same moment (docs/real-sky-plan/11 phase 5)', () => {
+    const [a, b] = [TILTED[0]!.env, TILTED[1]!.env];
+    for (const env of [a, b]) {
+      const c = openingClock(env, T0, new URLSearchParams('moment=1765010449950'));
+      expect(c.speed).toBe(0);
+      expect(momentOf(c, T0 + 99_000)).toBe(1765010449950);
+    }
+    // (With ?now=, each world's own ten o'clock that day: not the same moment.)
+    expect(momentOf(openingClock(a, T0, new URLSearchParams('now=1765005000000')), T0)).not.toBe(momentOf(openingClock(b, T0, new URLSearchParams('now=1765005000000')), T0));
+  });
+
   it('sets an hour or a day by hand and goes on from there at its pace', () => {
     const { env } = TILTED[2]!;
     const c = setHourDay(liveClock(T0), env, T0, { hour: 7.5 });

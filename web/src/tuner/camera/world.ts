@@ -1,11 +1,13 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { addressPlace } from '../../lib/galaxy/places.ts';
+import { galaxyPicture, galaxyTurn, milkyFrom, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
+import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, STAR_CELLS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { albedoOf, covered, gateBasis, heavensAt, lawOf, litShare, seenMiddle, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
@@ -20,7 +22,7 @@ import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
-import { BODY, ENV, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced } from './planet.ts';
+import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
 let picked = 0;
@@ -207,7 +209,7 @@ function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] 
     all.push({ at: way, light: h.giant.face.mean.map((c) => c * k) as unknown as V3, kind: 'giant', which: 0, bright: false });
   }
   h.suns.forEach((s, i) => all.push({ at: s.way, light: sunTint(s).map((c) => c * (1 - s.hidden)) as unknown as V3, kind: 'sun', which: i, bright: false }));
-  for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });
+  for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS, [0, 0, 0], airPhase)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });
   const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   return all
     .filter((b) => lum(b.light) > 0)
@@ -420,9 +422,52 @@ function spreadAt(n: AsDrawn, alpha: number): V3 {
   return [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * t) as unknown as V3;
 }
 /**
+ * A planet with air by its phase as its own air lays its light (planetAir.ts spreadOf, over its full's), by colour; none, a moon or a Lambert ball. At a
+ * crescent its air's light forward round its limb, as its own page draws its land from out there: World 3000 from Moon b's sphere 148 degrees from full,
+ * some 0.11 of its full where Lambert's had 0.018 (docs/real-sky-plan/11 phase 5, Option A). Its whole as bright full as its geometric albedo, as before.
+ */
+export function airPhase(n: AsDrawn, alpha: number): V3 | null {
+  if (!n.air || n.lambert || n.law) return null;
+  const [s, f] = [spreadAt(n, alpha), spreadAt(n, 0)];
+  return [s[0] / f[0], s[1] / f[1], s[2] / f[2]];
+}
+/**
  * The page's own world as the sky draws its system's other planets, from far out: as every other planet's page draws it (neighbours.ts planetAsSeen, its
  * ground's mean once baked), so that nothing of it changes as the ship goes over from one page to the next (docs/real-sky-plan/10 phase 8).
  */
+/**
+ * The sky's own stars (docs/real-sky-plan/12, the night sky's first): the galaxy's round the system, where its gate's address puts it as the galaxy map
+ * does (lib/galaxy/places.ts), as bright as they are from there (galaxyStars.ts), the canon worlds' own suns among them where theirs put them; turned into
+ * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page; and the Milky Way's light from there, in
+ * rows under them (milkyAt, the night sky's second), the turn with it. None for a world of another galaxy's (shared lore.ts: Pegasus, Ida, Destiny), whose
+ * sky keeps the stars it had.
+ */
+let galaxyCells: { picture: Uint8Array; turn: number[] } | null | undefined;
+export function galaxySky(): { picture: Uint8Array; turn: number[] } | null {
+  if (galaxyCells !== undefined) return galaxyCells;
+  const lore = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED);
+  const place = lore && lore.galaxy !== 'milky-way' ? null : addressPlace(GATE.address);
+  if (!place) return (galaxyCells = null);
+  const stars: GalaxyStar[] = starsFrom(place);
+  for (const w of LORE_WORLDS) {
+    const seed = LORE_SEEDS[w.name]?.[0];
+    if (w.galaxy !== 'milky-way' || seed === undefined || seed === SYSTEM_SEED) continue;
+    const at = addressPlace(loreAddress(w, seed).address);
+    if (!at) continue;
+    const { star } = starSystem(seededPlanet(seed), seed);
+    const seen = sunSeen(place, at, star.luminosity, star.temperature);
+    if (seen) stars.push(seen);
+  }
+  const turn = galaxyTurn(SYSTEM_SEED);
+  // (And the Milky Way's light from there, in the galaxy's own ways: the night sky's second.)
+  const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);
+  return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn });
+}
+/**
+ * A moon's page's own world's dust's phase law (heavens.ts lawOf), or none: its land lit so from high up (glTrial.ts u_dust), as every other page draws its
+ * ball (docs/real-sky-plan/11 phase 5, Option A).
+ */
+export const homeDust = (): PhaseLaw | null => (MOON ? lawOf(systemMapOf(GATE_WORLD, SYSTEM_SEED).byId.get(MOON)?.surface ?? 'rock') : null);
 let homeKept: { ground: unknown; drawn: AsDrawn } | null = null;
 let homeSeen: Neighbour | null = null;
 function homeDrawn(): AsDrawn {
@@ -452,7 +497,7 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
   const from: V3 = eye ?? [0, 0, 0];
   const sunFar = Math.hypot(...h.sun.map((c, i) => c * h.sunFar - from[i]!));
-  const list: (SkyPlanet & { far: number })[] = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(({ n, p, way, far, wide, alpha, light, shine }) => {
+  const list: (SkyPlanet & { far: number })[] = neighbourLightsOf(h, all, planetReflects(), RADIUS, from, airPhase).flatMap(({ n, p, way, far, wide, alpha, light, shine }) => {
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
     // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets; its finer one near.)
     const g = n.own && groundThere(n.index);
@@ -575,7 +620,7 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
     const prime = basis.meridian.map((c, i) => c * Math.cos(lon) - east[i]! * Math.sin(lon)) as unknown as V3;
     const ground = g ? { slot: HOME_SLOT, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;
     const wide = RADIUS / far;
-    list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground, far });
+    list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide, airPhase(n, alpha)), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground, far });
   }
   // (One finer ground is drawn, the widest-looking body's that has one: the others' small ones.)
   const widest = list.filter((p) => p.near).sort((a, b) => b.wide - a.wide)[0];

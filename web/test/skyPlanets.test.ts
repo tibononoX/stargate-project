@@ -359,7 +359,8 @@ describe('their light both ways (phase 5)', () => {
     // (A moonless night's own light some 0.001 lux, 1e-8 of the Sun's (Kyba et al. 2017); a quarter Moon some 1e-7 (its full 2.5e-6, Allen's).)
     expect(best).toBeGreaterThan(1e-7);
     const world = source('world.ts');
-    expect(world).toContain("for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });");
+    // (A planet with air by its phase as its own air lays its light: docs/real-sky-plan/11 phase 5.)
+    expect(world).toContain("for (const { p, light } of neighbourLightsOf(h, neighboursNow(), [0, 0, 0], RADIUS, [0, 0, 0], airPhase)) all.push({ at: p.way, light, kind: 'planet', which: p.index, bright: false });");
     // (In the eye's meter as the giant's disc is; on the land, their way from the planet's middle, as the aurora's: glTrial.ts's last choice.)
     expect(source('glSky360.ts')).toContain("const giant = g.bodyLights.filter((b) => b.kind === 'giant' || b.kind === 'planet').reduce((sum, b) => {");
     expect(source('glTrial.ts')).toContain(": null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));");
@@ -383,6 +384,6 @@ describe('their light both ways (phase 5)', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);');
     expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
-    expect(source('world.ts')).toContain('= neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(');
+    expect(source('world.ts')).toContain('= neighbourLightsOf(h, all, planetReflects(), RADIUS, from, airPhase).flatMap(');
   });
 });

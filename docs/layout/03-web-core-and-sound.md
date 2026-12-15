@@ -4,6 +4,8 @@ A part of [LAYOUT.md](../LAYOUT.md), its index. Moved out of CLAUDE.md (the owne
 
 ```
 web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /api and /socket.io to the server on :8000
+                      playLog.ts (the dev server's: Play in 3D's log written to logs/play3d/ from its own pages alone, src/tuner/camera/
+                      debugLog.ts sending it; test/playLog.test.ts)
                       src/lib: state.ts (pure page logic, tested), store.ts (zustand), socket.ts, api.ts, router.ts, landscape.ts,
                       gradient.ts (signup picker), sounds.ts (what plays when, tested), audio.ts (Web Audio manager:
                       the player's master volume over the gate's bus (its sounds at GATE_LEVEL 0.2, the owner's), the

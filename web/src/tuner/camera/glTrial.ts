@@ -8,6 +8,7 @@ import { BODY, ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
 import type { FrameSplit } from './frameSplit.ts';
+import { fromIt, seenFrom } from './farOrigin.ts';
 import { SunSeen } from './sunSeen.ts';
 import { SHAFTS, SunShafts, sunOnWindow } from './sunShafts.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
@@ -123,6 +124,11 @@ export type TrialView = {
   skin: Float32Array | null;
   from: number;
   aside: number;
+  /**
+   * Far from the page's origin, the drawing's (farOrigin.ts, the eye's place): his bones (`skin`) given from it, the jumper's place and its eye so too, the
+   * views turned to it in 64-bit. None near.
+   */
+  origin?: V3 | null;
   light: LandLight;
   /** The wind at the ground: its way, how hard (0 to 1). */
   wind: readonly [x: number, z: number, hard: number];
@@ -136,6 +142,12 @@ export type TrialView = {
   colors: Colors;
   /** The small moons near as the rocks they are (docs/real-sky-plan/11 phase 3: CameraTrial.tsx `rocksSeen`), each in the chart's. */
   rocks?: readonly RockView[];
+  /** The page's own world's dust's phase law, if it is airless (heavens.ts lawOf): its land lit so from high up, as the other pages' ball of it. */
+  dust?: readonly [number, number] | null;
+  /** The galaxy's stars round the system and its Milky Way's light, in the stars' picture, and its turn into the system's ways (world.ts galaxySky); none, the sky's stars by chance. */
+  galaxy?: { picture: Uint8Array; turn: number[] } | null;
+  /** The eye held as open as this, its exposure times its adaptation (glSky360.ts `held`): a page made ahead, as the one the ship leaves has it. */
+  eyeHeld?: number | null;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
   jumper?: {
     parked: Parked;
@@ -855,7 +867,9 @@ ${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-pla
   // sun's maps' near and its own far, its sky dimmed under the trees near: ground_, as before.)
   float ground_ = 1.0 - smoothstep(u_nearGround.y, u_nearGround.y * 1.25, off);
   float big_ = dot(mesh, u_sunTo);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));` : ''}
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
+  if (u_dust.z > 0.0) lit = mix(lit, dustLit(big_, -dot(mesh, way), acos(clamp(-dot(u_sunTo, way), -1.0, 1.0))), u_dust.z);` : ''}
   float sky = v_kind == 1 ? 0.92 + 0.14 * n.y : 1.0;
 ${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colours near, the far land's beyond, their mean the same (R1). Each program only the land it draws: the old ring
   // mesh's ground (KIND.ground) or the terrain (KIND.far, its normal its big forms', mesh).)
@@ -1129,6 +1143,11 @@ export class TrialRenderer {
   private aurora: AuroraPass;
   /** How much of the sun's disc the eye sees (sunSeen.ts): what its glare is held to. */
   private sunSeen: SunSeen;
+  /** How open the eye is, its exposure times its adaptation; none till it has seen the sky: handed with the ship to the page ahead (voyage.ts `seen`). */
+  eyeSeen(): number | null {
+    const e = this.sky.eyeNow();
+    return e ? e.exposure * e.adapt : null;
+  }
   /** Its light through the gaps of what stands before it, round their edges (sunShafts.ts). */
   private shafts: SunShafts;
   /** The way to the sun, as the land lies (right, up, behind), as last drawn. */
@@ -1466,7 +1485,8 @@ export class TrialRenderer {
   }
   private person(made: Made, see: readonly number[], v: TrialView) {
     if (!v.model || !v.skin) return;
-    const u = this.use(made, see);
+    // (His bones given from the drawing's origin far out: the view turned to it, farOrigin.ts.)
+    const u = this.use(made, seenFrom(see, v.origin ?? null));
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
     if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
@@ -1510,7 +1530,8 @@ export class TrialRenderer {
     if (bare && far > SHIP_BARE) return;
     this.ship ??= ShipRenderer.inWorld(this.gl);
     this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
-    this.ship.prepare(jumperAt(this.shipLevel), parked, (v.jumper.lit ?? v.light).from, look);
+    // (Far out, its place given from the drawing's origin, its eye and its views so too: farOrigin.ts.)
+    this.ship.prepare(jumperAt(this.shipLevel), v.origin ? { ...parked, at: fromIt(parked.at, v.origin) } : parked, (v.jumper.lit ?? v.light).from, look);
     this.shipNow = { x, y, z, r: radius };
   }
 
@@ -1555,7 +1576,8 @@ export class TrialRenderer {
     // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
     const skyShare = v.jumper?.sky ?? 1;
     const light = v.jumper?.lit ?? v.light;
-    this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+    const o = v.origin ?? null;
+    this.ship!.drawIn(seenFrom(see, o), { at: fromIt([eye.x, eye.y, eye.z], o), right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }, o);
   }
 
   /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m; `range`, the share of the depth it is drawn into. */
@@ -1878,7 +1900,7 @@ export class TrialRenderer {
     const j = this.shipNow && v.jumper;
     const ship = j ? [...j.parked.at, j.parked.yaw, j.look.turn, j.look.pods, j.look.door, j.look.weapons, this.shipLevel] : [];
     const casting = (see: readonly number[], at: readonly number[], to: number, deep: number) => {
-      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);
+      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(seenFrom(see, v.origin ?? null));
     };
     const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     const drawn = isOld(s1.key, near, spare, rest);
@@ -2177,6 +2199,9 @@ export class TrialRenderer {
     // (The sun's glare as much as its disc was seen when last read: none through the gate's stone, the land, the leaves.)
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
+    this.sky.held = v.eyeHeld ?? null;
+    this.sky.dust = v.dust ?? null;
+    this.sky.setGalaxy(v.galaxy ?? null);
     const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
     // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
     // disc as ever. Their meshes let go once they are no longer about.)
@@ -2406,8 +2431,11 @@ export class TrialRenderer {
       } else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {
         // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)
         gl.depthRange(0, 0.5);
-        this.drawShip(times(lenses[0]!, turn), v);
+        const shipSee = times(lenses[0]!, turn);
+        this.drawShip(shipSee, v);
         gl.depthRange(0, 1);
+        // (Its HUD and its nav with it, as near: out here they were left undrawn, the planet once a disc (the owner: "the UI disappeared completely").)
+        if (v.jumper) this.hudPasses.push({ see: shipSee, range: [0, 0.5], parked: v.jumper.parked, lift: v.jumper.look.lift });
       }
       for (const r of rocks) {
         if (this.rocksIn.includes(r) || !isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;

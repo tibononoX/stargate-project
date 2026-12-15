@@ -41,12 +41,23 @@ export function bodiesOf(h: Heavens, radius: number): Body[] {
     ...h.suns.map((s, i): Body => ({ key: `star${i}`, kind: 'star', at: times(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0 })),
     ...(h.giant ? [{ key: 'giant', id: h.giant.id, kind: 'giant', at: h.giant.at, radius: h.giant.radius, mass: h.giant.mass, sphere: h.giant.sphere } satisfies Body] : []),
     ...h.planets.map((p): Body => ({ key: `planet${p.index}`, id: p.id, kind: 'planet', at: times(p.way, p.far), radius: p.radius, mass: p.mass, sphere: p.sphere, index: p.index })),
-    ...h.moons.map((m, i): Body => ({ key: `moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i })),
+    ...h.moons.map((m, i): Body => ({ key: `moon${i}`, id: m.id, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i })),
     // (And its other planets' moons: phase 7.)
-    ...h.planets.flatMap((p) => p.moons.map((m, i): Body => ({ key: `planet${p.index}moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: p.index }))),
+    ...h.planets.flatMap((p) => p.moons.map((m, i): Body => ({ key: `planet${p.index}moon${i}`, id: m.id, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: p.index }))),
     // (The giant's other moons, the world's sisters: the owner, 2026-12-14, "get the other moons of the gas giants sorted out".)
-    ...(h.giant ? h.giant.moons.map((m, i): Body => ({ key: `giantmoon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: -1 })) : []),
+    ...(h.giant ? h.giant.moons.map((m, i): Body => ({ key: `giantmoon${i}`, id: m.id, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: -1 })) : []),
   ];
+}
+
+/**
+ * A moon's own sphere (m): within it its pull holds a ship more than its planet's, Hill's (its distance from what it goes round times the cube root of its
+ * mass over three of that one's). Its own page takes the ship there, if it has one (docs/real-sky-plan/11 phase 5). Not its `sphere` among the bodies,
+ * which stays 0: the eye far out is kept still from its planet, as before.
+ */
+export function moonSphere(moon: Body, bodies: readonly Body[]): number {
+  const round = bodies.find((b) => (moon.of === undefined ? b.kind === 'home' : moon.of < 0 ? b.kind === 'giant' : b.key === `planet${moon.of}`));
+  if (!round) return 0;
+  return Math.hypot(...minus(moon.at, round.at)) * Math.cbrt(moon.mass / (3 * round.mass));
 }
 
 /** The body whose pull holds a place (m, from the planet's middle, in its land's frame): the one of the smallest sphere it is in, else the sun. */
