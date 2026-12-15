@@ -59,6 +59,16 @@ describe('the worlds one may come down to, from where the ship is', () => {
     expect([list(8 * LEAVING.from - 0.1, 1).make, list(8 * LEAVING.from + 0.1, 1).make, list(8 * LEAVING.from + 0.1, -1).make]).toEqual([false, true, false]);
     expect([list(8.4, 1).takes, list(8 * LEAVING.over + 0.1, 1).takes]).toEqual([false, true]);
   });
+  it('the jumper\'s target is made ahead however far it is and whatever its way, before any other, with its scene (the owner\'s video: the moon "wasn\'t preloaded")', () => {
+    const list = (target: string | null) => worldsNear([2 * R, 0, 0], [0, 1, 0], own, bodies, canLand, 200_000, 900, target);
+    expect(one(list(null), 'p3-m1')).toMatchObject({ aimed: false, make: false });
+    expect(one(list('p3-m1'), 'p3-m1')).toMatchObject({ aimed: true, make: true, done: false, takes: false });
+    expect(one(list('p1'), 'p1')).toMatchObject({ make: true, done: false, over: 0, takes: false });
+    expect(worldsWanted(list('p1'), []).make?.id).toBe('p1');
+    expect(worldsWanted(list('p1'), [{ id: 'p1', whole: true, scene: false }]).scenes).toEqual(['p1']);
+    // (Let go as the target, one being made still far off is given up.)
+    expect(worldsWanted(list(null), [{ id: 'p1', whole: false, scene: false }]).leave).toEqual(['p1']);
+  });
   it('are given the one it is deepest in first: a planet\'s, then its moon\'s as it comes near that', () => {
     const order = (off: number) => near([50 * R, 0, -20_000 * R + off * R], [0, 0, -1]).map((n) => n.id).slice(0, 2);
     expect([order(3), order(1)]).toEqual([['p1', 'p1-m1'], ['p1-m1', 'p1']]);
@@ -66,7 +76,7 @@ describe('the worlds one may come down to, from where the ship is', () => {
 });
 
 describe('what to do of them, a beat', () => {
-  const n = (id: string, share: number, more: Partial<Near> = {}): Near => ({ b: moon, id, near: share * 10, over: 10, share, heading: 1, px: 0, make: true, done: false, takes: share < 1, ...more });
+  const n = (id: string, share: number, more: Partial<Near> = {}): Near => ({ b: moon, id, near: share * 10, over: 10, share, heading: 1, px: 0, aimed: false, make: true, done: false, takes: share < 1, ...more });
   it('makes one at a time, the nearest first, and none twice', () => {
     expect(worldsWanted([n('a', 1), n('b', 2)], []).make?.id).toBe('a');
     expect(worldsWanted([n('a', 1), n('b', 2)], [{ id: 'a', whole: false, scene: false }]).make).toBeNull();

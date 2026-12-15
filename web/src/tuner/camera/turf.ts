@@ -3,7 +3,7 @@
 // ground it stands on, each tuft's numbers worked out once by the graphics card (TUFT_VS). As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
 import { BARE_UNDER } from './biomes.ts';
-import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED } from './cover.ts';
+import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED, worldKit } from './cover.ts';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, GRASSES, GRASSES_GLSL, GRASS_NAMES, HEAD_TONE, STRAW_TONE, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn, type Grass } from './grassCards.ts';
@@ -99,6 +99,12 @@ const gi = (g: Grass) => GRASS_NAMES.indexOf(g);
 export const PATCH = 4;
 /** How far blades are drawn, patch by patch, m, at most: farther, cards (grassCards.ts). */
 export const REACH = CARDS_FROM;
+/**
+ * How long its patches of ground may take to make a beat, ms, the nearest first: flying low and fast, a whole round of them was new each beat, the slower the
+ * beat the more (the owner's video, 2026-12-15: 7 frames a second 400 m over a moon). Those not made yet are not drawn; all are there half a second after one
+ * stops.
+ */
+export const PATCHES_MS = 3;
 /** A patch's tufts, a tuft's blades. */
 export const TUFTS = 32 * PATCH * PATCH;
 export const BLADES = 6;
@@ -485,46 +491,63 @@ export class Turf {
     }
     return c;
   }
-  private patch(i: number, j: number): Float32Array {
+  /** A patch held, and whether it is as it should be (one read before the map's finest tile there came is read again once its levels have changed). */
+  private held(i: number, j: number): { p: Float32Array | undefined; stale: boolean } {
     const key = `${i},${j}`;
-    let p = this.patches.get(key);
-    // (One read before the map's finest tile there came: read again once its levels have changed, land.ts groundPatch.)
+    const p = this.patches.get(key);
     const coarse = this.coarse.get(key);
-    if (coarse !== undefined && coarse !== groundVersion()) p = undefined;
-    if (!p) {
-      if (this.patches.size > 4000) [this.patches.clear(), this.coarse.clear()];
-      const [x, z] = [i * PATCH - this.unrolled[0], j * PATCH - this.unrolled[1]];
-      p = new Float32Array(INSTANCE);
-      p.set([x, z, 1, groundAt(x + PATCH / 2, z + PATCH / 2)]);
-      if (groundPatch(x, z, PATCH, p, 4)) this.coarse.delete(key);
-      else this.coarse.set(key, groundVersion());
-      // (Its covers at its corners, in its ground's two spare numbers: a_g9.zw.)
-      p.set(packCovers([this.corner(i, j), this.corner(i + 1, j), this.corner(i, j + 1), this.corner(i + 1, j + 1)]), INSTANCE - 2);
-      this.patches.set(key, p);
-    }
+    return { p, stale: !p || (coarse !== undefined && coarse !== groundVersion()) };
+  }
+  private make(i: number, j: number): Float32Array {
+    const key = `${i},${j}`;
+    if (this.patches.size > 4000) [this.patches.clear(), this.coarse.clear()];
+    const [x, z] = [i * PATCH - this.unrolled[0], j * PATCH - this.unrolled[1]];
+    const p = new Float32Array(INSTANCE);
+    p.set([x, z, 1, groundAt(x + PATCH / 2, z + PATCH / 2)]);
+    if (groundPatch(x, z, PATCH, p, 4)) this.coarse.delete(key);
+    else this.coarse.set(key, groundVersion());
+    // (Its covers at its corners, in its ground's two spare numbers: a_g9.zw.)
+    p.set(packCovers([this.corner(i, j), this.corner(i + 1, j), this.corner(i, j + 1), this.corner(i + 1, j + 1)]), INSTANCE - 2);
+    this.patches.set(key, p);
     return p;
   }
 
-  /** The patches the eye sees, by band; `planes`: its sides. Their tufts' numbers are worked out after (`work`). */
+  /** The patches the eye sees, by band; `planes`: its sides. Their tufts' numbers are worked out after (`work`). None on a world where no plant grows. */
   prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[], reach = REACH, hidden?: (x: number, y: number, z: number, r: number) => boolean) {
     const gl = this.gl;
     this.reach = reach;
     this.worked = false;
     const lists: Float32Array[][] = BANDS.map(() => []);
-    const high = eye.y - groundAt(eye.x, eye.z);
+    const high = worldKit.noPlants > 0.5 ? Infinity : eye.y - groundAt(eye.x, eye.z);
     const near = Math.min(reach, REACH);
     // (Its cards wholly behind thick woods not drawn: `hidden`; its blades, near, always.)
     this.far.prepare(eye, planes, reach, high < reach && reach > REACH, this.unrolled, hidden);
     const [ux, uz] = this.unrolled;
+    const wanted: { i: number; j: number; off: number }[] = [];
+    const show = (p: Float32Array, i: number, j: number, off: number) => {
+      if (isSeen(planes, (i + 0.5) * PATCH - ux, p[3]!, (j + 0.5) * PATCH - uz, 4.2)) lists[BANDS.findIndex((_, b) => off - 0.7 * PATCH <= bandTo(b, near))]?.push(p);
+    };
     if (high < reach)
       for (let i = Math.floor((eye.x + ux - near) / PATCH); i <= (eye.x + ux + near) / PATCH; i++)
         for (let j = Math.floor((eye.z + uz - near) / PATCH); j <= (eye.z + uz + near) / PATCH; j++) {
           const [dx, dz] = [(i + 0.5) * PATCH - ux - eye.x, (j + 0.5) * PATCH - uz - eye.z];
           const off = Math.hypot(dx, dz);
           if (off > near) continue;
-          const p = this.patch(i, j);
-          if (isSeen(planes, (i + 0.5) * PATCH - ux, p[3]!, (j + 0.5) * PATCH - uz, 4.2)) lists[BANDS.findIndex((_, b) => off - 0.7 * PATCH <= bandTo(b, near))]?.push(p);
+          const { p, stale } = this.held(i, j);
+          if (stale) wanted.push({ i, j, off });
+          if (p) show(p, i, j, off);
         }
+    if (wanted.length) {
+      const until = performance.now() + PATCHES_MS;
+      wanted.sort((a, b) => a.off - b.off);
+      for (const { i, j, off } of wanted) {
+        const { p } = this.held(i, j);
+        const made = this.make(i, j);
+        // (One read again: drawn as it was this beat.)
+        if (!p) show(made, i, j, off);
+        if (performance.now() > until) break;
+      }
+    }
     this.bands.forEach((b, k) => {
       b.count = lists[k]!.length;
       if (b.count === 0) return;
