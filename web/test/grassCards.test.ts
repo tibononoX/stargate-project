@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { planet } from '../src/tuner/camera/globe.ts';
-import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, WOODED } from '../src/tuner/camera/cover.ts';
+import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, WOODED, worldKit } from '../src/tuner/camera/cover.ts';
 import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, DRY, dryMean, FarGrass, GOES, GRASS_NAMES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
 import { COVER_ROOM, coversAt, groundAt, groundSquare, packCovers, planetLand, type Covered } from '../src/tuner/camera/land.ts';
-import { BLADES, PATCH, REACH, share, THIN_FROM, TUFT_VS, TUFTS } from '../src/tuner/camera/turf.ts';
+import { BLADES, PATCH, REACH, share, THIN_FROM, TUFT_VS, TUFTS, Turf } from '../src/tuner/camera/turf.ts';
 
 // (Its line ends as they are written, though a checkout on Windows ends them in two characters.)
 const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -180,6 +180,22 @@ describe("the far grass's cells", () => {
     settle(far, sent, { x: 11, z: -2 });
     expect(sent.cells - first).toBeGreaterThan(5);
     expect(sent.cells - first).toBeLessThan(80);
+  });
+  it('come with near patches of ground made a few milliseconds a beat, all there once one stops; on a world where no plant grows, none of either', { timeout: 60_000 }, () => {
+    const { gl } = card();
+    const turf = new Turf(gl);
+    const patches = () => (turf as unknown as { patches: Map<string, unknown> }).patches.size;
+    const there = (beats: number) => {
+      for (let k = 0; k < beats; k++) turf.prepare({ x: 500, y: 1, z: 0 }, [], REACH);
+      return patches();
+    };
+    worldKit.noPlants = 1;
+    expect(there(3)).toBe(0);
+    worldKit.noPlants = 0;
+    const all = there(400);
+    expect(all).toBeGreaterThan(150);
+    expect(there(5)).toBe(all);
+    expect(source('turf.ts')).toContain('if (performance.now() > until) break;');
   });
   it('have their numbers worked out once, and again once the season has turned a little', { timeout: 60_000 }, () => {
     const { gl, sent } = card();
