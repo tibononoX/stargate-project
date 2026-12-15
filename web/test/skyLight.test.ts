@@ -536,6 +536,6 @@ describe('the air between the eye and the land, as it is (docs/real-sky-plan/05 
     // The same on the far land and the planet (starLitAt), at the eye (glTrial.ts starLit), on the sun's glare.
     expect(source('globeGlsl.ts')).toContain('  mistVeil(high, direct, ambient, from.y);');
     expect(source('glTrial.ts')).toContain('    return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };');
-    expect(source('glSky360.ts')).toContain('(1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);');
+    expect(source('glSky360.ts')).toContain('(1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen * this.glareInView(sun));');
   });
 });

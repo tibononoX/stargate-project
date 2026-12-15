@@ -346,6 +346,27 @@ const DISC_SEEN = [0.1 * (Math.PI / 180), 1.5 * (Math.PI / 180)] as const;
  * s (docs/real-sky-plan/11 phase 5: a planet's page and its moon's meter the same sight some 1.2 times apart, which a second's easing showed).
  */
 export const SETTLE = { tau: 6, for: 20 } as const;
+/**
+ * The sun's glare's veil over where the eye looks, in the meter's units (Stiles and Holladay's equivalent veiling luminance: 10 E / theta^2, the light at
+ * the eye from the sun in lux, theta degrees between it and the way the eye looks, the veil in cd/m2), from `sun` (its light at the eye, as the meter has
+ * it, as much as is seen) and `off` (radians): no closer than a degree, none past some 60 degrees. The eye out in space metered by it too (the owner,
+ * 2026-12-15: "Rework the sun's look in space"): looking at the sun it closes, its disc crisp with a small glow about it. Before, the sun counted the same
+ * wherever the eye looked (SUN_IN_VIEW, still so looking away), the black of space and a cabin's walls set the eye open, and its glare, as open,
+ * swallowed the disc in a soft ball some 15 degrees wide.
+ */
+export function sunVeil(sun: number, off: number): number {
+  const deg = Math.max(1, (off * 180) / Math.PI);
+  return ((10 * sun) / (deg * deg)) * smooth(70, 50, deg);
+}
+/**
+ * High up (past ORBIT_FROM), the stars, the Milky Way and the galaxies always seen: at least so much of how bright an eye opened for the dark would see
+ * them (the owner, 2026-12-15: "Star always visible sounds good, or a middle ground, instead of metering 100% maybe do 15 or 20%, for the taste"). The eye
+ * there stays as it was, set by the sun as some of it always in view, some 15 times a day's, and they want it some thousands of times: never seen. Opened
+ * for them, a sunlit part of the jumper in view, which the meter does not read, was blown white.
+ */
+export const STARS_IN_SPACE = 0.2;
+/** What the eye meters in the dark: nothing. */
+const DARK = { sky: 0, below: 0, ground: 0, land: 0, sun: 0 } as const;
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
 /** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
@@ -978,6 +999,23 @@ export class Sky360 {
    * the ship (voyage.ts Following `seen`); then easing to its own reading from there (docs/real-sky-plan/11 phase 5).
    */
   held: number | null = null;
+  /** Where the eye last looked, in the sky's ways (draw's window middle). */
+  private lookWay: V3 | null = null;
+  /** Whether the eye last metered out in space (past FAR_FROM). */
+  private inSpace = false;
+  /** How much brighter the stars are drawn than the eye as it is sees them (STARS_IN_SPACE; 1 from the ground). */
+  private starsLift = 1;
+  /**
+   * Out in space, how much of a sun's glare is in the eye, the sun that way: all of it while the sun is within some 50 degrees of where the eye looks, none
+   * past 70 (sunVeil's): a veil is the eye's own, from a light within its view. Opened for the dark there (held so, `&eye=500`), the eye saw the tail
+   * of the glare of a sun behind it over the whole sky, a grey sky (its tail as wide as the sky, never seen from the ground, where the sun up never lets the
+   * eye open so far). From the ground, all of it as before.
+   */
+  private glareInView(way: readonly number[]): number {
+    if (!this.inSpace || !this.lookWay) return 1;
+    const c = this.lookWay.reduce((s, v, i) => s + v * way[i]!, 0) / (Math.hypot(way[0]!, way[1]!, way[2]!) || 1);
+    return smooth(70, 50, (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI);
+  }
   /** The galaxy's stars round the system and its Milky Way's light, in the stars' own picture, and its turn (world.ts galaxySky), or none (as before). */
   private starTex: { galaxy: { picture: Uint8Array; turn: number[]; galaxies: readonly GalaxySeen[] }; tex: WebGLTexture | null } | null = null;
   setGalaxy(galaxy: { picture: Uint8Array; turn: number[]; galaxies: readonly GalaxySeen[] } | null) {
@@ -1398,6 +1436,10 @@ export class Sky360 {
       // look at (a degree and a half across all of it); and the sun's light where the eye is.)
       const disc = (p: SkyPlanet) => (g.exposure * lum(p.light.map((c, i) => c * g.star[i]!))) / (Math.PI * Math.sin(p.wide) ** 2) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide);
       const out = sky.sunLight !== undefined && RADIUS + air.y > FAR_FROM * RADIUS;
+      this.inSpace = out;
+      // (The sun still as some of it always in view (SUN_IN_VIEW): the eye some 15 times a day's wherever one looks, the stars, which want it some thousands
+      // of times, not seen. Without it the eye opened for the dark and a sunlit part of the jumper in view, which the meter does not read, was blown white:
+      // what holds the eye there is the owner's to choose, 2026-12-15.)
       if (meter.scale > 0 && out) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + aurora, below: 0, ground: Math.max(0, ...(sky.planets ?? []).map(disc)), land, sun: sun * (sky.sunLight ?? 1) }, air.high, SUN_CD / g.exposure);
       // (Nearer, a moon big in view as bright as it is, as a planet's disc out there: near one, the eye was left open for black space and the moon blown
       // white, docs/real-sky-plan/11 phase 1.)
@@ -1412,6 +1454,15 @@ export class Sky360 {
         // (Its walls round the eye whatever its height: from high up, not the planet below, docs/jumper-plan/12 phase 1.)
         const inside = eyeFor({ sky: walls, below: 0, ground: 0, land: walls, sun: 0 }, 0, SUN_CD / g.exposure);
         want = Math.exp(Math.log(want) + (Math.log(inside) - Math.log(want)) * this.room.share);
+      }
+      // (High up, the stars as bright as a dark eye would see them at least so much (STARS_IN_SPACE), by the eye as it is set but for the sun's veil:
+      // looking at the sun, as the eye closes, they go with it.)
+      this.starsLift = sky.sunLight !== undefined && meter.scale > 0 ? Math.max(1, (STARS_IN_SPACE * eyeFor(DARK, air.high, SUN_CD / g.exposure)) / want) : 1;
+      // (Out in space, the sun where the eye looks: its glare's veil there closing the eye, a cabin's walls round it or not (sunVeil). From the ground as
+      // before.)
+      if (meter.scale > 0 && sky.sunLight !== undefined && this.lookWay) {
+        const veil = sunVeil(sun * sky.sunLight * this.sunSeen, Math.acos(Math.max(-1, Math.min(1, this.lookWay.reduce((s, c, i) => s + c * sky.sun[i]!, 0)))));
+        if (veil > 0) want = Math.min(want, eyeFor({ sky: veil, below: veil, ground: 0, land: veil, sun: 0 }, air.high, SUN_CD / g.exposure));
       }
       // (The sky's colour over the horizon, for the land's shade.)
       if (meter.scale > 0) {
@@ -1729,7 +1780,7 @@ export class Sky360 {
     const veiled = (sine: number) => (mistEye ? Math.exp(-(mistEye[0] * mistEye[1] + mistEye[2] * mistEye[3]) / Math.max(sine, 0.05)) : 1);
     if (u.u_sunsGlare && seer && shown.length) {
       const k = seer.globe.exposure * this.adapt * GLARE * (1 - look.overcast.opacity);
-      gl.uniform4fv(u.u_sunsGlare, shown.flatMap((s) => [...sunLeft(seer.globe.air, Math.max(0, seer.y / RADIUS), s.at[1]).map((c, i) => c * seer.globe.star[i]! * s.light[i]! * k * veiled(s.at[1])), 0]));
+      gl.uniform4fv(u.u_sunsGlare, shown.flatMap((s) => [...sunLeft(seer.globe.air, Math.max(0, seer.y / RADIUS), s.at[1]).map((c, i) => c * seer.globe.star[i]! * s.light[i]! * k * veiled(s.at[1]) * this.glareInView(s.at)), 0]));
     }
     // (Its light in the eye: the star's through the air there, exposed as the eye is; as much as a moon and the clouds leave of it. A camera's, a share of an eye's.)
     const eye = this.view.air;
@@ -1739,7 +1790,7 @@ export class Sky360 {
       const most = Math.max(1e-9, ...through.map((c, i) => c * eye.globe.star[i]!));
       this.sunTint = through.map((c, i) => (c * eye.globe.star[i]!) / most) as [number, number, number];
       this.sunLeft = (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]);
-      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k * sunLight) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);
+      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k * sunLight) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen * this.glareInView(sun));
     }
   }
 
@@ -1748,6 +1799,9 @@ export class Sky360 {
     const gl = this.gl;
     const { p, u } = this.made;
     const { look } = sky;
+    // (Where the eye looks, the window's middle in the sky's ways: what its glare's veil is metered by out in space.)
+    const ahead = Math.hypot(way[6]!, way[7]!, way[8]!) || 1;
+    this.lookWay = [way[6]! / ahead, way[7]! / ahead, way[8]! / ahead];
     gl.useProgram(p);
     this.setSky(this.made, sky);
     // (From the ground too, its air from where the eye is: seen through it, what shines beyond.)
@@ -1873,7 +1927,7 @@ export class Sky360 {
     if (u.u_galaxyAxes && seen.length) gl.uniform4fv(u.u_galaxyAxes, seen.flatMap((g) => [...g.axis, g.bulge]));
     if (u.u_galaxyLight && seen.length) gl.uniform4fv(u.u_galaxyLight, seen.flatMap((g) => [...g.light, g.lumpy]));
     // (As bright as they are: the day's sky hides them, the dusk shows them, the brightest first; clouds over all hide them.)
-    gl.uniform1f(u.u_stars!, 1 - look.overcast.opacity);
+    gl.uniform1f(u.u_stars!, (1 - look.overcast.opacity) * this.starsLift);
     gl.depthFunc(gl.LEQUAL);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
