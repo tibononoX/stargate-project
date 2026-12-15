@@ -1329,17 +1329,19 @@ export function CameraTrial() {
     const comes = { out: !ARRIVAL, steps: !!ARRIVAL && !BY_SHIP, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
     // (Come by ship: its disc's ground from far out, as the world it leaves draws it.)
     if (BY_SHIP) homeGroundAsk();
+    let said = { text: '', until: Infinity };
+    const say = (text: string, until = Infinity) => {
+      if (said.text !== text) setTold(text);
+      said = { text, until };
+    };
+    // (Told once he is out: at once if he is already, the page made again under him, say then known: the play log of 2026-12-15, "Cannot access 'say'
+    // before initialization" as the page was made again on planet 2, all of it gone.)
     ARRIVAL?.onOut(() => {
       comes.out = true;
       // (The mouse held again for looking round, where the browser lets it: else at the next click.)
       void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
       say(BY_SHIP ? WORLD_NAME : `${useStore.getState().planets.find((p) => p.id === useStore.getState().world.planetId)?.name ?? ''}`, performance.now() + SAID);
     });
-    let said = { text: '', until: Infinity };
-    const say = (text: string, until = Infinity) => {
-      if (said.text !== text) setTold(text);
-      said = { text, until };
-    };
     /** The control hints shown (the view's bottom right corner), set again only as they change. */
     let hinted = '';
     const hint = (rows: Hint[]) => {
