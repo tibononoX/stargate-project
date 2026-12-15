@@ -184,6 +184,9 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
+- Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
+  Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye
+  looks (glareInView). From the ground as before.
 - Every body of the system that could be seen is drawn (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"): from the
   faintest star drawn up, wherever the eye is, as big and as bright as it is there; none left out by the drawing's own shortcuts (docs/real-sky-plan/12).
 - A world is drawn alike by its own page and by the others where a ship goes over from one to the next (docs/real-sky-plan/11 phase 5): an airless

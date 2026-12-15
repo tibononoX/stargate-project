@@ -396,3 +396,36 @@ describe('the planet seen from far, from the jumper too (the owner, 2026-12-15: 
     expect(trial).toContain('near: 0.08 }');
   });
 });
+
+describe('the sun out in space where the eye looks (the owner, 2026-12-15: "Rework the sun\'s look in space")', () => {
+  it('its glare\'s veil over where the eye looks, Stiles and Holladay\'s: 10 E over the square of the degrees off it, no closer than one, none past some 60', async () => {
+    const { sunVeil } = await import('../src/tuner/camera/glSky360.ts');
+    const deg = Math.PI / 180;
+    expect(sunVeil(2, 0)).toBeCloseTo(20, 9);
+    expect(sunVeil(2, 0.5 * deg)).toBeCloseTo(20, 9);
+    expect(sunVeil(2, 10 * deg)).toBeCloseTo(0.2, 9);
+    expect(sunVeil(2, 30 * deg)).toBeCloseTo(20 / 900, 9);
+    expect(sunVeil(2, 75 * deg)).toBe(0);
+  });
+
+  it('so in the sky: out in space the eye no more open than the veil where it looks lets it, the sun as much as is seen; from the ground as before', () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('if (meter.scale > 0 && sky.sunLight !== undefined && this.lookWay) {');
+    expect(sky).toContain('const veil = sunVeil(sun * sky.sunLight * this.sunSeen, Math.acos(');
+    expect(sky).toContain('if (veil > 0) want = Math.min(want, eyeFor({ sky: veil, below: veil, ground: 0, land: veil, sun: 0 }, air.high, SUN_CD / g.exposure));');
+    expect(sky).toContain('this.lookWay = [way[6]! / ahead, way[7]! / ahead, way[8]! / ahead];');
+    // (Looking away, as before: the sun as some of it always in view, till the owner chooses what holds the eye by a sunlit jumper, 2026-12-15.)
+    expect(sky).toContain('land, sun: sun * (sky.sunLight ?? 1) }, air.high, SUN_CD / g.exposure);');
+    // (Set only high up: from the ground none of it.)
+    expect(source('CameraTrial.tsx')).toContain('if ((free && flyer && flyer.y > ORBIT_FROM) || (shipHigh && shipHigh.y > ORBIT_FROM)) {');
+  });
+
+  it("a sun's glare there only from within some 60 degrees of where the eye looks, every sun's; from the ground all of it", () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('if (!this.inSpace || !this.lookWay) return 1;');
+    expect(sky).toContain('return smooth(70, 50, (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI);');
+    expect(sky).toContain('* veiled(sun[1]) * this.sunSeen * this.glareInView(sun));');
+    expect(sky).toContain('* k * veiled(s.at[1]) * this.glareInView(s.at)), 0]));');
+    expect(sky).toContain('this.inSpace = out;');
+  });
+});
