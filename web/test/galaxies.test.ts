@@ -59,9 +59,9 @@ describe('from a world of another galaxy\'s (shared lore.ts)', () => {
   });
 
   it('so in the page and the sky: each world\'s galaxy, its place, its smudges in the system\'s ways; the sky draws the brightest', () => {
-    const world = read('world.ts');
+    const world = read('galaxySky.ts');
     expect(world).toContain("const home = GALAXIES.find((g) => g.id === (lore?.galaxy ?? 'milky-way')) ?? GALAXIES[0]!;");
-    expect(world).toContain("const place = home.id === 'milky-way' ? addressPlace(GATE.address) : placeIn(SYSTEM_SEED);");
+    expect(world).toContain("const place = home.id === 'milky-way' ? addressPlace(address) : placeIn(system);");
     expect(world).toContain('const galaxies = galaxiesFrom(home, place).map((g) => ({ ...g, way: turned(turn, g.way), axis: turned(turn, g.axis) }));');
     const sky = read('glSky360.ts');
     expect(sky).toContain('beyond = u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));');

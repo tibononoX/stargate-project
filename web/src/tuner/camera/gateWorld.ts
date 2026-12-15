@@ -458,8 +458,10 @@ export class GateWorld {
   private scale: readonly [number, number] = [1, 1];
   private own: { vortex: Vortex; ms: number; reach: number } | null = null;
 
-  constructor(gl: WebGL2RenderingContext, make: (sources: Sources) => Made) {
+  /** `bloom`: its lights' haze, made before any other program is asked for (glTrial.ts): its own are waited for. */
+  constructor(gl: WebGL2RenderingContext, make: (sources: Sources) => Made, bloom = new Bloom(gl)) {
     this.gl = gl;
+    this.bloom = bloom;
     this.programs = { faces: make(FACES), cuts: make(CUTS), dhd: make(DHD), vortex: make(VORTEX), disc: make(DISC), lay: make(LAY), bubbles: make(bubbleSources(`${SEE_GLSL}\nuniform vec4 u_view;`)) };
     const { sector, ring } = gateMeshes();
     this.pieces = { sector: uploadGate(gl, sector), ring: uploadGate(gl, ring), side: uploadGate(gl, (sideOnce ??= sideMesh())), back: uploadGate(gl, (backOnce ??= backMesh())) };
@@ -473,7 +475,6 @@ export class GateWorld {
     this.samples = new Samples(gl, true);
     this.blur = new Blur(gl);
     this.plume = new PlumePicture(gl);
-    this.bloom = new Bloom(gl);
     this.shades = gl.createRenderbuffer()!;
     this.empty = gl.createVertexArray()!;
     this.sheet = uploadMesh(gl, skin(SHEET), [[0, 2, 0]], 2);

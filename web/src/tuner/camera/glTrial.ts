@@ -23,6 +23,7 @@ import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { STAND_GLSL, standMesh } from './stands.ts';
+import { Bloom } from '../../lib/glBloom.ts';
 import { CENTRE, DHD_AT, GateWorld, KEYS, WAVES_UNIT, centreFor, type GateNow, type Made } from './gateWorld.ts';
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 /** The texture unit of the land's own shadow's map (glsl.ts LAND_SHADOW_GLSL): one no other uses (0 to 15 are taken, the sky's pictures on 1 and 2); WebGL2 gives 32 at least. */
@@ -1329,6 +1330,8 @@ export class TrialRenderer {
     const gl = canvas.getContext('webgl2', { antialias: smooth, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser has no WebGL2.');
     this.gl = gl;
+    // (The gate's haze first: its three small programs are waited for, behind all that is asked for before them: 0.8 s of the first load, the page held.)
+    const bloom = new Bloom(gl);
     bindWorld(gl);
     this.torch = new TorchBlock(gl);
     this.gateLamps = new GateBlock(gl);
@@ -1380,7 +1383,7 @@ export class TrialRenderer {
     this.aurora = new AuroraPass(gl, (v, f) => this.lazy(v, f), STILL_SKY);
     this.sky.flatLand = !terrain;
     if (terrain) this.painted = new GroundPaint(gl);
-    this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
+    this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f), bloom);
     this.terrain = terrain ? new Terrain(gl, (v, f) => this.lazy(v, f)) : null;
     this.holes = holes;
     this.forest = new Forest(gl, (v, f) => this.lazy(v, f));

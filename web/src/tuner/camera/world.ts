@@ -1,9 +1,7 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
-import { addressPlace } from '../../lib/galaxy/places.ts';
-import { galaxyPicture, galaxyTurn, milkyFrom, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
-import { GALAXIES, galaxiesFrom, placeIn, type GalaxySeen } from './galaxies.ts';
+import { galaxySkyNow, type GalaxySky } from './galaxySky.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
@@ -485,41 +483,8 @@ export function airPhase(n: AsDrawn, alpha: number): V3 | null {
  * The page's own world as the sky draws its system's other planets, from far out: as every other planet's page draws it (neighbours.ts planetAsSeen, its
  * ground's mean once baked), so that nothing of it changes as the ship goes over from one page to the next (docs/real-sky-plan/10 phase 8).
  */
-/**
- * The sky's own stars (docs/real-sky-plan/12, the night sky's first): the galaxy's round the system, where its gate's address puts it as the galaxy map
- * does (lib/galaxy/places.ts), as bright as they are from there (galaxyStars.ts), the canon worlds' own suns among them where theirs put them; turned into
- * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page; and the Milky Way's light from there, in
- * rows under them (milkyAt, the night sky's second), the turn with it; the galaxies near enough to be seen (galaxies.ts, the night sky's third). A world of
- * another galaxy's (shared lore.ts: Pegasus, Ida, Destiny) at a place of its own there, its stars and band as ours are made, the Milky Way among the
- * galaxies; one whose address is nowhere, none (its sky keeps the stars it had).
- */
-// (The system's, from its gate's address: kept when another world of it is placed in the page's stead, planet.ts setWorld.)
-let galaxyCells: { picture: Uint8Array; turn: number[]; galaxies: GalaxySeen[] } | null | undefined;
-export function galaxySky(): { picture: Uint8Array; turn: number[]; galaxies: GalaxySeen[] } | null {
-  if (galaxyCells !== undefined) return galaxyCells;
-  // (A world of another galaxy's (shared lore.ts) at a place of its own there, its galaxy made as ours is: the night sky's third.)
-  const lore = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED);
-  const home = GALAXIES.find((g) => g.id === (lore?.galaxy ?? 'milky-way')) ?? GALAXIES[0]!;
-  const place = home.id === 'milky-way' ? addressPlace(GATE.address) : placeIn(SYSTEM_SEED);
-  if (!place) return (galaxyCells = null);
-  const stars: GalaxyStar[] = starsFrom(place);
-  for (const w of LORE_WORLDS) {
-    if (home.id !== 'milky-way') break;
-    const seed = LORE_SEEDS[w.name]?.[0];
-    if (w.galaxy !== 'milky-way' || seed === undefined || seed === SYSTEM_SEED) continue;
-    const at = addressPlace(loreAddress(w, seed).address);
-    if (!at) continue;
-    const { star } = starSystem(seededPlanet(seed), seed);
-    const seen = sunSeen(place, at, star.luminosity, star.temperature);
-    if (seen) stars.push(seen);
-  }
-  const turn = galaxyTurn(SYSTEM_SEED);
-  // (And the Milky Way's light from there, in the galaxy's own ways: the night sky's second.)
-  const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);
-  // (And the galaxies near enough to be seen from there, in the system's ways.)
-  const galaxies = galaxiesFrom(home, place).map((g) => ({ ...g, way: turned(turn, g.way), axis: turned(turn, g.axis) }));
-  return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn, galaxies });
-}
+/** The galaxy's stars round the system, its Milky Way and the galaxies seen from there (galaxySky.ts); null: none; undefined: still being made aside. */
+export const galaxySky = (): GalaxySky | null | undefined => galaxySkyNow({ seed: SYSTEM_SEED, address: GATE.address });
 /**
  * A moon's page's own world's dust's phase law (heavens.ts lawOf), or none: its land lit so from high up (glTrial.ts u_dust), as every other page draws its
  * ball (docs/real-sky-plan/11 phase 5, Option A).

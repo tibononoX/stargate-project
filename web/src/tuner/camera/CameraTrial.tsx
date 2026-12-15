@@ -1571,7 +1571,8 @@ export function CameraTrial() {
       // (Shown once its land round him is all there, as at the end of a trip, never while it is still coming: landShown.ts.)
       const still = landWatch.step(t_?.counts, now);
       if (preparingNow.current && r.firstDrawn) firstDrawnAt ||= now;
-      if (preparingNow.current && r.firstDrawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor: (now - firstDrawnAt) / 1000, stillFor: still })) {
+      // (And its sky's own stars there, made aside: galaxySky.ts.)
+      if (preparingNow.current && r.firstDrawn && galaxySky() !== undefined && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor: (now - firstDrawnAt) / 1000, stillFor: still })) {
         preparingNow.current = false;
         setPreparing(false);
         drawnAt = now;
@@ -1586,7 +1587,7 @@ export function CameraTrial() {
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
         // (Ready with no piece of the land left out, nor any of its trees to come: a hole is not a place loaded.)
-        Object.assign(SHOT, { ready: landed && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0 && r.things.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
+        Object.assign(SHOT, { ready: landed && galaxySky() !== undefined && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0 && r.things.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
       }
       // (Where its year is: its covers' seasons, cover.ts.)
       // (A world without seasons, its axis hardly tilted: held in its summer, as the 2D game shows it, shared seasonAt.)

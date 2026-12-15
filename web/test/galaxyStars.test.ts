@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SUN } from '../src/lib/galaxy/system.ts';
-import { BRIGHTEST, DUST, FAINTEST, MILKY, MILKY_EARTH, MILKY_LOG, absOf, cellOf, dustBetween, galaxyPicture, galaxyTurn, hueOf, milkyFrom, starCells, starsFrom, sunSeen, turned, type V3 } from '../src/tuner/camera/galaxyStars.ts';
+import { galaxySkyNow, galaxySkyOf } from '../src/tuner/camera/galaxySky.ts';
+import { gateOfSeed } from '../src/tuner/camera/gates.ts';
+import { BRIGHTEST, DUST, FAINTEST, MILKY, MILKY_EARTH, MILKY_LOG, STAR_CELLS, absOf, cellOf, dustBetween, galaxyPicture, galaxyTurn, hueOf, milkyFrom, starCells, starsFrom, sunSeen, turned, type V3 } from '../src/tuner/camera/galaxyStars.ts';
 
 const read = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
 const apart = (a: V3, b: V3) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
@@ -78,9 +80,9 @@ describe('turned into the system\'s ways, baked into the sky\'s cells', () => {
     expect(sky).toContain('vec4 c = texelFetch(u_starCells, ivec2(int(face) * ${STAR_CELLS} + int(cell.x), int(cell.y)), 0);');
     expect(sky).toContain('if (u.u_starsMapped) gl.uniform1f(u.u_starsMapped, this.starTex?.tex ? 1 : 0);');
     expect(read('glTrial.ts')).toContain('this.sky.setGalaxy(v.galaxy ?? null);');
-    const world = read('world.ts');
+    const world = read('galaxySky.ts');
     // (A world of another galaxy's at a place of its own there: the night sky's third, test/galaxies.test.ts.)
-    expect(world).toContain("const place = home.id === 'milky-way' ? addressPlace(GATE.address) : placeIn(SYSTEM_SEED);");
+    expect(world).toContain("const place = home.id === 'milky-way' ? addressPlace(address) : placeIn(system);");
     expect(world).toContain('const cells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS);');
     expect(read('CameraTrial.tsx')).toContain('galaxy: galaxySky(),');
   });
@@ -139,6 +141,23 @@ describe('the Milky Way as seen from where the system lies (the night sky\'s sec
     expect(sky).toContain('vec3 g = s * u_galaxyTurn;');
     expect(sky).toContain('* u_starLight * 300.0 * grain;');
     expect(sky).toContain('if (u.u_galaxyTurn && this.starTex) gl.uniformMatrix3fv(u.u_galaxyTurn, false, this.starTex.galaxy.turn);');
-    expect(read('world.ts')).toContain('return (galaxyCells = { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn, galaxies });');
+    expect(read('galaxySky.ts')).toContain('return { picture: galaxyPicture(cells, STAR_CELLS, milkyFrom(place)), turn, galaxies };');
+  });
+
+  it('is made aside from the first moment of the page, the view not shown before it is there (docs/frame-rate-plan/05)', () => {
+    // (Here, no workers: worked out when it is asked for, the same each time, and kept.)
+    const asked = { seed: 3000, address: gateOfSeed(3000).address };
+    const sky = galaxySkyNow(asked)!;
+    expect(sky.picture.length).toBe(6 * STAR_CELLS * (STAR_CELLS + MILKY.high) * 4);
+    expect(sky.picture).toEqual(galaxySkyOf(asked)!.picture);
+    expect(galaxySkyNow(asked)).toBe(sky);
+    const main = readFileSync(new URL('../src/tuner/cameraMain.tsx', import.meta.url), 'utf8');
+    expect(main.indexOf('askGalaxySky({ seed: SYSTEM_SEED, address: GATE.address });')).toBeGreaterThan(-1);
+    expect(main.indexOf('askGalaxySky({')).toBeLessThan(main.indexOf('await planetReady('));
+    expect(read('CameraTrial.tsx')).toContain('r.firstDrawn && galaxySky() !== undefined && landShown(');
+    // (And the gate's haze's programs before any other is asked for: waited for, they waited for all of them.)
+    const made = read('glTrial.ts').slice(read('glTrial.ts').indexOf('    const gl = canvas.getContext('));
+    expect(made.indexOf('new Bloom(gl)')).toBeLessThan(made.indexOf('requestProgram('));
+    expect(made).toContain('this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f), bloom);');
   });
 });

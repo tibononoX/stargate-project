@@ -142,7 +142,9 @@ export const turned = (turn: readonly number[], v: V3): V3 => [
   turn[2]! * v[0] + turn[5]! * v[1] + turn[8]! * v[2],
 ];
 
-/** The sky's star cells (glSky360.ts STAR_CELLS a side of each of a cube's six faces), as its starsAt finds a way's. */
+/** How many cells a side the sky's stars have on each of a cube's six faces (glSky360.ts starsAt). */
+export const STAR_CELLS = 180;
+/** The sky's star cells (STAR_CELLS a side of each of a cube's six faces), as its starsAt finds a way's. */
 export function cellOf(s: V3, cells: number): { face: number; x: number; y: number; dx: number; dy: number } {
   const a = s.map(Math.abs);
   let f: [number, number, number];
