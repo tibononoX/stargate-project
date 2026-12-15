@@ -75,13 +75,25 @@ export function nearest(n: Node, eye: V3, r: number): number {
 }
 
 /**
+ * As fine as the ground need be within `finest` m of one (TerrainLod), a node's side, m: its points 2.5 m apart. (The finest depth's is 64 on an Earth; on a moon of
+ * 370 km, 4: asked for within 200 m too, it took several times the pieces there is room for, and its land was never all made, however long one stayed: 2026-12-15.)
+ */
+export const FINE_SIDE = 80;
+/** The first depth so fine: its own finest on a world as big as the Earth, fewer on a small one, whose finer ones are drawn by `K` alone. */
+export const fineDepth = (radius: number): number => {
+  let d = 0;
+  while (d < LEAF && nodeSide(d, radius) > FINE_SIDE) d++;
+  return d;
+};
+/**
  * Each depth's range (m: drawn at that depth or finer within it, coarser past it; the roots' everywhere) and where its morph begins, as a share of it.
  * Both of a range's terms double a level, so neighbours are one level apart at most. Where a node of the next depth reaches the end of its range, its
  * parent there must still be its own self (its morph not begun): so a morph begins no sooner than half its range plus the next depth's nodes' size
  * (`spread`), whatever `morph` asks.
  */
 export function rangesOf(radius: number, lod: TerrainLod = TERRAIN_DEFAULTS): { range: number[]; start: number[] } {
-  const range = Array.from({ length: LEAF + 1 }, (_, d) => (d === 0 ? Infinity : Math.max(lod.K * nodeSide(d, radius), lod.finest * 2 ** (LEAF - d))));
+  const fine = fineDepth(radius);
+  const range = Array.from({ length: LEAF + 1 }, (_, d) => (d === 0 ? Infinity : Math.max(lod.K * nodeSide(d, radius), d <= fine ? lod.finest * 2 ** (fine - d) : 0)));
   const start = range.map((r, d) => {
     if (d === LEAF || !Number.isFinite(r)) return 1 - lod.morph;
     // (The widest node of the next depth, at its face's middle.)

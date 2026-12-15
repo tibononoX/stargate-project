@@ -9,10 +9,12 @@ import {
   MapBounds,
   TERRAIN_DEFAULTS,
   across,
+  fineDepth,
   gridAt,
   hidden,
   morphOf,
   nodeAt,
+  nodeSide,
   rangesOf,
   selected,
   shareFor,
@@ -323,6 +325,26 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
       expect(count(selected(eye, R, ground, ranges, cull)), name).toBeLessThan(10_000);
       // (Its finest wherever the eye is within the finest's range of the ground.)
       if (high < ranges.range[LEAF]!) expect(selected(eye, R, ground, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
+    }
+  });
+
+  it('asks for as many pieces on a small moon as on an Earth, its finest ground no finer than need be (one of 370 km asked for 156,000, 1,024 held: its land never all made)', () => {
+    const asked = (radius: number, high: number) => {
+      let used = 0;
+      const way = [0.3, 0.1, 1].map((c) => (c / Math.hypot(0.3, 0.1, 1)) * (radius + high)) as unknown as V3;
+      selected(way, radius, 0, rangesOf(radius), null, { ready: () => true, used: () => void used++, missing: () => {} });
+      return used;
+    };
+    const earth = 6_371_000;
+    expect(fineDepth(earth)).toBe(LEAF);
+    for (const high of [2, 300, 3000]) for (const radius of [370_000, 1_250_000, 3_390_000]) expect(asked(radius, high), `${radius / 1000} km, ${high} m up`).toBeLessThanOrEqual(asked(earth, high));
+    // (Its ground within 200 m as fine as asked: its points 2.5 m apart at most.)
+    for (const radius of [370_000, 1_250_000, earth]) {
+      const { range } = rangesOf(radius);
+      expect(range[fineDepth(radius)]).toBeGreaterThanOrEqual(TERRAIN_DEFAULTS.finest);
+      expect(nodeSide(fineDepth(radius), radius) / GRID).toBeLessThanOrEqual(2.5);
+      // (Each twice the next at least: neighbours one level apart at most.)
+      for (let d = 1; d < LEAF; d++) expect(range[d]! / range[d + 1]!).toBeGreaterThanOrEqual(2 - 1e-9);
     }
   });
 

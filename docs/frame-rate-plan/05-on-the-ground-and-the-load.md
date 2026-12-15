@@ -89,3 +89,7 @@ In the Dev app, 2560 by 1440 for the land's figures, Direct3D, no other copy ope
   apart, twice each. Its noises' corners kept between these (relief.ts `RELIEF_KEPT`) and its craters drawn once for the three (`cratersOf6`): World 3000 from 37 km
   30.7 ms to 26.2, the same picture. Still over a 60th of a second: next, its slope worked out from one read and not three (some 6 ms more), then its colours far
   off, worked out twice where the planet's own replace them (some 4), and its air (some 6, at one sample a pixel).
+- **A small moon's land was never all made**: its finest pieces, the same number of halvings as an Earth's, are a few metres wide, and they were asked for within 200 m
+  all the same: 156,000 pieces on a moon of 370 km, 15,800 on one of 1,250, 1,024 held. The land was drawn at a third of its detail, hundreds of its pieces always
+  waiting, black where none stood in. Now as fine as need be there, points 2.5 m apart (quadtree.ts `fineDepth`), finer only by the distance: 1,330, as an Earth. Seen
+  down to Moon c: none waiting all the way, its detail whole.
