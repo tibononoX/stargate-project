@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { aloftOf, apsesOf, chartField, chartOf, flown, flownAloft, quatOf, spun, type Aloft, type Body } from '../src/tuner/camera/jumperFly.ts';
 import { AIR_EDGE, SPACE_TIME, airLimit, airSpeedOf, spaceFrom, type AirSpeed } from '../src/tuner/camera/airSpeed.ts';
 import { FLIGHT, GUARD, MOVING_NEAR, closingAt, limitsAt, orbitOf, waysIn } from '../src/tuner/camera/jumperFly.ts';
-import { GM_EARTH, KEPT_OVER, MOON_REACH_LEAST, SPACE_BLEND, aloftOfFar, carriedBy, carriedV, carryOf, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, SPIN_NEAR, squared, starsWay, sunShown } from '../src/tuner/camera/jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, MOON_REACH_LEAST, SPACE_BLEND, aloftOfFar, carriedBy, carriedV, carryOf, climbMost, closesAt, DRIVE_IN, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, SPIN_NEAR, squared, starsWay, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
 import { MATCHING_LEAST, hudOf, matchingOf } from '../src/tuner/camera/jumperHud.ts';
 import { worldUrl } from '../src/tuner/camera/voyage.ts';
@@ -121,7 +121,7 @@ describe('the jumper under Newton\'s (docs/jumper-plan/12 phase 1)', () => {
 
   it('flies so in the page: no cap but its air\'s and where space mode takes over, kept from the middle from ORBIT_FROM, seen from as the free camera is, its orbit in its HUD', () => {
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: hands, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
+    expect(trial).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: climbMost(ship.at[1] - planet().sea, top, hands), field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
     expect(trial).not.toContain('orbit: orbitOf(gravityHere() * G, RADIUS), sea');
     // (From where space begins over its world, by its air, its pull and its highest land: airSpeed.ts spaceFrom.)
     expect(trial).toContain('const top = spaceFrom(airHere(), orbitOf(gravity, RADIUS), highestLand());\n        const space = planet().sea + top;');
@@ -182,6 +182,19 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(spaceMost([home], [0, 1e20, 0], [0, 1, 0], meets)).toEqual({ most: CRUISE_TOP, by: null });
   });
 
+  it('gathers speed evenly on its way up to where space begins, never standing at one, and takes on from there without a leap (the owner\'s video: "stuck" at 3 km/s from 37 km up)', () => {
+    const hands = handsAt(98_000);
+    expect(climbMost(98_000, 98_000, hands)).toBe(hands);
+    expect(climbMost(200, 98_000, hands)).toBe(hands / 2);
+    let was = 0;
+    for (let h = 25_000; h <= 98_000; h += 1000) {
+      const now = climbMost(h, 98_000, hands);
+      expect(now).toBeGreaterThan(was);
+      // (The same push all the way: v² by the height.)
+      if (was) expect((now ** 2 - was ** 2) / 2000).toBeCloseTo(hands ** 2 / 196_000, 6);
+      was = now;
+    }
+  });
   it('its drive fills up to the throttle\'s share of that from the speed it has, and hands its speed on to its own engines as it comes in: none lost', () => {
     const top = 100_000;
     expect(spaceShare(top, top)).toBe(0);
@@ -208,7 +221,9 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(handedOver(0, 9000, 0.2, 0, 3000)).toBe(0);
     expect(handedOver(0, 9000, 0.2, -1, 3000)).toBe(0);
     // (Going out, grown gently from the speed it has where space begins, as the free camera's Supercruise once in space; falling sooner by a light body.)
-    expect(drivenOn(0, 1e6, 2000, 0, home, 0.1)).toBeCloseTo(100, 9);
+    // (From nothing where space begins: no leap.)
+    expect(drivenOn(0, 1e6, 2000, 0, home, 0.1)).toBe(0);
+    expect(drivenOn(0, 1e6, 2000, DRIVE_IN, home, 0.1)).toBeCloseTo(DRIVE_IN * 3000, 9);
     expect(drivenOn(0, 1e6, 2000, 1, home, 0.1)).toBeCloseTo(3000, 9);
     expect(drivenOn(0, 50, 2000, 1, home, 0.1)).toBe(50);
     expect(drivenOn(1000, 0, 0, 1, home, 1)).toBeCloseTo(1000 / Math.E, 6);
@@ -366,7 +381,7 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(trial).toContain('const most = spaceMost(bodies, aloft!.p, noseOf(aloft!.q), meets);\n          shipSpace = share > 0 ? most : null;');
     expect(trial).toContain('const given = ship.on && ship.flies ? handedOver(own, drivePart, share, -dotV(unitOf(over), noseOf(held.q)), closing(moonNow)!) : 0;');
     expect(trial).toContain('drivePart = ship.on ? drivenOn(drivePart - given, ship.flies ? driveTo(throttle.set, most.most, own + given, share) : 0, own + given, share, most.by, step) : 0;');
-    expect(trial).toContain('air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), still:');
+    expect(trial).toContain('air, top, fastest: shipSpace?.most ?? climbMost(Math.hypot(...aloft!.p) - RADIUS - planet().sea, top, hands), closes: closing(null), still:');
     expect(trial).toContain('if (Math.hypot(...aloft.p) > FAR_FROM * RADIUS && !shipCarry) [shipFar, farPull] = [farOf(aloft, heavens.axes, spin), { gravity, radius: RADIUS }];');
     expect(trial).toContain("if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS && !shipCarry) [shipFar, farPull] = [null, null];");
     expect(trial).toContain('if (holds.key !== f.of) f = rebased(f, holds.key, by.at, holds.at, heavens.axes);');

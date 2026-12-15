@@ -20,8 +20,9 @@ export const SHOWN = Math.floor((LIST.h - ROWS.top - 12) / ROWS.high);
 export const SET_ICON: Box = { x: CARD.x + CARD.w / 2 - 124, y: CARD.y + CARD.h + 22, w: 104, h: 104 };
 export const MAP_ICON: Box = { x: CARD.x + CARD.w / 2 + 20, y: SET_ICON.y, w: 104, h: 104 };
 
-/** What is on the nav: its rows, so far scrolled (rows), what the mouse is on; the body picked, the target, the body whose pull holds the jumper; the card. */
-export type NavShow = { rows: readonly NavRow[]; scroll: number; hover: NavHit | null; picked: string | null; target: string | null; here: string | null; card: BodyCard | null };
+/** What is on the nav: its rows, so far scrolled (rows), what the mouse is on; the body picked, the target, the body whose pull holds the jumper; the card; how far
+ * each row's is, said, by its id. */
+export type NavShow = { rows: readonly NavRow[]; scroll: number; hover: NavHit | null; picked: string | null; target: string | null; here: string | null; card: BodyCard | null; fars?: Readonly<Record<string, string>> };
 /** What of it a point is on: a body's row, the icon setting the target, the one opening the map, else the list or the card. */
 export type NavHit = { what: 'row'; id: string } | { what: 'target' } | { what: 'map' } | { what: 'list' } | { what: 'card' };
 
@@ -206,14 +207,26 @@ function list(c: Ctx, show: NavShow) {
     }
     c.textAlign = 'left';
     c.font = `700 ${row.depth > 1 ? 19 : 22}px ${FONT}`;
-    c.fillStyle = row.star ? 'rgb(255, 214, 150)' : row.gate ? CYAN : row.depth > 1 ? PALE_BLUE : GOLD;
+    c.fillStyle = row.star ? 'rgb(255, 214, 150)' : row.gate || row.place ? CYAN : row.depth > 1 ? PALE_BLUE : GOLD;
     const name = fitted(c, row.name, 330);
     say(c, name, x, y + ROWS.high / 2);
     const nameWide = c.measureText(name).width;
-    if (row.kind) {
+    // (How far it is, on the right, before its marks.)
+    const farAt = b.x + b.w - 122;
+    const far = show.fars?.[row.id];
+    let room = farAt - (x + nameWide + 14);
+    if (far) {
+      c.font = `700 17px ${FONT}`;
+      c.fillStyle = row.depth > 1 ? PALE_BLUE : GOLD;
+      c.textAlign = 'right';
+      c.fillText(far, farAt, y + ROWS.high / 2 + 1);
+      c.textAlign = 'left';
+      room -= c.measureText(far).width + 14;
+    }
+    if (row.kind && room > 60) {
       c.font = `500 16px ${FONT}`;
       c.fillStyle = KHAKI;
-      c.fillText(fitted(c, row.kind, b.x + b.w - 120 - (x + nameWide + 14)), x + nameWide + 14, y + ROWS.high / 2 + 1);
+      c.fillText(fitted(c, row.kind, room), x + nameWide + 14, y + ROWS.high / 2 + 1);
     }
     // (Its marks on the right: where the jumper is, the target.)
     const right = b.x + b.w - 70;

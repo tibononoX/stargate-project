@@ -199,3 +199,7 @@ the ship itself so it becomes 0,0,0"): past 100 km from it, what is near the eye
 - A moon as a world one stands on (no page of its own, its ground not drawn near): the jumper rests on its sphere.
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.
+**The way up, even** (2026-12-15; the owner's video: "Flight mode reaches its max speed and stops accellerating", then "sudden violent accelleration"). Flight mode
+was held at `handsAt`, 3 km/s, as soon as its air let it, 37 km up, till space began at 98. It now goes as fast as it could stop from its height, from half of that
+a quarter of the way up (`climbMost`): one push all the way, some 4.7 g. And space mode's drive grows from nothing there (`DRIVE_IN`). Seen at 84 % throttle:
+1.4 km/s at 30 km, 2.0 at 57, 2.7 at 100, then 2.9, 3.8, 6, 12.6 and 30 km/s, 1.5 s apart.

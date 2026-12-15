@@ -36,7 +36,6 @@ import { isSeen, planesOf, type Plane } from './cull.ts';
 import { HERE, HOME, RADIUS as GLOBE, follow, frameAt, gateHere, globeHeight, origin, planetMade, wayTo } from './globe.ts';
 import { HOME_DISC } from './space.ts';
 import { cellsOf, CRATERS_FOR_COVERS, FRESH, LATTICES, pointOf } from './relief.ts';
-import { CRATER_CELLS } from './craters.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_DEPTH, SUN_CD, Sky360, type Aloft, type SkyNow, type SkyWorld } from './glSky360.ts';
@@ -480,7 +479,7 @@ const FOOT_HERE = `  vec3 footDx_ = dFdx(v_at);
  * or its near pieces' part alone or its far ones' (landParts.ts): the first with no relief finer than its mesh, the other with nothing of the ground near.
  */
 const fs = (kind: number, cover = 0, once = false, range: 'whole' | 'near' | 'far' = 'whole') => `${HEAD}
-${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
+${kind === KIND.far ? '// (Its relief read at three places a pixel: relief.ts latticeD_.)\n#define RELIEF_KEPT\n' : ''}${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
 ${once || kind === KIND.speck ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
 ${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${ROCK_OWN_GLSL('in')}\n${FOOT_GLSL}\n// The way its shaded side faces, level (nothing by the equator).\nuniform vec3 u_shady;\n${SHOWN_GLSL}\n${ROCK_GLSL}` : ''}
 ${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : kind === KIND.speck ? '' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
@@ -914,6 +913,8 @@ const onceSource = (kind: LandKind) => forKind(fs(KIND.far, 0, true), kind);
 const BARE = 3000;
 /** How far the light turns, radians, before the near shadows are drawn again: a twelve-thousandth of a turn, as often as the sky was worked out (dayClock.ts skyEvery). */
 const SHADE_TURN = (2 * Math.PI) / 12_000;
+/** How many beats the near shadows' far map waits at most while their near one is made again at each. */
+const FAR_SHADE_WAITS = 5;
 /** How tall the mountains are whose shadows the land's own shadow follows as the sun goes (landShadeTurn), m. */
 const LAND_TALL = 2000;
 /** The least between two of the land's own shadow's, as the sun goes, ms. */
@@ -974,11 +975,13 @@ ${was ? `      float h = reliefAt(v_q, up, px);
       // compiler can't unroll (u_zero, relief.ts): its body compiled once. Copied out three times, with reliefOf twice in each, Windows' compiler
       // took minutes over the land's shader, the screen black meanwhile in Floorp, 2026-12-11.)
       vec2 hs[3];
-      // (Its craters with it, as the pixel and its mesh see them: relief.ts cratersOf2.)
+      keptNone_();
       for (int i = 0; i < 3 + u_zero; i++) {
         vec3 qi = v_q + (i == 1 ? ex : i == 2 ? ez : vec3(0.0));
-        hs[i] = reliefOf2(qi, up, px, 3.0 * px, g, g) + cratersOf2(qi, d_, m_.x, px, g, ${CRATER_CELLS.length}, true);
+        hs[i] = reliefOf2(qi, up, px, 3.0 * px, g, g);
       }
+      // (Its craters with it, as the pixel and its mesh see them.)
+      cratersOf6(v_q, ex, ez, e, d_, m_.x, px, g, hs);
       vec2 h0 = hs[0];
       vec2 hx = hs[1];
       vec2 hz = hs[2];
@@ -1787,6 +1790,8 @@ export class TrialRenderer {
     buf.bindTextures();
   }
 
+  /** How many beats the far one of the near shadows has waited for the near one (`shade`). */
+  private farStale = 0;
   /** What stands in the light's way. Near and far, drawn again only once one has gone some way, or the sun has, or the land there is new; whoever walks, each beat. */
   private shade(v: TrialView, back: readonly number[]) {
     const gl = this.gl;
@@ -1844,8 +1849,11 @@ export class TrialRenderer {
     const far = Math.max(FAR_REACH, reach * 1.5);
     const round = [v.round.x, v.round.y, v.round.z];
     const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
-    // (Never both at one beat, but at first.)
-    if (s2.key.length === 0 || (!drawn && isOld(s2.key, round, 9, rest2))) {
+    // (Never both at one beat, but at first, and now and then where the near one is made again at every beat: as the jumper moves, the far one was never, its own.)
+    const stale = isOld(s2.key, round, 9, rest2);
+    this.farStale = stale && drawn ? this.farStale + 1 : 0;
+    if (s2.key.length === 0 || (stale && (!drawn || this.farStale >= FAR_SHADE_WAITS))) {
+      this.farStale = 0;
       s2.key = [...round, ...rest2];
       s2.see = seenBy(round, far, FAR_SHADOWS, 420);
       into(s2, FAR_SHADOWS);
@@ -1886,15 +1894,17 @@ export class TrialRenderer {
     const turned = turnedFrom(s.from, back) > landShadeTurn(back[1]!, Math.max((2 * reach) / LAND_SHADOWS, pixel));
     // (Made again while the land round one is still being made: what it has so far, a quarter of a second apart.)
     // (None waiting, and some drawn: at first none is asked for yet.)
-    const whole = this.terrain.counts.missing === 0 && this.terrain.counts.quarters > 0;
+    // (Of the pieces it is drawn from alone: the finest, under one, always some on their way as one flies low and fast, it was made again from half of them four times
+    // a second, its shadows flickering: the owner's video, 2026-12-15.)
+    const whole = this.terrain.counts.broad === 0 && this.terrain.counts.quarters > 0;
     // (Or what its pieces are has changed since, finer ones come, and all are there: drawn once from the coarse ones of a place just come to, whole land stood
     // in their shadow for as long as one stayed there, black: seen on a moon, 2026-12-15.)
-    const old = s.key.length === 0 || !s.whole || (s.of !== this.terrain.version && whole && this.terrain.counts.made === 0) || Math.hypot(under[0]! - s.key[0]!, under[1]! - s.key[1]!, under[2]! - s.key[2]!) > 1500 || rest.some((c, i) => c !== s.key[3 + i]);
+    const old = s.key.length === 0 || !s.whole || (s.of !== this.terrain.broad && whole) || Math.hypot(under[0]! - s.key[0]!, under[1]! - s.key[1]!, under[2]! - s.key[2]!) > 1500 || rest.some((c, i) => c !== s.key[3 + i]);
     // (For the sun's turning at once, but for a beat or two between: near the day's edge its shadows go fast.)
     const since = performance.now() - s.at;
     if ((old && since > 250) || (turned && s.whole && since > LAND_SHADE_EVERY)) {
       const gl = this.gl;
-      [s.key, s.from, s.at, s.shines, s.whole, s.of] = [[...under, ...rest], [back[0]!, back[1]!, back[2]!], performance.now(), shines, whole, this.terrain.version];
+      [s.key, s.from, s.at, s.shines, s.whole, s.of] = [[...under, ...rest], [back[0]!, back[1]!, back[2]!], performance.now(), shines, whole, this.terrain.broad];
       const flat = Math.hypot(back[0]!, back[2]!);
       const right = flat > 1e-3 ? [back[2]! / flat, 0, -back[0]! / flat] : [1, 0, 0];
       const top = [back[1]! * right[2]!, back[2]! * right[0]! - back[0]! * right[2]!, -back[1]! * right[0]!];

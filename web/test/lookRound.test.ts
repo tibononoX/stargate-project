@@ -2,7 +2,7 @@
 // view should let you pan the camera around"; 2026-12-15: let go, it recenters itself; tapped, free view on or off). Its wiring read as text: it needs a page.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOOK_AHEAD, LOOK_MOST, LOOK_TAP, homed, lookFree, lookFrom, lookMoved, lookStep, type Look } from '../src/tuner/camera/lookRound.ts';
+import { LOOK_AHEAD, LOOK_MOST, LOOK_TAP, homed, lookFree, lookFrom, lookMoved, lookStep, LOOK_ZOOM, zoomBy, zoomStep, type Look } from '../src/tuner/camera/lookRound.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const beats = (l: Look, down: boolean, seconds: number, dt = 1 / 60) => {
@@ -46,6 +46,21 @@ describe('looking round from the cockpit (lookRound.ts)', () => {
     expect(lookFree(lookStep(beats(LOOK_AHEAD, true, 0.1), false, 1 / 60, true))).toBe(false);
   });
 
+  it('zooms in while the right button is held in free view, eased, the mouse turning it as much less (the owner: "holding right click in free view mode zooms in")', () => {
+    let z = 0;
+    for (let i = 0; i < 6; i++) z = zoomStep(z, true, 1 / 60);
+    expect(z).toBeGreaterThan(0.4);
+    expect(z).toBeLessThan(0.9);
+    for (let i = 0; i < 60; i++) z = zoomStep(z, true, 1 / 60);
+    expect(zoomBy(z)).toBe(LOOK_ZOOM.by);
+    for (let i = 0; i < 60; i++) z = zoomStep(z, false, 1 / 60);
+    expect(zoomBy(z)).toBe(1);
+    const page = source('CameraTrial.tsx');
+    expect(page).toContain('lookZoom = zoomStep(lookZoom, looking && height.right, dt);');
+    expect(page).toContain('const turns = LOOKS / zoomBy(lookZoom);');
+    expect(page).toContain('(zoomBy(lookZoom) * Math.min(size.h, size.w * 0.95)) / 2 / Math.tan(');
+  });
+
   it('eases a view home the short way round', () => {
     let at = { yaw: 2 * Math.PI - 0.5, pitch: 1, there: false };
     for (let i = 0; i < 6; i++) at = homed(at, { yaw: 0, pitch: 0.06 }, 1 / 60);
@@ -80,7 +95,7 @@ describe('looking round from the cockpit (lookRound.ts)', () => {
     // (The jumper's stick in its middle meanwhile: "the mouse inputs to control the jumper should be recentered, not kept as it is right now".)
     expect(page).toContain('if (!piloting || looking) flyHand.mouse = { x: 0, y: 0 };');
     expect(page).toContain("what: 'to steer again'");
-    expect(page).toContain('else head = lookMoved(head, dx, dy, LOOKS);');
+    expect(page).toContain('else head = lookMoved(head, dx, dy, turns);');
     expect(source('binds.ts')).toContain("look: 'Free view, and the nav (held; tapped, on or off)',");
   });
 });

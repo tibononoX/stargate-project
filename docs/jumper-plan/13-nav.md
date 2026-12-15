@@ -62,3 +62,9 @@ What it builds on:
   with the cockpit". On the map the target's body keeps its amber diamond, and its row of the list is marked with one; a body's card has a button,
   its crosshair and "Set target" (amber, "Target", once it is), setting it or letting it go (maps/StarMap.tsx `onTarget`). The page takes it at the
   nav's next beat (CameraTrial.tsx `navTargetAsk`), and the map reads the nav's target each time it is looked at: set in either, both show it.
+## Then: how far, the gate, a double click (2026-12-15)
+- The owner: "The items in the nav panel should also show their distance in sl/ls/km and double clicking on an item should set is as destination. POIs like the
+  stargate should also appear, nested under their planet". Each row says how far it is (navMark.ts `farTo`, twice a second): to the ground under the jumper for
+  the world it is at, to its radius for another. The gate has a row under its world (navList.ts `GATE_ROW`, the first of its places): a target where it stands
+  while one is on its world, its world from anywhere else. Clicked twice within 0.45 s (`NAV_TWICE`), a row is the target. Seen in the Dev app.
+- The target's world is made ahead as soon as it is set, its land with it (systemWorlds.ts `aimed`).

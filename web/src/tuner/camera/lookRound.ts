@@ -14,6 +14,16 @@ export const LOOK_MOST = { yaw: 2.6, pitch: 1.3 } as const;
 /** His head turned from ahead (radians, right and down); its key held so long (s; null, not held); free view on by a tap; easing back ahead. */
 export type Look = { yaw: number; pitch: number; held: number | null; on: boolean; back: boolean };
 export const LOOK_AHEAD: Look = { yaw: 0, pitch: 0, held: null, on: false, back: false };
+/** Free view zoomed in while the right button is held (the owner, 2026-12-15: "holding right click in free view mode zooms in"): so many times, eased (a second). */
+export const LOOK_ZOOM = { by: 3, ease: 10 } as const;
+/** How far zoomed in a beat later, 0 (not) to 1. */
+export function zoomStep(zoom: number, held: boolean, dt: number): number {
+  const to = held ? 1 : 0;
+  const z = to + (zoom - to) * Math.exp(-dt * LOOK_ZOOM.ease);
+  return Math.abs(z - to) < 1e-3 ? to : z;
+}
+/** How many times as big all is so far zoomed in; the mouse turns the view as many times less. */
+export const zoomBy = (zoom: number): number => LOOK_ZOOM.by ** zoom;
 /** Whether the mouse turns the view now, its key held or tapped, and not the jumper. */
 export const lookFree = (l: Look): boolean => l.on || l.held !== null;
 

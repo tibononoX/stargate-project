@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { bodyCard } from '../src/lib/starMapCards.ts';
 import { NAV_PANE, navPane, navPoint } from '../src/tuner/camera/glNavPane.ts';
 import { PANE } from '../src/tuner/camera/glHudPane.ts';
-import { navRows, type NavRow } from '../src/tuner/camera/navList.ts';
+import { GATE_ROW, bodyOfRow, navRows, type NavRow } from '../src/tuner/camera/navList.ts';
 import { CARD, LIST, MAP_ICON, NAV_SIZE, ROWS, SET_ICON, SHOWN, navHit, scrolled, type NavShow } from '../src/tuner/camera/navPicture.ts';
-import { ARROW_AT, PLATE, farWords, inGlass, markOf, markWords, plateAt, plateOf, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
+import { ARROW_AT, PLATE, farTo, farWords, inGlass, markOf, markWords, plateAt, plateOf, rowAt, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
 import { PLACES } from '../src/tuner/camera/seated.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { onGlass } from '../src/tuner/ships/jumper.ts';
@@ -23,6 +23,7 @@ const mapOf = (seed: number): SystemBodies => {
 /** Each row's own and all under it come before the next of its depth or less: what goes round a body is right under it. */
 function nested(rows: readonly NavRow[], map: SystemBodies) {
   rows.forEach((row, i) => {
+    if (row.place) return expect(row.depth).toBe(rows[i - 1]!.depth + 1);
     const body = map.byId.get(row.id)!;
     if (body.star) return expect(row.depth).toBe(0);
     if (!body.parent) return expect(row.depth).toBe(1);
@@ -39,7 +40,11 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     for (const seed of [3000, 10, 9, 1700001231]) {
       const map = mapOf(seed);
       const rows = navRows(map, 'Home');
-      expect(rows.map((r) => r.id).sort()).toEqual(map.bodies.map((b) => b.id).sort());
+      expect(rows.filter((r) => !r.place).map((r) => r.id).sort()).toEqual(map.bodies.map((b) => b.id).sort());
+      // (Its gate right under its world, a place there and no body: the owner, "POIs like the stargate should also appear, nested under their planet".)
+      const gate = rows.findIndex((r) => r.id === GATE_ROW);
+      expect([rows[gate]!.name, rows[gate - 1]!.gate, rows[gate]!.depth - rows[gate - 1]!.depth]).toEqual(['Stargate', true, 1]);
+      expect(bodyOfRow(map, GATE_ROW)).toBe(map.gate.id);
       const stars = rows.filter((r) => r.star).length;
       expect(rows.slice(0, stars).every((r) => r.star)).toBe(true);
       nested(rows, map);
@@ -50,7 +55,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     const rows = navRows(giant, 'Home');
     const home = rows.find((r) => r.gate)!;
     expect(home.depth).toBe(2);
-    expect(rows.filter((r) => giant.byId.get(r.id)!.parent === home.id).every((r) => r.depth === 3)).toBe(true);
+    expect(rows.filter((r) => giant.byId.get(r.id)?.parent === home.id).every((r) => r.depth === 3)).toBe(true);
   });
 
   it('finds the row, the card, its two icons under it or the list under a point of its picture, scrolled; nothing off them', () => {
@@ -138,6 +143,9 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     // (The owner: "holding Alt should make you pan the view so you can select the menus by looking at it instead of having to use the mouse".)
     expect(page).toContain('const gazed = navOn && looking && middle && dimmerOver === null ? navUnder(middle) : null;');
     expect(page).toContain('if (gazed && (asks.clicked || key.pressed)) {');
+    // (Clicked twice, the target: the owner, "double clicking on an item should set is as destination".)
+    expect(page).toContain('const twice = navClicked?.id === gazed.id && now - navClicked.at < NAV_TWICE;');
+    expect(page).toContain('if (twice) nav.target = nav.picked = gazed.id;');
     expect(page).toContain("else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;");
     expect(page).toContain("if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);");
     // (The interaction key held no longer brings the mouse in the cockpit: merged into looking.)
@@ -153,7 +161,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
     // (Its map icon: the star system map opened on the picked body, at its planet's level, as its key opens it.)
-    expect(page).toContain("else if (gazed.what === 'map' && nav.picked) {\n          mapBodyNow.current = nav.picked;\n          height.map = true;");
+    expect(page).toContain("else if (gazed.what === 'map' && nav.picked) {\n          mapBodyNow.current = bodyOfRow(systemMap(), nav.picked);\n          height.map = true;");
     expect(page).toContain("const l: Level = mapBodyNow.current ? 'orbit' : levelFor(at);");
     expect(source('MapScreen.tsx')).toContain('            body={body}\n');
     expect(source('maps/Maps.tsx')).toContain("const [body, setBody] = useState<string>(opensOn ?? 'gate');");
@@ -237,6 +245,11 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
       const lost = findable.filter((b) => !targetOf(h, b.id, R)).map((b) => `${b.role} ${b.id}`);
       expect(lost, `seed ${seed}`).toEqual([]);
       expect(targetOf(h, 'nowhere', R)).toBeNull();
+      // (The gate where it stands, on its own world; from another, its world. How far: to the ground under one, not the planet's mean radius.)
+      expect(rowAt(h, GATE_ROW, R, [0, R, 0], h.home.id)).toEqual({ at: [0, R, 0], radius: 0 });
+      expect(rowAt(h, GATE_ROW, R, null, h.sunId)).toEqual(targetOf(h, h.sunId, R));
+      expect(farTo({ at: [0, 0, 0], radius: R }, [0, R - 500, 0], 34)).toBe(34);
+      expect(farTo({ at: [0, 0, 5000], radius: 1000 }, [0, 0, 0], 7)).toBe(4000);
     }
   });
 
@@ -267,7 +280,7 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
     expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(mark).toContain('  o = vec4(c.rgb * u_bright, c.a) * u_seen;');
     const page = source('CameraTrial.tsx');
-    expect(page).toContain('const marked = nav.target && parked && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;');
+    expect(page).toContain('const marked = nav.target && parked && ship?.on && shipAt ? rowAt(heavensFor(beat), nav.target, RADIUS, gatePlace(), systemMap().gate.id) : null;');
     expect(page).toMatch(/if \(cockpit && piloted\) \{\n\s+const way = intoShip\(parked, outOf\(frameAt\(wayTo\(ship\.at\[0\], ship\.at\[2\]\)\), to\), true\);/);
     expect(page).toContain(', mark: markNow, nav: ');
   });
@@ -306,7 +319,7 @@ describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase
     expect(source('MapScreen.tsx')).toContain('            onTarget={onTarget}\n');
     const page = source('CameraTrial.tsx');
     expect(page).toContain('          onTarget={setNavTarget}\n');
-    expect(page).toContain('if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];\n      navTargetNow.current = nav.target;');
+    expect(page).toContain('if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];\n      navTargetNow.current = nav.target && bodyOfRow(systemMap(), nav.target);');
     expect(source('camera.css')).toContain(".star-map .sm-card .sm-target-set[aria-pressed='true'] {");
     expect(source('camera.css')).toContain(':is(#sm, .star-map) .sm-bodies button:has(.sm-target-row) {\n  grid-template-columns: 10px auto 1fr auto;');
   });

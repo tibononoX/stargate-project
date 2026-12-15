@@ -249,7 +249,7 @@ describe('flown over to a big moon\'s page and back (docs/real-sky-plan/11 phase
 
   it('so in the page: a big moon\'s frame takes the ship within its sphere, its planet\'s going out past 1.1 of it (test/systemWorlds.test.ts); the eye as open as it was', () => {
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain('near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian);');
+    expect(trial).toContain('near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian, nav.target && bodyOfRow(systemMap(), nav.target));');
     expect(trial).toContain('const to = may ? near.find((n) => n.takes && worlds.whole(n.id)) : undefined;');
     expect(source('glSky360.ts')).toContain('    this.adapt *= exposureWas / exposure;\n    this.settling = SETTLE.for;');
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');

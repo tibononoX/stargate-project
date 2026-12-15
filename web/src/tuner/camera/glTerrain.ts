@@ -136,6 +136,8 @@ export class Terrain {
   private nears: number[] = [];
   /** How many pieces it has made: what is drawn from them (the land's own shadow) is as old as it was then. */
   version = 0;
+  /** The same of those its own shadow is drawn from alone (as coarse as `SHADOW_DEPTH`, or coarser). */
+  broad = 0;
   private split = 0;
   private sent = -1;
   private bounds: { of: unknown; bounds: MapBounds } | null = null;
@@ -166,7 +168,7 @@ export class Terrain {
   /** Its own relief's cells under the eye (relief.ts cellsOf). */
   private eyeCells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
   /** This beat's figures (the debug view's). */
-  counts = { nodes: 0, quarters: 0, patches: 0, made: 0, missing: 0, tiles: 0 };
+  counts = { nodes: 0, quarters: 0, patches: 0, made: 0, missing: 0, /** Of these, those its shadow is drawn from. */ broad: 0, tiles: 0 };
 
   /** The one made last (the console's checks: compareTerrain). */
   static last: Terrain | null = null;
@@ -406,6 +408,7 @@ export class Terrain {
         this.patches.set(keyOf(node), { node, frame: f, slot, made: now, used: this.beat });
         made++;
         this.version++;
+        if (node.depth <= SHADOW_DEPTH) this.broad++;
       }
       gl.bindVertexArray(null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, was.fbo);
@@ -449,7 +452,7 @@ export class Terrain {
     const count = quarters.length;
     this.count = count;
     this.ms = { chosen: t1 - t0, made: t2 - t1, placed: performance.now() - t2 };
-    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, tiles: p.lod.lacking(waited).length };
+    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, broad: missing.filter(({ node }) => node.depth <= SHADOW_DEPTH && !this.patches.has(keyOf(node))).length, tiles: p.lod.lacking(waited).length };
   }
 
   /** This beat's windows (drawnLand.ts): a face's each, the eye over it or near it, emptied. */
