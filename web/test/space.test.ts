@@ -428,4 +428,22 @@ describe('the sun out in space where the eye looks (the owner, 2026-12-15: "Rewo
     expect(sky).toContain('* k * veiled(s.at[1]) * this.glareInView(s.at)), 0]));');
     expect(sky).toContain('this.inSpace = out;');
   });
+
+  it('the stars high up always seen, a fifth as bright as a dark eye sees them at least; the eye itself as it was; near the sun they go with it', async () => {
+    const { STARS_IN_SPACE, eyeFor } = await import('../src/tuner/camera/glSky360.ts');
+    expect(STARS_IN_SPACE).toBe(0.2);
+    // (The eye in space as it is, the sun as some of it in view, against a dark eye's: some thousands of times apart, the stars lifted by that much.)
+    const dark = eyeFor({ sky: 0, below: 0, ground: 0, land: 0, sun: 0 }, 1e9, 127_000);
+    const lit = eyeFor({ sky: 0, below: 0, ground: 0, land: 0, sun: 1 }, 1e9, 127_000);
+    expect(dark / lit).toBeGreaterThan(1e4);
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('this.starsLift = sky.sunLight !== undefined && meter.scale > 0 ? Math.max(1, (STARS_IN_SPACE * eyeFor(DARK, air.high, SUN_CD / g.exposure)) / want) : 1;');
+    expect(sky).toContain('gl.uniform1f(u.u_stars!, (1 - look.overcast.opacity) * this.starsLift);');
+    expect(sky).toContain('beyond = u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));');
+    // (Before the sun's veil, after the cabin's walls: the eye closing for the sun dims them; the cockpit does not.)
+    const [walls, lift, veil] = ['* this.room.share);', 'this.starsLift = sky.sunLight', 'const veil = sunVeil('].map((t) => sky.indexOf(t)) as [number, number, number];
+    expect(walls).toBeGreaterThan(0);
+    expect(walls).toBeLessThan(lift);
+    expect(lift).toBeLessThan(veil);
+  });
 });
