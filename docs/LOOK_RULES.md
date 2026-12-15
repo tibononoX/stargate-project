@@ -187,6 +187,7 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye
   looks (glareInView). From the ground as before.
+- All in the sky moves every beat, the planet's day and night with it, never in hops (the owner, 2026-12-15; world.ts skyPlaced, placedAt: skySmooth.test.ts).
 - High up the stars, the Milky Way and the galaxies are always seen: at least a fifth as bright as an eye opened for the dark sees them (glSky360.ts
   STARS_IN_SPACE; the owner, 2026-12-15: "a middle ground ... 15 or 20%"), the eye itself set as before, so a sunlit jumper is never blown white. Looking at
   the sun they go as the eye closes.

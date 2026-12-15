@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, skyPlaced, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
@@ -1452,16 +1452,16 @@ export function CameraTrial() {
       const logWas = playLog?.isOn;
       playLog?.set(kept.debug);
       if (playLog?.isOn && !logWas) playLog.note('page', { url: location.href, world: WORLD_NAME, seed: SYSTEM_SEED, index: INDEX, moon: MOON, byShip: cameByShip, roam: ROAM, browser: navigator.userAgent });
-      if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
-        const at = momentOf(clock, serverNow());
-        skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
-      }
-      const { sky: home_, globe, time } = skies;
-      // (Out in space every body where it is this very beat, its place worked out anew each one (heavens.ts: a few hundredths of a ms): the sky itself
-      // is worked out again only every so often (skyEvery, some 150 ms), its bodies standing still in between and hopping on to their next place (the
-      // owner: "the planets/moons orbits aren't smooth, they constantly jump to their next position"); the jumper carried with a moon hopped with it.)
       const beat = momentOf(clock, serverNow());
-      let sky = home_;
+      if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
+        skies = { clock, weather, placed: placedNow, at: now, time: beat, sky: skyAt(beat, weather), globe: globeAt(beat, weather) };
+      }
+      const { sky: home_, time } = skies;
+      // (Every body where it is this very beat, from the ground as from space, its place worked out anew each one (heavens.ts: a few hundredths of a ms):
+      // the sky's weather and colours are worked out again only every so often (skyEvery, some 150 ms), and all in it stood still in between and hopped on
+      // to its next place (the owner: "the planets/moons orbits aren't smooth, they constantly jump to their next position"; then of the sun, the stars and
+      // the day's edge, "The planets rotation day/night cycle jumps like the moon used to on their orbit"). world.ts placedAt, skyPlaced.)
+      const globe = placedAt(skies.globe, beat);
       const { slow } = animation;
       if (!size || size.w < 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -2532,10 +2532,11 @@ export function CameraTrial() {
         free = { ...free, x, z, y, pitch, roll: 0 };
       }
       const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
-      if (away && gateOff(away.up) > 5000) {
-        if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
-        sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
+      const afar = away && gateOff(away.up) > 5000 ? away : null;
+      if (afar) {
+        if (there?.of !== home_ || (afar.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - afar.up[i]!)) > ANEW * Math.max(1, (afar.y - groundUnder(afar.x, afar.z)) / 5000))) there = { up: afar.up, of: home_, sky: skyAt(time, weather, { up: afar.up, was: home_ }) };
       }
+      let sky = afar && there ? skyPlaced(there.sky, beat, afar.up) : skyPlaced(home_, beat);
       // (In its pilot's seat while it is powered or moves: from his eyes, turned as the jumper is: its nose ahead, its roll his.)
       // (Seated in the far view: round the jumper, from behind it as it turns, level; never under the ground.)
       let piloted: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; level: number } | null = null;
@@ -2597,7 +2598,7 @@ export function CameraTrial() {
       const shipHigh = !free && piloted && piloted.y - groundUnder(piloted.x, piloted.z) > JUMPER_ALOFT ? { ...piloted, up: wayTo(piloted.x, piloted.z) } : null;
       if ((free && flyer && flyer.y > ORBIT_FROM) || (shipHigh && shipHigh.y > ORBIT_FROM)) {
         const [up, y] = free && flyer ? [flyer.up, flyer.y] : [shipHigh!.up, shipHigh!.y];
-        sky = { ...sky, ...skyFrom(heavensFor(beat), up.map((c) => c * (RADIUS + y)) as unknown as V3, away && gateOff(away.up) > 5000 ? away.up : UP) };
+        sky = { ...sky, ...skyFrom(heavensFor(beat), up.map((c) => c * (RADIUS + y)) as unknown as V3, afar?.up ?? UP) };
       }
       const walking = bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
       // (Aboard on foot, his view turned with it as it is tilted, as he is: jumperFly.ts tiltOf.)
@@ -2671,7 +2672,7 @@ export function CameraTrial() {
         tint: tinted,
         freeze: frozen,
         grid: gridded,
-        aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe: placedAt(globe, heavensFor(beat)) } : shipHigh ? { up: shipHigh.up, y: shipHigh.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe: placedAt(globe, heavensFor(beat)), near: 0.08 } : null,
+        aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : shipHigh ? { up: shipHigh.up, y: shipHigh.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe, near: 0.08 } : null,
         width: size.w,
         height: size.h,
         // (At the share of the window's resolution the Graphics ask for: detail.ts `scale`.)
