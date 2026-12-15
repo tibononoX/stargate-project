@@ -83,7 +83,7 @@ describe("the ground's textures", () => {
 
   it("are laid on the planet terrain alone, by its materials' shares in their order", () => {
     const trial = source('glTrial.ts');
-    expect(trial).toContain("${kind === KIND.far && !once ? GROUND_LAY : ''}");
+    expect(trial).toContain("${kind === KIND.far && !once && range !== 'far' ? GROUND_LAY : ''}");
     // (Each chosen in turn, in MATERIALS' order, mud last, on wet flat ground: docs/land-up-close-plan/16 phase 4.)
     expect(MATERIALS.indexOf('mud')).toBe(MATERIALS.length - 1);
     expect(trial).toContain(`for (int i = 0; i < \${MATERIALS.length}; i++) {
@@ -96,7 +96,7 @@ describe("the ground's textures", () => {
     expect(GROUND_GLSL).toContain(`smoothstep(G_REPEAT[s] / ${FADES[0].toFixed(1)}, G_REPEAT[s] / ${FADES[1].toFixed(1)}, px)`);
     // (And the "?" of the near land says how far, the number itself: from the code, not a placeholder left in a string.)
     const page = source('CameraTrial.tsx');
-    expect(page).toContain("' + GROUND_PX.toFixed(1) + ' m wide'");
+    expect(page).toContain('${GROUND_PX.toFixed(1)} m wide');
     expect(page).not.toContain("some ${GROUND_PX} m");
   });
 

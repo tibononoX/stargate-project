@@ -57,7 +57,7 @@ import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from
 import { mistAtEye, mistVeil, sunLeft } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PARALLAX, PATCHES, VARY, WET } from './groundPaint.ts';
-import { FOOT_GLSL, landsGround } from './foot.ts';
+import { FOOT_GLSL, landsGround, SANDY, UNGROWN } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
@@ -277,9 +277,11 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     float gOpen = max(0.0, 1.0 - gSnow - gRock);
     float gCanopy = (1.0 - gNear) * woods_g * gOpen;
     float gGround = gOpen - gCanopy;
-    float gSand = soil_ > 0.001 ? clamp(cw9_ / soil_, 0.0, 1.0) : 0.0;
-    // (No grass's on a desert, as none grows there: its near ground's had ignored it, and a desert was blotched like a meadow, 2026-12-12.)
-    float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear) * (1.0 - cw${COVERS.indexOf('desert')}_);
+    // (Sand on a desert, its sand seas' dunes and a beach.)
+    float gSand = soil_ > 0.001 ? clamp((${SANDY.map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')}) / soil_, 0.0, 1.0) : 0.0;
+    // (No grass's where its cover grows none: its near ground's had ignored it, and a desert was blotched like a meadow, 2026-12-12, then dunes, beaches and
+    // every other bare ground (the owner, 2026-12-15: "do it for living worlds too"). Their share of its ground but its rock and its ice, apart above.)
+    float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear) * (1.0 - clamp((${UNGROWN.map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')}) / max(1.0 - cw0_ - cw1_, 0.001), 0.0, 1.0));
     float gLitter = gNear * under_g;
     float gBare = max(0.0, 1.0 - gGrass - gLitter);
     float gSteep = smoothstep(0.25, 0.45, 1.0 - mesh.y);

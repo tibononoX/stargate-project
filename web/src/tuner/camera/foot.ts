@@ -2,7 +2,7 @@
 // ground"; terrain blending, games call it): a rock's, a log's, a stump's foot in its ground's own colour and grain, up to so high over it, higher where it faces
 // up (dust and soil settle there), its edge ragged, never a line. Play in 3D's things (glTrial.ts FOOT_HERE: its ground's tones and painted texture) and the
 // rocks in the 3D model viewer (rocks/glRocks.ts: its ground's one colour). Pure, tested (test/foot.test.ts).
-import { COVERS, GRASSY, WOODED, type Cover } from './cover.ts';
+import { COVERS, GRASSY, PLANT_COVERS, WOODED, type Cover } from './cover.ts';
 import { MATERIALS, type Material } from './groundPaint.ts';
 
 /**
@@ -20,7 +20,10 @@ export const FOOT = { share: 0.25, least: 0.04, most: 0.45, up: 0.5, ragged: 0.4
  */
 export const SINK = { worn: [0.04, 0.22], broken: [0, 0.1], stone: [0, 0.1], high: 0.27 } as const;
 
-const SAND: readonly Cover[] = ['desert', 'sand sea', 'beach'];
+/** The covers whose open ground is sand, in ripples: the land's (glTrial.ts GROUND_LAY) and a rock's foot in it. */
+export const SANDY: readonly Cover[] = ['desert', 'sand sea', 'beach'];
+/** The covers nothing grows on, their rock and their ice aside (GROUND_LAY has those apart): none has the grass's texture. */
+export const UNGROWN: readonly Cover[] = COVERS.filter((c) => !PLANT_COVERS.includes(c) && c !== 'ice' && c !== 'bare rock');
 const SCREE: readonly Cover[] = ['bare rock', 'high ground', 'frost-broken stone', 'lava plain', 'polar desert', 'cold desert'];
 const SNOW: readonly Cover[] = ['ice'];
 const MUD: readonly Cover[] = ['tussock moor'];
@@ -30,7 +33,7 @@ export function footMaterial(cover: Cover): Material {
   if (SNOW.includes(cover)) return 'snow';
   if (WOODED[cover] >= 0.5) return 'litter';
   if (GRASSY[cover] >= 0.5) return 'grass';
-  if (SAND.includes(cover)) return 'sand';
+  if (SANDY.includes(cover)) return 'sand';
   if (SCREE.includes(cover)) return 'scree';
   if (MUD.includes(cover)) return 'mud';
   return 'earth';

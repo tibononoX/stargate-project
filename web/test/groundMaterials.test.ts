@@ -2,6 +2,8 @@
 // over a few sizes (glTrial.ts GROUND_LAY; groundPaint.ts BLEND, WET, VARY, PATCHES).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { COVERS, GRASSY, PLANT_COVERS } from '../src/tuner/camera/cover.ts';
+import { footMaterial, SANDY, UNGROWN } from '../src/tuner/camera/foot.ts';
 import { BLEND, DEPTHS, MATERIALS, PAINT_FS, PATCHES, SHOWN, VARY, WET } from '../src/tuner/camera/groundPaint.ts';
 
 const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
@@ -24,6 +26,21 @@ describe("the ground's materials", () => {
     expect(trial).toContain("${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${PATCHES.mean[i]!.toFixed(3)}, smoothstep(${PATCHES.edges[i]![0].toFixed(2)}, ${PATCHES.edges[i]![1].toFixed(2)}, same(v_at.xz / ${size.toFixed(1)}, ${91 + i}))");
     expect(trial).toContain('float gMud = ${WET.mud.toFixed(2)} * gRainy * (1.0 - gSteep) * (gEarth + gHum);');
     for (const s of PATCHES.size) expect(s).toBeGreaterThan(3);
+  });
+
+  it('lays no grass where its cover grows none, and rippled sand on dunes and beaches as on a desert (the owner, 2026-12-15: "do it for living worlds too")', () => {
+    expect([...SANDY]).toEqual(['desert', 'sand sea', 'beach']);
+    for (const c of COVERS) {
+      // (Rock and ice aside: GROUND_LAY has their shares apart, so that a meadow by a cliff keeps all its grass.)
+      expect(UNGROWN.includes(c), c).toBe(!PLANT_COVERS.includes(c) && c !== 'ice' && c !== 'bare rock');
+      if (UNGROWN.includes(c)) expect(GRASSY[c], c).toBe(0);
+      // (A rock's foot and the ground it lies in: both sand, or neither.)
+      expect(footMaterial(c) === 'sand', c).toBe(SANDY.includes(c));
+    }
+    expect(trial).toContain("clamp((${SANDY.map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')}) / soil_, 0.0, 1.0)");
+    expect(trial).toContain("(1.0 - clamp((${UNGROWN.map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')}) / max(1.0 - cw0_ - cw1_, 0.001), 0.0, 1.0))");
+    // (What it divides by: the shares but ice's and bare rock's.)
+    expect([COVERS.indexOf('ice'), COVERS.indexOf('bare rock')]).toEqual([0, 1]);
   });
 
   it('shows the higher of two where they meet, by their heights and shares, its own detail kept', () => {

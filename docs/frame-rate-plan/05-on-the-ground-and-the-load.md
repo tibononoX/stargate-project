@@ -79,4 +79,5 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
   the view shown, 3 once all is kept: the card's driver compiling each again at its first use, it seems; not looked into.
 - **An airless world's grass, green and mist gone** (the owner, the same day: "remove them from airless planets"): its ground near had a meadow's texture, its blades
   and its green at its patches' edges, whatever its covers; the land on foot on planet 2 5.8 ms to 5.1 with them gone, in three rounds each. Then the
-  grass of every world where nothing grows ("remove it from every world where nothing grows"): a Mars's land (`?seed=3001&body=3&land=5,20`) 6.1 ms to 5.5.
+  grass of every world where nothing grows ("remove it from every world where nothing grows"): a Mars's land (`?seed=3001&body=3&land=5,20`) 6.1 ms to 5.5; and of
+  a living world's bare places: world 3000's dunes (`?seed=3000&at=11.258,11.482`) 6.2 ms to 5.6.
