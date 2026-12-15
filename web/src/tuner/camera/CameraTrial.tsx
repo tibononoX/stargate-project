@@ -60,11 +60,11 @@ import { moonGroundsOf, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, g
 import { ROCK_UNDER, inChart, rockCovered, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
-import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carryOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, squared, starsWay, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carryOf, climbMost, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, squared, starsWay, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED } from './planet.ts';
-import { season } from './cover.ts';
+import { season, worldKit } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
 import { playLog } from './debugLog.ts';
@@ -100,10 +100,10 @@ import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
-import { LOOK_AHEAD, homed, lookFree, lookFrom, lookMoved, lookStep, type Look } from './lookRound.ts';
-import { navRows, type NavRow } from './navList.ts';
+import { LOOK_AHEAD, homed, lookFree, lookFrom, lookMoved, lookStep, zoomBy, zoomStep, type Look } from './lookRound.ts';
+import { GATE_ROW, bodyOfRow, gateCard, navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
-import { MARK_SHARE, markOf, markWords, targetOf } from './navMark.ts';
+import { MARK_SHARE, farTo, farWords as awayWords, markOf, markWords, rowAt } from './navMark.ts';
 import type { MarkShow } from './glNavMark.ts';
 import { bodyName, type BodyCard } from '../../lib/starMapCards.ts';
 import { bodyCard } from './lightWords.ts';
@@ -141,6 +141,8 @@ const FROM = 4000;
 const asked = new URLSearchParams(location.search);
 /** How often the ear is placed again (ms): the sounds' ways glide between. */
 const HEAR_EVERY = 100;
+/** A row of the jumper's nav clicked again within so long, ms: its target. */
+const NAV_TWICE = 450;
 let heardAt = -Infinity;
 /** Stepping through, s: the view goes dark, then he is out again. */
 const THROUGH = { in: 0.28, out: 0.6 };
@@ -1015,6 +1017,11 @@ export function CameraTrial() {
     const nav = { picked: null as string | null, target: null as string | null, scroll: 0, hover: null as NavHit | null };
     let navList: readonly NavRow[] | null = null;
     let navHere: { at: number; id: string | null } = { at: -Infinity, id: null };
+    /** How far each of its rows is, said, made again each half second; the row last clicked and when, for a second click on it. */
+    let navFars: { at: number; said: Record<string, string> } = { at: -Infinity, said: {} };
+    let navClicked: { id: string; at: number } | null = null;
+    /** Where the gate is from the planet's middle, its land's frame (m), on its own world. */
+    const gatePlace = (): V3 | null => (GATED ? [0, RADIUS + CENTRE, 0] : null);
     let navCard: { id: string; at: number; card: BodyCard } | null = null;
     /** Its target: how far it was (m) half a second or so ago, and how fast it closed on it then (m/s): its mark's words (navMark.ts). */
     let navClose: { id: string; at: number; far: number; closing: number } | null = null;
@@ -1044,6 +1051,8 @@ export function CameraTrial() {
      * external camera mode/3rd person far"): round from behind it, down, how far, m (the wheel).
      */
     let head: Look = LOOK_AHEAD;
+    /** How far free view is zoomed in, the right button held, 0 to 1. */
+    let lookZoom = 0;
     // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
     const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };
     /** When the view from outside was last moved round it by hand (ms). */
@@ -1227,7 +1236,7 @@ export function CameraTrial() {
       // (A moon's: as far as it carries a ship wholly, or its pull holds it if that is nearer, as it takes one: worldsNear.)
       const sphere = round ? Math.min(heavens.home.sphere, moonReach({ radius: RADIUS, mass: heavens.home.mass }, Math.hypot(...round.at), round.mass)) : heavens.home.sphere;
       sought = true;
-      near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian, nav.target);
+      near = worldsNear(at, ahead, { moon: MOON, round: round?.key ?? null, sphere }, bodies, canLand, ROCK_UNDER, perRadian, nav.target && bodyOfRow(systemMap(), nav.target));
       worlds.step(near, at, heavens, moment);
       const to = may ? near.find((n) => n.takes && worlds.whole(n.id)) : undefined;
       if (to) taken = { id: to.id, ...carried(to.b) };
@@ -1603,6 +1612,8 @@ export function CameraTrial() {
       const freeWas = lookFree(head);
       head = lookStep(head, pilots && heldOf(binds.buttons.look, flyNow), dt, flyHand.cut());
       const looking = pilots && lookFree(head);
+      lookZoom = zoomStep(lookZoom, looking && height.right, dt);
+      const turns = LOOKS / zoomBy(lookZoom);
       const orbits = !!sitting && sitting.t >= 1 && viewWas === 'far';
       // (The view from outside held where it is turned meanwhile, then back behind it as his head goes ahead.)
       if (looking) [orbitMoved, orbitHome] = [performance.now(), false];
@@ -1618,10 +1629,10 @@ export function CameraTrial() {
         : looking || orbits
           ? (dx, dy) => {
               if (orbits) {
-                [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * LOOKS, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * LOOKS))];
+                [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * turns, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * turns))];
                 [orbitMoved, orbitHome] = [performance.now(), false];
               }
-              else head = lookMoved(head, dx, dy, LOOKS);
+              else head = lookMoved(head, dx, dy, turns);
             }
           : pilots && !dhd.points
             ? () => undefined
@@ -1762,7 +1773,7 @@ export function CameraTrial() {
             const rock = rockUnder('land', heavens);
             next = byMoon
               ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step, { fastest: shipSpace?.most, closes: closing(byMoon) }, rock ?? undefined)
-              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), still: starsWay(aloft!.p, spin, RADIUS), bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
+              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, fastest: shipSpace?.most ?? climbMost(Math.hypot(...aloft!.p) - RADIUS - planet().sea, top, hands), closes: closing(null), still: starsWay(aloft!.p, spin, RADIUS), bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
             // (Its own speed kept as the stars see it as its drive moves it; by a moon, as that has it.)
             aloft = movedBy(next.aloft, add3(noseOf(next.aloft.q), drivePart * step), byMoon ? [0, 0, 0] : spin);
             const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));
@@ -1813,7 +1824,7 @@ export function CameraTrial() {
           if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];
         } else {
           const up = wayTo(ship.at[0], ship.at[2]);
-          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: hands, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);
+          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: climbMost(ship.at[1] - planet().sea, top, hands), field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);
           if (ship.at[1] > space && !ship.touching) {
             const there = wayTo(ship.at[0], ship.at[2]);
             aloft = aloftOf(ship, there, frameAt(there), RADIUS);
@@ -1838,7 +1849,7 @@ export function CameraTrial() {
       const spinMatch = !moonMatch && byMoon && keptAt && shipSpin ? spinMatching(keptAt.p, along3(keptAt.v, noseOf(keptAt.q), drivePart), byMoon.c.at, byMoon.c.radius, shipSpin, shipSpin.share, MATCHING_LEAST) : null;
       const overMoon = byMoon && byMoon.c.share >= 0.5 ? byMoon : null;
       const moonApses = overMoon && apsesOf(overMoon.off, overMoon.v, overMoon.c.mu / overMoon.c.radius ** 2, overMoon.c.radius);
-      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: moonApses ? { apo: moonApses.apo + planet().sea, peri: moonApses.peri + planet().sea } : shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : spinMatch ? { what: 'GROUND SPIN', ...spinMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), ...(overMoon ? { over: Math.hypot(...overMoon.off) - (shipRock ? shipRock(overMoon.off) : overMoon.c.radius) } : {}), top: spaceFrom(airHere(), RADIUS) }) : null;
+      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { datum: worldKit.noWater > 0.5 ? 0 : undefined, throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: moonApses ? { apo: moonApses.apo + planet().sea, peri: moonApses.peri + planet().sea } : shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : spinMatch ? { what: 'GROUND SPIN', ...spinMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), ...(overMoon ? { over: Math.hypot(...overMoon.off) - (shipRock ? shipRock(overMoon.off) : overMoon.c.radius) } : {}), top: spaceFrom(airHere(), RADIUS) }) : null;
       if (stickDot.current) {
         stickRing.current!.hidden = !piloting;
         if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;
@@ -1923,7 +1934,7 @@ export function CameraTrial() {
       // (Opened so, it is shut as one goes out of the DHD's reach.)
       if (book === 'dhd' && !beside && !atKeys) setBook((b) => bookAfter(b, 'away'));
       navList ??= navRows(systemMap(), GATE_NAME);
-      const navShow: NavShow = { rows: navList, scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null };
+      const navShow: NavShow = { rows: navList, scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null, fars: navFars.said };
       const navUnder = (at: { x: number; y: number }): NavHit | null => {
         const v = canvas.current;
         const p = v && r?.navAt(at.x, at.y, v.clientWidth, v.clientHeight);
@@ -1940,11 +1951,17 @@ export function CameraTrial() {
       const gazed = navOn && looking && middle && dimmerOver === null ? navUnder(middle) : null;
       nav.hover = gazed;
       if (gazed && (asks.clicked || key.pressed)) {
-        if (gazed.what === 'row') nav.picked = nav.picked === gazed.id ? null : gazed.id;
+        if (gazed.what === 'row') {
+          // (Clicked twice, set as the target: the owner, "double clicking on an item should set is as destination".)
+          const twice = navClicked?.id === gazed.id && now - navClicked.at < NAV_TWICE;
+          navClicked = twice ? null : { id: gazed.id, at: now };
+          if (twice) nav.target = nav.picked = gazed.id;
+          else nav.picked = nav.picked === gazed.id ? null : gazed.id;
+        }
         else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;
         // (Its map icon: the star system map opened on that body, as its key opens it, at its planet's level.)
         else if (gazed.what === 'map' && nav.picked) {
-          mapBodyNow.current = nav.picked;
+          mapBodyNow.current = bodyOfRow(systemMap(), nav.picked);
           height.map = true;
         }
       }
@@ -1956,7 +1973,7 @@ export function CameraTrial() {
       leaving.current = false;
       height.points = dhd.points;
       if (navOn && now - navHere.at > 1000) navHere = { at: now, id: youInSpace()?.of ?? null };
-      if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
+      if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: nav.picked === GATE_ROW ? gateCard(GATE_NAME) : bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
       // (The wheel too, with the mouse out: only for what is under it, the nav or a dimmer.)
       const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : wheelTaken ? { ...asks, wheel: 0 } : asks;
@@ -2127,13 +2144,14 @@ export function CameraTrial() {
       const shipSays = parked ? shipHintNow : '';
       // (In a pilot's seat, its power's key too: binds.ts.)
       const powerKey = binds.buttons.power.find((p) => p.kind === 'key');
-      const powerRow = pilots && ship && powerKey ? [{ how: 'Press' as const, key: codeName(powerKey.code), pad: 'Y', what: ship.on ? 'to power down' : 'to power up' }] : [];
+      const powerRow: { how: 'Press' | 'Hold'; key: string; pad: string; what: string }[] = pilots && ship && powerKey ? [{ how: 'Press' as const, key: codeName(powerKey.code), pad: 'Y', what: ship.on ? 'to power down' : 'to power up' }] : [];
       // (Its mode's key as it is ready: back to hover in flight, flight from 7 m up.)
       const modeKey = binds.buttons.mode.find((p) => p.kind === 'key');
       const modeReady = pilots && ship?.on && modeKey && (ship.flies || (!ship.touching && heightOver(ship, radioAt) >= FLIGHT.high.from));
       if (modeReady && ship) powerRow.push({ how: 'Press' as const, key: codeName(modeKey.code), pad: 'Left stick pressed', what: ship.flies ? 'for hover mode' : 'for flight mode' });
       // (Free view on by a tap: how to steer again.)
       const lookKey = binds.buttons.look[0];
+      if (looking) powerRow.push({ how: 'Hold' as const, key: 'Right click', pad: 'Right click', what: 'to zoom in' });
       if (piloting && head.on && lookKey) powerRow.push({ how: 'Press' as const, key: lookKey.kind === 'key' ? codeName(lookKey.code) : sourceName(lookKey), pad: lookKey.kind === 'key' ? codeName(lookKey.code) : sourceName(lookKey), what: 'to steer again' });
       // (Seated, the key to hold to stand up, its mark filling as it is held: binds.ts `leave`.)
       const leaveKey = binds.buttons.leave.find((p) => p.kind === 'key');
@@ -2434,13 +2452,23 @@ export function CameraTrial() {
       // eyes, on its glass only (phase 2): docs/jumper-plan/13-nav.md, navMark.ts.)
       // (Set or let go on the star system map, its body's card, as with the nav's crosshair.)
       if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];
-      navTargetNow.current = nav.target;
+      navTargetNow.current = nav.target && bodyOfRow(systemMap(), nav.target);
+      if (navOn && shipAt && now - navFars.at > 500) {
+        const h = heavensFor(beat);
+        const [gate, under] = [gatePlace(), ship ? heightOver(ship, radioAt) : 0];
+        const said: Record<string, string> = {};
+        for (const row of navList) {
+          const b = rowAt(h, row.id, RADIUS, gate, systemMap().gate.id);
+          if (b) said[row.id] = awayWords(farTo(b, shipAt as unknown as V3, under));
+        }
+        navFars = { at: now, said };
+      }
       let markNow: MarkShow | null = null;
       let targetWords: readonly [string, string] | null = null;
-      const marked = nav.target && parked && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;
+      const marked = nav.target && parked && ship?.on && shipAt ? rowAt(heavensFor(beat), nav.target, RADIUS, gatePlace(), systemMap().gate.id) : null;
       if (marked && nav.target && parked && ship && shipAt) {
         const to = marked.at.map((c, i) => c - shipAt[i]!) as unknown as V3;
-        const far = Math.max(0, Math.hypot(...to) - marked.radius);
+        const far = farTo(marked, shipAt as unknown as V3, heightOver(ship, radioAt));
         if (navClose?.id !== nav.target) navClose = { id: nav.target, at: now, far, closing: 0 };
         else if (now - navClose.at > 500) navClose = { id: nav.target, at: now, far, closing: (navClose.far - far) / ((now - navClose.at) / 1000) };
         targetWords = markWords(navList?.find((row) => row.id === nav.target)?.name ?? '', far, navClose.closing);
@@ -2468,7 +2496,7 @@ export function CameraTrial() {
       const own = free ?? piloted ?? (aboard && !sitting && shipTilt ? tiltedEye(shipTilt, walking) : walking);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
-      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
+      const { eye, focal, reaches, dial, stays } = dhd.see(own, (zoomBy(lookZoom) * Math.min(size.h, size.w * 0.95)) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       viewHalf = Math.atan(Math.min(size.w, size.h) / 2 / focal);
       // (The grounds of the planets drawn big enough to be seen on, once the land round is loaded: docs/real-sky-plan/10 phase 6, world.ts askShownGrounds.)
       if (mapReady) askShownGrounds(sky.planets ?? [], focal);
@@ -2576,7 +2604,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 }, outside: hudOutside } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null } } : null } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 }, outside: hudOutside } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null, fars: navFars.said } } : null } : null,
       });
       cut?.lap('After the scene');
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
@@ -2721,7 +2749,7 @@ export function CameraTrial() {
           const east = [axis[1] * up[2] - axis[2] * up[1], axis[2] * up[0] - axis[0] * up[2], axis[0] * up[1] - axis[1] * up[0]];
           const local = 12 - (Math.atan2(dot(g.sun, east), dot(g.sun, meridian)) * 12) / Math.PI;
           const day = Math.floor(time / (ENV.day.minutes * 60_000) + ENV.day.offset);
-          return `${hhmm(local)}, the gate's ${hhmm(skyClock(ENV, SEED, time).hour)}, day ${day}`;
+          return `${hhmm(local)}${GATED ? `, the gate's ${hhmm(skyClock(ENV, SEED, time).hour)}` : ''}, day ${day}`;
         })() : '';
         const t = (globalThis as { terrainNow?: Terrain }).terrainNow;
         const h = audio.heard3d();
@@ -2732,7 +2760,7 @@ export function CameraTrial() {
           ['Where', where],
           ['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(Math.abs(p.longitude), 3)}° ${p.longitude < 0 ? 'W' : 'E'}`],
           ['Local time', timeNow],
-          ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
+          ...(GATED ? [['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))] as [string, string]] : []),
           // (The system's other worlds held, how each is drawn from here, what is made of it: heldWorlds.ts.)
           ...worlds.told(near, perRadian).map((h) => [h.name, `${h.stage ?? 'far'}, ${h.made}`] as [string, string]),
           ...(free
@@ -2957,7 +2985,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls: Free view) and look about with the mouse, or tap it to keep looking about till you tap it again (the mouse does not steer meanwhile; left, the view goes back ahead), and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet; looked at so too, its three dimmers by the brown marks at the outer end of the port seat's desk, the wheel turning the one looked at, clockwise up (top: its holographic displays, the HUD and the nav, fading till they are gone; then its cockpit's lamps overhead, down to dark; lowest: its lit desks and side lamps), kept till you leave the page. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls: Free view) and look about with the mouse, or tap it to keep looking about till you tap it again (the mouse does not steer meanwhile, its right button held zooms in; left, the view goes back ahead), and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round, and the Stargate under its world, with how far each is (the wheel scrolls it); clicked twice, one is your target; one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet; looked at so too, its three dimmers by the brown marks at the outer end of the port seat's desk, the wheel turning the one looked at, clockwise up (top: its holographic displays, the HUD and the nav, fading till they are gone; then its cockpit's lamps overhead, down to dark; lowest: its lit desks and side lamps), kept till you leave the page. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

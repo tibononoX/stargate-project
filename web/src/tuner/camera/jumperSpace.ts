@@ -111,6 +111,12 @@ export const ownMost = (top: number, f: Flight = FLIGHT): number => limitsAt(f, 
  */
 export const handsAt = (top: number, own = ownMost(top), f: Flight = FLIGHT): number => Math.min(own, closingAt(top, guardOf(f)));
 /**
+ * The fastest flight mode goes so high over the sea, m/s, on its way up to `hands` where space begins (`top`): from half of it, from a quarter of the way up,
+ * what it could stop from there, so that it gathers speed evenly all the way (an Earth's some 4.7 g) and space mode takes it on from there. (Held at `hands` as
+ * soon as its air let it, 37 km up, it stood at 3 km/s for twenty seconds, then leapt: the owner's video, 2026-12-15.)
+ */
+export const climbMost = (altitude: number, top: number, hands: number): number => hands * Math.sqrt(Math.min(1, Math.max(0.25, altitude / Math.max(1, top))));
+/**
  * How fast its own speed closes on that world while its drive carries it in, m/s (jumperFly.ts World `closes`): what flight mode is asked where it takes
  * over, by its throttle, from its least there to its highest (`hands`).
  */
@@ -144,13 +150,16 @@ export function spaceMost(bodies: readonly SpaceBody[], at: V3, ahead: V3, meets
  */
 export const driveTo = (throttle: number, most: number, own: number, share: number): number =>
   Math.max(0, Math.max(0, Math.min(1, throttle)) * most - (own > 0 ? own : share * own));
+/** Its drive grows in full from so much of space mode's most come in (`spaceShare`): a fifth of the way out to as high again. */
+export const DRIVE_IN = 0.1;
 /**
  * Its drive's part a beat later (`dt` s), m/s, going for `to` (`driveTo`): grown by so much a second of all it goes by then, its own speed ahead with it
- * (space.ts GROW), and, as space mode's most has come in (`share`: `spaceShare`), by as much as the free camera's Supercruise at least (CRUISE_LEAST);
+ * (space.ts GROW), as far as it is out of where space begins (`DRIVE_IN`: from nothing there, no leap), and, as space mode's most has come in (`share`:
+ * `spaceShare`), by as much as the free camera's Supercruise at least (CRUISE_LEAST);
  * fallen to it in about a second, sooner by a lighter body (`by`, what holds it back: space.ts heldFor), or it came in on one past what it allowed.
  */
 export function drivenOn(drive: number, to: number, own: number, share: number, by: SpaceBody | null, dt: number): number {
-  if (drive <= to) return Math.min(to, drive + Math.max(share * CRUISE_LEAST, (drive + Math.max(0, own)) / GROW) * dt);
+  if (drive <= to) return Math.min(to, drive + Math.max(share * CRUISE_LEAST, (Math.min(1, share / DRIVE_IN) * (drive + Math.max(0, own))) / GROW) * dt);
   return to + (drive - to) * Math.exp(-dt / (FALL * Math.min(1, by ? heldFor(by) : 1)));
 }
 /**

@@ -105,7 +105,7 @@ export function hudOf(
   radio: number,
   sea: number,
   gravity: number,
-  more: { throttle?: number | null; reversed?: boolean; fastest?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: Matching | null; over?: number } = {},
+  more: { /** What its altitude is said from on a world without a sea, on the chart (none: its sea). */ datum?: number; throttle?: number | null; reversed?: boolean; fastest?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: Matching | null; over?: number } = {},
 ): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
@@ -140,7 +140,8 @@ export function hudOf(
     roll,
     speed,
     // (Carried with a moon: its height over the moon's ground, `over`.)
-    altitude: more.over ?? b.at[1] - sea,
+    // (On a dry world, its deepest ground some 27 km under its others, from the height its land lies at about: the owner's video, 31.9 km said 4.5 km over the ground.)
+    altitude: more.over ?? b.at[1] - (more.datum ?? sea),
     radio: Math.max(0, more.over ?? radio),
     g: Math.hypot(...felt) / G,
     axes: [onDiagram([1, 0, 0]), onDiagram([0, 1, 0]), onDiagram([0, 0, 1])],

@@ -181,3 +181,5 @@ the same, the view back behind the jumper. Alt+Tab is no tap (flyHand.ts `cut`).
 "on the dev build .exe at least, the virpil's base buttons aren't recognized": "Read a device directly" did nothing in the desktop app, Electron having no list
 of devices of its own; it has one now (desktop/hid.js). Seen with the owner's VPC Throttle MT-50CM2: 128 buttons, some held past 32. What was bound to the
 browser's reading of a device goes on once it is read directly (binds.ts PadNow `aside`).
+In free view its right button held zooms in three times, eased, the mouse turning it as much less ("holding right click in free view mode zooms in": lookRound.ts
+`LOOK_ZOOM`, hand.ts `right`). On a world with no sea its ALT is from the height its land lies at about, not from its deepest ground (jumperHud.ts `datum`).

@@ -81,3 +81,11 @@ World 3000 by its gate, the dev server. The browser keeps the programs it compil
   and its green at its patches' edges, whatever its covers; the land on foot on planet 2 5.8 ms to 5.1 with them gone, in three rounds each. Then the
   grass of every world where nothing grows ("remove it from every world where nothing grows"): a Mars's land (`?seed=3001&body=3&land=5,20`) 6.1 ms to 5.5; and of
   a living world's bare places: world 3000's dunes (`?seed=3000&at=11.258,11.482`) 6.2 ms to 5.6.
+## Flying low and fast, and the land from high up (2026-12-15, the owner's video)
+In the Dev app, 2560 by 1440 for the land's figures, Direct3D, no other copy open.
+- **Low and fast** (437 m/s over Moon b): 6 frames a second to 55. The processor: the near grass's ground patches, a whole round of them new each beat, on a moon
+  without grass too (turf.ts `PATCHES_MS`); and what the land does to sounds, with no air to carry any (spatial/scene.ts).
+- **The land from 5 to 90 km up is its pixels**: one plain colour takes 0.5 ms of its 25 to 30. Its relief pixel by pixel is half of it: read at three places a step
+  apart, twice each. Its noises' corners kept between these (relief.ts `RELIEF_KEPT`) and its craters drawn once for the three (`cratersOf6`): World 3000 from 37 km
+  30.7 ms to 26.2, the same picture. Still over a 60th of a second: next, its slope worked out from one read and not three (some 6 ms more), then its colours far
+  off, worked out twice where the planet's own replace them (some 4), and its air (some 6, at one sample a pixel).

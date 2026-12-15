@@ -71,11 +71,12 @@ export class CardTimer {
     for (const { q } of this.pending) this.gl.deleteQuery(q);
     this.pending.length = 0;
   }
-  /** The medians, ms, and how many frames each is of. */
+  /** The medians, ms, and how many frames each is of: of its last `recent` times, none of them old (a pass drawn no more: 0, not its last times for ever). */
   medians(recent = Infinity): Record<Kind, number> & { frames: number } {
     const median = (m: Map<number, number>) => {
-      const v = [...m.values()].slice(-recent).sort((a, b) => a - b);
-      return v.length ? v[Math.floor(v.length / 2)]! : NaN;
+      const since = this.frame - 2 * recent * KINDS.length;
+      const v = [...m].filter(([frame]) => frame > since).map(([, ms]) => ms).slice(-recent).sort((a, b) => a - b);
+      return v.length ? v[Math.floor(v.length / 2)]! : m.size ? 0 : NaN;
     };
     return { ...(Object.fromEntries(KINDS.map((k) => [k, median(this.sums[k])])) as Record<Kind, number>), frames: this.sums.all.size };
   }

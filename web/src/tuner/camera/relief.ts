@@ -6,7 +6,7 @@
 // processor worked out in doubles (`cellsOf`, the uniforms u_cell and u_in), each place's step from it in small numbers: the same land. Pure.
 import { hash3, noise3, TURN_MATRICES, type V3 } from './globeMap.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
-import { cellsHold, CRATER_CELLS, CRATER_GLSL, craterSeen, depthsOf, groundAge, levelGone, levelMean, SEEN_AT, seenYoung, widthOf, wornOf, type CraterWorld } from './craters.ts';
+import { cellsHold, CRATER_CELLS, CRATER_GLSL, CRATER_SPAN, craterSeen, depthsOf, groundAge, levelGone, levelMean, SEEN_AT, seenYoung, widthOf, wornOf, type CraterWorld } from './craters.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
@@ -353,8 +353,6 @@ const scaled = (i: number) => {
   return `mat3(${[0, 3, 6, 1, 4, 7, 2, 5, 8].map((k) => m[k]!.toPrecision(9)).join(', ')})`;
 };
 const soft_ = (i: number, n: number, q: string, px: string) => `soft_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px})`;
-const softD_ = (i: number, n: number, q: string, px: string) => `softD_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px})`;
-const crestD_ = (i: number, n: number, q: string, px: string, J = 'mat3(1.0)') => `crestD_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px}, ${J})`;
 /**
  * GLSL (needs one3 and lost, globeGlsl.ts LAND_GLSL): the same, of a point's step q (m, the gate's frame) from the one whose cells are in u_cell and
  * u_in (the height maker's patch's middle, the far land's eye; none: q the point itself), each noise faded as the land is (`lost`).
@@ -386,22 +384,36 @@ float lattice_(int i, mat3 m, vec3 q, int n) {
   return 0.5 + ${f(SPREAD)} * (mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5);
 }
 float soft_(int i, mat3 m, float size, vec3 q, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(lattice_(i, m, q, n), 0.5, k); }
-// The same with its slope per m (relief.ts noiseD, softD, crestD): its value, then its slope in the point's frame.
-vec4 latticeD_(int i, mat3 m, vec3 q, int n) {
+#ifdef RELIEF_KEPT
+// (Where a pixel reads the relief at three places a step apart, seen two ways each (glTrial.ts finerGlsl): a lattice's last cell read and its eight corners
+// kept, read again only where the next place is in another: some nine in ten were the same ones worked out again, half the land's time from 5 km up, 2026-12-15.)
+ivec3 keptAt_[12];
+vec4 keptA_[12];
+vec4 keptB_[12];
+void keptNone_() { for (int k = 0; k < 12 + u_zero; k++) keptAt_[k] = ivec3(1 << 30); }
+#endif
+// The same with its slope per m (relief.ts noiseD, softD, crestD): its value, then its slope in the point's frame. (slot: its own in what is kept.)
+vec4 latticeD_(int i, mat3 m, vec3 q, int n, int slot) {
   vec3 p = u_in[i] + m * q;
   vec3 cell = floor(p);
   ivec3 c = u_cell[i] + ivec3(cell);
   vec3 f = p - cell;
   vec3 u = f * f * (3.0 - 2.0 * f);
   vec3 du = 6.0 * f * (1.0 - f);
-  float a = one3(c, n);
-  float b = one3(c + ivec3(1, 0, 0), n);
-  float c2 = one3(c + ivec3(0, 1, 0), n);
-  float d = one3(c + ivec3(1, 1, 0), n);
-  float e = one3(c + ivec3(0, 0, 1), n);
-  float f2 = one3(c + ivec3(1, 0, 1), n);
-  float g = one3(c + ivec3(0, 1, 1), n);
-  float h = one3(c + ivec3(1, 1, 1), n);
+#ifdef RELIEF_KEPT
+  if (any(notEqual(keptAt_[slot], c))) {
+    keptAt_[slot] = c;
+    keptA_[slot] = vec4(one3(c, n), one3(c + ivec3(1, 0, 0), n), one3(c + ivec3(0, 1, 0), n), one3(c + ivec3(1, 1, 0), n));
+    keptB_[slot] = vec4(one3(c + ivec3(0, 0, 1), n), one3(c + ivec3(1, 0, 1), n), one3(c + ivec3(0, 1, 1), n), one3(c + ivec3(1, 1, 1), n));
+  }
+  vec4 low_ = keptA_[slot];
+  vec4 high_ = keptB_[slot];
+#else
+  vec4 low_ = vec4(one3(c, n), one3(c + ivec3(1, 0, 0), n), one3(c + ivec3(0, 1, 0), n), one3(c + ivec3(1, 1, 0), n));
+  vec4 high_ = vec4(one3(c + ivec3(0, 0, 1), n), one3(c + ivec3(1, 0, 1), n), one3(c + ivec3(0, 1, 1), n), one3(c + ivec3(1, 1, 1), n));
+#endif
+  float a = low_.x, b = low_.y, c2 = low_.z, d = low_.w;
+  float e = high_.x, f2 = high_.y, g = high_.z, h = high_.w;
   float k1 = b - a, k2 = c2 - a, k3 = e - a, k4 = a - b - c2 + d, k5 = a - c2 - e + g, k6 = a - b - e + f2, k7 = -a + b + c2 - d + e - f2 - g + h;
   float v = a + u.x * k1 + u.y * k2 + u.z * k3 + u.x * u.y * k4 + u.y * u.z * k5 + u.z * u.x * k6 + u.x * u.y * u.z * k7;
   vec3 dp = du * vec3(k1 + u.y * k4 + u.z * k6 + u.y * u.z * k7, k2 + u.z * k5 + u.x * k4 + u.z * u.x * k7, k3 + u.x * k6 + u.y * k5 + u.x * u.y * k7);
@@ -425,9 +437,7 @@ vec4 crestFrom_(vec4 r, float size, float px, mat3 J) {
   return vec4(1.0 - a + (${f(RIDGED)} - 1.0 + a) * k, -2.0 * (2.0 * v - 1.0 < 0.0 ? -1.0 : 1.0) * ${f(SPREAD)} * (1.0 - k) * r.yzw);
 }
 // (Read only where px sees it at all.)
-vec4 latticeIf_(int i, mat3 m, float size, vec3 q, int n, float px) { return lost(px, size) < 1.0 ? latticeD_(i, m, q, n) : vec4(0.5, 0.0, 0.0, 0.0); }
-vec4 softD_(int i, mat3 m, float size, vec3 q, int n, float px) { return softFrom_(latticeIf_(i, m, size, q, n, px), size, px); }
-vec4 crestD_(int i, mat3 m, float size, vec3 q, int n, float px, mat3 J) { return crestFrom_(latticeIf_(i, m, size, q, n, px), size, px, J); }
+vec4 latticeIf_(int i, mat3 m, float size, vec3 q, int n, float px, int slot) { return lost(px, size) < 1.0 ? latticeD_(i, m, q, n, slot) : vec4(0.5, 0.0, 0.0, 0.0); }
 // (reliefOf's and reliefOf2's lattices, each read in one of two loops, its body compiled once, not a dozen times: copied out, Windows' compiler took
 // most of a minute over the land's shader, 2026-12-11. At the point: its hills, its warp's three, its hills' two finer, its finest crest; at the
 // warped point: the uplands' two crests, the massif's, its spurs', its finer crests'. Each only where the land has it.)
@@ -442,13 +452,13 @@ void readsQ_(vec3 q, vec2 land, float px, float hills, out vec4 Q[7]) {
     int i = Q_LAT_[k];
     bool soft = k == 0 || k == 4 || k == 6;
     bool needed = soft || (k == 5 ? land.x > 0.0 : land.x > 0.0 || land.y > 0.0);
-    Q[k] = needed ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], soft ? hills : px) : vec4(0.5, 0.0, 0.0, 0.0);
+    Q[k] = needed ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], soft ? hills : px, k) : vec4(0.5, 0.0, 0.0, 0.0);
   }
 }
 void readsW_(vec3 w, vec2 land, float px, out vec4 W[5]) {
   for (int k = 0; k < 5 + u_zero; k++) {
     int i = W_LAT_[k];
-    W[k] = (k < 2 ? land.y > 0.0 : land.x > 0.0) ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px) : vec4(0.5, 0.0, 0.0, 0.0);
+    W[k] = (k < 2 ? land.y > 0.0 : land.x > 0.0) ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px, 7 + k) : vec4(0.5, 0.0, 0.0, 0.0);
   }
 }
 // Its hills, uplands and massifs (relief.ts heldRelief: the same), as mountainous and as cut as land has it, faded by px, its hills by their own,
@@ -738,6 +748,59 @@ vec2 cratersOf2(vec3 q, vec3 up, float over, float px, float px2, int levels, bo
   }
   return h;
 }
+#ifdef RELIEF_KEPT
+// The same of three points at once, q and a step e m from it two ways, added to hs, only what the two spacings see apart (cratersOf2 differ): each cell's
+// crater drawn once for the three. (A crater reaches its width from its middle, 0.8 of a cell at most: from a step of a fifth of a cell every one that reaches
+// the other two is among those round q; a longer step against its cells, each point by its own. A cell farther than any of its craters reaches is not drawn.)
+void cratersOf6(vec3 q, vec3 ex, vec3 ez, float e, vec3 up, float over, float px, float px2, inout vec2 hs[3]) {
+  if (craterRule_.x <= 0.0) return;
+  float age = groundAge_(over);
+  if (age <= 0.0) return;
+  for (int l = 0; l < ${CRATER_CELLS.length} + u_zero; l++) {
+    int i = ${CRATERS} + l;
+    float cellKm = SIZE_ALL_[i] / 1000.0;
+    bool goneA = levelGone_(cellKm, px);
+    bool goneB = levelGone_(cellKm, px2);
+    if ((goneA && goneB) || (levelWhole_(cellKm, px) && levelWhole_(cellKm, px2))) continue;
+    vec2 hold = cellsHold_(cellKm, age);
+    if (hold.x <= 0.0) continue;
+    float mean = goneA || goneB ? levelMean_(cellKm, hold, age) : 0.0;
+    mat3 m = R_ALL_[i];
+    vec3 u = normalize(m * up);
+    float step_ = e / SIZE_ALL_[i];
+    bool once_ = step_ <= 0.2;
+    float far_ = ${f(Math.hypot(CRATER_SPAN.widest, 0.5))} + (once_ ? step_ : 0.0) + 0.001;
+    for (int b = 0; b < (once_ ? 1 : 3) + u_zero; b++) {
+      vec3 p = u_in[i] + m * (b == 0 ? q : b == 1 ? q + ex : q + ez);
+      vec3 cell = floor(p);
+      ivec3 c = u_cell[i] + ivec3(cell);
+      vec3 f = p - cell;
+      for (int k = 0; k < 27 + u_zero; k++) {
+        ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+        vec3 out_ = max(max(vec3(o) - f, f - vec3(o) - 1.0), 0.0);
+        if (dot(out_, out_) >= far_ * far_) continue;
+        ivec3 at = c + o;
+        if (one3(at, ${CRATER_SALTS.exists} + craterSalt_) >= hold.x) continue;
+        vec3 mid = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 1} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 2} + craterSalt_));
+        if (dot(mid, mid) >= far_ * far_) continue;
+        float width = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width} + craterSalt_));
+        float worn = one3(at, ${CRATER_SALTS.young} + craterSalt_) < seenYoung_(width, age) ? 1.0 : wornOf_(one3(at, ${CRATER_SALTS.worn} + craterSalt_));
+        vec3 dr = depthsOf_(width, worn);
+        vec2 lost_ = vec2(lost(px, ${SEEN_AT.toFixed(1)} * width), lost(px2, ${SEEN_AT.toFixed(1)} * width));
+        for (int t = once_ ? 0 : b; t < (once_ ? 3 : b + 1) + u_zero; t++) {
+          vec3 off = once_ && t > 0 ? mid + m * (t == 1 ? ex : ez) : mid;
+          float v = dot(off, u);
+          if (abs(v) >= 0.5) continue;
+          float s = length(off - v * u) / (width / cellKm / 2.0);
+          if (s >= 2.0) continue;
+          hs[t] += vec2(goneA ? 0.0 : craterSeen_(s, dr.x, dr.y, dr.z > 0.5, lost_.x), goneB ? 0.0 : craterSeen_(s, dr.x, dr.y, dr.z > 0.5, lost_.y));
+        }
+      }
+    }
+    for (int t = 0; t < 3; t++) hs[t] += vec2(goneA ? mean : 0.0, goneB ? mean : 0.0);
+  }
+}
+#endif
 float cratersOf(vec3 q, vec3 up, float over, float px) { return cratersOf2(q, up, over, px, px, ${CRATER_CELLS.length}, false).x; }
 // How strewn with the blocks its fresh craters threw the ground is there, 0 to 1 (relief.ts craterBlocksAt: the same), on its old crust's age.
 float craterBlocks(vec3 q, vec3 up) {

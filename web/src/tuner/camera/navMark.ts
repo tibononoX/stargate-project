@@ -7,6 +7,7 @@ import { lightWords } from './lightWords.ts';
 import { onGlass } from '../ships/jumper.ts';
 import { GLASS } from '../ships/windshield.ts';
 import type { Heavens } from './heavens.ts';
+import { GATE_ROW } from './navList.ts';
 
 type V3 = readonly [number, number, number];
 type P2 = readonly [number, number];
@@ -100,6 +101,16 @@ export function targetOf(h: Heavens, id: string, radius: number): { at: V3; radi
   const moon = [...h.moons, ...h.planets.flatMap((p) => p.moons)].find((m) => m.id === id);
   return moon ? { at: moon.at, radius: moon.radius } : null;
 }
+
+/**
+ * The same of a row of the nav (navList.ts): a body, or the gate: where it stands (`gate`: its middle, m from the planet's middle) on the page's own world, else
+ * its world (`gateWorld`, its map's id), seen from another.
+ */
+export const rowAt = (h: Heavens, id: string, radius: number, gate: V3 | null, gateWorld: string): { at: V3; radius: number } | null =>
+  id !== GATE_ROW ? targetOf(h, id, radius) : gate ? { at: gate, radius: 0 } : targetOf(h, gateWorld, radius);
+/** How far it is from a place (m): to its ground, the page's own world's as high as it is under that place (`under`: m over it), another's its radius off. */
+export const farTo = (b: { at: V3; radius: number }, from: V3, under: number): number =>
+  b.radius > 0 && Math.hypot(...b.at) === 0 ? Math.max(0, under) : Math.max(0, Math.hypot(...sub(b.at, from)) - b.radius);
 
 /** How far, said: metres, kilometres, then as far as light goes (lightWords.ts). */
 export const farWords = (m: number): string => (m < 10_000 ? `${Math.round(m).toLocaleString('en')} m` : lightWords(m));

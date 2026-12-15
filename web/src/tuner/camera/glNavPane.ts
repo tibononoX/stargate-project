@@ -126,7 +126,7 @@ void main() {
 }`;
 
 /** The nav's state as it was last drawn, to draw it again only as it changes. */
-const keyOf = (s: NavShow) => JSON.stringify([s.scroll, s.hover, s.picked, s.target, s.here, s.card, s.rows.length]);
+const keyOf = (s: NavShow) => JSON.stringify([s.scroll, s.hover, s.picked, s.target, s.here, s.card, s.rows.length, s.fars]);
 
 export class NavPanes {
   private readonly gl: WebGL2RenderingContext;

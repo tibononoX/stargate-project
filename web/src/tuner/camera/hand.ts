@@ -76,6 +76,9 @@ export class CameraHand {
     this.el = el;
     this.view = view;
     el.addEventListener('pointerdown', this.hold);
+    el.addEventListener('mousedown', this.pressed);
+    window.addEventListener('mouseup', this.let);
+    el.addEventListener('contextmenu', this.noMenu);
     el.addEventListener('pointermove', this.slide);
     el.addEventListener('wheel', this.wheel, { passive: false });
     window.addEventListener('pointerup', this.up);
@@ -121,8 +124,18 @@ export class CameraHand {
     if (e.code === CRUISE && this.free) this.cruise = true;
   };
   private release = (e: KeyboardEvent) => void this.down.delete(e.code);
+  /** The right button held, the view holding the mouse: zoomed in, in free view from the jumper (lookRound.ts; the owner, 2026-12-15). */
+  right = false;
+  private pressed = (e: MouseEvent) => {
+    if (e.button === 2 && document.pointerLockElement === this.el) this.right = true;
+  };
+  private let = (e: MouseEvent) => {
+    if (e.button === 2) this.right = false;
+  };
+  private noMenu = (e: Event) => e.preventDefault();
   private letGo = () => {
     this.down.clear();
+    this.right = false;
     this.back = false;
   };
   private hold = (e: PointerEvent) => {
@@ -230,6 +243,9 @@ export class CameraHand {
   dispose() {
     if (document.pointerLockElement === this.el) document.exitPointerLock();
     this.el.removeEventListener('pointerdown', this.hold);
+    this.el.removeEventListener('mousedown', this.pressed);
+    window.removeEventListener('mouseup', this.let);
+    this.el.removeEventListener('contextmenu', this.noMenu);
     this.el.removeEventListener('pointermove', this.slide);
     this.el.removeEventListener('wheel', this.wheel);
     window.removeEventListener('pointerup', this.up);
