@@ -42,12 +42,15 @@ export const pressureAt = (air: AirSpeed, altitude: number): number => (air ? ai
 /**
  * Where space begins over a world, m over its sea (the owner, 2026-12-14: "the space mode activation shouldn't be fixed 100km, make it dynamic depending on
  * planets sizes and how thick their atmo is"): the top of its air, where its pressure falls to `AIR_EDGE` (its scale height times how many e-folds that
- * is: an Earth's some 98 km, a Mars's 70, a Venus's 250); never under a share of its radius (`SPACE_SHARE`: an Earth's 96 km, a small moon's tens), what
- * decides it on an airless one. Where the jumper is kept from its planet's middle and its space mode begins (docs/jumper-plan/12).
+ * is: an Earth's some 98 km, a Mars's 70, a Venus's 250); never under a least height over its ground (the owner, 2026-12-15: "a minimum height above the
+ * ground, calculated based on the planet's gravity/mass"), what decides it on an airless one: as far as its orbital speed goes in `SPACE_TIME` (`orbit`,
+ * m/s: √(G·M / R), its gravity and its mass: jumperFly.ts orbitOf; an Earth's 79 km, the Moon's 17), over its highest land (`highest`, m over its sea,
+ * where known). Where the jumper is kept from its planet's middle, and flight mode gives way to space mode (docs/jumper-plan/12, jumperSpace.ts `handsAt`).
  */
 export const AIR_EDGE = 0.01;
-export const SPACE_SHARE = 0.015;
-export const spaceFrom = (air: AirSpeed, radius: number): number => Math.max(SPACE_SHARE * radius, air ? air.scale * Math.log(Math.max(1, air.hpa / AIR_EDGE)) : 0);
+export const SPACE_TIME = 10;
+export const spaceFrom = (air: AirSpeed, orbit: number, highest = 0): number =>
+  Math.max(Math.max(0, highest) + SPACE_TIME * Math.max(0, orbit), air ? air.scale * Math.log(Math.max(1, air.hpa / AIR_EDGE)) : 0);
 
 /** The fastest the air lets it go so high over its sea, m/s (none without air). */
 export const airLimit = (air: AirSpeed, altitude: number): number =>

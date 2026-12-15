@@ -1,13 +1,14 @@
 // The puddle jumper's space mode (docs/jumper-plan/12 phase 2; the owner: "rename supercruise to be a 3rd mode "space mode" basically. Transitions between
 // modes should be smooth and only hover to flight mode is manual, the flight to space modes are automatic"). In flight mode, out of its world's air, it
-// is in space mode by itself: its drive carries it faster than its own speed, by as much as the bodies round it allow there (space.ts mostAt, the free
-// camera's Supercruise's numbers, growing as it gets away from them), that most coming in from the top of its air out to as high again (SPACE_BLEND),
-// so its speed never steps. Its own speed
-// stays a real one, the one gravity pulls on (jumperFly.ts flown), its limits flight mode's at the top of its air; what the drive adds is the drive's
-// alone, gone at once when it is powered off. Out past space.ts FAR_FROM it is kept in the space frames as the free camera's eye is: from the body whose
+// is in space mode by itself: its drive carries it faster than its own speed, by as much as the bodies round it allow there (space.ts allowedBy, the free
+// camera's Supercruise's numbers, growing as it gets away from them). One speed is where the two modes meet (the owner, 2026-12-15: "The space mode lowest
+// speed should be the flight mode highest speed, that's when the transition happen"; `handsAt`): what flight mode can stop from in the height where space
+// begins. Space mode grows from it out to as high again (SPACE_BLEND), so its speed never steps, nor falls below it and rises again as it comes in. Its
+// own speed stays a real one, the one gravity pulls on (jumperFly.ts flown), its limits flight mode's at the top of its air; what the drive adds is the
+// drive's alone, gone at once when it is powered off. Out past space.ts FAR_FROM it is kept in the space frames as the free camera's eye is: from the body whose
 // pull holds it, in the system's axes, still among the stars. Pure.
-import { FLIGHT, limitsAt, quatOf, type Aloft, type Flight, type Q } from './jumperFly.ts';
-import type { Body as SpaceBody } from './space.ts';
+import { FLIGHT, closingAt, guardOf, limitsAt, quatOf, type Aloft, type Flight, type Q } from './jumperFly.ts';
+import { CRUISE_LEAST, CRUISE_TOP, FALL, GROW, allowedBy, heldFor, type Body as SpaceBody } from './space.ts';
 
 type V3 = readonly [number, number, number];
 
@@ -105,10 +106,66 @@ export function spaceShare(height: number, top: number): number {
  */
 export const ownMost = (top: number, f: Flight = FLIGHT): number => limitsAt(f, 0, top, 1).forward;
 /**
- * What its drive goes for past its own speed, m/s: its throttle's share (0 to 1) of space mode's most there as far as it has come in (`share`, `most`:
- * space.ts mostAt), past its own most (`own`); none in the air.
+ * Flight mode's highest speed and space mode's lowest, m/s, where space begins over a world (`top`, m over its sea: airSpeed.ts spaceFrom): what it can stop
+ * from in that height (jumperFly.ts closingAt, braking at its guard's), never past its own engines' most there (`own`). An Earth's 3 km/s, the Moon's 1.3.
  */
-export const driveTo = (throttle: number, share: number, most: number, own: number): number => Math.max(0, Math.min(1, throttle)) * Math.max(0, share * most - own);
+export const handsAt = (top: number, own = ownMost(top), f: Flight = FLIGHT): number => Math.min(own, closingAt(top, guardOf(f)));
+/**
+ * How fast its own speed closes on that world while its drive carries it in, m/s (jumperFly.ts World `closes`): what flight mode is asked where it takes
+ * over, by its throttle, from its least there to its highest (`hands`).
+ */
+export function closesAt(throttle: number, top: number, hands: number, f: Flight = FLIGHT): number {
+  const least = Math.min(hands, limitsAt(f, 0, top, 1).least);
+  return least + Math.max(0, Math.min(1, throttle)) * (hands - least);
+}
+/** A body as space mode meets it: where space begins over it, m over its ground; that ground over its radius, m (its sea's); its own engines' most there, m/s. */
+export type Meets = { top: number; ground: number; own: number };
+/**
+ * The most it may go in space mode at a place, heading `ahead` (a unit long), m/s, and the body that holds it back there (none: open space): by each body,
+ * what it could stop from over it, as flight mode does (so that where space begins it is flight mode's highest, `handsAt`, and falls on as that does), and
+ * from there out to as high again what the body allows (space.ts allowedBy); the least of them all.
+ */
+export function spaceMost(bodies: readonly SpaceBody[], at: V3, ahead: V3, meets: (b: SpaceBody) => Meets, f: Flight = FLIGHT): { most: number; by: SpaceBody | null } {
+  let [most, by] = [CRUISE_TOP, null as SpaceBody | null];
+  for (const b of bodies) {
+    const { top, ground, own } = meets(b);
+    const height = Math.hypot(at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]) - b.radius - ground;
+    const stops = Math.min(own, closingAt(height, guardOf(f)));
+    const here = stops + spaceShare(height, top) * Math.max(0, allowedBy(b, at, ahead) - stops);
+    if (here < most) [most, by] = [here, b];
+  }
+  return { most, by };
+}
+/**
+ * What its drive goes for past its own speed, m/s: its throttle's share (0 to 1) of space mode's most there (`most`: `spaceMost`), past how fast it goes
+ * ahead by itself now (`own`): the two together that share, whatever its own is; what it still goes backwards counted as far as space mode has come in
+ * (`share`: `spaceShare`; none of it by where flight mode takes over). (Past its own engines' most, as it was, they were never that: coming in, its own
+ * kept from closing, the drive let go some hundreds of km up and its speed fell to nothing: the owner, 2026-12-15.)
+ */
+export const driveTo = (throttle: number, most: number, own: number, share: number): number =>
+  Math.max(0, Math.max(0, Math.min(1, throttle)) * most - (own > 0 ? own : share * own));
+/**
+ * Its drive's part a beat later (`dt` s), m/s, going for `to` (`driveTo`): grown by so much a second of all it goes by then, its own speed ahead with it
+ * (space.ts GROW), and, as space mode's most has come in (`share`: `spaceShare`), by as much as the free camera's Supercruise at least (CRUISE_LEAST);
+ * fallen to it in about a second, sooner by a lighter body (`by`, what holds it back: space.ts heldFor), or it came in on one past what it allowed.
+ */
+export function drivenOn(drive: number, to: number, own: number, share: number, by: SpaceBody | null, dt: number): number {
+  if (drive <= to) return Math.min(to, drive + Math.max(share * CRUISE_LEAST, (drive + Math.max(0, own)) / GROW) * dt);
+  return to + (drive - to) * Math.exp(-dt / (FALL * Math.min(1, by ? heldFor(by) : 1)));
+}
+/**
+ * What its drive hands on to its own speed along its nose as it comes in to where flight mode takes over, m/s (taken from the drive's part: the two together
+ * as they were): so that there its own is what flight mode is asked (`closes`: `closesAt`), however short the way in. Too slow (turned back near the
+ * world, its engines needing a minute to undo how it went), given what it lacks, the more the nearer (`share`: `spaceShare`); too fast for what it could
+ * stop from, that taken over by the drive, which falls as fast as it must. `own`: its own speed ahead; `down`: how much its nose points at that world's
+ * ground, 0 (along it, or away: nothing handed) to 1.
+ */
+export function handedOver(own: number, drive: number, share: number, down: number, closes: number): number {
+  if (down <= 0 || share >= 1) return 0;
+  const lacks = (1 - share) * closes - own;
+  if (lacks > 0) return Math.min(lacks, Math.max(0, drive));
+  return Math.min(0, closes / ((1 - share) * down) - own);
+}
 /** Its nose's way out there (its turn's own z). */
 export const noseOf = (q: Q): V3 => turnedBy(q, [0, 0, 1]);
 

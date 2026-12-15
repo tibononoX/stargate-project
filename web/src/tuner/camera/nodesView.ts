@@ -3,7 +3,7 @@
 // worked out once a node is chosen, only projected each beat.
 import { flatAt, globeHeight, frameAt, outOf, planet, RADIUS, wayTo, type V3 } from './globe.ts';
 import { onMap } from './globeMap.ts';
-import { GRID, LEAF, MapBounds, TERRAIN_DEFAULTS, rangesOf, selected, wayAt, type Culling, type Node, type TerrainLod } from './quadtree.ts';
+import { boundsOf, GRID, LEAF, MapBounds, TERRAIN_DEFAULTS, rangesOf, selected, wayAt, type Culling, type Node, type TerrainLod } from './quadtree.ts';
 
 /** What the relief may add over the map, m, until each node's own is worked out (phase 2). */
 const LIFT = [-1500, 4000] as const;
@@ -31,7 +31,7 @@ export class NodesView {
   /** Drawn on a 2D canvas the size of the view (CSS pixels), for an eye in the gate's land (as glTrial.ts has it), its focal length, m. */
   draw(ctx: CanvasRenderingContext2D, eye: NodesEye, width: number, height: number, focal: number, lod: TerrainLod = TERRAIN_DEFAULTS) {
     const p = planet();
-    this.bounds ??= new MapBounds(p.map);
+    this.bounds ??= boundsOf(p.map);
     const bounds = this.bounds;
     // (The map's sphere: its sea's; the gate's land's heights over the gate's ground, its sea under it.)
     const radius = RADIUS + p.sea;

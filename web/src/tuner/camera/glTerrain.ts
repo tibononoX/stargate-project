@@ -5,7 +5,7 @@
 import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
-import { apartOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
+import { apartOf, boundsOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
 import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
 import { WIDE, wideCells } from './place.ts';
@@ -276,7 +276,7 @@ export class Terrain {
     const rows = Math.max(1, Math.min(COLS, Math.round(memory / COLS)));
     if (rows !== this.rows) this.sized(rows);
     if (this.bounds?.of !== p.map) {
-      this.bounds = { of: p.map, bounds: new MapBounds(p.map) };
+      this.bounds = { of: p.map, bounds: boundsOf(p.map) };
       this.forget();
     }
     const bounds = this.bounds.bounds;

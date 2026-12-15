@@ -136,6 +136,32 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     expect(lod.weight(LEVELS, at)).toBe(0);
   });
 
+  it("finds the faces and their windows from the focus's way, lifted or not: far off and moving fast, no slower than on the ground", () => {
+    // (From the lifted focus itself, a face it hardly faced was taken as faced and its window was all of it: the finest levels' every tile, some 40 ms a beat,
+    // the jumper flown fast a few hundred radii off planet II after going over to it in place, 2026-12-15.)
+    // (Ways that hardly face one of the cube's faces: one there, its cells' y some thousandths.)
+    const ways = [unit([0.7, 0.004, 0.714]), unit([0.69, 0.004, 0.724])];
+    const timed = (lift: number) => {
+      const lod = new Lod(map);
+      lod.onWant = () => {};
+      const t0 = performance.now();
+      for (let k = 0; k < 40; k++) {
+        const w = ways[k % 2]!;
+        lod.follow([w[0] * lift, w[1] * lift, w[2] * lift], (lift - 1) * map.radiusKm * 1000, k, true);
+      }
+      return performance.now() - t0;
+    };
+    timed(1);
+    const [near, far] = [timed(1.001), timed(200)];
+    expect(far).toBeLessThan(3 * near + 5);
+    // (Lifted a little, the same tiles as from its way on the ground: those within its reach of the lifted focus are within it of its way.)
+    const [ground, low] = [new Lod(map), new Lod(map)];
+    for (const lod of [ground, low]) lod.onWant = () => {};
+    ground.follow(at, 0, 0, true);
+    low.follow([at[0] * 1.0001, at[1] * 1.0001, at[2] * 1.0001], 0.0001 * map.radiusKm * 1000, 0, true);
+    expect(low.wanted().map(tileId).sort()).toEqual(ground.wanted().map(tileId).sort());
+  });
+
   it('gives a slot to each tile, and the one least wanted of late to a new one when all are taken', () => {
     const lod = new Lod(map, true, { slots: 2 });
     const keys = [keyOf(1, at), { ...keyOf(1, at), i: keyOf(1, at).i + 1 }, { ...keyOf(1, at), j: keyOf(1, at).j + 1 }];

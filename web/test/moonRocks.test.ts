@@ -277,7 +277,7 @@ describe('so in the page', () => {
     expect(trial).toContain('rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));');
     expect(trial).toContain("const rock = rockUnder('land', heavens);");
     expect(trial).toContain('const rock = rockUnder(by.key, heavens);');
-    expect(trial.match(/step, rock \?\? undefined\)/g)).toHaveLength(2);
+    expect(trial.match(/step, \{ fastest: shipSpace\?\.most, closes: closing\(byMoon\) \}, rock \?\? undefined\)/g)).toHaveLength(2);
     expect(trial).toContain('const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));');
     expect(trial).toContain('const out = keptOut(f.p, f.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, f.p, rock));');
     expect(trial).toContain('over: Math.hypot(...overMoon.off) - (shipRock ? shipRock(overMoon.off) : overMoon.c.radius)');

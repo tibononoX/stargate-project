@@ -105,7 +105,7 @@ export function hudOf(
   radio: number,
   sea: number,
   gravity: number,
-  more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: Matching | null; over?: number } = {},
+  more: { throttle?: number | null; reversed?: boolean; fastest?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: Matching | null; over?: number } = {},
 ): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
@@ -119,7 +119,7 @@ export function hudOf(
   const goes = more.seen ?? b.v;
   const speed = Math.hypot(goes[0] + r[6]! * drive, goes[1] + r[7]! * drive, goes[2] + r[8]! * drive);
   const high = Math.max(0, b.at[1] - sea);
-  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), Math.min(high, more.top ?? Infinity), b.pods.at, more.orbit, airLimit(more.air ?? null, high)).forward);
+  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), Math.min(high, more.top ?? Infinity), b.pods.at, more.fastest, airLimit(more.air ?? null, high)).forward);
   // (Its nose and its sides against the horizon: its own z, y and x on the chart.)
   const deg = 180 / Math.PI;
   const pitch = Math.asin(Math.max(-1, Math.min(1, r[7]!))) * deg;

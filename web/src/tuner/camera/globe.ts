@@ -6,6 +6,7 @@ import { worldKit } from './cover.ts';
 import { starSystem, type Environment } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
 import { coversHeld } from './coverMap.ts';
+import { boundsHeld, boundsOf } from './quadtree.ts';
 import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
@@ -230,6 +231,8 @@ export function planetReady(levels = true): Promise<Planet> {
     return p;
   })());
 }
+/** The world's highest land as its map has it, m over its sea; 0 till its bounds are there (quadtree.ts, from its map's worker). */
+export const highestLand = (): number => (made && boundsHeld(made.map) ? Math.max(0, boundsOf(made.map).highest) : 0);
 /** Where one is now (the flat land's place under them, how high over the ground, m): its finer levels round there. */
 export function follow(x: number, z: number, high: number, now: number, levels = 1, fromEye = false): void {
   if (!made) return;
@@ -475,7 +478,7 @@ export function makeAhead(asked: WorldAsked): Ahead {
   const ahead: Ahead = {
     asked,
     made: () => p,
-    ready: () => p !== null && (typeof Worker === 'undefined' || coversHeld(p.map)),
+    ready: () => p !== null && (typeof Worker === 'undefined' || (coversHeld(p.map) && boundsHeld(p.map))),
     planet,
     aim(way, high) {
       aimed = { way, high };

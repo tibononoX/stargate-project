@@ -71,6 +71,13 @@ describe('the ways a sound takes', () => {
 describe('the land that answers', () => {
   it('finds the slopes that face the ear, none on open ground', () => {
     expect(surroundings({ x: 0, y: 1.7, z: 0 }, FLAT)).toEqual([]);
+    // (From too high for any to answer, flown out of the air: only the ground under it read, not a thousand places round, ten times a second.)
+    let read = 0;
+    const counted: Heights = (x, z) => (read++, VALLEY(x, z));
+    expect(surroundings({ x: 0, y: 2e9, z: 0 }, counted)).toEqual([]);
+    expect(read).toBe(1);
+    surroundings({ x: 0, y: 1.7, z: 0 }, counted);
+    expect(read).toBeGreaterThan(500);
     const walls = surroundings({ x: 0, y: 1.7, z: 0 }, VALLEY);
     expect(walls.length).toBeGreaterThan(6);
     // Across the valley, not along it.

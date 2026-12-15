@@ -44,8 +44,9 @@ Each phase waits for the owner's word before the next.
      air's limit fades as the air thins, and is gone in space.
    - From where space begins over its world, it is kept from the planet's middle instead, in true metres. Not a fixed 100 km (the owner, 2026-12-14:
      "make it dynamic depending on planets sizes and how thick their atmo is"): the top of its air, where its pressure falls to a hundredth of a hPa
-     (an Earth's some 98 km, a Mars's some 70, a Venus's some 250), or 1.5 % of its radius, the higher (an airless one's by its size alone: airSpeed.ts
-     `spaceFrom`). Back on the chart a tenth of that lower, not back and forth across it. Its place, its speed, its turn and its turning are carried
+     (an Earth's some 98 km, a Mars's some 70, a Venus's some 250), never under a least height over its highest land by its gravity and its mass, as far as
+     its orbital speed goes in 10 s (the owner, 2026-12-15; the Moon's some 25 km: airSpeed.ts `spaceFrom`, globe.ts `highestLand`). Back on the chart a
+     tenth of that lower, not back and forth across it. Its place, its speed, its turn and its turning are carried
      over as it crosses, and back as it comes down.
    - It and its eye are drawn from each other (the jumper the scene's middle), so nothing shakes however far it goes.
    - Its HUD says where it is in space: its height, its speed, no air; and, out of the air, how high its orbit goes and how low (its apoapsis and its
@@ -76,8 +77,8 @@ Each phase waits for the owner's word before the next.
      carries it faster than its own speed by as much as the bodies round it allow there, growing as it gets away from them and falling as it nears one.
      The most at each place is the free camera's Supercruise's (space.ts `mostAt`: each body's distance over its surface, its mass, whether one heads at
      it; 2,001 c at most in open space), and it grows towards it as Supercruise does (`cruised`).
-   - Between them, flight mode's limits (its altitude, its air) and space mode's are blended by how far the planet is, from the top of its air out to a
-     few of its radii: no step in its speed either way. Coming down, space mode hands it to flight mode before the air.
+   - One speed is where they meet (the owner, 2026-12-15: "The space mode lowest speed should be the flight mode highest speed, that's when the transition
+     happen"): what it can stop from in the height where space begins (`handsAt`: an Earth's 3 km/s, the Moon's 1.5). No step either way, and no dip.
    - Its throttle is a share of the most it may go, in both, as flight mode's is now.
    - Its own speed stays a real one, the one gravity pulls on. What the drive adds past it is the drive's alone: powered off out there, it drops out of
      that at once, keeps its own speed and way, and coasts as gravity has it.
@@ -85,12 +86,12 @@ Each phase waits for the owner's word before the next.
    - The free camera's own Supercruise (J, a key of its own) could go the same way, by itself: for the owner to say.
 
    How (jumperSpace.ts, jumperFly.ts World `top`, CameraTrial.tsx, glTrial.ts; test/jumperSpace.test.ts):
-   - Its own speed's limits stop growing at the top of its air (`top`, `ownMost`): an Earth's some 25 km/s ahead, more than its escape speed, its
-     least some 750 m/s. Past that, the drive's part (`driveTo`, grown and let fall as Supercruise's is, space.ts `cruised`) goes along its nose and
-     gravity does not pull on it.
-   - Space mode's most comes in from the top of its air to twice as high (`spaceShare`, SPACE_BLEND 1), not over a few radii: spread over 3 radii, it
-     held the drive back for minutes. The bodies' own wells (`mostAt`) then grow it as it gets away. Seen: from 300 km out to the sun's pull, 33 km/s
-     to 60 c in a minute; straight down from 150,000 km, slowing with the planet's well, flight mode again at the top of the air.
+   - Its own speed's limits out there stop growing at the top of its air (`top`, `ownMost`): an Earth's some 25 km/s ahead, more than its escape speed. The
+     drive's part fills what that lacks of its throttle's share of the most (`driveTo`, `drivenOn`), along its nose; gravity does not pull on it.
+   - Space mode's most (`spaceMost`) grows from `handsAt` where space begins to what the bodies allow (space.ts `allowedBy`) from twice as high
+     (`spaceShare`, SPACE_BLEND 1), not over a few radii: spread over 3, it held the drive back for minutes. Coming in, the drive hands its speed on to its
+     own engines (`handedOver`). Before 2026-12-15 it let go at its engines' most (an Earth's 25 km/s), which they never had coming in: some hundreds of
+     km up its speed fell to 2 km/s and rose again. Seen: onto planet II (seed 3000) from two million km, 14 km/s at 160 km, 3.3 from 116, its ground in 145 s.
    - Past 30 radii (`farOf`, `aloftOfFar`), kept from the body whose pull holds it, in the system's axes, its pull alone (`pullOf`); a sphere crossed,
      its speed carried over as it is (`rebased`: the bodies' own motion round the sun not added, their years in the game being hours).
    - The renderer draws it past HOME_DISC too, where nothing near the eye was drawn. Out of its air it is lit as space lights it, not as the land under
@@ -132,9 +133,9 @@ Each phase waits for the owner's word before the next.
    - The page ahead (`SHIP_CAME`) takes it as handed every beat, seated as one was from its first, and flies it on its own once it goes over (voyage.ts
      `swap`, within 240 radii, both pages drawing the same). No gate is stepped out of; none is parked by the gate on a world come to so (`GATED` no
      longer what keeps it: the gate's world's own is the one flown back).
-   - Its own speed's guard counts what its drive's part closes on the ground or a body (jumperFly.ts World `drift`): coming in fast on the drive, its
-     own speed is kept from closing too, and when the drive's part drops at the top of the air it is within what it can stop from. Before, on a world
-     whose air begins low it came down past it and hit the ground.
+   - Its own speed's guard counts what its drive's part closes on another body (jumperFly.ts World `drift`): its own kept from closing too. On the world
+     it comes in to, it closes at what flight mode is asked where that takes over, no more (World `closes`): alone, as at first, it came down past what it
+     could stop from on a world whose air begins low, and hit the ground.
    - `?jumper&pilot&aloft=` may start it on any world now, `&aim=planetN&near=` (km) by that planet of its system, facing it: the trial's way back. The
      next world's address keeps none of those.
    - Seen in the browser, seed 10: from the gate's world to planet 7 at full throttle, taken over by its page at 0.9 c with no step in its numbers (its

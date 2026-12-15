@@ -217,18 +217,38 @@ export function nodeAt(d: V3, depth: number): { node: Node; a: number; b: number
   return { node: { face, depth, i, j }, a: x - i * GRID, b: y - j * GRID };
 }
 
+/** A map's bounds as numbers alone (MapBounds `parts`): its levels' lowest, highest and most mountainous, node by node. */
+export type BoundsParts = { levels: { low: Float32Array; high: Float32Array; mount: Float32Array }[]; deepest: number; lowest: number; highest: number };
+const BOUNDS = new WeakMap<GlobeMap, MapBounds>();
+/** A map's bounds: as its worker worked them out (`keepBounds`), else made now, once a map. */
+export function boundsOf(map: GlobeMap): MapBounds {
+  let b = BOUNDS.get(map);
+  if (!b) BOUNDS.set(map, (b = new MapBounds(map)));
+  return b;
+}
+/** A map's bounds as its worker worked them out (mapClient.ts: docs/ONE_SYSTEM_PLAN.md phase 3), kept for it unless they already are. */
+export const keepBounds = (map: GlobeMap, parts: BoundsParts): void => void (BOUNDS.has(map) || BOUNDS.set(map, new MapBounds(parts)));
+/** Whether a map's bounds are there (made on the page, or kept from its worker). */
+export const boundsHeld = (map: GlobeMap): boolean => BOUNDS.has(map);
+
 /**
  * The land's lowest and highest over the map's first level, node by node down to a cell a node (depth 5: `across` 96), each with its neighbours' (the
  * map is read between its cells, and read aside by up to a cell: `aside`), m over its sea; deeper nodes take their ancestor's. What the relief adds
  * over the map (its finer levels, its rolling land, its hills, ranges and bumps) is `lift`'s: the culling's heights are these plus that.
  */
 export class MapBounds {
-  private readonly levels: { low: Float32Array; high: Float32Array; mount: Float32Array }[] = [];
+  private readonly levels: BoundsParts['levels'];
   readonly deepest: number;
   readonly lowest: number;
   readonly highest: number;
 
-  constructor(map: GlobeMap) {
+  /** From its map, or from the numbers its map's worker worked out (`parts`). */
+  constructor(map: GlobeMap | BoundsParts) {
+    if ('deepest' in map) {
+      [this.levels, this.deepest, this.lowest, this.highest] = [map.levels, map.deepest, map.lowest, map.highest];
+      return;
+    }
+    this.levels = [];
     const S = map.size;
     if (S % ROOTS !== 0 || (S / ROOTS) & (S / ROOTS - 1)) throw new Error(`a map of ${S} cells a side is not ${ROOTS} times a power of two`);
     this.deepest = Math.log2(S / ROOTS);
@@ -269,6 +289,11 @@ export class MapBounds {
     }
     this.lowest = Math.min(...this.levels[0]!.low);
     this.highest = Math.max(...this.levels[0]!.high);
+  }
+
+  /** Its numbers alone, to be sent (mapWorker.ts) and made again (`new MapBounds(parts)`). */
+  parts(): BoundsParts {
+    return { levels: this.levels, deepest: this.deepest, lowest: this.lowest, highest: this.highest };
   }
 
   /** A cell past a face's edge (x or y outside 0 to S - 1): the cell of the face it is on, by the way to its middle. */

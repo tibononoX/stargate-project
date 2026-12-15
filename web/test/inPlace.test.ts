@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { airLayers } from '../src/tuner/camera/air.ts';
 import { coversHeld, coversOf, keepCovers } from '../src/tuner/camera/coverMap.ts';
 import type { GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { boundsHeld, boundsOf, keepBounds } from '../src/tuner/camera/quadtree.ts';
 import { cardPictures } from '../src/tuner/camera/grassCards.ts';
+import { RIG_DEFAULTS, rigAt, rigged } from '../src/tuner/camera/rig.ts';
 import { airKey, keepMany, manyHeld, manyTable, manyValues } from '../src/tuner/camera/skyLight.ts';
 import { arrivalInPlace, type Following } from '../src/tuner/camera/voyage.ts';
 import { bindWorld } from '../src/tuner/camera/worldBlock.ts';
@@ -141,5 +143,47 @@ describe('the scene kept over another world in place (glTrial.ts worldPlaced)', 
     expect(page).toContain("        performance.mark('world switch');\n        passScene = true;");
     expect(page).toContain('      if (passScene) sceneKept.current = r;\n      else r.dispose();');
     expect(page).toContain('      const kept = sceneKept.current;\n      sceneKept.current = null;\n      kept?.worldPlaced();\n      r = kept ?? new TrialRenderer(canvas.current!,');
+  });
+});
+
+describe('seated over another world in place in the jumper (CameraTrial)', () => {
+  const page = source('CameraTrial.tsx');
+  it('is seated from the first beat that has his model and the ship, his walker made then, never a beat on his feet first', () => {
+    // (A beat on his feet at the chart's middle first, then seated: half a second at the few frames a second after a switch, the jumper's session's check of
+    // 2026-12-15.)
+    expect(page).toContain('      if (cameShip && !sitting && !pilotSat && model && parked) {\n        pilotSat = true;');
+    expect(page).toContain('        w ??= walkerAt(m, ground, model, WHO);\n        sitting = {');
+  });
+  it('has the camera in his eyes where he sits in that same beat, not eased up to him from the ground', () => {
+    expect(page).toContain("        rig = { ...rig, at: chartOf(sitting.seat.at), ...(cameShip.view === 'eyes' ? { eyes: 1, far: 0 } : {}) };");
+    // (What easing does to the first picture: a beat after, a fifth of the way up to a jumper two million km high and a seventh into his eyes; the view from
+    // his seat is taken from half in them on.)
+    const high = 2.009e9;
+    const who = { x: 0, y: high, z: 0, vx: 0, vz: 0, facing: 0, sprints: false, crouches: false };
+    const ask = { turn: 0, way: 0, drag: { x: 0, y: 0 }, view: 'eyes', back: false, map: false } as unknown as Parameters<typeof rigged>[3];
+    const eased = rigged({ ...rigAt({ x: 0, y: 0, z: 0 }, Math.PI), far: 0.9 }, RIG_DEFAULTS, who, ask, () => 0, 1 / 60);
+    expect(eased.at.y / high).toBeCloseTo(0.208, 2);
+    expect(eased.eyes).toBeLessThan(0.5);
+    const placed = rigged({ ...rigAt({ x: 0, y: high, z: 0 }, Math.PI), eyes: 1, far: 0 }, RIG_DEFAULTS, who, ask, () => 0, 1 / 60);
+    expect([placed.at.y, placed.eyes, placed.far]).toEqual([high, 1, 0]);
+  });
+});
+
+describe("a map's bounds (quadtree.ts MapBounds: the planet terrain's, some 0.1 s a map), worked out by its worker", () => {
+  it('are kept for it as they came, unless they already are; made on the page only where none came', () => {
+    const map = {} as GlobeMap;
+    expect(boundsHeld(map)).toBe(false);
+    const parts = { levels: [{ low: new Float32Array(1), high: new Float32Array(1), mount: new Float32Array(1) }], deepest: 0, lowest: -5, highest: 9 };
+    keepBounds(map, parts);
+    expect(boundsHeld(map)).toBe(true);
+    expect([boundsOf(map).lowest, boundsOf(map).highest]).toEqual([-5, 9]);
+    keepBounds(map, { ...parts, highest: 1 });
+    expect(boundsOf(map).highest).toBe(9);
+  });
+  it('are sent with the map, waited for before the page goes over to it, and what the terrain reads', () => {
+    expect(source('mapWorker.ts')).toContain("post({ kind: 'bounds', run: m.run, bounds }, bounds.levels.flatMap((l) => [l.low.buffer, l.high.buffer, l.mount.buffer]));");
+    expect(source('mapClient.ts')).toContain("if (m.kind === 'bounds') return void (got && keepBounds(got, m.bounds));");
+    expect(source('globe.ts')).toContain("ready: () => p !== null && (typeof Worker === 'undefined' || (coversHeld(p.map) && boundsHeld(p.map))),");
+    expect(source('glTerrain.ts')).toContain('this.bounds = { of: p.map, bounds: boundsOf(p.map) };');
   });
 });

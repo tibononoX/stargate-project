@@ -10,8 +10,11 @@ import { AS_THE_GATE, NEAREST, REFERENCE, blocking, screened, towards, type At, 
 /** A slope that answers: which way from the ear (radians, as the ear's yaw), how far to its face (m), how much it sends back (0 to 1), where on it. */
 export type Answer = { bearing: number; distance: number; strength: number; at: At };
 
-/** How the land round the ear is looked at: in so many ways, out from so near to so far (m), in so many steps (each farther by a factor). */
-export const LISTEN = { ways: 24, near: 25, far: 4000, steps: 40 } as const;
+/**
+ * How the land round the ear is looked at: in so many ways, out from so near to so far (m), in so many steps (each farther by a factor); not at all from
+ * so high (m) over the ground under it: no land that near rises so far.
+ */
+export const LISTEN = { ways: 24, near: 25, far: 4000, steps: 40, over: 20_000 } as const;
 
 /**
  * The slopes that answer the ear: along each way out to `LISTEN.far`, the first face that rises over the ear's level towards it (its strongest step),
@@ -21,6 +24,7 @@ export const LISTEN = { ways: 24, near: 25, far: 4000, steps: 40 } as const;
 export function surroundings(ear: At, ground: Heights): Answer[] {
   const out: Answer[] = [];
   const base = ground(ear.x, ear.z);
+  if (ear.y - base > LISTEN.over) return out;
   const level = Math.max(ear.y, base + 2);
   for (let w = 0; w < LISTEN.ways; w++) {
     const bearing = (2 * Math.PI * w) / LISTEN.ways;

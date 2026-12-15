@@ -217,13 +217,18 @@ export class Lod {
   private within(reach: readonly number[]): (TileKey & { off: number; from: number })[] {
     const out: (TileKey & { off: number; from: number })[] = [];
     const f = this.focus;
+    // (Its way, the focus lifted from the ground or not (`follow`, from the eye): the faces and their windows are found from the way, as on the ground. From the
+    // lifted focus itself, far off, a face it hardly faced was taken as faced, its window all of it: the finest levels' every tile, some 40 ms a beat, the
+    // jumper flown fast a few hundred radii off a planet; a tile within its reach of the focus is within it of its way too.)
+    const lift = Math.hypot(f[0], f[1], f[2]) || 1;
+    const way: V3 = [f[0] / lift, f[1] / lift, f[2] / lift];
     for (let l = LEVELS; l >= 1; l--) {
       if (this.seen[l - 1]! <= 0) continue;
       const r = NONE * reach[l - 1]!;
       const T = levelSize(l) / TILE;
       const near: typeof out = [];
       for (let face = 0; face < 6; face++) {
-        const on = onFace(face, f);
+        const on = onFace(face, way);
         // (A face turned away from it: none of its tiles within a reach that small.)
         if (!on && r < 0.35) continue;
         const [s, t] = on ?? [0.5, 0.5];

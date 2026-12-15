@@ -100,8 +100,8 @@ export type Body = {
 };
 /**
  * Where it is in the world: its gravity, m/s²; the land's height on the chart; what its radio altimeter meets there (the sea's top over it; the land's unless
- * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given); its sea's height on the chart, what its altitude counts from (its
- * height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given); the top of its
+ * given); the fastest it goes there, m/s (flight mode's highest speed, where space mode takes over, and in space the most there: jumperSpace.ts; none
+ * unless given); its sea's height on the chart, what its altitude counts from (its height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given); the top of its
  * air, m over its sea, past which its limits grow no further with its altitude (`wellAt`: out there its drive's own part carries it, docs/jumper-plan/12
  * phase 2, jumperSpace.ts; none unless given).
  */
@@ -109,7 +109,7 @@ export type World = {
   gravity: number;
   ground: (x: number, z: number) => number;
   radio?: (x: number, z: number) => number;
-  orbit?: number;
+  fastest?: number;
   sea?: number;
   air?: (altitude: number) => number;
   field?: Field;
@@ -120,10 +120,15 @@ export type World = {
    */
   bodies?: readonly { way: V3; height: number; goes?: number }[];
   /**
-   * What else carries it, m/s, in its frame: its space mode's drive's part, which gravity does not pull on (docs/jumper-plan/12). It closes on the ground
-   * and on the bodies too: its own speed is kept from them as much less, or it would come in past what it could stop from as that drive drops.
+   * What else carries it, m/s, in its frame: its space mode's drive's part, which gravity does not pull on (docs/jumper-plan/12). It closes on the
+   * bodies too: its own speed is kept from them as much less, or it would come in past what it could stop from as that drive drops.
    */
   drift?: V3;
+  /**
+   * How fast its own speed closes on its world's ground while that drive carries it in, m/s: what flight mode is asked where it takes over, no more (or it
+   * would come in past what it could stop from) and no less (or the drive gone, its speed fell to nothing and rose again: the owner, 2026-12-15).
+   */
+  closes?: number;
 };
 /**
  * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
@@ -175,6 +180,8 @@ const FIRM = 0.25;
 const G0 = 9.80665;
 /** It closes on the ground, or on another body, no faster than it could stop from in time braking at so much of the most its drive pushes. */
 export const GUARD = 0.4;
+/** How hard it brakes for what it closes on, m/s²: GUARD of the most its drive pushes. */
+export const guardOf = (f: Flight = FLIGHT): number => GUARD * f.bear * G0;
 /** The most it closes on what is so far under it (m), braking at so much (m/s²): the speed it could stop from in that height. */
 export const closingAt = (height: number, brake: number): number => Math.sqrt(2 * Math.max(0, brake) * Math.max(0, height));
 
@@ -182,12 +189,12 @@ export const closingAt = (height: number, brake: number): number => Math.sqrt(2 
 export const speedsAt = (height: number, f: Flight = FLIGHT): number => Math.min(Math.max(1, f.high.most), 1 + Math.max(0, height - f.high.from) / Math.max(0.1, f.high.per));
 /** How many times its pods-out speeds near the sea it goes so high over it, m (its altitude; every world alike: `well`), slowly low, faster and faster higher. */
 export const wellAt = (altitude: number, f: Flight = FLIGHT): number => 1 + (Math.max(0, altitude - f.high.from) / Math.max(0.1, f.well.per)) ** Math.max(0.5, f.well.curve);
-/** The world's orbital speed at its ground (its gravity, m/s², its radius, m): flight mode's fastest, for now. */
+/** The world's orbital speed at its ground (its gravity, m/s², its radius, m): √(G·M / R), by its gravity and its mass (airSpeed.ts spaceFrom). */
 export const orbitOf = (gravity: number, radius: number): number => Math.sqrt(Math.max(0, gravity) * Math.max(0, radius));
 /**
  * Its ways' and turns' limits now, so high over the land (`height`) and over the sea (`altitude`), its pods so far out (`open`, 0 to 1): m/s and radians a
- * second; pods in, its ways' grown with its height over the land (`speedsAt`), out, with its altitude (`wellAt`), none past `fastest` (the world's orbital
- * speed) nor past what the air there lets it go (`air`: airSpeed.ts airLimit); between, as far as they are out. `least`: its least speed ahead, pods out;
+ * second; pods in, its ways' grown with its height over the land (`speedsAt`), out, with its altitude (`wellAt`), none past `fastest` (World's) nor past
+ * what the air there lets it go (`air`: airSpeed.ts airLimit); between, as far as they are out. `least`: its least speed ahead, pods out;
  * `reach`: how soon it reaches a speed, s.
  */
 export function limitsAt(f: Flight, height: number, altitude: number, open: number, fastest = Infinity, air = Infinity) {
@@ -237,7 +244,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const radio = world.radio ?? world.ground;
   const high = Math.max(0, heightOver(b, radio));
   const altitude = world.sea === undefined ? high : Math.max(0, b.at[1] - STANDS - world.sea);
-  const lim = limitsAt(f, high, Math.min(altitude, world.top ?? Infinity), Math.min(1, Math.max(0, pods.at)), world.orbit, world.air?.(altitude));
+  const lim = limitsAt(f, high, Math.min(altitude, world.top ?? Infinity), Math.min(1, Math.max(0, pods.at)), world.fastest, world.air?.(altitude));
   // (In flight mode, never under 7 m over the land, nor where it will be a few seconds on, as its radio altimeter sees ahead: it rises as fast as it
   // must to clear it, its comfort set aside.)
   let rise = -Infinity;
@@ -299,14 +306,16 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       // (Never closing on the ground, nor on another body, faster than it could stop from in time (`closingAt`, braking at GUARD of `bear`): coming down
       // from space it slows as it nears the air, never into the ground; a moon is not flown into. Its flight mode's 7 m kept; its hover lands.)
       // (Its height there as it is now, a step on, and as it will be once its flight computer has caught up (FIRM).)
-      const brake = GUARD * f.bear * G0;
+      const brake = guardOf(f);
       const moved = add(at, b.at, -1);
-      for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {
+      for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0, closes: world.closes }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from, closes: undefined }))]) {
         const out = outOf(r, want);
         const goes = near.goes ?? 0;
-        // (What its drive's part closes on it takes from what its own speed may: never so far that it must go away, only not come in at all.)
+        // (What its drive's part closes on it takes from what its own speed may: never so far that it must go away, only not come in at all. On its
+        // world's ground, what flight mode is asked where it takes over: World `closes`.)
         const carried = world.drift ? dot(world.drift, near.way) : 0;
-        const most = Math.min(0, -closingAt(near.height + dot(moved, near.way) - goes * i * h + Math.min(0, dot(v, near.way) + carried - goes) * FIRM, brake) - Math.min(0, carried));
+        const stops = closingAt(near.height + dot(moved, near.way) - goes * i * h + Math.min(0, dot(v, near.way) + carried - goes) * FIRM, brake);
+        const most = near.closes !== undefined ? -Math.min(stops, near.closes) : Math.min(0, -stops - Math.min(0, carried));
         const toward = dot(out, near.way) - goes;
         if (toward < most) want = into(r, add(out, near.way, most - toward));
       }
@@ -441,7 +450,7 @@ export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[]; shape?: (way: V3) => number },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; fastest?: number; closes?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[]; shape?: (way: V3) => number },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -484,7 +493,7 @@ export function flownAloft(
   const next = flown(
     local,
     ask,
-    { gravity: world.gravity, ground: ground ?? (() => -1e15), radio: ground ?? (() => sea), ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
+    { gravity: world.gravity, ground: ground ?? (() => -1e15), radio: ground ?? (() => sea), ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.fastest !== undefined ? { fastest: world.fastest } : {}), ...(world.closes !== undefined ? { closes: world.closes } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
     dt,
     f,
   );

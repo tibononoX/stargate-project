@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand, handedOn } from './flyHand.ts';
-import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, heightOver, parkedOf, quatOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
+import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, orbitOf, heightOver, parkedOf, quatOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
 import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf, type Ramps } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
@@ -60,7 +60,7 @@ import { airAhead, askShownGrounds, COLORS, ENV, SEED, faceTo, galaxySky, globeA
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
-import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceMost, spaceShare, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED, worldOf } from './planet.ts';
@@ -71,7 +71,7 @@ import { playLog } from './debugLog.ts';
 import { fromIt, originFor, skinFrom } from './farOrigin.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, makeAhead, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, takeAhead, wayTo, type Ahead, type Flyer, type V3 } from './globe.ts';
+import { MADE, makeAhead, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, highestLand, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, takeAhead, wayTo, type Ahead, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -415,10 +415,10 @@ const moonWorld = (c: Carry | null): Carry | null => (c && c.share >= 0.5 ? c : 
  * flight mode's floor held over the moon), no air; its pull as much as it carries it, its planet's (at `planetAt`, G times its mass `planetMu`, in the
  * same frame) the rest. The other bodies about it (`others`, the moon among them, `keys` theirs) kept from as before.
  */
-function flownByMoon(b: Body, a: Aloft, asks: Parameters<typeof flownAloft>[2], c: Carry, others: readonly { at: V3; radius: number; v: V3 }[], keys: readonly string[], planetAt: V3, planetMu: number, drift: V3, step: number, shape?: (way: V3) => number) {
+function flownByMoon(b: Body, a: Aloft, asks: Parameters<typeof flownAloft>[2], c: Carry, others: readonly { at: V3; radius: number; v: V3 }[], keys: readonly string[], planetAt: V3, planetMu: number, drift: V3, step: number, speeds: { fastest?: number; closes?: number }, shape?: (way: V3) => number) {
   const rel = (x: V3) => along3(x, c.at, -1);
   const bodies = others.flatMap((o, i) => (keys[i] === c.key ? [] : [{ ...o, at: rel(o.at) }]));
-  const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }], ...(shape ? { shape } : {}) }, levelFrame, step);
+  const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, ...speeds, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }], ...(shape ? { shape } : {}) }, levelFrame, step);
   return { body: next.body, aloft: { ...next.aloft, p: along3(next.aloft.p, c.at, 1) } };
 }
 /**
@@ -1726,12 +1726,26 @@ export function CameraTrial() {
         if (ship.flies && piloting) throttle = throttleOf(binds, flyNow, throttle, dt);
         const asks = { ...(piloting ? flight.asks : NO_RAMPS), ...(ship.flies ? { throttle: throttle.set } : {}) };
         // (Newton's, docs/jumper-plan/12 phase 1: its planet's pull as the square of how far it is, the planet turning under it; no cap but its air's.
-        // From where space begins up, by its size and its air (airSpeed.ts spaceFrom), kept from the planet's middle (jumperFly.ts flownAloft), on the
-        // chart again ALOFT_BACK of that lower.)
-        const space = planet().sea + spaceFrom(airHere(), RADIUS);
-        // (Its own limits growing no further past the top of its air, m over its sea: out there its drive's part carries it, phase 2.)
-        const top = space - planet().sea;
+        // From where space begins up, by its air, its highest land and its pull (airSpeed.ts spaceFrom), kept from the planet's middle (jumperFly.ts
+        // flownAloft), on the chart again ALOFT_BACK of that lower.)
         const gravity = gravityHere() * G;
+        // (Its own limits growing no further past there, m over its sea: out there its drive's part carries it, phase 2.)
+        const top = spaceFrom(airHere(), orbitOf(gravity, RADIUS), highestLand());
+        const space = planet().sea + top;
+        /** Flight mode's highest speed and space mode's lowest, m/s: where the one gives way to the other (jumperSpace.ts handsAt; the owner, 2026-12-15). */
+        const hands = handsAt(top);
+        /** Each body as space mode meets it: this world by its air, its land and its pull; another by its pull alone, near it flown as near its ground (`flownByMoon`). */
+        const meets = (b: Pick<SpaceBody, 'kind' | 'mass' | 'radius'>): Meets =>
+          b.kind === 'home' ? { top, ground: planet().sea, own: ownMost(top) } : { top: spaceFrom(null, Math.sqrt((GM_EARTH * b.mass) / b.radius)), ground: 0, own: ownMost(0) };
+        /** The same of the moon that carries it (`moonWorld`). */
+        const meetsMoon = (c: Carry): Meets => ({ top: spaceFrom(null, Math.sqrt(c.mu / c.radius)), ground: 0, own: ownMost(0) });
+        /** How fast its own speed closes on the world it comes in to while its drive carries it, in flight mode (jumperFly.ts World `closes`). */
+        const closing = (c: Carry | null): number | undefined => {
+          if (!ship?.flies) return undefined;
+          if (!c) return closesAt(throttle.set, top, hands);
+          const moon = meetsMoon(c);
+          return closesAt(throttle.set, 0, handsAt(moon.top, moon.own));
+        };
         const air = (altitude: number) => airLimit(airHere(), altitude);
         const spin = spinOf(latest.current.clock);
         const step = dt * slow;
@@ -1807,7 +1821,7 @@ export function CameraTrial() {
           // (Its nav's target and picked body as they are on the page it leaves, till it goes over: docs/jumper-plan/13-nav.md phase 3.)
           if (h.nav) [nav.picked, nav.target] = [h.nav.picked, h.nav.target];
           const share = spaceShare(Math.hypot(...aloft.p) - RADIUS, space);
-          shipSpace = share > 0 ? mostAt(bodies, aloft.p, noseOf(aloft.q)) : null;
+          shipSpace = share > 0 ? spaceMost(bodies, aloft.p, noseOf(aloft.q), meets) : null;
           shipSun = sunShown(aloft.p, bodies.find((b) => b.kind === 'sun')!, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));
         } else if (shipFar || aloft) {
           // (Out of the air, the bodies where they are now (space.ts): docs/jumper-plan/12 phase 2.)
@@ -1831,8 +1845,8 @@ export function CameraTrial() {
             const from = spunWith({ ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) }, by.key, heavens, (v) => outOfLand(heavens, v));
             const rock = rockUnder(by.key, heavens);
             next = byMoon
-              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], farPull.gravity * farPull.radius ** 2, add3(noseOf(shipFar.q), drivePart), step, rock ?? undefined)
-              : flownAloft(ship, from, asks, { ...farPull, spin: [0, 0, 0], top, bodies: others, drift: add3(noseOf(shipFar.q), drivePart), ...pulledBy(shipCarry) }, levelFrame, step);
+              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], farPull.gravity * farPull.radius ** 2, add3(noseOf(shipFar.q), drivePart), step, { fastest: shipSpace?.most, closes: closing(byMoon) }, rock ?? undefined)
+              : flownAloft(ship, from, asks, { ...farPull, spin: [0, 0, 0], top, fastest: shipSpace?.most, bodies: others, drift: add3(noseOf(shipFar.q), drivePart), ...pulledBy(shipCarry) }, levelFrame, step);
             let f: Far = { ...next.aloft, of: by.key, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
             const out = keptOut(f.p, f.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, f.p, rock));
             if (out.hit) [f, drivePart] = [{ ...f, p: out.p, v: out.v }, 0];
@@ -1855,8 +1869,8 @@ export function CameraTrial() {
             const from = spunWith({ ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) }, 'land', heavens, (v) => v);
             const rock = rockUnder('land', heavens);
             next = byMoon
-              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step, rock ?? undefined)
-              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
+              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step, { fastest: shipSpace?.most, closes: closing(byMoon) }, rock ?? undefined)
+              : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, fastest: shipSpace?.most ?? hands, closes: closing(null), bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
             aloft = { ...next.aloft, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
             const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));
             if (out.hit) [aloft, drivePart] = [{ ...aloft, p: out.p, v: out.v }, 0];
@@ -1872,8 +1886,10 @@ export function CameraTrial() {
           const r = Math.hypot(...aloft!.p);
           // (By a moon as by its world: its space from its ground, by its size, no air.)
           const moonNow = moonWorld(shipCarry);
-          const share = moonNow ? spaceShare(Math.hypot(...along((shipFar ?? aloft)!.p, moonNow.at, -1)) - moonNow.radius, spaceFrom(null, moonNow.radius)) : spaceShare(r - RADIUS, space);
-          const most = mostAt(bodies, aloft!.p, noseOf(aloft!.q));
+          const held = shipFar ?? aloft!;
+          const over = moonNow ? along(held.p, moonNow.at, -1) : held.p;
+          const share = moonNow ? spaceShare(Math.hypot(...over) - moonNow.radius, meetsMoon(moonNow).top) : spaceShare(r - space + top - RADIUS, top);
+          const most = spaceMost(bodies, aloft!.p, noseOf(aloft!.q), meets);
           shipSpace = share > 0 ? most : null;
           const sunBody = bodies.find((b) => b.kind === 'sun')!;
           shipSun = sunShown(aloft!.p, sunBody, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));
@@ -1891,11 +1907,18 @@ export function CameraTrial() {
             const ways = waysIn(held.q);
             nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));
           }
-          drivePart = ship.on ? cruised(drivePart, ship.flies ? driveTo(throttle.set, share, most.most, ownMost(moonNow ? 0 : top)) : 0, step) : 0;
+          // (Coming in, its drive hands its speed on to its own engines, the two together as they were: jumperSpace.ts handedOver.)
+          const own = dotV(held.v, noseOf(held.q));
+          const given = ship.on && ship.flies ? handedOver(own, drivePart, share, -dotV(unitOf(over), noseOf(held.q)), closing(moonNow)!) : 0;
+          if (given) {
+            aloft = { ...aloft!, v: along(aloft!.v, noseOf(aloft!.q), given) };
+            if (shipFar) shipFar = { ...shipFar, v: along(shipFar.v, noseOf(shipFar.q), given) };
+          }
+          drivePart = ship.on ? drivenOn(drivePart - given, ship.flies ? driveTo(throttle.set, most.most, own + given, share) : 0, own + given, share, most.by, step) : 0;
           if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];
         } else {
           const up = wayTo(ship.at[0], ship.at[2]);
-          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);
+          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: hands, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);
           if (ship.at[1] > space && !ship.touching) {
             const there = wayTo(ship.at[0], ship.at[2]);
             aloft = aloftOf(ship, there, frameAt(there), RADIUS);
@@ -2137,10 +2160,16 @@ export function CameraTrial() {
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
       const before = m.z;
       // (Flown here from another planet: in its seat as one was, seeing as one did, from the first beat: docs/jumper-plan/12 phase 3.)
-      if (cameShip && !sitting && !pilotSat && model && w && parked) {
+      if (cameShip && !sitting && !pilotSat && model && parked) {
         pilotSat = true;
+        // (His walker made at once, not a beat after on his feet: over to another world in place, that beat would be drawn: docs/ONE_SYSTEM_PLAN.md phase 3.)
+        w ??= walkerAt(m, ground, model, WHO);
         sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[cameShip.seat]!, levelOf(parked), STANDS, model.size, shift), place: cameShip.seat, view: cameShip.view };
         height.see(cameShip.view);
+        // (The camera where he sits from this beat too, in his eyes if one saw by them: eased there from the ground as it is after one who walks, the first
+        // pictures over the next world were from over a million km under the jumper, nothing of its cockpit in them, all that stands near the ground made for
+        // them: docs/ONE_SYSTEM_PLAN.md phase 3.)
+        rig = { ...rig, at: chartOf(sitting.seat.at), ...(cameShip.view === 'eyes' ? { eyes: 1, far: 0 } : {}) };
       }
       // (?jumper&pilot: seated in its pilot's seat as the page opens, to fly it: docs/jumper-plan/10-flying.md.)
       if (PILOT_ASKED && !sitting && !pilotSat && model && w && parked && comes.out) {

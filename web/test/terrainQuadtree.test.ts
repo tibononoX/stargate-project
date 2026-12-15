@@ -30,6 +30,8 @@ const system = starSystem(env, SEED);
 const map = globeMap(env, SEED, system.planet, system.star.age, 96);
 const R = map.radiusKm * 1000;
 const bounds = new MapBounds(map);
+/** The same made again from its numbers alone, as they come from its map's worker (mapWorker.ts). */
+const sent = new MapBounds(structuredClone(bounds.parts()));
 /** What the relief may add over the map, m (phase 2 works it out node by node). */
 const LIFT = [-1500, 4000] as const;
 const cull: Culling = { heights: (n) => [bounds.of(n).low + LIFT[0], bounds.of(n).high + LIFT[1]], lowest: bounds.lowest + LIFT[0] };
@@ -322,6 +324,7 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
       const h = mapAt(map.cells, map.size, aside(d, map.radiusKm))[0]!;
       for (const depth of [0, 2, 5, 9]) {
         const b = bounds.of(nodeAt(d, depth).node);
+        expect(sent.of(nodeAt(d, depth).node)).toEqual(b);
         expect(h).toBeGreaterThanOrEqual(b.low - 1e-3);
         expect(h).toBeLessThanOrEqual(b.high + 1e-3);
       }

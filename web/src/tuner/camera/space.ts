@@ -164,17 +164,20 @@ export const edgeOf = (b: Body) => b.radius * (b.kind === 'sun' || b.kind === 's
 /** The body whose edge a place is within, if any. */
 export const withinEdge = (bodies: readonly Body[], at: V3): Body | null => bodies.find((b) => Math.hypot(...minus(at, b.at)) < edgeOf(b)) ?? null;
 
-/**
- * The most one may go at a place, heading `ahead` (a unit long), m/s, and the body that holds it there (none: open space). Each body allows its distance over
- * its surface over its time (WELL_TIME, by its mass), more heading away from it (AWAY); the least of them all, never past CRUISE_TOP.
- */
+/** A body's time by its mass over the Earth's (MASS_HOLD): heavier, longer. */
+export const heldFor = (b: Body): number => Math.max(1e-6, b.mass) ** MASS_HOLD;
+/** What one body allows at a place, heading `ahead` (a unit long), m/s: its distance over its surface over its time (WELL_TIME, by its mass), more heading away from it (AWAY). */
+export function allowedBy(b: Body, at: V3, ahead: V3): number {
+  const to = minus(b.at, at);
+  const far = Math.hypot(...to);
+  const heading = far > 0 ? dot(to, ahead) / far : 1;
+  return ((1 + ((AWAY - 1) * (1 - heading)) / 2) * Math.max(0, far - b.radius)) / (WELL_TIME * heldFor(b));
+}
+/** The most one may go at a place, heading `ahead`, m/s, and the body that holds it there (none: open space): the least of what each allows, never past CRUISE_TOP. */
 export function mostAt(bodies: readonly Body[], at: V3, ahead: V3): { most: number; by: Body | null } {
   let [most, by] = [CRUISE_TOP, null as Body | null];
   for (const b of bodies) {
-    const to = minus(b.at, at);
-    const far = Math.hypot(...to);
-    const heading = far > 0 ? dot(to, ahead) / far : 1;
-    const allows = ((1 + ((AWAY - 1) * (1 - heading)) / 2) * Math.max(0, far - b.radius)) / (WELL_TIME * Math.max(1e-6, b.mass) ** MASS_HOLD);
+    const allows = allowedBy(b, at, ahead);
     if (allows < most) [most, by] = [allows, b];
   }
   return { most, by };

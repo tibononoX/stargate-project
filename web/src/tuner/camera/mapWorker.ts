@@ -7,6 +7,7 @@ import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } fro
 import { prepareCard, TileMaker } from './glTiles.ts';
 import type { FromMap, ToMap } from './mapClient.ts';
 import { coversOf } from './coverMap.ts';
+import { MapBounds } from './quadtree.ts';
 import { worldMap } from './worldMap.ts';
 
 let made: { run: number; plan: MapPlan; map: GlobeMap; maker: TileMaker | null } | null = null;
@@ -36,6 +37,9 @@ self.onmessage = (e: MessageEvent<ToMap>) => {
     // (And its covers, a copy: its own kept here for its tiles.)
     const covers = coversOf(map).slice();
     post({ kind: 'covers', run: m.run, covers }, [covers.buffer]);
+    // (And its bounds for the planet terrain (quadtree.ts MapBounds, some 0.1 s): worked out here, not on the page in the beat it goes over to it.)
+    const bounds = new MapBounds(map).parts();
+    post({ kind: 'bounds', run: m.run, bounds }, bounds.levels.flatMap((l) => [l.low.buffer, l.high.buffer, l.mount.buffer]));
     return work();
   }
   // (An older world's list: passed over.)

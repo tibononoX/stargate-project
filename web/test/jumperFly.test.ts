@@ -137,7 +137,7 @@ describe('the jumper, a body of its own', () => {
     expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit, airLimit(null, 0)).forward).toBe(FLIGHT_DEFAULTS.open.forward);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const air = (altitude: number) => airLimit(airHere(), altitude);');
-    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field:');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: hands, field:');
   });
 
   it('it gathers way gently, then at its full rate (the owner: "make ist accelleration curve less linear, ease it in a little bit")', () => {
@@ -164,7 +164,7 @@ describe('the jumper, a body of its own', () => {
   });
 
   it('turning, its way follows its nose: it barely drifts (the owner: "the jumper drifts way too much when turning, it should compensate very easily")', () => {
-    const world = { ...flat, orbit: orbitOf(9.81, 6.371e6) };
+    const world = { ...flat, fastest: orbitOf(9.81, 6.371e6) };
     const slip = (x: Body) => {
       const r = matrixOf(x.q);
       return (Math.acos(Math.min(1, (r[6]! * x.v[0] + r[7]! * x.v[1] + r[8]! * x.v[2]) / Math.hypot(...x.v))) * 180) / Math.PI;
@@ -465,7 +465,7 @@ describe('the jumper, a body of its own', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
     // (Under Newton's, its orbital cap gone: docs/jumper-plan/12 phase 1, test/jumperSpace.test.ts.)
-    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, fastest: hands, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
     expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');

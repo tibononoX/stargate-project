@@ -73,8 +73,13 @@ shader's text"): one set of programs can draw any world.
    so (headless, the play log's `switch`, a picture): the free camera and the jumper from the gate's world to planet II; the jumper to the gate
    world's big moon (Moon b, 1,820 km), fallen 3 km after it onto its ground and at rest there, seated, its land a moon's (a picture); from outside
    Moon b's sphere back to World 3000; from planet II to World 3000. Seated each time, the jumper where it was, its view the same; the cockpit as
-   the pilot left it (ships' dimmers, the head turned, the keys held: JumperHanded, flyHand.ts handedOn, the jumper's session). Not heard: the sound
-   across it. Tests: inPlace.test.ts, worldSwitch.test.ts (the air worked out ahead is the one the world has once placed), jumperCarried.test.ts.
+   the pilot left it (ships' dimmers, the head turned, the keys held: JumperHanded, flyHand.ts handedOn, the jumper's session). Put right after
+   (2026-12-15; flown and timed in the packaged Stargate 3D Dev): over in the jumper, the camera is in his eyes where he sits from the first beat;
+   eased up to him from the ground as after one who walks, the first two pictures were from 1.6 million km under the jumper, its cockpit nowhere in them,
+   all that stands near the ground made for them (the longest frame 375 ms; now 67 to 83). The map's bounds for the planet terrain come from its worker
+   too and are waited for (quadtree.ts `keepBounds`, 0.1 s). Flown fast far off a planet, the map's finer levels went over every tile of the faces it
+   hardly faced (lod.ts `within`: 10 frames a second all the way in; now 60). Not heard: the sound across it. Tests: inPlace.test.ts,
+   worldSwitch.test.ts (the air worked out ahead is the one the world has once placed), jumperCarried.test.ts.
 
 ## Option 3: one scene for the whole system
 
