@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { playLog } from './playLog.ts';
@@ -26,4 +27,7 @@ export default defineConfig({
   },
   preview: { port: 5180, strictPort: true, proxy: { '/api': api } },
   build: { sourcemap: false, assetsInlineLimit: 0 }, // fonts and sounds stay files (CSP: font-src, media-src 'self')
+  // (A test's time, unless it says its own: those that make a world or a galaxy take a second or two alone, and ran past vitest's 5 s beside the others on GitHub's
+  // slower machine, which holds the test site back.)
+  test: { testTimeout: 30_000 },
 });
