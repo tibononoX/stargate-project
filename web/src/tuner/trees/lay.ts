@@ -21,11 +21,13 @@ export function slopeAt(land: Land, x: number, z: number): [number, number] {
   return [(landAt(land, x + 0.5, z) - landAt(land, x - 0.5, z)), (landAt(land, x, z + 0.5) - landAt(land, x, z - 0.5))];
 }
 /** The slope a tree is laid by, whose wood lies as far as `end` from its foot (none: it stands): the ground's, but along its trunk from end to end, over any hump between. */
-export function leanOf(land: Land, x: number, z: number, end?: readonly [number, number]): [number, number] {
-  const g = slopeAt(land, x, z), far = end ? Math.hypot(...end) : 0;
+export const leanOf = (land: Land, x: number, z: number, end?: readonly [number, number]): [number, number] => leanOn((a, b) => landAt(land, a, b), slopeAt(land, x, z), x, z, end);
+/** The same on any ground, by how high it is at a place and how it slopes there (Play in 3D's: camera/forest.ts). */
+export function leanOn(highAt: (x: number, z: number) => number, g: [number, number], x: number, z: number, end?: readonly [number, number]): [number, number] {
+  const far = end ? Math.hypot(...end) : 0;
   if (!end || far < 0.5) return g;
-  const d = [end[0] / far, end[1] / far] as const, foot = landAt(land, x, z), up = (landAt(land, x + end[0], z + end[1]) - foot) / far;
-  const hump = landAt(land, x + end[0] / 2, z + end[1] / 2) - foot - (up * far) / 2, along = up + (2 * Math.max(0, hump - 0.1)) / far - (g[0] * d[0] + g[1] * d[1]);
+  const d = [end[0] / far, end[1] / far] as const, foot = highAt(x, z), up = (highAt(x + end[0], z + end[1]) - foot) / far;
+  const hump = highAt(x + end[0] / 2, z + end[1] / 2) - foot - (up * far) / 2, along = up + (2 * Math.max(0, hump - 0.1)) / far - (g[0] * d[0] + g[1] * d[1]);
   return [g[0] + d[0] * along, g[1] + d[1] * along];
 }
 /** Where a line from the eye meets the ground, if it does within 500 m. */

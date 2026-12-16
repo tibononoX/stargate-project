@@ -714,8 +714,9 @@ vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
   vec3 col = u_bark * (0.84 + 0.3 * fbm3(at * 1.5)) * (0.96 + 0.08 * vn3(at * 17.0));
   // (Finer than a pixel, its detail goes: it would only tremble.)
   float step_ = length(fwidth(at)), near = smoothstep(0.9, 0.3, step_ / u_barkA.y);
-  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: they fade there.)
-  near *= smoothstep(1.9, 1.15, length(fwidth(q)) / max(step_, 1e-6));
+  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: there they run straight up, whatever the wood does. Faded there, as they were at first,
+  // an old trunk's shoulders were blots.)
+  float turns = smoothstep(1.15, 1.9, length(fwidth(q)) / max(step_, 1e-6));
   float H = 1.0, shed = 0.0;
   // (Rings where leaves have stood, all the way up: a palm's.)
   if (u_barkC.z > 0.0) {
@@ -735,12 +736,18 @@ vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
     vec3 qq = q / vec3(u_barkA.yy, u_barkA.y * u_barkA.z);
     qq.xy += 0.3 * vec2(vn3(q * vec3(2.0, 2.0, 0.4)), vn3(q * vec3(2.0, 2.0, 0.4) + 5.0));
     vec2 cell = vor3(qq);
-    float ridge = smoothstep(0.0, 0.1 + 0.16 * u_barkA.x, cell.x), deep = u_barkA.x * (1.0 - 0.8 * shed);
+    float ridge = smoothstep(0.0, 0.1 + 0.16 * u_barkA.x, cell.x);
+    if (turns > 0.01) {
+      vec2 up = vor3(at.xzy / vec3(u_barkA.yy, u_barkA.y * min(u_barkA.z, 3.0)) + 7.3);
+      ridge = mix(ridge, smoothstep(0.0, 0.1 + 0.16 * u_barkA.x, up.x), turns);
+      cell.y = mix(cell.y, up.y, turns);
+    }
+    float deep = u_barkA.x * (1.0 - 0.8 * shed);
     ridge = mix(0.8, ridge, near);
     col = mix(mix(col, u_barkB.rgb * 0.9, 0.85 * deep), col * (0.95 + 0.1 * cell.y * near), ridge);
     H += deep * (ridge - 1.0);
   }
-  if (u_barkB.w > 0.01) col = mix(col, u_barkB.rgb * 0.6, 0.8 * near * smoothstep(1.0 - 0.3 * u_barkB.w, 1.06 - 0.3 * u_barkB.w, vn3(q * vec3(9.0, 9.0, 34.0))));
+  if (u_barkB.w > 0.01) col = mix(col, u_barkB.rgb * 0.6, 0.8 * near * (1.0 - turns) * smoothstep(1.0 - 0.3 * u_barkB.w, 1.06 - 0.3 * u_barkB.w, vn3(q * vec3(9.0, 9.0, 34.0))));
   vec3 dpx = dFdx(at), dpy = dFdy(at), r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
   n = normalize(abs(det) * n - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) * 0.05 * u_barkA.y * near);
   col = mix(col, vec3(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * u_barkC.y, 0.88 - 0.3 * u_barkC.y, fbm3(at * 5.0 + 11.0)));

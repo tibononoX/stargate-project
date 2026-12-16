@@ -1,13 +1,13 @@
 // A patch of a land's wood as Play in 3D stands its trees (docs/SEEDED_TREES_PLAN.md, the tree maker's "A patch of forest"; docs/seeded-trees-plan/07-how-they-stand.md), by the same code
 // (camera/treeStands.ts), on flat ground: cells of some 5.6 m, each growing a tree or none by its own numbers and its land's pattern (a closed roof and its gaps, a savanna's mounds, a taiga's
 // fires), in stands of one age, thicker round some of its trees, the young under the others. Its kinds the few main ones of a wood, told apart (`castOf`).
-// And ON DEAD WOOD, here alone so far: a stump or a fallen trunk bears a young tree now and then (the owner, 2026-12-16: "maybe a new baby tree can grow out of a dead one"). Pure.
+// And on dead wood: a stump or a fallen trunk bears a young tree now and then (the owner, 2026-12-16: "maybe a new baby tree can grow out of a dead one"). Pure.
 import { COVERS, standOf, WOODED, type Cover } from '../camera/cover.ts';
 import { formsOf, has } from '../camera/forms.ts';
 import { edgeBy, woodBy } from '../camera/land.ts';
 import { lookAt } from '../camera/look.ts';
 import { BURNS, burnOf, cellHash, clumpOf, CROWN_OF, drawOf, evenOf, JUNGLE_BY, MOUNDS, moundNear, placeIn, sizeOf, standing, tallOf } from '../camera/treePlaces.ts';
-import { ageAt, APART_ON, BORDER, byteOf, chosen, DRAWS, kinAt, lowAge, lowSize, orderOf, SIDE, stageAt, storeys, WAYS, type Would } from '../camera/treeStands.ts';
+import { ageAt, APART_ON, BORDER, byteOf, chosen, DRAWS, kinAt, lowAge, lowSize, NURSE, orderOf, SIDE, stageAt, storeys, WAYS, type Would } from '../camera/treeStands.ts';
 import { ANCIENT, CROWN_AT, isDead, RELIC, YOUNG } from './ageing.ts';
 import type { Ways } from './species.ts';
 
@@ -25,8 +25,6 @@ export type Stands = { who: number; age: number; at: [number, number]; size: num
 export const ACROSS = 45;
 /** Its side, m. */
 export const ACROSS_M = ACROSS * SIDE;
-/** How many dead ones in one bear a young tree: a wood's, a savanna's. */
-const NURSE = [0.4, 0.12] as const;
 /** Another spot: a kilometre on, its cells with it. */
 export const spotOf = (spot: number): [number, number] => [1000 + spot * 211, 5000 + spot * 97];
 

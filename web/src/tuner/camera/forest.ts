@@ -5,7 +5,8 @@
 // baked once the trees are grown, one layer each of two texture arrays, at half their size (FAR_PX): the dots', the far shadows'; at their full size only for
 // the trees standing within an impostor's reach of the eye (NEAR_LAYERS), baked one a beat as they come near (the owner, 2026-12-13: "cut them but only the
 // very far ones").
-import { GROWN, isDead } from '../trees/ageing.ts';
+import { GROWN, isDead, YOUNG } from '../trees/ageing.ts';
+import { byteOf, NURSE } from './treeStands.ts';
 import { growPacked } from '../trees/grow.ts';
 import { packedAttributes, unpacked, type PackedLevel, type PackedTree } from '../trees/packed.ts';
 import { FADE_OVER, FLORA_GLSL, FRAMES, GROWN_FLORA_GLSL, GROWN_SOURCES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt, setLeaf } from '../trees/glTrees.ts';
@@ -15,13 +16,15 @@ import { forestLooks, impostorLooks, kindYears, YEAR_PIXEL_GLSL, type LookNow } 
 import { ENV, SEED } from './planet.ts';
 import { worldForms, worldTrees } from './worldBlock.ts';
 import { ageMade, HAND_MADE, type WorldTrees } from './worldTrees.ts';
+import { heightAt } from './land.ts';
+import { leanOn } from '../trees/lay.ts';
 import { AIR_GLSL, DITHER_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { BARE_CROWN, coverCrowns, CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { LAND_SEEN_GLSL } from './light.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { AGED, bigOf, footOf, FOREST_KINDS, GROVE_BITS, POOL, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
+import { AGED, bigOf, drawOf, footOf, lieOn, FOREST_KINDS, GROVE_BITS, POOL, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { GATE_LAMPS_GLSL } from './lamps.ts';
@@ -106,7 +109,7 @@ const SMALL = 3;
 const ATLAS_UNITS = [26, 27] as const;
 /**
  * Each tree drawn in full or at its middle level: where its foot is, how big (times its own size), its turn, how light, its share of the dither (from, to);
- * which half of the planet's year it has, and three spare.
+ * whether it lies, a dead one fallen, which half of the planet's year it has, how its ground slopes along x and z, m a metre.
  */
 const PLANT = 12;
 /**
@@ -155,7 +158,7 @@ vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb
 
 /** How much of the sun a leaf in the shade of others has still: through the gaps between them, and through them. Without it a crown in its own shadow was black. */
 const FLECKS = 'mix(open_, 1.0, 0.2 * foliage)';
-/** GLSL: each of the pool's trees, its ball in its own frame (its middle, its radius, m); its layer of the pictures bound, of the full ones (-1: none), how high it is, m. And how big it is seen. */
+/** GLSL: each of the pool's trees, its ball in its own frame (its middle, its radius, m); its layer of the pictures bound, of the full ones (-1: none), how high it is, m, whether it lies. And how big it is seen. */
 const POOL_GLSL = `uniform vec4 u_spheres[${POOL.length}];
 uniform vec4 u_pool[${POOL.length}];
 float seenBig(float radius) { return clamp(radius / ${f(SEEN_BIG.of)}, ${f(SEEN_BIG.least)}, ${f(SEEN_BIG.most)}); }`;
@@ -183,7 +186,7 @@ layout(location = 2) in vec3 a_colour;
 layout(location = 3) in vec3 a_mat;
 layout(location = 4) in vec4 a_place;
 layout(location = 5) in vec4 a_how;
-// Its half of the planet (PLANT).
+// Whether it lies, its half of the planet, its ground's slope (PLANT).
 layout(location = 6) in vec4 a_how2;
 // Each leaf's own number (make.ts treeOf, loose: when it falls, whether it flowers or fruits: its year, treeYear.ts), its half of the planet.
 flat out float v_k; flat out int v_h;
@@ -195,7 +198,13 @@ void main() {
   v_local = a_at; v_normal = a_normal; v_colour = a_colour; v_mat = int(a_mat.x + 0.5); v_uv = a_mat.yz; v_how = a_how;
   v_k = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
   v_h = int(a_how2.y + 0.5);
-  vec3 at = spin(a_at, a_how.x) * a_place.w + a_place.xyz;
+  // (Its roots bent to the slope it stands on; one that lies, all along it: trees/lay.ts.)
+  vec3 at = spin(a_at, a_how.x) * a_place.w;
+  float low_ = 1.0 - smoothstep(0.0, 1.5, a_at.y * a_place.w);
+  at.y += dot(a_how2.zw, at.xz) * max(a_how2.x, low_);
+  // (A plank root's far end a little deeper: the ground dips more than its big forms do.)
+  at.y -= 0.15 * low_ * (1.0 - a_how2.x) * smoothstep(1.5, 4.5, length(at.xz));
+  at += a_place.xyz;
   v_at = at;
 ${depth ? '' : '  round_(at);'}
   gl_Position = u_see * vec4(at, 1.0);
@@ -265,6 +274,8 @@ uniform float u_reach;
 uniform float u_toSun;
 ${TREE_OF_GLSL}${depth ? '' : TREE_SEEN_GLSL}
 out vec3 v_p; out vec3 v_centre; flat out vec4 v_how; flat out float v_radius; flat out vec3 v_toward; flat out float v_gone;
+// How much higher its ground is there, under one that lies, m.
+out float v_low;
 ${depth ? 'uniform vec3 u_sunTo;' : `// Its leaves' tint, how high over it its neighbours' shade begins (canopy.ts SHADE).
 flat out vec4 v_own;
 ` + TURF_GLSL + ROUND_GLSL + CORNER_GLSL + SHADE_GLSL}
@@ -299,12 +310,14 @@ void main() {
   v_centre = centre;
   v_radius = r;
   v_toward = toward;
-  vec3 at = centre + v_p;
+  vec3 ground_ = treeGround(a_tree), foot_ = spin(sphere.xyz, own.x) * size + v_p;
+  v_low = -u_pool[kind].w * dot(ground_.xz / ground_.y, foot_.xz);
+  vec3 at = centre + v_p + vec3(0.0, v_low, 0.0);
 ${depth ? '' : '  round_(at);\n  v_own = vec4(v_look.rgb, centre.y + (u_pool[kind].z - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z));'}
   gl_Position = u_see * vec4(at, 1.0);
 }`;
 const impostorFs = (depth: boolean) => `${HEAD}
-in vec3 v_p; in vec3 v_centre; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year; flat in vec3 v_squash;
+in vec3 v_p; in vec3 v_centre; in float v_low; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year; flat in vec3 v_squash;
 ${YEAR_PIXEL_GLSL}
 ${depth ? '' : 'flat in vec4 v_own;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;'}
 precision highp sampler2DArray;
@@ -327,7 +340,7 @@ void main() {
   if (!impostorAt(u_colours, u_surfaces, v_how.z, v_radius, spin(v_p, -v_how.x) * v_squash, normalize(spin(v_toward, -v_how.x) * v_squash), col, n, depth, foliage, ao)) discard;
   // (Bare wood and twigs as much of a pixel as they cover: glTrees.ts TWIG_HAZE.)
   if (cover_ < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
-  vec3 at = v_centre + v_p + v_toward * depth * v_radius;
+  vec3 at = v_centre + v_p + v_toward * depth * v_radius + vec3(0.0, v_low, 0.0);
   // (Its year on its leaves, as its pictures have them in full: so many of its leaves' pixels gone, so many flowers, so many fruit, as its models have
   // them (YEAR_PIXEL_GLSL), by where they are in it, a tree's own.)
   float k_ = fract(sin(dot(floor(spin(at - v_centre, -v_how.x) / 0.35), vec3(12.9898, 78.233, 37.719)) + v_how.z * 7.13) * 43758.5453);
@@ -1024,10 +1037,14 @@ export class Forest {
       if (tree < 0) return;
       const size = bigOf(kept);
       const [turn, light] = turnOf(place);
-      if (only) return void (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, 0, 0, 0, 0);
+      const model = this.trees[tree], lean = this.leanAt(block, place, lies, x, y, z, size, turn, model), laid = [model?.end ? 1 : 0, southOf(lies), ...lean] as const;
+      if (only) {
+        (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, ...laid);
+        return void this.nursed(tree, place, x, y, z, size, turn, laid, (t, at, big, own) => (lists[`${t} mid`] ??= []).push(...at, big, turn, light, 0, 1, ...own));
+      }
       // (From its middle, as its impostor has it.)
-      if (!this.trees[tree]) return;
-      const { centre, radius } = this.trees[tree]!;
+      if (!model) return;
+      const { centre, radius } = model;
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
       const [mx, my, mz] = [x + (centre[0] * c - centre[2] * s) * size, y + centre[1] * size, z + (centre[0] * s + centre[2] * c) * size];
       const off = Math.hypot(mx - eye[0], my - eye[1], mz - eye[2]);
@@ -1035,10 +1052,37 @@ export class Forest {
       if (seen && !seen(mx, my, mz, radius * size)) return void this.counts.outOfView++;
       this.counts.models++;
       const come = Math.min(1, (now - block.since) / COMES);
-      const own = [0, southOf(lies), 0, 0];
-      for (const { level, shown } of levelsAt((off * zoom) / (size * seenBig(radius)))) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...own);
+      for (const { level, shown } of levelsAt((off * zoom) / (size * seenBig(radius)))) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...laid);
+      // (Its young one as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
+      this.nursed(tree, place, x, y, z, size, turn, laid, (t, at, big, own) => {
+        for (const { level, shown } of levelsAt(Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) * zoom)) if (level !== 'impostor' && shown[0] < come) (lists[`${t} ${level}`] ??= []).push(...at, big, turn, light, shown[0], Math.min(shown[1], come), ...own);
+      });
     });
     return lists;
+  }
+  /** How the ground slopes under a tree, m a metre along x and z: its big forms', kept with it; under one that lies, the land's own from its foot to its far end, over a hump between (trees/lay.ts). */
+  private leanAt(block: Block, place: number, lies: number, x: number, y: number, z: number, size: number, turn: number, model: PackedTree | undefined): readonly [number, number] {
+    const g = lieOn(block.fit, lies);
+    if (!model?.end) return g;
+    // (Once a tree, for its block as it is and the chart as it lies.)
+    const kept = this.leans.get(block) ?? new Map<string, readonly [number, number]>(), key = `${place} ${block.fit[2]}`;
+    this.leans.set(block, kept);
+    let lean = kept.get(key);
+    if (!lean) {
+      // (The processor's land may not be at its finest yet, just after a jump, where the card's block is: its big forms' slope till the two agree.)
+      if (Math.abs(heightAt(x, z) - y) > 0.3) return g;
+      const [c, s] = [size * Math.cos(turn), size * Math.sin(turn)], [ex, , ez] = model.end;
+      kept.set(key, (lean = leanOn(heightAt, g, x, z, [ex * c - ez * s, ex * s + ez * c])));
+    }
+    return lean;
+  }
+  private readonly leans = new WeakMap<Block, Map<string, readonly [number, number]>>();
+  /** The young tree that grows on a dead one, on so many of those broken or fallen (treeStands.ts NURSE): its own kind's, where its wood is torn or on top of it. */
+  private nursed(tree: number, place: number, x: number, y: number, z: number, size: number, turn: number, [lies, south, lx, lz]: readonly [number, number, number, number], put: (tree: number, at: [number, number, number], size: number, laid: readonly number[]) => void) {
+    const perch = this.trees[tree]?.perch, young = this.own[Math.floor(tree / AGED) * AGED + YOUNG]!, n = drawOf(place, 7);
+    if (!perch || young < 0 || !this.trees[young] || byteOf(n, 0) >= NURSE[0]) return;
+    const [c, s] = [size * Math.cos(turn), size * Math.sin(turn)], [dx, dz] = [perch[0] * c - perch[2] * s, perch[0] * s + perch[2] * c];
+    put(young, [x + dx, y + perch[1] * size + lies * (lx * dx + lz * dz), z + dz], 0.32 + 0.22 * byteOf(n, 8), [0, south, 0, 0]);
   }
 
   /** Draws the meshes of the gathered trees with `made` (its uniforms set); `again`: as they were just drawn, their places already sent. */
@@ -1102,6 +1146,7 @@ export class Forest {
       pool[4 * i] = near ? this.nearOf[o]! : this.layerOf[i]!;
       pool[4 * i + 1] = this.nearOf[o]!;
       pool[4 * i + 2] = this.trees[o]!.top;
+      pool[4 * i + 3] = this.trees[o]!.end ? 1 : 0;
     }
     gl.uniform4fv(u.u_spheres!, this.balls);
     gl.uniform4fv(u.u_pool!, pool);

@@ -14,6 +14,9 @@ export type PackedTree = Pick<Tree, 'bark' | 'crown' | 'crownSize' | 'centre' | 
   /** How high it goes, m; how it is stretched to fill its pictures (squash.ts). */
   top: number;
   squash: V3;
+  /** A dead one's: where the far end of what lies of it is, if it lies; where a young tree may grow on it (growth.ts). */
+  end?: V3;
+  perch?: V3;
 };
 /** A corner's bytes. */
 export const CORNER = 20;

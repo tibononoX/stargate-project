@@ -35,7 +35,9 @@ const LOW = { half: 0.35, hers: 0.5 } as const;
 export const ROOM = { least: 0.4, most: 0.56, trunk: 1.6, stray: 9 } as const;
 /** Of one tree of a thicket, a grown wood, an old one: the young, the half-grown, the grown; the rest old. How many more are ancient, or dead, there than on the whole. */
 export const AT_STAGE = [[0.42, 0.5, 0.08], [0.06, 0.22, 0.66], [0.04, 0.12, 0.38]] as const;
-export const ELDERS = { ancient: [0, 0.3, 2.4], dead: [0.6, 0.6, 1.5] } as const;
+export const ELDERS = { ancient: [0, 0.3, 2.4], dead: [0.6, 0.9, 2.5] } as const;
+/** How many dead ones in one, of those broken or fallen, bear a young tree (the owner, 2026-12-16: "maybe a new baby tree can grow out of a dead one"): a wood's, a land's whose trees stand apart. */
+export const NURSE = [0.4, 0.12] as const;
 /** How many cells round its own a roof's tree looks for those that came before it, and a lower one for the crowns over it: what is drawn round a block so. */
 export const ROOF_ROUND = 5, UNDER_ROUND = 3, LOW_ROUND = 2;
 export const BORDER = ROOF_ROUND + UNDER_ROUND;
@@ -220,7 +222,7 @@ uint ageAt(int stage, float t, float edge, float fate, float ancient, float dead
   float e = stage > 0 ? 0.3 * edge : 0.0, oldest = ancient * (stage == 0 ? ${f(ELDERS.ancient[0])} : stage == 1 ? ${f(ELDERS.ancient[1])} : ${f(ELDERS.ancient[2])});
   if (fate < oldest * ${f(DIED)}) return ${RELIC}u;
   if (fate < oldest) return ${ANCIENT}u;
-  if (fate < oldest + dead * (stage == 2 ? ${f(ELDERS.dead[2])} : ${f(ELDERS.dead[0])})) return ${DEAD}u;
+  if (fate < oldest + dead * (stage == 0 ? ${f(ELDERS.dead[0])} : stage == 1 ? ${f(ELDERS.dead[1])} : ${f(ELDERS.dead[2])})) return ${DEAD}u;
   return t < s.x + e ? ${YOUNG}u : t < s.x + s.y + e ? ${HALF}u : t < s.x + s.y + s.z + 0.5 * e ? ${GROWN}u : ${OLD}u;
 }`;
 export const ORDER_GLSL = `${LOW_GLSL}
