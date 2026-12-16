@@ -113,5 +113,5 @@ One at a time, each shown before the next.
 | T1 | How strange may they be? | Trees that could grow on the Earth but don't: new species, familiar logic. Stranger ones stay with the alien families |
 | T2 | What becomes of the hand-made trees? | They stay as species some worlds have (an oak wood now and then, near Earth-like worlds), and as what stands in when a tree fails |
 | T3 | The order | The tool first; nothing in Play in 3D until its trees please |
-| T4 | Oxygen: what is measured (more of it, lower trees that burn) or what one expects (bigger trees) | What is measured, as "what matters is realistic"; the tall ones go to light worlds with little oxygen |
-| T5 | How much a world's numbers may show | As worked out (0.70 to 1.15 in height for nine worlds in ten), or pushed half as far again, for the eye. Proposed: as worked out, judged in the tool |
+| T4 | Oxygen: what is measured (more of it, lower trees that burn) or what one expects (bigger trees) | **Decided** (2026-12-16: "Follow science, yes"): what is measured; the tall ones go to light worlds with little oxygen |
+| T5 | How much a world's numbers may show in height | **Decided** (the same day: "Keep it realistic for now"): as worked out, 0.70 to 1.15 for nine worlds in ten. Gravity looked at closer at their word: it shows in the shape, narrow and stout or wide and airy (part 02) |

@@ -11,21 +11,28 @@ most of ([Lehmer 2021](https://www.frontiersin.org/articles/10.3389/fspas.2021.6
 likely as violet under a red dwarf ([Kiang, to the press](https://www.nature.com/news/2007/070409/full/news070409-7.html)). Ours is one defensible answer: it stays. Play in 3D has it already,
 the same for every tree of a world (`canopy.ts` `leavesNow`).
 
-**New: each species its own within it.** One family of hues a world, its species up to 12° of hue and 8 in 100 of lightness apart (J), and a few that stand out for a reason:
+What models do agree on: round a red star the light to catch is red and beyond it, round a hot one blue; nobody's says what is left for the eye. Our green plants themselves take in most of the green
+(Lehmer, read): leaf colours are what little is left over, so small changes of pigment show a lot. That is why species of one world may differ in shade, hardly in family.
+
+**New: each species its own within it.** One family of hues a world, its species up to 12° of hue and 8 in 100 of lightness apart (J), and a few that stand out for a reason.
+Drawn for six stars, eight species each (`colours.png` with the trial): violet, wine, brick red, olive, green, ochre worlds, each at one glance one world.
 
 | What | Where | How it shifts | Of its species |
 |---|---|---|---|
-| Blue-grey wax | Dry, high, sunny; flares or no ozone | 20 to 40° to the blue, paler, half as rich | 3 in 10 there |
-| Silver hairs | Hot desert | Near grey, much paler (a desert shrub's takes in 29 % of the light for 81) | 2 in 10 |
+| Blue-grey wax | Dry, high, sunny; flares or no ozone | A grey-blue veil laid over its colour, nearly half of it (never its hue turned to the blue: that made pink trees under a hot star) | 3 in 10 there |
+| Silver hairs | Hot desert, strong light alone | Near grey, much paler (a desert shrub's takes in 29 % of the light for 81) | 2 in 10 |
+| By how wet it is | Each place | Dry: light or blue-grey, small, hairy leaves. Wet: mid to dark, large, glossy (22 traits at 92 places in China, [Wang 2022](https://doi.org/10.1111/1365-2745.13873), M; a plant's family counts for more than its climate) | All, a lean not a law |
 | Dark shade leaves | Under a closed roof | Darker | Most |
-| Pale leaves | Poor soil | To the yellow, paler | 2 in 10 |
-| Red young leaves | Warm and wet all year | Its shoots' ends, some weeks | 1 in 3 (83 of 250 in [Yunnan](https://www.frontiersin.org/articles/10.3389/fpls.2020.00083/full), M) |
+| Pale leaves | Poor soil | To the yellow, paler (known, no figure found) | 2 in 10 |
+| Young leaves of another colour | Warm and wet all year | Its shoots' ends, some weeks: red, else pale to white | Red: 1 in 3 in Panama and [Yunnan](https://www.frontiersin.org/articles/10.3389/fpls.2020.00083/full), half in a wood of Uganda; pale: 1 in 3 (M, *q*) |
 | Red autumn, else yellow | Cold winters, bright autumns | The whole crown | 1 to 3 in 10 ([by continent](https://epub.ub.uni-muenchen.de/90389/), M) |
 | Bronze in winter | Cold and sunny, conifers | To red-brown | 1 in 4 |
-| Red or purple all year | Anywhere | The whole crown | 1 or 2 in 100 |
+| Another colour all year (our purple beeches) | Anywhere | The whole crown, red or purple on a green world | 1 or 2 in 100: wild ones are rare, gardens chose ours; they catch less light (a purple plum makes perhaps a third less, *q*) |
 
 - **The air**: no ozone or much flaring, more wax, hairs and red screens; methane's haze, as a star 500 to 1,000 K cooler (J). Carbon dioxide: no effect on colour found.
 - **Bark** owes nothing to the star: pale against a winter sun, thick and dark where grass burns, peeling in the wet. **Flowers** must show against their leaves.
+- **Autumn** is a leaf's pigment taken back, the yellow under it left: gold or red on a violet world as on a green one, a strong sight there.
+- **The star's own light counts once**: Play in 3D already lights the land in its star's colour, so a leaf's colour is set as under white light, or a red dwarf's trees would be reddened twice. To check in phase 2.
 - **Never**: a rainbow on one world; pure blue or cyan leaves; white crowns; neon; pale leaves under a dim star.
 - **The same at every distance** (the owner's rule): a species' tint goes through its model, its pictures, its dot and the painted woods, as each kind's does now.
 

@@ -39,6 +39,37 @@ Where our living worlds lie: the middle nine tenths of 3,966 of them (seeds 1 to
 | **Salt**, height above the sea | Each place's | Salt: lower trees. Height: through its cold and thin air, no more | M, way only |
 | **Magnetic field, nitrogen, argon** | | Nothing found of their own; the two gases add weight to the air and thin its oxygen | |
 
+## Gravity, looked at closer
+
+The owner, 2026-12-16: "look into what the effects of gravity would do to a tree size too". **It changes a tree's shape more than its height.** One species, one place, the same air and
+light; 25 m high on the Earth, its trunk 45 cm, its crown 11 m wide:
+
+| Gravity | Height | Trunk | Crown, at most so changed | The tallest any tree can be |
+|---|---|---|---|---|
+| 0.5 g | 26.9 m | 43 cm | 14.9 m | 187 m |
+| 0.66 (one world in twenty has less) | 26.2 | 44 | 13.2 | 161 |
+| **1** | **25** | **45** | **11** | **125** |
+| 1.5 | 23.6 | 46 | 9.1 | 94 |
+| 1.91 (one in twenty has more) | 22.8 | 47 | 8.1 | 78 |
+| 2.26, our heaviest | 22.1 | 48 | 7.4 | 68 |
+
+(P. Height by the rule below, gravity half of what its trunk bears; trunk by its height and load: the same wood in all, spent shorter and thicker. Crown: boughs of one thickness reach as
+g to the power -1/3; a tree that thickens them loses less.)
+
+**What one would see**
+- **Heavy worlds**: narrow crowns, short thick boughs leaving the trunk steeply, few level ones; stout saplings; small leaves on short stalks, nothing long hanging out level; drooping
+  shoots hang straight down. No giants over some 70 m. Dead boughs fall sooner, so a cleaner trunk and more wood on the ground.
+- **Light worlds**: wide airy crowns, long level boughs, thin young trees that stand where ours would bend over, big leaves held out on long stalks; and where it is wet and calm,
+  giants of 130 to 160 m, the sight of a light world.
+- **Young trees show it most.** Trees in a wood's shade stand nearest to bending under their own weight, tall ones farthest from it: they are built against the wind
+  ([Jackson 2019](https://www.biorxiv.org/content/10.1101/664292), read: the risk from weight falls as trees grow, and goes by the crown's size, not the wood's kind). So gravity is given
+  more of the load in the young (0.7) than in the grown (0.5) and in giants in the open (0.3).
+
+**How sure**: the ways are physics; the amounts for whole trees are ours, no tree has grown at another gravity. The nearest test: a small weed spun at 8 g for ten days grew stems 31 % shorter, with
+71 % more dry weight and 40 % more of what stiffens wood ([2023](https://www.biorxiv.org/content/10.1101/2023.06.15.545094), read); our rule says 31 % shorter at 8 g. A happy match, not a proof: a weed, ten
+days. Pines kept from swaying by wires for fifteen years grew their trunks by half as much, and a little taller ([Jacobs 1954](https://publish.csiro.au/bt/BT9540035), *q*): load does make the trunk. One paper
+treats the very question and finds "significantly smaller trees" on heavy planets ([Stevenson 2019](https://cambridge.org/core/journals/international-journal-of-astrobiology/article/planetary-mass-vegetation-height-and-climate/74030A58F13A40F31F7D00DCFD12B5AF), its abstract; its figures are behind a pay wall).
+
 ## The rule proposed
 
 For each place and species, beside the Earth's 1:
@@ -46,7 +77,7 @@ For each place and species, beside the Earth's 1:
 1. **What may stand** (`may`): no trees where water, warmth, light or oxygen is under its least. As now.
 2. **What its climate allows**: height from rain and dry months, at most 45 m: a role's own limits hold it (a wood's oak 11 to 27 m).
 3. **Times its world's share**: `(growth × age ÷ load) ^ ¼`. *Growth*: the leaf's sum of O₂, CO₂ and warmth, times light. *Age*: how long trees live before fire,
-   0.5 at 28 % oxygen to 1.3 at 18 %. *Load*: half its gravity, half its wind's push (more of the wind's on open ridges).
+   0.5 at 28 % oxygen to 1.3 at 18 %. *Load*: half its gravity, half its wind's push (more of the wind's on open ridges and for giants, more of gravity's for the young).
 4. **Never over** 0.7 of the tallest possible for a whole wood; a few giants up to 1.8 times their wood's height, where nothing burns or blows.
 5. **The rest follows**: trunk as height to the power 1.5 times √load; boughs' length over √g to ∛g; bark by fire; leaves by warmth, rain and air ([part 01](01-the-rules-and-the-sources.md)).
 
