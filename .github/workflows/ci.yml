@@ -27,8 +27,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      # (On `rebuild`, the types, the shared rules' tests and the server's alone: the web's are the heavy ones, 5 to 8 minutes here, and the full check has run
+      # before every push there, CLAUDE.md; the owner, 2026-12-16. The image's job builds the site.)
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild'
+        run: npm run build -w @stargate/shared && npm run typecheck --workspaces && npx vitest run --project @stargate/shared --project @stargate/server
+      - if: github.event_name != 'push' || github.ref != 'refs/heads/rebuild'
+        run: npm run check && npm run build
 
   docker:
     name: Docker image builds and starts

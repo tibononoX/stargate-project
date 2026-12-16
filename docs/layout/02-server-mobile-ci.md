@@ -74,5 +74,5 @@ desktop/              Play in 3D in windows of their own (the owner's requests, 
                       (the portable one: PORTABLE_EXECUTABLE_DIR), so keep it in it. The portable Stargate 3D.exe is on GitHub's
                       releases (alpha dev build 1.0, 2026-12-14)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000; the server's packages a layer of their own
-.github/workflows/ci.yml  npm ci, check, build, plus docker build + health check; on `rebuild`, the image published and the test site told to download it
+.github/workflows/ci.yml  npm ci, check, build, plus docker build + health check; on `rebuild`, the types and the shared rules' and the server's tests alone (the full check runs before each push), the image published and the test site told to download it
 ```
