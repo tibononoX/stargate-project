@@ -12,6 +12,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [01](seeded-trees-plan/01-the-rules-and-the-sources.md) | The growing rules step by step; which traits go together, with figures; what others do; every source |
 | [02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md) | **What each number of a world does to its trees** (oxygen, gravity, air, CO₂, light, climate), the rule proposed, what it gives on our worlds |
 | [03](seeded-trees-plan/03-colours-glow-and-names.md) | Their colours, their lights, their names |
+| [04](seeded-trees-plan/04-their-seasons.md) | **Their seasons**: which species shed their leaves, when they turn, fall and open, by the climate of the very place; what our worlds' years ask |
 
 ## Where we stand
 
@@ -71,6 +72,7 @@ Not tried: in the game's light with our leaf cards; leaves' shapes; young and ol
 | **Its levels of detail** | All four made from the one grown tree, by themselves, the moment it is grown: full (to 18 m), middle (to 60), its pictures from all sides, its dot. Thin shoots become leaf cards, fewer and larger at the middle level; wood high up is simplified more (what was done for the hand-made ones). Each held to the budgets the tests keep: a grown tree 20,000 and 6,000 triangles at most. No tree is let in without them |
 | **Its world's mark** | Height, stoutness, bark, openness, leaves, by oxygen, gravity, air, light and climate together ([02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md)) |
 | **Its colours** | Its world's pigment, violet to green, then its own shade within it, its autumn, wax or young red leaves ([03](seeded-trees-plan/03-colours-glow-and-names.md)) |
+| **Its year** | Whether it sheds its leaves, for the cold or for the dry, or keeps them; its autumn's colour; when it turns and opens, by the warmth and water where it stands ([04](seeded-trees-plan/04-their-seasons.md)) |
 | **Its lights**, some | Flowers, fruit, lures or rotting wood that glow at night, on few worlds, always on the alien ones (03) |
 | **Its name** | A scientific and a plain one, true of it, for scanning later (03) |
 
@@ -78,15 +80,15 @@ Not tried: in the game's light with our leaf cards; leaves' shapes; young and ol
 
 One at a time, each shown before the next.
 
-1. **The maker, a tool on the hub.** The grower (`trees/growth.ts`), drawn by the game's own tree renderer, with its levels from the start. Type a seed, choose a
+1. **The maker, a tool on the hub.** The grower (`trees/growth.ts`), drawn by the game's own tree renderer, with its levels from the start, in leaf, in autumn and bare. Type a seed, choose a
    climate, or set the genes by hand; a sheet of twelve species, or twelve trees of one; age, season, level; triangles, time, its check's verdict. First the
    broad and the column trees, our oak and poplar beside them. *Done when the owner likes a grown oak as much as ours.*
 2. **What a world makes of them.** The rule of part 02, its sliders in the tool (oxygen, gravity, air, CO₂, star, light, rain, warmth, wind), or a real world by its seed,
-   with a line by each saying what it did ("oxygen 27 %: burns often; bark 3 cm, 18 % lower"). Colours and names with it. Today's `tall` and its one tint
+   with a line by each saying what it did ("oxygen 27 %: burns often; bark 3 cm, 18 % lower"). Colours, names and each species' year with it: a slider through the year, a place's warmth and rain drawn under it. Today's `tall` and its one tint
    replaced. *Done when two worlds' sheets can be told apart, and why.*
 3. **Every kind of tree.** Conifers and palms by their present makers, their numbers from genes; multi-stemmed, stilted, bottle ones; young, grown and old from one growth;
    leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.*
-4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts. Time to load, memory and frame compared before and after.
+4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after.
 5. **Glowing ones**, near and far, by night.
 6. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
    is a tree's twin 82 times in 100 with 4 shapes, 26 with 20: the rule of who stands beside whom does more than models.
