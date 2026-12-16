@@ -2,13 +2,15 @@
 import { sunwardOf } from './climate.ts';
 import { planetMade, RADIUS } from './globe.ts';
 import { EARTHLIKE } from './kit.ts';
-import { WARP } from './globeMap.ts';
+import { WARP, type GlobeMap } from './globeMap.ts';
 import { CUT, midShift } from './place.ts';
-import { BODY, SEED, SEEDED, onWorld } from './planet.ts';
+import { BODY, GATE_WORLD, SEED, SEEDED, SYSTEM_SEED, onWorld } from './planet.ts';
+import { starSystem } from '@stargate/shared';
 import { GRID, nodeSide } from './quadtree.ts';
 import { OVERLAP } from './terrain.ts';
 import { FINE } from './thingPlaces.ts';
-import { CELL_ANGLE, CELLS } from './treePlaces.ts';
+import { CELL_ANGLE, CELLS, eldersOfKind, FOREST_KINDS, reachOfKind, waysOfKind } from './treePlaces.ts';
+import { treesOf, type WorldTrees } from './worldTrees.ts';
 import { WORLD_NUMBERS } from './worldGlsl.ts';
 import { formsKept } from './forms.ts';
 import { bulgeNumbers } from './bulges.ts';
@@ -46,6 +48,8 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   tall_: worldForms().tall,
   ...bulgeNumbers(),
   ...craterNumbers(),
+  treeOwn_: FOREST_KINDS.flatMap((_, k) => [reachOfKind(k), ...waysOfKind(k)]),
+  treeElders_: FOREST_KINDS.flatMap((_, k) => [...eldersOfKind(k)]),
 });
 /** Its craters' numbers (craters.ts CraterWorld), its map's. */
 function craterNumbers() {
@@ -54,15 +58,24 @@ function craterNumbers() {
 }
 /** This world's own forms of its plants (forms.ts). */
 export const worldForms = () => formsKept(SEED, BODY.gravity);
+const TREES = new WeakMap<GlobeMap, WorldTrees>();
+/** This world's own trees (worldTrees.ts), worked out once its planet is made; none before, nor where nothing grows. */
+export function worldTrees(): WorldTrees | null {
+  const map = planetMade()?.map;
+  if (!map || map.kit.noPlants > 0.5) return null;
+  let trees = TREES.get(map);
+  if (!trees) TREES.set(map, (trees = treesOf(map, worldForms().bits, SEED, SEEDED, starSystem(GATE_WORLD, SYSTEM_SEED), BODY)));
+  return trees;
+}
 
 /** The numbers laid out as the card reads them (std140): each at its place, a vec3 at the start of a row of four. */
 export function laidOut(numbers: Record<Name, number | readonly number[]>): ArrayBuffer {
   const places: { at: number; kind: string; of: number | readonly number[] }[] = [];
   let at = 0;
-  for (const [name, kind] of WORLD_NUMBERS) {
+  for (const [name, kind, many] of WORLD_NUMBERS as readonly (readonly [Name, string, number?])[]) {
     if (kind === 'vec3' || kind === 'vec4') at = Math.ceil(at / 4) * 4;
     places.push({ at, kind, of: numbers[name] });
-    at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 : 1;
+    at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 * (many ?? 1) : 1;
   }
   const out = new ArrayBuffer(16 * Math.ceil(at / 4));
   const [floats, ints] = [new Float32Array(out), new Int32Array(out)];

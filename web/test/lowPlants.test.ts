@@ -19,7 +19,7 @@ describe('the plants (the biomes plan, phase 2)', () => {
       expect(own.length % STRIDE, k).toBe(0);
       const now = highest(own, STRIDE, scaleOf(k));
       if (NEW_PLANTS.includes(k)) expect(now, k).toBeLessThan(1.1);
-      else if (k !== 'log') {
+      else {
         // (Within some 15 %: the flora's models stand near the height they are given, kinds.ts `high`.)
         const ratio = now / ((k === 'bush' ? 1.3 : 1) * highest(thingMesh(k), 9));
         expect(ratio, k).toBeGreaterThan(0.85);
@@ -199,18 +199,14 @@ describe('the jungles and the warm shores (phase 5)', () => {
     }
   });
 
-  it('grows on each world, and pictures, only the trees of the covers it has (B12)', async () => {
-    const { FOREST_KINDS, KIND_COVERS, POOL, poolOn } = await import('../src/tuner/camera/treePlaces.ts');
-    const { COVERS } = await import('../src/tuner/camera/cover.ts');
+  it('grows on each world only the trees of the covers it has, of the forms it has (B12; the species of each: worldTrees.test.ts)', async () => {
+    const { FOREST_KINDS, KIND_COVERS, kindAt } = await import('../src/tuner/camera/treePlaces.ts');
     const { ALL_FORMS, FORM_BITS } = await import('../src/tuner/camera/forms.ts');
     expect(Object.keys(KIND_COVERS)).toEqual([...FOREST_KINDS]);
-    const only = (...covers: string[]) => COVERS.map((c) => (covers.includes(c) ? 0.1 : 0));
-    const names = (p: boolean[]) => [...new Set(POOL.filter((_, i) => p[i]).map((t) => t.name))].sort();
-    expect(names(poolOn(only('savanna'), ALL_FORMS))).toEqual(['acacia', 'baobab', 'bushTree']);
-    expect(names(poolOn(only('savanna'), ALL_FORMS & ~FORM_BITS.baobab))).toEqual(['acacia', 'bushTree']);
-    expect(names(poolOn(only('desert'), ALL_FORMS & ~FORM_BITS.cactus))).toEqual([]);
-    expect(names(poolOn(only(), ALL_FORMS))).toEqual([]);
-    expect(poolOn(null, ALL_FORMS).every(Boolean)).toBe(true);
+    const names = (cover: 'savanna' | 'beach', forms: number, wets = 1) => [...new Set(Array.from({ length: 200 }, (_, k) => FOREST_KINDS[kindAt((k + 0.5) / 200, 1, cover, 0, 24, wets, 1, 0.8, 26, 20, 0, 0, forms)]!))].sort();
+    expect([0.5, 1, 2].flatMap((w) => names('savanna', ALL_FORMS, w))).toContain('baobab');
+    expect([0.5, 1, 2].flatMap((w) => names('savanna', ALL_FORMS & ~FORM_BITS.baobab, w))).not.toContain('baobab');
+    expect(names('beach', ALL_FORMS)).toEqual(['palm']);
   });
 });
 

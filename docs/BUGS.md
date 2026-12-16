@@ -12,6 +12,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 **Detail changing in sight** (planned: [DETAIL_PLAN](DETAIL_PLAN.md))
 - [ ] The tree line drops on far ridges, and does not follow the trees' real height · *video 1, 3:09*
+- [ ] Woods from the air: slim, sparse trees near, and past some 700 m full round crowns, the far trees drawn by groups (world 3000, -41.594, 120.724, 260 m up) · *2026-12-17, since the species of each world*
 - [ ] Ponds some 1.5 km wide gone between 25 and 80 km up (a taiga, world 3000, -45.952, -43.094) · *2026-12-16*
 
 **Speed**

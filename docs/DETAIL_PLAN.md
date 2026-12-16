@@ -153,6 +153,8 @@ a few metres of one patch: not told by this.
 - A closed wood from straight above: between 120 and 200 m its brown floor gives way to its painted roof (4 ΔE). With its floor left showing, a jungle came out brown from 2.5 km up, its far trees being
   drawn by groups. Phase 4 raises that roof to the crowns' height: to be looked at again there.
 - Mixed woods seen from 2.5 km are a little paler than from 800 m and from 8 km (3 to 5 ΔE): the groups of far trees.
+- The table is of the trees of before. With each world's own species ([SEEDED_TREES_PLAN](SEEDED_TREES_PLAN.md), merged 2026-12-17), which hide 14 to 46 % of a full wood's ground where the old ones hid some
+  65 (cover.ts `WOOD_HIDES`): savanna 1.3, evergreen forest 2.8, mediterranean 3.5, taiga 4.7, jungle 5.3, broadleaved woods 7.3, the last three from 120 to 200 m up. To be measured again once the trees are settled.
 - The frame rate was not timed, another game being open. The land's two big programs take about a tenth longer to compile (45 and 43 s alone and uncached, 38 and 40 before; once a version).
 
 ### Phase 4. Woods that keep their height (put aside, 2026-12-16: the woods are being reworked)

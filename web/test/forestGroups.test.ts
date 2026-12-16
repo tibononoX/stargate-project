@@ -28,7 +28,7 @@ describe("the far trees' groups", () => {
       GROUPS.sizes.forEach((n, size) => {
         for (const led of [0, 1])
           for (let v = 0; v < GROUPS.variants; v++) {
-            const trees = groupTrees(c, led, size, v, grows, 3);
+            const trees = groupTrees(c, led, size, v, grows);
             expect(trees.length, cover).toBe(n);
             // (Within its picture's reach, its own cover's kinds alone.)
             for (const t of trees) {
@@ -42,7 +42,7 @@ describe("the far trees' groups", () => {
     expect(seen.size).toBe(GROUP_LAYERS);
     // (A wood's group led by a conifer mostly firs, led by a broadleaf mostly broadleaves: its stands of firs stay firs.)
     const share = (led: number) => {
-      const trees = Array.from({ length: GROUPS.variants }, (_, v) => groupTrees(CROWN_COVERS.indexOf('woods'), led, 2, v, grows, 3)).flat();
+      const trees = Array.from({ length: GROUPS.variants }, (_, v) => groupTrees(CROWN_COVERS.indexOf('woods'), led, 2, v, grows)).flat();
       return trees.filter((t) => CONIFERS.includes(t.kind)).length / trees.length;
     };
     expect(share(1)).toBeGreaterThan(0.45);

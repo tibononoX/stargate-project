@@ -44,7 +44,14 @@ they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: th
 blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
 the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
 live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
-after the biomes plan's phases 2 and 3.
+after the biomes plan's phases 2 and 3. Its plants looked into 2026-12-16: [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) (trees, then all that grows), waiting on the owner's choices.
+
+### Scanning what lives (the owner, 2026-12-16: "for a later scanning/exploration feature")
+Aim at a tree or a plant in Play in 3D and scan it: its species' name, scientific and plain, its height, its age, and why it is as it is on this world ("low and corky: this air burns
+often"), each true, from the generator's own numbers ([seeded trees, 02 and 03](../seeded-trees-plan/03-colours-glow-and-names.md)). Then a record of the species each player has found, world by
+world, who found one first, perhaps naming it. To settle: the key and the look (a panel on its own key, the camera left alone: the owner's rule on 3D interactions); what the server keeps
+(/legal, if it shows who found what); names players give (a filter). What it needs of the generator, to hold from its first day: a species is told by its world's seed, its number and
+the generator's version, so that what was found stays what it was. Waits on: the plan's phase 4 (its species standing in Play in 3D).
 
 ### From space to the ground, the owner's video (P3W-451, 2026-12-14)
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad

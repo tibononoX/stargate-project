@@ -64,22 +64,22 @@ describe("the worlds' shaders", { timeout: 60_000 }, () => {
 
   it('read their numbers where they are laid (std140)', async () => {
     const { laidOut } = await import('../src/tuner/camera/worldBlock.ts');
-    const numbers = Object.fromEntries(WORLD_NUMBERS.map(([name, kind], i) => [name, kind === 'vec3' ? [100 + i, 200 + i, 300 + i] : kind === 'vec4' ? [100 + i, 200 + i, 300 + i, 400 + i] : i + 1])) as Parameters<typeof laidOut>[0];
+    const numbers = Object.fromEntries(WORLD_NUMBERS.map(([name, kind, rows], i) => [name, rows ? Array.from({ length: 4 * rows }, (_, k) => 1000 * i + k) : kind === 'vec3' ? [100 + i, 200 + i, 300 + i] : kind === 'vec4' ? [100 + i, 200 + i, 300 + i, 400 + i] : i + 1])) as Parameters<typeof laidOut>[0];
     const block = laidOut(numbers);
     const [floats, ints] = [new Float32Array(block), new Int32Array(block)];
     expect(block.byteLength % 16).toBe(0);
     let at = 0;
-    for (const [name, kind] of WORLD_NUMBERS) {
+    for (const [name, kind, rows] of WORLD_NUMBERS) {
       // (A vec3 begins a row of four, and what comes next may take the row's last place; a vec4 takes a whole row.)
       if (kind === 'vec3' || kind === 'vec4') while (at % 4) at++;
       const of = numbers[name] as number & number[];
       if (kind === 'vec3' || kind === 'vec4') expect([...floats.slice(at, at + of.length)], name).toEqual(of);
       else expect((kind === 'int' ? ints : floats)[at], name).toBe(of);
-      at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 : 1;
+      at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 * (rows ?? 1) : 1;
     }
     expect(at).toBeLessThanOrEqual(block.byteLength / 4);
     // (And once in a shader however many of its parts take it in, each number at full precision in both shaders, or they would not link.)
     expect(WORLD_GLSL).toMatch(/#ifndef WORLD_ONCE[\s\S]*#define WORLD_ONCE[\s\S]*#endif/);
-    expect(WORLD_GLSL.match(/highp (float|vec3|vec4|int) \w+_;/g)).toHaveLength(WORLD_NUMBERS.length);
+    expect(WORLD_GLSL.match(/highp (float|vec3|vec4|int) \w+_(\[\d+\])?;/g)).toHaveLength(WORLD_NUMBERS.length);
   });
 });

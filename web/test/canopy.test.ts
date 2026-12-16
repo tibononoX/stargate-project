@@ -6,7 +6,10 @@ import { CANOPY_GLSL, coverCrowns, CROWN_COVERS, CROWN_SHARES, crownsLit, CROWN_
 import { forestLooks } from '../src/tuner/camera/treeYear.ts';
 import { CONIFERS as CONIFER_KINDS, FOREST_KINDS, KIND_COVERS } from '../src/tuner/camera/treePlaces.ts';
 import { tonesNow } from '../src/tuner/camera/cover.ts';
-import { APART, CROWN, EVERGREEN, GROVES, KINDS_BY, POOL, SIZES } from '../src/tuner/camera/treePlaces.ts';
+import { EVERGREEN, GROVES, KINDS_BY, POOL, reachOfKind, SIZES } from '../src/tuner/camera/treePlaces.ts';
+import { planet } from '../src/tuner/camera/globe.ts';
+import { ROOM } from '../src/tuner/camera/treeStands.ts';
+import { worldTrees } from '../src/tuner/camera/worldBlock.ts';
 
 /** A world's leaves in a season (0 its north's summer, a quarter its autumn). */
 const leaves = (seed: number, season: number) => {
@@ -93,9 +96,9 @@ describe('the woods seen together', () => {
         [sum, n] = [sum + off, n + 1];
       }
     expect(sum / n).toBeLessThan(0.05);
-    // (As far apart as its trees stand: none nearer than half their crowns' reach; 163 a hectare, crowns some 8 m wide.)
+    // (As far apart as its trees stand: none nearer than so much of the wider crown; 163 a hectare, crowns some 8 m wide.)
     const size = SIZES[0] + SIZES[1] / 2;
-    expect(SHADE.least).toBeLessThan(APART * 2 * CROWN.beech * size);
+    expect(SHADE.least).toBeLessThan(ROOM.most * 2 * reachOfKind(0) * size * 2);
     expect(SHADE.apart).toBeCloseTo(1 / (0.0163 * 8), 0);
     for (const v of Object.values(SHADE)) expect(SHADE_GLSL, String(v)).toContain(String(v));
   });
@@ -111,8 +114,9 @@ describe('the woods seen together', () => {
     const kinds = new Float32Array(FOREST_KINDS.length * CROWN_VIEWS * 4);
     FOREST_KINDS.forEach((_, k) => { for (let v = 0; v < CROWN_VIEWS; v++) kinds.set([0.1 + 0.01 * k, 0.3, 0.1, 0.75], (k * CROWN_VIEWS + v) * 4); });
     const crowns = { tones: new Float32Array(8 * CROWN_VIEWS).fill(0.2), ways: new Float32Array(4 * CROWN_VIEWS), kinds, areas: new Float32Array(FOREST_KINDS.length).fill(1) };
-    const summer = forestLooks(0.25);
-    const c = coverCrowns(crowns, [summer, summer], summer);
+    planet();
+    const trees = worldTrees()!, summer = forestLooks(0.25, trees);
+    const c = coverCrowns(crowns, [summer, summer]);
     const at = (cover: number, g: number) => (((0 * CROWN_COVERS.length + cover) * 2 + g) * CROWN_VIEWS) * 4;
     const ci = CROWN_COVERS.indexOf('mediterranean');
     const broad = (Object.entries(CROWN_SHARES.mediterranean) as [string, number][]).filter(([n]) => !(CONIFER_KINDS as readonly string[]).includes(n));
@@ -124,16 +128,14 @@ describe('the woods seen together', () => {
     expect(c.firs[ci]).toBeCloseTo(CROWN_SHARES.mediterranean.cypress, 2);
     expect(c.firs[CROWN_COVERS.indexOf('jungle')]).toBe(0);
     // (A heath's hawthorns in flower in spring, their flowers over its crowns; none in summer.)
-    const spring = forestLooks(0.03);
+    const spring = forestLooks(0.03, trees);
     const heath = CROWN_COVERS.indexOf('heath and moor');
-    expect(coverCrowns(crowns, [spring, spring], summer).blooms[heath * 4 + 3]).toBeGreaterThan(0.1);
+    expect(coverCrowns(crowns, [spring, spring]).blooms[heath * 4 + 3]).toBeGreaterThan(0.1);
     expect(c.blooms[heath * 4 + 3]).toBe(0);
     for (const u of ['u_coverCrowns', 'u_coverBlooms', 'u_coverFirs']) expect(CANOPY_GLSL).toContain(u);
   });
 
   it("tells the land's shader the trees' own numbers", () => {
-    for (const v of LEAF_OF.woods) expect(CANOPY_GLSL).toContain(String(v));
-    expect(CANOPY_GLSL).toContain(`u_leaves[${EVERGREEN}]`);
     expect(CANOPY_GLSL).toContain(`uniform vec4 u_crowns[${2 * CROWN_VIEWS}]`);
   });
 });

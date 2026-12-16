@@ -1,5 +1,5 @@
 // What stands on the ground takes its ground at its foot (the owner's request, 2026-12-13: "assets on the ground can take some dirt/base texture from their
-// ground"; terrain blending, games call it): a rock's, a log's, a stump's foot in its ground's own colour and grain, up to so high over it, higher where it faces
+// ground"; terrain blending, games call it): a rock's, a stump's foot in its ground's own colour and grain, up to so high over it, higher where it faces
 // up (dust and soil settle there), its edge ragged, never a line. Play in 3D's things (glTrial.ts FOOT_HERE: its ground's tones and painted texture) and the
 // rocks in the 3D model viewer (rocks/glRocks.ts: its ground's one colour). Pure, tested (test/foot.test.ts).
 import { COVERS, GRASSY, PLANT_COVERS, WOODED, type Cover } from './cover.ts';

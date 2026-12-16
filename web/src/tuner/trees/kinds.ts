@@ -67,7 +67,7 @@ const ACACIA = { bark: [0.25, 0.21, 0.18] as V3, barkMat: MAT.oak, leafMat: MAT.
 const BAOBAB = { bark: [0.56, 0.52, 0.51] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.33, 0.44, 0.22], [0.27, 0.36, 0.18]] as [V3, V3], twigCol: [0.52, 0.46, 0.43] as V3 };
 const BUSH = { bark: [0.36, 0.32, 0.28] as V3, barkMat: MAT.scales, leafMat: MAT.beechLeaf, cols: [[0.34, 0.43, 0.32], [0.27, 0.35, 0.26]] as [V3, V3], twigCol: [0.34, 0.29, 0.26] as V3 };
 // The woods' and meadows' low plants (docs/flora/07): a hazel's leaves, berry shrubs dark green, ferns bright, meadow greens, a cushion lime, lichen
-// ash-white, a log's and a dead tree's barks.
+// ash-white, a stump's and a dead tree's barks.
 const HAZEL: [V3, V3] = [[0.3, 0.44, 0.17], [0.23, 0.35, 0.13]];
 const BERRY: [V3, V3] = [[0.25, 0.38, 0.14], [0.18, 0.3, 0.1]];
 const FERN: [V3, V3] = [[0.32, 0.5, 0.18], [0.24, 0.4, 0.14]];
@@ -429,20 +429,6 @@ export const KINDS = {
       () => mushrooms(520, { n: 3, size: 0.06, spread: 0.08, cap: [0.75, 0.12, 0.08], foot: [0.92, 0.9, 0.85], form: 'dome' }),
       () => mushrooms(521, { n: 5, size: 0.1, spread: 0.15, cap: [0.75, 0.12, 0.08], foot: [0.92, 0.9, 0.85], form: 'dome' }),
       () => mushrooms(522, { n: 7, size: 0.14, spread: 0.2, cap: [0.75, 0.12, 0.08], foot: [0.92, 0.9, 0.85], form: 'plate' }),
-    ],
-  },
-  log: {
-    label: 'Fallen trunk',
-    family: 0,
-    high: [0.4, 1.15, 1.6],
-    wide: 9,
-    calendar: 'cold',
-    year: [EVEN, EVEN, EVEN, EVEN],
-    ages: [
-      // A fallen bough, its bark on; a trunk sunk by a third, moss on its back, its root plate standing up; old, bigger, mossier.
-      () => log(530, { long: 3, r: 0.14, bark: [0.4, 0.33, 0.27], stubs: 2, plate: 0, mossy: false }),
-      () => log(531, { long: 9, r: 0.3, bark: [0.38, 0.32, 0.26], stubs: 4, plate: 0.95, mossy: true }),
-      () => log(532, { long: 13, r: 0.42, bark: [0.36, 0.3, 0.25], stubs: 5, plate: 1.25, mossy: true }),
     ],
   },
   stump: {

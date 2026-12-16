@@ -1,5 +1,5 @@
 // What lies and grows on the trial's land among its trees (thingPlaces.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms,
-// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round; its rocks and its stones are ../rocks/'s, each world's its own. A metre big
+// as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round; its rocks and its stones are ../rocks/'s, each world's its own. A metre big
 // each. `thingMesh`: the model; `farMesh`: a bush in fewer faces, for the sun's far shadows. Drawn by glThings.ts. Pure.
 import { seededRandom } from '@stargate/shared';
 import { BALLS, BROKEN, FORMS, STONES, WORN, type Form } from '../rocks/make.ts';
@@ -8,7 +8,7 @@ import { STRIDE, type Tree } from '../trees/make.ts';
 
 /** (The rocks' forms side by side, worn then broken, and the stones': one is told by how many it comes after the first, thingPlaces.ts formOf; the flora's
  * plants after them, phases 2 to 5 of the biomes plan; the ground's own shapes last, part 10: 64 kinds, six bits, thingPlaces.ts KIND_BITS.) */
-export const KINDS = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse', 'glasswort', 'lily', 'reed', 'cattail', 'papyrus', 'iris', 'pencils'] as const;
+export const KINDS = ['bush', ...WORN, ...BROKEN, 'stump', 'fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift', 'cotton', 'feather', 'hummock', 'tipMound', 'bracken', 'heather', 'gorse', 'glasswort', 'lily', 'reed', 'cattail', 'papyrus', 'iris', 'pencils'] as const;
 export type Kind = (typeof KINDS)[number];
 /** What is rock: its model each world's own (../rocks/quarry.ts), the ball it fills the same in all of them. */
 export const isRock = (kind: Kind): kind is Form => (FORMS as readonly Kind[]).includes(kind);
@@ -20,7 +20,7 @@ export type Grown = Exclude<Kind, Form>;
  * of flowers new with them. Today's own models (thingMesh) stay for the rest.
  */
 export const PLANTS = {
-  bush: 'bush', log: 'log', stump: 'stump', fern: 'fern', yellow: 'flowerCup', orange: 'flowerGlobe', white: 'flowerUmbel', mushroom: 'mushroom',
+  bush: 'bush', stump: 'stump', fern: 'fern', yellow: 'flowerCup', orange: 'flowerGlobe', white: 'flowerUmbel', mushroom: 'mushroom',
   berry: 'dwarfShrub', lichen: 'palePuff', cushion: 'cushion', spike: 'flowerSpike',
   // (The savanna's thorn bushes and termite mounds, a desert's grey shrubs, the tussocks of a savanna and of a desert without cacti: phase 3.)
   thorn: 'thornBush', mound: 'termiteMound', greyShrub: 'greyShrub', tussock: 'tussock',
@@ -52,25 +52,24 @@ export function plantOf(kind: Plant): Tree {
   if (!tree) plants.set(kind, (tree = makeKind(PLANTS[kind], 1)));
   return tree;
 }
-/** How far up a model reaches (a log: how long it is), its corners so many numbers each. */
-const reachOf = (corners: Float32Array, stride: number, along: boolean) => {
-  let [low, high] = [Infinity, -Infinity];
-  for (let i = 0; i < corners.length; i += stride) [low, high] = [Math.min(low, corners[i + (along ? 0 : 1)]!), Math.max(high, corners[i + (along ? 0 : 1)]!)];
-  return along ? high - low : high;
+/** How far up a model reaches, its corners so many numbers each. */
+const reachOf = (corners: Float32Array, stride: number) => {
+  let high = -Infinity;
+  for (let i = 1; i < corners.length; i += stride) high = Math.max(high, corners[i]!);
+  return high;
 };
 const scales = new Map<Plant, number>();
 /**
  * How many times smaller a plant's model is drawn than the flora makes it, as a thing's model is (some metre big, its size SIZED's): as high as today's was
- * (a log as long), a new one its grown height a metre; a bush a third higher, as broad then as today's round one (`FULLER`).
+ * before, a new one its grown height a metre; a bush a third higher, as broad then as today's round one (`FULLER`).
  */
 const FULLER: Partial<Record<Plant, number>> = { bush: 1.3 };
 export function scaleOf(kind: Plant): number {
   let s = scales.get(kind);
   if (s === undefined) {
     const own = plantOf(kind).full;
-    const along = kind === 'log';
-    const was = NEW_PLANTS.includes(kind) ? 1 : reachOf(thingMesh(kind), 9, along);
-    scales.set(kind, (s = ((FULLER[kind] ?? 1) * was) / (along ? reachOf(own, STRIDE, true) : FLORA[PLANTS[kind]].high[1])));
+    const was = NEW_PLANTS.includes(kind) ? 1 : reachOf(thingMesh(kind), 9);
+    scales.set(kind, (s = ((FULLER[kind] ?? 1) * was) / FLORA[PLANTS[kind]].high[1]));
   }
   return s;
 }
@@ -188,16 +187,12 @@ function flower(f: Faces, color: V3, petals: number, size: number, random: () =>
 }
 
 /** Each kind's own draws begin here: where it stood among the kinds as they first were (kinds of trees and rocks between them, gone since): their shapes as they were. */
-const DRAWS: Partial<Record<Grown, number>> = { bush: 4, log: 7, stump: 8, fern: 9, tuft: 11, yellow: 12, orange: 13, white: 14, mushroom: 15 };
+const DRAWS: Partial<Record<Grown, number>> = { bush: 4, stump: 8, fern: 9, tuft: 11, yellow: 12, orange: 13, white: 14, mushroom: 15 };
 export function thingMesh(kind: Grown): Float32Array {
   const f = new Faces();
   const random = seededRandom(77, DRAWS[kind] ?? 0);
   if (kind === 'bush') leafy(f, BUSH, [0, 0.05, 0], 0.1, 34, random);
-  else if (kind === 'log') {
-    stick(f, [-0.5, 0.05, 0], [0.5, 0.065, 0.03], 0.075, 0.06, 9, paint(BARK, 1.1), PALE);
-    stick(f, [0.16, 0.06, 0.01], [0.27, 0.2, 0.1], 0.02, 0.011, 5, paint(BARK, 1.1), PALE);
-    for (const [x, r] of [[-0.3, 0.06], [-0.1, 0.07], [0.3, 0.05]] as const) ball(f, [x, 0.1, 0.005], [r * 1.5, 0.035, r * 0.8], paint(MOSS), 0.4, random, false);
-  } else if (kind === 'stump') {
+  else if (kind === 'stump') {
     stick(f, [0, -0.1, 0], [0, 0.6, 0], 0.5, 0.36, 10, paint(BARK, 1.1), PALE);
     for (let i = 0; i < 5; i++) stick(f, [Math.cos(i * 1.3) * 0.3, 0.14, Math.sin(i * 1.3) * 0.3], [Math.cos(i * 1.3) * 0.85, -0.1, Math.sin(i * 1.3) * 0.85], 0.15, 0.05, 5, paint(BARK, 1.1));
   } else if (kind === 'fern')
