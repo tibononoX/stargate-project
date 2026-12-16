@@ -1,14 +1,17 @@
-# Trees from a seed: each world its own species, no two trees alike
+# Trees, then all that grows, from a seed: each world its own species, no two alike
 
 The owner's request, 2026-12-16: "look into how we could make a tool that generates procedural trees, in a realistic and coherent way, to get infinite
 variations of trees through our seed system". It takes up the trees of an older wish ([backlog](backlog/03-the-3d-game.md), "Procedural flora and
 fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **A plan: nothing is built, nothing in the game has changed.** A trial
-was run outside the repository (below).
+was run outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
+in its trees; each with its levels of detail and a name; colours by their planet as in the 2D game; some glowing; and the rest of the vegetation after the trees.
 
 | Part | What it holds |
 |---|---|
 | This page | Where we stand, the idea, the trial, the phases, what the owner is to choose |
 | [01](seeded-trees-plan/01-the-rules-and-the-sources.md) | The growing rules step by step; which traits go together, with figures; what others do; every source |
+| [02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md) | **What each number of a world does to its trees** (oxygen, gravity, air, CO₂, light, climate), the rule proposed, what it gives on our worlds |
+| [03](seeded-trees-plan/03-colours-glow-and-names.md) | Their colours, their lights, their names |
 
 ## Where we stand
 
@@ -24,7 +27,8 @@ was run outside the repository (below).
 **1. A world's species.** Not twenty free dice: about seven genes, the rest worked out from them and from the climate by relations measured on real
 trees. One leader or many limbs; how tall for its place; how wide; how big its leaves (big leaves mean thick, sparse twigs); leaves kept or shed; how much
 shade it bears (a deep crown or a high one); what it must withstand (fire, wind, browsers, floods). So a dry plain gives wide, stocky trees with small
-leaves, a wet valley tall ones with large.
+leaves, a wet valley tall ones with large. Then its world's own numbers: a heavy one's are stout with short boughs; one rich in oxygen burns often, so low, thick-barked
+and open; a light one with poor oxygen has tall old mossy woods (part 02: more oxygen does *not* make bigger trees).
 
 **2. Each tree, grown rather than put together.** Bud by bud, some twenty seasons: a bud grows if it finds room and light; the foot's vigour is shared at
 each fork; shaded boughs die and fall; wood thickens with what it carries. An outline (round, column, flat) bounds it, so its form stays chosen. The same
@@ -60,25 +64,41 @@ notes folder.
 
 Not tried: in the game's light with our leaf cards; leaves' shapes; young and old; the cost on the card.
 
+## What every species comes with
+
+| | |
+|---|---|
+| **Its levels of detail** | All four made from the one grown tree, by themselves, the moment it is grown: full (to 18 m), middle (to 60), its pictures from all sides, its dot. Thin shoots become leaf cards, fewer and larger at the middle level; wood high up is simplified more (what was done for the hand-made ones). Each held to the budgets the tests keep: a grown tree 20,000 and 6,000 triangles at most. No tree is let in without them |
+| **Its world's mark** | Height, stoutness, bark, openness, leaves, by oxygen, gravity, air, light and climate together ([02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md)) |
+| **Its colours** | Its world's pigment, violet to green, then its own shade within it, its autumn, wax or young red leaves ([03](seeded-trees-plan/03-colours-glow-and-names.md)) |
+| **Its lights**, some | Flowers, fruit, lures or rotting wood that glow at night, on few worlds, always on the alien ones (03) |
+| **Its name** | A scientific and a plain one, true of it, for scanning later (03) |
+
 ## The phases
 
 One at a time, each shown before the next.
 
-1. **The tree maker, a tool on the hub.** The grower (`trees/growth.ts`), drawn by the game's own tree renderer. Type a seed, choose a climate, or set the
-   genes by hand; a sheet of twelve species, or twelve trees of one; age, season, level; its triangles and time; its check's verdict. First the broad
-   and the column trees, our oak and poplar beside them. *Done when the owner likes a grown oak as much as ours.*
-2. **Whole species.** The genes and their climates; young, grown and old from one growth (stopped early, or gone on with broken limbs that grow
-   again); conifers and palms by their present makers, their numbers from genes; bark, and leaves whose shape is drawn from numbers (width, lobes, teeth,
-   tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.*
-3. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts. Time to load, memory and frame compared before and after.
-4. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
+1. **The maker, a tool on the hub.** The grower (`trees/growth.ts`), drawn by the game's own tree renderer, with its levels from the start. Type a seed, choose a
+   climate, or set the genes by hand; a sheet of twelve species, or twelve trees of one; age, season, level; triangles, time, its check's verdict. First the
+   broad and the column trees, our oak and poplar beside them. *Done when the owner likes a grown oak as much as ours.*
+2. **What a world makes of them.** The rule of part 02, its sliders in the tool (oxygen, gravity, air, CO₂, star, light, rain, warmth, wind), or a real world by its seed,
+   with a line by each saying what it did ("oxygen 27 %: burns often; bark 3 cm, 18 % lower"). Colours and names with it. Today's `tall` and its one tint
+   replaced. *Done when two worlds' sheets can be told apart, and why.*
+3. **Every kind of tree.** Conifers and palms by their present makers, their numbers from genes; multi-stemmed, stilted, bottle ones; young, grown and old from one growth;
+   leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.*
+4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts. Time to load, memory and frame compared before and after.
+5. **Glowing ones**, near and far, by night.
+6. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
    is a tree's twin 82 times in 100 with 4 shapes, 26 with 20: the rule of who stands beside whom does more than models.
-5. **Later, not part of this**: bushes and flowers the same way; a world's species named and found by players (the backlog's wish).
+7. **All that grows** (the owner, 2026-12-16: "extended to generation procedural vegetation as a whole, including grass etc"), a family at a time, on the same genes, world's
+   rule, colours and names: **bushes** and dwarf trees (the same grower, many stems, small); **grasses** (each type's numbers, in `grassCards.ts` GRASSES, from genes: height, width, lean,
+   bunches, heads, how dry); **ferns, reeds, flowers, rosettes, cacti** by their makers; last **the alien families** (biomes plan, phase 10). So the grower's genes, check
+   and names are written from phase 1 for plants, not for trees alone.
 
 ## What it costs, what may go wrong
 
-- **Loading**: about as now, if the numbers above hold. The same count of trees, each a little quicker. To be measured in phase 3.
-- **Memory**: none more until phase 4. Two more grown shapes a kind are some 80 MB of far pictures on a world with 25 kinds (1.6 MB each), so the mirror
+- **Loading**: about as now, if the numbers above hold. The same count of trees, each a little quicker. To be measured in phase 4.
+- **Memory**: none more until phase 6. Two more grown shapes a kind are some 80 MB of far pictures on a world with 25 kinds (1.6 MB each), so the mirror
   and the neighbour rule come first.
 - **Control.** The main argument against: the numbers act on one another, and no one can say "that limb lower" as with a recipe. The outline, the check and
   the tool's sheets are the answer; and the hand-made trees stay until a grown one is judged better.
@@ -93,3 +113,5 @@ One at a time, each shown before the next.
 | T1 | How strange may they be? | Trees that could grow on the Earth but don't: new species, familiar logic. Stranger ones stay with the alien families |
 | T2 | What becomes of the hand-made trees? | They stay as species some worlds have (an oak wood now and then, near Earth-like worlds), and as what stands in when a tree fails |
 | T3 | The order | The tool first; nothing in Play in 3D until its trees please |
+| T4 | Oxygen: what is measured (more of it, lower trees that burn) or what one expects (bigger trees) | What is measured, as "what matters is realistic"; the tall ones go to light worlds with little oxygen |
+| T5 | How much a world's numbers may show | As worked out (0.70 to 1.15 in height for nine worlds in ten), or pushed half as far again, for the eye. Proposed: as worked out, judged in the tool |

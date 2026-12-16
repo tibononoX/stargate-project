@@ -1,0 +1,63 @@
+# 03. Their colours, their lights, their names
+
+Part of [the seeded trees plan](../SEEDED_TREES_PLAN.md). The owner, 2026-12-16: trees coloured as in the 2D game, by their planet's air and climate ("violet/red
+trees"); some with glowing lights, as some of its alien biomes; a name for each species, for scanning later. Marks as in [part 02](02-what-a-world-does-to-its-trees.md).
+
+## Colours
+
+**The world's own, as now.** The owner's rule (2026-12-05, `plantColor`): violet under red dwarfs, red and wine under orange stars, green near the Sun's, olive-brown
+under hotter ones; darker in dim light, paler and warmer in strong. Science doesn't settle it: models disagree on whether leaves take in the light there is
+most of ([Lehmer 2021](https://www.frontiersin.org/articles/10.3389/fspas.2021.689441/full)) or shun it for a steady supply ([Arp 2020](https://arxiv.org/pdf/1912.12281)), and near-black is as
+likely as violet under a red dwarf ([Kiang, to the press](https://www.nature.com/news/2007/070409/full/news070409-7.html)). Ours is one defensible answer: it stays. Play in 3D has it already,
+the same for every tree of a world (`canopy.ts` `leavesNow`).
+
+**New: each species its own within it.** One family of hues a world, its species up to 12° of hue and 8 in 100 of lightness apart (J), and a few that stand out for a reason:
+
+| What | Where | How it shifts | Of its species |
+|---|---|---|---|
+| Blue-grey wax | Dry, high, sunny; flares or no ozone | 20 to 40° to the blue, paler, half as rich | 3 in 10 there |
+| Silver hairs | Hot desert | Near grey, much paler (a desert shrub's takes in 29 % of the light for 81) | 2 in 10 |
+| Dark shade leaves | Under a closed roof | Darker | Most |
+| Pale leaves | Poor soil | To the yellow, paler | 2 in 10 |
+| Red young leaves | Warm and wet all year | Its shoots' ends, some weeks | 1 in 3 (83 of 250 in [Yunnan](https://www.frontiersin.org/articles/10.3389/fpls.2020.00083/full), M) |
+| Red autumn, else yellow | Cold winters, bright autumns | The whole crown | 1 to 3 in 10 ([by continent](https://epub.ub.uni-muenchen.de/90389/), M) |
+| Bronze in winter | Cold and sunny, conifers | To red-brown | 1 in 4 |
+| Red or purple all year | Anywhere | The whole crown | 1 or 2 in 100 |
+
+- **The air**: no ozone or much flaring, more wax, hairs and red screens; methane's haze, as a star 500 to 1,000 K cooler (J). Carbon dioxide: no effect on colour found.
+- **Bark** owes nothing to the star: pale against a winter sun, thick and dark where grass burns, peeling in the wet. **Flowers** must show against their leaves.
+- **Never**: a rainbow on one world; pure blue or cyan leaves; white crowns; neon; pale leaves under a dim star.
+- **The same at every distance** (the owner's rule): a species' tint goes through its model, its pictures, its dot and the painted woods, as each kind's does now.
+
+## Lights
+
+What really glows: fungi on rotting wood (green, 520 to 530 nm), some mushrooms by their own clock at night, fireflies that flash together over a whole mangrove, glow-worms'
+lures, and plants given a fungus's genes, seen without waiting for the eye to adapt ([petunias, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10927554/)). So a glowing tree is possible life.
+
+- **Where**: flowers and fruit (they call at night, as scent does), hanging lures, the rotting foot and roots, wounds. Never all its bark nor every leaf.
+- **When**: from dusk, strongest early in the night, flowers in their season, fungi in the wet; each at its own moment, never a flicker (`glowSteps`, as the 2D game).
+- **How bright**: as moonlight on its own ground. A wood that gave a thousandth of what it makes would light its floor like a full moon; daylight would
+  take fifty times all it makes. No lamps, no hard shadows over a valley.
+- **Colour**: green, blue-green, yellow-green; red or violet only on an alien world, in its one hue (`alienPigment`'s world).
+- **Where likely**: long nights, fog, closed roofs; the twilight belt of a world that doesn't turn. Dry, open, moonlit lands: hardly. Most worlds none, some one or two
+  species (J); the alien families always, as their plan says ([flora/19](../flora/19-alien-life.md)).
+
+To build: a tree's glowing parts marked in its model and kept in its far pictures, so that a lit grove shows from afar (which channel is free there: phase 5 finds out), their bloom by the
+game's own (`glBloom`), their light on the ground near by the lamps' shared block. What the eye does with faint light (it loses colours) is the night sky's plan.
+
+## Names
+
+Each species gets two, both true of it, from the seed alone, nothing stored:
+- **Scientific**: an invented genus, then what sets it most apart from the world's others, in Latin: *Avelora cuprea*, *Lormissa glauca*, *Kelvara argentea*. Kin of one
+  world share a genus. The genus's ending tells its form: -ora broad, -issa a spire, -anda a giant, -ella small, -ara flat-topped, -ena of wet ground, -essa slender. All end
+  in -a, so the second word never needs to agree otherwise (and Latin's trees are feminine anyway).
+- **Plain**, for reading at a glance: Copper broadwood, Blue-grey spire, Silver umbrella, Weeping broadwood, Nightglow giant, Black stiltwood.
+- **Never two alike on a world**: species named in a fixed order; a name taken, its next strongest trait, then its place, then its world's name. Never a number.
+- **Words**: some ten each for form, bark, leaf, colour, place, glow, in English and Latin (first lists made). Every genus and pair written out once and checked
+  against real plants (2 of 80 tried were real ones) and rude words in several languages, *before* players see any.
+- **Frozen once players have scanned one**: another word list, or another rule of growth, would rename or change what they found. So a species carries the version it was made by.
+
+What others do: No Man's Sky, near-Latin two-word names players may change; Starfield, labels of use ("Flocking Ankylosaurus Grazer"), blamed for like plants under unlike names;
+Elite Dangerous, genus, species and a colour set by its star. Ours should read like the second and sound like the first.
+
+The scanning itself is in the [backlog](../backlog/03-the-3d-game.md) ("Scanning what lives").

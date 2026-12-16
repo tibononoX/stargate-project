@@ -1,0 +1,76 @@
+# 02. What a world does to its trees
+
+Part of [the seeded trees plan](../SEEDED_TREES_PLAN.md). The owner, 2026-12-16: what matters is that the generation be realistic: how the numbers our
+planets and biomes have can change their trees. Researched that day by an agent, then tried on our own worlds. **M** measured, **Mo** modelled, **P** worked
+out from physics, **J** our judgement; *q*: seen quoted only, to be opened before its figure is final.
+
+## The surprise: more oxygen makes trees lower
+
+Rich oxygen is often tied to giant insects, never shown for trees. Two things happen to trees, both measured:
+- **Oxygen gets in the way of growing.** The part of a leaf that catches carbon dioxide catches oxygen by mistake, the more there is and the warmer it is.
+  At 400 ppm of CO₂ and 25 °C: 10 % oxygen grows 1.23 times as much, 30 % 0.84, 35 % 0.77 (after [Vitali 2026](https://eprints.whiterose.ac.uk/id/eprint/241030/1/sciadv.ady0542.pdf)).
+- **It burns.** The wettest wood that still carries a fire holds 8 times the oxygen's share less 128 % of its weight in water: none at 16 %, 40 at
+  our 21, 112 at 30 (the same paper, M). At 35 % its model loses 86 % of the forests: nearly half by fire alone, as much by growth alone.
+
+So the owner's world, rich in oxygen and heavy, has low trees twice over. **What such a forest looks like** (J, from lands that burn): trees somewhat lower,
+thick corky bark, charred feet, first boughs high, shoots from the base, stands of one age with grassy gaps, hardly any dead wood. Closed woods only where it is
+always wet. Easy to tell at a glance, which plain height is not. **Poor in oxygen** (under some 18 %) nothing burns: old, tall, mossy woods full of fallen trunks.
+
+## Each number, what it does
+
+Where our living worlds lie: the middle nine tenths of 3,966 of them (seeds 1 to 6,000).
+
+| Number | Our worlds | What it does to a tree | |
+|---|---|---|---|
+| **Rain less what the air dries up**, its dry months | Each place's (`climate.ts`) | The first cause of height: 19.3 m + 0.077 a mm, to some 45 m | M *q*, [Klein 2015](https://www.weizmann.ac.il/plants/klein/sites/plants.klein/files/uploads/Klein%20et%20al%202015%20global%20tree%20height%20water.pdf) |
+| **Warmth**, the season's length | Each place's | No wood with under 94 days above 0.9 °C or a season under 6.4; most wood at a steady 16 °C | M *q*, [treeline](https://link.springer.com/doi/10.1007/s00035-014-0124-0); Mo, [2024](https://www.frontiersin.org/articles/10.3389/ffgc.2024.1142209/full) |
+| **Gravity** | 0.66 to 1.91 g | Trunk thicker as √g; boughs shorter, as g to the power -1/3 to -1/2; leaves on shorter stalks; ordinary height little, as g to the power -1/4 at most; the tallest possible much: 187 / (g + 0.5) m | P, set on the Earth's 125 m ([Koch 2004](https://link.springer.com/article/10.1038/nature02417), *q*) |
+| **Oxygen**, its pressure | 0.125 to 0.41 bar | Growth, above | M, Mo |
+| **Oxygen**, its share | 17 to 27 % | Fire, above: bark, gaps, age, dead wood | M, Mo |
+| **Carbon dioxide** | 220 to 4,750 (millionths of a bar) | Grows faster, hardly taller: +36 % wood, +9.5 % height for half as much again; fast trees die younger and shorter; dry lands greener, as leaves lose less water | M *q*, [a review](https://agris.fao.org/search/en/records/6705158dfea2a3f24f3494c5), [Brienen](https://www.nature.com/articles/s41467-020-17966-z) |
+| **The air's density** | 0.63 to 1.70 of ours | The wind's push goes as density times speed squared: thick air, lower stouter trees, shorn edges; it cools leaves better, so they may be larger | P |
+| **Its pressure** | 0.64 to 1.71 bar | Thin air dries leaves: smaller, thicker | M, [Zhou 2017](https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00528/full) |
+| **Light plants can use** (`usableLight`) | 0.14 to 1.26 of ours | Dim: open woods, few thin layers of leaves, dark; bright: deep crowns, small thick leaves outside. The main thing under a red dwarf: 0.2 at equal warmth | Mo, [2026](https://arxiv.org/html/2602.20789v1) |
+| **A sun that never moves** | 6 in 100 worlds | Crowns grown out to its side, leaves square to it, trees spaced by their long shadows; lean follows the light | J, no study found |
+| **Long nights, long years** | Year 11 to 680 h in the game | Dark costs little: six weeks of it, 1 to 2 % of a year's growth. Seasons of a few days are too short to shed leaves for; the game's own year rules as now | M, [Royer 2003](https://eprints.whiterose.ac.uk/58/1/osbornecp1.pdf) |
+| **Flares, no shield** | | Leaves waxy, hairy or red on more species ([part 03](03-colours-glow-and-names.md)); wood hardly cares | M *q*, small |
+| **Sulphur**, near volcanoes | | Thin crowns, then none | M *q* |
+| **Rock** | `rockOf` | Poor granite stays bare here and there, lava needs time (the fire phase has it); no figure by rock | M *q* |
+| **Salt**, height above the sea | Each place's | Salt: lower trees. Height: through its cold and thin air, no more | M, way only |
+| **Magnetic field, nitrogen, argon** | | Nothing found of their own; the two gases add weight to the air and thin its oxygen | |
+
+## The rule proposed
+
+For each place and species, beside the Earth's 1:
+
+1. **What may stand** (`may`): no trees where water, warmth, light or oxygen is under its least. As now.
+2. **What its climate allows**: height from rain and dry months, at most 45 m: a role's own limits hold it (a wood's oak 11 to 27 m).
+3. **Times its world's share**: `(growth × age ÷ load) ^ ¼`. *Growth*: the leaf's sum of O₂, CO₂ and warmth, times light. *Age*: how long trees live before fire,
+   0.5 at 28 % oxygen to 1.3 at 18 %. *Load*: half its gravity, half its wind's push (more of the wind's on open ridges).
+4. **Never over** 0.7 of the tallest possible for a whole wood; a few giants up to 1.8 times their wood's height, where nothing burns or blows.
+5. **The rest follows**: trunk as height to the power 1.5 times √load; boughs' length over √g to ∛g; bark by fire; leaves by warmth, rain and air ([part 01](01-the-rules-and-the-sources.md)).
+
+The power ¼ is why no one number runs away: four times the growth is 1.4 times the height. Checked against the +36 % wood, +9.5 % height measured: it gives 8 %.
+
+**On our worlds**, in one same climate (a 25 m wood on the Earth):
+
+| World | Height | Trunk, at one height |
+|---|---|---|
+| Oxygen 28 %, our most | 20.5 m | 1 |
+| Oxygen 28 % and 1.9 g | 18.7 m | 1.2 |
+| 1.9 g alone | 22.8 m | 1.2 |
+| 0.6 g alone | 26.4 m | 0.89 |
+| Ten times our CO₂ | 26.5 m | 1 |
+| 0.6 g, much CO₂, oxygen 17 % | 30.0 m | 0.89 |
+| A red dwarf's light | 20.9 m | 1 |
+| Air 1.7 times as dense | 23.2 m | 1.16 |
+
+Over all 3,966: 0.70 to 1.15 for nine in ten, 0.38 to 1.31 at most. Today's rule (`forms.ts` `tall`, ∛ of gravity alone): 0.81 to 1.15. So a world's numbers show
+less in plain height than one would think, and more in **stoutness, bark, how open the wood is, its leaves and its giants**: the tool must show those.
+
+## Wrong, though often said
+
+More oxygen, bigger trees. Oxygen made the coal age's trees giant (no evidence found). Much CO₂, giant trees. Half the gravity, twice the tree. Trees near to buckling
+under their own weight (they stand some four times under it, *q*). Polar trees shed their leaves to save themselves in the dark.
+
+**Not settled**: the least oxygen a tree needs (5 to 8 % at the Earth's pressure, a guess); how leaves sit under a fixed sun; salt and rock as numbers; CO₂ over 1,000 on trees.
