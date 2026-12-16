@@ -5,10 +5,10 @@
 import { stream } from './growth.ts';
 import type { Form, Species } from './species.ts';
 
-/** The genera's stems; their endings by form, all feminine, as Latin's trees are (`issa` and `ena` kept for spires and wet ground, phase 3). */
+/** The genera's stems; their endings by form, all feminine, as Latin's trees are (a palm's, a tree fern's, a forked tree's looked up as the others, the same day: 2 of 352 were real, both of an ending left out). */
 export const STEMS = 'avel brem hask selv lorm tarn zeph gorv morv vorn fenn kelv orsk tolv dorv jorl thalv quer ister velk narv saev drav ekhel fyrl galv hest ilv jask korv lysk maern nolv ostr pyrl quel ravv sorn tesk umbr valk yelv zarn belv corm dask elv farn grev imr jarv kesk mirv neld oldr pelv skarv torv ulv verd wisk yst zorl cresk esk gresk harl ingr jeld kald lisk norv orl silv tarv undr vesk ysm zeld askel bolv thern tilv oskel dralv vask lorv stelv'.split(' ');
-export const ENDINGS = { broad: 'ora', column: 'essa', flat: 'ara', giant: 'anda', small: 'ella', spire: 'issa', mire: 'ena' } as const;
-const NOUN: Record<Form, string> = { broad: 'broadwood', column: 'column', flat: 'umbrella', giant: 'giant', small: 'dwarfwood' };
+export const ENDINGS = { broad: 'ora', column: 'essa', flat: 'ara', giant: 'anda', small: 'ella', spire: 'issa', palm: 'una', fern: 'ossa', forked: 'ica' } as const;
+const NOUN: Record<Form, string> = { broad: 'broadwood', column: 'column', flat: 'umbrella', giant: 'giant', small: 'dwarfwood', spire: 'spire', palm: 'palm', fern: 'treefern', forked: 'spearwood' };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 type Trait = readonly [latin: string, plain: string, strength: number];
@@ -21,22 +21,35 @@ export function traitsOf(s: Species): Trait[] {
     ['glauca', 'Blue-grey', c.guise === 'wax' ? 1 : 0],
     ['pendula', 'Weeping', g.riseSide < -0.07 ? 1.1 : 0],
     ['multicaulis', 'Manystem', g.stems > 1 ? 1.05 : 0],
+    ['longifolia', 'Longneedle', l.needles?.make === 'tuft' ? clamp((l.needles.needle - 0.07) / 0.06, 0, 1.05) : 0],
+    ['mollis', 'Softneedle', l.needles?.make === 'knot' ? 0.95 : 0],
+    ['squamata', 'Scaly', l.needles?.make === 'cord' ? 1.02 : 0],
+    ['penicillata', 'Brush', l.needles?.make === 'tuft' ? 0.55 : 0],
+    ['cristata', 'Curtained', s.build.as === 'spire' ? clamp((s.build.spire.hang - 0.45) / 0.45) : 0],
+    ['flabellata', 'Fan', s.matter.frond?.make === 'fan' ? 1.04 : 0],
+    ['plumosa', 'Plumed', s.matter.frond?.make === 'feather' ? 0.5 + 0.4 * s.matter.frond.droop : 0],
+    ['inclinata', 'Leaning', s.build.as === 'plume' ? clamp((s.build.plume.lean - 0.12) / 0.14) : 0],
+    ['annulata', 'Ringed', m.bark.rings ? 0.35 + 0.3 * m.bark.rings[1] : 0],
+    ['vestita', 'Skirted', s.matter.frond ? clamp(s.matter.frond.skirt / 12) : 0],
+    ['ventricosa', 'Bottle', g.bottle ? 1.12 : 0],
+    ['grallatoria', 'Stilted', g.stilts ? 1.08 : 0],
+    ['alata', 'Plank-rooted', g.planks ? 0.75 : 0],
     ['papyrifera', 'Paperbark', m.bark.kind === 'paper' ? 0.95 : 0],
     ['decorticans', 'Peeling', m.bark.kind === 'shedding' ? 0.85 : 0],
     ['tessellata', 'Chequered', m.bark.kind === 'plated' ? 0.5 + 0.3 * m.bark.furrow : 0],
     ['rimosa', 'Furrowed', m.bark.kind === 'ridged' ? clamp(m.bark.furrow - 0.35, 0, 0.6) : 0],
     ['rutila', 'Red-autumn', s.habit === 'cold' && c.autumn === 'red' ? 0.9 : 0],
     ['marcescens', 'Rustleaf', c.held ? 0.7 : 0],
-    ['sempervirens', 'Everleaf', s.habit === 'keeps' ? 0.35 : 0],
+    ['sempervirens', 'Everleaf', !l.needles && s.habit === 'keeps' ? 0.35 : 0],
     ['pinnata', 'Feather', l.leaflets ? 0.8 : 0],
     ['lobata', 'Lobed', l.lobes ? 0.8 : 0],
     ['serrata', 'Sawleaf', l.teeth ? 0.4 + 2 * l.teeth : 0],
     ['acuminata', 'Longtip', l.tip > 0.7 ? l.tip - 0.25 : 0],
     ['macrophylla', 'Bigleaf', clamp((blade - 0.09) / 0.12, 0, 1.1)],
-    ['microphylla', 'Smallleaf', clamp((0.055 - blade) / 0.035, 0, 1.1)],
-    ['angustifolia', 'Narrowleaf', clamp((0.36 - l.ratio) / 0.2)],
+    ['microphylla', 'Smallleaf', l.needles ? 0 : clamp((0.055 - blade) / 0.035, 0, 1.1)],
+    ['angustifolia', 'Narrowleaf', l.needles ? 0 : clamp((0.36 - l.ratio) / 0.2)],
     ['latifolia', 'Wideleaf', l.leaflets ? 0 : clamp((l.ratio - 0.6) / 0.2)],
-    ['crassifolia', 'Thickleaf', clamp((l.mass - 150) / 80)],
+    ['crassifolia', 'Thickleaf', l.needles ? 0 : clamp((l.mass - 150) / 80)],
     ['suberosa', 'Corky', m.bark.kind === 'corky' ? 0.8 : 0],
     ['laevis', 'Smooth', m.bark.kind === 'smooth' ? 0.6 : 0],
     ['tortuosa', 'Twisted', clamp((g.wander - 0.3) / 0.15 + g.crook - 0.4)],
@@ -61,12 +74,12 @@ export type Name = { latin: string; plain: string };
 export function namesOf(species: readonly Species[], world: number): Name[] {
   const taken = new Set<string>();
   return species.map((s) => {
-    const l = s.matter.leaf, kin = l.leaflets ? 2 : l.lobes ? 1 : 0, traits = traitsOf(s);
+    const l = s.matter.leaf, kin = s.matter.frond ? { feather: 7, lace: 8, fan: 9, sword: 10 }[s.matter.frond.make] : l.needles ? { comb: 3, tuft: 4, knot: 5, cord: 6 }[l.needles.make] : l.leaflets ? 2 : l.lobes ? 1 : 0, traits = traitsOf(s);
     for (let again = 0; ; again++) {
       const r = stream(Math.imul(world + 1, 7919) + again * 31, 17 + 8 * kin + Object.keys(NOUN).indexOf(s.form));
       const stem = STEMS[Math.floor(r() * STEMS.length)]!, genus = stem[0]!.toUpperCase() + stem.slice(1) + ENDINGS[s.form];
       for (const [latin, english] of traits) {
-        const name = { latin: `${genus} ${latin}`, plain: `${english} ${NOUN[s.form]}` };
+        const name = { latin: `${genus} ${latin}`, plain: `${english} ${s.form === 'broad' && s.matter.leaf.needles ? 'needlewood' : NOUN[s.form]}` };
         // (The plain one too is one species' alone; only where every trait is taken does another genus share it.)
         if (taken.has(name.latin) || (again === 0 && taken.has(name.plain))) continue;
         taken.add(name.latin).add(name.plain);

@@ -2,7 +2,7 @@
 
 The owner's request, 2026-12-16: "look into how we could make a tool that generates procedural trees, in a realistic and coherent way, to get infinite
 variations of trees through our seed system". It takes up the trees of an older wish ([backlog](backlog/03-the-3d-game.md), "Procedural flora and
-fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **Phases 1 and 2 are built, in a tool of their own (the Tree maker, `/tools/trees`);
+fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **Phases 1 to 3 are built, in a tool of their own (the Tree maker, `/tools/trees`);
 nothing in the game has changed.** A trial was run first, outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
 in its trees; each with its levels of detail and a name; colours by their planet as in the 2D game; some glowing; and the rest of the vegetation after the trees.
 
@@ -15,7 +15,8 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [04](seeded-trees-plan/04-their-seasons.md) | **Their seasons**: which species shed their leaves, when they turn, fall and open, by the climate of the very place; what our worlds' years ask |
 | [05](seeded-trees-plan/05-what-they-may-cost.md) | **What they may cost**: the limit no tree goes over, detail low and less of it high up, **species grown as the world loads, never as one walks**; what was measured |
 | [06](seeded-trees-plan/06-their-leaves.md) | **Their leaves**: what each number of a place and a world does to them, how they are laid and drawn |
-| [07](seeded-trees-plan/07-how-they-stand.md) | **How they stand**: today's rule and what was measured of it (every land's trees as evenly apart as an orchard's), the way proposed; to research |
+| [07](seeded-trees-plan/07-how-they-stand.md) | **How they stand**: today's rule and what was measured of it (every land's trees as evenly apart as an orchard's), the way proposed; the new rule, as built |
+| [08](seeded-trees-plan/08-every-kind-of-tree.md) | **Every kind of tree**: how conifers, palms, tree ferns, forked trees, swollen trunks, props and plank roots are grown, where each grows; crowns up close |
 
 ## Where we stand
 
@@ -59,7 +60,7 @@ notes folder.
 
 | Question | Found |
 |---|---|
-| Does one code reach many forms? | Broad oak, column poplar, flat thorn tree, drooping willow: yes, by numbers alone. **The conifer in whorls: no**; ours does it well and is kept |
+| Does one code reach many forms? | Broad oak, column poplar, flat thorn tree, drooping willow: yes, by numbers alone. **The conifer in whorls: no** (since phase 3 it has a builder of its own, part 08) |
 | Do rolled species look right? | Each number rolled freely: no, elephant legs and toy umbrellas. Tied to a climate: yes, and a place's trees look like one place's |
 | How many fail? | 120 species in four climates: 118 right at the first try, the two others at a later one, none never |
 | How long? | 0.1 s to grow on average, 0.2 for an oak; some 0.1 more to mesh. Today's grown oak: 0.36 |
@@ -92,10 +93,10 @@ One at a time, each shown before the next.
    with a line by each saying what it did ("oxygen 27 %: burns often; bark 3 cm, 18 % lower"). Colours, names and each species' year with it: a slider through the year, a place's warmth and rain drawn under it. Today's `tall` and its one tint
    replaced. *Done when two worlds' sheets can be told apart, and why.* **Built 2026-12-16**, to be judged by the owner: a real world by its seed offers each of its own lands where trees stand. `tall` and
    the tint of Play in 3D are replaced with its trees, in phase 4.
-3. **Every kind of tree.** Conifers and palms by their present makers, their numbers from genes; multi-stemmed, stilted, bottle ones; young, grown and old from one growth;
-   leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.*
+3. **Every kind of tree.** Conifers, palms, tree ferns, forked ones, all from numbers; multi-stemmed, stilted, plank-rooted, bottle ones; every age from one growth;
+   leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.* **Built 2026-12-16** ([08](seeded-trees-plan/08-every-kind-of-tree.md)), to be judged by the owner.
    **3b. How they stand** (the owner, 2026-12-16: "We'll need to rethink how the trees are distributed as well"): each species its own way to stand, clumps, a lower storey, the young where they would be;
-   researched, agreed, then tried in the tool's patch of forest beside today's rule ([07](seeded-trees-plan/07-how-they-stand.md)). **Researched and in the tool 2026-12-16**, to be judged by the owner on woods and savannas; jungles and cold woods after phase 3. *Done when a wood, a jungle and a savanna can be told apart by their trunks alone.*
+   researched, agreed, then tried in the tool's patch of forest beside today's rule ([07](seeded-trees-plan/07-how-they-stand.md)). **Researched and in the tool 2026-12-16**, to be judged by the owner; jungles and cold woods measured again with phase 3's trees. *Done when a wood, a jungle and a savanna can be told apart by their trunks alone.*
 4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after ([05](seeded-trees-plan/05-what-they-may-cost.md)): none may be worse. At its end no hand-made tree is left in the game, and their code goes.
 5. **Glowing ones**, near and far, by night.
 6. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours

@@ -598,11 +598,82 @@ float twigCover(vec2 uv) {
     float u0 = 0.16 + 0.19 * float(i);
     c = max(c, lineCover(p, vec2(u0, 0.0), vec2(min(u0 + 0.32, 0.98), (i % 2 == 0 ? 0.26 : -0.26) * (0.8 + 0.4 * h(vec2(float(i), 2.0)))), vec2(0.008, 0.0025) * thick, x, y));
   }
-  return c * (1.0 - 0.88 * u_leaves);
+  // (None in full leaf: they stood round the crown as hairs.)
+  return c * (1.0 - smoothstep(0.35, 0.95, u_leaves));
 }
 ${DITHERED}
+// A tuft's leaves (fronds.ts, its numbers frondNumbers in u_leafA: which, how many leaflets along it, how broad each in its own room, how far they slant forwards): whether a point is off them.
+// uv: along the frond and from its rib out; a fan's, round it and out; a sword is whole.
+bool offPlume(vec2 uv) {
+  if (u_leafA.x > 3.5 || uv.y < 0.03) return false;
+  vec2 px = fwidth(uv);
+  // (From further each leaflet stands for two, then four: never a shimmer, nor one flat blade.)
+  float lod = clamp(ceil(log2(max((px.x + px.y * u_leafA.w / max(u_leafA.y, 1.0)) * u_leafA.y * 2.6, 1e-3))), 0.0, 2.0), n = u_leafA.y * exp2(-lod), v = uv.y;
+  if (u_leafA.x > 2.5) return v > 0.5 && abs(fract(uv.x * n) - 0.5) * 2.0 > 1.02 - 1.0 * pow((v - 0.5) / 0.5, 1.4);
+  float at = abs(fract(uv.x * n - v * u_leafA.w * exp2(-lod)) - 0.5) * 2.0;
+  if (u_leafA.x > 1.5) {
+    // (Lace: each leaflet a small frond, cut again along its own length.)
+    float broad = u_leafA.z * pow(max(0.0, 1.0 - v), 0.45);
+    return at > broad || (at > 0.2 && lod < 1.5 && abs(fract(v * 13.0 - at * 0.5) - 0.5) * 2.0 > 0.7);
+  }
+  return at > u_leafA.z * min(1.0, 4.0 * v + 0.4) * pow(max(0.0, 1.0 - v * v * v), 0.8);
+}
+// Needles: whether a point is among those of a shoot: s along it (0 to 1), d off it, both as the card's length is 1; long_ the shoot's length, w how far they stand out.
+// fine: how far past telling needles apart the eye is (0 to 1), dens: how many to the card's length, by how near it is: from further each stands for two, then four.
+bool amongNeedles(float s, float d, float long_, float w, float fine, float dens) {
+  if (s < 0.0 || s > 1.02) return false;
+  // (Rounded off at its end, where the last point forwards; thinner at its foot.)
+  float env = w * sqrt(max(0.0, 1.0 - pow(max(0.0, (s - 0.72) / 0.3), 2.0))) * smoothstep(-0.06, 0.16, s);
+  if (u_leafC.w > 2.5 && u_leafC.w < 3.5) env *= 0.35 + 0.9 * abs(sin(3.1416 * s * long_ * 22.0));
+  if (d > env) return false;
+  // (Each needle its own, pointing forwards, near by; from further the comb closes into one soft edge.)
+  float comb = abs(fract((s * long_ - 0.75 * d) * dens) - 0.5) * 2.0, gap = 0.75 * (d / max(env, 1e-4)) * (1.25 - 0.6 * u_leafB.y);
+  return d < 0.16 * w || comb > gap * (1.0 - fine) || (fine > 0.5 && d < env * 0.86);
+}
+int needlesOf(vec2 uv, out vec2 q) {
+  vec2 p = vec2(uv.x, abs(uv.y) * u_leafA.w), px = fwidth(uv);
+  float side = uv.y < 0.0 ? 0.0 : 1.0, w = u_leafA.z, fit = max(px.x, px.y * u_leafA.w) * u_leafB.z * (u_leafC.w > 1.5 && u_leafC.w < 2.5 ? 1.5 : 1.0);
+  float lod = clamp(ceil(log2(max(fit * 3.0, 1e-3))), 0.0, 2.0), dens = u_leafB.z * exp2(-lod), fine = smoothstep(0.3, 0.6, fit * exp2(-lod));
+  q = vec2(p.x, p.y / w);
+  if (u_leafC.w > 1.5 && u_leafC.w < 2.5) {
+    // (Brushes at the ends of its twig and of two side shoots: needles bursting forwards from the last of each, every one its own length; from afar their thick of it alone.)
+    for (int k = -1; k < 2 + u_zero; k++) {
+      float i = float(k), a = k < 0 ? 0.0 : u_leafB.x * (0.8 + 0.5 * h(vec2(i, side + 2.0))), l = k < 0 ? 1.0 : 0.46 + 0.2 * h(vec2(i, side + 5.0));
+      vec2 way = vec2(cos(a), sin(a)), o = p - vec2(k < 0 ? 0.0 : 0.1 + 0.2 * i + 0.12 * side, 0.0);
+      float x = dot(o, way), e = abs(dot(o, vec2(-way.y, way.x))), end = l - w * 0.92, start = end - min(0.42 * l, 1.9 * w);
+      if (x > 0.0 && x < end && e < 0.0065 * (1.4 - x / l)) { q = vec2(0.0); return 20; }
+      float foot = x - 0.8 * e, n = foot * dens * 1.5, r = e * 1.28;
+      // (Past its end they fan round it.)
+      if (foot > end) { float turn = atan(e, x - end); r = length(vec2(x - end, e)); n = (end + turn * 0.16) * dens * 1.5 + 40.0; }
+      if (foot < start || r > w * (0.72 + 0.4 * h(vec2(floor(n), side + i * 7.0)))) continue;
+      if (abs(fract(n) - 0.5) * 2.0 > (0.18 + 0.62 * r / w) * (1.1 - 0.35 * u_leafB.y) * (1.0 - fine) && (fine < 0.5 || r < 0.8 * w)) { q = vec2(clamp(r / w, 0.0, 1.0), 0.6); return k < 0 ? 18 : k * 2 + int(side); }
+    }
+    return -1;
+  }
+  if (amongNeedles(p.x, p.y, 1.0, w, fine, dens)) return p.y < 0.006 ? 20 : 18;
+  float gap = 0.82 / u_leafA.x, last = floor((p.x - 0.08 - 0.5 * gap * side) / gap);
+  for (int d = 0; d < 5 + u_zero; d++) {
+    float j = last - float(d);
+    if (j < 0.0) break;
+    if (j >= u_leafA.x) continue;
+    float i = j * 2.0 + side, foot = 0.08 + gap * (j + 0.5 * side + 0.5 * (h(vec2(i, 6.7)) - 0.5)), a = u_leafB.x * (0.8 + 0.4 * h(vec2(i, 4.1)));
+    // (Long and short as they come, not a fern's even taper; a cypress's fans even.)
+    float l = u_leafA.y * (u_leafC.w > 3.5 ? (0.82 + 0.36 * h(vec2(i, 9.3))) * (1.0 - 0.78 * foot) : (0.55 + 0.85 * h(vec2(i, 9.3))) * (1.0 - 0.5 * foot));
+    vec2 way = vec2(cos(a), sin(a)), o = p - vec2(foot, 0.0);
+    float s = dot(o, way) / l, e = abs(dot(o, vec2(-way.y, way.x)));
+    if (amongNeedles(s, e, l, w * (0.95 - 0.25 * foot), fine, dens)) { q = vec2(s, e / w); return int(i); }
+    // (Cords fork again: two or three small ones along each.)
+    if (u_leafC.w > 3.5) for (int b = 0; b < 3; b++) {
+      float f = 0.28 + 0.2 * float(b), s2 = b % 2 == 0 ? 1.0 : -1.0;
+      vec2 w2 = vec2(cos(a + 0.6 * s2), sin(a + 0.6 * s2)), o2 = o - way * f * l;
+      if (amongNeedles(dot(o2, w2) / (0.42 * l), abs(dot(o2, vec2(-w2.y, w2.x))), 0.42 * l, 0.85 * w, 1.0, dens)) { q = vec2(s, 0.5); return int(i); }
+    }
+  }
+  return -1;
+}
 // Which leaf of the card a point is in (20: its twig), or -1; q: where on it, along and across.
 int sprayOf(vec2 uv, out vec2 q) {
+  if (u_leafC.w > 0.5) return needlesOf(uv, q);
   vec2 p = vec2(uv.x, abs(uv.y) * u_leafA.w);
   float each = u_leafA.y, side = uv.y < 0.0 ? 0.0 : 1.0;
   q = vec2(0.0);
@@ -646,6 +717,12 @@ vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
   // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: they fade there.)
   near *= smoothstep(1.9, 1.15, length(fwidth(q)) / max(step_, 1e-6));
   float H = 1.0, shed = 0.0;
+  // (Rings where leaves have stood, all the way up: a palm's.)
+  if (u_barkC.z > 0.0) {
+    float ring = abs(fract(q.z / u_barkC.z + 0.22 * vn3(at * 2.2)) - 0.5) * 2.0, line = smoothstep(0.72, 0.97, ring) * u_barkC.w * smoothstep(0.9, 0.25, step_ / (0.4 * u_barkC.z));
+    col *= 1.0 - 0.5 * line;
+    H -= 0.6 * line;
+  }
   if (u_barkA.w > 0.01) {
     float p = fbm3(at * vec3(3.1, 2.2, 3.1) + 4.0);
     float t = mix(0.74, 0.3, u_barkA.w);
@@ -670,18 +747,27 @@ vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
   float shade = smoothstep(0.25, -0.4, dot(n0, sun)), low = smoothstep(0.6 + 3.0 * u_barkC.x, 0.05, at.y);
   return mix(col, vec3(0.28, 0.38, 0.15) * (0.8 + 0.4 * vn3(at * 24.0)), 0.75 * u_barkC.x * max(low, 0.5 * shade) * smoothstep(0.4, 0.62, fbm3(at * 3.6)));
 }`;
-const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\n${BARK_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || `)
-  .replace('  if (smallLeaves(m)) return leafOf(m, uv) < 0;', `  if (m == ${MAT.spray}) { vec2 q; return sprayOf(uv, q) < 0; }\n  if (smallLeaves(m)) return leafOf(m, uv) < 0;`)
+const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\n${BARK_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || m == ${MAT.plume} || `)
+  .replace('  if (smallLeaves(m)) return leafOf(m, uv) < 0;', `  if (m == ${MAT.spray}) { vec2 q; return sprayOf(uv, q) < 0; }\n  if (m == ${MAT.plume}) return offPlume(uv);\n  if (smallLeaves(m)) return leafOf(m, uv) < 0;`)
   .replace(
     '  if (smallLeaves(mat)) {',
     `  if (mat == ${MAT.bark}) { foliage = 0.0; return grownBark(at, colour, sun, n); }
   if (mat == ${MAT.torn}) { foliage = 0.0; return tornWood(at, colour); }
+  if (mat == ${MAT.plume}) {
+    foliage = 1.0;
+    // (Each leaflet, each fold of a fan, a little lighter or darker; a sword's edges paler.)
+    float n = u_leafA.x > 3.5 ? 1.0 : u_leafA.y, strip = floor(uv.x * n - uv.y * (u_leafA.x < 2.5 ? u_leafA.w : 0.0)), fold = u_leafA.x > 2.5 && u_leafA.x < 3.5 ? 0.16 * (fract(uv.x * n) - 0.5) : 0.0;
+    float own = u_leafA.x > 3.5 ? 0.14 * smoothstep(0.55, 1.0, abs(uv.y)) - 0.06 : 0.18 * (h(vec2(strip, 3.3)) - 0.5) + fold;
+    return year(colour * (0.98 + own - 0.1 * uv.x * float(u_leafA.x > 3.5)), uv, k, is);
+  }
   if (mat == ${MAT.spray}) {
     foliage = 1.0;
     vec2 q; int i = sprayOf(uv, q);
     if (i == 20) return colour * 0.55;
     // (Each leaf a little lighter or darker, paler along its midrib and towards its tip.)
-    float rib = u_leafC.x > 0.5 ? 0.0 : smoothstep(0.03, 0.0, q.y) * 0.14;
+    float rib = u_leafC.x > 0.5 || u_leafC.w > 0.5 ? 0.0 : smoothstep(0.03, 0.0, q.y) * 0.14;
+    // (Needles: each shoot's end, this year's, paler; its heart dark.)
+    if (u_leafC.w > 0.5) return year(colour * (0.74 + 0.16 * h(vec2(float(i), 1.7)) + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y), uv, k, is);
     return year(colour * (0.84 + 0.24 * h(vec2(float(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
   }
   if (smallLeaves(mat)) {`,

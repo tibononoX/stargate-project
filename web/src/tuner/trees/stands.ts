@@ -78,7 +78,7 @@ export function standsOf(ask: PatchAsk, rule: StandRule = ask.cover === 'savanna
     for (let k = 0; k < odds.length; k++) if ((left -= odds[k]!) < 0) return k;
     return 0;
   };
-  const any = () => 1, first = (k: number) => 0.2 + 1.6 * mains[k]!.first;
+  const any = () => 1, roofs = (k: number) => mains[k]!.roof, first = (k: number) => 0.2 + 1.6 * mains[k]!.first;
 
   // A stand: the nearest of the sites of a wide lattice, its border wandering with the groves' noise; what it is.
   const S = Math.max(2, Math.round(rule.stand / CELL));
@@ -97,7 +97,7 @@ export function standsOf(ask: PatchAsk, rule: StandRule = ask.cover === 'savanna
     if (was) return was;
     const h = drawOf(site, 1), t = part(h, 0), stage = t < rule.thickets ? 0 : t < 1 - rule.old ? 1 : 2;
     // (Those that come first rule a young stand, those that bear shade an old one.)
-    const suits = stage === 0 ? first : stage === 2 ? (k: number) => 0.3 + 1.4 * mains[k]!.shade : any;
+    const suits = stage === 0 ? (k: number) => first(k) * mains[k]!.roof : stage === 2 ? (k: number) => (0.3 + 1.4 * mains[k]!.shade) * mains[k]!.roof : roofs;
     const main = draw(part(h, 8), suits), now: Stand = { main, second: draw(part(h, 16), suits, main), stage };
     known.set(site, now);
     return now;
@@ -157,7 +157,7 @@ export function standsOf(ask: PatchAsk, rule: StandRule = ask.cover === 'savanna
     const burnt = cover === 'taiga' ? burnOf(lookAt(aside(STRAY.fire), 'fire')) : -1, burn = burnt === 0 && part(drawOf(h, 10), 0) < STRAY.spared ? 2 : burnt, stage = burn >= 0 ? (burn as 0 | 1 | 2) : where.stage;
     if (part(h2, 16) >= keep * (stage === 0 ? 1.4 : 1)) return null;
     const giant = giants && part(h3, 24) < JUNGLE_BY.giants, x = part(h3, 0), [s0, s1, s2] = mixed ? [0.04, 0.04, 0.12] : rule.kinds;
-    const who = giant ? cast.length - 1 : x < s0 ? where.main : x < s0 + s1 ? where.second : x < s0 + s1 + s2 && kin.who >= 0 ? kin.who : draw(part(h3, 8), any);
+    const who = giant ? cast.length - 1 : x < s0 ? where.main : x < s0 + s1 ? where.second : x < s0 + s1 + s2 && kin.who >= 0 && part(h4, 4) < mains[kin.who]!.roof ? kin.who : draw(part(h3, 8), roofs);
     // Its age by its stand's: a thicket's young, a few grown over them; an old one's old, some ancient; what stands dead, where there was time to die; more young at an edge.
     const t = part(h0, 24), of = AT_STAGE[stage]!, e = stage === 0 ? 0 : 0.3 * edgeBy(p, m);
     const fate = (drawOf(h, 5) >>> 8) / 2 ** 24, oldest = ancient * (stage === 2 ? 2.4 : stage === 1 ? 0.3 : 0);

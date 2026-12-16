@@ -5,13 +5,16 @@ import { ANCIENT, DEAD, HALF, OLD, RELIC, YOUNG } from './ageing.ts';
 import type { V3 } from './growth.ts';
 import { meanOf, moistOf, type TreePlace, type WorldMark } from './world.ts';
 
-export type BarkKind = 'ridged' | 'plated' | 'corky' | 'paper' | 'shedding' | 'smooth';
+/** `ringed`: a palm's stem; `shaggy`: a tree fern's, matted with roots (never a broad tree's: `stemBark`). */
+export type BarkKind = 'ridged' | 'plated' | 'corky' | 'paper' | 'shedding' | 'smooth' | 'ringed' | 'shaggy';
 /**
  * Its colour, and what shows in its furrows and where it has peeled; how deep its furrows are (0 to 1), how far apart, m, how many times longer than wide its ridges; how
  * much of it has peeled; how many dashes lie across it (a birch's, a cherry's); moss at its foot, lichen on it (each 0 to 1).
  */
-export type Bark = { kind: BarkKind; col: V3; under: V3; furrow: number; wide: number; long: number; peel: number; dashes: number; moss: number; lichen: number };
+export type Bark = { kind: BarkKind; col: V3; under: V3; furrow: number; wide: number; long: number; peel: number; dashes: number; moss: number; lichen: number; /** A palm's rings: how far apart, m, how deep. */ rings?: readonly [number, number] };
 
+/** Those that a trunk which thickens grows. */
+type Grows = Exclude<BarkKind, 'ringed' | 'shaggy'>;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mix = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -27,14 +30,14 @@ export function barkOf(p: TreePlace, mark: WorldMark, r: () => number): Bark {
   const [which, shade, tint, size, depth, under, some] = [r(), r(), r(), r(), r(), r(), r()] as const;
   const mean = meanOf(p.warmth), moist = moistOf(p), cold = clamp((5 - p.warmth[2]) / 12), wetWarm = clamp((mean - 16) / 6) * clamp((moist - 0.9) / 0.6), dry = clamp((0.9 - moist) / 0.5), burns = clamp((mark.bark - 1.7) / 2);
   // How many of a place's species have each.
-  const odds: Record<BarkKind, number> = { ridged: 1 - 0.75 * wetWarm, plated: 0.35 + 0.7 * dry, corky: 0.1 + 2.5 * burns, paper: 0.05 + 0.5 * cold * (1 - burns), shedding: (0.18 + 0.5 * wetWarm + 0.3 * dry) * (1 - burns), smooth: (0.3 + 1.1 * wetWarm) * (1 - burns) };
-  let left = which * Object.values(odds).reduce((a, b) => a + b, 0), kind: BarkKind = 'ridged';
-  for (const [k, w] of Object.entries(odds) as [BarkKind, number][]) if ((left -= w) < 0) {
+  const odds: Record<Grows, number> = { ridged: 1 - 0.75 * wetWarm, plated: 0.35 + 0.7 * dry, corky: 0.1 + 2.5 * burns, paper: 0.05 + 0.5 * cold * (1 - burns), shedding: (0.18 + 0.5 * wetWarm + 0.3 * dry) * (1 - burns), smooth: (0.3 + 1.1 * wetWarm) * (1 - burns) };
+  let left = which * Object.values(odds).reduce((a, b) => a + b, 0), kind: Grows = 'ridged';
+  for (const [k, w] of Object.entries(odds) as [Grows, number][]) if ((left -= w) < 0) {
     kind = k;
     break;
   }
   const brown = mix(mix(DARK, LIGHT, shade), WARM, tint > 0.75 ? 0.6 : 0.15 * tint);
-  const of: Record<BarkKind, Omit<Bark, 'kind' | 'moss' | 'lichen'>> = {
+  const of: Record<Grows, Omit<Bark, 'kind' | 'moss' | 'lichen'>> = {
     ridged: { col: brown, under: times(brown, 0.62), furrow: lerp(0.45, 0.95, depth), wide: lerp(0.03, 0.065, size), long: lerp(6, 16, some), peel: 0, dashes: 0 },
     plated: { col: mix(brown, GREY, 0.3 * shade), under: times(brown, 0.58), furrow: lerp(0.4, 0.8, depth), wide: lerp(0.045, 0.09, size), long: lerp(1, 2.2, some), peel: 0, dashes: 0 },
     corky: { col: mix(brown, LIGHT, 0.4), under: times(brown, 0.5), furrow: lerp(0.8, 1, depth), wide: lerp(0.07, 0.12, size), long: lerp(2.5, 6, some), peel: 0, dashes: 0 },
@@ -56,5 +59,11 @@ export function barkAt(b: Bark, age: number): Bark {
   if (age === DEAD) return { ...b, col: mix(b.col, [0.46, 0.43, 0.39], 0.78), under: times(mix(b.col, DARK, 0.4), 0.9), furrow: 0.3, wide: 0.06, long: 18, peel: 0.32, dashes: 0, moss: Math.min(1, b.moss + 0.1), lichen: Math.min(1, b.lichen + 0.2) };
   return b;
 }
+/** A stem that bears its leaves in a tuft: ringed and pale, or black-brown and matted. */
+export function stemBark(b: Bark, shaggy: boolean, r: () => number): Bark {
+  const [shade, tint, ring, deep] = [r(), r(), r(), r()] as const;
+  if (shaggy) return { ...b, kind: 'shaggy', col: mix([0.2, 0.145, 0.105], [0.31, 0.22, 0.15], shade), under: [0.12, 0.09, 0.07], furrow: 0.95, wide: 0.022, long: 9, peel: 0, dashes: 0, moss: Math.min(1, b.moss + 0.25) };
+  return { ...b, kind: 'ringed', col: mix(mix([0.36, 0.34, 0.3], [0.5, 0.46, 0.39], shade), WARM, 0.35 * tint), under: [0.24, 0.2, 0.17], furrow: 0.1, wide: 0.03, long: 14, peel: 0, dashes: 0, rings: [lerp(0.09, 0.24, ring), lerp(0.5, 1, deep)] };
+}
 /** The numbers glTrees.ts reads, three vec4 (its colour apart). */
-export const barkNumbers = (b: Bark): number[] => [b.furrow, b.wide, b.long, b.peel, ...b.under, b.dashes, b.moss, b.lichen, 0, 0];
+export const barkNumbers = (b: Bark): number[] => [b.furrow, b.wide, b.long, b.peel, ...b.under, b.dashes, b.moss, b.lichen, ...(b.rings ?? [0, 0])];

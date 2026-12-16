@@ -56,6 +56,9 @@ const GENES: readonly (readonly [keyof Genes, string, number, number, number, st
   ['crook', 'Bent trunk', 0, 0.5, 0.01, 'How bent its trunk is.'],
   ['lop', 'Lopsided', 0, 2, 0.05, 'How uneven its crown is, round it.'],
   ['stems', 'Trunks', 1, 4, 1, 'How many trunks leave its foot. They share one crown, and it costs no more than any tree.'],
+  ['bottle', 'Swollen trunk', 0, 1, 0.05, 'How far its trunk is swollen with water, as a baobab keeps some for the dry months.'],
+  ['stilts', 'Props', 0, 1, 0.05, 'How high the props start that hold it up in soft ground.'],
+  ['planks', 'Plank roots', 0, 1, 0.05, 'How high the walls of root climb that hold a tall one up.'],
   ['years', 'Years', 4, 40, 1, 'How many years it grows. Too few, and its crown is left unfilled.'],
   ['vigour', 'Vigour', 1, 4, 0.05, 'How much it has to give each year.'],
 ];
@@ -91,8 +94,9 @@ function address(k: Kept): string {
 type Item = { species: Species; tree: number; age: number; nth: number; name: Name; label: string; /** In a patch: which of its cast, of a hundred trees how many. */ part?: { who: number; share: number; giant: boolean } };
 /** What is shown of it, with how it went. */
 type Made = { tree: Tree; facts?: Grown['facts'] };
-const FORM = { broad: 'broad', column: 'column', flat: 'umbrella', giant: 'a giant', small: 'small' } as const;
-const BARKS = { ridged: 'ridged', plated: 'plated', corky: 'corky', paper: 'papery', shedding: 'shedding', smooth: 'smooth' } as const;
+const FORM = { broad: 'broad', column: 'column', flat: 'umbrella', giant: 'a giant', small: 'small', spire: 'a spire', palm: 'a palm', fern: 'a tree fern', forked: 'forked, tufts of swords' } as const;
+const NEEDLES = { comb: 'needles, ', tuft: 'brushes of needles, ', knot: 'soft needles in tufts, ', cord: 'scales, ' } as const;
+const BARKS = { ridged: 'ridged', plated: 'plated', corky: 'corky', paper: 'papery', shedding: 'shedding', smooth: 'smooth', ringed: 'ringed', shaggy: 'shaggy' } as const;
 const SHED = { keeps: 'keeps its leaves', cold: 'bare in winter', dry: 'bare in the dry' } as const;
 function speciesNow(k: Kept, here: Here, nth = k.seed): Species {
   const s = speciesOf(seedIn(here.number, nth), here.place, here.world);
@@ -213,7 +217,7 @@ function viewOf(k: Kept, here: Here | null): Orbit {
   if (!items.length) return { round: 0, lift: 0.26, far: 90, at: [0, 3, 0] };
   // (A patch's from within it, standing: across a glade, or an open land.)
   if (k.show === 'patch') return { round: 0.7, lift: here?.cover === 'savanna' ? -0.06 : -0.12, far: here?.cover === 'savanna' ? 58 : 30, at: [0, 5.2, 0] };
-  const tall = Math.max(...items.map((it) => it.species.genes.tall * [0.45, 0.72, 1, 1.16, 1.35, 1, 1.1][it.age]!));
+  const tall = Math.max(...items.map((it) => it.species.genes.tall * (it.species.matter.frond ? [0.1, 0.5, 1, 1.2, 1.4, 1, 1.1] : [0.45, 0.72, 1, 1.16, 1.35, 1, 1.1])[it.age]! + 0.5 * (it.species.matter.frond?.long ?? 0)));
   const wide = items.slice(0, items.length > 7 ? 6 : 7).reduce((s, it) => s + it.species.genes.wide * 1.22 * CROWN_AT[it.age]! + 3, 0) * (k.show === 'ages' ? 1.15 : 1);
   const two = items.length > 7;
   return { round: 0, lift: two ? 0.26 : 0.1, far: Math.max(6, tall * 2, wide * (two ? 0.85 : 0.9) + (two ? tall * 0.9 : 0)), at: [0, tall * (two ? 0.15 : 0.46), 0] };
@@ -453,7 +457,7 @@ export function TreeMaker() {
                 <button type="button" disabled={k.show === 'one'} onClick={() => pick(i)}>
                   <b>{k.show === 'species' ? it.name.plain : it.label}</b> {(k.show === 'species' || k.show === 'one' || k.show === 'patch') && <i>{it.name.latin}</i>}
                   {kin && <span>{`${kin.length} of the ${stood.length} trees here${of(ANCIENT) ? `, ${of(ANCIENT)} ancient` : ''}${of(DEAD) ? `, ${of(DEAD)} dead` : ''}${of(RELIC) ? `, ${of(RELIC)} ancient dead` : ''}`}</span>}
-                  <span>{`${FORM[it.species.form]}, ${it.species.genes.stems > 1 ? `${it.species.genes.stems} trunks, ` : ''}${SHED[it.species.habit]}, ${BARKS[it.species.matter.bark.kind]} bark`}</span>
+                  <span>{`${FORM[it.species.form]}, ${it.species.genes.bottle ? 'its trunk swollen, ' : ''}${it.species.genes.stilts ? 'on props, ' : ''}${it.species.genes.planks ? 'plank roots, ' : ''}${it.species.genes.stems > 1 ? `${it.species.genes.stems} trunks, ` : ''}${it.species.matter.leaf.needles ? NEEDLES[it.species.matter.leaf.needles.make] : ''}${SHED[it.species.habit]}, ${BARKS[it.species.matter.bark.kind]} bark`}</span>
                   {t && size && (
                     <span>
                       {size.high.toFixed(1)} m high, {(2 * size.reach).toFixed(1)} across · {Math.round(t.full.length / 36).toLocaleString('en')} triangles, {Math.round(t.mid.length / 36).toLocaleString('en')} mid

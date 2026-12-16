@@ -51,6 +51,10 @@ export type Genes = {
   shed: number;
   /** How many trunks leave its one foot: one tree still, one crown over them all (two to four; 1 for most). */
   stems: number;
+  /** How far its trunk is swollen with water (a baobab's, 1: some six times a usual one, narrowing at once into its limbs); how high it stands on props, how high plank roots climb it (0 none to 1). */
+  bottle: number;
+  stilts: number;
+  planks: number;
   /** How it wanders from shoot to shoot; how bent its trunk is; how lopsided its crown. */
   wander: number;
   crook: number;
@@ -61,9 +65,14 @@ export type Genes = {
 };
 
 /** A place where its wood bends, forks or ends: where, how thick, its parent, the next on its own line, the shoots that leave there. */
-export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number; /** Dead wood, no leaf on it; broken off there (ageing.ts). */ bare?: boolean; broke?: boolean };
+export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number; /** Dead wood, no leaf on it; broken off there (ageing.ts). */ bare?: boolean; broke?: boolean; /** A tuft of leaves at its end, so big against the biggest (plume.ts, fronds.ts). */ head?: number };
 export type Skeleton = {
   joints: Joint[];
+  /** Its trunk's radius as other trees' go, where it is swollen; its props, its plank roots (growth.ts Genes). */
+  slim?: number;
+  props?: { stilts: number; planks: number };
+  /** A spire's (spire.ts): from this order on its shoots are twigs, hung with needles. */
+  twigs?: number;
   /** Where its thick wood is broken (breaks.ts); if it lies, where its foot is, and the way its trunk goes from there. */
   cuts?: Cut[];
   lies?: { at: V3; up: V3 };
@@ -92,7 +101,8 @@ export function outlineAt(g: Pick<Genes, 'widest' | 'under' | 'over' | 'flat'>, 
   return g.flat ? egg * (1 - g.flat) + (0.12 + 0.88 * t ** (1 + 1.6 * g.flat)) * g.flat : egg;
 }
 
-type Node = { p: V3; way: V3; parent: number; order: number; main: number; sides: number[]; tip: boolean; buds: (V3 | null)[]; born: number; dead: boolean; q: number; lit: number; ends: number };
+/** A joint as it grows: what `finished` takes of it is its place, its line and what leaves it (the spires', the palms': spire.ts, plume.ts). */
+export type Node = { p: V3; way: V3; parent: number; order: number; main: number; sides: number[]; tip: boolean; buds: (V3 | null)[]; born: number; dead: boolean; q: number; lit: number; ends: number };
 type Bud = { i: number; way: V3; side: number; toward: V3; q: number };
 const GOLDEN = 2.39996;
 /** The most a shoot turns from one joint to the next, radians: a bough bends, it doesn't loop. */
@@ -231,6 +241,12 @@ export function grow(seed: number, g: Genes): Skeleton {
     const grown: [Bud, number][] = [];
     N.forEach((n, i) => {
       if (n.dead || !V[i]) return;
+      if (i === root && stems > 1) {
+        // (Several trunks: each has its own roots. By its room alone, the one ahead took all and left the others bare sticks at its foot.)
+        const trunks = [n.main, ...n.sides].filter((c) => N[c]!.q);
+        for (const c of trunks) V[c] = V[i]! * (0.7 / trunks.length + (0.3 * N[c]!.q) / n.q);
+        return;
+      }
       const lead = n.order === 0 || !led ? g.lead : 0.5;
       const main = n.main >= 0 ? N[n.main]!.q : own[i]!.reduce((s, b) => s + (b.side < 0 ? b.q : 0), 0);
       const side = n.sides.reduce((s, c) => s + N[c]!.q, 0) + own[i]!.reduce((s, b) => s + (b.side >= 0 ? b.q : 0), 0);
@@ -306,6 +322,16 @@ export function grow(seed: number, g: Genes): Skeleton {
     const alone = n.order === 1 && n.p[1] < y0 + 0.14 * (high - y0) && n.ends < 0.045 * (N[0]!.ends || 1);
     if (alone || (bears[i]! > 8 && bears[i]! > (g.flat > 0.3 ? 1.7 : 1.35) * usual * n.ends)) fell(N, i);
   });
+  // (Of several trunks, one that came to nothing, or has lost all it bore: a stick at the foot of the others.)
+  if (N[root]!.sides.length) {
+    const left = N.map((n) => Number(!n.dead));
+    for (let i = N.length - 1; i > 0; i--) if (!N[i]!.dead) left[N[i]!.parent]! += left[i]!;
+    // (The first of them too: the one that bears most is its main line.)
+    const all = [N[root]!.main, ...N[root]!.sides].filter((i) => i >= 0).sort((a, b) => left[b]! - left[a]!);
+    N[root]!.main = all[0]!;
+    N[root]!.sides = all.slice(1);
+    for (const i of all.slice(1)) if (left[i]! < (0.3 / stems) * left[root]!) fell(N, i);
+  }
   return finished(N, g, taken / (room.length || 1));
 }
 
@@ -323,7 +349,7 @@ function fell(N: Node[], i: number) {
 }
 
 /** Its living joints alone: its lines eased (old wood fills its bends), their thickness by what each bears (the pipe model), its foot as its species' is. */
-function finished(N: Node[], g: Genes, full: number): Skeleton {
+export function finished(N: Node[], g: Genes, full: number): Skeleton {
   const places = new Map<number, number>();
   N.forEach((n, i) => !n.dead && places.set(i, places.size));
   const living = N.filter((n) => !n.dead);
@@ -335,7 +361,8 @@ function finished(N: Node[], g: Genes, full: number): Skeleton {
     let sum = mul(w, 1);
     for (const by of [-1, 1]) {
       let j = i;
-      for (const k of [0.75, 0.4]) {
+      // (Far along its line: a limb is one curve, not a chain of straight lengths.)
+      for (const k of [0.95, 0.8, 0.6, 0.4, 0.2]) {
         j = line(j, by);
         if (j < 1) break;
         sum = add(sum, mul(ways[j]!, k));
@@ -359,6 +386,14 @@ function finished(N: Node[], g: Genes, full: number): Skeleton {
   const k = (g.foot * Math.min(1.1, top / g.tall) ** 1.5) / joints[0]!.r;
   for (const j of joints) j.r = Math.max(0.006, j.r * k * (j.order === 0 && j.p[1] < base ? 0.82 + 0.18 * (1 - j.p[1] / base) ** 1.5 : 0.82));
 
+  // A swollen trunk: fullest half way up, narrowing at once where its limbs leave it, they thick for some way.
+  if (g.bottle > 0)
+    for (const j of joints) {
+      const u = j.p[1] / Math.max(0.5, base);
+      if (j.order === 0 && u <= 1) j.r = g.foot * (1 + 5.2 * g.bottle) * (u < 0.62 ? 0.9 + 0.12 * Math.sin((Math.PI * u) / 0.62) : 0.9 - 0.42 * ((u - 0.62) / 0.38) ** 1.6);
+      else j.r *= 1 + 2.4 * g.bottle * Math.exp(-Math.max(0, j.p[1] - base) / (0.09 * g.tall)) * Math.exp(-Math.max(0, j.order - 1));
+    }
+
   // What its check reads.
   let [ends, x, z, reach, back, boughs] = [0, 0, 0, 0, 0, 0];
   const fifths = [0, 0, 0, 0, 0];
@@ -380,7 +415,7 @@ function finished(N: Node[], g: Genes, full: number): Skeleton {
   }
   const asked = [0, 1, 2, 3, 4].map((f) => outlineAt(g, (f + 0.5) / 5) ** 2 + 0.05);
   const sum = asked.reduce((s, a) => s + a, 0);
-  return { joints, top, base, full, ends, off: Math.hypot(x, z) / (ends || 1) / (g.wide / 2), reach: reach / (g.wide / 2), emptiest: Math.min(...[1, 2, 3].map((f) => fifths[f]! / (ends || 1) / (asked[f]! / sum))), back: back / (boughs || 1) };
+  return { joints, top, base, ...(g.bottle > 0 ? { slim: g.foot } : {}), ...(g.stilts > 0 || g.planks > 0 ? { props: { stilts: g.stilts * Math.min(base, 5), planks: g.planks * Math.min(0.22 * g.tall, 0.8 * base, 7.5) } } : {}), full, ends, off: Math.hypot(x, z) / (ends || 1) / (g.wide / 2), reach: reach / (g.wide / 2), emptiest: Math.min(...[1, 2, 3].map((f) => fifths[f]! / (ends || 1) / (asked[f]! / sum))), back: back / (boughs || 1) };
 }
 
 /** What is wrong with a grown tree, in words; nothing: it may stand. */
@@ -395,5 +430,6 @@ export function faults(t: Skeleton, g: Genes): string[] {
   if (t.reach < 0.6) out.push('too narrow');
   // (Read from the middle of its foot: of several trunks, each leaning out, the inner boughs always point to it.)
   if (t.back > 0.3 && g.stems < 2) out.push('boughs turned back');
+  if (Math.round(g.stems) > 1 && !t.joints[0]!.sides.length) out.push('one trunk alone');
   return out;
 }

@@ -42,8 +42,8 @@ export const growKind = (kind: KindName, age: number): Promise<Tree> => grow(`ki
 const KEPT = 60;
 const seeded = new Map<string, Promise<Grown>>();
 /** One tree of a species (its `tree`th) at an age. */
-export function growSpecies({ seed, genes, matter, young, most }: Grows, tree: number, age: number): Promise<Grown> {
-  const species: Grows = { seed, genes, matter, young, most };
+export function growSpecies({ seed, genes, build, matter, young, most }: Grows, tree: number, age: number): Promise<Grown> {
+  const species: Grows = { seed, genes, build, matter, young, most };
   const key = `species ${tree} ${age} ${JSON.stringify(species)}`;
   const was = seeded.get(key);
   const now = was ?? inWorker(key, { species, tree, variant: age }, () => makeGrown(species, tree, age));

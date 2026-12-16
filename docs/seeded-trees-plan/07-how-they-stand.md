@@ -92,7 +92,7 @@ Lane and Prusinkiewicz (2002) grow whole woods year by year, which no tile can d
 **On a slope** (the owner: "will those lay flat on a slanted terrain?"; `trees/lay.ts`, the tool's "Ground"): a standing tree upright, its roots bent to the slope; a fallen one along the ground from its foot to its far end, over a
 hump between. In the game: three of the ground's heights for each that lies.
 
-**Left for later**: cold woods and jungles once their trees exist (phase 3); tree lines, streams, dry slopes; how many of the lower storey at most.
+Cold woods and jungles, once phase 3 had their trees: part 08, "What was measured". **Left for later**: tree lines, streams, dry slopes; how many of the lower storey at most.
 
 ## What any rule must hold
 

@@ -4,6 +4,7 @@ import { add, cross, dot, mul, stream, sub, unit, type Skeleton, type V3 } from 
 import { card, limb, MAT, Mesh, midNow, ownLeaf, treeOf, type Seg, type Tree } from './make.ts';
 import { GROWN } from './ageing.ts';
 import { barkNumbers, type Bark } from './bark.ts';
+import { frondNumbers, fronds, type Frond } from './fronds.ts';
 import { leafNumbers, leafOn, sprayFor, type Leaf, type Spray } from './foliage.ts';
 import { skin } from './wood.ts';
 
@@ -13,13 +14,17 @@ export type Matter = {
   cols: [V3, V3];
   twigCol: V3;
   leaf: Leaf;
+  /** Never bare (an evergreen): its end twigs are not drawn, always under its leaves; its leaves have their triangles. */
+  kept?: boolean;
+  /** Leaves in tufts, in place of any other (a palm's, a tree fern's, a dragon tree's). */
+  frond?: Frond;
 };
 /**
  * The most triangles a tree may have, whatever grew (the owner, 2026-12-16: "we might need a poly limit for each tree"): young, half-grown, grown, old, ancient, dead, ancient dead, in full and at
  * its middle level. Held to by its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing.
  */
 export const LIMITS = [[3600, 1300], [7200, 2500], [12000, 4000], [15000, 5000], [15000, 5000], [5000, 1800], [7000, 2400]] as const;
-const WOOD_SHARE = 0.42;
+const WOOD_SHARE = 0.34;
 /** Its twig cards' share of its limit, at most. */
 const TWIG_SHARE = 0.16;
 /**
@@ -31,7 +36,7 @@ const coarseAt = (high: number) => Math.min(1.6, Math.max(0.85, 0.85 + (high - 5
 /** The tree of a skeleton, in full and at its middle level. */
 export function treeFrom(t: Skeleton, o: Matter, seed: number, age = GROWN): Tree {
   const tree = treeOf(() => mesh(t, o, seed, age), true, true);
-  return { ...tree, leaf: leafNumbers(o.leaf, sprayOf(t, o)), barks: barkNumbers(o.bark) };
+  return { ...tree, leaf: o.frond ? frondNumbers(o.frond) : leafNumbers(o.leaf, sprayOf(t, o), cardFor(t, o)), barks: barkNumbers(o.bark) };
 }
 
 function mesh(t: Skeleton, o: Matter, seed: number, age: number): Mesh {
@@ -44,8 +49,57 @@ function mesh(t: Skeleton, o: Matter, seed: number, age: number): Mesh {
     laid = wood(m, t, o, seed, MID, coarse);
     if (m.out.length / 36 + 2 * laid.cards.filter((c) => c.bears).length <= limit * WOOD_SHARE) break;
   }
-  leaves(m, t, laid!.cards, o, stream(seed, 42), MID, limit);
+  if (o.frond) fronds(m, t, o.frond, o.cols, seed, MID, limit);
+  else (t.twigs ? boughs : leaves)(m, t, laid!.cards, o, stream(seed, 42), MID, limit);
+  if (t.joints[0]!.bare) settle(m);
   return m;
+}
+
+/**
+ * A dead tree's loose ends taken away: a break can cut a thin limb off what bore it, and it then hung in the air (the owner, 2026-12-16: "flying roots"). Its pieces, each of triangles
+ * that share corners, reached from the ground on, each from one its box touches; what is never reached goes.
+ */
+function settle(m: Mesh) {
+  const F = 12, T = 3 * F, n = m.out.length / T, ids = new Map<string, number>(), up: number[] = [];
+  const root = (i: number): number => {
+    while (up[i] !== i) i = up[i] = up[up[i]!]!;
+    return i;
+  };
+  const corner = (o: number) => {
+    const key = `${Math.round(m.out[o]! * 1e3)},${Math.round(m.out[o + 1]! * 1e3)},${Math.round(m.out[o + 2]! * 1e3)}`;
+    let i = ids.get(key);
+    if (i === undefined) ids.set(key, (i = up.push(up.length) - 1));
+    return i;
+  };
+  const of = Array.from({ length: n }, (_, t) => {
+    const [a, b, c] = [corner(t * T), corner(t * T + F), corner(t * T + 2 * F)];
+    up[root(b)] = root(a);
+    up[root(c)] = root(a);
+    return a;
+  });
+  const boxes = new Map<number, number[]>();
+  of.forEach((a, t) => {
+    const r = root(a), b = boxes.get(r) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let c = 0; c < 3; c++)
+      for (let k = 0; k < 3; k++) {
+        const v = m.out[t * T + c * F + k]!;
+        b[k] = Math.min(b[k]!, v);
+        b[k + 3] = Math.max(b[k + 3]!, v);
+      }
+    boxes.set(r, b);
+  });
+  const left = new Set(boxes.keys()), reached = [...left].filter((r) => boxes.get(r)![1]! < 0.1);
+  for (const r of reached) left.delete(r);
+  for (let r = reached.pop(); r !== undefined && left.size; r = reached.pop()) {
+    const a = boxes.get(r)!;
+    for (const q of left) {
+      const b = boxes.get(q)!;
+      if ([0, 1, 2].some((k) => b[k]! > a[k + 3]! + 0.015 || b[k + 3]! < a[k]! - 0.015)) continue;
+      left.delete(q);
+      reached.push(q);
+    }
+  }
+  if (left.size) m.out = of.flatMap((a, t) => (left.has(root(a)) ? [] : m.out.slice(t * T, (t + 1) * T)));
 }
 
 /** A twig card: from where to where, how thick its wood is there, m; whether others leave from it. */
@@ -59,12 +113,12 @@ export type Laid = { segs: Seg[]; tubes: { pts: V3[]; radii: number[]; sides: nu
  * or its twigs be stretched over its place (the spikes they saw next): one too thin for a tube is one flat card from its foot to its end, as thick as it is.
  * `size`: how far a card goes on past its end, for its last leaves. `coarse`: so many times simpler.
  */
-export function layWood({ joints, cuts, lies: fallen }: Skeleton, MID: boolean, coarse: number, size = 0.5): Laid {
+export function layWood({ joints, cuts, lies: fallen, twigs, slim }: Skeleton, MID: boolean, coarse: number, size = 0.5): Laid {
   const foot = joints[0]!.r;
   // (Never so coarse a grid that its trunk's own foot is lost in it. As a surface only what is well thicker than that: thinner, it was cut into pieces.)
   // (Finer where it is broken: its splinters are no wider.)
   const cell = Math.min(foot * 0.55, (cuts?.length ? Math.min(0.13, Math.max(0.035, foot * 0.19)) : Math.min(0.15, Math.max(0.045, foot * 0.28))) * (MID ? 1.9 : 1) * Math.sqrt(coarse));
-  const thin = Math.max(cell * (MID ? 1.5 : 1.13), foot * (MID ? 0.5 : 0.4));
+  const thin = Math.max(cell * (MID ? 1.5 : 1.13), (slim ?? foot) * (MID ? 0.5 : 0.4));
   const out: Laid = { segs: [], tubes: [], cards: [], on: joints.map(() => null), cell };
   // (How many shoots' ends each joint bears.)
   const ends = joints.map((j) => (j.main < 0 ? 1 : 0));
@@ -92,7 +146,7 @@ export function layWood({ joints, cuts, lies: fallen }: Skeleton, MID: boolean, 
     const end = line.length - 1, tip = joints[line[end]!]!;
     const beyond = unit(sub(tip.p, joints[line[end - 1] ?? line[end]!]!.p));
     // A thin one that bears few others: a card, straight from its foot to its end; what leaves it leaves from there.
-    if (!k && from && rad(0) < (MID ? 0.016 : 0.005) * coarse && ends[i]! <= (MID ? 4 : 2) * coarse) {
+    if (!k && from && ((twigs && j.order >= twigs) || (rad(0) < (MID ? 0.016 : 0.005) * coarse && ends[i]! <= (MID ? 4 : 2) * coarse))) {
       const way = sub(tip.p, from), long = Math.hypot(...way) || 0.1;
       for (let q = 1; q <= end; q++) out.on[line[q]!] = add(from, mul(way, q / end));
       out.cards.push({ a: from, b: add(from, mul(way, tip.broke ? 1 : 1 + (0.45 * size) / long)), r: rad(0), bears: ends[i]! > 1 });
@@ -129,12 +183,54 @@ export function layWood({ joints, cuts, lies: fallen }: Skeleton, MID: boolean, 
 
 /** Its trunk, its roots and its boughs. */
 function wood(m: Mesh, t: Skeleton, o: Matter, seed: number, MID: boolean, coarse: number): Laid {
-  const laid = layWood(t, MID, coarse, cardFor(t, o));
+  // (A spire's twigs end with their needles: longer, they stood out as hairs.)
+  const laid = layWood(t, MID, coarse, t.twigs || o.frond ? 0 : cardFor(t, o));
   for (const { pts, radii, sides } of laid.tubes) limb(m, pts, radii[0]!, radii.at(-1)!, sides, o.bark.col, MAT.bark, 0, 0, () => 0.5, radii);
   const segs = [...laid.segs];
   roots(segs, t.joints[0]!.r, stream(seed, 41), t.lies && { ...t.lies, least: 1.15 * laid.cell });
   skin(m, segs, MAT.bark, laid.cell, MID, coarse, t.cuts);
+  if (t.props && !t.lies) props(m, t, o, stream(seed, 46), MID);
   return laid;
+}
+
+/**
+ * What holds it up where the ground is soft: props arching down from its trunk into the mud (a mangrove's, a screw pine's), or planks, walls of wood from high up its trunk far out over the ground (a
+ * jungle giant's), more of them on one side, each winding a little.
+ */
+function props(m: Mesh, t: Skeleton, o: Matter, r: () => number, MID: boolean) {
+  const { stilts, planks } = t.props!, foot = t.slim ?? t.joints[0]!.r, a0 = r() * 6.28;
+  /** Its trunk's middle so high. */
+  const at = (y: number): V3 => {
+    let i = 0;
+    while (t.joints[i]!.main >= 0 && t.joints[t.joints[i]!.main]!.p[1] < y) i = t.joints[i]!.main;
+    return [t.joints[i]!.p[0], y, t.joints[i]!.p[2]];
+  };
+  if (stilts > 0)
+    for (let k = 0, n = MID ? 6 : 10; k < n; k++) {
+      const high = stilts * (0.28 + 0.72 * ((k * 0.618) % 1)), far = 0.35 + high * (0.5 + 0.3 * r()), a = a0 + (6.28 * k) / n + 0.5 * (r() - 0.5), from = at(high), thick = foot * (0.2 + 0.12 * r()), steps = MID ? 3 : 6;
+      const pts = Array.from({ length: steps + 1 }, (_, i): V3 => {
+        const u = i / steps, x = far * u ** 0.75 * (from[1] > 0 ? 1 : 0);
+        return [from[0] + Math.cos(a) * x, high * (1 + 0.1 * Math.sin(Math.PI * u) - u ** 1.9) - (0.25 + 0.45 * far) * u ** 6, from[2] + Math.sin(a) * x];
+      });
+      limb(m, pts, thick, 0.8 * thick, MID ? 3 : 5, o.bark.col, MAT.bark, 0, 0, () => 0.5);
+    }
+  if (planks > 0.4)
+    for (let k = 0, n = 4 + Math.floor(2 * r()); k < n; k++) {
+      // (Deep enough to stand on a slope. A wall: its top edge falls from the trunk in a hollow curve, its two faces as far apart as it is thick.)
+      const big = 0.55 + 0.45 * Math.max(0, Math.cos((6.28 * k) / n)) + 0.2 * (r() - 0.5), high = planks * big, far = (0.62 * high + 2 * foot) * (0.65 + 0.7 * r()), thick = 0.035 + 0.03 * Math.min(2, foot), steps = MID ? 3 : 7, a = a0 + (6.28 * k) / n + 0.4 * (r() - 0.5), wind = 0.9 * (r() - 0.5);
+      const edge = (i: number): { top: V3; low: V3; side: V3 } => {
+        const u = i / steps, b = a + wind * u * u, x = 0.5 * foot + (far - 0.5 * foot) * u, c: V3 = [Math.cos(b) * x, 0, Math.sin(b) * x];
+        return { top: [c[0], high * (1 - u) ** 3.1 + 0.16 * (1 - u) + 0.02, c[2]], low: [c[0], -0.3 - 0.45 * x, c[2]], side: [-Math.sin(b), 0, Math.cos(b)] };
+      };
+      for (let i = 0; i < steps; i++) {
+        const [p, q] = [edge(i), edge(i + 1)], w = (i1: number) => thick * (1 - (0.45 * i1) / steps), put = (v: V3, s: V3, k1: number) => add(v, mul(s, k1)), run: V3 = unit(sub(q.top, p.top)), up: V3 = [0, 1, 0];
+        for (const s of [-1, 1]) {
+          const n1 = mul(p.side, s), n2 = mul(q.side, s);
+          m.quad(put(p.top, p.side, s * w(i)), put(p.low, p.side, 1.5 * s * w(i)), put(q.low, q.side, 1.5 * s * w(i + 1)), put(q.top, q.side, s * w(i + 1)), [0, 0], [0, 0], [0, 0], [0, 0], run[1] < 0 ? mul(run, -1) : run, MAT.bark, [n1, n1, n2, n2]);
+        }
+        m.quad(put(p.top, p.side, -w(i)), put(p.top, p.side, w(i)), put(q.top, q.side, w(i + 1)), put(q.top, q.side, -w(i + 1)), [0, 0], [0, 0], [0, 0], [0, 0], run[1] < 0 ? mul(run, -1) : run, MAT.bark, [up, up, up, up]);
+      }
+    }
 }
 
 /** Its roots, flaring into the ground; a fallen one's (`lies`) torn out with it, more of them, broken short, round its upturned foot, never thinner than `least`, or the grid would leave bits of them in the air. */
@@ -202,10 +298,11 @@ function leaves(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: ()
 
   const size = cardFor(t, o), spray = sprayOf(t, o);
   // So many that they lie as deep as its leaves over its ground, six at most, as many wherever they are: bigger and fewer the higher.
-  const layers = Math.min(6, leaf.area);
+  // (A third more than in life: its sprays lie over each other, and a crown one sees through is a drawing of twigs.)
+  const layers = Math.min(6, 1.35 * leaf.area);
   // (All its twig cards others leave from; of the rest as many as its share has room for, evenly.)
   const [bearing, bare] = [all.filter((c) => c.bears), all.filter((c) => !c.bears)];
-  const room = Math.max(0, Math.floor((limit * TWIG_SHARE) / 2) - bearing.length), every = Math.max(1, bare.length / Math.max(1, room));
+  const room = o.kept ? 0 : Math.max(0, Math.floor((limit * TWIG_SHARE) / 2) - bearing.length), every = Math.max(1, bare.length / Math.max(1, room));
   const twigs = room ? [...bearing, ...bare.filter((_, k) => Math.floor(k / every) !== Math.floor((k - 1) / every))] : bearing;
   // (Never so few that a shoot is seen through: a narrow crown's are soon counted.)
   const want = Math.max(20 * young.length * Math.min(1, layers / 5), (layers * covers) / (leafOn(leaf, spray) * size * size));
@@ -248,7 +345,8 @@ function leaves(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: ()
     const twig = Math.floor(k / 3), a1 = twig * 2.39996 + i, way = wayOf(i);
     const u = unit(cross(way, Math.abs(way[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
     const reach = twig ? held * (0.55 + 0.45 * ((twig * 0.618) % 1)) : 0;
-    const off = mul(add(add(mul(u, Math.cos(a1)), mul(cross(way, u), Math.sin(a1))), mul(out, 0.35)), reach);
+    // (Out and up from the shoot: the leaves in front, the wood behind them, as a crown is seen; inside and under it as they come.)
+    const lies = 0.22 * L * high, off = add(mul(add(add(mul(u, Math.cos(a1)), mul(cross(way, u), Math.sin(a1))), mul(out, 0.35)), reach), [out[0] * lies, 0.75 * lies, out[2] * lies]);
     const foot = add(add(add(j.p, off), mul(sub(joints[j.parent]!.p, j.p), k === 0 ? 0.1 : back)), mul(N, lift * 0.4 * L));
     const a = add(foot, mul(to, -0.06 * L)), tip = add(a, mul(to, L));
     // Its colour mostly its mass's, darker under it.
@@ -258,6 +356,53 @@ function leaves(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: ()
     card(m, [a, tip], () => spray.half * L, () => N, col, ownLeaf(MAT.spray), (p) => unit(add(add(mul(unit(sub(p, heap.at)), 0.8), mul(unit(sub(p, crown)), 0.3)), mul(N, 0.14))));
   }
   twigsOn(m, twigs, o, crown, all.length, MID);
+}
+
+/**
+ * A spire's needles: a spray on each side twig, lying with its bough where its twigs are spread, edge down where they hang; one after the other along each bough, its last
+ * reaching past it; a few round its top. Lit a bough at a time, lighter on its upper side: storeys, not one green cone. Where its share has no room for all, every so
+ * many of them, each bigger; where it has more, a second one across the first.
+ */
+function boughs(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: () => number, MID: boolean, limit: number) {
+  const { joints } = t, spray = sprayOf(t, o), living = (j: Skeleton['joints'][number]) => !j.bare && j.order > 0 && j.parent >= 0;
+  type Spot = { a: V3; b: V3; N: V3; bough: number; stalk: boolean };
+  const spots: Spot[] = [], of = joints.map((_, i) => i), wayTo = (i: number): V3 => unit(sub(joints[i]!.p, joints[joints[i]!.parent]!.p));
+  joints.forEach((j, i) => {
+    if (j.parent >= 0 && joints[j.parent]!.order > 0) of[i] = of[j.parent]!;
+    if (!living(j)) return;
+    const from = joints[j.parent]!.p, way = wayTo(i);
+    // (The stalk's own: flat along it; a twig's: in the plane it makes with its bough.)
+    const stalk = j.order === 1, along = stalk ? ([0, 1, 0] as V3) : cross(way, wayTo(j.parent));
+    const up = stalk ? cross(unit(cross(way, along)), way) : along, N = unit(up[1] < 0 ? mul(up, -1) : up);
+    // (Its inner third bare of them where the next joint has no twigs: the light is gone there.)
+    if (stalk && j.main >= 0 && !j.sides.length) return;
+    spots.push({ a: stalk ? from : add(from, mul(sub(j.p, from), 0.05)), b: add(j.p, mul(way, (stalk ? (j.main < 0 ? 0.3 : 0.12) : 0.14) + 0.1 * r())), N, bough: of[i]!, stalk });
+  });
+  const top = joints.reduce((s, j) => (j.p[1] > s[1] && j.order === 0 ? j.p : s), [0, -1, 0] as V3), bare = joints.some((j) => j.order === 0 && j.bare && j.main < 0);
+  if (!bare) for (let k = 0; k < 5; k++) spots.push({ a: sub(top, [0, 0.5 - 0.09 * k, 0]), b: add(top, [0.22 * Math.cos(k * 2.4), 0.05 + 0.06 * k, 0.22 * Math.sin(k * 2.4)]), N: [Math.sin(k * 2.4), 0.2, -Math.cos(k * 2.4)], bough: 0, stalk: true });
+  const crown = joints.reduce((s, j) => Math.max(s, j.order > 0 ? Math.hypot(j.p[0], j.p[2]) : 0), 0.5);
+  const twigs = all.filter((c) => c.bears), bareOnes = all.filter((c) => !c.bears), room = Math.max(0, Math.floor((limit * TWIG_SHARE) / 2) - twigs.length), every = Math.max(1, bareOnes.length / Math.max(1, room));
+  if (room) twigs.push(...bareOnes.filter((_, k) => Math.floor(k / every) !== Math.floor((k - 1) / every)));
+  const cards = Math.max(0, Math.floor((limit - m.out.length / 36 - 2 * twigs.length - 2) / 2)), each = cards / Math.max(1, spots.length), bigger = Math.min(1.9, Math.max(1, each < 1 ? 1 / Math.sqrt(each) : 1)), tones = stream(spots.length, 44), tone = new Map<number, number>();
+  const put = (s: Spot, roll: number) => {
+    const way = unit(sub(s.b, s.a)), long = Math.hypot(...sub(s.b, s.a)) * (0.94 + 0.12 * r()) * (s.stalk ? 1 : 0.5 + 0.5 * bigger), N = unit(add(mul(s.N, Math.cos(roll)), mul(cross(way, s.N), Math.sin(roll)))), b = add(s.a, mul(way, long));
+    if (!tone.has(s.bough)) tone.set(s.bough, tones());
+    const mid = mul(add(s.a, b), 0.5), out: V3 = unit([mid[0], 0.001, mid[2]]), far = Math.min(1, Math.hypot(mid[0], mid[2]) / crown);
+    // (Darker within, and under: a hanging twig by how far it hangs.)
+    const col = mul(add(mul(o.cols[0], 0.6 * tone.get(s.bough)! + 0.4 * r()), mul(o.cols[1], 1 - 0.6 * tone.get(s.bough)! - 0.4 * r())), 0.62 + 0.28 * far + 0.16 * Math.max(0, N[1]) - 0.14 * Math.max(0, -way[1]));
+    const look = unit(add(add(mul(out, 0.62), [0, 0.5 + 0.25 * N[1], 0]), mul(N, 0.2)));
+    card(m, [s.a, b], () => Math.min(0.62, spray.half * 1.06) * long * (s.stalk ? 1 : 0.6 + 0.4 * bigger) * bigger ** 0.5, () => N, col, ownLeaf(MAT.spray), () => look);
+  };
+  let done = 0;
+  spots.forEach((s, k) => {
+    if (Math.floor((k + 1) * Math.min(1, each)) === Math.floor(k * Math.min(1, each))) return;
+    put(s, 0.5 * (r() - 0.5));
+    done++;
+  });
+  // (As many again as there is room for, each turned round its twig: brushes, not plates.)
+  const more = Math.min(cards - done, Math.round(2.4 * spots.length));
+  for (let k = 0; k < more; k++) put(spots[Math.floor((((k * 0.618) % 1) * spots.length))]!, (k % 2 ? 1 : -1) * (0.75 + 0.5 * r()));
+  twigsOn(m, twigs, o, [0, 0.6 * top[1], 0], all.length, MID);
 }
 
 /** Its twigs, last of all (glTrees.ts twigsFrom): each as thick as its wood, whatever its card's length (its number, `k` of a card as long as one is drawn for). */

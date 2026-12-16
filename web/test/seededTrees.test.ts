@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { agedBy, ANCIENT, CROWN_AT, DEAD, fateOf, GROWN, HALF, isDead, OLD, RELIC, YOUNG } from '../src/tuner/trees/ageing.ts';
 import { barkAt, barkNumbers, barkOf, type BarkKind } from '../src/tuner/trees/bark.ts';
 import { cutter } from '../src/tuner/trees/breaks.ts';
+import { growSpire, spireFaults } from '../src/tuner/trees/spire.ts';
+import { growForked, growPlume, plumeFaults, type Forked, type Plume } from '../src/tuner/trees/plume.ts';
+import { tuftAt } from '../src/tuner/trees/tufts.ts';
 import { castOf, coverFor, eldersOf, standingShare, unlike } from '../src/tuner/trees/cast.ts';
 import { leafNumbers, leafOf, leafWays, sprayFor, type LeafPlace } from '../src/tuner/trees/foliage.ts';
 import { FLORA_SOURCES, GROWN_SOURCES } from '../src/tuner/trees/glTrees.ts';
@@ -25,6 +28,7 @@ import { standsOf } from '../src/tuner/trees/stands.ts';
 import type { Stands } from '../src/tuner/trees/patch.ts';
 
 const triangles = (data: Float32Array) => data.length / STRIDE / 3;
+const matsOf = (tree: { full: Float32Array }) => [...new Set(Array.from({ length: tree.full.length / STRIDE }, (_, i) => Math.round(tree.full[i * STRIDE + 9]!)))].sort();
 const PLACES = Object.keys(CLIMATES) as ClimateName[];
 /** A broad tree by numbers of our own, whatever the rules make of a seed: what the grower and the mesher are held to. */
 const BROAD: Species = {
@@ -32,7 +36,7 @@ const BROAD: Species = {
   seed: 1,
   habit: 'cold',
   year: leafYear(yearOf(CLIMATES.mild), 'cold'),
-  genes: { tall: 22, wide: 14, base: 0.3, foot: 0.46, widest: 0.5, under: 2.2, over: 2.1, flat: 0, lead: 0.482, angle: 0.85, space: 0.5, rise: 0.12, riseSide: 0.04, stems: 1, shed: 0.28, wander: 0.3, crook: 0.06, lop: 0.5, years: 20, vigour: 1.9 },
+  genes: { tall: 22, wide: 14, base: 0.3, foot: 0.46, widest: 0.5, under: 2.2, over: 2.1, flat: 0, lead: 0.482, angle: 0.85, space: 0.5, rise: 0.12, riseSide: 0.04, stems: 1, bottle: 0, stilts: 0, planks: 0, shed: 0.28, wander: 0.3, crook: 0.06, lop: 0.5, years: 20, vigour: 1.9 },
 };
 
 describe('a tree grown from a seed', () => {
@@ -523,10 +527,14 @@ function hanging(data: Float32Array): number {
 }
 
 describe('several trunks from one foot (growth.ts stems)', () => {
-  it('is one tree: so many trunks on its one foot, one crown, within the triangles any tree may have', { timeout: 60000 }, () => {
+  it('is one tree: so many trunks on its one foot (but any that came to nothing, a bare stick beside the others), one crown, within the triangles any tree may have', { timeout: 60000 }, () => {
     for (const stems of [2, 3, 4]) {
       const g = { ...BROAD.genes, stems }, t = grow(7919, g), one = grow(7919, BROAD.genes);
-      expect(1 + t.joints[0]!.sides.length).toBe(stems);
+      const trunks = [t.joints[0]!.main, ...t.joints[0]!.sides];
+      expect(trunks.length).toBeLessThanOrEqual(stems);
+      expect(trunks.length).toBeGreaterThanOrEqual(Math.max(2, stems - 1));
+      const under = (i: number): number => 1 + [t.joints[i]!.main, ...t.joints[i]!.sides].filter((k) => k >= 0).reduce((n, k) => n + under(k), 0);
+      for (const i of trunks) expect(under(i) / t.joints.length).toBeGreaterThan(0.05);
       expect(faults(t, g)).toEqual([]);
       expect(t.top / one.top).toBeGreaterThan(0.8);
       const { tree } = makeGrown({ ...BROAD, genes: g }, 0, GROWN);
@@ -539,6 +547,100 @@ describe('several trunks from one foot (growth.ts stems)', () => {
     const share = (p: TreePlace) => Array.from({ length: 300 }, (_, i) => speciesOf(i, p)).filter((s) => s.genes.stems > 1).length / 300;
     expect(share(CLIMATES.mild)).toBeLessThan(0.15);
     expect(share(CLIMATES.dry)).toBeGreaterThan(0.25);
+  });
+});
+
+describe('every kind of tree (docs/seeded-trees-plan/08-every-kind-of-tree.md)', () => {
+  const many = (place: ClimateName, n = 300) => Array.from({ length: n }, (_, i) => speciesOf(i, CLIMATES[place]));
+  const share = (place: ClimateName, of: (s: Species) => unknown) => many(place).filter(of).length / 300;
+  const first = (place: ClimateName, of: (s: Species) => unknown): Species => many(place).find(of)!;
+  const KINDS: [string, Species][] = [
+    ['a spire of needles', first('cold', (s) => s.form === 'spire' && s.matter.leaf.needles?.make === 'comb')],
+    ['a larch', first('cold', (s) => s.matter.leaf.needles?.make === 'knot')],
+    ['a pine', first('meadow', (s) => s.matter.leaf.needles?.make === 'tuft')],
+    ['a feather palm', first('wet', (s) => s.matter.frond?.make === 'feather')],
+    ['a fan palm', first('dry', (s) => s.matter.frond?.make === 'fan')],
+    ['a tree fern', first('wet', (s) => s.matter.frond?.make === 'lace')],
+    ['a forked one', first('dry', (s) => s.matter.frond?.make === 'sword')],
+    ['a bottle', first('dry', (s) => s.genes.bottle)],
+    ['one on props', first('wet', (s) => s.genes.stilts)],
+    ['one with planks', first('wet', (s) => s.genes.planks)],
+  ];
+
+  it('each where it grows on the Earth: spires in the cold, palms and bottles never where it freezes, ferns in the wet, planks under a jungle', () => {
+    const needles = (s: Species) => s.matter.leaf.needles;
+    expect(share('cold', needles)).toBeGreaterThan(0.7);
+    expect(share('mild', needles)).toBeLessThan(0.35);
+    expect(share('wet', needles)).toBeLessThan(0.08);
+    for (const place of ['cold', 'mild', 'meadow'] as const) expect(share(place, (s) => s.matter.frond || s.genes.bottle || s.genes.stilts || s.genes.planks), place).toBe(0);
+    expect(share('wet', (s) => s.form === 'palm')).toBeGreaterThan(0.06);
+    expect(share('wet', (s) => s.form === 'fern')).toBeGreaterThan(0.02);
+    expect(share('dry', (s) => s.form === 'fern')).toBe(0);
+    expect(share('dry', (s) => s.genes.bottle)).toBeGreaterThan(0.04);
+    expect(share('wet', (s) => s.genes.bottle)).toBe(0);
+    expect(share('wet', (s) => s.genes.planks)).toBeGreaterThan(0.2);
+    expect(share('dry', (s) => s.genes.planks)).toBe(0);
+  });
+  it('good at each of its ages, within its triangles, its wood all held; dead, without a leaf', { timeout: 240000 }, () => {
+    for (const [what, s] of KINDS) {
+      expect(s, what).toBeDefined();
+      for (const age of [YOUNG, HALF, GROWN, OLD, ANCIENT, DEAD, RELIC]) {
+        const { tree, facts } = makeGrown(s, 0, age), said = `${what}, ${age}: ${facts.wrong.join('; ')}`;
+        if (!isDead(age)) expect(facts.wrong.length, said).toBeLessThan(facts.tries);
+        expect(triangles(tree.full), said).toBeLessThanOrEqual(LIMITS[age]![0]);
+        expect(triangles(tree.mid), said).toBeLessThanOrEqual(LIMITS[age]![1]);
+        expect(triangles(tree.mid), said).toBeLessThan(triangles(tree.full));
+        for (const v of tree.full) if (!Number.isFinite(v)) throw new Error(`${said}: a point that is nowhere`);
+        expect(matsOf(tree).some((m) => m === MAT.spray || m === MAT.plume), said).toBe(!isDead(age));
+      }
+    }
+  });
+  it('a spire: one straight stem to its top, its boughs in rings, shorter the higher; its dead leader gone or not, never two', () => {
+    const s = KINDS[0]![1], g = genesAt(s.genes, GROWN);
+    if (s.build.as !== 'spire') throw new Error('not a spire');
+    const t = growSpire(5, g, s.build.spire), stem = t.joints.filter((j) => j.order === 0);
+    expect(spireFaults(t, g)).toEqual([]);
+    for (const j of stem) expect(Math.hypot(j.p[0], j.p[2])).toBeLessThan(0.06 * g.tall);
+    const reach = (from: number, to: number) => Math.max(0, ...t.joints.filter((j) => j.order === 1 && j.p[1] >= from * t.top && j.p[1] < to * t.top).map((j) => Math.hypot(j.p[0], j.p[2])));
+    expect(reach(0.8, 1)).toBeLessThan(0.6 * reach(0.2, 0.5));
+  });
+  it('a palm: leaves before a stem, then a stem no thicker with age, one tuft on each; a forked one, more tufts at each age', () => {
+    const palm = KINDS[3]![1], forked = KINDS[6]![1];
+    const at = (s: Species, age: number) => tuftAt(s.genes, s.matter.frond!, (s.build as { plume: Plume }).plume, (s.build as { forked: Forked }).forked, age);
+    const [young, grown, old] = [YOUNG, GROWN, OLD].map((age) => at(palm, age)) as [ReturnType<typeof at>, ReturnType<typeof at>, ReturnType<typeof at>];
+    expect(young.genes.tall).toBeLessThan(0.1 * grown.genes.tall);
+    expect(young.frond.long).toBeGreaterThan(0.5 * grown.frond.long);
+    expect(old.genes.foot).toBe(grown.genes.foot);
+    const t = growPlume(3, grown.genes, grown.plume);
+    expect(t.joints.filter((j) => j.head).length).toBe(Math.max(1, Math.round(grown.genes.stems)));
+    expect(plumeFaults(t, grown.genes)).toEqual([]);
+    const tufts = [YOUNG, GROWN, OLD].map((age) => { const a = at(forked, age); return growForked(3, a.genes, a.forked).joints.filter((j) => j.head).length; });
+    expect(tufts[0]).toBe(1);
+    expect(tufts[1]).toBeGreaterThan(tufts[0]!);
+    expect(tufts[2]).toBeGreaterThan(tufts[1]!);
+  });
+  it('a bottle: its trunk several times as thick as another its height, its limbs not', () => {
+    const g = KINDS[7]![1].genes, full = grow(3, g), slim = grow(3, { ...g, bottle: 0 }), at = (t: typeof full) => t.joints.filter((j) => j.order === 0 && j.p[1] < 0.5 * t.base).at(-1)!.r;
+    expect(at(full)).toBeGreaterThan(2.5 * at(slim));
+    const tips = (t: typeof full) => t.joints.filter((j) => j.main < 0).map((j) => j.r).sort((a, b) => a - b)[0]!;
+    expect(tips(full)).toBeLessThan(2 * tips(slim));
+  });
+  it('props and planks reach well under the ground, for a slope', () => {
+    for (const [, s] of KINDS.slice(8)) {
+      const { tree } = makeGrown(s, 0, GROWN);
+      let low = 0;
+      for (let i = 1; i < tree.full.length; i += STRIDE) low = Math.min(low, tree.full[i]!);
+      expect(low).toBeLessThan(-0.8);
+    }
+  });
+  it('a pine is named a needlewood, never a broadwood', () => {
+    const pine = KINDS[2]![1];
+    expect(namesOf([{ ...pine, form: 'broad' }, BROAD], 3).map((n) => n.plain.split(' ').at(-1))).toEqual(['needlewood', 'broadwood']);
+  });
+  it('ferns and palms of a close wood stand under it more than in its roof', () => {
+    const ways = (k: number) => KINDS[k]![1].ways;
+    expect(ways(5).roof).toBeLessThan(0.2);
+    expect(ways(0).roof).toBe(1);
   });
 });
 
@@ -671,9 +773,10 @@ describe("a species' bark, from its place and its world (src/tuner/trees/bark.ts
       const text = readFileSync(new URL(`../src/tuner/trees/${file}.ts`, import.meta.url), 'utf8');
       expect(text, file).not.toMatch(/import \{[^}]*\} from '\.\/(make|kinds)\.ts'/);
     }
-    const { tree } = makeGrown(BROAD, 0, GROWN), mats = new Set<number>();
-    for (let i = 9; i < tree.full.length; i += STRIDE) mats.add(Math.round(tree.full[i]!));
-    expect([...mats].sort()).toEqual([MAT.twig, MAT.spray, MAT.bark].sort());
+    // (An evergreen's end twigs are never seen bare: they are not drawn, its leaves have their triangles.)
+    const shed = makeGrown({ ...BROAD, matter: { ...BROAD.matter, kept: false } }, 0, GROWN).tree, kept = makeGrown({ ...BROAD, matter: { ...BROAD.matter, kept: true } }, 0, GROWN).tree;
+    expect(matsOf(shed)).toEqual([MAT.twig, MAT.spray, MAT.bark].sort());
+    expect(matsOf(kept)).toEqual([MAT.spray, MAT.bark].sort());
     expect(GROWN_SOURCES()[1]).toContain(`if (mat == ${MAT.bark}) { foliage = 0.0; return grownBark(at, colour, sun, n); }`);
     expect(FLORA_SOURCES()[1]).not.toContain('grownBark');
   });

@@ -48,6 +48,8 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
   const [nx, ny, nz] = [0, 1, 2].map((k) => Math.ceil((hi[k]! - lo[k]!) / cell) + 1) as V3;
   const F = new Float32Array(nx * ny * nz).fill(1);
   const row = nx, sheet = nx * ny;
+  // (A wide tree's grid is coarser than asked: thinner than it holds, a limb came out in bits that hung in the air.)
+  const least = cell > size * 1.001 ? 0.9 * cell : 0;
 
   const chains = new Map<number, Seg[]>();
   segs.forEach((s, i) => {
@@ -74,7 +76,7 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
             const px = lo[0] + x * cell - s.a[0];
             const t = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / bb));
             const [dx, dy, dz] = [px - bx * t, py - by * t, pz - bz * t];
-            const r = s.ra + (s.rb - s.ra) * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
+            const r = Math.max(least, s.ra + (s.rb - s.ra) * t), d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
             if (d >= D[i]!) continue;
             if (D[i] === Infinity) touched.push(i);
             D[i] = d;

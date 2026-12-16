@@ -6,9 +6,9 @@ import { markOf, meanOf, moistOf, type TreePlace, type TreeWorld } from './world
 
 /** How unlike two species look, 0 the same: what people notice first weighs most (height, outline, leaf), then colour and bark. */
 export function unlike(a: Species, b: Species): number {
-  const kin = (s: Species) => (s.matter.leaf.leaflets ? 2 : s.matter.leaf.lobes ? 1 : 0), ln = (x: number, y: number) => Math.abs(Math.log(x / y));
+  const kin = (s: Species) => (s.matter.leaf.needles ? 3 : s.matter.leaf.leaflets ? 2 : s.matter.leaf.lobes ? 1 : 0), ln = (x: number, y: number) => Math.abs(Math.log(x / y));
   return (
-    0.8 * Math.abs(a.ways.shade - b.ways.shade) + 2 * ln(a.genes.tall, b.genes.tall) + 1.2 * Number(a.form !== b.form) + 0.7 * Number(a.genes.stems > 1 !== b.genes.stems > 1) + 0.7 * Number(kin(a) !== kin(b)) + ln(a.genes.wide / a.genes.tall, b.genes.wide / b.genes.tall) +
+    0.8 * Math.abs(a.ways.shade - b.ways.shade) + 2 * ln(a.genes.tall, b.genes.tall) + 1.2 * Number(a.form !== b.form) + 1.4 * Math.abs(a.genes.bottle - b.genes.bottle) + 0.6 * Number(a.genes.stilts > 0 !== b.genes.stilts > 0) + 0.7 * Number(a.genes.stems > 1 !== b.genes.stems > 1) + 0.7 * Number(kin(a) !== kin(b)) + ln(a.genes.wide / a.genes.tall, b.genes.wide / b.genes.tall) +
     0.6 * Number(a.colours.guise !== b.colours.guise) + Math.abs(a.colours.shade.hue - b.colours.shade.hue) / 24 + 2 * Math.abs(a.colours.shade.light - b.colours.shade.light) + 0.35 * Number(a.matter.bark.kind !== b.matter.bark.kind) + Math.abs(a.matter.bark.col[0] - b.matter.bark.col[0])
   );
 }
@@ -29,9 +29,10 @@ export function castOf(species: readonly Species[], cover: Cover): Part[] {
     left.delete(next);
   };
   // (The rare one: any of those left but a giant, the most unlike of all.)
+  // (From the place's first few alone, some more each time: they come as often as its climate has them; the odd one of twelve is not every wood's second tree.)
   shares.forEach((_, n) => {
-    const some = [...left].filter((k) => (n < shares.length - 1 ? usual(k) : species[k]!.form !== 'giant'));
-    if (some.length) take(some);
+    const last = n === shares.length - 1, all = [...left].filter((k) => (last ? species[k]!.form !== 'giant' : usual(k))), some = last ? all : all.filter((k) => k < 3 + 2 * n);
+    if (all.length) take(some.length ? some : all);
   });
   const all = taken.map((nth, n) => ({ nth, share: shares[n]!, giant: false })), giant = species.findIndex((s) => s.form === 'giant');
   return giant >= 0 && cover !== 'savanna' ? [...all, { nth: giant, share: 0, giant: true }] : all;

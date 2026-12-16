@@ -37,8 +37,14 @@ export function leafWays(p: LeafPlace): LeafWays {
 
 /** One leaf's shape: its width over its length; widest low (under 1) or high; lobes and how deep, teeth and a long tip (0 to 1); leaflets a side, or none. */
 export type LeafShape = { ratio: number; belly: number; lobes: number; deep: number; teeth: number; tip: number; leaflets: number };
+/**
+ * Needles, in place of blades (a conifer's): along shoots, each needle standing off it (`comb`: a spruce's, a fir's, a yew's); in brushes at the ends of its shoots (`tuft`: a
+ * pine's); in little rosettes along them (`knot`: a larch's); or scales pressed to cords that fork flat as a fern (`cord`: a cypress's). `needle`: how long one is in life, m; `thick`:
+ * how close they stand (0 to 1).
+ */
+export type Needles = { make: 'comb' | 'tuft' | 'knot' | 'cord'; needle: number; thick: number };
 /** Its leaf as a species has it: its shape, its length in life, how thick (g/m²), how many over the ground, how steep on top, how far it hangs (0 to 1). */
-export type Leaf = LeafShape & { long: number; mass: number; area: number; tilt: number; hang: number };
+export type Leaf = LeafShape & { long: number; mass: number; area: number; tilt: number; hang: number; needles?: Needles };
 
 /** A species' own leaf within its place's ways, by its free draws `r`. */
 export function leafOf(p: LeafPlace, r: () => number): Leaf {
@@ -69,14 +75,26 @@ export type Spray = { pairs: number; each: number; half: number };
 /** The angle a leaf leaves its twig at, radians (glTrees.ts the same). */
 const OFF = 0.94;
 /** A card for a leaf `drawn` m long, the card near `card` m: more pairs where leaves are small, so each stays itself. */
-export function sprayFor(shape: LeafShape, drawn: number, card: number): Spray {
+export function sprayFor(shape: LeafShape & { needles?: Needles }, drawn: number, card: number): Spray {
+  const n = shape.needles;
+  if (n) {
+    // (Side shoots in pairs: `each` their length; a needle drawn twice as long as in life and more, or they would be nothing but stalks.)
+    const each = { comb: 0.31, tuft: 0.34, knot: 0.3, cord: 0.46 }[n.make], pairs = { comb: 9, tuft: 2, knot: 6, cord: 8 }[n.make];
+    const wide = widthOf(n, card);
+    return { pairs, each, half: n.make === 'tuft' ? Math.min(0.62, 0.42 + 0.6 * wide) : Math.min(0.5, each * Math.sin(SHOOT[n.make]) + wide) };
+  }
   const each = clamp(drawn / card, 0.13, 0.46);
   // (Feet so far apart that neighbours lie over each other a little, each still its own.)
   const room = each * clamp(shape.ratio, 0.22, 0.7) * 0.82;
   const pairs = Math.round(clamp((1 - each - 0.1) / room, 2, 9));
   return { pairs, each, half: each * (Math.sin(OFF + 0.12) + 0.5 * shape.ratio * Math.cos(OFF)) };
 }
-/** The numbers glTrees.ts reads, three vec4. */
-export const leafNumbers = (s: LeafShape, o: Spray): number[] => [o.pairs, o.each, s.ratio / 2, o.half, s.lobes, s.deep, s.teeth, s.tip, s.leaflets, s.belly, 0.1, 0];
+/** The angle a side shoot of needles leaves its twig at, radians. */
+const SHOOT = { comb: 0.8, tuft: 0.7, knot: 0.85, cord: 0.75 } as const;
+/** How far needles stand out from their shoot, a share of the card: half the width of what is drawn. */
+const widthOf = (n: Needles, card: number) => (n.make === 'cord' ? 0.026 : n.make === 'tuft' ? clamp((1.9 * n.needle) / card, 0.13, 0.36) : clamp(1.25 * n.needle, 0.017, 0.16) / card);
+/** The numbers glTrees.ts reads, three vec4; a conifer's their own (GLSL `needlesOf`): the last says which. */
+export const leafNumbers = (s: LeafShape & { needles?: Needles }, o: Spray, card = 0.7): number[] =>
+  s.needles ? [o.pairs, o.each, widthOf(s.needles, card), o.half, SHOOT[s.needles.make], s.needles.thick, { comb: 46, tuft: 40, knot: 60, cord: 30 }[s.needles.make], 0, 0, 0, 0, { comb: 1, tuft: 2, knot: 3, cord: 4 }[s.needles.make]] : [o.pairs, o.each, s.ratio / 2, o.half, s.lobes, s.deep, s.teeth, s.tip, s.leaflets, s.belly, 0.1, 0];
 /** How much leaf a card one metre long bears, m² (its leaves some 0.7 of their length times their width; a little less where they lie over each other). */
-export const leafOn = (s: LeafShape, o: Spray) => Math.min(2 * o.half * 0.8, (2 * o.pairs + 1) * o.each ** 2 * s.ratio * (s.leaflets ? 0.5 : 0.7) * (1 - 0.5 * s.deep));
+export const leafOn = (s: LeafShape & { needles?: Needles }, o: Spray) => s.needles ? 2 * o.half * (s.needles.make === 'cord' ? 0.5 : 0.4) * (0.6 + 0.4 * s.needles.thick) : Math.min(2 * o.half * 0.8, (2 * o.pairs + 1) * o.each ** 2 * s.ratio * (s.leaflets ? 0.5 : 0.7) * (1 - 0.5 * s.deep));
