@@ -2,6 +2,7 @@
 // lit a clump at a time, as the hand-made trees' (make.ts). Its middle level from the same skeleton: the same wood coarser, its leaves fewer and bigger.
 import { add, cross, dot, mul, stream, sub, unit, type Skeleton, type V3 } from './growth.ts';
 import { card, limb, MAT, Mesh, midNow, ownLeaf, treeOf, type Seg, type Tree } from './make.ts';
+import { GROWN } from './ageing.ts';
 import { barkNumbers, type Bark } from './bark.ts';
 import { leafNumbers, leafOn, sprayFor, type Leaf, type Spray } from './foliage.ts';
 import { skin } from './wood.ts';
@@ -14,10 +15,10 @@ export type Matter = {
   leaf: Leaf;
 };
 /**
- * The most triangles a tree may have, whatever grew (the owner, 2026-12-16: "we might need a poly limit for each tree"): young, grown, old, ancient, dead, in full and at
+ * The most triangles a tree may have, whatever grew (the owner, 2026-12-16: "we might need a poly limit for each tree"): young, half-grown, grown, old, ancient, dead, ancient dead, in full and at
  * its middle level. Held to by its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing.
  */
-export const LIMITS = [[3600, 1300], [12000, 4000], [15000, 5000], [15000, 5000], [5000, 1800]] as const;
+export const LIMITS = [[3600, 1300], [7200, 2500], [12000, 4000], [15000, 5000], [15000, 5000], [5000, 1800], [7000, 2400]] as const;
 const WOOD_SHARE = 0.42;
 /** Its twig cards' share of its limit, at most. */
 const TWIG_SHARE = 0.16;
@@ -28,7 +29,7 @@ const TWIG_SHARE = 0.16;
 const coarseAt = (high: number) => Math.min(1.6, Math.max(0.85, 0.85 + (high - 5) / 24));
 
 /** The tree of a skeleton, in full and at its middle level. */
-export function treeFrom(t: Skeleton, o: Matter, seed: number, age = 1): Tree {
+export function treeFrom(t: Skeleton, o: Matter, seed: number, age = GROWN): Tree {
   const tree = treeOf(() => mesh(t, o, seed, age), true, true);
   return { ...tree, leaf: leafNumbers(o.leaf, sprayOf(t, o)), barks: barkNumbers(o.bark) };
 }

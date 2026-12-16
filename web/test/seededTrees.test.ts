@@ -1,7 +1,7 @@
 // Trees grown from a seed (src/tuner/trees/growth.ts, species.ts, grownMesh.ts; docs/SEEDED_TREES_PLAN.md): the same for the same seed, near what their
 // species asks, sound, and never over their triangles, whatever their numbers.
 import { describe, expect, it } from 'vitest';
-import { agedBy, ANCIENT, DEAD } from '../src/tuner/trees/ageing.ts';
+import { agedBy, ANCIENT, CROWN_AT, DEAD, GROWN, HALF, isDead, OLD, RELIC, YOUNG } from '../src/tuner/trees/ageing.ts';
 import { barkAt, barkNumbers, barkOf, type BarkKind } from '../src/tuner/trees/bark.ts';
 import { castOf, coverFor, eldersOf, standingShare, unlike } from '../src/tuner/trees/cast.ts';
 import { leafNumbers, leafOf, leafWays, sprayFor, type LeafPlace } from '../src/tuner/trees/foliage.ts';
@@ -61,14 +61,14 @@ describe('a tree grown from a seed', () => {
     for (const place of PLACES)
       for (let seed = 1; seed <= 6; seed++) {
         const s = speciesOf(seed, CLIMATES[place]);
-        const { tree, facts } = makeGrown(s, 1, 1);
+        const { tree, facts } = makeGrown(s, 1, GROWN);
         all++;
         if (facts.tries === 1) first++;
         expect(facts.wrong.length, `${place} ${seed}: ${facts.wrong.join('; ')}`).toBeLessThan(facts.tries);
         expect(facts.tall).toBeGreaterThan(0.6 * s.genes.tall);
         expect(facts.tall).toBeLessThan(1.6 * s.genes.tall);
-        expect(triangles(tree.full)).toBeLessThanOrEqual(LIMITS[1][0]);
-        expect(triangles(tree.mid)).toBeLessThanOrEqual(LIMITS[1][1]);
+        expect(triangles(tree.full)).toBeLessThanOrEqual(LIMITS[GROWN][0]);
+        expect(triangles(tree.mid)).toBeLessThanOrEqual(LIMITS[GROWN][1]);
       }
     expect(first / all).toBeGreaterThan(0.8);
   });
@@ -76,7 +76,7 @@ describe('a tree grown from a seed', () => {
   it('never goes over its triangles, young, grown or old, nor when its numbers are absurd', { timeout: 120000 }, () => {
     const most: Partial<Genes>[] = [{}, { tall: 45, wide: 40, vigour: 4, years: 40, shed: 0 }, { tall: 40, foot: 2.5, wander: 0.8, crook: 0.5 }, { tall: 2, wide: 40 }, { tall: 45, wide: 1, foot: 0.03 }];
     for (const genes of most)
-      for (const age of [0, 1, 2, 3, 4]) {
+      for (const age of [YOUNG, HALF, GROWN, OLD, ANCIENT, DEAD, RELIC]) {
         const s: Species = { ...BROAD, genes: { ...BROAD.genes, ...genes }, matter: { ...BROAD.matter, leaf: { ...BROAD.matter.leaf, area: 40, long: genes.tall === 2 ? 0.01 : 0.1 } } };
         const { tree } = makeGrown(s, 0, age);
         expect(triangles(tree.full), JSON.stringify({ genes, age })).toBeLessThanOrEqual(LIMITS[age]![0]);
@@ -107,7 +107,7 @@ describe('a tree grown from a seed', () => {
   });
 
   it('has bark, twigs and leaves the game can paint, each leaf with its own number for its year', () => {
-    const { tree } = makeGrown(BROAD, 0, 1);
+    const { tree } = makeGrown(BROAD, 0, GROWN);
     const known = new Set<number>(Object.values(MAT));
     const own: number[] = [];
     for (let i = 9; i < tree.full.length; i += STRIDE * 6) {
@@ -145,7 +145,12 @@ describe('a species made up from a seed', () => {
     expect(footFor(12, 1, false)).toBeGreaterThan(2 * footFor(12, 0, false));
   });
   it('is slender and led by one stem when young, broader and stouter when old', () => {
-    const g = BROAD.genes, [young, old] = [genesAt(g, 0), genesAt(g, 2)];
+    const g = BROAD.genes, [young, half, old] = [genesAt(g, YOUNG), genesAt(g, HALF), genesAt(g, OLD)];
+    for (const key of ['tall', 'wide', 'foot', 'base'] as const) {
+      expect(half[key], key).toBeGreaterThan(young[key]);
+      expect(half[key], key).toBeLessThan(g[key]);
+    }
+    for (const [age, wide] of [[YOUNG, young.wide], [HALF, half.wide], [OLD, old.wide], [ANCIENT, genesAt(g, ANCIENT).wide]] as const) expect(wide / g.wide).toBeCloseTo(CROWN_AT[age], 2);
     expect(young.lead).toBeGreaterThan(0.52);
     expect(young.wide / young.tall).toBeLessThan(g.wide / g.tall);
     expect(old.wide / old.tall).toBeGreaterThan(g.wide / g.tall);
@@ -353,7 +358,7 @@ describe('a real world, by its seed', () => {
 describe('a patch of forest, as the game stands its trees (src/tuner/trees/patch.ts, by camera/treePlaces.ts)', () => {
   const of = (place: ClimateName, spot = 0, world: TreeWorld = EARTH) => {
     const p = CLIMATES[place], all = Array.from({ length: 12 }, (_, i) => speciesOf(i, p, world)), cover = coverFor(p), parts = castOf(all, cover);
-    const ask: PatchAsk = { cover, share: standingShare(world, p, true), spot, world: 0, giants: parts.some((c) => c.giant), cast: parts.map((c) => ({ share: c.share, reach: all[c.nth]!.genes.wide / 2, olds: c.olds })), ...eldersOf(world, p, cover) };
+    const ask: PatchAsk = { cover, share: standingShare(world, p, true), spot, world: 0, giants: parts.some((c) => c.giant), cast: parts.map((c) => ({ share: c.share, reach: all[c.nth]!.genes.wide / 2, olds: c.olds, ...all[c.nth]!.ways })), ...eldersOf(world, p, cover), rule: 'now' };
     return { ask, all, parts, stands: patchOf(ask), hectares: (ACROSS * 5) ** 2 / 1e4 };
   };
   it('is the same patch each time, another at another spot', () => {
@@ -376,7 +381,7 @@ describe('a patch of forest, as the game stands its trees (src/tuner/trees/patch
   });
   it('of every age, each species about its share over many spots, hardly any giant', () => {
     const many = Array.from({ length: 12 }, (_, spot) => of('mild', spot)), stands = many.flatMap((m) => m.stands), share = (f: (s: (typeof stands)[number]) => boolean) => stands.filter(f).length / stands.length;
-    for (const age of [0, 1, 2]) expect(share((s) => s.age === age), `age ${age}`).toBeGreaterThan(0.08);
+    for (const age of [YOUNG, GROWN, OLD]) expect(share((s) => s.age === age), `age ${age}`).toBeGreaterThan(0.08);
     const { parts } = many[0]!;
     // (Slim crowns stand nearer, so more of them: within a half of what was asked.)
     parts.forEach((c, who) => c.giant || expect(Math.abs(share((s) => s.who === who) - c.share / 100), `${who}`).toBeLessThan(0.16));
@@ -384,8 +389,8 @@ describe('a patch of forest, as the game stands its trees (src/tuner/trees/patch
     const ancients = stands.filter((s) => s.age === ANCIENT).length / (many.length * many[0]!.hectares);
     expect(ancients).toBeGreaterThan(0.4);
     expect(ancients).toBeLessThan(3);
-    expect(share((s) => s.age === DEAD)).toBeGreaterThan(0.01);
-    expect(share((s) => s.age === DEAD)).toBeLessThan(0.05);
+    expect(share((s) => isDead(s.age))).toBeGreaterThan(0.01);
+    expect(share((s) => isDead(s.age))).toBeLessThan(0.05);
     for (const s of stands) if (s.age >= ANCIENT) expect(parts[s.who]!.olds).toBe(true);
     expect(share((s) => !!parts[s.who]!.giant)).toBeLessThan(0.04);
   });
@@ -409,7 +414,7 @@ describe('a patch of forest, as the game stands its trees (src/tuner/trees/patch
 describe('a tree past its prime (src/tuner/trees/ageing.ts)', () => {
   const t = grow(7919, BROAD.genes);
   it('is one tree still: every joint on one before it, its lines whole, the same for the same seed', () => {
-    for (const age of [ANCIENT, DEAD])
+    for (const age of [ANCIENT, DEAD, RELIC])
       for (let seed = 1; seed <= 12; seed++) {
         const { joints, top } = agedBy(t, age, seed);
         expect(agedBy(t, age, seed)).toEqual(agedBy(t, age, seed));
@@ -424,7 +429,7 @@ describe('a tree past its prime (src/tuner/trees/ageing.ts)', () => {
       }
   });
   it('ancient: vaster and far thicker than the old, some of its crown dead wood, most of it in leaf', () => {
-    const [old, vast] = [genesAt(BROAD.genes, 2), genesAt(BROAD.genes, ANCIENT)];
+    const [old, vast] = [genesAt(BROAD.genes, OLD), genesAt(BROAD.genes, ANCIENT)];
     expect(vast.tall).toBeGreaterThan(old.tall);
     expect(vast.foot).toBeGreaterThan(1.4 * old.foot);
     expect(genesAt(BROAD.genes, ANCIENT, 1, 24).tall).toBe(24);
@@ -440,9 +445,13 @@ describe('a tree past its prime (src/tuner/trees/ageing.ts)', () => {
     const many = left.map((j) => j.length / t.joints.length);
     expect(Math.max(...many)).toBeGreaterThan(0.45);
     expect(Math.min(...many)).toBeLessThan(0.12);
-    const { tree } = makeGrown(BROAD, 1, DEAD);
-    for (const data of [tree.full, tree.mid]) for (let i = 9; i < data.length; i += STRIDE) expect(LEAVES.includes(Math.round(data[i]!))).toBe(false);
-    for (const when of [0, 0.25, 0.5, 0.75]) expect(lookOf(BROAD, when, DEAD).leaves).toBe(0);
+    for (const age of [DEAD, RELIC]) {
+      const { tree } = makeGrown(BROAD, 1, age);
+      for (const data of [tree.full, tree.mid]) for (let i = 9; i < data.length; i += STRIDE) if (LEAVES.includes(Math.round(data[i]!))) throw new Error('a leaf on a dead tree');
+      for (const when of [0, 0.25, 0.5, 0.75]) expect(lookOf(BROAD, when, age).leaves).toBe(0);
+    }
+    // (The ancient dead as thick as the ancient.)
+    expect(genesAt(BROAD.genes, RELIC)).toEqual(genesAt(BROAD.genes, ANCIENT));
   });
 });
 
@@ -468,7 +477,7 @@ describe("a species' bark, from its place and its world (src/tuner/trees/bark.ts
       const b = barkOf(CLIMATES.mild, markOf(EARTH, CLIMATES.mild), stream(i, 19));
       expect(barkAt(b, 0).furrow).toBeLessThanOrEqual(b.furrow);
       expect(barkAt(b, ANCIENT).furrow).toBeGreaterThanOrEqual(b.furrow);
-      for (const age of [0, 1, 2, 3, 4]) {
+      for (const age of [YOUNG, HALF, GROWN, OLD, ANCIENT, DEAD, RELIC]) {
         const n = barkNumbers(barkAt(b, age));
         expect(n).toHaveLength(12);
         for (const v of [...n, ...barkAt(b, age).col]) expect(v >= 0 && Number.isFinite(v)).toBe(true);
@@ -482,7 +491,7 @@ describe("a species' bark, from its place and its world (src/tuner/trees/bark.ts
       const text = readFileSync(new URL(`../src/tuner/trees/${file}.ts`, import.meta.url), 'utf8');
       expect(text, file).not.toMatch(/import \{[^}]*\} from '\.\/(make|kinds)\.ts'/);
     }
-    const { tree } = makeGrown(BROAD, 0, 1), mats = new Set<number>();
+    const { tree } = makeGrown(BROAD, 0, GROWN), mats = new Set<number>();
     for (let i = 9; i < tree.full.length; i += STRIDE) mats.add(Math.round(tree.full[i]!));
     expect([...mats].sort()).toEqual([MAT.twig, MAT.spray, MAT.bark].sort());
     expect(GROWN_SOURCES()[1]).toContain(`if (mat == ${MAT.bark}) { foliage = 0.0; return grownBark(at, colour, sun, n); }`);

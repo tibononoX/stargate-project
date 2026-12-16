@@ -4,9 +4,15 @@
 // small boughs, its great ones broken, its top snapped, a pole in the end. Pure.
 import { stream, type Joint, type Skeleton } from './growth.ts';
 
-/** A grown tree's ages; the hand-made have the first three (kinds.ts AGES). */
-export const GROWN_AGES = ['Young', 'Grown', 'Old', 'Ancient', 'Dead'] as const;
-export const ANCIENT = 3, DEAD = 4;
+/** A grown tree's ages (the owner, 2026-12-16: "Add a step between young and grown": the half-grown; "And you can add an 'Ancient dead' too": `RELIC`),
+ * and the numbers they go by. */
+export const GROWN_AGES = ['Young', 'Half-grown', 'Grown', 'Old', 'Ancient', 'Dead', 'Ancient dead'] as const;
+export const YOUNG = 0, HALF = 1, GROWN = 2, OLD = 3, ANCIENT = 4, DEAD = 5, RELIC = 6;
+export const isDead = (age: number) => age === DEAD || age === RELIC;
+/** Of a hundred ancient trees, so many stand dead (J). */
+export const DIED = 0.25;
+/** How wide a crown is at each age against the grown's (species.ts genesAt; a dead one's hardly counts, but round an ancient one the room it long kept is still there). */
+export const CROWN_AT = [0.36, 0.64, 1, 1.32, 1.7, 0.3, 1] as const;
 
 /** How many shoots' ends each joint bears. */
 function endsOf(joints: readonly Joint[]): number[] {
@@ -116,5 +122,5 @@ function dead(t: Skeleton, r: () => number): Skeleton {
   return standing(t, last);
 }
 
-/** A skeleton as its age has left it: the young, the grown and the old as they grew. */
-export const agedBy = (t: Skeleton, age: number, seed: number): Skeleton => (age === ANCIENT ? ancient(t, stream(seed, 51)) : age === DEAD ? dead(t, stream(seed, 52)) : t);
+/** A skeleton as its age has left it: the others as they grew. */
+export const agedBy = (t: Skeleton, age: number, seed: number): Skeleton => (age === ANCIENT ? ancient(t, stream(seed, 51)) : age === DEAD ? dead(t, stream(seed, 52)) : age === RELIC ? dead(ancient(t, stream(seed, 51)), stream(seed, 53)) : t);

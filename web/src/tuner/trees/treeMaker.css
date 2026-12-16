@@ -117,6 +117,21 @@
 .maker .maker-none {
   margin: 0 0 10px;
 }
+.maker-stand table {
+  width: 100%;
+  margin: -2px 0 12px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.maker-stand th {
+  padding: 2px 0;
+  font-weight: inherit;
+  text-align: left;
+  opacity: 0.75;
+}
+.maker-stand td {
+  text-align: right;
+}
 /* A place's year (YearChart.tsx): its plots as wide as the slider over them, whose knob's middle keeps half its width from either end. */
 .maker-year {
   margin: 0 0 12px;

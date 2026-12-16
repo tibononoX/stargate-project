@@ -2,7 +2,7 @@
 // free genes choose within it, what goes together in real trees goes together here (docs/seeded-trees-plan/01: height and thickness, crown and openness,
 // leaf and rain); its colours are its world's (pigment.ts), its year its place's (year.ts); then each tree of it, its own.
 // Phases 1 and 2: broad trees and columns; the other kinds of tree come with phase 3.
-import { agedBy, ANCIENT, DEAD } from './ageing.ts';
+import { agedBy, ANCIENT, DEAD, GROWN, HALF, isDead, RELIC, YOUNG } from './ageing.ts';
 import { barkAt, barkOf } from './bark.ts';
 import { leafOf, type Leaf, type LeafPlace } from './foliage.ts';
 import { faults, grow, stepOf, stream, type Genes, type Skeleton, type V3 } from './growth.ts';
@@ -26,7 +26,9 @@ export type ClimateName = keyof typeof CLIMATES;
 export type Form = 'broad' | 'column' | 'flat' | 'giant' | 'small';
 /** What of it makes its trees: all the worker is sent. `young`: how much stouter than the grown its young stand (a heavy world's); `most`: the tallest any could be there, m. */
 export type Grows = { seed: number; genes: Genes; matter: Matter; young: number; most: number };
-export type Species = Grows & { /** Its form, in a word. */ form: Form; mark: WorldMark; colours: Colours; habit: Habit; /** Its own pace, -1 to 1: some weeks before others, or after. */ early: number; year: LeafYear };
+/** Its own way to stand among others (stands.ts), each 0 to 1: the shade it bears; whether it comes first, on ground laid open; how often it grows many from one foot. */
+export type Ways = { shade: number; first: number; many: number };
+export type Species = Grows & { ways: Ways; /** Its form, in a word. */ form: Form; mark: WorldMark; colours: Colours; habit: Habit; /** Its own pace, -1 to 1: some weeks before others, or after. */ early: number; year: LeafYear };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -58,11 +60,14 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
   const giant = !flat && great > 0.92 && moist > 1.1 && mean > 8 && mark.burnt < 0.1 && c.wind < 0.3 && c.open < 0.5;
   const usual = lerp(5, 32, c.wet ** 0.8 * (0.45 + 0.55 * c.warm)) * lerp(0.8, 1.2, bold) * (1 - 0.35 * c.wind) * (1 - 0.3 * c.open) * mark.height;
   const tall = giant ? Math.min(0.9 * mark.ceiling, usual * lerp(1.35, 1.7, fine)) : Math.min(0.7 * mark.ceiling, usual);
+  // Its way to stand: those that bear shade come late and keep their low boughs; those that come first want all the light, and drop them (docs/seeded-trees-plan/01, 07).
+  const [bears, comes, many] = [stream(seed, 20)(), stream(seed, 21)(), stream(seed, 22)()] as const;
+  const ways: Ways = { shade: clamp(lerp(bears, 0.15, 0.6 * c.open)), first: clamp(1.05 - bears + 0.5 * (comes - 0.5)), many: clamp(many * (column ? 0.4 : 1) + 0.25 * (1 - c.wet) + 0.2 * mark.burnt) };
   const weeps = !column && !flat && droop > 0.82 && c.wet > 0.5;
   const genes: Genes = {
     tall,
     wide: tall * lerp(0.36, 0.85, c.open) * (column ? 0.8 : giant ? 0.95 : 1.15) * lerp(0.8, 1.25, spread) * mark.reach,
-    base: clamp((column ? lerp(0.08, 0.3, 1 - c.open) : lerp(0.5, 0.2, c.open) * lerp(0.85, 1.15, fine)) + 0.14 * mark.burnt, 0, 0.62),
+    base: clamp((column ? lerp(0.08, 0.3, 1 - c.open) : lerp(0.5, 0.2, c.open) * lerp(0.85, 1.15, fine)) * lerp(1.2, 0.72, ways.shade) + 0.14 * mark.burnt, 0, 0.62),
     foot: footFor(tall, c.open, column) * mark.stout + 0.006 * (mark.bark - 1.6),
     widest: column ? 0.3 : lerp(0.58, 0.42, c.open),
     under: 2,
@@ -98,13 +103,13 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
     leaf: weeps ? { ...leaf, hang: Math.max(0.6, leaf.hang) } : leaf,
   };
   const form: Form = giant ? 'giant' : column ? 'column' : flat ? 'flat' : tall < 7 ? 'small' : 'broad';
-  return { seed, genes, matter, young: mark.young, most: 0.95 * mark.ceiling, form, mark, colours, habit, early, year: leafYear(here, habit, early) };
+  return { seed, ways, genes, matter, young: mark.young, most: 0.95 * mark.ceiling, form, mark, colours, habit, early, year: leafYear(here, habit, early) };
 }
 
 const blend = (a: V3, b: V3, t: number) => mix(a, b, clamp(t));
 /** A species as its year has it at `phase` (year.ts): its leaves' tones, how many of them are on it; a dead one, none, ever. */
-export function lookOf(s: Pick<Species, 'colours' | 'year' | 'habit'>, phase: number, age = 1): Look {
-  if (age === DEAD) return { tone: s.colours.dead, leaves: 0 };
+export function lookOf(s: Pick<Species, 'colours' | 'year' | 'habit'>, phase: number, age: number = GROWN): Look {
+  if (isDead(age)) return { tone: s.colours.dead, leaves: 0 };
   const [leaves, fresh, turned] = [atPhase(s.year.leaves, phase), atPhase(s.year.fresh, phase), atPhase(s.year.turned, phase)];
   const { colours: c, habit } = s;
   if (habit === 'keeps') {
@@ -118,13 +123,15 @@ export function lookOf(s: Pick<Species, 'colours' | 'year' | 'habit'>, phase: nu
   return { tone: [tone(0), tone(1)], leaves };
 }
 
-/** A species' numbers at an age (0 young, 1 grown, 2 old, 3 ancient, 4 dead; `young`: how much stouter its young are for their world; `most`: no higher, m): the young slender, leafy low and pointed; the old broader than taller, stout, its crown open;
- * the ancient higher and vast, its trunk three times as thick and more, gnarled, its great boughs few; the dead as they died, grown. */
+/** A species' numbers at an age (ageing.ts; `young`: how much stouter its young are for their world; `most`: no higher, m): the young slender, leafy low and pointed, the half-grown between it and the grown; the old broader than taller, stout, its crown open;
+ * the ancient higher and vast, its trunk three times as thick and more, gnarled, its great boughs few; the dead as they died, grown or ancient. */
 export function genesAt(g: Genes, age: number, young = 1, most = Infinity): Genes {
-  if (age === 1 || age === DEAD) return g;
+  if (age === GROWN || age === DEAD) return g;
   const toTop = (o: Genes): Genes => (o.lead > 0.52 ? { ...o, years: Math.max(o.years, Math.round(o.tall / stepOf(o) / 2 + 5)) } : o);
-  if (age === 0) return toTop({ ...g, tall: g.tall * 0.42, wide: g.wide * 0.36, base: g.base * 0.55, foot: g.foot * 0.42 ** 1.35 * young, lead: Math.max(g.lead, 0.535), over: Math.min(g.over, 1.5), widest: 0.35, flat: g.flat * 0.35, angle: Math.min(g.angle, 0.9), space: 0.25, rise: 0.3, riseSide: Math.max(0.1, g.riseSide), crook: g.crook * 0.5, shed: 0.12, years: 16 });
-  if (age === ANCIENT) {
+  if (age === HALF)
+    return toTop({ ...g, tall: g.tall * 0.7, wide: g.wide * 0.64, base: g.base * 0.8, foot: g.foot * 0.7 ** 1.45 * (1 + 0.5 * (young - 1)), lead: g.lead > 0.52 ? g.lead : 0.5 * g.lead + 0.5 * 0.525, over: Math.min(g.over, 1.75), widest: Math.min(g.widest, 0.42), flat: g.flat * 0.7, rise: 0.5 * g.rise + 0.12, riseSide: Math.max(g.riseSide, 0.5 * g.riseSide + 0.05), crook: g.crook * 0.75, shed: 0.5 * g.shed + 0.07, years: 18 });
+  if (age === YOUNG) return toTop({ ...g, tall: g.tall * 0.42, wide: g.wide * 0.36, base: g.base * 0.55, foot: g.foot * 0.42 ** 1.35 * young, lead: Math.max(g.lead, 0.535), over: Math.min(g.over, 1.5), widest: 0.35, flat: g.flat * 0.35, angle: Math.min(g.angle, 0.9), space: 0.25, rise: 0.3, riseSide: Math.max(0.1, g.riseSide), crook: g.crook * 0.5, shed: 0.12, years: 16 });
+  if (age === ANCIENT || age === RELIC) {
     const tall = Math.min(most, g.tall * 1.32);
     return toTop({ ...g, tall, wide: g.wide * 1.7, base: g.base * 0.75, foot: Math.max(3 * g.foot, 0.042 * tall), lead: g.lead - (g.lead > 0.52 ? 0.025 : 0.012), shed: g.shed * 1.1, wander: Math.min(0.5, g.wander * 1.25), crook: Math.min(0.3, g.crook * 1.5 + 0.03), lop: Math.min(1.1, g.lop * 1.8), years: g.years + 5, vigour: g.vigour * 1.1 });
   }
@@ -132,7 +139,7 @@ export function genesAt(g: Genes, age: number, young = 1, most = Infinity): Gene
 }
 
 /** What a tree is made of at an age (bark.ts barkAt); a dead one's twigs weathered as its wood. */
-const matterAt = (m: Matter, age: number): Matter => ({ ...m, bark: barkAt(m.bark, age), ...(age === DEAD ? { twigCol: mix(m.twigCol, [0.4, 0.37, 0.33], 0.7) } : {}) });
+const matterAt = (m: Matter, age: number): Matter => ({ ...m, bark: barkAt(m.bark, age), ...(isDead(age) ? { twigCol: mix(m.twigCol, [0.4, 0.37, 0.33], 0.7) } : {}) });
 
 /** What became of a tree: how many tries it took, what was wrong with those left (and with it, if none was good), its time, ms. */
 export type Grown = { tree: Tree; facts: { tries: number; wrong: string[]; grew: number; meshed: number; tall: number } };

@@ -8,14 +8,14 @@ import { markOf, meanOf, moistOf, type TreePlace, type TreeWorld } from './world
 export function unlike(a: Species, b: Species): number {
   const kin = (s: Species) => (s.matter.leaf.leaflets ? 2 : s.matter.leaf.lobes ? 1 : 0), ln = (x: number, y: number) => Math.abs(Math.log(x / y));
   return (
-    2 * ln(a.genes.tall, b.genes.tall) + 1.2 * Number(a.form !== b.form) + 0.7 * Number(kin(a) !== kin(b)) + ln(a.genes.wide / a.genes.tall, b.genes.wide / b.genes.tall) +
+    0.8 * Math.abs(a.ways.shade - b.ways.shade) + 2 * ln(a.genes.tall, b.genes.tall) + 1.2 * Number(a.form !== b.form) + 0.7 * Number(kin(a) !== kin(b)) + ln(a.genes.wide / a.genes.tall, b.genes.wide / b.genes.tall) +
     0.6 * Number(a.colours.guise !== b.colours.guise) + Math.abs(a.colours.shade.hue - b.colours.shade.hue) / 24 + 2 * Math.abs(a.colours.shade.light - b.colours.shade.light) + 0.35 * Number(a.matter.bark.kind !== b.matter.bark.kind) + Math.abs(a.matter.bark.col[0] - b.matter.bark.col[0])
   );
 }
 
 /** Of a hundred trees, how many are the first, the second...; the last of them the rare one: a wood's, a savanna's, a jungle's (more mixed). */
 const SHARES: Partial<Record<Cover, readonly number[]>> & { wood: readonly number[] } = { wood: [48, 30, 18, 4], savanna: [72, 24, 4], jungle: [27, 23, 20, 16, 10, 4] };
-/** `nth`: which of the species given; `olds`: whether it has its ancient and its dead trees there (the two most common alone: each is a model more). */
+/** `nth`: which of the species given; `olds`: whether it has its half-grown, its ancient and its dead trees there (the two most common alone: each is a model more). */
 export type Part = { nth: number; share: number; giant: boolean; olds: boolean };
 
 export function castOf(species: readonly Species[], cover: Cover): Part[] {

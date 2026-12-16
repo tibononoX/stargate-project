@@ -1,6 +1,7 @@
 // A species' bark, from its place and its world, in numbers (docs/seeded-trees-plan/03; the owner, 2026-12-16: "we don't want to base anything on our handmade trees
 // anymore"): cork where it burns, paper and white in the cold and the sun, smooth or shedding in the warm wet, plates where it is dry, ridges else (part 01's and 02's
 // relations); smooth when young, deeper with age, weathered off the dead. glTrees.ts paints it from these numbers (BARK_GLSL). Pure.
+import { ANCIENT, DEAD, HALF, OLD, RELIC, YOUNG } from './ageing.ts';
 import type { V3 } from './growth.ts';
 import { meanOf, moistOf, type TreePlace, type WorldMark } from './world.ts';
 
@@ -45,12 +46,14 @@ export function barkOf(p: TreePlace, mark: WorldMark, r: () => number): Bark {
   return { kind, ...own, col: burnt(own.col), under: burnt(own.under), moss: clamp(0.15 + 0.5 * (moist - 0.8)) * (1 - 0.8 * mark.burnt) + 0.4 * mark.mossy, lichen: clamp(0.5 * cold + 0.25 * moist - 0.2) * (kind === 'paper' || kind === 'shedding' ? 0.3 : 1) };
 }
 
-/** The same at an age (0 young to 4 dead): hardly furrowed yet; deeper, broader, mossier; the dead's fallen off it in patches, its wood under it grey and cracked along. */
+/** The same at an age (ageing.ts): hardly furrowed yet; deeper, broader, mossier; the dead's fallen off it in patches, its wood under it grey and cracked along. */
 export function barkAt(b: Bark, age: number): Bark {
-  if (age === 0) return { ...b, furrow: 0.35 * b.furrow, wide: 0.6 * b.wide, peel: 0.5 * b.peel, moss: 0.4 * b.moss, lichen: 0.3 * b.lichen };
-  if (age === 2) return { ...b, furrow: Math.min(1, 1.15 * b.furrow), wide: 1.25 * b.wide, moss: Math.min(1, 1.2 * b.moss + 0.05) };
-  if (age === 3) return { ...b, furrow: Math.min(1, 1.3 * b.furrow + 0.12), wide: 1.7 * b.wide, long: 0.8 * b.long, moss: Math.min(1, 1.4 * b.moss + 0.2), lichen: Math.min(1, b.lichen + 0.15) };
-  if (age === 4) return { ...b, col: mix(b.col, [0.46, 0.43, 0.39], 0.78), under: times(mix(b.col, DARK, 0.4), 0.9), furrow: 0.3, wide: 0.06, long: 18, peel: 0.32, dashes: 0, moss: Math.min(1, b.moss + 0.1), lichen: Math.min(1, b.lichen + 0.2) };
+  if (age === HALF) return { ...b, furrow: 0.7 * b.furrow, wide: 0.8 * b.wide, peel: 0.8 * b.peel, moss: 0.7 * b.moss, lichen: 0.6 * b.lichen };
+  if (age === YOUNG) return { ...b, furrow: 0.35 * b.furrow, wide: 0.6 * b.wide, peel: 0.5 * b.peel, moss: 0.4 * b.moss, lichen: 0.3 * b.lichen };
+  if (age === OLD) return { ...b, furrow: Math.min(1, 1.15 * b.furrow), wide: 1.25 * b.wide, moss: Math.min(1, 1.2 * b.moss + 0.05) };
+  if (age === ANCIENT) return { ...b, furrow: Math.min(1, 1.3 * b.furrow + 0.12), wide: 1.7 * b.wide, long: 0.8 * b.long, moss: Math.min(1, 1.4 * b.moss + 0.2), lichen: Math.min(1, b.lichen + 0.15) };
+  if (age === RELIC) return { ...barkAt(b, DEAD), furrow: 0.4, wide: 0.1, long: 22, peel: 0.22 };
+  if (age === DEAD) return { ...b, col: mix(b.col, [0.46, 0.43, 0.39], 0.78), under: times(mix(b.col, DARK, 0.4), 0.9), furrow: 0.3, wide: 0.06, long: 18, peel: 0.32, dashes: 0, moss: Math.min(1, b.moss + 0.1), lichen: Math.min(1, b.lichen + 0.2) };
   return b;
 }
 /** The numbers glTrees.ts reads, three vec4 (its colour apart). */
