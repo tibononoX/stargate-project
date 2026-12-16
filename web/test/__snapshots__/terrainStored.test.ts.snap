@@ -68,7 +68,7 @@ exports[`a few worlds’ maps, against their stored copy > makes seed 41 the sam
   "sums": {
     "benches, m and thousandths": "ccea9dc5",
     "canyons": "6fd97dc5",
-    "climate": "ecaa5345",
+    "climate": "9342eb25",
     "continents’ stands, m": "f4101dc5",
     "heights": "263275f5",
     "hollows filled, dm": "434cefef",
@@ -84,7 +84,7 @@ exports[`a few worlds’ maps, against their stored copy > makes seed 41 the sam
     "rivers’ beds, m": "ca74fb31",
     "rivers’ patterns": "6fd97dc5",
     "valleys’ steps, m": "f4101dc5",
-    "warmth": "b0599653",
+    "warmth": "5c0866c2",
     "water": "ccea9dc5",
     "water drawn": "5901ddc5",
   },
@@ -377,7 +377,7 @@ exports[`a few worlds’ maps, against their stored copy > makes seed 161 the sa
   "sums": {
     "benches, m and thousandths": "ccea9dc5",
     "canyons": "6fd97dc5",
-    "climate": "e8c3f9d5",
+    "climate": "89116f55",
     "continents’ stands, m": "f4101dc5",
     "heights": "b1e9e343",
     "hollows filled, dm": "0a4ac1cc",

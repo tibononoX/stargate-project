@@ -34,9 +34,6 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] 34 to 45 frames a second from 100 km down to 600 m · *video 2*
 - [ ] An airless world's land is flat and without relief from 10 km up (world 126) · *2026-12-13*
 
-**Science**
-- [ ] The coolest red dwarfs are far too big and bright · *2026-12-06, put off by the owner*
-
 ## To confirm
 
 Mended; the owner has yet to see them right in the game.
@@ -50,6 +47,7 @@ Mended; the owner has yet to see them right in the game.
 - [x] Trees growing in the rivers, and trees along them that are not the biome's · *picture, mended 2026-12-16*
 - [x] Arms of a river running aside into the woods and stopping · *sketch, mended 2026-12-16*
 - [x] A straight edge in the land's shade from 5 km to 500 m · *video 2, mended 2026-12-14*
+- [x] The coolest red dwarfs far too big and bright · *2026-12-06, mended 2026-12-16*
 
 ## Done
 

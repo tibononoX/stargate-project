@@ -260,8 +260,8 @@ describe('Supercruise (phase 6)', () => {
       }
       return { t, came: false, au: len(to.at) / AU };
     };
-    // (Red dwarfs' tight systems: seed 741's neighbour 0.004 AU off, 410's 0.007, 8's 0.09.)
-    for (const seed of [741, 410, 8]) {
+    // (Red dwarfs' tight systems: seed 741's neighbour 0.004 AU off, 410's 0.007, 67's 0.03.)
+    for (const seed of [741, 410, 67]) {
       const { t, came } = trip(seed, true);
       expect(came).toBe(true);
       expect(t).toBeGreaterThan(15);

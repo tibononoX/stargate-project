@@ -135,6 +135,23 @@ describe("the seed's stars", () => {
     expect(mainSequence(35000).spectral).toBe('O');
     expect(mainSequence(3000).spectral).toBe('M');
   });
+
+  it('makes the red dwarfs as small and dim as they are measured, each bigger and brighter than the cooler ones, nothing jumping', () => {
+    // (The owner, 2026-12-16: "The coolest red dwarfs are far too big and bright. Fix that one". Pecaut and Mamajek's figures.)
+    for (const [kelvin, mass, radius, light] of [[2400, 0.08, 0.104, 0.0003], [2810, 0.102, 0.137, 0.00105], [3060, 0.162, 0.196, 0.003], [3430, 0.37, 0.361, 0.016], [3850, 0.57, 0.588, 0.069]] as const) {
+      const s = mainSequence(kelvin);
+      for (const [is, real] of [[s.mass, mass], [s.radius, radius], [s.luminosity, light]] as const) expect(Math.abs(is / real - 1), `${kelvin} K: ${is}, ${real}`).toBeLessThan(0.1);
+    }
+    let last = mainSequence(2400);
+    for (let kelvin = 2405; kelvin <= 6000; kelvin += 5) {
+      const s = mainSequence(kelvin);
+      for (const k of ['mass', 'radius', 'luminosity'] as const) {
+        expect(s[k], `${k} ${kelvin} K`).toBeGreaterThan(last[k]);
+        expect(s[k] / last[k], `${k} ${kelvin} K`).toBeLessThan(1.06);
+      }
+      last = s;
+    }
+  });
 });
 
 describe("the gate's world", () => {

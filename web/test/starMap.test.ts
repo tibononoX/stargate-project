@@ -427,7 +427,7 @@ describe('what it says of each body', () => {
     // (The Sun isn't measured against itself.)
     expect(lines(SOL)).toEqual({ Star: 'The Sun', Age: '4.6 billion years', Orbit: '365 days' });
     expect(lines(mapOf(1234))).toMatchObject({ Star: 'Orange star', Companion: 'Red dwarf, 74.5 AU away', Orbit: '180 days' });
-    expect(lines(mapOf(33)).Stars).toBe('Two red dwarfs, 0.014 AU apart');
+    expect(lines(mapOf(33)).Stars).toBe('Two red dwarfs, 528,000 km apart');
     expect(lines(mapOf(63)).Stars).toBe('Yellow star and red dwarf, 0.061 AU apart');
     expect(lines(mapOf(204)).Companion).toBe('Red dwarf, far off');
     expect(lines(mapOf(717)).Orbit).toMatch(/^[\d,]+ years, as a moon of its giant$/);
