@@ -57,7 +57,7 @@ export type Genes = {
 };
 
 /** A place where its wood bends, forks or ends: where, how thick, its parent, the next on its own line, the shoots that leave there. */
-export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number };
+export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number; /** Dead wood, no leaf on it; broken off there (ageing.ts). */ bare?: boolean; broke?: boolean };
 export type Skeleton = {
   joints: Joint[];
   /** How high it stands, its crown's foot, m. */

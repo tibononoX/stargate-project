@@ -39,7 +39,7 @@ each fork; shaded boughs die and fall; wood thickens with what it carries. An ou
 species with another seed gives a true sibling, not a jittered copy. This is the published method of Palubicki and others (2009), written anew.
 
 **3. A check.** Each tree is measured (how much of its room it fills, its height, its width, its balance) and grown again from the next number if it
-fails; after six, the hand-made tree stands in. Nothing broken can reach a world.
+fails; after six, the best of the six stands in.
 
 **Our seed system as it is**: `seededRandom(the world's seed, a salt, the species, the tree)`. The same world always has the same trees, nothing is stored.
 
@@ -75,6 +75,8 @@ Not tried: in the game's light with our leaf cards; leaves' shapes; young and ol
 | **Its levels of detail** | All four made from the one grown tree, by themselves, the moment it is grown: full (to 18 m), middle (to 60), its pictures from all sides, its dot. Thin shoots become leaf cards, fewer and larger at the middle level; wood high up is simplified more (what was done for the hand-made ones). Each held to its limit by its very making: a grown tree 12,000 and 4,000 triangles at most, most of them low down, where one stands (05). No tree is let in without them |
 | **Its world's mark** | Height, stoutness, bark, openness, leaves, by oxygen, gravity, air, light and climate together ([02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md)) |
 | **Its colours** | Its world's pigment, violet to green, then its own shade within it, its autumn, wax or young red leaves ([03](seeded-trees-plan/03-colours-glow-and-names.md)) |
+| **Its five ages** | Young, grown, old, and (the owner, 2026-12-16) **ancient**: a third higher, its trunk three times as thick, some great boughs lost, dead wood at its top; and **dead**: the same species' own tree, by how long it has been dead, from a whole bare crown to a broken pole. Sparingly: one ancient a hectare or two, four dead in a hundred, fewer where it burns (`ageing.ts`, `cast.ts` `eldersOf`) |
+| **Its bark** | Drawn from numbers: ridges, plates, cork, paper, shedding or smooth, by its place and its fires; smooth when young, deep and mossy when ancient, fallen off the dead (`bark.ts`) |
 | **Its year** | Whether it sheds its leaves, for the cold or for the dry, or keeps them; its autumn's colour; when it turns and opens, by the warmth and water where it stands ([04](seeded-trees-plan/04-their-seasons.md)) |
 | **Its lights**, some | Flowers, fruit, lures or rotting wood that glow at night, on few worlds, always on the alien ones (03) |
 | **Its name** | A scientific and a plain one, true of it, for scanning later (03) |
@@ -109,7 +111,7 @@ One at a time, each shown before the next.
 - **Memory**: none more until phase 6. Two more grown shapes a kind are some 80 MB of far pictures on a world with 25 kinds (1.6 MB each), so the mirror
   and the neighbour rule come first.
 - **Control.** The main argument against: the numbers act on one another, and no one can say "that limb lower" as with a recipe. The outline, the check and
-  the tool's sheets are the answer; and the hand-made trees stay until a grown one is judged better.
+  the tool's sheets are the answer.
 - **Sameness by another name.** A thousand species one can't tell apart are one. So the tool also measures how far apart a world's species look, and a
   world's two main trees must differ in height, outline or leaf: what people do notice; they hardly notice how a branch curves.
 - **Too much**: a wood of many species reads as none. Two to four main trees a wood, as now.
@@ -119,7 +121,7 @@ One at a time, each shown before the next.
 | | Question | Proposed |
 |---|---|---|
 | T1 | How strange may they be? | Trees that could grow on the Earth but don't: new species, familiar logic. Stranger ones stay with the alien families |
-| T2 | What becomes of the hand-made trees? | **Decided** (2026-12-16: "those new generated trees will completely replace the current ones, that's the goal"): all go, role by role as the grown ones take them over in phase 4; their makers' code with them at its end. Until then, the yardstick |
+| T2 | What becomes of the hand-made trees? | **Decided** (2026-12-16: "those new generated trees will completely replace the current ones, that's the goal"; then "we don't want to base anything on our handmade trees anymore!": no colour, bark or measure of theirs in a grown one, a test holds it; the copies of our oak and poplar are out of the tool): all go, role by role as the grown ones take them over in phase 4; their makers' code with them at its end. Until then, the yardstick |
 | T3 | The order | The tool first; nothing in Play in 3D until its trees please |
 | T4 | Oxygen: what is measured (more of it, lower trees that burn) or what one expects (bigger trees) | **Decided** (2026-12-16: "Follow science, yes"): what is measured; the tall ones go to light worlds with little oxygen |
 | T5 | How much a world's numbers may show in height | **Decided** (the same day: "Keep it realistic for now"): as worked out, 0.70 to 1.15 for nine worlds in ten. Gravity looked at closer at their word: it shows in the shape, narrow and stout or wide and airy (part 02) |

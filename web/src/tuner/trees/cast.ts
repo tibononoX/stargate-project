@@ -7,16 +7,16 @@ import { markOf, meanOf, moistOf, type TreePlace, type TreeWorld } from './world
 /** How unlike two species look, 0 the same: what people notice first weighs most (height, outline, leaf), then colour and bark. */
 export function unlike(a: Species, b: Species): number {
   const kin = (s: Species) => (s.matter.leaf.leaflets ? 2 : s.matter.leaf.lobes ? 1 : 0), ln = (x: number, y: number) => Math.abs(Math.log(x / y));
-  const pale = (s: Species) => s.matter.bark[0] > 0.5;
   return (
     2 * ln(a.genes.tall, b.genes.tall) + 1.2 * Number(a.form !== b.form) + 0.7 * Number(kin(a) !== kin(b)) + ln(a.genes.wide / a.genes.tall, b.genes.wide / b.genes.tall) +
-    0.6 * Number(a.colours.guise !== b.colours.guise) + Math.abs(a.colours.shade.hue - b.colours.shade.hue) / 24 + 2 * Math.abs(a.colours.shade.light - b.colours.shade.light) + 0.4 * Number(pale(a) !== pale(b))
+    0.6 * Number(a.colours.guise !== b.colours.guise) + Math.abs(a.colours.shade.hue - b.colours.shade.hue) / 24 + 2 * Math.abs(a.colours.shade.light - b.colours.shade.light) + 0.35 * Number(a.matter.bark.kind !== b.matter.bark.kind) + Math.abs(a.matter.bark.col[0] - b.matter.bark.col[0])
   );
 }
 
 /** Of a hundred trees, how many are the first, the second...; the last of them the rare one: a wood's, a savanna's, a jungle's (more mixed). */
 const SHARES: Partial<Record<Cover, readonly number[]>> & { wood: readonly number[] } = { wood: [48, 30, 18, 4], savanna: [72, 24, 4], jungle: [27, 23, 20, 16, 10, 4] };
-export type Part = { /** Which of the species given. */ nth: number; share: number; giant: boolean };
+/** `nth`: which of the species given; `olds`: whether it has its ancient and its dead trees there (the two most common alone: each is a model more). */
+export type Part = { nth: number; share: number; giant: boolean; olds: boolean };
 
 export function castOf(species: readonly Species[], cover: Cover): Part[] {
   const shares = SHARES[cover] ?? SHARES.wood, left = new Set(species.keys());
@@ -33,14 +33,25 @@ export function castOf(species: readonly Species[], cover: Cover): Part[] {
     const some = [...left].filter((k) => (n < shares.length - 1 ? usual(k) : species[k]!.form !== 'giant'));
     if (some.length) take(some);
   });
-  const all = taken.map((nth, n) => ({ nth, share: shares[n]!, giant: false })), giant = species.findIndex((s) => s.form === 'giant');
-  return giant >= 0 && cover !== 'savanna' ? [...all, { nth: giant, share: 0, giant: true }] : all;
+  const all = taken.map((nth, n) => ({ nth, share: shares[n]!, giant: false, olds: n < 2 })), giant = species.findIndex((s) => s.form === 'giant');
+  return giant >= 0 && cover !== 'savanna' ? [...all, { nth: giant, share: 0, giant: true, olds: false }] : all;
 }
 
 /** A place's land as the game would have it, by its climate, where no map says. */
 export function coverFor(p: TreePlace): Cover {
   const mean = meanOf(p.warmth);
   return p.open > 0.6 ? 'savanna' : mean > 19 && moistOf(p) > 1 ? 'jungle' : mean < 5 ? 'taiga' : 'woods';
+}
+/**
+ * How many trees in one are ancient, and how many stand dead (J, but a wood's dead: treePlaces.ts SNAGS, 4 in 100): one ancient a hectare or so, more where nothing ever burns,
+ * hardly any where it often does; the dead few there too, and few where they soon rot.
+ */
+export function eldersOf(w: TreeWorld, p: TreePlace, cover: Cover): { ancient: number; dead: number } {
+  const m = markOf(w, p);
+  return {
+    ancient: (cover === 'savanna' ? 0.02 : cover === 'taiga' ? 0.003 : cover === 'jungle' ? 0.012 : 0.007) * (1 + 1.5 * m.mossy) * (1 - 0.85 * m.burnt),
+    dead: (cover === 'jungle' ? 0.015 : cover === 'savanna' ? 0.025 : 0.04) * (1 + 0.5 * m.mossy) * (1 - 0.75 * m.burnt),
+  };
 }
 /** How many of the trees its land's rule grows stand there: fewer where it burns or is dim (docs/seeded-trees-plan/02), or where its trees are said to stand apart. */
 export function standingShare(w: TreeWorld, p: TreePlace, mapped: boolean): number {

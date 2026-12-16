@@ -8,12 +8,15 @@ import { edgeBy, woodBy } from '../camera/land.ts';
 import { lookAt } from '../camera/look.ts';
 import { AGES, APART, BURNS, burnOf, cellHash, clumpOf, drawOf, evenOf, JUNGLE_BY, MOUNDS, moundNear, ONE_KIND, placeIn, shapeOf, sizeOf, standing, tallOf } from '../camera/treePlaces.ts';
 
+import { ANCIENT, DEAD } from './ageing.ts';
+
 type V3 = [number, number, number];
-/** One of the patch's species: how many of its trees are it, how far a grown one's crown reaches, m (the game stands a kind's trees apart by that, whatever their age). */
-export type Cast = { share: number; reach: number };
-/** A patch asked for: its land, how many of the trees its land's rule grows stand (1 all: fewer where it burns, or is dim), the spot, the world (its mounds), its
+/** One of the patch's species: how many of its trees are it, how far a grown one's crown reaches, m (the game stands a kind's trees apart by that, whatever their age); whether it has
+ * ancient and dead ones. */
+export type Cast = { share: number; reach: number; olds: boolean };
+/** A patch asked for (`ancient`, `dead`: how many trees in one are so): its land, how many of the trees its land's rule grows stand (1 all: fewer where it burns, or is dim), the spot, the world (its mounds), its
  * species; `giants`: the last of them, one tree in sixty, over the others. */
-export type PatchAsk = { cover: Cover; share: number; spot: number; world: number; cast: readonly Cast[]; giants: boolean };
+export type PatchAsk = { cover: Cover; share: number; spot: number; world: number; cast: readonly Cast[]; giants: boolean; ancient: number; dead: number };
 /** A tree that stands: which of the cast, its age, where, m from the patch's middle, its size (1 its model's), its turn. */
 export type Stands = { who: number; age: number; at: [number, number]; size: number; turn: number };
 
@@ -23,7 +26,10 @@ export const ACROSS = 50;
 /** How far into each other's crowns two trees may reach is by what is measured of ours: their crowns' reach, so much of the species' (treePlaces.ts CROWN). */
 export const CROWN_OF = 0.87;
 
-export function patchOf({ cover, share, spot, world, cast, giants }: PatchAsk): Stands[] {
+/** How much wider than a grown one's an ancient's crown is (species.ts genesAt). */
+const VAST = 1.7;
+
+export function patchOf({ cover, share, spot, world, cast, giants, ancient, dead }: PatchAsk): Stands[] {
   const m = standOf(COVERS.map((c) => (c === cover ? 1 : 0)), 0, 0, 0);
   const open = Math.min(1, Math.max(0, (m[2] - 1) / 0.2)) * m[0];
   const thickets = has(formsOf(world).bits, 'thickets');
@@ -36,7 +42,7 @@ export function patchOf({ cover, share, spot, world, cast, giants }: PatchAsk): 
   };
   // (Another spot: a kilometre on, its cells with it.)
   const [I, J] = [1000 + spot * 211, 5000 + spot * 97];
-  const widest = Math.max(...cast.map((c) => c.reach)) * 1.2, round = Math.ceil((2 * APART * widest) / CELL) + 1;
+  const widest = Math.max(...cast.map((c) => c.reach)) * 1.2, round = Math.ceil((APART * (1 + (ancient ? VAST : 1)) * widest) / CELL) + 1;
   type Grown = Stands & { order: number; reach: number };
   const cells = new Map<number, Grown | null>();
   const W = ACROSS + 2 * round;
@@ -59,8 +65,11 @@ export function patchOf({ cover, share, spot, world, cast, giants }: PatchAsk): 
       const giant = giants && (h3 >>> 24) / 256 < JUNGLE_BY.giants, who = giant ? cast.length - 1 : which(k);
       const edge = edgeBy(p, m);
       const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
-      const age = giant ? 1 : shapeOf(h0, young!, old!), size = sizeOf(h0) * tallOf(0, 0, burn);
-      return { who, age, size, at: [(a - round + u - ACROSS / 2) * CELL, (b - round + v - ACROSS / 2) * CELL], turn: (drawOf(h0, 1) & 1023) * (Math.PI / 512), order: drawOf(h, 1), reach: cast[who]!.reach * CROWN_OF * size };
+      // (The very old among the grown and the old, well within the wood; the dead anywhere but a young stand. An ancient one was there first: it keeps its room.)
+      const fate = cast[who]!.olds ? (drawOf(h, 4) >>> 8) / 2 ** 24 : 1, usual = giant ? 1 : shapeOf(h0, young!, old!);
+      const age = burn === 0 || giant ? usual : fate < ancient ? ANCIENT : fate < ancient + dead ? DEAD : usual;
+      const size = (age === ANCIENT ? 0.9 + 0.25 * (sizeOf(h0) - 0.75) : sizeOf(h0)) * tallOf(0, 0, burn);
+      return { who, age, size, at: [(a - round + u - ACROSS / 2) * CELL, (b - round + v - ACROSS / 2) * CELL], turn: (drawOf(h0, 1) & 1023) * (Math.PI / 512), order: drawOf(h, 1) * (age === ANCIENT ? 1e-6 : 1), reach: cast[who]!.reach * CROWN_OF * size * (age === ANCIENT ? VAST : 1) };
     };
     const g = tree();
     cells.set(key, g);

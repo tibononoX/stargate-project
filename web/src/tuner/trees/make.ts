@@ -31,7 +31,7 @@ function rng(seed: number) {
  * and the shore's: a banana's torn paddle, an elephant ear's heart, beards of moss, cast-up weed; the wet ground's: a lily's notched pad; the bare
  * worlds': the microbial mats' own stone. A grown tree's spray of leaves, its leaf drawn from its species' numbers (foliage.ts).
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48, paddle: 49, heart: 50, beard: 51, wrack: 52, lily: 53, matStone: 54, spray: 55 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48, paddle: 49, heart: 50, beard: 51, wrack: 52, lily: 53, matStone: 54, spray: 55, bark: 56 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
 export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus, MAT.bead, MAT.paddle, MAT.heart, MAT.beard, MAT.lily, MAT.spray];
@@ -649,7 +649,7 @@ export const TREE_NAMES: readonly TreeName[] = ['spruce', 'oak', 'beech', 'birch
  * A tree: its corners in full and at its middle level, its bark's colour, its crown's middle and half-size (for the shade inside it), and the
  * sphere round all of it (its impostor's: glTrees.ts).
  */
-export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number; limbs: { pts: V3[]; r0: number; r1: number }[]; /** A grown tree's leaf, in numbers (foliage.ts leafNumbers). */ leaf?: readonly number[] };
+export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number; limbs: { pts: V3[]; r0: number; r1: number }[]; /** A grown tree's leaf, in numbers (foliage.ts leafNumbers); its bark's (bark.ts barkNumbers). */ leaf?: readonly number[]; barks?: readonly number[] };
 
 /** How many shapes of each tree there are: the one chosen, and two variants (the owner's request, 2026-12-10). */
 export const VARIANTS = 3;

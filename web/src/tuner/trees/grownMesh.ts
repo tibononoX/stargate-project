@@ -2,22 +2,22 @@
 // lit a clump at a time, as the hand-made trees' (make.ts). Its middle level from the same skeleton: the same wood coarser, its leaves fewer and bigger.
 import { add, cross, dot, mul, stream, sub, unit, type Skeleton, type V3 } from './growth.ts';
 import { card, limb, MAT, Mesh, midNow, ownLeaf, treeOf, type Seg, type Tree } from './make.ts';
+import { barkNumbers, type Bark } from './bark.ts';
 import { leafNumbers, leafOn, sprayFor, type Leaf, type Spray } from './foliage.ts';
 import { skin } from './wood.ts';
 
-/** What a species is made of: its bark, its leaves' two colours, its bare twigs, its leaf (foliage.ts). */
+/** What a species is made of: its bark (bark.ts), its leaves' two colours, its bare twigs, its leaf (foliage.ts). */
 export type Matter = {
-  bark: V3;
-  barkMat: number;
+  bark: Bark;
   cols: [V3, V3];
   twigCol: V3;
   leaf: Leaf;
 };
 /**
- * The most triangles a tree may have, whatever grew (the owner, 2026-12-16: "we might need a poly limit for each tree"): young, grown, old, in full and at
+ * The most triangles a tree may have, whatever grew (the owner, 2026-12-16: "we might need a poly limit for each tree"): young, grown, old, ancient, dead, in full and at
  * its middle level. Held to by its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing.
  */
-export const LIMITS = [[3600, 1300], [12000, 4000], [15000, 5000]] as const;
+export const LIMITS = [[3600, 1300], [12000, 4000], [15000, 5000], [15000, 5000], [5000, 1800]] as const;
 const WOOD_SHARE = 0.42;
 /** Its twig cards' share of its limit, at most. */
 const TWIG_SHARE = 0.16;
@@ -30,7 +30,7 @@ const coarseAt = (high: number) => Math.min(1.6, Math.max(0.85, 0.85 + (high - 5
 /** The tree of a skeleton, in full and at its middle level. */
 export function treeFrom(t: Skeleton, o: Matter, seed: number, age = 1): Tree {
   const tree = treeOf(() => mesh(t, o, seed, age), true, true);
-  return { ...tree, leaf: leafNumbers(o.leaf, sprayOf(t, o)) };
+  return { ...tree, leaf: leafNumbers(o.leaf, sprayOf(t, o)), barks: barkNumbers(o.bark) };
 }
 
 function mesh(t: Skeleton, o: Matter, seed: number, age: number): Mesh {
@@ -39,7 +39,7 @@ function mesh(t: Skeleton, o: Matter, seed: number, age: number): Mesh {
   let [m, laid]: [Mesh, Laid | null] = [new Mesh(), null];
   for (let coarse = 1; coarse < 80; coarse *= coarse < 4 ? 1.3 : 1.8) {
     m = new Mesh();
-    m.bark = o.bark;
+    m.bark = o.bark.col;
     laid = wood(m, t, o, seed, MID, coarse);
     if (m.out.length / 36 + 2 * laid.cards.filter((c) => c.bears).length <= limit * WOOD_SHARE) break;
   }
@@ -93,16 +93,16 @@ export function layWood({ joints }: Skeleton, MID: boolean, coarse: number, size
     if (!k && from && rad(0) < (MID ? 0.016 : 0.005) * coarse && ends[i]! <= (MID ? 4 : 2) * coarse) {
       const way = sub(tip.p, from), long = Math.hypot(...way) || 0.1;
       for (let q = 1; q <= end; q++) out.on[line[q]!] = add(from, mul(way, q / end));
-      out.cards.push({ a: from, b: add(from, mul(way, 1 + (0.45 * size) / long)), r: rad(0), bears: ends[i]! > 1 });
+      out.cards.push({ a: from, b: add(from, mul(way, tip.broke ? 1 : 1 + (0.45 * size) / long)), r: rad(0), bears: ends[i]! > 1 });
       return;
     }
     // (A tube's end is a card of its own, from some joints back on it.)
     const tipCard = () => {
       const back = Math.max(0, end - 2), a = out.on[line[back]!] ?? from ?? tip.p;
-      if (end) out.cards.push({ a, b: add(tip.p, mul(beyond, 0.45 * size)), r: rad(back), bears: false });
+      if (end && !tip.broke) out.cards.push({ a, b: add(tip.p, mul(beyond, 0.45 * size)), r: rad(back), bears: false });
     };
     let last = end;
-    if (MID && last > k + 1 && !tip.sides.length) last--;
+    if (MID && last > k + 1 && !tip.sides.length && !tip.broke) last--;
     if (last <= k) return tipCard();
     // (Fewer bends and sides the higher it is.)
     const up = coarseAt(at(k)[1]) * coarse;
@@ -126,10 +126,10 @@ export function layWood({ joints }: Skeleton, MID: boolean, coarse: number, size
 /** Its trunk, its roots and its boughs. */
 function wood(m: Mesh, t: Skeleton, o: Matter, seed: number, MID: boolean, coarse: number): Laid {
   const laid = layWood(t, MID, coarse, cardFor(t, o));
-  for (const { pts, radii, sides } of laid.tubes) limb(m, pts, radii[0]!, radii.at(-1)!, sides, o.bark, o.barkMat, 0, 0, () => 0.5, radii);
+  for (const { pts, radii, sides } of laid.tubes) limb(m, pts, radii[0]!, radii.at(-1)!, sides, o.bark.col, MAT.bark, 0, 0, () => 0.5, radii);
   const segs = [...laid.segs];
   roots(segs, t.joints[0]!.r, stream(seed, 41));
-  skin(m, segs, o.barkMat, laid.cell, MID, coarse);
+  skin(m, segs, MAT.bark, laid.cell, MID, coarse);
   return laid;
 }
 
@@ -160,8 +160,8 @@ type Heap = { at: V3; n: number; wide: number; tone: number };
 /** Its leaves, in flat sprays on its last shoots, lit a mass at a time; its bare twigs there, seen in winter and through its gaps. */
 function leaves(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: () => number, MID: boolean, limit: number) {
   const { joints } = t, { leaf } = o;
-  const young = joints.flatMap((j, i) => (j.far <= 2 && j.parent >= 0 ? [i] : []));
-  if (!young.length) return;
+  const young = joints.flatMap((j, i) => (j.far <= 2 && j.parent >= 0 && !j.bare ? [i] : []));
+  if (!young.length) return twigsOn(m, all, o, mul(joints.reduce((s, j) => add(s, j.p), [0, 0, 0] as V3), 1 / joints.length), all.length, MID);
   // Which mass each shoot is in: its bough's, from where that bears enough of them, never its stem's.
   const bears = joints.map(() => 0);
   for (const i of young) bears[i] = 1;
@@ -250,8 +250,12 @@ function leaves(m: Mesh, t: Skeleton, all: readonly TwigCard[], o: Matter, r: ()
     const col = mul(add(mul(o.cols[0], tone), mul(o.cols[1], 1 - tone)), 0.66 + 0.4 * under);
     card(m, [a, tip], () => spray.half * L, () => N, col, ownLeaf(MAT.spray), (p) => unit(add(add(mul(unit(sub(p, heap.at)), 0.8), mul(unit(sub(p, crown)), 0.3)), mul(N, 0.14))));
   }
-  // Its twigs, last of all (glTrees.ts twigsFrom): each as thick as its wood, whatever its card's length (its number, `k` of a card as long as one is drawn for).
-  const s = stream(all.length, 43);
+  twigsOn(m, twigs, o, crown, all.length, MID);
+}
+
+/** Its twigs, last of all (glTrees.ts twigsFrom): each as thick as its wood, whatever its card's length (its number, `k` of a card as long as one is drawn for). */
+function twigsOn(m: Mesh, twigs: readonly TwigCard[], o: Matter, crown: V3, salt: number, MID: boolean) {
+  const s = stream(salt, 43);
   for (const { a, b, r: thick } of twigs) {
     const long = Math.hypot(...sub(b, a)) || 0.1;
     const up = unit(cross(sub(b, a), [s() - 0.5, s() - 0.5, s() - 0.5]));

@@ -20,6 +20,8 @@ The grown ones must come under each of these, tree for tree, before they replace
 | Young | 3,600 | 1,300 | to 4,500 and 2,500 |
 | Grown | 12,000 | 4,000 | to 20,000 and 6,000 |
 | Old | 15,000 | 5,000 | to 25,000 and 8,000 |
+| Ancient | 15,000 | 5,000 | None |
+| Dead | 5,000 | 1,800 | to 8,000 |
 
 Its wood may have 42 % of that: over it, it is made again coarser until it fits. Its leaves have what is left: too few for its crown, each card is bigger, so it stays as full. Its skeleton stops at 3,600
 joints, its free room at 26,000 points, its tries at 6: no numbers, however odd, can make one slow or heavy. A giant has an old tree's limit.
@@ -92,3 +94,9 @@ level from the first's surface, not meshed again.
 
 Before and after, at the same places, the same light, one game open: the trees' time at the gate, deep in a wood, at a wood's edge, 1 km up; the land's load, from click to first picture; memory. A phase that makes
 any of them worse than today is not done.
+
+## With ancient and dead trees (2026-12-16)
+
+Two ages more are two models more a species. Not for all: **the two most common species of each land alone** have them, so that a world's ten or so main ones add some 20 models to its 72: **92 at most** (proposed, the
+72 was what the owner agreed to). Some 4 s more of one thread, 1 more shared by four; their far pictures some 32 MB; an ancient one is as heavy as an old, a dead one a third. They are few in a wood (six ancient and
+thirty-odd dead among 1,273 trees in the tool's patch), so the frame hardly knows them.

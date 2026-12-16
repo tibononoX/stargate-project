@@ -610,11 +610,52 @@ int sprayOf(vec2 uv, out vec2 q) {
   if (p.y < 0.0075 * (1.3 - p.x) && p.x < 1.0 - 0.8 * each) return 20;
   return -1;
 }`;
-const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || `)
+/**
+ * A grown tree's bark from its numbers (bark.ts), painted in 3D along the way its wood runs, so it never swims nor has a seam: what has peeled, in round patches; its furrows,
+ * cells drawn out along the wood, in relief; dashes across; lichen in spots; moss low down, on its shaded side. Nothing streaks round a fork (no marbling: the owner's).
+ */
+export const BARK_GLSL = `
+// How deep its furrows, how far apart (m), how long its ridges, how much has peeled; what is under it, its dashes; its moss, its lichen.
+uniform vec4 u_barkA; uniform vec4 u_barkB; uniform vec4 u_barkC;
+vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
+  vec3 A = normalize(runs), s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))), s2 = cross(A, s1), n0 = n;
+  vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
+  vec3 col = u_bark * (0.84 + 0.3 * fbm3(at * 1.5)) * (0.96 + 0.08 * vn3(at * 17.0));
+  // (Finer than a pixel, its detail goes: it would only tremble.)
+  float step_ = length(fwidth(at)), near = smoothstep(0.9, 0.3, step_ / u_barkA.y);
+  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: they fade there.)
+  near *= smoothstep(1.9, 1.15, length(fwidth(q)) / max(step_, 1e-6));
+  float H = 1.0, shed = 0.0;
+  if (u_barkA.w > 0.01) {
+    float p = fbm3(at * vec3(3.1, 2.2, 3.1) + 4.0);
+    float t = mix(0.74, 0.3, u_barkA.w);
+    shed = smoothstep(t, t + 0.025, p);
+    col = mix(col, u_barkB.rgb * (0.9 + 0.18 * vn3(at * 6.0)), shed);
+    col *= 1.0 - 0.3 * near * smoothstep(0.03, 0.0, abs(p - t - 0.012));
+    H -= 0.5 * shed;
+  }
+  if (u_barkA.x > 0.01) {
+    vec3 qq = q / vec3(u_barkA.yy, u_barkA.y * u_barkA.z);
+    qq.xy += 0.3 * vec2(vn3(q * vec3(2.0, 2.0, 0.4)), vn3(q * vec3(2.0, 2.0, 0.4) + 5.0));
+    vec2 cell = vor3(qq);
+    float ridge = smoothstep(0.0, 0.1 + 0.16 * u_barkA.x, cell.x), deep = u_barkA.x * (1.0 - 0.8 * shed);
+    ridge = mix(0.8, ridge, near);
+    col = mix(mix(col, u_barkB.rgb * 0.9, 0.85 * deep), col * (0.95 + 0.1 * cell.y * near), ridge);
+    H += deep * (ridge - 1.0);
+  }
+  if (u_barkB.w > 0.01) col = mix(col, u_barkB.rgb * 0.6, 0.8 * near * smoothstep(1.0 - 0.3 * u_barkB.w, 1.06 - 0.3 * u_barkB.w, vn3(q * vec3(9.0, 9.0, 34.0))));
+  vec3 dpx = dFdx(at), dpy = dFdy(at), r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
+  n = normalize(abs(det) * n - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) * 0.05 * u_barkA.y * near);
+  col = mix(col, vec3(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * u_barkC.y, 0.88 - 0.3 * u_barkC.y, fbm3(at * 5.0 + 11.0)));
+  float shade = smoothstep(0.25, -0.4, dot(n0, sun)), low = smoothstep(0.6 + 3.0 * u_barkC.x, 0.05, at.y);
+  return mix(col, vec3(0.28, 0.38, 0.15) * (0.8 + 0.4 * vn3(at * 24.0)), 0.75 * u_barkC.x * max(low, 0.5 * shade) * smoothstep(0.4, 0.62, fbm3(at * 3.6)));
+}`;
+const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\n${BARK_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || `)
   .replace('  if (smallLeaves(m)) return leafOf(m, uv) < 0;', `  if (m == ${MAT.spray}) { vec2 q; return sprayOf(uv, q) < 0; }\n  if (smallLeaves(m)) return leafOf(m, uv) < 0;`)
   .replace(
     '  if (smallLeaves(mat)) {',
-    `  if (mat == ${MAT.spray}) {
+    `  if (mat == ${MAT.bark}) { foliage = 0.0; return grownBark(at, colour, sun, n); }
+  if (mat == ${MAT.spray}) {
     foliage = 1.0;
     vec2 q; int i = sprayOf(uv, q);
     if (i == 20) return colour * 0.55;
@@ -643,9 +684,10 @@ const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\
   if (u_pass == 2) {`,
   );
 export const GROWN_SOURCES = (): readonly [string, string] => [FLORA_VS, GROWN_FS];
-/** A grown tree's leaf, where the program draws one. */
+/** A grown tree's leaf and its bark, where the program draws them. */
 function setLeaf(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, tree: Tree) {
   if (u.u_leafA && tree.leaf) for (const [k, at] of [u.u_leafA, u.u_leafB, u.u_leafC].entries()) if (at) gl.uniform4fv(at, tree.leaf.slice(k * 4, k * 4 + 4));
+  if (u.u_barkA && tree.barks) for (const [k, at] of [u.u_barkA, u.u_barkB, u.u_barkC].entries()) if (at) gl.uniform4fv(at, tree.barks.slice(k * 4, k * 4 + 4));
 }
 /** A look's uniforms, where the program has them (the flora's). */
 function setLook(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, look: Look = EVEN) {

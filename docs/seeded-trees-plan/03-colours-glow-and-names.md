@@ -81,3 +81,7 @@ The tool lights its trees in white. Whether a star's own light reddens them twic
 **Names** (`trees/names.ts`): 88 stems, 7 endings. Each stem with each ending was looked up in the index of real genera (GBIF): 11 of 770 were real (*Ambrella*, *Wendella*, *Weldena*...), their stems left out,
 with a few plain English words. No rude word of some twelve languages was found in any, by a list of some hundred roots; no speaker of those languages has read them. The Latin is of well-known plants'
 second names, not checked by a Latinist. **Kin share a genus**: one form and one make of leaf. A world's species are named in their order, twelve at a time in the tool; a whole world's at once in phase 4.
+
+**Bark** (`trees/bark.ts`, painted by `glTrees.ts` BARK_GLSL): six kinds, how likely each is by the place: ridged (most mild woods), plated (dry), corky (where it burns: over half the species at 28 % oxygen), paper
+(cold winters, white, dashes across), shedding (warm: round patches of cream, green or orange under it), smooth (warm and wet). Within a kind each species its own colour, depth, width, length of ridge. Painted in 3D
+along the wood; where the wood turns fast, at a root's shoulder, the ridges fade, or they swirled round it (no marbling: the owner's). The odds are our judgement, led by parts 01 and 02.

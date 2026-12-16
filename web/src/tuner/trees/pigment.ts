@@ -37,6 +37,8 @@ export function inWorld(green: V3, w: TreeWorld): V3 {
   const pale: V3 = [0, 1, 2].map((k) => green[k]! + pigment * (theirs[k]! - ours[k]!)) as V3;
   return mix([deep.r / 255, deep.g / 255, deep.b / 255], pale.map((v) => Math.max(0.02, v)) as V3, 0.85 * clamp((bright(green) - 0.3) / 0.18));
 }
+/** A green under our Sun: the Sun's plants' pigment and so much straw in it (0 a deep leaf's, 0.4 a pale one's). */
+export const greenOf = (straw: number): V3 => times(mix(plantsOf(5778, 1), STRAW, straw), 1.06 + 0.2 * straw);
 /** A world's grass, as the game's lands have it (landCover): its plants' pigment and some straw, more where it is dry (0 to 1). */
 export function grassIn(w: TreeWorld, dry: number): V3 {
   return times(mix(plantsOf(w.star, w.sun), STRAW, 0.3 + 0.45 * dry), 1.25 - 0.35 * dry);
