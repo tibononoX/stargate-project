@@ -9,8 +9,8 @@ export const AIR_FAR_TABLE = { around: 96, away: 64, heights: 20, low: -3000, ea
 const T = AIR_FAR_TABLE;
 /** Its rows: the light it adds first, then what it lets through, a block of distances a height. */
 export const AIR_FAR_ROWS = 2 * T.away * T.heights;
-/** So high over the ground, m, it is made and read: as high as the land is drawn once a pixel (glTrial.ts BARE). */
-export const AIR_FAR_FROM = 3000;
+/** So high over the ground, m, it is made and read: as high as the land is drawn once a pixel (glTrial.ts ONCE_FROM). */
+export const AIR_FAR_FROM = 700;
 
 /** The nearest and the farthest land it holds for an eye `y` m over the chart's 0 on a planet of that radius, m: straight down on its highest, to the last peak over the horizon. */
 export function airReach(y: number, radius: number): [number, number] {

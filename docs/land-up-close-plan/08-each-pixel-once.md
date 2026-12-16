@@ -159,8 +159,8 @@ The owner flips the Graphics row in place while flying, 10 seconds each way, in 
    last section, docs/layout's lines (landOnce.ts, glLandOnce.ts), the journal. Done when: three runs of the slowest view within 0.5 ms of
    each other, as phase 2 found them.
 
-4. **Under 3 km**, only if asked (E9; docs/BACKLOG.md till then): step 1 there, what stands on the land drawn into A's depth first
-   (`this.depth.*`, the forest's), for its early depth test. Step 2 can't go there: B would read the sun maps, 17 samplers.
+4. **Under 3 km**: done on 2026-12-16, step 2 from 700 m up on a world with water (glTrial.ts `ONCE_FROM`). B needs no sun map there: past some 300 m from the eye the
+   land reads none, and what is nearer is marked with the edges and drawn by E (FS_CLASSIFY). Figures: docs/frame-rate-plan/05.
 
 ## Risks, and what is unknown until built
 

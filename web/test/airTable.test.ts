@@ -8,7 +8,7 @@ const read = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, imp
 
 describe('the air between an eye high up and the land', () => {
   it('holds every land it may see: from straight down on the highest to the last peak over the horizon', () => {
-    for (const radius of [370_000, 1_250_000, 6_371_000]) for (const y of [3000, 12_000, 37_000, 400_000]) {
+    for (const radius of [370_000, 1_250_000, 6_371_000]) for (const y of [700, 3000, 12_000, 37_000, 400_000]) {
       const [near, far] = airReach(y, radius);
       const high = AIR_FAR_TABLE.low + AIR_FAR_TABLE.each * (AIR_FAR_TABLE.heights - 1);
       expect(high).toBeGreaterThan(9000);
@@ -30,7 +30,7 @@ describe('the air between an eye high up and the land', () => {
   });
 
   it('is drawn each beat for the eye it is read by, as high as the land is coloured once a pixel, and by no other', () => {
-    expect(Number(/const BARE = (\d+);/.exec(read('glTrial.ts'))![1])).toBe(AIR_FAR_FROM);
+    expect(Number(/const ONCE_FROM = (\d+);/.exec(read('glTrial.ts'))![1])).toBe(AIR_FAR_FROM);
     const sky = read('glSky360.ts');
     expect(sky).toContain('    this.drawFarAir(air);\n    gl.bindVertexArray(null);');
     expect(sky).toContain('t && aloft && t.of === aloft ? 1 : 0');

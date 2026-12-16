@@ -108,9 +108,24 @@ Now 12 to 14 ms, 60 a second once warm (the app's first run after it opens shows
 - With the split, the relief read at one place for both its uses (relief.ts `reliefSlopes`, its slope worked out, not three heights apart) and its map read at the land's
   corners (terrainGlsl.ts TERRAIN_VS `lie`): some 19 to 12 ms against the old way of both and of the air in the same two passes.
 
-Under 3 km, where the land is coloured as it is drawn, the relief's one place alone helps: from 1.5 km over World 3000, 28.4 to 19.4 ms, a frame of 24: **still under 60**,
-and the next to look at (its air and its relief in one program with all the rest, some 2.7 colourings a pixel).
+Under 3 km the relief's one place alone helped (from 1.5 km over World 3000, 28.4 to 19.4 ms): the next part did the rest.
 
 Told against the old sums put back in the new programs, four views (4, 9 and 37 km, Moon c at 12): under 0.1 of 255 apart on average, 17 at most on single pixels.
 Tried, no gain: not working out both the far land's colours and the planet's where only one shows; the edges' squares (under 1 ms).
 How to time it: the card's busy share (nvidia-smi) times the frame's length. The passes' own timers wander by some ms from run to run.
+
+## The land from 700 m to 3 km up (2026-12-16)
+Coloured once a pixel there too (glTrial.ts `ONCE_FROM`), on a world with water. It was held to 3 km up because B has no near sun map and no ground texture; but past some
+300 m from the eye the land reads neither, and what is nearer is marked with the edges and drawn by its own programs (glLandOnce.ts FS_CLASSIFY). The air's picture from
+there too. World 3000, 2560 x 1440, 14 degrees down, no other copy open, the land's time and the frames a second:
+
+| From | Before | After |
+|---|---|---|
+| 0.5 km | 10.0 ms, 60 | 10.6: not used there, the trees hiding most of the land |
+| 1 km | 15.5 ms, 50 | 11.7 ms, 60 |
+| 1.5 km | 19.4 ms | 10.6 ms |
+| 2 km | 22.8 ms, 38 | 12.6 ms, 61 |
+| 2.5 km | not timed so | 12.6 ms, 59 |
+
+The 1.5 km figures are the evening's and one taken with the owner's own copy open. The pictures: 0.2 of 255 apart on average at 0.5 km, 0.04 at 1.5, 0.01 at 1; the jumper's cockpit at 1.5 km, 0.04.
+Taking a picture of the app through DevTools hangs it at 0.5 km at that size, the old way too: there, from its canvas, at 1280 x 720.

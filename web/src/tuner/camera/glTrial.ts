@@ -942,6 +942,11 @@ const onceSource = (kind: LandKind) => forKind(fs(KIND.far, 0, true, 'far'), kin
 const onceRelief = (kind: LandKind) => reliefPass(onceSource(kind), finerGlsl(false, true, true));
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
+/**
+ * So high over the ground (m) the land is coloured once a pixel (glLandOnce.ts), on a world with water: what is near enough for its ground's fine detail drawn as before
+ * (FS_CLASSIFY), so nothing changes but the time; lower, the trees hide most of it and the old way is as quick. A world without water from BARE, its craters worked out pixel by pixel so, dearer than its pieces' own.
+ */
+const ONCE_FROM = 700;
 /** How far the light turns, radians, before the near shadows are drawn again: a twelve-thousandth of a turn, as often as the sky was worked out (dayClock.ts skyEvery). */
 const SHADE_TURN = (2 * Math.PI) / 12_000;
 /** How many beats the near shadows' far map waits at most while their near one is made again at each. */
@@ -2483,11 +2488,12 @@ export class TrialRenderer {
       // (Those within the land's reach in its depth; farther, or with no land drawn, each in a depth of its own behind all else: docs/real-sky-plan/11.)
       const rockOff = (r: RockView) => Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z);
       this.rocksIn = discOnly ? [] : rocks.filter((r) => rockOff(r) - r.reach < last);
-      // (From 3 km up, the land coloured once a pixel, as Graphics has it: detail.ts `once`, `edges`; glLandOnce.ts.)
+      // (From high enough, the land coloured once a pixel, as Graphics has it: detail.ts `once`, `edges`; glLandOnce.ts.)
       const made = this.onceMade;
       const buf = this.onceBuf;
       const ready = (m: (Made & { failed?: boolean }) | undefined) => !!m && !m.failed && !!m.p;
-      this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.relief) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
+      const onceHigh = !!aloft && aloft.high > (this.kind.dry ? BARE : ONCE_FROM);
+      this.onceNow = onceWay({ once: detail.once, edges: bare ? detail.edges : 0, bare: onceHigh, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.relief) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
       if (this.onceNow.once && !buf!.fit(w, h, this.onceNow.once === 2)) this.onceNow = buf!.failed.one ? { once: 0, smooth: false } : { ...this.onceNow, once: 1 };
       if (discOnly) this.onceNow = { once: 0, smooth: false };
       const skyNow = () => {

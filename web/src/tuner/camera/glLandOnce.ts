@@ -6,7 +6,8 @@
 //  - step 2: its pieces drawn first into a buffer (G: what its colour needs, packed), its colour then worked out once a pixel over the window (B), the
 //    squares of four that cross an edge of it (classify) coloured as in step 1, on their own triangles (E);
 //  - or its edges smoothed by a filter (`edges` 1): the sky drawn into A behind it, then the whole laid into the view at once.
-// Programs and buffers here; glTrial.ts draws them. Nothing changes under 3 km (glTrial.ts BARE).
+// Programs and buffers here; glTrial.ts draws them. From 3 km up at first, where nothing near is drawn; since 2026-12-16 from 700 m (glTrial.ts ONCE_FROM), a world
+// without water still from 3 km; what lies near enough for the ground's own detail marked with the edges and drawn as before. Nothing changes lower.
 import { GRID } from './quadtree.ts';
 import { COLS, DIPS } from './terrainGlsl.ts';
 import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES, WATER_KEPT_GLSL } from './terrain.ts';
@@ -24,7 +25,7 @@ export const ONCE_ROUND = 64;
 /** How the land is drawn this beat: 0 as always, 1 at one sample a pixel, 2 once a pixel; its edges smoothed by a filter or by the card's samples. */
 export type OnceWay = { once: 0 | 1 | 2; smooth: boolean };
 /**
- * Which way it can be drawn: only over BARE, flying (two halves of the depth), with neither the kawoosh's tool's plain
+ * Which way it can be drawn: only from high enough (`bare`: glTrial.ts ONCE_FROM), flying (two halves of the depth), with neither the kawoosh's tool's plain
  * backdrop nor ?holes; step 2 not with the grid shown (its lines are its triangles'), nor a trial program (?landtrials), nor without its programs.
  */
 export function onceWay(o: { once: number; edges: number; bare: boolean; close: boolean; plain: boolean; holes: boolean; grid: boolean; trial: number; has1: boolean; has2: boolean; hasSmooth: boolean }): OnceWay {
@@ -301,10 +302,12 @@ ${finer}
 /**
  * classify: over the window, in the card's own squares of four: a square whose 1/w (affine across a plane on the screen) jumps between its two
  * pixels along a row or a column, against the steps beside it, or that is not all land, marks its four pixels (stencil 2): coloured on their own
- * triangles (E), B's derivatives there across two surfaces.
+ * triangles (E), B's derivatives there across two surfaces. So is one near enough for the ground's fine detail and the sun's near maps (glTrial.ts ground_),
+ * which B has none of: never from 3 km up.
  */
 export const FS_CLASSIFY = `${TOP}
 uniform highp usampler2D u_w;
+uniform vec2 u_nearGround;
 ivec2 top_;
 float wAt(ivec2 p) {
   if (any(lessThan(p, ivec2(0))) || any(greaterThan(p, top_))) return 0.0;
@@ -326,7 +329,8 @@ void main() {
   bool edge = jump(wAt(s + ivec2(-1, 0)), w00, w10, wAt(s + ivec2(2, 0)))
     || jump(wAt(s + ivec2(-1, 1)), w01, w11, wAt(s + ivec2(2, 1)))
     || jump(wAt(s + ivec2(0, -1)), w00, w01, wAt(s + ivec2(0, 2)))
-    || jump(wAt(s + ivec2(1, -1)), w10, w11, wAt(s + ivec2(1, 2)));
+    || jump(wAt(s + ivec2(1, -1)), w10, w11, wAt(s + ivec2(1, 2)))
+    || max(max(w00, w10), max(w01, w11)) * u_nearGround.y * 1.25 > 1.0;
   if (!edge) discard;
 }`;
 

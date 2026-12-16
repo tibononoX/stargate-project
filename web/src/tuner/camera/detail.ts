@@ -45,9 +45,9 @@ export type Detail = {
    */
   relief: number;
   /**
-   * How the land is coloured from high up, over `BARE` (glTrial.ts; docs/land-up-close-plan/08-each-pixel-once.md): 0 as it always was, a pixel
+   * How the land is coloured from high up, over `ONCE_FROM` (glTrial.ts; docs/land-up-close-plan/08-each-pixel-once.md): 0 as it always was, a pixel
    * coloured again for each of its triangles and each of the card's four samples; 1 once at one sample a pixel, laid into the view (landOnce.ts);
-   * 2 its colour worked out once a pixel, from what its triangles leave (G), the edges' squares as before. Under 3 km: 0, whatever it is set to.
+   * 2 its colour worked out once a pixel, from what its triangles leave (G), the edges' squares as before. Lower: 0, whatever it is set to.
    * 2 by default, 1 in Low (the owner's choice, 2026-12-11: from 10 km up at 1920 by 1080 the land took 23 ms, 9.6 so).
    */
   once: number;

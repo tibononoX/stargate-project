@@ -103,6 +103,18 @@ describe('the land coloured once a pixel', () => {
   });
 });
 
+describe('from 700 m up, where things still stand on the land', () => {
+  it('leaves what is near enough for the ground\'s own detail and the sun\'s maps to the land\'s own programs', () => {
+    // (1/w is one over how deep it is, never farther than it is from the eye: marked within the reach of glTrial.ts ground_.)
+    expect(FS_CLASSIFY).toContain('max(max(w00, w10), max(w01, w11)) * u_nearGround.y * 1.25 > 1.0;');
+    const scene = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    expect(scene).toContain('float ground_ = 1.0 - smoothstep(u_nearGround.y, u_nearGround.y * 1.25, off);');
+    expect(scene).toContain('const onceHigh = !!aloft && aloft.high > (this.kind.dry ? BARE : ONCE_FROM);');
+    // (Its edges smoothed by a filter only where nothing else is drawn.)
+    expect(scene).toContain('edges: bare ? detail.edges : 0, bare: onceHigh,');
+  });
+});
+
 describe('its relief finer than its slopes, a step of its own', () => {
   it('has the colour\'s inputs and its relief alone, its normal from G written for the colour to read', () => {
     const source = `out vec4 o;\n${G_INPUTS_GLSL}\nfloat helper() { return 1.0; }\n${FROM_G_GLSL}\nvoid main() {\n  fromG();\n  o = vec4(COLOURS);\n}`;
