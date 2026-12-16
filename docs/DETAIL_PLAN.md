@@ -49,9 +49,16 @@ must move with the slider "Trees, how far").
 A piece is split by its distance alone (quadtree.ts `rangesOf`): a plain has as many points as a crag. Their points are some 14 pixels apart, and a crest between two of them moves as a piece turns
 into its parent, over the last 30 % of its range. It is soft on hills; on steep ground it shows.
 
+### 5. The ground loses its colour on the way up
+The owner, 2026-12-16: "the details from the ground is lost through lower LODs when going to space", "the grass not coloring the ground like trees does". Read in the code, not yet measured:
+- **Two painters.** Near one the land is coloured by one rule (glTrial.ts `farLand`); from where a pixel is 300 m wide to where it is 3 km, another takes over (globeGlsl.ts `litGround`), with
+  colours of its own: its woods one plain leaf's, its meadows drawn towards that same green. The plan of one ground (docs/land-up-close-plan/10) left it so, as "a third rule".
+- **Only the trees colour the ground.** The woods' paint is read off their trees' own pictures (canopy.ts `crownsHere`). The meadows' is a tint chosen by hand: no straw, no seed heads, no bushes, heather
+  or flowers in it, all of which stand there since the biomes came. Past the grass's reach (200 to 1,000 m) they are gone, and their colour with them.
+
 ### What is right already, and stays
-The pieces meet without cracks and turn into each other by degrees; the slopes and the light do the same; every tree has one place however far; the ground's colour is one rule at every distance
-(docs/land-up-close-plan/10 and 12).
+The pieces meet without cracks and turn into each other by degrees; the slopes and the light do the same; every tree has one place however far; the bare ground's colour is one
+rule from one's feet to some hundreds of km up (docs/land-up-close-plan/10 and 12).
 
 ## The phases
 
@@ -74,21 +81,30 @@ Done when: the table above is all noughts, and on 20 worlds; a test holds it, on
 Costs: one more number of 32 bits a point of each piece's slopes, some 17 MB on the card for the 1,024 pieces held; the threads' noise in the pixels of a river alone. To be timed.
 Done when: one flies from 5 km to the bank of four rivers (a brook, one 30 m wide, a braided one, a great one) and its width on the land, measured on the pictures, stays within a tenth.
 
-### Phase 3. Woods that keep their height
+### Phase 3. One colour from the boots to space
+- **What grows colours its ground**: each cover's grasses, straw, heads, bushes and flowers read off their own pictures, as the trees' crowns are, by how much of the ground they hide and by the season; that mean is
+  the meadow's colour everywhere. Near one, they stand on it; as they shrink away nothing changes.
+- **One painter**: the colours seen from space are the near land's, averaged over the pixel; `litGround`'s own go. Its rivers' gravel, its wet ground, its salt and its lava the same.
+- **What is finer than a pixel stays as its mean and its mottling**: groves, clearings and dry patches fade only as each falls under a pixel, never all at once.
+
+Costs: the means are worked out once a season, not each frame; from high up the near land's rule may cost more than the one it replaces: to be timed first.
+Done when: the colour of eight places (a meadow, a savanna, a heath, a steppe, a jungle, a taiga, a desert, a marsh), read on pictures from 2 m to 1,000 km up without the air, stays within 3 ΔE.
+
+### Phase 4. Woods that keep their height
 - As the trees shrink away, the land under them rises by their crowns' height, where its woods are and by as much as they cover; a ridge's line stays where it was.
 - Drawn only: one walks on the ground, and near trees stand on it.
 - The last trees go later on a ridge against the sky than on a slope, where they are not told from the paint.
 
 Done when: the skyline at five ridges moves by under a pixel as "Trees, how far" goes from Low to Ultra.
 
-### Phase 4. Points where the land needs them
+### Phase 5. Points where the land needs them
 Once the tears are gone, the real cliffs are looked at again; if they still step:
 - each piece tells how far its points are from the finer land's; a piece is split by that error in pixels, within the distances of now: crags sooner, plains later;
 - the points saved on plains pay for those on crags, so it must cost no more than now (a flight's land is 14 of the card's 23 ms: it may cost less).
 
 Done when: no point of a crest moves by more than a pixel and a half from one beat to the next as one flies by at 250 m/s, for no more time a frame.
 
-### Phase 5. What is left
+### Phase 6. What is left
 By what the measure below still shows: pieces that come late in fast flight (16 made a beat, faded in over 600 ms: to be asked for ahead, along one's way), the grass's and the plants' edges, the land's relief
 that ends at a line at 220 km (docs/BUGS.md, video 2).
 
@@ -103,5 +119,5 @@ Run before and after each phase, in the packaged dev app, with no other game ope
 
 ## To decide (the owner)
 
-- **The order.** This one puts the tears first, then what one sees most. Flight speed (docs/BUGS.md) can go before, after, or between; phase 4 touches it.
-- **The frame rate.** Phases 2 and 3 may cost a little on the card; kept to half a millisecond each at 2560 by 1440, or brought back to the owner.
+- **The order.** This one puts the tears first, then what one sees most. Flight speed (docs/BUGS.md) can go before, after, or between; phase 5 touches it.
+- **The frame rate.** Phases 2 to 4 may cost a little on the card; kept to half a millisecond each at 2560 by 1440, or brought back to the owner.

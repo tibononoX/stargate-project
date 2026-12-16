@@ -16,6 +16,8 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Cliffs in waves and teeth, their shape jumping as one comes nearer: tears in the land, where a river is forgotten · *video 1, 4:02*
 - [ ] A jagged wall across a frozen river, likely the same tears (world 3000, -2.797, -42.757) · *2026-12-16*
 - [ ] Brooks fade out for a stretch where the finest land ends · *2026-12-16*
+- [ ] The ground's colours and patches are lost on the way up to space · *2026-12-16*
+- [ ] Grass and low plants do not colour the ground past where they are drawn, as the trees do · *2026-12-16*
 
 **Speed**
 - [ ] 40 frames a second in flight, 20 at the worst, the limit being 60 · *video 1, 2:05, 2:22, 3:52*
