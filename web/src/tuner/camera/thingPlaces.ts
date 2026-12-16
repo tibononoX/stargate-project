@@ -358,7 +358,7 @@ export function thingsIn(which: Which, face: number, ti: number, tj: number, raw
   const tree = (i: number, j: number) => {
     const k = (j - j0 + ROUND) * (TILE + 2 * ROUND) + i - i0 + ROUND;
     let g = trees.get(k);
-    if (g === undefined) trees.set(k, (g = out(i, j) ? null : grownIn(face, i, j, 0)));
+    if (g === undefined) trees.set(k, (g = out(i, j) ? null : grownIn(face, i, j)));
     return g;
   };
   const [E, F, G] = metricOf(i0 + TILE / 2, j0 + TILE / 2, points.radius);

@@ -153,6 +153,8 @@ vec3 litTree(vec3 col, vec3 n, float foliage, float ao, vec3 way, float open_) {
 // (Its light through the air before it, as the land's: what the air leaves of it by colour and adds of its own, before the eye's curve: glsl.ts airAt.)
 vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb); }`;
 
+/** How much of the sun a leaf in the shade of others has still: through the gaps between them, and through them. Without it a crown in its own shadow was black. */
+const FLECKS = 'mix(open_, 1.0, 0.2 * foliage)';
 /** GLSL: each of the pool's trees, its ball in its own frame (its middle, its radius, m); its layer of the pictures bound, of the full ones (-1: none), how high it is, m. And how big it is seen. */
 const POOL_GLSL = `uniform vec4 u_spheres[${POOL.length}];
 uniform vec4 u_pool[${POOL.length}];
@@ -233,7 +235,8 @@ ${
 ${grown ? '' : '  col *= mix(vec3(1.0), v_leaf, foliage);\n'}  float ao = crownShade(v_local, foliage);
   vec3 world = normalize(spin(n, v_how.x));
   vec3 way = normalize(v_at - u_eyeAt);
-  float open_ = openAt(v_at, world) * v_shine.w;
+  float open_ = openAt(v_at, world)${grown ? `;
+  open_ = ${FLECKS}` : ''} * v_shine.w;
   // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   o = vec4(dithered(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)), 1.0);
@@ -336,7 +339,8 @@ ${
   depth
     ? '  o = vec4(0.0);\n}'
     : `  vec3 world = normalize(spin(n, v_how.x));
-  float open_ = openAt(at, world) * v_shine.w;
+  float open_ = openAt(at, world);
+  open_ = ${FLECKS} * v_shine.w;
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 leaf_ = col * mix(vec3(1.0), v_own.rgb, foliage);

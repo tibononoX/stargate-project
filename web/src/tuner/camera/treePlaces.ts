@@ -12,7 +12,7 @@
 // any distance, their shadows, the trunks one bumps into and what lies round them all read these. Here the processor's way, the same (`treesIn`): for the
 // tests, and to measure the two against each other (glWoods.ts compareTrees). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
 import { LAVA_TREES } from './fire.ts';
-import { CROWN_AT, DEAD, GROWN, OLD, RELIC, YOUNG } from '../trees/ageing.ts';
+import { ANCIENT, CROWN_AT, DEAD, HALF, isDead, RELIC, YOUNG } from '../trees/ageing.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
 import { CLOUD_BY, cloudOf, EVERGREEN_BY, FIRS, gumsBy, THIN, type Cover } from './cover.ts';
@@ -29,6 +29,7 @@ import { isWet, treeStands } from './wetGround.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { BODY, onWorld } from './planet.ts';
 import { SALTS } from './salts.ts';
+import { ageAt, APART_ON, BORDER, byteOf, DRAWS, kinAt, LOWER, orderOf, ROOF_ROUND, ROOM, roomOf, stageAt, UNDER_ROUND, WAYS } from './treeStands.ts';
 
 /** A cell's side at its widest, m; a block's, a tile's, a patch's in cells: 1.4 km, 360 m and 90 m. */
 export const CELL = 5.6;
@@ -111,26 +112,29 @@ const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, 
   canopyTree: 0.6, giant: 1.2, palm: 0.2, treeFern: 0.15, mossyTree: 0.25, bamboo: 0.4, giantRosette: 0.12, laurel: 0.32, gum: 0.6, olive: 0.4, stonePine: 0.36, cypress: 0.2, giantFir: 1.15, mossMaple: 0.42, willow: 0.5, poplar: 0.27, swampCypress: 0.55, mangrove: 0.2 };
 /** How far a crown reaches as trees stand, of how far it does: their last shoots interlock. */
 export const CROWN_OF = 0.87;
-/** The widest a crown may stand for, m: no tree looks further than ROUND cells for its neighbours (a giant's stands over them: its trunk's room alone). */
-export const WIDE = 6.6;
+/** The widest a grown crown may stand for, m: no tree looks further than so many cells for its neighbours (treeStands.ts ROOF_ROUND). */
+export const WIDE = 11;
 /**
  * The world's own trees (worldTrees.ts): how far each kind's grown crown stands for, m (times its size), how thick its trunk is at its foot, and at an age; the numbers above before its planet is made.
- * Its shaders read them from its block (worldGlsl.ts treeReach_).
+ * Its shaders read them from its block (worldGlsl.ts treeOwn_).
  */
 export const reachOfKind = (kind: number) => {
   const own = worldTrees()?.reach[kind];
   return Math.min(WIDE, own ? CROWN_OF * own : CROWN[FOREST_KINDS[kind]!]);
 };
+/** The shade a kind bears, whether it comes first on open ground, how much of it stands in the roof (trees/species.ts Ways); of one, how many are ancient, how many stand dead. */
+export const waysOfKind = (kind: number): readonly [number, number, number] => {
+  const w = worldTrees()?.species[FOREST_KINDS[kind]!]?.ways;
+  return w ? [w.shade, w.first, w.roof] : [0.5, 0.5, 1];
+};
+export const eldersOfKind = (kind: number): readonly [number, number] => ((t) => (t ? [t.ancient[kind]!, t.dead[kind]!] : NEVER_DEAD.includes(kind) ? [0, 0] : [0.007, 0.04]))(worldTrees());
 /** How thick a trunk is at each age, against the grown's. */
 const FOOT_AT = [0.31, 0.6, 1, 1.6, 2.8, 1, 2.8] as const;
 export const footOfTree = (tree: number) => (worldTrees()?.foot[kindIn(tree)] || TRUNK[nameOf(tree)]) * FOOT_AT[ageIn(tree)]!;
 export const reachOfTree = (tree: number) => reachOfKind(kindIn(tree)) * Math.max(1, CROWN_AT[ageIn(tree)]!);
-/** Two trees stand no nearer than so much of both their crowns' reach. */
-export const APART = 0.5;
 /** A tree's own size: from so much of its model's, to as much more. Where its woods thin out, less (land.ts TREE.size). */
 export const SIZES = [0.75, 0.45] as const;
-/** The widest crown there may be, m; trees that near stand within so many cells of each other at the most (test/treePlaces.test.ts). */
-export const WIDEST = WIDE * (SIZES[0] + SIZES[1]);
+/** How many cells round its own what lies among the trees looks for what is too near it (thingPlaces.ts). */
 export const ROUND = 2;
 /** Among the trees that are no firs (cover.ts FIRS), so many oaks, then so many beeches, the rest birches. */
 export const KINDS_BY = { oaks: 0.3, beeches: 0.775 } as const;
@@ -140,6 +144,8 @@ export const GROVE_BITS = 3;
 /** The first of FOREST_KINDS that is the hot belt's (canopyTree on), and the first after them (the mild coasts'): these keep the jungle's leaves wherever they stand. */
 export const TROPICAL = 13;
 export const MILD = 20;
+/** The jungle's giants: their place in FOREST_KINDS. */
+export const GIANT = 14;
 /** The willow, whose leaves are the woods' by their year; wet ground's others keep their own (OWN_TINT). */
 export const WILLOW = 27;
 /** Trees stand so high over their sea, at least, m. */
@@ -166,14 +172,7 @@ export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 2
 /** The kinds that never stand dead: no trees (worldTrees.ts HAND_MADE). */
 const NEVER_DEAD: readonly number[] = [12, 18];
 export const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
-/**
- * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash and where it stands (docs/biomes-plan/08, "Real
- * heights"; part 10): of ten, 3 young, 5 grown, 2 old inside a wood; up to 7 young at a gap's or a wood's edge (`edge`, land.ts edgeBy), the old twice as
- * many where the trees stand apart (`open`: a savanna's, its stand's roof with no gaps); in a taiga, by its last fire (BURNS). GLSL treePlacesGlsl.ts: the same.
- */
-export const AGES = { young: 0.3, old: 0.2, edge: 0.4, open: 0.2 } as const;
-export const ageOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? YOUNG : (h0 >>> 24) / 256 < 1 - old ? GROWN : OLD);
-/** A dead one's: so many of them long dead, broken down to their foot. */
+/** Where all stand dead (by hot springs, on fresh lava), so many of them long dead, broken down to their foot. */
 export const LONG_DEAD = 0.3;
 /**
  * How tall its trees grow by where they stand (part 08: tallest on the valleys' floors, lower on ridges; relief.ts shapeFrom, 0 to 1 each): so much more,
@@ -186,9 +185,9 @@ export const tallOf = (floor: number, ridge: number, burn: number) => (1 + HEIGH
  * A taiga's patches of one age, its fires' (docs/biomes-plan/10; S231 to S233): by the fire noise there (look.ts `fire`, SALTS.patches, some 700 m), a fire
  * some 100 years apart leaving a quarter of it under 30 years old (young: the noise over `young`) and over a third past 100 (old: under `old`). The young
  * small and dense with birches (`firs` of its trees), nearly all of one age; the middle's grown, of one age; the old taller, of every age. Their edges
- * sharp, tree by tree. `ages`: of each, how many young and how many old.
+ * sharp, tree by tree. `spared`: so many of a young patch's trees a fire left standing, old.
  */
-export const BURNS = { young: 0.649, old: 0.423, size: [0.5, 1, 1.08], firs: 0.5, ages: [[0.9, 0], [0.15, 0.05], [0.25, 0.35]] } as const;
+export const BURNS = { spared: 0.05, young: 0.649, old: 0.423, size: [0.5, 1, 1.08], firs: 0.5 } as const;
 export const burnOf = (fire: number) => (fire > BURNS.young ? 0 : fire < BURNS.old ? 2 : 1);
 /**
  * A savanna's termite mounds (docs/biomes-plan/10; S237 to S239, F36): one in each square of `every` cells (some 55 m), set in it by its own draw no
@@ -226,7 +225,7 @@ export const clumpOf = (earth: number) => 0.3 + 1.4 * smoothOf(0.4, 0.6, earth);
  * within 0.013), so that each kind keeps its share. A jungle's trees each their own: a lowland rainforest is mixed, its palms and tree ferns among and
  * under its roof. GLSL treePlacesGlsl.ts: the same; canopy.ts crownsHere paints it from afar.
  */
-export const ONE_KIND = { mixed: 0.25, even: [0.03, 0.97] } as const;
+export const ONE_KIND = { mixed: 1 - WAYS[0].kinds[0], even: [0.03, 0.97] } as const;
 export const evenOf = (groves: number) => smoothOf(ONE_KIND.even[0], ONE_KIND.even[1], groves);
 function smoothOf(a: number, b: number, v: number) {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -362,21 +361,11 @@ export function wetTreeOf(cover: string, k: number, warm: number, summer: number
 }
 /** The trees an old flow's first wood is of, by the warmth there (fire.ts LAVA_TREES; docs/flora/18). GLSL treePlacesGlsl.ts: the same. */
 export const lavaTreeOf = (k: number, warm: number, forms = ALL_FORMS) => (warm > LAVA_TREES.hot ? 10 : warm > LAVA_TREES.pines && k < LAVA_TREES.some && has(forms, 'pine') ? 5 : 3);
-/** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
-export const SNAGS = 0.04;
-/** Whether it stands dead, of whatever kind it was: some of a wood's, all of them by hot springs (fire.ts SPRING_TREES) and on fresh lava. */
-const deadOf = (h3: number, cover: Cover | null, spring: boolean, kind: number) => !NEVER_DEAD.includes(kind) && (spring || cover === 'fresh lava' || ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')));
 /**
- * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE) and its stand's (`groves`, the noise there: ONE_KIND): in the woods, as many
- * firs as there are there (`firs`); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`). Each choice takes its part of one number, its stand's or, one in four, its own, spread over 0
- * to 1 again for the next.
+ * Which tree it is (its number in FOREST_KINDS), by its one number (`u`, 0 to 1: its stand's, the groves' noise there, its mother's or its own: treeStands.ts) and its chance to be a giant: a
+ * place's kinds, each as often as its climate has it (worldTrees.ts asks it of a whole world's), by its cover: in the woods, as many firs as there are there (`share`); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`). Each choice takes its part
+ * of that one number, spread over 0 to 1 again for the next.
  */
-function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number): number {
-  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || cover === 'fresh lava' || cover === 'old lava' || isWet(cover) ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
-  const u = (h3 & 255) / 256 < (cover === 'jungle' ? 1 : ONE_KIND.mixed) ? ((h3 >>> 8) & 255) / 256 : evenOf(groves);
-  return kindAt(u, (h3 >>> 24) / 256, cover, share, warm, wets, grown, wooded, summer, above, floor, ridge, worldForms().bits);
-}
-/** The same by its one number (`u`, 0 to 1) and its chance to be a giant: a place's kinds, each as often as its climate has it (worldTrees.ts asks it of a whole world's). */
 export function kindAt(u: number, giant: number, cover: Cover | null, share: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number, forms: number): number {
   if (cover === 'savanna') return savannaOf(u, wets, forms);
   if (cover === 'desert') return 12;
@@ -457,48 +446,68 @@ const asBits = new Uint32Array(asFloat.buffer);
 
 /**
  * A tile's trees by the rule, into its block's cells as its maker writes them (`raw`: BLOCK by BLOCK cells, RAW numbers each), those the gate keeps off among
- * them (`gathered` leaves them out).
+ * them (`gathered` leaves them out): each cell's one (`grownIn`), then of the roof's those none bigger crowds, then under them the lower storey's (treeStands.ts).
  */
 export function treesIn(face: number, ti: number, tj: number, raw: Uint32Array = new Uint32Array(BLOCK * BLOCK * RAW)): Uint32Array {
   const [i0, j0] = [ti * TILE, tj * TILE];
   const [E, F, G] = metricOf(i0 + TILE / 2, j0 + TILE / 2, points.radius);
-  const W = TILE + 2 * ROUND;
-  // (Each cell of it and of those round it: its tree, if one grows there, worked out as it is asked for.)
-  const cells = new Map<number, Grown | null>();
-  const grown = (k: number, order: number) => {
-    let g = cells.get(k);
-    if (g === undefined) cells.set(k, (g = grownIn(face, i0 - ROUND + (k % W), j0 - ROUND + Math.floor(k / W), order)));
-    return g;
+  const W = TILE + 2 * BORDER;
+  const once = <T>(f: (k: number) => T) => {
+    const was = new Map<number, T>();
+    return (k: number): T => {
+      let v = was.get(k);
+      if (v === undefined) was.set(k, (v = f(k)));
+      return v;
+    };
   };
-  const orders = Float64Array.from({ length: W * W }, (_, k) => {
-    const [i, j] = [i0 - ROUND + (k % W), j0 - ROUND + Math.floor(k / W)];
-    return i < 0 || j < 0 || i >= CELLS || j >= CELLS ? Infinity : drawOf(cellHash(face, i, j), 1);
+  // (Each cell of it and of those round it: its tree, if one grows there, worked out as it is asked for.)
+  const grown = once((k) => {
+    const [i, j] = [i0 - BORDER + (k % W), j0 - BORDER + Math.floor(k / W)];
+    return i < 0 || j < 0 || i >= CELLS || j >= CELLS ? null : grownIn(face, i, j);
+  });
+  const off = (a: Grown, b: Grown) => {
+    const [di, dj] = [b.i - a.i, b.j - a.j];
+    return Math.sqrt(E * di * di + 2 * F * di * dj + G * dj * dj);
+  };
+  const round = (k: number, far: number, f: (g: Grown) => boolean, of: (k: number) => Grown | null) => {
+    for (let y = -far; y <= far; y++)
+      for (let x = -far; x <= far; x++) {
+        const g = x || y ? of(k + y * W + x) : null;
+        if (g && f(g)) return true;
+      }
+    return false;
+  };
+  const roof = once((k) => {
+    const c = grown(k);
+    return c && !c.lower && !round(k, ROOF_ROUND, (g) => !g.lower && g.order < c.order && off(c, g) < roomOf(c.hash, g.hash, c.reach, g.reach), grown) ? c : null;
   });
   for (let b = 0; b < TILE; b++)
     for (let a = 0; a < TILE; a++) {
-      const k = (b + ROUND) * W + a + ROUND;
-      const c = grown(k, orders[k]!);
+      const k = (b + BORDER) * W + a + BORDER, c = grown(k);
       if (!c) continue;
-      let first = true;
-      for (let n = 0; first && n < 25; n++) {
-        const by = k + (Math.floor(n / 5) - ROUND) * W + (n % 5) - ROUND;
-        // (Only those that come before it: never itself.)
-        if (orders[by]! >= c.order) continue;
-        const g = grown(by, orders[by]!);
-        if (!g) continue;
-        const [di, dj] = [g.i - c.i, g.j - c.j];
-        const least = APART * (c.reach + g.reach);
-        if (E * di * di + 2 * F * di * dj + G * dj * dj < least * least) first = false;
+      let stands = !!roof(k);
+      if (c.lower) {
+        let [covered, crowded] = [false, false];
+        round(k, UNDER_ROUND, (g) => {
+          const d = off(c, g);
+          if (d < Math.max(ROOM.trunk, g.age === YOUNG || g.age === HALF ? 1.1 * g.reach : 0)) crowded = true;
+          if (d < g.reach && !isDead(g.age)) covered = true;
+          return crowded;
+        }, roof);
+        stands = !crowded && (c.lower & (covered ? LOWER.covered : LOWER.open)) !== 0 && !round(k, ROUND, (g) => !!g.lower && g.order < c.order && off(c, g) < roomOf(c.hash, g.hash, c.reach, g.reach), grown);
       }
-      if (first) raw.set(c.raw, ((((j0 + b) & (BLOCK - 1)) * BLOCK) + ((i0 + a) & (BLOCK - 1))) * RAW);
+      if (stands) raw.set(c.raw, (((j0 + b) & (BLOCK - 1)) * BLOCK + ((i0 + a) & (BLOCK - 1))) * RAW);
     }
   return raw;
 }
-/** The tree that would grow in a cell, all that is near it aside: where (i, j, with its place in its cell), how far its crown reaches, m, its numbers. */
-type Grown = { i: number; j: number; order: number; reach: number; raw: Uint32Array };
-export function grownIn(face: number, i: number, j: number, order: number): Grown | null {
+/**
+ * The tree that would grow in a cell, all that is near it aside: where (i, j, with its place in its cell), its cell's number, its place in their order, its age, how far its crown reaches, m;
+ * `lower`, one of the lower storey's: where it may grow (treeStands.ts LOWER; 0, one of the roof's); its numbers.
+ */
+type Grown = { i: number; j: number; hash: number; order: number; age: number; reach: number; lower: number; raw: Uint32Array };
+export function grownIn(face: number, i: number, j: number): Grown | null {
   const h = cellHash(face, i, j);
-  const [h0, h2, h3] = [drawOf(h, 0), drawOf(h, 2), drawOf(h, 3)];
+  const [h0, h2, h3, h6, aside] = [drawOf(h, 0), drawOf(h, 2), drawOf(h, 3), drawOf(h, DRAWS.under), drawOf(h, DRAWS.aside)];
   const [u, v] = placeIn(h0);
   const d = points.fromMap(wayOfCell(face, i + u, j + v));
   const p = lookPoint(d, points.radius);
@@ -507,38 +516,65 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   const water = watersHere(x, z);
   if (barredBy({ ...water, depth: CLEAR })) return null;
   const share = woodedAt(x, z, y, climates.at(x, z, y));
+  const { cover } = TREE;
   // (On dry land, but a swamp's and a mangrove's in their water: wetGround.ts treeStands.)
-  if (!treeStands(TREE.cover, water.tides ? CLEAR : water.depth, y - seaAt(x, z, y), SHORE, BARRED.depth)) return null;
+  if (!treeStands(cover, water.tides ? CLEAR : water.depth, y - seaAt(x, z, y), SHORE, BARRED.depth)) return null;
   // (Standing as its covers' trees stand there, where it lies: under one roof and its gaps, or in groves and glades: biomeKit.ts stand.)
   const wood = standing(woodBy(p, TREE.stand));
-  if ((h2 & 65535) / 65536 >= wood) return null;
   // (A savanna's on its clumps, crowding its mounds' thickets or off their bare tops: MOUNDS.)
   let kept = share;
-  if (TREE.cover === 'savanna') {
+  if (cover === 'savanna') {
     const near = moundNear(face, i, j, u, v);
     const thickets = has(worldForms().bits, 'thickets');
     if (!thickets && near < MOUNDS.bare) return null;
     kept *= clumpOf(lookAt(p, 'earth')) * (thickets && near < MOUNDS.thicket ? MOUNDS.more : 1);
   }
-  if ((h2 >>> 16) / 65536 >= kept) return null;
-  // (A taiga's patch of one age, by its last fire: BURNS.)
-  const burn = TREE.cover === 'taiga' ? burnOf(lookAt(p, 'fire')) : -1;
-  const kind = kindOf(h3, TREE.cover, burn === 0 ? BURNS.firs : TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded, TREE.summer, y - limits.sea, TREE.lies[0], TREE.lies[1]);
-  // (Its age by where it stands: young at the edges, old where the trees stand apart, a taiga's by its fire; its height by where it lies: AGES, HEIGHTS.)
-  const edge = edgeBy(p, TREE.stand);
-  const open = smoothOf(1, 1.2, TREE.stand[2]) * TREE.stand[0];
-  const heath = TREE.cover === 'heath and moor';
-  const sick = TREE.cover === 'bog';
-  // (A heath's trees, a rainforest's hemlocks under its firs, young.)
-  const rainforest = TREE.cover === 'temperate rainforest';
-  const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : heath || sick || (rainforest && kind === 0) ? [1, 0] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
+  // Its stand, its mothers (treeStands.ts): how many grow there, how old, of what kind. (A taiga's patch of one age, by its last fire, but a few it spared: BURNS.)
+  const w = WAYS[cover && APART_ON.includes(cover) ? 1 : 0]!, hash = (a: number, b: number, draw: number) => drawOf(cellHash(face, a, b), draw);
+  const kin = kinAt(w, i + u, j + v, hash);
+  const burn = cover === 'taiga' ? burnOf(lookAt(p, 'fire')) : -1;
+  const stage = burn >= 0 ? (burn === 0 && byteOf(h6, 16) < BURNS.spared ? 2 : (burn as 0 | 1 | 2)) : stageAt(w, i + u, j + v, aside, hash);
+  const all = cover === 'fresh lava' || TREE.spring, grownShare = Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest)));
+  const firs = burn === 0 ? BURNS.firs : cover === 'woods' ? Math.min(1 - FIRS.few, Math.max(FIRS.few, TREE.firs)) : TREE.firs;
+  const kindBy = (n: number) => kindAt(n, (h3 >>> 24) / 256, cover, firs, TREE.warm, TREE.wets, grownShare, TREE.wooded, TREE.summer, y - limits.sea, TREE.lies[0], TREE.lies[1], worldForms().bits);
+  // One of the roof's, if it has the chance and its kind stands in it: of two that could be, in a thicket the one that comes first, in an old wood the one that bears shade.
+  let [kind, lower] = [-1, 0];
+  if ((h2 & 65535) / 65536 < wood && (h2 >>> 16) / 65536 < kept * w.more * (1 - w.near + w.near * kin.thick) * (stage === 0 ? 1.4 : 1)) {
+    const [a, b] = cover === 'jungle' ? [0.08, 0.12] : w.kinds, own = byteOf(h3, 0);
+    const two = [own < a ? evenOf(lookAt(p, 'groves')) : own < a + b && kin.who >= 0 ? kin.who : byteOf(h3, 8), byteOf(h6, 24)].map(kindBy);
+    let most = -1;
+    two.forEach((k, n) => {
+      const [shade, first, roofs] = waysOfKind(k), worth = byteOf(aside, 4) >= roofs ? -1 : stage === 0 ? first : stage === 2 ? shade : 1 - n;
+      if (worth > most) [most, kind] = [worth, k];
+    });
+  }
+  // Else one of the lower storey's: under a crown or in a gap, its own chance for each.
+  const chance = (h6 & 65535) / 65536;
+  if (kind < 0 && !all) {
+    const thick = (1 - w.nearUnder + w.nearUnder * kin.thick) * kept * wood;
+    if (chance >= Math.max(w.under, w.gaps) * thick) return null;
+    const two = [byteOf(h3, 0) < 0.5 && kin.who >= 0 ? kin.who : byteOf(h3, 8), byteOf(h6, 24)].map(kindBy), worth = two.map((k) => waysOfKind(k)[w === WAYS[1] ? 1 : 0]);
+    kind = worth[1]! > worth[0]! ? two[1]! : two[0]!;
+    const shade = waysOfKind(kind)[0];
+    lower = (chance < w.under * (0.3 + 0.7 * shade) * thick ? LOWER.covered : 0) | (chance < w.gaps * thick ? LOWER.open : 0);
+    if (!lower) return null;
+    lower |= LOWER.is;
+  }
+  if (kind < 0) return null;
+  // (Its age by where it stands: its stand's, more young at an edge; its height by where it lies: HEIGHTS. A heath's trees, a bog's, a rainforest's hemlocks under its firs, young.)
+  const heath = cover === 'heath and moor';
+  const sick = cover === 'bog';
+  const rainforest = cover === 'temperate rainforest';
+  const t0 = (h0 >>> 24) / 256, [ancient, dead] = eldersOfKind(kind);
+  const age = lower ? (byteOf(h2, 16) < 0.35 ? HALF : YOUNG) : all && !NEVER_DEAD.includes(kind) ? (t0 < LONG_DEAD ? RELIC : DEAD) : heath || sick || (rainforest && kind === 0) ? (t0 < 0.5 ? YOUNG : HALF) : ageAt(stage, t0, edgeBy(p, TREE.stand), (drawOf(h, DRAWS.fate) >>> 8) / 2 ** 24, ancient, dead);
+  const own = lower ? (age === HALF ? 0.62 + 0.2 * byteOf(h2, 24) : 0.7 + 0.4 * byteOf(h2, 24)) : age === ANCIENT || age === RELIC ? 0.9 + 0.25 * (sizeOf(h0) - SIZES[0]) : sizeOf(h0);
   const tall = tallOf(TREE.lies[0], TREE.lies[1], burn);
-  // (The hot belt's trees keep the jungle's year wherever they stand, a cloud forest's in woods, a beach's palms: TROPICAL.)
-  // (A heath's hawthorns and birches, a rainforest's maples, the woods' leaves.)
-  const groves = kind >= TROPICAL && kind < MILD ? GROVES.indexOf('jungle') : heath || rainforest || (isWet(TREE.cover) && kind < TROPICAL) ? GROVES.indexOf('woods') : isWet(TREE.cover) ? GROVES.indexOf(kind === WILLOW ? 'woods' : 'jungle') : Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
+  // (The hot belt's trees keep the jungle's groves wherever they stand, a cloud forest's in woods, a beach's palms: TROPICAL.)
+  // (A heath's hawthorns and birches, a rainforest's maples, the woods'.)
+  const groves = kind >= TROPICAL && kind < MILD ? GROVES.indexOf('jungle') : heath || rainforest || (isWet(cover) && kind < TROPICAL) ? GROVES.indexOf('woods') : isWet(cover) ? GROVES.indexOf(kind === WILLOW ? 'woods' : 'jungle') : Math.max(0, GROVES.indexOf(cover as (typeof GROVES)[number]));
   const t = Math.min(1, Math.max(0, (points.north(x, z)[1] + 0.05) / 0.1));
   const south = ((h3 >>> 16) & 255) / 256 >= t * t * (3 - 2 * t) ? 1 : 0;
-  const steps = Math.round((sizeOf(h0) * TREE.size * tall * (heath ? HEATH_BY.size : sick ? WET_BY.sick : 1)) / SIZE_STEP);
+  const steps = Math.round((own * TREE.size * tall * (heath ? HEATH_BY.size : sick ? WET_BY.sick : 1)) / SIZE_STEP);
   // (How its ground lies: its big forms' slope, on the chart, along each of its face's ways.)
   const slope = bigSlope(x, z);
   const climb = (di: number, dj: number) => {
@@ -548,8 +584,8 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   };
   asFloat[0] = y;
   const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
-  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * AGED + (deadOf(h3, TREE.cover, TREE.spring, kind) ? ((h0 >>> 24) / 256 < LONG_DEAD ? RELIC : DEAD) : ageOf(h0, young!, old!))) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + GROVE_BITS)), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
-  return { i: i + u, j: j + v, order, reach: reachOfKind(kind) * steps * SIZE_STEP, raw };
+  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * AGED + age) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + GROVE_BITS)), (1 | lower | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * Math.min(1, wood * share)) << 24)) >>> 0]);
+  return { i: i + u, j: j + v, hash: h, order: lower ? drawOf(h, 1) / 2 ** 32 : orderOf(age, kind === GIANT, drawOf(h, 1) / 2 ** 32), age, reach: reachOfKind(kind) * CROWN_AT[age]! * Math.min(127, steps) * SIZE_STEP, lower, raw };
 }
 
 // ------------------------------------------------------------------------------------------------ a block's trees, kept

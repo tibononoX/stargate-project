@@ -55,8 +55,10 @@ export const WORLD_NUMBERS = [
   ['craterSalt_', 'int'],
   /** How much of an old crater's bowl what its ground carries has filled (craters.ts FILLS). */
   ['craterFill_', 'float'],
-  /** How far each kind of tree's grown crown stands for, m, four to a row (treePlaces.ts reachOfKind): its world's own species' (worldTrees.ts). */
-  ['treeReach_', 'vec4', 8],
+  /** Each kind of tree, its world's own species (worldTrees.ts): how far its grown crown stands for, m (treePlaces.ts reachOfKind); the shade it bears, whether it comes first on open ground, how
+   * much of it stands in the roof. And of one, how many are ancient, how many stand dead, two kinds to a row. */
+  ['treeOwn_', 'vec4', 32],
+  ['treeElders_', 'vec4', 16],
 ] as const satisfies readonly (readonly [string, 'int' | 'float' | 'vec3' | 'vec4', number?])[];
 
 export const WORLD_GLSL = `

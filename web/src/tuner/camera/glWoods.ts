@@ -1,11 +1,13 @@
 // The woods round the eye (docs/land-up-close-plan/12-the-trees.md): their trees, every one, worked out by the graphics card a
 // block at a time (treePlacesGlsl.ts; treePlaces.ts tells the rule) and kept (glLattice.ts): on the card for what is
 // drawn, here for what asks where they are (the near trees' models, the shadows, the trunks one bumps into).
-import { COMES, EACH, atGateBy, fallen, GROWN_SIDE, Lattice, WHAT, type BlockAt, type Kept, type Made, type Run as RunOf } from './glLattice.ts';
+import { COMES, EACH, atGateBy, fallen, Lattice, WHAT, type BlockAt, type Kept, type Made, type Run as RunOf } from './glLattice.ts';
 import { Skyline } from './skyline.ts';
 import { MAKER_VS } from './terrainGlsl.ts';
-import { BLOCK, CLIMB, footOf, gateClear, gathered, PATCHES, RAW, ROUND, TILE, TILES, treeOf, treesIn, WORDS, type Trees } from './treePlaces.ts';
-import { GROWN_FS, STANDS_FS } from './treePlacesGlsl.ts';
+import { BLOCK, CLIMB, footOf, gateClear, gathered, PATCHES, RAW, SIZES, TILE, TILES, treeOf, treesIn, WORDS, type Trees } from './treePlaces.ts';
+import { GROWN_FS, ROOF_FS, ROOF_SIDE, TREES_SIDE, UNDER_FS } from './treePlacesGlsl.ts';
+import { BORDER, UNDER_ROUND } from './treeStands.ts';
+import { worldTrees } from './worldBlock.ts';
 
 export { COMES };
 /**
@@ -31,16 +33,20 @@ function solidOf(trees: Trees): Float32Array {
 const LOOSE = 0.4;
 /** Tiles nearer than this, m, hide what is behind them wherever the eye looks. */
 const HIDES = 1500;
-/** The tallest tree, m, over its foot (trees/make.ts's, at their biggest), and the widest crown round it. */
-const TALL = 16;
-const WIDE = 9;
+/** The tallest tree of its world, m, over its foot, at its biggest, and how far the widest crown goes round it: an ancient one's, a third higher than the grown, seven tenths wider (ageing.ts). */
+const tallest = () => {
+  const all = Object.values(worldTrees()?.species ?? {}).map((s) => s.genes), most = SIZES[0] + SIZES[1];
+  return { tall: Math.max(16, ...all.map((g) => 1.35 * g.tall * most)), wide: Math.max(9, ...all.map((g) => 0.9 * g.wide * most)) };
+};
 /** Tiles farther than this, m, are drawn together where they lie side by side: past their impostors (forest.ts DOTS). */
 const TOGETHER = 1200;
 /** Trees farther than this from the eye throw no shadow there is a map of, m (glTrial.ts FAR_REACH and more). */
 const SHADED = 700;
 export class Woods extends Lattice<Block> {
-  private readonly stands: Made;
+  private readonly roof: Made;
+  private readonly under: Made;
   private grown: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
+  private roofed: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
   private stood: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
   /** This beat's tiles round the eye (`look`), those seen among them, what hides what. */
   private readonly tiles: { block: Block; t: number; off: number; r: number; dx: number; dz: number; over: number; shown: boolean }[] = [];
@@ -51,34 +57,39 @@ export class Woods extends Lattice<Block> {
   static last: Woods | null = null;
   /** (`grows`: what works out what may stand in a lattice's cells, glThings.ts's too: `maker`.) */
   constructor(gl: WebGL2RenderingContext, compile: (vs: string, fs: string) => Made, grows: Made) {
-    super(gl, grows, { fine: 1, words: WORDS, tall: TALL, wide: WIDE, near: SHADED });
+    super(gl, grows, { fine: 1, words: WORDS, ...tallest(), near: SHADED });
     Woods.last = this;
-    this.stands = compile(MAKER_VS, STANDS_FS);
+    this.roof = compile(MAKER_VS, ROOF_FS);
+    this.under = compile(MAKER_VS, UNDER_FS);
   }
   static maker = (compile: (vs: string, fs: string) => Made): Made => compile(MAKER_VS, GROWN_FS);
 
   protected get ready() {
-    return !!this.grows.p && !!this.stands.p;
+    return !!this.grows.p && !!this.roof.p && !!this.under.p;
   }
   protected work(b: BlockAt, setLand: (made: Made) => void): readonly [number, number] {
     const gl = this.gl;
-    this.grown ??= this.target(GROWN_SIDE);
+    this.grown ??= this.target(TREES_SIDE);
+    this.roofed ??= this.target(ROOF_SIDE);
     this.stood ??= this.target(BLOCK);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.grown.fbo);
-    const metrics = this.grow(b, WHAT.trees, setLand);
-    gl.useProgram(this.stands.p);
-    const s = this.stands.u;
-    gl.uniform1i(s.u_face!, b.face);
-    gl.uniform2i(s.u_first!, b.i * BLOCK - ROUND, b.j * BLOCK - ROUND);
-    gl.uniform1i(s.u_grown!, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.stood.fbo);
-    const bound = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
-    gl.bindTexture(gl.TEXTURE_2D, this.grown.tex);
-    this.each(b, (_, __, a, c) => {
-      gl.viewport(a * TILE, c * TILE, TILE, TILE);
-      gl.uniform3f(s.u_metric!, ...metrics[c * (BLOCK / TILE) + a]!);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    });
+    const metrics = this.grow(b, WHAT.trees, setLand, BORDER);
+    const bound = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null, last = BLOCK / TILE - 1;
+    // The roof's, with some round the block; then, by those, the lower storey's (treeStands.ts).
+    for (const [made, from, into, round] of [[this.roof, this.grown, this.roofed, UNDER_ROUND], [this.under, this.roofed, this.stood, 0]] as const) {
+      const s = made.u;
+      gl.useProgram(made.p);
+      gl.uniform1i(s.u_face!, b.face);
+      gl.uniform2i(s.u_first!, b.i * BLOCK - round, b.j * BLOCK - round);
+      gl.uniform1i(s.u_grown!, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, into.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, from.tex);
+      this.each(b, (_, __, a, c) => {
+        gl.viewport(a ? round + a * TILE : 0, c ? round + c * TILE : 0, TILE + (a ? 0 : round) + (a === last ? round : 0), TILE + (c ? 0 : round) + (c === last ? round : 0));
+        gl.uniform3f(s.u_metric!, ...metrics[c * (BLOCK / TILE) + a]!);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
+    }
     gl.bindTexture(gl.TEXTURE_2D, bound);
     return [0, 0];
   }
@@ -136,7 +147,7 @@ export class Woods extends Lattice<Block> {
       if (s.shown) inView++;
       // (The land drawn far off is not as high nor as low as it is: drawnLand.ts.)
       const loose = LOOSE * apart * s.off;
-      if (s.shown && !skyline.hides(s.dx, s.dz, s.r, b.trees.tiles[2 * t + 1]! + TALL + s.over + loose)) seen.push(s);
+      if (s.shown && !skyline.hides(s.dx, s.dz, s.r, b.trees.tiles[2 * t + 1]! + this.own.tall + s.over + loose)) seen.push(s);
       if (b.solid[t]! >= 0) skyline.stands(s.dx, s.dz, b.half, b.trees.tiles[2 * t]! + b.solid[t]! + s.over - loose);
     }
     this.counts.inView = inView;
@@ -188,7 +199,7 @@ export class Woods extends Lattice<Block> {
         if (r < 0 || !isIn(x, y, z, r)) continue;
         for (let k = t * EACH; k < (t + 1) * EACH; k++) {
           const [first, end] = [b.trees.ends[k]!, b.trees.ends[k + 1]!];
-          if (end === first || !isIn(b.middles[2 * k]!, y, b.middles[2 * k + 1]!, Math.hypot(b.patch, (b.trees.tiles[2 * t + 1]! - b.trees.tiles[2 * t]! + TALL) / 2) + WIDE)) continue;
+          if (end === first || !isIn(b.middles[2 * k]!, y, b.middles[2 * k + 1]!, Math.hypot(b.patch, (b.trees.tiles[2 * t + 1]! - b.trees.tiles[2 * t]! + this.own.tall) / 2) + this.own.wide)) continue;
           const was = out[out.length - 1];
           if (was && was.block === b && was.first + was.count === first) was.count = end - was.first;
           else out.push({ block: b, first, count: end - first, from: 0, to: Infinity });
@@ -200,7 +211,7 @@ export class Woods extends Lattice<Block> {
 
   override dispose() {
     super.dispose();
-    for (const t of [this.grown, this.stood]) if (t) [this.gl.deleteTexture(t.tex), this.gl.deleteFramebuffer(t.fbo)];
+    for (const t of [this.grown, this.roofed, this.stood]) if (t) [this.gl.deleteTexture(t.tex), this.gl.deleteFramebuffer(t.fbo)];
   }
 }
 
@@ -235,6 +246,7 @@ export function compareTrees(most = 1): { block: string; card: number; processor
     return { block: b.key, card: card.size, processor: processor.size, cardAlone, processorAlone: processor.size - both, other, worst, mean: sum / Math.max(1, both), climb: steepest / CLIMB.steps };
   });
 }
+(globalThis as { compareTrees?: typeof compareTrees }).compareTrees = compareTrees;
 /** What says which of a block's trees the gate keeps off (treePlaces.ts gateClear), asked only of those near it; none where it is far. */
 export function atGate(b: BlockAt): ((place: number, tree: number, size: number) => boolean) | null {
   const at = atGateBy(b, 1);

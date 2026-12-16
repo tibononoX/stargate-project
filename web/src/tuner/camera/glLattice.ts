@@ -203,10 +203,10 @@ export abstract class Lattice<B extends Kept> {
     for (let c = 0; c < BLOCK / TILE; c++) for (let a = 0; a < BLOCK / TILE; a++) visit((b.i * BLOCK) / TILE + a, (b.j * BLOCK) / TILE + c, a, c);
   }
   /**
-   * What may stand in a block's cells and in those ROUND round it (GROWN_FS, `what` of it: WHAT), a tile at a time, into the target bound (GROWN_SIDE wide); each
+   * What may stand in a block's cells and in so many (`round`) round it (GROWN_FS, `what` of it: WHAT), a tile at a time, into the target bound, as much wider; each
    * tile's metric, for what keeps two of them apart.
    */
-  protected grow(b: BlockAt, what: number, setLand: (made: Made) => void): (readonly [number, number, number])[] {
+  protected grow(b: BlockAt, what: number, setLand: (made: Made) => void, round = ROUND): (readonly [number, number, number])[] {
     const gl = this.gl;
     const { lod, map, turn } = planetMade()!;
     const fine = what === WHAT.small ? this.own.fine : 1;
@@ -214,7 +214,7 @@ export abstract class Lattice<B extends Kept> {
     setLand(this.grows);
     const g = this.grows.u;
     gl.uniform1i(g.u_face!, b.face);
-    gl.uniform2i(g.u_first!, b.i * BLOCK - ROUND, b.j * BLOCK - ROUND);
+    gl.uniform2i(g.u_first!, b.i * BLOCK - round, b.j * BLOCK - round);
     gl.uniform1i(g.u_level!, lod.levels ? LEVELS : 0);
     gl.uniform1i(g.u_what!, what);
     gl.uniform1f(g.u_side!, 1 / fine);
@@ -225,8 +225,8 @@ export abstract class Lattice<B extends Kept> {
       const f = tileFrame(b.face, ti, tj, fine);
       metrics.push(f.metric);
       // (Its border round the block with the tiles along it.)
-      const [x0, y0] = [a ? ROUND + a * TILE : 0, c ? ROUND + c * TILE : 0];
-      gl.viewport(x0, y0, TILE + (a ? 0 : ROUND) + (a === last ? ROUND : 0), TILE + (c ? 0 : ROUND) + (c === last ? ROUND : 0));
+      const [x0, y0] = [a ? round + a * TILE : 0, c ? round + c * TILE : 0];
+      gl.viewport(x0, y0, TILE + (a ? 0 : round) + (a === last ? round : 0), TILE + (c ? 0 : round) + (c === last ? round : 0));
       gl.uniform2i(g.u_tile!, (ti + 0.5) * TILE, (tj + 0.5) * TILE);
       gl.uniform1f(g.u_area!, Math.sqrt(f.metric[0] * f.metric[2] - f.metric[1] ** 2) / (fine * fine));
       gl.uniform2f(g.u_inLeaf!, ...inLeaf(f.at));

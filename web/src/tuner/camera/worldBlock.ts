@@ -9,7 +9,7 @@ import { starSystem } from '@stargate/shared';
 import { GRID, nodeSide } from './quadtree.ts';
 import { OVERLAP } from './terrain.ts';
 import { FINE } from './thingPlaces.ts';
-import { CELL_ANGLE, CELLS, FOREST_KINDS, reachOfKind } from './treePlaces.ts';
+import { CELL_ANGLE, CELLS, eldersOfKind, FOREST_KINDS, reachOfKind, waysOfKind } from './treePlaces.ts';
 import { treesOf, type WorldTrees } from './worldTrees.ts';
 import { WORLD_NUMBERS } from './worldGlsl.ts';
 import { formsKept } from './forms.ts';
@@ -48,7 +48,8 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   tall_: worldForms().tall,
   ...bulgeNumbers(),
   ...craterNumbers(),
-  treeReach_: [...FOREST_KINDS.map((_, k) => reachOfKind(k)), 0],
+  treeOwn_: FOREST_KINDS.flatMap((_, k) => [reachOfKind(k), ...waysOfKind(k)]),
+  treeElders_: FOREST_KINDS.flatMap((_, k) => [...eldersOfKind(k)]),
 });
 /** Its craters' numbers (craters.ts CraterWorld), its map's. */
 function craterNumbers() {
