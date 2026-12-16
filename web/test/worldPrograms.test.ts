@@ -22,6 +22,12 @@ async function pageOf(seed: number) {
   vi.stubGlobal('location', { search: `?seed=${seed}` });
   // (No page here: the gate's symbols wait for their font for ever.)
   vi.stubGlobal('HTMLCanvasElement', class {});
+  // (Nor its trees: handed to a worker that never answers, trees/grow.ts. With no worker they were all grown here, 15 s a page, none of it in a program.)
+  vi.stubGlobal('Worker', class {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+  });
   vi.stubGlobal('document', { fonts: { load: () => new Promise(() => {}) } });
   const { TrialRenderer } = await import('../src/tuner/camera/glTrial.ts');
   const { BODY, SEED, SEEDED } = await import('../src/tuner/camera/planet.ts');
