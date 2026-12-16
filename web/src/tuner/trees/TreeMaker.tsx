@@ -8,7 +8,7 @@ import { HelpTip } from '../../features/HelpTip.tsx';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { useGlCanvas } from '../../features/useGlCanvas.ts';
 import '../models/models.css';
-import { eyeOf, focalOf, lightFrom, type Orbit, type Stage } from '../models/orbit.ts';
+import { eyeOf, focalOf, lightFrom, rayAt, type Orbit, type Stage } from '../models/orbit.ts';
 import { useHands } from '../models/useHands.ts';
 import { TreeRenderer, levelsAt, type Planted, type TreeLevel } from './glTrees.ts';
 import type { Genes } from './growth.ts';
@@ -21,12 +21,14 @@ import { CLIMATES, LIKE, lookOf, seedIn, speciesOf, type Grown, type Species } f
 import './treeMaker.css';
 import { grassIn } from './pigment.ts';
 import { EARTH, moistOf, type TreeWorld } from './world.ts';
-import { ownFrom, PLACE_ROWS, useRealWorld, whereNow, WORLD_ROWS, WorldPanel, WORLDS, type OwnPlace, type Where } from './WorldPanel.tsx';
+import { castOf } from './cast.ts';
+import type { PatchAsk } from './patch.ts';
+import { hereOn, ownFrom, PLACE_ROWS, usePatch, useRealWorld, whereNow, WORLD_ROWS, WorldPanel, WORLDS, type Here, type OwnPlace, type Where } from './WorldPanel.tsx';
 import { seasonWord, YearChart } from './YearChart.tsx';
 import { atPhase, yearOf } from './year.ts';
 
 type V3 = [number, number, number];
-const SHOWS = { one: 'One tree', ages: 'Its three ages', trees: 'Twelve trees of it', species: 'Twelve species of the place', ours: 'Beside our hand-made one' } as const;
+const SHOWS = { one: 'One tree', ages: 'Its three ages', trees: 'Twelve trees of it', species: 'Twelve species of the place', patch: 'A patch of forest', ours: 'Beside our hand-made one' } as const;
 const DRAWN = { full: 'In full', mid: 'Its middle level', impostor: 'From afar (its pictures)', distance: 'By how far it is' } as const;
 const WHAT = { seed: 'A species from its seed', oak: 'One as our oak', poplar: 'One as our poplar' } as const;
 type Show = keyof typeof SHOWS;
@@ -79,15 +81,13 @@ function address(k: Kept): string {
 }
 
 /** A tree of the sheet: its species, which of its trees, its age; or our own, hand-made. */
-type Item = { species: Species; tree: number; age: number; nth: number; ours?: 'oak' | 'poplar'; name?: Name; label: string };
+type Item = { species: Species; tree: number; age: number; nth: number; ours?: 'oak' | 'poplar'; name?: Name; label: string; /** In a patch: which of its cast, of a hundred trees how many. */ part?: { who: number; share: number; giant: boolean } };
 /** What is shown of it: a grown one with how it went. */
 type Made = { tree: Tree; facts?: Grown['facts'] };
 const FORM = { broad: 'broad', column: 'column', flat: 'umbrella', giant: 'a giant', small: 'small' } as const;
 const SHED = { keeps: 'keeps its leaves', cold: 'bare in winter', dry: 'bare in the dry' } as const;
-/** Where they grow: the world, the place, the world's number (its own species). */
-type Here = NonNullable<ReturnType<typeof whereNow>>;
 /** (Ones as our own: in mild woods of the Earth, whose year they have.) */
-const MILD: Here = { world: EARTH, place: CLIMATES.mild, number: 0 };
+const MILD: Here = hereOn(EARTH, CLIMATES.mild, 0);
 const hereNow = (k: Kept, real: Parameters<typeof whereNow>[1]) => (k.what === 'seed' ? whereNow(k.where, real) : MILD);
 function speciesNow(k: Kept, here: Here, nth = k.seed): Species {
   const s: Species = k.what === 'seed' ? speciesOf(seedIn(here.number, nth), here.place, here.world) : LIKE[k.what];
@@ -101,6 +101,9 @@ function itemsOf(k: Kept, here: Here | null): Item[] {
   const sheet = k.what === 'seed' ? dozen(k.seed).map((nth) => speciesNow({ ...k, genes: {} }, here, nth)) : [];
   const names = namesOf(sheet, here.number), name = names[k.seed % 12];
   if (k.show === 'species') return sheet.map((s, i) => ({ species: s, tree: 0, age: k.age, nth: dozen(k.seed)[i]!, name: names[i]!, label: `Species ${dozen(k.seed)[i]}` }));
+  // (A patch's: each of its cast at each of its ages, as the game has its kinds.)
+  if (k.show === 'patch' && k.what === 'seed')
+    return castOf(sheet, here.cover).flatMap(({ nth, share, giant }, who) => (giant ? [1] : [1, 0, 2]).map((age) => ({ species: sheet[nth]!, tree: 0, age, nth: dozen(k.seed)[nth]!, name: names[nth]!, label: names[nth]!.plain, part: { who, share, giant } })));
   const one = { species, nth: k.seed, ...(name ? { name } : {}) };
   if (k.show === 'ages') return AGES.map((label, age) => ({ ...one, tree: k.tree, age, label }));
   if (k.show === 'trees') return Array.from({ length: 12 }, (_, i) => ({ ...one, tree: i, age: k.age, label: `Tree ${i}` }));
@@ -133,28 +136,66 @@ const MAN = aMan();
 /** Its grass, in its world's colour, straw where it is dry. */
 const grassOf = ({ world, place }: Here): V3 => grassIn(world, Math.min(1, Math.max(0, (0.9 - moistOf(place)) / 0.6)));
 
-function Scene({ items, trees, grass, when, drawn, orbit, stage }: { items: readonly Item[]; trees: readonly (Tree | null)[]; grass: V3 | null; when: number; drawn: Kept['drawn']; orbit: RefObject<Orbit>; stage: Stage }) {
+/** One that stands: which of the items, where, its size and turn. */
+type Stood = { i: number; at: readonly [number, number]; size?: number; turn?: number };
+/** Each of a sheet's where it stands. */
+const inRows = (items: readonly Item[], trees: readonly (Tree | null)[]): Stood[] => places(items.map((it, i) => (trees[i] ? 2 * sizeOf(trees[i]).reach : it.species.genes.wide))).map((at, i) => ({ i, at }));
+/** In a patch, the man stands clear of every trunk, near its middle. */
+function clearOf(stood: readonly Stood[]): [number, number] {
+  const near = ([x, z]: readonly [number, number]) => Math.min(...stood.map(({ at }) => Math.hypot(at[0] - x, at[1] - z)), 9);
+  return Array.from({ length: 24 }, (_, k): [number, number] => [(1 + (k % 4) * 1.5) * Math.cos(k * 2.4), (1 + (k % 4) * 1.5) * Math.sin(k * 2.4)]).reduce((a, b) => (near(b) > near(a) + 0.3 ? b : a));
+}
+/** The way round a patch's middle from which the view is clearest: no trunk close by, none close ahead. */
+function clearWay(o: Orbit, stood: readonly Stood[]): number {
+  const clear = (round: number) => {
+    const [s, c] = [Math.sin(round), Math.cos(round)], [x, z] = [o.at[0] + s * o.far, o.at[2] + c * o.far];
+    let least = 16;
+    for (const { at } of stood) {
+      const [dx, dz] = [at[0] - x, at[1] - z], ahead = -(dx * s + dz * c), aside = Math.abs(dx * c - dz * s), far = Math.hypot(dx, dz);
+      least = Math.min(least, ahead > 0 && aside < 0.3 * ahead + 0.5 ? far : 3 * far);
+    }
+    return least;
+  };
+  return Array.from({ length: 48 }, (_, k) => (k * Math.PI) / 24).reduce((a, b) => (clear(b) > clear(a) ? b : a));
+}
+/** The lowest the eye goes over the ground, m: one standing. */
+const EYE = 1.6;
+const standing = (o: Orbit): Orbit => (o.at[1] + o.far * Math.sin(o.lift) < EYE ? { ...o, lift: Math.asin(Math.max(-1, Math.min(1, (EYE - o.at[1]) / o.far))) } : o);
+
+function Scene({ items, trees, stood, patch, grass, when, drawn, orbit, stage }: { items: readonly Item[]; trees: readonly (Tree | null)[]; stood: readonly Stood[]; patch: boolean; grass: V3 | null; when: number; drawn: Kept['drawn']; orbit: RefObject<Orbit>; stage: Stage }) {
   const holder = useRef<HTMLDivElement>(null);
-  const at = useMemo(() => places(items.map((it, i) => (trees[i] ? 2 * sizeOf(trees[i]).reach : it.species.genes.wide))), [items, trees]);
+  // (A wood's far pictures are made again for each moment of the year, some 40 ms a tree: while its slider moves, the middle level stands in for them.)
+  const [calm, setCalm] = useState(when);
+  useEffect(() => {
+    const wait = setTimeout(() => setCalm(when), 400);
+    return () => clearTimeout(wait);
+  }, [when]);
+  const man = useMemo((): [number, number] => (patch ? clearOf(stood) : [(stood[0]?.at[0] ?? 0) - 1.5, Math.max(0, ...stood.map(({ at }) => at[1])) + 3]), [patch, stood]);
+  const reach = useMemo(() => Math.max(70, 30 + 1.4 * Math.max(0, ...stood.map(({ at }) => Math.hypot(...at)))), [stood]);
   useGlCanvas(
     holder,
     (target) => TreeRenderer.create(target, true, true),
     (r) => {
-      const o = orbit.current, { eye, right, up, back } = eyeOf(o);
+      const o = patch ? standing(orbit.current) : orbit.current, { eye, right, up, back } = eyeOf(o), f = focalOf(stage);
+      const looks = items.map((it): Look => (it.ours ? oursNow(it.ours, when) : lookOf(it.species, when)));
       const all: Planted[] = [];
-      items.forEach((it, i) => {
+      for (const { i, at, size = 1, turn = 0 } of stood) {
         const tree = trees[i];
-        if (!tree) return;
-        const look: Look = it.ours ? oursNow(it.ours, when) : lookOf(it.species, when);
-        const levels = drawn === 'distance' ? levelsAt(Math.hypot(eye[0] - at[i]![0], eye[1] - tree.centre[1], eye[2] - at[i]![1])) : [{ level: drawn, shown: [0, 1] as const }];
-        for (const { level, shown } of levels) all.push({ tree, level, shown, at: at[i]!, look });
-      });
-      const front = Math.max(...at.map(([, z]) => z));
-      all.push({ tree: MAN, level: 'full', at: [at[0]![0] - 1.5, front + 3], look: EVEN });
+        if (!tree) continue;
+        const d = [at[0] - eye[0], tree.centre[1] * size - eye[1], at[1] - eye[2]], along = (v: readonly [number, number, number]) => d[0]! * v[0] + d[1]! * v[1] + d[2]! * v[2];
+        // (Not those out of the view, their shadows with them: as far round as one is high.)
+        const [depth, round] = [-along(back), 2.4 * tree.centre[1] * size + tree.radius * size];
+        if (patch && (depth < -round || Math.abs(along(right)) > ((stage.width / 2) * Math.max(0, depth)) / f + round * 1.4)) continue;
+        const levels = drawn === 'distance' ? levelsAt(Math.hypot(d[0]!, d[1]!, d[2]!)) : [{ level: drawn, shown: [0, 1] as const }];
+        for (const { level, shown } of levels) all.push({ tree, level: patch && level === 'impostor' && calm !== when ? 'mid' : level, shown, at, size, turn, look: looks[i]! });
+      }
+      // (The nearest first: what they hide is hardly worked out.)
+      if (patch) all.sort((a, b) => Math.hypot(a.at[0] - eye[0], a.at[1] - eye[2]) - Math.hypot(b.at[0] - eye[0], b.at[1] - eye[2]));
+      all.push({ tree: MAN, level: 'full', at: man, look: EVEN });
       // (Past the outermost, their shadows with them.)
-      r.setGrass(grass ?? undefined, Math.max(70, 30 + 1.4 * Math.max(...at.map((p) => Math.hypot(...p)))));
+      r.setGrass(grass ?? undefined, reach);
       r.keep(all.map((p) => p.tree));
-      r.draw(all, { eye: eye as V3, right: right as V3, up: up as V3, back: back as V3, focal: focalOf(stage) }, stage, window.devicePixelRatio || 1, lightFrom(-35, 48, o) as V3);
+      r.draw(all, { eye: eye as V3, right: right as V3, up: up as V3, back: back as V3, focal: f }, stage, window.devicePixelRatio || 1, lightFrom(-35, 48, o) as V3);
     },
     'tree maker',
   );
@@ -165,6 +206,8 @@ function Scene({ items, trees, grass, when, drawn, orbit, stage }: { items: read
 function viewOf(k: Kept, here: Here | null): Orbit {
   const items = itemsOf(k, here);
   if (!items.length) return { round: 0, lift: 0.26, far: 90, at: [0, 3, 0] };
+  // (A patch's from within it, standing: across a glade, or an open land.)
+  if (k.show === 'patch') return { round: 0.7, lift: here?.cover === 'savanna' ? -0.06 : -0.12, far: here?.cover === 'savanna' ? 58 : 30, at: [0, 5.2, 0] };
   const tall = Math.max(...items.map((it) => it.species.genes.tall * [0.45, 1, 1.15][it.age]!));
   const wide = items.slice(0, 6).reduce((s, it) => s + it.species.genes.wide * [0.5, 1.2, 1.6][it.age]! + 3, 0);
   const two = items.length > 6;
@@ -223,19 +266,40 @@ export function TreeMaker() {
   }, [items]);
   const grass = useMemo(() => here && grassOf(here), [here]);
   const trees = useMemo(() => made.grown.map((g) => g?.tree ?? null), [made]);
+  // A patch's trees, where the game's rule stands them (patch.ts).
+  const ask = useMemo((): PatchAsk | null => {
+    if (!here || !items[0]?.part) return null;
+    const cast = items.filter((it) => it.age === 1).map(({ species: s, part }) => ({ share: part!.share, reach: s.genes.wide / 2 }));
+    return { cover: here.cover, share: here.share, spot: k.tree, world: here.number, cast, giants: items.some((it) => it.part!.giant) };
+  }, [items, here, k.tree]);
+  const stands = usePatch(ask);
+  const stood = useMemo((): Stood[] => {
+    if (!made.items[0]?.part) return inRows(made.items, trees);
+    return (stands ?? []).map(({ who, age, at, size, turn }) => ({ i: made.items.findIndex((it) => it.part!.who === who && it.age === age), at, size, turn }));
+  }, [made, trees, stands]);
   const shownItems = useDeferredValue(made.items);
   const growing = made.items !== items || made.grown.some((g) => !g);
 
   const pick = (i: number) => {
     const it = made.items[i];
     if (!it || it.ours || k.show === 'one') return;
-    change({ show: 'one', age: it.age, tree: it.tree, seed: it.nth, what: k.show === 'species' ? 'seed' : k.what, genes: k.show === 'species' ? {} : k.genes }, true);
+    change({ show: 'one', age: it.age, tree: it.tree, seed: it.nth, genes: k.show === 'species' || k.show === 'patch' ? {} : k.genes }, true);
   };
-  const hands = useHands(box, orbit, stage, REACH, -0.02, (x, y) => {
-    // The tree whose middle is nearest the click.
+  // (Come to a patch, one looks where it is clear.)
+  useEffect(() => {
+    if (stands && !LOOK) orbit.current = { ...orbit.current, round: clearWay(orbit.current, stands.map(({ at }) => ({ i: 0, at }))) };
+  }, [stands]);
+  const hands = useHands(box, orbit, stage, REACH, k.show === 'patch' ? -0.5 : -0.02, (x, y) => {
     if (!stage || made.items.length < 2) return;
+    if (k.show === 'patch') {
+      // (A patch: the ground clicked is gone to.)
+      const { from, way } = rayAt(standing(orbit.current), stage, x, y);
+      if (way[1] < -0.01) orbit.current = { ...orbit.current, at: [from[0] - (way[0] * from[1]) / way[1], orbit.current.at[1], from[2] - (way[2] * from[1]) / way[1]] };
+      return;
+    }
+    // The tree whose middle is nearest the click.
     const { eye, right, up, back } = eyeOf(orbit.current), f = focalOf(stage);
-    const at = places(made.items.map((it, i) => (trees[i] ? 2 * sizeOf(trees[i]!).reach : it.species.genes.wide)));
+    const at = stood.map((t) => t.at);
     let [best, far] = [-1, 90];
     at.forEach(([tx, tz], i) => {
       const t = trees[i];
@@ -283,14 +347,14 @@ export function TreeMaker() {
   return (
     <div className="models maker">
       <div className="models-stage" ref={box} tabIndex={0} role="application" aria-label="The trees, in 3D: the arrows turn them, + and - come nearer and go back" {...hands}>
-        {stage && shownItems.length > 0 && shownItems === made.items && <Scene items={made.items} trees={trees} grass={grass} when={k.when} drawn={k.drawn} orbit={orbit} stage={stage} />}
+        {stage && shownItems.length > 0 && shownItems === made.items && <Scene items={made.items} trees={trees} stood={stood} patch={!!made.items[0]?.part} grass={grass} when={k.when} drawn={k.drawn} orbit={orbit} stage={stage} />}
         {growing && !real?.none && <p className="models-growing">Growing…</p>}
       </div>
       <form className="models-panel maker-panel" onSubmit={(e) => e.preventDefault()}>
         <h1>Tree maker</h1>
-        {choose('What grows', k.what, entries(WHAT), (what) => change({ what, genes: {}, show: what === 'seed' ? (k.show === 'ours' ? 'one' : k.show) : k.show === 'species' ? 'ours' : k.show }, true))}
+        {choose('What grows', k.what, entries(WHAT), (what) => change({ what, genes: {}, show: what === 'seed' ? (k.show === 'ours' ? 'one' : k.show) : k.show === 'species' || k.show === 'patch' ? 'ours' : k.show }, true))}
         {k.what === 'seed' && <WorldPanel w={k.where} real={real} set={go} choose={choose} slide={slide} />}
-        {k.what === 'seed' && (
+        {k.what === 'seed' && k.show !== 'patch' && (
           <>
             <div className="maker-seed">
               <label>
@@ -306,40 +370,43 @@ export function TreeMaker() {
             </div>
           </>
         )}
-        {choose('Shown', k.show, entries(SHOWS).filter(([id]) => (id === 'ours' ? k.what !== 'seed' : id === 'species' ? k.what === 'seed' : true)), (show) => change({ show }, true), 'On a sheet of twelve, click a tree to have it alone.')}
-        {k.show !== 'ages' && choose('Age', k.age, AGES.map((a, i) => [i, a] as const), (age) => change({ age }, true))}
+        {choose('Shown', k.show, entries(SHOWS).filter(([id]) => (id === 'ours' ? k.what !== 'seed' : id === 'species' || id === 'patch' ? k.what === 'seed' : true)), (show) => change({ show, ...(show === 'patch' ? { drawn: 'distance' as const } : {}) }, true), 'On a sheet of twelve, click a tree to have it alone. A patch of forest stands its trees by the same rule as the game: click the ground to go there.')}
+        {k.show !== 'ages' && k.show !== 'patch' && choose('Age', k.age, AGES.map((a, i) => [i, a] as const), (age) => change({ age }, true))}
         {here && species && year && (
           <div className="maker-year">
             {slide('Time of its year', k.when, [0, 1, 0.005], (when) => change({ when }), 'From one spring to the next. Each species opens, turns and sheds its leaves by the warmth and the water where it stands, not by a date; a few keep them all year.')}
             <p>
               {words}: {atPhase(year.warmth, k.when).toFixed(0)} °C, rain {atPhase(year.rain, k.when).toFixed(1)} m a year
             </p>
-            <YearChart place={here.place} species={species} when={k.when} />
+            <YearChart place={here.place} species={items[0]?.part ? items[0].species : species} when={k.when} />
           </div>
         )}
         {choose('Level of detail', k.drawn, entries(DRAWN), (drawn) => change({ drawn }), 'In the game a tree is drawn in full up to 18 m away, at its middle level to 60 m, then as pictures of it. All are made from the one grown tree.')}
-        {(k.show === 'one' || k.show === 'trees') && (
+        {(k.show === 'one' || k.show === 'trees' || k.show === 'patch') && (
           <div className="maker-seed">
             <label>
-              Which of its trees
+              {k.show === 'patch' ? 'Which spot of it' : 'Which of its trees'}
               <input type="number" min={0} value={k.tree} onChange={(e) => change({ tree: Math.max(0, Math.round(Number(e.target.value)) || 0) })} />
             </label>
-            <button type="button" onClick={() => change({ tree: Math.max(0, k.tree - 1) })} aria-label="The tree before">
+            <button type="button" onClick={() => change({ tree: Math.max(0, k.tree - 1) })} aria-label={k.show === 'patch' ? 'The spot before' : 'The tree before'}>
               ‹
             </button>
-            <button type="button" onClick={() => change({ tree: k.tree + 1 })} aria-label="The next tree">
+            <button type="button" onClick={() => change({ tree: k.tree + 1 })} aria-label={k.show === 'patch' ? 'The next spot' : 'The next tree'}>
               ›
             </button>
           </div>
         )}
         <ul className="maker-facts">
           {made.items.map((it, i) => {
-            const g = made.grown[i];
+            // (A patch's species, not each of its ages.)
+            if (it.part && it.age !== 1) return null;
+            const g = made.grown[i], here = it.part && stood.filter((t) => made.items[t.i]?.part?.who === it.part!.who).length;
             const t = g?.tree, size = t && sizeOf(t), facts = g?.facts;
             return (
               <li key={i} data-bad={(facts && facts.wrong.length >= facts.tries) || undefined}>
                 <button type="button" disabled={k.show === 'one' || !!it.ours} onClick={() => pick(i)}>
-                  <b>{it.name && (k.show === 'species' || k.show === 'one') ? it.name.plain : it.label}</b> {it.name && (k.show === 'species' || k.show === 'one') && <i>{it.name.latin}</i>}
+                  <b>{it.name && (k.show === 'species' || k.show === 'one') ? it.name.plain : it.label}</b> {it.name && (k.show === 'species' || k.show === 'one' || k.show === 'patch') && <i>{it.name.latin}</i>}
+                  {here !== undefined && <span>{`${here} of the ${stood.length} trees here`}</span>}
                   {!it.ours && <span>{`${FORM[it.species.form]}, ${SHED[it.species.habit]}`}</span>}
                   {t && size && (
                     <span>
@@ -353,7 +420,7 @@ export function TreeMaker() {
             );
           })}
         </ul>
-        {k.show !== 'species' && species && (
+        {k.show !== 'species' && k.show !== 'patch' && species && (
           <details className="maker-genes">
             <summary>Its numbers, by hand</summary>
             {Object.keys(k.genes).length > 0 && (

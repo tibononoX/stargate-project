@@ -1,6 +1,9 @@
 // The tree maker's world and place (docs/SEEDED_TREES_PLAN.md, phase 2): the Earth, a real world by its seed (its own lands to choose from), or one's own by its numbers,
 // each number with what it did to its trees under it (world.ts saidOf).
 import { useEffect, useState, type ReactNode } from 'react';
+import type { Cover } from '../camera/cover.ts';
+import { coverFor, standingShare } from './cast.ts';
+import type { PatchAsk, Stands } from './patch.ts';
 import type { RealWorld } from './realWorld.ts';
 import { CLIMATES, type ClimateName } from './species.ts';
 import { EARTH, meanOf, saidOf, type Four, type TreePlace, type TreeWorld } from './world.ts';
@@ -37,32 +40,39 @@ export const PLACE_ROWS: Record<keyof OwnPlace, Row> = {
   open: ['Trees far apart', 0, 1, 0.01, 'Close, they grow tall and slim with high crowns; alone, low and broad.'],
 };
 
-/** A real world's numbers and lands, made in a worker of its own; none while it is made. */
-export function useRealWorld(seed: number | null): RealWorld | null {
-  const [made, setMade] = useState<RealWorld | null>(null);
+/** What the lands' worker answers (worldWorker.ts), made in one of its own; none while it is made. `key`: what tells one ask from another. */
+function useAnswer<A, T>(ask: A | null, key: string): T | null {
+  const [made, setMade] = useState<{ key: string; is: T } | null>(null);
   useEffect(() => {
-    if (seed === null) return;
+    if (ask === null) return;
     const worker = new Worker(new URL('./worldWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }: MessageEvent<RealWorld>) => {
-      setMade(data);
+    worker.onmessage = ({ data }: MessageEvent<T>) => {
+      setMade({ key, is: data });
       worker.terminate();
     };
-    const wait = setTimeout(() => worker.postMessage(seed), 150);
+    const wait = setTimeout(() => worker.postMessage(ask), 150);
     return () => {
       clearTimeout(wait);
       worker.terminate();
     };
-  }, [seed]);
-  return seed !== null && made?.seed === seed ? made : null;
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ask !== null && made?.key === key ? made.is : null;
 }
+/** A real world's numbers and lands. */
+export const useRealWorld = (seed: number | null) => useAnswer<number, RealWorld>(seed, String(seed));
+/** Where a patch's trees stand. */
+export const usePatch = (ask: PatchAsk | null) => useAnswer<PatchAsk, Stands[]>(ask, JSON.stringify(ask));
 
+/** Where they grow: the world, the place, the world's number (its own species); the land it is in the game, how many of that land's trees stand. */
+export type Here = { world: TreeWorld; place: TreePlace; number: number; cover: Cover; share: number };
+export const hereOn = (world: TreeWorld, place: TreePlace, number: number, cover?: Cover): Here => ({ world, place, number, cover: cover ?? coverFor(place), share: standingShare(world, place, !!cover) });
 /** The world and the place asked for; none while a real world is made, or where it has no trees. */
-export function whereNow(w: Where, real: RealWorld | null): { world: TreeWorld; place: TreePlace; number: number } | null {
+export function whereNow(w: Where, real: RealWorld | null): Here | null {
   if (w.world === 'real') {
     const land = real?.lands.find((l) => l.cover === w.land) ?? real?.lands[0];
-    return real && land ? { world: real.world, place: land.place, number: w.of } : null;
+    return real && land ? hereOn(real.world, land.place, w.of, land.cover) : null;
   }
-  return { world: w.world === 'own' ? w.numbers : EARTH, place: w.place === 'own' ? placeFrom(w.own) : CLIMATES[w.place], number: 0 };
+  return hereOn(w.world === 'own' ? w.numbers : EARTH, w.place === 'own' ? placeFrom(w.own) : CLIMATES[w.place], 0);
 }
 
 type Choose = <T extends string | number>(label: string, value: T, all: readonly (readonly [T, string])[], on: (v: T) => void, tip?: string) => ReactNode;

@@ -584,7 +584,7 @@ float twigCover(vec2 uv) {
     float u0 = 0.16 + 0.19 * float(i);
     c = max(c, lineCover(p, vec2(u0, 0.0), vec2(min(u0 + 0.32, 0.98), (i % 2 == 0 ? 0.26 : -0.26) * (0.8 + 0.4 * h(vec2(float(i), 2.0)))), vec2(0.008, 0.0025) * thick, x, y));
   }
-  return c * (1.0 - 0.6 * u_leaves);
+  return c * (1.0 - 0.88 * u_leaves);
 }
 ${DITHERED}
 // Which leaf of the card a point is in (20: its twig), or -1; q: where on it, along and across.
@@ -994,6 +994,7 @@ export class TreeRenderer {
   private readonly impostorRef: ProgramRef;
   private ground: Part;
   private grass: readonly [V3, number] = [GRASS, GROUND_REACH];
+  private readonly looks = new WeakMap<Look, string>();
   private readonly square: Part;
   private readonly parts = new Map<Float32Array, Part>();
   /** Its impostors' pictures, a tree's for each look of its year it is shown in. */
@@ -1082,7 +1083,10 @@ export class TreeRenderer {
 
   /** Its impostor's pictures in that look, baked the first time they are asked for. */
   private atlasOf(tree: Tree, program: { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }, look?: Look): Atlas {
-    const key = JSON.stringify(look ?? EVEN);
+    // (Its name written once a look: a wood asks for it hundreds of times a frame.)
+    const of = look ?? EVEN;
+    let key = this.looks.get(of);
+    if (!key) this.looks.set(of, (key = JSON.stringify(of)));
     let looks = this.atlases.get(tree);
     if (!looks) this.atlases.set(tree, (looks = new Map()));
     let atlas = looks.get(key);

@@ -1,14 +1,17 @@
 // Trees grown from a seed (src/tuner/trees/growth.ts, species.ts, grownMesh.ts; docs/SEEDED_TREES_PLAN.md): the same for the same seed, near what their
 // species asks, sound, and never over their triangles, whatever their numbers.
 import { describe, expect, it } from 'vitest';
+import { castOf, coverFor, standingShare, unlike } from '../src/tuner/trees/cast.ts';
 import { leafNumbers, leafOf, leafWays, sprayFor, type LeafPlace } from '../src/tuner/trees/foliage.ts';
 import { FLORA_SOURCES, GROWN_SOURCES } from '../src/tuner/trees/glTrees.ts';
 import { faults, grow, outlineAt, stepOf, stream, type Genes } from '../src/tuner/trees/growth.ts';
 import { layWood, LIMITS } from '../src/tuner/trees/grownMesh.ts';
+import { APART } from '../src/tuner/camera/treePlaces.ts';
 import { LEAVES, MAT, STRIDE } from '../src/tuner/trees/make.ts';
 import { EVEN } from '../src/tuner/trees/kinds.ts';
 import { ENDINGS, namesOf, STEMS, traitsOf } from '../src/tuner/trees/names.ts';
 import { coloursOf, inWorld } from '../src/tuner/trees/pigment.ts';
+import { ACROSS, CROWN_OF, patchOf, type PatchAsk } from '../src/tuner/trees/patch.ts';
 import { realWorld } from '../src/tuner/trees/realWorld.ts';
 import { CLIMATES, footFor, genesAt, LIKE, lookOf, makeGrown, seedIn, speciesOf, type ClimateName, type Species } from '../src/tuner/trees/species.ts';
 import { EARTH, markOf, saidOf, type TreePlace, type TreeWorld } from '../src/tuner/trees/world.ts';
@@ -334,5 +337,48 @@ describe('a real world, by its seed', () => {
   });
   it('says so where nothing grows', () => {
     expect(realWorld(3004)).toMatchObject({ lands: [], none: expect.stringContaining('microbes') as string });
+  });
+});
+
+describe('a patch of forest, as the game stands its trees (src/tuner/trees/patch.ts, by camera/treePlaces.ts)', () => {
+  const of = (place: ClimateName, spot = 0, world: TreeWorld = EARTH) => {
+    const p = CLIMATES[place], all = Array.from({ length: 12 }, (_, i) => speciesOf(i, p, world)), cover = coverFor(p), parts = castOf(all, cover);
+    const ask: PatchAsk = { cover, share: standingShare(world, p, true), spot, world: 0, giants: parts.some((c) => c.giant), cast: parts.map((c) => ({ share: c.share, reach: all[c.nth]!.genes.wide / 2 })) };
+    return { ask, all, parts, stands: patchOf(ask), hectares: (ACROSS * 5) ** 2 / 1e4 };
+  };
+  it('is the same patch each time, another at another spot', () => {
+    expect(patchOf(of('mild').ask)).toEqual(of('mild').stands);
+    expect(of('mild', 1).stands.length).not.toBe(of('mild').stands.length);
+  });
+  // (The game's woods 140 to 195, its taiga 165 to 235: test/treePlaces.test.ts; more here where a land's own species have narrower crowns, a cold one's most.)
+  it('has about as many trees a hectare as the game has: woods and taiga thick, a savanna open', () => {
+    for (const [place, low, high] of [['mild', 140, 230], ['cold', 220, 360], ['wet', 70, 170], ['dry', 30, 90]] as const) {
+      // (Over some spots: one may be a taiga's young stand after a fire, small and dense, or a wood's gaps.)
+      const spots = Array.from({ length: 8 }, (_, spot) => of(place, spot)), many = spots.reduce((s, o) => s + o.stands.length / o.hectares, 0) / spots.length;
+      expect(many, place).toBeGreaterThan(low);
+      expect(many, place).toBeLessThan(high);
+    }
+  });
+  it('none too near another, by both their crowns', () => {
+    const { stands, ask } = of('mild'), reach = (s: (typeof stands)[number]) => ask.cast[s.who]!.reach * CROWN_OF * s.size;
+    for (const [i, a] of stands.entries()) for (const b of stands.slice(i + 1)) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])).toBeGreaterThanOrEqual(APART * (reach(a) + reach(b)) - 1e-6);
+  });
+  it('of every age, each species about its share over many spots, hardly any giant', () => {
+    const many = Array.from({ length: 12 }, (_, spot) => of('mild', spot)), stands = many.flatMap((m) => m.stands), share = (f: (s: (typeof stands)[number]) => boolean) => stands.filter(f).length / stands.length;
+    for (const age of [0, 1, 2]) expect(share((s) => s.age === age), `age ${age}`).toBeGreaterThan(0.08);
+    const { parts } = many[0]!;
+    // (Slim crowns stand nearer, so more of them: within a half of what was asked.)
+    parts.forEach((c, who) => c.giant || expect(Math.abs(share((s) => s.who === who) - c.share / 100), `${who}`).toBeLessThan(0.16));
+    expect(share((s) => !!parts[s.who]!.giant)).toBeLessThan(0.04);
+  });
+  it('fewer where its world burns often', () => expect(of('dry', 0, { ...EARTH, oxygen: 0.29 }).stands.length).toBeLessThan(0.85 * of('dry').stands.length));
+  it("a wood's main species are unlike, none of them a giant or a red one", () => {
+    for (const place of PLACES) {
+      const { all, parts } = of(place), mains = parts.filter((c) => !c.giant).slice(0, -1);
+      expect(mains.length).toBeGreaterThan(1);
+      expect(new Set(parts.map((c) => c.nth)).size).toBe(parts.length);
+      for (const c of mains) expect(all[c.nth]!.form === 'giant' || all[c.nth]!.colours.guise === 'red').toBe(false);
+      expect(unlike(all[mains[0]!.nth]!, all[mains[1]!.nth]!), place).toBeGreaterThan(1);
+    }
   });
 });

@@ -149,14 +149,14 @@ export function drawOf(h: number, k: number): number {
 /** Its draws: 0 its place (a byte each way), its size, its shape; 1 its order; 2 its chances to stand, by its woods' pattern and by its cover; 3 its kind (two
  * bytes), and by the equator which half's seasons it keeps. */
 export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
-const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
+export const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
 /**
  * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash and where it stands (docs/biomes-plan/08, "Real
  * heights"; part 10): of ten, 3 young, 5 grown, 2 old inside a wood; up to 7 young at a gap's or a wood's edge (`edge`, land.ts edgeBy), the old twice as
  * many where the trees stand apart (`open`: a savanna's, its stand's roof with no gaps); in a taiga, by its last fire (BURNS). GLSL treePlacesGlsl.ts: the same.
  */
 export const AGES = { young: 0.3, old: 0.2, edge: 0.4, open: 0.2 } as const;
-const shapeOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? 0 : (h0 >>> 24) / 256 < 1 - old ? 1 : 2);
+export const shapeOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? 0 : (h0 >>> 24) / 256 < 1 - old ? 1 : 2);
 /**
  * How tall its trees grow by where they stand (part 08: tallest on the valleys' floors, lower on ridges; relief.ts shapeFrom, 0 to 1 each): so much more,
  * so much less.
@@ -215,7 +215,7 @@ function smoothOf(a: number, b: number, v: number) {
   return t * t * (3 - 2 * t);
 }
 /** A cell's chance to grow a tree by how thick its wood is: two to one where it thins out, at its edges, all of them within. */
-const standing = (wood: number) => wood * (2 - wood);
+export const standing = (wood: number) => wood * (2 - wood);
 /**
  * Which conifer it is (its number in FOREST_KINDS), by `k` (0 to 1, its own), the year's warmth there, °C, its rain over its dry edge and how far its woods
  * are grown (cover.ts grownIn): dwarf pines where the woods thin out at their cold limit, larches where winters are the coldest (Siberia's, its year's

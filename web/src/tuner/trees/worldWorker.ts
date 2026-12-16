@@ -1,5 +1,7 @@
-// The worker that makes a real world's small map for the tree maker (realWorld.ts: some second), off the page's thread. Asked a seed, it answers with its world.
+// The worker of the tree maker's lands, off the page's thread: asked a seed, it answers with its world (realWorld.ts: some second); asked a patch of forest, with where its trees
+// stand (patch.ts). Each reads the game's own lands (camera/), which a page of its own would set up for its own address.
+import { patchOf, type PatchAsk, type Stands } from './patch.ts';
 import { realWorld, type RealWorld } from './realWorld.ts';
 
-const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<number>) => void) | null; postMessage(message: RealWorld): void };
-scope.onmessage = ({ data }) => scope.postMessage(realWorld(data));
+const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<number | PatchAsk>) => void) | null; postMessage(message: RealWorld | Stands[]): void };
+scope.onmessage = ({ data }) => scope.postMessage(typeof data === 'number' ? realWorld(data) : patchOf(data));
