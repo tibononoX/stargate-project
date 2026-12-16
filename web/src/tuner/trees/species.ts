@@ -1,6 +1,7 @@
 // Species made up from a seed (docs/SEEDED_TREES_PLAN.md): a place's climate leans each number, a few free genes choose within it, what goes together in
 // real trees goes together here (docs/seeded-trees-plan/01: height and thickness, crown and openness, leaf and rain); then each tree of it, its own.
 // Phase 1: broad trees and columns; a world's own numbers, colours and names come with phase 2, the other kinds of tree with phase 3.
+import { leafOf, type Leaf, type LeafPlace } from './foliage.ts';
 import { faults, grow, stepOf, stream, type Genes, type Skeleton, type V3 } from './growth.ts';
 import { treeFrom, type Matter } from './grownMesh.ts';
 import { EVEN, type Calendar, type Look } from './kinds.ts';
@@ -30,9 +31,15 @@ const times = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
  */
 export const footFor = (tall: number, open: number, led: boolean) => 0.15 * (tall / lerp(21.4, 11.5, open)) ** (1 / (led ? 0.66 : 0.56));
 
+/** A climate as its leaves feel it (phase 2: a real place's numbers, and its world's): °C, rain over what the air dries up, m/s. */
+const placeOf = (c: Climate, tall: number, kept: boolean): LeafPlace => ({ mean: lerp(1, 27, c.warm), hottest: lerp(1, 27, c.warm) + lerp(12, 5, c.wet), moist: 0.15 + 2.2 * c.wet * c.wet, wind: lerp(2, 8, c.wind), air: 1, gravity: 1, light: 1, poor: 0, tall, kept });
+/** An oak's leaf, a poplar's. */
+const OAK_LEAF: Leaf = { ratio: 0.58, belly: 1.25, lobes: 4, deep: 0.42, teeth: 0, tip: 0, leaflets: 0, long: 0.1, mass: 88, area: 6, tilt: 50, hang: 0.1 };
+const POPLAR_LEAF: Leaf = { ratio: 0.82, belly: 0.72, lobes: 0, deep: 0, teeth: 0.1, tip: 0.3, leaflets: 0, long: 0.08, mass: 80, area: 5.5, tilt: 55, hang: 0.18 };
+
 export function speciesOf(seed: number, c: Climate): Species {
   const r = stream(seed, 12);
-  const [led, fine, droop, bold, spread, bark, leaf, hue, autumn] = [r(), r(), r(), r(), r(), r(), r(), r(), r()] as const;
+  const [led, fine, droop, bold, spread, bark, , hue, autumn] = [r(), r(), r(), r(), r(), r(), r(), r(), r()] as const;
   const column = led > 0.66 && c.open < 0.7;
   const flat = !column && c.open > 0.6 && c.wet < 0.5 ? lerp(0.45, 1, droop) : 0;
   const tall = lerp(5, 32, c.wet ** 0.8 * (0.45 + 0.55 * c.warm)) * lerp(0.8, 1.2, bold) * (1 - 0.35 * c.wind) * (1 - 0.3 * c.open);
@@ -57,24 +64,21 @@ export function speciesOf(seed: number, c: Climate): Species {
     years: flat ? 24 : 20,
     vigour: flat ? 2.4 : 1.9,
   };
-  // Its leaves: large where it is wet and warm, narrow or feathery where it is dry; its bark by a draw of its own, pale ones rarer.
-  const big = clamp(c.wet * (0.35 + 0.65 * c.warm));
-  const leafMat = c.wet < 0.45 && leaf < 0.6 ? (leaf < 0.3 ? MAT.feather : MAT.lance) : leaf < 0.3 ? MAT.oakLeaf : leaf < 0.7 ? MAT.beechLeaf : MAT.birchLeaf;
+  // Its year: shed for the cold, or for the dry, or kept.
+  const cold = c.warm < 0.75 && c.wet > 0.35, dry = !cold && c.wet < 0.5 && fine > 0.35;
+  // Its leaves, from its place (foliage.ts), thick ones darker; its bark by a draw of its own, pale ones rarer.
+  const leaf = leafOf(placeOf(c, tall, !cold && !dry), stream(seed, 13));
+  const thick = clamp((leaf.mass - 80) / 120);
   const pale = bark > 0.78;
   // (A straight stem gains two joints a year at most: years enough to reach its top.)
   if (column) genes.years = Math.round(genes.tall / stepOf(genes) / 2 + 5);
   const matter: Matter = {
     bark: pale ? [0.62, 0.6, 0.54] : mix(BARK, [0.42, 0.37, 0.31], bark),
     barkMat: pale || bark < 0.2 ? MAT.beech : MAT.oak,
-    leafMat,
-    cols: [mix(mix(LEAF, TUFT, 0.35 * hue), [0.4, 0.45, 0.3], 0.5 * (1 - c.wet)), mix(mix(LEAF2, LEAF, hue), [0.31, 0.36, 0.24], 0.5 * (1 - c.wet))],
+    cols: [times(mix(mix(LEAF, TUFT, 0.35 * hue), [0.4, 0.45, 0.3], 0.5 * (1 - c.wet)), 1 - 0.22 * thick), times(mix(mix(LEAF2, LEAF, hue), [0.31, 0.36, 0.24], 0.5 * (1 - c.wet)), 1 - 0.28 * thick)],
     twigCol: [0.42, 0.37, 0.31],
-    leafLong: lerp(0.34, 0.72, big) * lerp(0.82, 1.2, 1 - fine) * clamp(tall / 18, 0.62, 1.15),
-    thick: lerp(6, 13, clamp(c.wet * 0.7 + 0.3 * (1 - c.open))) * (flat ? 0.75 : 1),
-    hang: genes.riseSide < -0.07 ? 0.6 : 0.1 + 0.2 * droop,
+    leaf: genes.riseSide < -0.07 ? { ...leaf, hang: Math.max(0.6, leaf.hang) } : leaf,
   };
-  // Its year: shed for the cold, or for the dry, or kept.
-  const cold = c.warm < 0.75 && c.wet > 0.35, dry = !cold && c.wet < 0.5 && fine > 0.35;
   const red = autumn > 0.75;
   const gold: [V3, V3] = red ? [[2.2, 0.75, 0.5], [1.9, 0.55, 0.45]] : [lerp3([2.1, 1.5, 0.55], [1.8, 1.05, 0.55], autumn), lerp3([2, 1.25, 0.5], [1.7, 0.85, 0.55], autumn)];
   const year: Species['year'] = cold
@@ -91,7 +95,7 @@ export const LIKE = {
   oak: {
     seed: 1,
     genes: { tall: 22, wide: 14, base: 0.3, foot: 0.46, widest: 0.5, under: 2.2, over: 2.1, flat: 0, lead: 0.482, angle: 0.85, space: 0.5, rise: 0.12, riseSide: 0.04, shed: 0.28, wander: 0.3, crook: 0.06, lop: 0.5, years: 20, vigour: 1.9 },
-    matter: { bark: times(BARK, 0.95), barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [LEAF, LEAF2], twigCol: [0.42, 0.37, 0.31], leafLong: 0.62, thick: 12, hang: 0.12 },
+    matter: { bark: times(BARK, 0.95), barkMat: MAT.oak, cols: [LEAF, LEAF2], twigCol: [0.42, 0.37, 0.31], leaf: OAK_LEAF },
     year: [{ tone: [[1.35, 1.22, 0.78], [1.2, 1.3, 0.88]], leaves: 1 }, EVEN, { tone: [[1.9, 1.05, 0.62], [1.75, 0.8, 0.6]], leaves: 0.9 }, { tone: [[1.75, 0.82, 0.95], [1.55, 0.72, 0.85]], leaves: 0.04 }],
     calendar: 'cold',
     form: 'broad',
@@ -99,7 +103,7 @@ export const LIKE = {
   poplar: {
     seed: 2,
     genes: { tall: 25, wide: 5, base: 0.08, foot: 0.4, widest: 0.35, under: 2.4, over: 1.5, flat: 0, lead: 0.57, angle: 0.42, space: 0.2, rise: 0.35, riseSide: 0.3, shed: 0.12, wander: 0.16, crook: 0.02, lop: 0.3, years: 32, vigour: 2 },
-    matter: { bark: [0.45, 0.42, 0.38], barkMat: MAT.oak, leafMat: MAT.beechLeaf, cols: [[0.3, 0.46, 0.18], [0.24, 0.38, 0.15]], twigCol: [0.4, 0.36, 0.3], leafLong: 0.5, thick: 20, hang: 0.1 },
+    matter: { bark: [0.45, 0.42, 0.38], barkMat: MAT.oak, cols: [[0.3, 0.46, 0.18], [0.24, 0.38, 0.15]], twigCol: [0.4, 0.36, 0.3], leaf: POPLAR_LEAF },
     year: [{ tone: [[1.25, 1.05, 0.7], [1.2, 1.1, 0.8]], leaves: 0.9 }, EVEN, { tone: [[2.1, 1.8, 0.5], [2.2, 1.7, 0.45]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
     calendar: 'cold',
     form: 'column',

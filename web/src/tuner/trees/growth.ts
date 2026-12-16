@@ -285,7 +285,7 @@ export function grow(seed: number, g: Genes): Skeleton {
   N.forEach((n, i) => {
     if (n.dead || !i || n.order === N[n.parent]!.order) return;
     const alone = n.order === 1 && n.p[1] < y0 + 0.14 * (high - y0) && n.ends < 0.045 * (N[0]!.ends || 1);
-    if (alone || (bears[i]! > 8 && bears[i]! > 1.7 * usual * n.ends)) fell(N, i);
+    if (alone || (bears[i]! > 8 && bears[i]! > (g.flat > 0.3 ? 1.7 : 1.35) * usual * n.ends)) fell(N, i);
   });
   return finished(N, g, taken / (room.length || 1));
 }

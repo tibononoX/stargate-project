@@ -108,7 +108,7 @@ function Scene({ items, trees, season, drawn, orbit, stage }: { items: readonly 
   const at = useMemo(() => places(items.map((it, i) => (trees[i] ? 2 * sizeOf(trees[i]).reach : it.species.genes.wide))), [items, trees]);
   useGlCanvas(
     holder,
-    (target) => TreeRenderer.create(target, true),
+    (target) => TreeRenderer.create(target, true, true),
     (r) => {
       const o = orbit.current, { eye, right, up, back } = eyeOf(o);
       const all: Planted[] = [];
@@ -135,7 +135,7 @@ function viewOf(k: Kept): Orbit {
   const tall = Math.max(...items.map((it) => it.species.genes.tall * [0.45, 1, 1.15][it.age]!));
   const wide = items.slice(0, 6).reduce((s, it) => s + it.species.genes.wide * [0.5, 1.2, 1.6][it.age]! + 3, 0);
   const two = items.length > 6;
-  return { round: 0, lift: two ? 0.26 : 0.1, far: Math.max(6, tall * 2, wide * (two ? 0.85 : 1.1) + (two ? tall * 0.9 : 0)), at: [0, tall * (two ? 0.15 : 0.46), 0] };
+  return { round: 0, lift: two ? 0.26 : 0.1, far: Math.max(6, tall * 2, wide * (two ? 0.85 : 0.9) + (two ? tall * 0.9 : 0)), at: [0, tall * (two ? 0.15 : 0.46), 0] };
 }
 
 export function TreeMaker() {

@@ -534,6 +534,76 @@ const FLORA_FS = FS.replace('in vec3 v_normal;', 'flat in float v_k; in vec3 v_n
   .replace('painted(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage)', 'paintedFlora(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage, v_k, is_)');
 /** The flora's trees' shaders, drawn and baked as TREE_SOURCES' are. */
 export const FLORA_SOURCES = (): readonly [string, string] => [FLORA_VS, FLORA_FS];
+/**
+ * The trees grown from a seed (species.ts): the flora's program, and one more material, a spray: a twig with its leaves in pairs and one at its end, each leaf's
+ * shape drawn from its species' numbers (foliage.ts leafNumbers): how wide, where widest, its lobes, its teeth, its tip, its leaflets. A program apart
+ * until they stand in Play in 3D: its own keeps its text.
+ */
+export const GROWN_GLSL = `
+// Pairs, each leaf's length and the card's half width (shares of the card's length), its half width over its length; lobes, how deep, teeth, tip; leaflets, belly, stalk.
+uniform vec4 u_leafA; uniform vec4 u_leafB; uniform vec4 u_leafC;
+// Whether a point is in a leaf: x along it, y across, both shares of its length.
+bool inBlade(float x, float y) {
+  if (x < 0.0 || x > 1.0) return false;
+  if (x < u_leafC.z) return y < 0.022;
+  float t = (x - u_leafC.z) / (1.0 - u_leafC.z), n = u_leafC.x;
+  if (n > 0.5) {
+    // (Leaflets in pairs along its stalk, slanting forward, shorter towards its ends.)
+    if (y < 0.014) return true;
+    float at = t * n - y * 0.55 * n, cell = floor(at);
+    if (cell < 0.0 || at > n) return false;
+    float reach = u_leafA.z * pow(sin(3.1416 * (cell + 0.75) / (n + 0.6)), 0.4);
+    return y < reach && abs(fract(at) - 0.5) < 0.46 * pow(max(sin(3.1416 * y / reach), 0.0), 0.6);
+  }
+  float body = 1.0 - 0.2 * u_leafB.w;
+  float w = t < body ? pow(max(sin(3.1416 * pow(t / body, u_leafC.y)), 0.0), 0.72) : 0.0;
+  if (u_leafB.x > 0.5) w *= 1.0 - u_leafB.y * (1.0 - abs(sin(3.1416 * (t * u_leafB.x + 0.15))));
+  w *= 1.0 - u_leafB.z * fract(t * 13.0);
+  w = max(w, u_leafB.w * 0.16 * (1.0 - t));
+  return y < w * u_leafA.z;
+}
+// Which leaf of the card a point is in (20: its twig), or -1; q: where on it, along and across.
+int sprayOf(vec2 uv, out vec2 q) {
+  vec2 p = vec2(uv.x, abs(uv.y) * u_leafA.w);
+  float each = u_leafA.y, side = uv.y < 0.0 ? 0.0 : 1.0;
+  q = vec2(0.0);
+  // (The one at its end; then, of the pairs, only those on this side whose feet are near: a leaf stays on its own side of its twig.)
+  q = vec2((p.x - 1.0 + each) / each, p.y / each);
+  if (inBlade(q.x, q.y)) return 18;
+  float gap = (0.9 - each) / u_leafA.x;
+  float last = floor((p.x - 0.1 - 0.4 * gap * side) / gap);
+  for (int d = 0; d < 4 + u_zero; d++) {
+    float j = last - float(d);
+    if (j < 0.0) break;
+    if (j >= u_leafA.x) continue;
+    float i = j * 2.0 + side, h1 = h(vec2(i, 4.1)), h2 = h(vec2(i, 9.3));
+    float a = 0.94 + 0.24 * (h1 - 0.5), reach = each * (0.84 + 0.3 * h2) * (j < 0.5 ? 0.85 : 1.0);
+    vec2 way = vec2(cos(a), sin(a)), o = p - vec2(0.1 + gap * (j + 0.4 * side), 0.0);
+    float along = dot(o, way) / reach, across = abs(dot(o, vec2(-way.y, way.x))) / reach;
+    if (inBlade(along, across)) { q = vec2(along, across); return int(i); }
+  }
+  if (p.y < 0.0075 * (1.3 - p.x) && p.x < 1.0 - 0.8 * each) return 20;
+  return -1;
+}`;
+const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || `)
+  .replace('  if (smallLeaves(m)) return leafOf(m, uv) < 0;', `  if (m == ${MAT.spray}) { vec2 q; return sprayOf(uv, q) < 0; }\n  if (smallLeaves(m)) return leafOf(m, uv) < 0;`)
+  .replace(
+    '  if (smallLeaves(mat)) {',
+    `  if (mat == ${MAT.spray}) {
+    foliage = 1.0;
+    vec2 q; int i = sprayOf(uv, q);
+    if (i == 20) return colour * 0.55;
+    // (Each leaf a little lighter or darker, paler along its midrib and towards its tip.)
+    float rib = u_leafC.x > 0.5 ? 0.0 : smoothstep(0.03, 0.0, q.y) * 0.14;
+    return year(colour * (0.84 + 0.24 * h(vec2(float(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
+  }
+  if (smallLeaves(mat)) {`,
+  );
+export const GROWN_SOURCES = (): readonly [string, string] => [FLORA_VS, GROWN_FS];
+/** A grown tree's leaf, where the program draws one. */
+function setLeaf(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, tree: Tree) {
+  if (u.u_leafA && tree.leaf) for (const [k, at] of [u.u_leafA, u.u_leafB, u.u_leafC].entries()) if (at) gl.uniform4fv(at, tree.leaf.slice(k * 4, k * 4 + 4));
+}
 /** A look's uniforms, where the program has them (the flora's). */
 function setLook(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, look: Look = EVEN) {
   if (!u.u_toneA) return;
@@ -748,6 +818,7 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   gl.uniform3fv(u.u_bark!, tree.bark);
   gl.uniform3fv(u.u_crown!, tree.crown);
   gl.uniform3fv(u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
+  setLeaf(gl, u, tree);
   gl.uniform1i(u.u_pass!, 2);
   gl.uniform1i(u.u_zero!, 0);
   gl.uniform3fv(u.u_offset!, [0, 0, 0]);
@@ -807,17 +878,17 @@ export class TreeRenderer {
   /** Its impostors' pictures, a tree's for each look of its year it is shown in. */
   private readonly atlases = new Map<Tree, Map<string, Atlas>>();
 
-  /** `flora`: by the flora's program (FLORA_SOURCES: their materials and their year), which draws the forest's four as their own does. */
-  static create(target: HTMLCanvasElement | Surface, flora = false): TreeRenderer | null {
+  /** `flora`: by the flora's program (FLORA_SOURCES: their materials and their year), which draws the forest's four as their own does; `grown`: by that of the trees grown from a seed as well (GROWN_SOURCES). */
+  static create(target: HTMLCanvasElement | Surface, flora = false, grown = false): TreeRenderer | null {
     // (Its own depth and stencil: the trees in depth, their shadows laid once on the grass.)
     const surface = surfaceFor(target, { ...GL_ATTRIBUTES, alpha: false, antialias: true, depth: true, stencil: true });
-    return surface && new TreeRenderer(surface, flora);
+    return surface && new TreeRenderer(surface, flora, grown);
   }
 
-  private constructor(surface: Surface, flora: boolean) {
+  private constructor(surface: Surface, flora: boolean, grown: boolean) {
     this.surface = surface;
     this.gl = surface.gl;
-    this.ref = flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
+    this.ref = grown ? requestProgram(this.gl, FLORA_VS, GROWN_FS) : flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
     this.impostorRef = requestProgram(this.gl, IMPOSTOR_VS, IMPOSTOR_FS);
     this.ground = this.upload(groundCorners());
     this.square = this.uploadSquare();
@@ -882,6 +953,7 @@ export class TreeRenderer {
     gl.uniform3fv(u.u_bark!, tree.bark);
     gl.uniform3fv(u.u_crown!, tree.crown);
     gl.uniform3fv(u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
+    setLeaf(gl, u, tree);
   }
 
   /** Its impostor's pictures in that look, baked the first time they are asked for. */

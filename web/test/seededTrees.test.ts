@@ -1,7 +1,9 @@
 // Trees grown from a seed (src/tuner/trees/growth.ts, species.ts, grownMesh.ts; docs/SEEDED_TREES_PLAN.md): the same for the same seed, near what their
 // species asks, sound, and never over their triangles, whatever their numbers.
 import { describe, expect, it } from 'vitest';
-import { faults, grow, outlineAt, stepOf, type Genes } from '../src/tuner/trees/growth.ts';
+import { leafNumbers, leafOf, leafWays, sprayFor, type LeafPlace } from '../src/tuner/trees/foliage.ts';
+import { FLORA_SOURCES, GROWN_SOURCES } from '../src/tuner/trees/glTrees.ts';
+import { faults, grow, outlineAt, stepOf, stream, type Genes } from '../src/tuner/trees/growth.ts';
 import { LIMITS } from '../src/tuner/trees/grownMesh.ts';
 import { LEAVES, MAT, STRIDE } from '../src/tuner/trees/make.ts';
 import { CLIMATES, footFor, genesAt, LIKE, makeGrown, speciesOf, type ClimateName, type Species } from '../src/tuner/trees/species.ts';
@@ -56,7 +58,7 @@ describe('a tree grown from a seed', () => {
     const most: Partial<Genes>[] = [{}, { tall: 45, wide: 40, vigour: 4, years: 40, shed: 0 }, { tall: 40, foot: 2.5, wander: 0.8, crook: 0.5 }, { tall: 2, wide: 40 }, { tall: 45, wide: 1, foot: 0.03 }];
     for (const genes of most)
       for (const age of [0, 1, 2]) {
-        const s: Species = { ...(LIKE.oak as Species), genes: { ...LIKE.oak.genes, ...genes }, matter: { ...(LIKE.oak as Species).matter, thick: 40 } };
+        const s: Species = { ...(LIKE.oak as Species), genes: { ...LIKE.oak.genes, ...genes }, matter: { ...(LIKE.oak as Species).matter, leaf: { ...LIKE.oak.matter.leaf, area: 40, long: genes.tall === 2 ? 0.01 : 0.1 } } };
         const { tree } = makeGrown(s, 0, age);
         expect(triangles(tree.full), JSON.stringify({ genes, age })).toBeLessThanOrEqual(LIMITS[age]![0]);
         expect(triangles(tree.mid), JSON.stringify({ genes, age })).toBeLessThanOrEqual(LIMITS[age]![1]);
@@ -94,7 +96,9 @@ describe('a species made up from a seed', () => {
     expect(mean('wet', (s) => s.genes.tall)).toBeGreaterThan(1.3 * mean('mild', (s) => s.genes.tall));
     expect(mean('dry', (s) => s.genes.tall)).toBeLessThan(0.7 * mean('mild', (s) => s.genes.tall));
     expect(mean('dry', (s) => s.genes.wide / s.genes.tall)).toBeGreaterThan(1.4 * mean('mild', (s) => s.genes.wide / s.genes.tall));
-    expect(mean('wet', (s) => s.matter.leafLong)).toBeGreaterThan(mean('dry', (s) => s.matter.leafLong));
+    const blade = (s: Species) => s.matter.leaf.long / (s.matter.leaf.leaflets ? 2.4 : 1);
+    expect(mean('wet', blade)).toBeGreaterThan(1.5 * mean('dry', blade));
+    expect(mean('wet', blade)).toBeGreaterThan(1.3 * mean('cold', blade));
   });
   it('is bare in winter in mild woods, keeps its leaves where it is always warm and wet', () => {
     for (let i = 0; i < 20; i++) {
@@ -118,5 +122,57 @@ describe('a species made up from a seed', () => {
     expect(outlineAt(o, 0.4)).toBeCloseTo(1, 5);
     expect(outlineAt(o, 1)).toBeLessThan(0.2);
     expect(outlineAt({ ...o, flat: 1 }, 1)).toBeCloseTo(1, 5);
+  });
+});
+
+describe("a species' leaves", () => {
+  const here: LeafPlace = { mean: 11, hottest: 24, moist: 1.2, wind: 3, air: 1, gravity: 1, light: 1, poor: 0, tall: 22, kept: false };
+  const at = (p: Partial<LeafPlace>) => leafWays({ ...here, ...p });
+  it('are as long, as wide and as toothed as six places ask (docs/seeded-trees-plan/06)', () => {
+    const wet = at({ mean: 26, hottest: 31, moist: 2.2, wind: 2, tall: 32, kept: true }), dry = at({ mean: 25, hottest: 34, moist: 0.4, tall: 9 });
+    const coast = at({ mean: 6, hottest: 16, moist: 1.2, wind: 8, tall: 9 }), dim = at({ light: 0.2 });
+    expect(100 * at({}).long).toBeGreaterThan(6);
+    expect(100 * at({}).long).toBeLessThan(10);
+    expect(wet.long).toBeGreaterThan(1.5 * at({}).long);
+    expect(dry.long).toBeLessThan(at({}).long);
+    expect(coast.long).toBeLessThan(0.75 * at({}).long);
+    expect(dim.long).toBeGreaterThan(1.1 * at({}).long);
+    expect(at({}).toothed).toBeGreaterThan(60);
+    expect(wet.toothed).toBeLessThan(35);
+    expect(wet.lobed).toBeLessThan(5);
+    expect(dim.area).toBeLessThan(0.6 * at({}).area);
+    expect(dim.tilt).toBeLessThan(at({}).tilt);
+    expect(at({ tall: 100 }).long).toBeLessThan(0.2);
+  });
+  it('are a little smaller on a heavy world and sink more; more oxygen changes nothing', () => {
+    const heavy = at({ gravity: 1.9 });
+    expect(heavy.long).toBeGreaterThan(0.8 * at({}).long);
+    expect(heavy.long).toBeLessThan(0.95 * at({}).long);
+    expect(heavy.sink).toBeGreaterThan(1.5 * at({}).sink);
+    expect(Object.keys(here)).not.toContain('oxygen');
+  });
+  it('no lobed leaves in a rainforest but a few, drip tips on most there, none in a cold land', () => {
+    const many = (p: Partial<LeafPlace>) => Array.from({ length: 200 }, (_, i) => leafOf({ ...here, ...p }, stream(i, 13)));
+    const [wet, cold] = [many({ mean: 26, moist: 2.2, kept: true }), many({ mean: 3 })];
+    expect(wet.filter((l) => l.lobes).length).toBeLessThan(16);
+    expect(wet.filter((l) => l.tip > 0).length).toBeGreaterThan(100);
+    expect(cold.filter((l) => l.tip > 0).length).toBe(0);
+    expect(wet.filter((l) => l.leaflets).length).toBeGreaterThan(30);
+  });
+  it('stay themselves on their card, whatever their size: smaller ones more to a card', () => {
+    const shape = { ratio: 0.5, belly: 1, lobes: 0, deep: 0, teeth: 0, tip: 0, leaflets: 0 };
+    const [small, large] = [sprayFor(shape, 0.1, 0.8), sprayFor(shape, 0.35, 0.8)];
+    expect(small.pairs).toBeGreaterThan(large.pairs);
+    for (const s of [small, large]) {
+      expect(s.half).toBeLessThan(0.6);
+      expect(leafNumbers(shape, s)).toHaveLength(12);
+    }
+  });
+  it("are drawn by a program of their own: the flora's, Play in 3D's, keeps its text", () => {
+    expect(FLORA_SOURCES()[1]).not.toContain('sprayOf');
+    const grown = GROWN_SOURCES()[1];
+    for (const part of ['int sprayOf(vec2 uv, out vec2 q)', `return m == ${MAT.spray} ||`, `if (m == ${MAT.spray}) { vec2 q;`, `if (mat == ${MAT.spray}) {`]) expect(grown).toContain(part);
+    // (A word GLSL keeps for itself: the program would not compile.)
+    expect(grown.replace(/\/\/.*/g, '')).not.toMatch(/\b(float|int|,)\s+long\b/);
   });
 });
