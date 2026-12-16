@@ -73,6 +73,10 @@ web/ (continued)
                       made from its seed's until set (camera/tuning.ts `Tuning`, `tunedWorld`: its body, spin and orbit, warmth and air, water and age; the shared
                       sea share and history take theirs: geology.ts `seaShare` `water`, history.ts `HistoryFacts`), made in the worker the same
                       (camera/worldMap.ts, MapClient's `tuning`); the game and Play in 3D never set any, made into the planet only on Apply (`changesOf`); SeasonBar.tsx its season's slider (?season=), under its warmth, its rain and From space; its globe square, the wheel towards the pointer, a double click to centre, its scale, small from its first level while turned (docs/PLANET_VIEWER_PLAN.md phase 3)
+                      the tree maker (src/tuner/trees/TreeMaker.tsx, treeMaker.css, treeMakerMain.tsx, web/trees.html, /tools/trees on the hub; docs/SEEDED_TREES_PLAN.md, 2026-12-16): trees grown
+                      from a seed, to take the place of every hand-made one: growth.ts grows a skeleton bud by bud (its numbers, `Genes`; its check, `faults`), species.ts makes
+                      a species up from a seed and a climate and each of its trees (`speciesOf`, `makeGrown`; `LIKE`, one as our oak, one as our poplar), grownMesh.ts makes it a tree with
+                      its middle level, within its triangles (`LIMITS`), wood.ts its wood's surface; grown in treeWorker.ts, drawn by glTrees.ts; its hands on the stage models/useHands.ts
                       src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
                       edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),

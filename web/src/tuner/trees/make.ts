@@ -1768,4 +1768,9 @@ export function matStone(seed: number, o: MatStone): Mesh {
   return m;
 }
 
-export { witnessBroadleaf, Mesh, LEAF, LEAF2, BARK, TUFT, M as MATS };
+/** Whether the middle level is being made; a leaf's material with its own number over it (treeOf `loose`): for the grown trees' mesh (grownMesh.ts). */
+export const midNow = () => MID;
+export const ownLeaf = (mat: number) => (LOOSE ? mat + 0.449 * LOOSE() : mat);
+/** How far simplified wood may stray, as the flora's trees' (wood.ts). */
+export const woodStray = (coarse: boolean) => ({ tol: coarse ? MID_DECIMATE : DECIMATE, grow: highUp });
+export { witnessBroadleaf, Mesh, limb, card, simplify, LEAF, LEAF2, BARK, TUFT, M as MATS, type Seg };

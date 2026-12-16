@@ -1,0 +1,364 @@
+// A tree grown from its seed and its species' numbers (docs/SEEDED_TREES_PLAN.md): year after year its buds reach for the free room in their crown's
+// outline, the vigour of the whole shared out among them from its foot (Borchert and Honda), boughs left without light dropped, its wood as thick as
+// what it carries asks (the pipe model): Palubicki's way (2009), written from the published rules. Its skeleton alone: grownMesh.ts makes it a tree.
+// For plants as a whole, not trees only. Pure; some tenth of a second: in treeWorker.ts.
+
+export type V3 = [number, number, number];
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+const rot = (v: V3, axis: V3, a: number): V3 => {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
+};
+/** Numbers from 0 to 1, the same ever after for a seed and a `salt` (each use its own stream). */
+export function stream(seed: number, salt = 0): () => number {
+  let a = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca77)) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A species' shape in numbers: what its seed and its climate choose (species.ts), what the tool's sliders change. Lengths in metres. */
+export type Genes = {
+  /** Its height, its crown's width, the bare share of its height under its crown, its trunk's radius at its foot. */
+  tall: number;
+  wide: number;
+  base: number;
+  foot: number;
+  /** Its crown's outline: how far up it is widest (0 to 1), how full under that and over it (1 a cone, 3 a box); `flat`, 0 to 1, an umbrella instead. */
+  widest: number;
+  under: number;
+  over: number;
+  flat: number;
+  /** How much its leader wins over its side shoots (0.5: neither; more, one straight stem; less, it divides early). */
+  lead: number;
+  /** The angle a side shoot leaves at, radians. */
+  angle: number;
+  /** How much a shoot turns to the free room, and up (less than 0: down), its side shoots apart. */
+  space: number;
+  rise: number;
+  riseSide: number;
+  /** How little light a bough may have on its ends before it falls (0 to 1). */
+  shed: number;
+  /** How it wanders from shoot to shoot; how bent its trunk is; how lopsided its crown. */
+  wander: number;
+  crook: number;
+  lop: number;
+  /** How many years it grows, how much it has to give each year. */
+  years: number;
+  vigour: number;
+};
+
+/** A place where its wood bends, forks or ends: where, how thick, its parent, the next on its own line, the shoots that leave there. */
+export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number };
+export type Skeleton = {
+  joints: Joint[];
+  /** How high it stands, its crown's foot, m. */
+  top: number;
+  base: number;
+  /** For the check: how much of its room it fills, its shoots' ends, how far its crown leans off its foot and how wide it is (shares of what was asked),
+   * the emptiest of its crown's three middle fifths against its share, its boughs that turn back on themselves (a share). */
+  full: number;
+  ends: number;
+  off: number;
+  reach: number;
+  emptiest: number;
+  back: number;
+};
+
+/** How far out its crown's outline reaches at `t` up it (0 to 1), a share of half its width. */
+export function outlineAt(g: Pick<Genes, 'widest' | 'under' | 'over' | 'flat'>, t: number): number {
+  const low = t < g.widest;
+  const u = low ? (g.widest - t) / Math.max(0.05, g.widest) : (t - g.widest) / Math.max(0.05, 1 - g.widest);
+  const egg = Math.max(0.02, 1 - u ** (low ? g.under : g.over)) ** 0.6;
+  return g.flat ? egg * (1 - g.flat) + (0.12 + 0.88 * t ** (1 + 1.6 * g.flat)) * g.flat : egg;
+}
+
+type Node = { p: V3; way: V3; parent: number; order: number; main: number; sides: number[]; tip: boolean; buds: (V3 | null)[]; born: number; dead: boolean; q: number; lit: number; ends: number };
+type Bud = { i: number; way: V3; side: number; toward: V3; q: number };
+const GOLDEN = 2.39996;
+/** The most a shoot turns from one joint to the next, radians: a bough bends, it doesn't loop. */
+const TURN = 0.42;
+/** The most room looked at; the most joints a tree may have: past that it stops growing, whatever its numbers ask. */
+const MOST_ROOM = 26000;
+const MOST_JOINTS = 3600;
+
+/** How long one joint is, m: finer for a small tree and a narrow crown. */
+export const stepOf = (g: Pick<Genes, 'tall' | 'wide'>) => Math.min(0.7, Math.max(0.1, Math.min(g.tall / 38, g.wide / 10)));
+
+export function grow(seed: number, g: Genes): Skeleton {
+  const r = stream(seed, 7);
+  const step = stepOf(g);
+  // (Its shoots end some way past the last room they reached, its leaves past them.)
+  const [high, half, y0] = [g.tall - step, Math.max(step * 1.5, g.wide / 2 - 1.6 * step), g.tall * g.base];
+  const led = g.lead > 0.52;
+  const most = led ? 2 : 5;
+  // The free room: points in its outline, in cells; lopsided its own way.
+  const cell = 4 * step;
+  const key = (x: number, y: number, z: number) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  const cells = new Map<number, number[]>();
+  const room: V3[] = [];
+  const lop = [r() * 6.28, 0.25 * g.lop, r() * 6.28, 0.15 * g.lop] as const;
+  const want = Math.min(MOST_ROOM, Math.round(((Math.PI * half * half * (high - y0) * 0.5) / step ** 3) * 1.6));
+  for (let tries = 0; room.length < want && tries < want * 8; tries++) {
+    const [x, z, t] = [(r() * 2 - 1) * half * 1.4, (r() * 2 - 1) * half * 1.4, r()];
+    const a = Math.atan2(z, x);
+    if (Math.hypot(x, z) > half * outlineAt(g, t) * (1 + lop[1] * Math.cos(a - lop[0]) + lop[3] * Math.cos(2 * (a - lop[2]) + 5 * t))) continue;
+    const y = y0 + t * (high - y0);
+    const k = key(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell));
+    const c = cells.get(k);
+    if (c) c.push(room.length);
+    else cells.set(k, [room.length]);
+    room.push([x, y, z]);
+  }
+  const free = room.map(() => true);
+  const near = (p: V3, far: number, f: (m: number) => void) => {
+    const [a, b] = [p.map((c) => Math.floor((c - far) / cell)), p.map((c) => Math.floor((c + far) / cell))];
+    for (let x = a[0]!; x <= b[0]!; x++)
+      for (let y = a[1]!; y <= b[1]!; y++)
+        for (let z = a[2]!; z <= b[2]!; z++) {
+          const c = cells.get(key(x, y, z));
+          if (c) for (const m of c) if (free[m]) f(m);
+        }
+  };
+
+  const N: Node[] = [];
+  const joint = (p: V3, way: V3, parent: number, order: number, born: number) => N.push({ p, way, parent, order, born, main: -1, sides: [], tip: true, buds: [], dead: false, q: 0, lit: 0, ends: 0 }) - 1;
+  let turn = r() * 6.28;
+  const bud = (i: number) => {
+    const n = N[i]!;
+    turn += GOLDEN * (0.9 + 0.2 * r());
+    const s0 = unit(cross(n.way, Math.abs(n.way[1]) < 0.95 ? [0, 1, 0] : [1, 0, 0]));
+    n.buds.push(unit(rot(n.way, rot(unit(cross(n.way, s0)), n.way, turn), g.angle * (0.8 + 0.4 * r()))));
+  };
+  const wild = (k: number): V3 => [(r() - 0.5) * k, (r() - 0.5) * k, (r() - 0.5) * k];
+  // Its bare stem first, up to its crown, bent its own way.
+  let at = joint([0, 0, 0], [0, 1, 0], -1, 0, 0);
+  const bent = r() * 6.28;
+  const bare = Math.max(1, Math.round(y0 / step));
+  for (let k = 0; k < bare; k++) {
+    const b = g.crook * Math.cos((3.1 * k) / bare);
+    const w = wild(g.wander * 0.6);
+    const way = unit(add(N[at]!.way, [w[0] + Math.cos(bent) * b, 0.35, w[2] + Math.sin(bent) * b]));
+    const i = joint(add(N[at]!.p, mul(way, step)), way, at, 0, 0);
+    N[at]!.main = i;
+    N[at]!.tip = false;
+    at = i;
+    if (k >= bare - 2) bud(i);
+  }
+
+  const see = 4 * step, wideOpen = Math.cos(1.15), shadeCell = 1.6 * step;
+  const cellOf = (p: V3) => [Math.floor(p[0] / shadeCell), Math.floor(p[1] / shadeCell), Math.floor(p[2] / shadeCell)] as const;
+  for (let year = 0; year < g.years; year++) {
+    // The room taken by what grew last year; then what each bud sees of the rest, each point given to the nearest bud that sees it.
+    for (const n of N)
+      if (!n.dead && n.born === year)
+        near(n.p, 2 * step, (m) => {
+          const d = sub(room[m]!, n.p);
+          if (dot(d, d) < 4 * step * step) free[m] = false;
+        });
+    const B: Bud[] = [];
+    N.forEach((n, i) => {
+      if (n.dead) return;
+      if (n.tip) B.push({ i, way: n.way, side: -1, toward: [0, 0, 0], q: 0 });
+      n.buds.forEach((way, side) => way && B.push({ i, way, side, toward: [0, 0, 0], q: 0 }));
+    });
+    const best = new Map<number, [number, Bud]>();
+    for (const b of B) {
+      const p = N[b.i]!.p;
+      near(p, see, (m) => {
+        const d = sub(room[m]!, p), l = Math.hypot(d[0], d[1], d[2]);
+        if (l > see || dot(d, b.way) < wideOpen * l) return;
+        const was = best.get(m);
+        if (!was || l < was[0]) best.set(m, [l, b]);
+      });
+    }
+    for (const [m, [l, b]] of best) {
+      b.q = 1;
+      b.toward = add(b.toward, mul(sub(room[m]!, N[b.i]!.p), 1 / l));
+    }
+    // How much room there is for all that stands on each joint, down to the foot; then the vigour back up, more to the leader (`lead`).
+    const own = N.map((): Bud[] => []);
+    for (const n of N) n.q = 0;
+    for (const b of B) {
+      own[b.i]!.push(b);
+      N[b.i]!.q += b.q;
+    }
+    for (let i = N.length - 1; i > 0; i--) if (!N[i]!.dead) N[N[i]!.parent]!.q += N[i]!.q;
+    const V = new Float64Array(N.length);
+    V[0] = g.vigour * N[0]!.q;
+    const grown: [Bud, number][] = [];
+    N.forEach((n, i) => {
+      if (n.dead || !V[i]) return;
+      const lead = n.order === 0 || !led ? g.lead : 0.5;
+      const main = n.main >= 0 ? N[n.main]!.q : own[i]!.reduce((s, b) => s + (b.side < 0 ? b.q : 0), 0);
+      const side = n.sides.reduce((s, c) => s + N[c]!.q, 0) + own[i]!.reduce((s, b) => s + (b.side >= 0 ? b.q : 0), 0);
+      const all = lead * main + (1 - lead) * side;
+      if (!all) return;
+      const vMain = (V[i]! * lead * main) / all, vSide = V[i]! - vMain;
+      if (n.main >= 0) V[n.main] = vMain;
+      for (const c of n.sides) V[c] = side ? (vSide * N[c]!.q) / side : 0;
+      for (const b of own[i]!) {
+        if (!b.q) continue;
+        const v = Math.max(b.side < 0 ? vMain : side ? (vSide * b.q) / side : 0, led && (n.order === 0 || b.side < 0) ? 1 : 0);
+        if (v >= 1) grown.push([b, Math.min(most, Math.floor(v))]);
+      }
+    });
+    if (!grown.length || N.length > MOST_JOINTS) break;
+    for (const [b, long] of grown) {
+      const from = N[b.i]!, order = from.order + (b.side < 0 ? 0 : 1), to = unit(b.toward);
+      let [on, way] = [b.i, b.way];
+      for (let s = 0; s < long; s++) {
+        const was = way;
+        way = unit(add(add(add(way, mul(to, g.space)), [0, order ? g.riseSide : g.rise, 0]), wild(g.wander)));
+        // (Never round in a loop: so much a joint at most, and a bough never back towards its stem.)
+        const c = dot(way, was);
+        if ((s || b.side < 0) && c < Math.cos(TURN)) way = unit(add(mul(was, Math.cos(TURN)), mul(unit(sub(way, mul(was, c))), Math.sin(TURN))));
+        const p = add(N[on]!.p, mul(way, step));
+        if (p[1] < Math.min(0.6, high * 0.1)) break;
+        const i = joint(p, way, on, order, year + 1);
+        if (s === 0 && b.side >= 0) N[on]!.sides.push(i);
+        else {
+          N[on]!.main = i;
+          N[on]!.tip = false;
+        }
+        on = i;
+        bud(i);
+      }
+      if (b.side >= 0) from.buds[b.side] = null;
+    }
+    // Its shade: each shoot's end darkens a widening pyramid of cells under it; boughs whose ends are left in the dark fall.
+    const shade = new Map<number, number>();
+    for (const n of N) {
+      if (n.dead || n.main >= 0 || n.order === 0) continue;
+      const [x, y, z] = cellOf(n.p);
+      for (let d = 1; d <= 5; d++)
+        for (let a = -d; a <= d; a++)
+          for (let b = -d; b <= d; b++) {
+            const k = key(x + a, y - d, z + b);
+            shade.set(k, (shade.get(k) ?? 0) + 0.2 * 1.7 ** -d);
+          }
+    }
+    for (const n of N) n.lit = n.ends = 0;
+    for (let i = N.length - 1; i > 0; i--) {
+      const n = N[i]!;
+      if (n.dead) continue;
+      if (n.main < 0) {
+        n.ends++;
+        n.lit += Math.max(0, 1 - (shade.get(key(...cellOf(n.p))) ?? 0));
+      }
+      N[n.parent]!.lit += n.lit;
+      N[n.parent]!.ends += n.ends;
+    }
+    for (let i = 1; i < N.length; i++) {
+      const n = N[i]!;
+      if (!n.dead && n.order > N[n.parent]!.order && year - n.born > 2 && n.lit / (n.ends || 1) < g.shed) fell(N, i);
+    }
+  }
+  // (What hangs on alone low on its trunk once it is grown, and long boughs all but bare: gone, as in any wood.)
+  const bears = N.map(() => 1);
+  for (let i = N.length - 1; i > 0; i--) if (!N[i]!.dead) bears[N[i]!.parent]! += bears[i]!;
+  // (Against what this tree's boughs bear on the whole: an umbrella's are long and bare.)
+  const usual = bears[0]! / (N[0]!.ends || 1);
+  N.forEach((n, i) => {
+    if (n.dead || !i || n.order === N[n.parent]!.order) return;
+    const alone = n.order === 1 && n.p[1] < y0 + 0.14 * (high - y0) && n.ends < 0.045 * (N[0]!.ends || 1);
+    if (alone || (bears[i]! > 8 && bears[i]! > 1.7 * usual * n.ends)) fell(N, i);
+  });
+  return finished(N, g, free.filter((x) => !x).length / (free.length || 1));
+}
+
+/** A bough and all it bears, off its tree. */
+function fell(N: Node[], i: number) {
+  const on = N[N[i]!.parent]!;
+  on.sides = on.sides.filter((c) => c !== i);
+  const left = [i];
+  for (let j = left.pop(); j !== undefined; j = left.pop()) {
+    const n = N[j]!;
+    n.dead = true;
+    if (n.main >= 0) left.push(n.main);
+    left.push(...n.sides);
+  }
+}
+
+/** Its living joints alone: its lines eased (old wood fills its bends), their thickness by what each bears (the pipe model), its foot as its species' is. */
+function finished(N: Node[], g: Genes, full: number): Skeleton {
+  const places = new Map<number, number>();
+  N.forEach((n, i) => !n.dead && places.set(i, places.size));
+  const living = N.filter((n) => !n.dead);
+  const joints: Joint[] = living.map((n) => ({ p: [...n.p], r: 0, parent: n.parent < 0 ? -1 : places.get(n.parent)!, main: n.main < 0 ? -1 : places.get(n.main)!, sides: n.sides.map((s) => places.get(s)!), order: n.order, far: 0 }));
+  // (Each joint's way the mean of its neighbours' on its own line, then laid again from its foot: the same lengths, gentler bends.)
+  const ways = living.map((n, i) => (i ? sub(n.p, N[n.parent]!.p) : ([0, 1, 0] as V3)));
+  const line = (i: number, by: number): number => (by < 0 ? (joints[i]!.parent >= 0 && joints[joints[i]!.parent]!.main === i ? joints[i]!.parent : -1) : joints[i]!.main);
+  const eased = ways.map((w, i) => {
+    let sum = mul(w, 1);
+    for (const by of [-1, 1]) {
+      let j = i;
+      for (const k of [0.75, 0.4]) {
+        j = line(j, by);
+        if (j < 1) break;
+        sum = add(sum, mul(ways[j]!, k));
+      }
+    }
+    return mul(unit(sum), Math.hypot(...w));
+  });
+  for (let i = 1; i < joints.length; i++) joints[i]!.p = add(joints[joints[i]!.parent]!.p, eased[i]!);
+
+  const PIPE = 2.35;
+  for (let i = joints.length - 1; i >= 0; i--) {
+    const j = joints[i]!;
+    j.r = j.main < 0 && !j.sides.length ? 1 : j.r ** (1 / PIPE);
+    if (j.parent < 0) continue;
+    const on = joints[j.parent]!;
+    on.r += j.r ** PIPE;
+    on.far = Math.max(on.far, j.far + 1);
+  }
+  const top = joints.reduce((s, j) => Math.max(s, j.p[1]), 0);
+  const base = g.tall * g.base;
+  const k = (g.foot * Math.min(1.1, top / g.tall) ** 1.5) / joints[0]!.r;
+  for (const j of joints) j.r = Math.max(0.006, j.r * k * (j.order === 0 && j.p[1] < base ? 0.82 + 0.18 * (1 - j.p[1] / base) ** 1.5 : 0.82));
+
+  // What its check reads.
+  let [ends, x, z, reach, back, boughs] = [0, 0, 0, 0, 0, 0];
+  const fifths = [0, 0, 0, 0, 0];
+  for (const j of joints) {
+    if (j.main >= 0) continue;
+    ends++;
+    x += j.p[0];
+    z += j.p[2];
+    const d = Math.hypot(j.p[0], j.p[2]);
+    reach = Math.max(reach, d);
+    fifths[Math.min(4, Math.max(0, Math.floor((5 * (j.p[1] - base)) / (top - base))))]!++;
+    // (A bough's line that ends nearer its stem than half its length out: turned back.)
+    let [i, long] = [joints.indexOf(j), 0];
+    while (joints[i]!.parent >= 0 && joints[joints[i]!.parent]!.main === i) [i, long] = [joints[i]!.parent, long + 1];
+    if (j.order === 1 && long > 4) {
+      boughs++;
+      if (d < Math.hypot(joints[i]!.p[0], joints[i]!.p[2])) back++;
+    }
+  }
+  const asked = [0, 1, 2, 3, 4].map((f) => outlineAt(g, (f + 0.5) / 5) ** 2 + 0.05);
+  const sum = asked.reduce((s, a) => s + a, 0);
+  return { joints, top, base, full, ends, off: Math.hypot(x, z) / (ends || 1) / (g.wide / 2), reach: reach / (g.wide / 2), emptiest: Math.min(...[1, 2, 3].map((f) => fifths[f]! / (ends || 1) / (asked[f]! / sum))), back: back / (boughs || 1) };
+}
+
+/** What is wrong with a grown tree, in words; nothing: it may stand. */
+export function faults(t: Skeleton, g: Genes): string[] {
+  const out: string[] = [];
+  if (t.ends < 40) out.push('hardly any shoots');
+  if (t.full < 0.45) out.push('its crown half empty');
+  else if (t.emptiest < 0.12) out.push('a hole in its crown');
+  if (t.off > 0.45) out.push('leaning off its foot');
+  if (t.top < 0.8 * g.tall) out.push('too low');
+  if (t.top > 1.25 * g.tall) out.push('too high');
+  if (t.reach < 0.6) out.push('too narrow');
+  if (t.back > 0.3) out.push('boughs turned back');
+  return out;
+}

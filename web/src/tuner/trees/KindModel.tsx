@@ -78,7 +78,7 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 
 /** A man, 1.8 m, for the trees' size: drawn as the grass is, in red. */
-function aMan(): Tree {
+export function aMan(): Tree {
   const out: number[] = [];
   const corner = (p: V3, n: V3) => out.push(...p, ...n, 0.72, 0.2, 0.16, 10, 0, 0);
   const ring = (y0: number, y1: number, r0: number, r1: number, sides = 12) => {
@@ -144,7 +144,7 @@ function plant(mix: (typeof WOODS)[number]['mix'], count: number, scale: number)
 const lookOf = (kind: KindName, season: number): Look => KINDS[kind].year[season] ?? EVEN;
 /** How high a tree is and how far its crown reaches out from its trunk, m (worked out once). */
 const sizes = new WeakMap<Tree, { high: number; reach: number }>();
-function sizeOf(t: Tree) {
+export function sizeOf(t: Tree) {
   let size = sizes.get(t);
   if (!size) {
     size = { high: 0, reach: 0 };

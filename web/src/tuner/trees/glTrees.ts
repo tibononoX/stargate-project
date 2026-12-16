@@ -866,6 +866,16 @@ export class TreeRenderer {
     this.gl.deleteBuffer(part.buffer);
   }
 
+  /** Lets go of every other tree's corners: the tree maker grows a new one at each move of a slider. */
+  keep(trees: readonly Tree[]) {
+    const used = new Set(trees.flatMap((t) => [t.full, t.mid]));
+    for (const [data, p] of this.parts)
+      if (!used.has(data)) {
+        this.free(p);
+        this.parts.delete(data);
+      }
+  }
+
   /** The tree's own uniforms: its bark, its crown. */
   private treeUniforms(u: Record<string, WebGLUniformLocation | null>, tree: Tree) {
     const gl = this.gl;
