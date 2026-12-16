@@ -8,6 +8,7 @@ import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
 import { offFires, type LiveFire } from './fire.ts';
 import { clearOfRiver } from './nearWater.ts';
+import { bendsAt, bendsIn } from './riverBends.ts';
 import { wideFrom } from './valleys.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAbout, ownAt, steepAround } from './land.ts';
@@ -25,6 +26,8 @@ export const BY_WATER = 2;
 export const LIGHT = { times: 4, down: 6 } as const;
 /** A river the map shows, m³/s (the star system viewer draws them from there). */
 export const RIVER = 1000;
+/** How far aside its rivers are read by the gate, m along its map's face's two ways (riverBends.ts): its own land's noise there is always the same. */
+const AT_GATE = bendsAt(OWN_AT);
 /** So high over its sea at least, as it is drawn there, m. */
 const DRY = 2;
 /** So high over a lake by it at least, m. */
@@ -247,8 +250,10 @@ export function finestOf(plan: MapPlan, map: GlobeMap, level = LEVELS): Finest {
       };
       const middle = at(d);
       if (middle === null) return null;
-      // (Nor in a river's valley, whose hills rise from it as its own ground does not: nearWater.ts. Its nearest cell's rivers: so far off, as good as between.)
-      const [a, b] = [Math.min(TILE, Math.max(1, Math.round(w.x - w.i * TILE + 0.5))), Math.min(TILE, Math.max(1, Math.round(w.y - w.j * TILE + 0.5)))];
+      // (Nor in a river's valley, whose hills rise from it as its own ground does not: nearWater.ts. Its nearest cell's rivers: so far off, as good as between.
+      // Read aside by their bends as they are by the gate, whose place in its land's own noise is always the same: riverBends.ts, globe.ts waterBent.)
+      const bend = bendsIn(w.x, w.y, G) / (((Math.PI / 2) * radius) / G);
+      const [a, b] = [w.x - w.i * TILE + bend * AT_GATE[0], w.y - w.j * TILE + bend * AT_GATE[1]].map((v) => Math.min(TILE, Math.max(1, Math.round(v + 0.5)))) as [number, number];
       for (const block of [1, 2]) {
         const c = (block * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET;
         if (!clearOfRiver(tile.water[c]!, ...wideFrom(tile.water[c + 1]!), tile.water[(2 * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET + 3]!)) return null;

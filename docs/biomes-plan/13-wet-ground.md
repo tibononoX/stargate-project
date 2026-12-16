@@ -22,9 +22,13 @@ Nothing is kept for it. Each point of the land already knows how high it stands 
 |---|---|
 | Mangrove, salt marsh | Between the tides (0.6 m under the sea to 1.2 m over) of a flat coast out of the waves; mangrove where winters stay over 18 °C; not on a desert's coast. Before the beach |
 | Green ribbon | By fresh water in a dry land (its rain under its dry edge), up to 6 m over it: some 130 m from a river, stopping dead |
-| Bog | By water where the year is under 3 °C; the cold woods' lowest flats (raised bog); where it rains over 1.2 m a year under cool summers, but on steep ground (blanket bog) |
-| Swamp forest | By water where trees grow and the year is over 14 °C |
-| Marsh | By water, the rest: from 2 m deep to some 1.2 m over it |
+| Bog | By still water where the year is under 3 °C; the cold woods' lowest flats (raised bog); where it rains over 1.2 m a year under cool summers, but on steep ground (blanket bog) |
+| Swamp forest | By still water where trees grow and the year is over 14 °C |
+| Marsh | By still water, the rest: from 2 m deep to some 1.2 m over it |
+
+**By a river** (`RUNS`; the owner, 2026-12-16: the trees round it its biome's own, none in it) there is no swamp, no bog of its water's and no willow: its biome's
+trees stand down to its bank, its water is open, and at its edge alone a fringe of reeds and sedges, up to some half a metre over it. None on bare gravel.
+`WetHere.run` tells a river's water from a lake's. A dry land's river keeps its ribbon.
 
 Each edge moves with the choosing field, as the other covers' do: a marsh 0.3 to 2.2 m high, wide here and a bare bank there. Its plants have all the
 water they need whatever its rain (`WATERED`): a desert river's trees grow whole. A bog's do not.

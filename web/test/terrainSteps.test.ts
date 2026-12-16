@@ -208,9 +208,9 @@ describe('the height maker and the terrain’s vertices', () => {
     expect(SHAPE_GLSL).not.toContain('u_toMap');
   });
 
-  it('reads its map at its seven places in one loop, compiled once', () => {
+  it('reads its map at its seven places, and its rivers aside (riverBends.ts), in one loop, compiled once', () => {
     expect(own.split('mapThere(').length - 1, 'its definition and one call').toBe(2);
-    expect(own).toContain('for (int i = 0; i < 7 + u_zero; i++)');
+    expect(own).toContain('for (int i = 0; i < 8 + u_zero; i++)');
     expect(own).toContain('for (int j = 0; j < 3 + u_zero; j++) v[j] = same3In(');
   });
 

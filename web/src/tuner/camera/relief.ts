@@ -107,6 +107,8 @@ const soft = (q: V3, i: number, n: number) => {
   const p = at(q, i);
   return 0.5 + SPREAD * (noise3(p[0], p[1], p[2], n) - 0.5);
 };
+/** The same by a lattice's index (LATTICES), for the rivers' bends (riverBends.ts). */
+export const softAt = (q: readonly [number, number, number], i: number, n: number) => soft(q as V3, i, n);
 /**
  * Where in its pattern the gate stands, m (the owner, 2026-12-10: "make the gate spawn on max -/+1 degree slope"): found by web/scripts/ownSearch.ts,
  * where its three parts are gentlest at once within 20 m of it. Nothing of the land bent: the gate stands elsewhere on the same land.

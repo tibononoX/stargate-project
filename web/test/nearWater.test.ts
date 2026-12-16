@@ -4,7 +4,7 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { faceWay, globeSteps, lakeAt, levelSize, NEAR, oneAt, SALT_LIES, SALT_SIDES, saltLies, TILE, TILE_SIDE, TILE_WATER, tileOf, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { Lod } from '../src/tuner/camera/lod.ts';
-import { BANKS, banksAt, barredBy, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverSeen, riverWithin, waterOn, WETNESS, YET, type WaterHere } from '../src/tuner/camera/nearWater.ts';
+import { BANKS, banksAt, barredBy, bedGravel, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverSeen, riverWithin, waterOn, WETNESS, YET, type WaterHere } from '../src/tuner/camera/nearWater.ts';
 import { NEAR_WATER_PAINT_GLSL } from '../src/tuner/camera/nearWaterPaint.ts';
 import { lakeGround, type DistrictLake } from '../src/tuner/camera/shapes.ts';
 import { waterFrom, waterPacked } from '../src/tuner/camera/terrain.ts';
@@ -38,7 +38,7 @@ const beside = (list: Piece[], x: number, z: number, box = 450): Beside => {
 /** A place's water with one river by it. */
 const river = (s: number, wide: number, o: { bed?: number; full?: number; threads?: number; calm?: number; surface?: number; salt?: number } = {}): WaterHere =>
   Float32Array.from([o.surface ?? -30_000, 0, o.salt ?? 0, 0, s, wide, o.bed ?? 0, o.calm ?? 1, s, wide, o.bed ?? 0, o.threads ?? 0, o.full ?? 1, o.full ?? 1]);
-const wet = (w: WaterHere, h: number, fine = 5, px = 0) => ({ ...waterOn(w, h, fine, px, { ...WETNESS }) });
+const wet = (w: WaterHere, h: number, thread = 0.5, px = 0) => ({ ...waterOn(w, h, thread, px, { ...WETNESS }) });
 
 describe('the rivers beside a place', () => {
   it('says how far off its river is, on which side, and what it is there', () => {
@@ -130,9 +130,13 @@ describe('what its water makes of the land', () => {
   });
 
   it('braids a river over bare gravel, and parts another into channels with islands between', () => {
-    const bars = Array.from({ length: 40 }, (_, k) => wet(river(120, 60, { threads: 1 }), 100, -10 + k * 0.6).depth);
-    expect(bars.some((d) => d > 0)).toBe(true);
-    expect(bars.some((d) => d < 0)).toBe(true);
+    // (By how far off a thread's middle: riverBends.ts. Its bars no higher than `high`, all of its bed bare gravel, none past it nor by a river in one.)
+    const bars = Array.from({ length: 41 }, (_, k) => wet(river(120, 60, { threads: 1 }), 100, k / 40).depth);
+    expect(bars[0]).toBeCloseTo(RIVER.braided.deep, 5);
+    expect(bars.map((d) => d > 0)).toEqual(bars.map((_, k) => k / 40 < RIVER.braided.line));
+    expect(Math.min(...bars)).toBeCloseTo(-RIVER.braided.high, 5);
+    expect([bedGravel(river(120, 60, { threads: 1 })), bedGravel(river(170, 60, { threads: 1 })), bedGravel(river(120, 60))]).toEqual([1, 0, 0]);
+    expect(barredBy({ depth: -0.6, salt: 0, gravel: 1 })).toBe(true);
     const across = Array.from({ length: 200 }, (_, k) => wet(river(k - 100, 60, { threads: -1 }), 100).depth > 0);
     expect(across.filter((v, k) => v && !across[k - 1]).length).toBe(3);
   });
@@ -305,7 +309,7 @@ describe('what each piece keeps of it, and the card’s rule', () => {
   it('writes the same numbers in the card’s rule, read by the land’s maker and by what is planted', () => {
     for (const v of [RIVER.steep, RIVER.hills[0], RIVER.deep[2], RIVER.bank[2], RIVER.seen[1]]) expect(NEAR_WATER_GLSL).toContain(String(v));
     for (const text of [MAKER_FS, GROWN_FS]) {
-      expect(text).toContain('vec4 wet = waterOn(water, h, fine, px, u_high);');
+      expect(text).toContain('vec4 wet = waterOn(water, h, threadOf(own, water), px, u_high);');
       expect(text.split('float landAt(').length).toBe(2);
     }
     expect(GROWN_FS).toContain('treeStands(top, sunk_, seaOver_,');

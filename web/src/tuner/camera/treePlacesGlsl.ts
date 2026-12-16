@@ -25,7 +25,7 @@ import { AGES, APART, BLOCK, BURNS, HEIGHTS, MOUNDS, ONE_KIND, BROAD_BY, CLIMB, 
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
-import { BARRED, CLEAR, RIM } from './nearWater.ts';
+import { BARRED, CLEAR, RIM, RIVER_TOLD } from './nearWater.ts';
 import { NO_WATER_BY, SALTED, TIDE, WET_COVERS, WET_STANDS_GLSL } from './wetGround.ts';
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** A grown block's side in cells, its border round it. */
@@ -405,6 +405,8 @@ void main() {
   float growing = growingWarmth(warm, k.x);
   float field = choiceAt(q, 0.0);
   wetLow_ = tides_ || water0.x <= ${f(CLEAR)} || water0.z > ${f(SALTED)} ? ${f(NO_WATER_BY)} : -water0.x;
+  // (A river's water, no lake's: land.ts still, terrainGlsl.ts lastWater.)
+  wetRun_ = step(${f(RIVER_TOLD / 2)}, water0.y);
   float upBig_ = dot(n, d);
   wetTan_ = sqrt(max(0.0, 1.0 - upBig_ * upBig_)) / max(upBig_, 1e-3);
   wetFloor_ = shape0.x;

@@ -10,7 +10,7 @@ import { KINDS, isPlant } from '../src/tuner/camera/things.ts';
 import { OFTEN, SIZED } from '../src/tuner/camera/thingPlaces.ts';
 import { GROWN_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FOREST_KINDS, WET_BY, wetTreeOf } from '../src/tuner/camera/treePlaces.ts';
-import { BOG, DRY_HERE, isWet, MARSH, poolOf, RIBBON, seasOwn, TIDE, tideOf, treeStands, WATERED, wateredBy, wetKind, WET_COVERS, WET_ROWS, wetTrees, type WetHere } from '../src/tuner/camera/wetGround.ts';
+import { BOG, DRY_HERE, isWet, MARSH, MARSH_TREES, poolOf, RIBBON, RUNS, seasOwn, TIDE, tideOf, treeStands, WATERED, wateredBy, wetKind, WET_COVERS, WET_ROWS, wetTrees, type WetHere } from '../src/tuner/camera/wetGround.ts';
 
 /** The cover of a flat place so high over its fresh water (m), in a climate: its summer's warmth, its rain, half its year's swing, °C and m a year. */
 const coverAt = (c: { summer: number; rain: number; half: number; term?: number; driest?: number }, wet: Partial<WetHere> = {}, field = 0, above = 200, kit = EARTHLIKE): Cover => {
@@ -52,6 +52,19 @@ describe('wet ground', () => {
     expect(top(TEMPERATE, -0.9)).toBeLessThan(0.6);
     expect(top(DESERT, 0)).toBeCloseTo(RIBBON.top, 0);
     expect(isWet(coverAt(DESERT, { low: -1 }))).toBe(false);
+  });
+  it('by a river is its biome’s own down to its bank, a fringe of reeds at its edge alone: no swamp, no bog, no willow; a dry land’s ribbon as it was', () => {
+    for (const c of [TEMPERATE, WARM, TROPICS, TAIGA]) {
+      for (const field of [-0.9, 0, 0.9]) {
+        const own = coverAt(c, { low: 1000 }, field);
+        for (const low of [0.7, 1, 2]) expect(coverAt(c, { low, run: 1 }, field)).toBe(own);
+        // (Its water open, nothing of wet ground's in it.)
+        for (const low of [-0.5, -1.5]) expect(isWet(coverAt(c, { low, run: 1 }, field))).toBe(false);
+      }
+      expect(coverAt(c, { low: 0.05, run: 1 })).toBe('marsh');
+    }
+    expect(RUNS.top + RUNS.by).toBeLessThan(MARSH_TREES[0]);
+    expect(coverAt(DESERT, { low: 3, run: 1 })).toBe('green ribbon');
   });
   it('is bog without any water by it on the cold woods’ lowest flats, and where it rains all year under cool summers, but on steep ground', () => {
     expect(coverAt(TAIGA, { floor: 1 }, 0.5)).toBe('bog');

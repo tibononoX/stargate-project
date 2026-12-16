@@ -11,6 +11,8 @@ import { aside, CHANNELS, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, to
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
 import { Lod, REACH } from './lod.ts';
+import { NO_WATER_HERE, WIDE_AT, type WaterHere } from './nearWater.ts';
+import { bendsAt, bendsIn, bent } from './riverBends.ts';
 import { MapClient } from './mapClient.ts';
 import { fireOn } from './fire.ts';
 import { climates, farHeight, fires, groundAt, heightAt, here, landOf, planetLand, points, seaAt } from './land.ts';
@@ -332,7 +334,7 @@ function settle(p: Planet) {
           return v;
         };
         const shape = shapeAt(d, m[0]!, ring);
-        const water = p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, finest);
+        const water = waterBent(p, face, s, t, finest, pointOf(d, RADIUS));
         return { water, over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole, ...yearOf(p, d, m) };
       },
       version: () => p.lod.version,
@@ -404,11 +406,20 @@ const yearOf = (p: Planet, d: V3, m: Float32Array) => {
   const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
   return { mean: m[1]!, summer: m[1]! + k[0]!, rain: m[2]!, term: k[1]! };
 };
+/** Its water's numbers at a place of its map (lod.ts waterWhole), its rivers read a little aside: their bends (riverBends.ts; GLSL landAt: the same). */
+function waterBent(p: Planet, face: number, s: number, t: number, level: number, q: V3): WaterHere {
+  const size = levelSize(LEVELS);
+  const own = p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, level);
+  // (None near enough for its bends to bring one: valleys.ts RIVERS_FELT.)
+  if (own === NO_WATER_HERE || !WIDE_AT.some((k) => own[k]! > 0)) return own;
+  const by = bendsAt(q);
+  const k = bendsIn(s * size, t * size, size) / (((Math.PI / 2) * RADIUS) / size);
+  return bent(own, p.lod.waterWhole(face, s * size - 0.5 + k * by[0], t * size - 0.5 + k * by[1], level));
+}
 /** Its water's numbers the way d (the gate's frame), its finest level's there (nearWater.ts). */
 const waterHere = (p: Planet, d: V3) => {
   const [face, s, t] = wayFace(aside(onMap(p.turn, d), p.map.radiusKm));
-  const size = levelSize(LEVELS);
-  return p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, LEVELS);
+  return waterBent(p, face, s, t, LEVELS, pointOf(d, RADIUS));
 };
 /** Where the way d (the gate's frame) lies among its map's land round it (relief.ts shapeFrom), its map's height there h, read round it by `read`. */
 const shapeAt = (d: V3, h: number, read: (w: V3) => number) => shapeFrom(h, ringOf(d, RADIUS).map(read));

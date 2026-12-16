@@ -62,7 +62,7 @@ import { GlSteam, STEAM_FS, STEAM_VS } from './glSteam.ts';
 import { puffsNear, forgetVents } from './ventsHere.ts';
 import { LavaLight, lavaPool } from './lavaLight.ts';
 import { NEAR_WATER_PAINT_GLSL, WET_GLOBALS_GLSL } from './nearWaterPaint.ts';
-import { RIVER_TOLD } from './nearWater.ts';
+import { BARRED, RIVER_TOLD } from './nearWater.ts';
 import { SALTED, MARSH_TREES, NO_WATER_BY, TIDE } from './wetGround.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PARALLAX, PATCHES, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround, SANDY, UNGROWN } from './foot.ts';
@@ -598,8 +598,9 @@ void coversHere(vec3 q, float high, vec3 n, float px) {
   float growing = growingWarmth(warm, half_);
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   float above_ = overSea(high - u_land.x, sealess_);
-  wetLow_ = !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > ${SALTED} || (pieceWater_.y < ${(RIVER_TOLD / 2).toFixed(4)} && seasOwn(-pieceWater_.x, high - u_land.x)) ? ${NO_WATER_BY.toFixed(1)} : -pieceWater_.x;
+  wetLow_ = !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > ${SALTED} || gravelOf(pieceWater_.w) > ${BARRED.gravel} || (pieceWater_.y < ${(RIVER_TOLD / 2).toFixed(4)} && seasOwn(-pieceWater_.x, high - u_land.x)) ? ${NO_WATER_BY.toFixed(1)} : -pieceWater_.x;
   wetSoft_ = 0.6 * fwidth(pieceWater_.x);
+  wetRun_ = step(${(RIVER_TOLD / 2).toFixed(4)}, pieceWater_.y);
   // (n as the chart's origin has it, its up y: sunnyOf.)
   float up_ = clamp(n.y, 1e-3, 1.0);
   wetTan_ = sqrt(1.0 - up_ * up_) / up_;

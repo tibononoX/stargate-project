@@ -493,6 +493,7 @@ ${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
   float above_ = overSea(high - u_land.x, step(w.x, -0.5));
   wetLow_ = lakes > 0.5 && w.x > -1000.0 ? high - surface : ${f(NO_WATER_BY)};
   wetSoft_ = 0.1 + 0.01 * px;
+  wetRun_ = 0.0;
   float up_ = clamp(n.y, 1e-3, 1.0);
   wetTan_ = sqrt(1.0 - up_ * up_) / up_;
   wetFloor_ = 0.0;

@@ -31,9 +31,17 @@ each place knows whether its sea reaches it (land.ts `seaAt`; the card's `seales
 2. **Its banks** (`banksAt`): a river's plain at its bed's height; its hills rise from it over 800 m and two widths, down to about their lowest by the
    water: a brook runs in a valley, never in a trench through a hill. A salt flat is flat, and its hollow's hills come back by degrees above it, over 10 to
    150 m up (globeMap.ts `SALT_SIDES`: a tenth of its salt's share, too little to see), so that it ends on a gentle rim.
-3. **Its bed and its water** (`waterOn`): cut into the ground, deepest in its middle, its edge shallow enough to wade in (no steeper than 1 in 3). Braided
-   rivers run in threads over bare gravel, others part round islands.
+3. **Its bed and its water** (`waterOn`): cut into the ground, deepest in its middle, its edge shallow enough to wade in (no steeper than 1 in 3). Others
+   part round islands.
 4. **Too narrow for a piece of the land**: told as so much of that ground (`riverSeen`), not by its depth, or it broke in beads from high up.
+
+**Its bends** (riverBends.ts, 2026-12-16). The map's cells are 330 to 640 m wide: a river narrower than some 100 m had no bend there and ran as straight as a
+canal. So the rivers alone (their offs, widths, beds and threads: `bent`) are read a little aside of the place, by the planet's own noise in six sizes from
+2,100 m down to 13 m (`BENDS`: 6 to 22 % of each). The same for every river, so that they still meet where they did; none at the edge of the map's faces.
+The map itself is unchanged: its tiles, its stored copies and its picture from afar, within half a cell of it.
+
+**A braided river's bed** (`THREADING`, `RIVER.braided`): its own thread, and others winding between its bars, each where a noise 1.7 of its half width
+across goes through its middle, up to 0.9 m deep; its bars up to 0.7 m over the water, all bare gravel (`bedGravel`): nothing grows on them.
 
 Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), a river's share, its salt and its gravel (terrain.ts
 `WATER_KEPT`, 32 bits a point).

@@ -11,11 +11,11 @@ export const isWet = (cover: string | null): cover is WetCover => (WET_COVERS as
 
 /**
  * What a place's wetness goes by: how high it stands over its own fresh water, m (under 0, how deep it lies; far over it where it has none), how much that changes
- * over a pixel, how steep its big forms are (a tangent), how much of a valley's floor it is (relief.ts shapeFrom), how far its coast is out of the waves.
+ * over a pixel, how steep its big forms are (a tangent), how much of a valley's floor it is (relief.ts shapeFrom), how far its coast is out of the waves; whether its water runs (1 a river's, 0 a lake's).
  */
-export type WetHere = { low: number; soft: number; tan: number; floor: number; tide: number };
+export type WetHere = { low: number; soft: number; tan: number; floor: number; tide: number; run: number };
 export const NO_WATER_BY = 1000;
-export const DRY_HERE: WetHere = { low: NO_WATER_BY, soft: 0, tan: 10, floor: 0, tide: 0 };
+export const DRY_HERE: WetHere = { low: NO_WATER_BY, soft: 0, tan: 10, floor: 0, tide: 0, run: 0 };
 
 /**
  * Marsh (docs/biomes-plan/04): from so deep in its water up to so high over it, on the whole, so much more or less by the choosing field: here a wide one, there a bare
@@ -23,6 +23,12 @@ export const DRY_HERE: WetHere = { low: NO_WATER_BY, soft: 0, tan: 10, floor: 0,
  * (nearWater.ts RIVER.falls): 1.2 m over its water is some 20 m from it. `edge`: how crisp, m.
  */
 export const MARSH = { top: 1.25, by: 0.95, deep: -2, flat: [0.12, 0.2], edge: 0.06 } as const;
+/**
+ * By a river (the owner, 2026-12-16: the trees round it its biome's own, none in it) no swamp, no bog of its water's and no marsh's willows: its biome's trees down to its bank, and
+ * at its water's edge alone a fringe of a marsh's reeds and sedges, up to so high, so much more or less by the choosing field: under where a marsh's trees begin
+ * (`MARSH_TREES`); its water open from so deep. A dry land's keeps its ribbon.
+ */
+export const RUNS = { top: 0.3, by: 0.25, deep: -0.25 } as const;
 /** A dry land's green ribbon, its rain under its dry edge: up to so high over its water (some 130 m from a river), so much more or less; where trees can grow. */
 export const RIBBON = { top: 6, by: 2.2, deep: -0.3 } as const;
 /**
@@ -55,7 +61,7 @@ export type Tolerances = { T: number; W: number };
 
 /** How far its coast is out of the waves there: the planet's country, 0 to 1, and how high it stands over its own fresh water. GLSL tideOf: the same. */
 export const tideOf = (country: number, low: number) => Math.max(smooth(TIDE.out[0], TIDE.out[1], country), 1 - smooth(TIDE.mouth[1], TIDE.mouth[0], low));
-/** No fresh water's where so much of its ground is salt: nothing but its own plants by a salt lake (nearWater.ts RIM). */
+/** (Nor on bare gravel, a braided river's bars: nearWater.ts BARRED.) No fresh water's where so much of its ground is salt: nothing but its own plants by a salt lake (nearWater.ts RIM). */
 export const SALTED = 0.05;
 /** Whether a place's water is its sea's own (as high over it as over its sea): no fresh water's, its tides' (`TIDE`). */
 export const seasOwn = (low: number, above: number) => Math.abs(low - above) < TIDE.own;
@@ -71,13 +77,15 @@ export function wetShares(c: WetClimate, field: number, s: number, above: number
   const ribbon = side(-c.lw / W);
   const cold = side((BOG.warm - c.warm) / T);
   const trees = side((c.lw - LOG_WOODS) / W);
-  const swamp = (1 - cold) * side((c.warm - SWAMP.warm) / T) * trees;
-  const top = (MARSH.top + MARSH.by * field + SWAMP.higher * swamp) * (1 - ribbon) + (RIBBON.top + RIBBON.by * field) * ribbon;
-  const deep = (MARSH.deep * (1 - cold) + BOG.deep * cold) * (1 - ribbon) + RIBBON.deep * ribbon;
+  const still = 1 - h.run;
+  const boggy = cold * still;
+  const swamp = (1 - cold) * side((c.warm - SWAMP.warm) / T) * trees * still;
+  const top = ((MARSH.top + MARSH.by * field) * still + (RUNS.top + RUNS.by * field) * h.run + SWAMP.higher * swamp) * (1 - ribbon) + (RIBBON.top + RIBBON.by * field) * ribbon;
+  const deep = ((MARSH.deep * (1 - cold) + BOG.deep * cold) * still + RUNS.deep * h.run) * (1 - ribbon) + RIBBON.deep * ribbon;
   const near = over(top - h.low) * over(h.low - deep) * (1 - smooth(MARSH.flat[0], MARSH.flat[1], h.tan)) * (1 - ribbon + ribbon * side((c.growing - treeLine) / T));
   const raised = cold * side((h.floor - BOG.floor) / BOG.floors - BOG.few) * (1 - smooth(BOG.flat[0], BOG.flat[1], h.tan));
   const blanket = side((c.rain - BOG.rain) / BOG.rains) * side((BOG.cool - c.summer) / T) * side((BOG.mild[1] - c.warm) / T) * side((c.warm - BOG.mild[0]) / T) * (1 - smooth(BOG.steep[0], BOG.steep[1], h.tan));
-  return { tide, mangrove: side((c.winter - TIDE.winter) / T), near, ribbon, swamp, cold, peat: trees * (1 - (1 - raised) * (1 - blanket)) * side((c.summer - BOG.summer) / T) };
+  return { tide, mangrove: side((c.winter - TIDE.winter) / T), near, ribbon, swamp, cold: boggy, peat: trees * (1 - (1 - raised) * (1 - blanket)) * side((c.summer - BOG.summer) / T) };
 }
 
 /** Its plants have all the water they need: its rain over its dry edge counts as so much at least (cover.ts forestMargin, its trees' and its plants' growth), by how much of the place it is. */
@@ -152,6 +160,7 @@ float wetSoft_ = 0.0;
 float wetTan_ = 10.0;
 float wetFloor_ = 0.0;
 float wetTide_ = 0.0;
+float wetRun_ = 0.0;
 float tideOf(float country, float low) { return max(smoothstep(${two(TIDE.out)}, country), 1.0 - smoothstep(${two([TIDE.mouth[1], TIDE.mouth[0]])}, low)); }
 bool seasOwn(float low, float above) { return abs(low - above) < ${f(TIDE.own)}; }
 float wateredBy(float wets, float share) { return wets + share * max(0.0, ${f(WATERED)} - wets); }
@@ -172,14 +181,16 @@ export const WET_TAKE = (cw: Record<WetCover, number>, warmth: number, treeLine:
     float ribbon_ = side_(-lw / W, field, s);
     float boggy_ = side_((${f(BOG.warm)} - warm) / ${f(warmth)}, field, s);
     float trees_ = side_((lw - ${f(LOG_WOODS)}) / W, field, s);
-    float swamp_ = (1.0 - boggy_) * side_((warm - ${f(SWAMP.warm)}) / ${f(warmth)}, field, s) * trees_;
-    float top_ = mix(${f(MARSH.top)} + ${f(MARSH.by)} * field + ${f(SWAMP.higher)} * swamp_, ${f(RIBBON.top)} + ${f(RIBBON.by)} * field, ribbon_);
-    float deep_ = mix(mix(${f(MARSH.deep)}, ${f(BOG.deep)}, boggy_), ${f(RIBBON.deep)}, ribbon_);
+    float swamp_ = (1.0 - boggy_) * side_((warm - ${f(SWAMP.warm)}) / ${f(warmth)}, field, s) * trees_ * (1.0 - wetRun_);
+    float top_ = mix(mix(${f(MARSH.top)} + ${f(MARSH.by)} * field, ${f(RUNS.top)} + ${f(RUNS.by)} * field, wetRun_) + ${f(SWAMP.higher)} * swamp_, ${f(RIBBON.top)} + ${f(RIBBON.by)} * field, ribbon_);
+    float deep_ = mix(mix(mix(${f(MARSH.deep)}, ${f(BOG.deep)}, boggy_), ${f(RUNS.deep)}, wetRun_), ${f(RIBBON.deep)}, ribbon_);
     k = smoothstep(-wetE_, wetE_, top_ - wetLow_) * smoothstep(-wetE_, wetE_, wetLow_ - deep_) * (1.0 - smoothstep(${two(MARSH.flat)}, wetTan_)) * mix(1.0, side_((growing - ${f(treeLine)}) / ${f(warmth)}, field, s), ribbon_);
     cw${cw['green ribbon']}_ = rest * k * ribbon_;
-    cw${cw.bog}_ = rest * k * (1.0 - ribbon_) * boggy_;
+    // (A river's none: RUNS.)
+    float bogged_ = boggy_ * (1.0 - wetRun_);
+    cw${cw.bog}_ = rest * k * (1.0 - ribbon_) * bogged_;
     cw${cw['swamp forest']}_ = rest * k * (1.0 - ribbon_) * swamp_;
-    cw${cw.marsh}_ = rest * k * (1.0 - ribbon_) * (1.0 - boggy_ - swamp_);
+    cw${cw.marsh}_ = rest * k * (1.0 - ribbon_) * (1.0 - bogged_ - swamp_);
     rest *= 1.0 - k;
     float rainy_ = wets * max(0.02, 0.02 * warm + term);
     float raised_ = boggy_ * side_((wetFloor_ - ${f(BOG.floor)}) / ${f(BOG.floors)} - ${f(BOG.few)}, field, s) * (1.0 - smoothstep(${two(BOG.flat)}, wetTan_));

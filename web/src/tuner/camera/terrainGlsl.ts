@@ -12,6 +12,7 @@ import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS, WATER_KEPT_GLSL } from './terrain.ts';
 import { FOLLOWS, NEAR_WATER_GLSL, RIVER_TOLD, SWAPS } from './nearWater.ts';
+import { RIVER_BENDS_GLSL } from './riverBends.ts';
 import type { Node } from './quadtree.ts';
 import { SLOTS } from './lod.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -133,6 +134,7 @@ vec2 readIn_;
 // How wide its cells are, m.
 float readCell_;
 ${NEAR_WATER_GLSL}
+${RIVER_BENDS_GLSL(FACE * 4 ** LEVELS)}
 // Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers
 // smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each followed from cell to cell (nearWater.ts FOLLOWS).
 Water_ waterThere() {
@@ -244,19 +246,30 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   Water_ water = Water_(vec4(0.0), vec4(0.0), vec4(0.0), vec2(0.0));
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   vec3 mapWay = vec3(0.0);
-  for (int i = 0; i < 7 + u_zero; i++) {
-    int k = max(i - 1, 0);
-    vec3 at = i == 0 ? own : own + ringStep(ring, k);
+  for (int i = 0; i < 8 + u_zero; i++) {
+    // (Last, its rivers read a little aside, their bends, where one is near: riverBends.ts; globe.ts waterBent, the same.)
+    if (i == 7 && water.b.y <= 0.0 && water.c.y <= 0.0) break;
+    bool here_ = i == 0 || i == 7;
+    int k = clamp(i - 1, 0, 5);
+    vec3 at = here_ ? own : own + ringStep(ring, k);
     if (u_exact.x == 1) {
       axis_ = u_exact.y;
-      local_ = localAt(ab) + (i == 0 ? vec2(0.0) : ringAt(k, ab));
+      local_ = localAt(ab) + (here_ ? vec2(0.0) : ringAt(k, ab));
       way_ = u_aside + u_toMap * (at / R_);
     } else placeBy(at);
+    if (i == 7) local_ += bendsAt(own);
     vec4 r = mapThere(level);
-    if (i == 0) {
-      m = r;
-      mapWay = way_;
-      water = waterThere();
+    if (here_) {
+      Water_ read = waterThere();
+      if (i == 0) {
+        m = r;
+        mapWay = way_;
+        water = read;
+      } else if (read_ >= 0) {
+        water.b.xyz = read.b.xyz;
+        water.c = read.c;
+        water.full = read.full;
+      }
     } else {
       sum += r.x - m.x;
       low = min(low, r.x - m.x);
@@ -295,9 +308,9 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
-  vec4 wet = waterOn(water, h, fine, px, u_high);
+  vec4 wet = waterOn(water, h, threadOf(own, water), px, u_high);
   // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
-  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0)), ${f(RIVER_TOLD)} * wet.w), water.a.z, water.a.w);
+  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0)), ${f(RIVER_TOLD)} * wet.w), water.a.z, max(water.a.w, bedGravel(water)));
   seaHere_ = water.a.x > -0.5;
   h = wet.x;
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
