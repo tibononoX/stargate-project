@@ -157,6 +157,10 @@ int grassOf_(int cover, float wood, float summer, float chance) {
   if (cover == ${COVERS.indexOf('mediterranean')}) return ${gi('steppe')};
   if (cover == ${COVERS.indexOf('heath and moor')}) return ${gi('tundra')};
   if (cover == ${COVERS.indexOf('temperate rainforest')}) return ${gi('floor')};
+  if (cover == ${COVERS.indexOf('marsh')}) return ${gi('wet')};
+  if (cover == ${COVERS.indexOf('green ribbon')}) return ${gi('wet')};
+  if (cover == ${COVERS.indexOf('salt marsh')}) return ${gi('salt')};
+  if (cover == ${COVERS.indexOf('bog')}) return ${gi('tundra')};
   if (cover == ${COVERS.indexOf('savanna')}) return ${gi('savanna')};
   if (cover == ${COVERS.indexOf('tundra')}) return ${gi('tundra')};
   return ${gi('meadow')};

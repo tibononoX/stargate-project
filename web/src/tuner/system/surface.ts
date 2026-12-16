@@ -13,6 +13,7 @@
 import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, inland, N_COVERS, standOf, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
 import { wetEnough } from '../camera/climate.ts';
 import { coverShares } from '../camera/coverMap.ts';
+import { RIBBON_FAR } from '../camera/wetGround.ts';
 import type { KitNumbers } from '../camera/kit.ts';
 import { BARE_UNDER } from '../camera/biomes.ts';
 import { seaAt } from '../camera/coasts.ts';
@@ -203,6 +204,12 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // so far off, their borders the band its ragged ones average to (FAR_SOFT); each in its own summer's tones, turned with the season by season.ts.
   const climate: CoverClimate = { summer, warm, winter, wets, growing: growingWarmth(warm, summer - warm), dry: wetEnough(rain * 1000) - (rain * kz * 1000) / 12, belts: 0, term: f[o + F.term]! };
   const w = coverWeights(climate, 0, FAR_SOFT, SHARES, p.kit, surface < -0.5 ? inland(high) : high);
+  // (Along its rivers in a dry land, its green ribbon: globeGlsl.ts groundAt, wetGround.ts RIBBON_FAR.)
+  const green = p.kit.noPlants > 0.5 ? 0 : RIBBON_FAR.most * smooth(RIBBON_FAR.river[0], RIBBON_FAR.river[1], f[o + F.river]!) * (1 - smooth(0.8, 1.2, wets)) * smooth(CHOICE.treeLine - CHOICE.warmth, CHOICE.treeLine + CHOICE.warmth, climate.growing) * Math.min(1, RIBBON_FAR.wide / Math.max(px, 1));
+  if (green > 0) {
+    for (let i = 0; i < N_COVERS; i++) w[i]! *= 1 - green;
+    w[AT('green ribbon')]! += green;
+  }
   const tones = (t: number): C3 => {
     const sum: C3 = [0, 0, 0];
     for (let i = 0; i < N_COVERS; i++) {

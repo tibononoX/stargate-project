@@ -282,7 +282,9 @@ export function underFoot(x: number, z: number): { kind: SurfaceKind; wet: numbe
   if (TREE.steep) return { kind: 'rock', wet: 0, brush: 0 };
   if (!TREE.cover) return { kind: groundKind(ENV.biome, soundOfWorld().sound.variant), wet: 0, brush: 0 };
   const { biome, variant } = coverGround(TREE.cover, season.phase - 0.25 - LAG + (TREE.south ? southLater(ENV, SEED) : 0));
-  const kind = groundKind(biome, variant);
+  // (Wet ground's mud by its water, under its grass: wetGround.ts.)
+  const muddy = (TREE.cover === 'marsh' && TREE.low < 0.35) || (TREE.cover === 'salt marsh' && y - seaAt(x, z, y) < 0.6);
+  const kind = muddy ? 'mud' : groundKind(biome, variant);
   // (The grass against his legs, where it grows: under the woods' trees, little.)
   const brush = kind === 'grass' ? (TALL[TREE.cover] ?? 0) * grassyAt(y, climate) * (1 - TREE.wooded) : 0;
   return { kind, wet: DAMP[TREE.cover] ?? 0, brush };

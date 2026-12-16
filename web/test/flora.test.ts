@@ -100,8 +100,9 @@ describe("the flora's trees", () => {
     expect((KINDS.cottonGrass.year as readonly Look[]).filter((l) => l.bloom).length).toBe(1);
     expect(KINDS.featherGrass.year[2].fruit).toBeTruthy();
     expect(KINDS.tumbleweed.year[3].leaves).toBe(0);
-    // The wet ground's: the willow and the swamp cypress bare in winter, lily pads gone; reeds stand straw all winter.
-    for (const name of ['willow', 'swampCypress', 'lilyPad'] as const) expect(KINDS[name].year[3].leaves).toBe(0);
+    // The wet ground's: the willow bare in winter, lily pads gone, the swamp cypress hung with its grey moss alone; reeds and cattails stand straw all winter.
+    for (const name of ['willow', 'lilyPad'] as const) expect(KINDS[name].year[3].leaves).toBe(0);
+    expect(KINDS.swampCypress.year[3].leaves).toBeLessThan(0.4);
     expect(KINDS.reed.year[3].leaves).toBe(1);
     // Stromatolites: their living mat thinnest in the dry season.
     expect(Math.min(...(KINDS.matStone.year as readonly Look[]).map((l) => l.leaves))).toBe(KINDS.matStone.year[3].leaves);

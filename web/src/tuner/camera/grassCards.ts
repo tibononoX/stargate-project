@@ -232,6 +232,9 @@ export const GRASSES = {
   steppe: { tall: 0.3, thick: 0.55, clumps: 0.8, wide: 1.1, lean: 1.2, heads: 0.15, dead: 0.15 },
   savanna: { tall: 0.42, thick: 0.9, clumps: 0.2, wide: 2, lean: 1.1, heads: 0.12, dead: 0.1 },
   tundra: { tall: 0.12, thick: 0.6, clumps: 0.4, wide: 0.7, lean: 0.7, heads: 0.04, dead: 0.2 },
+  // (A wet meadow's, tall and rich; a salt marsh's cordgrass, stiff, its top level: phase 8, docs/flora/02.)
+  wet: { tall: 0.42, thick: 1.1, clumps: 0.2, wide: 1.4, lean: 0.9, heads: 0.03, dead: 0.04 },
+  salt: { tall: 0.36, thick: 1.3, clumps: 0.1, wide: 1.1, lean: 0.45, heads: 0.05, dead: 0.06 },
 } as const;
 export type Grass = keyof typeof GRASSES;
 export const GRASS_NAMES = Object.keys(GRASSES) as Grass[];

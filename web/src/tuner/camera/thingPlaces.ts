@@ -13,8 +13,9 @@ import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, gumsBy, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
-import { bigSlope, climates, craters, groundAt, points, seaAt, summerAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
-import { barredBy, rimmed } from './nearWater.ts';
+import { bedAt, bigSlope, climates, craters, points, seaAt, summerAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
+import { BARRED, CLEAR, barredBy, rimmed } from './nearWater.ts';
+import { FLOATS, isWet, NO_WATER_BY, poolOf, TIDE, wetKind } from './wetGround.ts';
 import { craterBlocksAt, OWN_AT } from './relief.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
@@ -124,6 +125,8 @@ export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
   hummock: [0.15, 0.3], tipMound: [0.5, 0.7], bracken: [0.7, 0.8], heather: [0.2, 0.3], gorse: [0.75, 1.5], glasswort: [0.15, 0.2],
+  // (Reeds and cattails over one's head; a lily's pads lie on their water.)
+  lily: [0.05, 0.03], reed: [1.5, 1.5], cattail: [1.3, 1], papyrus: [2.4, 1.8], iris: [0.6, 0.5], pencils: [0.12, 0.1],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
 export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8,
@@ -274,9 +277,9 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   // (None where none would be in full woods, before its land is read; which, once it is known how its trees stand there: biomeKit.ts stand.)
   if (!site && !mayBe(which, p, 1, area, (h2 & 65535) / 65536, (h3 & 255) / 256)) return null;
   const { x, z } = points.chart(d);
-  const y = groundAt(x, z);
+  const y = bedAt(x, z);
   const water = watersHere(x, z);
-  if (y < seaAt(x, z, y) + DRY || barredBy(water)) return null;
+  if (barredBy({ ...water, depth: CLEAR })) return null;
   // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
   const rim = which === 'small' && rimmed(water);
   const climate = climates.at(x, z, y);
@@ -285,21 +288,32 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const may = site ? 'mound' : mayBe(which, p, pattern, area, (h2 & 65535) / 65536, (h3 & 255) / 256);
   if (!may) return null;
   const { wets, summer, warm, field } = TREE;
+  // (None in the water nor by the sea's, but what stands in a wet cover's: what is low zone by zone, a swamp's fallen trunks half sunk: wetGround.ts.)
+  const big = Math.hypot(...bigSlope(x, z));
+  const wetOn = isWet(TREE.cover) ? TREE.cover : null;
+  const over = y - seaAt(x, z, y);
+  const sunk = water.tides ? CLEAR : water.depth;
+  const tide = wetOn === 'mangrove' || wetOn === 'salt marsh';
+  const grownLow = wetOn && which === 'small' && may !== 'stone';
+  if (!(grownLow ? tide || over >= DRY || sunk > CLEAR : over >= DRY && sunk <= (wetOn === 'swamp forest' && (may === 'log' || may === 'stump') ? 0.5 : BARRED.depth))) return null;
+  const own = grownLow ? wetKind(wetOn, tide ? over : Math.min(NO_WATER_BY, TREE.low), ((h3 >>> 8) & 255) / 256, water.still, 2 * warm - summer > TIDE.winter, wetOn === 'bog' ? poolOf(lookAt(p, 'groves'), lookAt(p, 'tops'), big) : 0) : null;
+  if (grownLow && !own) return null;
   // (None on the bare rock over the trees, ragged as the land is painted: glTrial.ts linesAt.)
   const rough = 260 * (lookAt(p, 'rough') - 0.5) + 120 * (lookAt(p, 'rough2') - 0.5);
   const rock = TREE.steep ? 1 : smooth(-12 * climate.lapse, 12 * climate.lapse, BARE_UNDER - summerAt(y + rough, climate));
   const grows = smooth(0.35, 1.3, wets) * smooth(3, 7, summer) * (1 - rock);
   // (How its own ground lies: its triangle's climb along the chart's x and z, then along its face's two ways.)
   const e = 0.02;
-  const slope = [(groundAt(x + e, z) - groundAt(x - e, z)) / (2 * e), (groundAt(x, z + e) - groundAt(x, z - e)) / (2 * e)] as const;
+  const slope = [(bedAt(x + e, z) - bedAt(x - e, z)) / (2 * e), (bedAt(x, z + e) - bedAt(x, z - e)) / (2 * e)] as const;
   const cover = TREE.cover ?? 'meadows';
-  const kind = rim && may !== 'stone' ? 'glasswort' : ofCover(may, cover, ((h3 >>> 8) & 255) / 256);
+  const kind = own ?? (rim && may !== 'stone' ? 'glasswort' : ofCover(may, cover, ((h3 >>> 8) & 255) / 256));
   const savanna = cover === 'savanna' && which === 'big';
-  const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover, summer, rock, wets, near: savanna ? moundNear(face, i, j, u, v) : Infinity, clump: savanna ? clumpOf(lookAt(p, 'earth')) : 1 };
-  if ((h2 >>> 16) / 65536 >= keptAt(kind, p, place)) return null;
-  const big = Math.min(1, Math.max(0, sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows)));
-  const size = Math.round(SIZE_STEPS * big);
-  const own = kind === 'rock' || kind === 'stone' ? formOf(kind, ((h3 >>> 8) & 255) / 256, (h3 & 255) >>> 6, brokenAt(warm, wets, rock, place.big), big) : kind;
+  const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big, cover, summer, rock, wets, near: savanna ? moundNear(face, i, j, u, v) : Infinity, clump: savanna ? clumpOf(lookAt(p, 'earth')) : 1 };
+  // (A wet cover's own as many as its zones have of each.)
+  if ((h2 >>> 16) / 65536 >= (own ? 1 - rock : keptAt(kind, p, place))) return null;
+  const size01 = Math.min(1, Math.max(0, sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows)));
+  const size = Math.round(SIZE_STEPS * size01);
+  const form = kind === 'rock' || kind === 'stone' ? formOf(kind, ((h3 >>> 8) & 255) / 256, (h3 & 255) >>> 6, brokenAt(warm, wets, rock, place.big), size01) : kind;
   const lies = -1 - summerAt(y + 0.7 * rough - 900 * Math.max(0, 0.78 - 1 / Math.hypot(1, place.big)), climate) > 0 ? LIES.always : rock > 0.5 ? LIES.never : LIES.season;
   const north = smooth(-0.05, 0.05, points.north(x, z)[1]);
   const south = ((h3 >>> 16) & 255) / 256 >= north ? 1 : 0;
@@ -308,17 +322,18 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
     const [dx, dz] = [a.x - b.x, a.z - b.z];
     return climbOf((slope[0] * dx + slope[1] * dz) / Math.hypot(dx, dz));
   };
-  asFloat[0] = y;
+  // (What floats lies on its water: wetGround.ts FLOATS.)
+  asFloat[0] = FLOATS.includes(kind) ? Math.max(y, water.surface) : y;
   const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
   const mean = Math.min(1023, Math.max(0, Math.round((warm + 1.5 * field - WARMTH.from) * WARMTH.of)));
   const half = Math.min(255, Math.max(0, Math.round(climate.half * WARMTH.of)));
   const raw = new Uint32Array([
     (ci << 8) | (site ? site[0] : h0 & 255) | (cj << 24) | ((site ? site[1] : (h0 >>> 8) & 255) << 16),
     asBits[0]!,
-    (size | (N[own] << 7) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
+    (size | (N[form] << 7) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
     (1 | ((half >>> 3) << 1) | (lies << 6) | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * Math.min(1, place.wooded)) << 24)) >>> 0,
   ]);
-  return { i: (i + u) / fine, j: (j + v) / fine, kind: own, order: h1, room: which === 'big' ? ROOMS[own as (typeof BIG)[number]] * (SIZED[own][0] + (SIZED[own][1] * size) / SIZE_STEPS) : 0, raw };
+  return { i: (i + u) / fine, j: (j + v) / fine, kind: form, order: h1, room: which === 'big' ? ROOMS[form as (typeof BIG)[number]] * (SIZED[form][0] + (SIZED[form][1] * size) / SIZE_STEPS) : 0, raw };
 }
 
 /** A tile's things by the rule, into its block's cells as their maker writes them (`raw`: BLOCK by BLOCK cells, RAW numbers each), those the gate keeps off among them. */

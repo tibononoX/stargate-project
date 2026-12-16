@@ -308,11 +308,11 @@ describe('what each piece keeps of it, and the card’s rule', () => {
       expect(text).toContain('vec4 wet = waterOn(water, h, fine, px, u_high);');
       expect(text.split('float landAt(').length).toBe(2);
     }
-    expect(GROWN_FS).toContain('lastWater.x >');
+    expect(GROWN_FS).toContain('treeStands(top, sunk_, seaOver_,');
     // (Its sea's level is the sea's where that reaches alone, and a beach is by it.)
     expect(MAKER_FS).toContain('seaHere_ = water.a.x > -0.5;');
     expect(MAKER_FS).toContain('return max(h, wet.y - ');
     expect(NEAR_WATER_PAINT_GLSL).toContain('gravelOf(w.w)');
-    expect(GROWN_FS).toContain('if (sea0 && y < u_land.x');
+    expect(GROWN_FS).toContain('seaOver_ = sea0 ? y - u_land.x : 1e6;');
   });
 });

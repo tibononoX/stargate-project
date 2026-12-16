@@ -24,12 +24,12 @@ describe('the forest', () => {
     for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' || name === 'giantFir' ? 0.2 : 1 / 8));
   });
 
-  it("keeps every tree's far pictures, the full ones only for the trees near the eye: 336 MB on world 3000 for its 75 and the groups, 472 in full (phase 7)", () => {
+  it("keeps every tree's far pictures, the full ones only for the trees near the eye: 360 MB on world 3000 for its 87 and the groups, 547 in full (phase 8)", () => {
     expect(picturesMb(1, true)).toBeCloseTo(6.29, 1);
-    expect(picturesMb(75, true)).toBeCloseTo(472, -1);
+    expect(picturesMb(87, true)).toBeCloseTo(547, -1);
     // (And the far trees' groups' pictures, in their own layers: forestGroups.ts.)
-    expect(GROUP_PAGES).toBeLessThanOrEqual(12);
-    expect(picturesMb(75)).toBeLessThan(340);
+    expect(GROUP_PAGES).toBeLessThanOrEqual(14);
+    expect(picturesMb(87)).toBeLessThan(365);
     expect(NEAR_LAYERS).toBeLessThan(POOL.length);
   });
 

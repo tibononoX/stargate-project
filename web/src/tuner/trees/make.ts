@@ -1700,7 +1700,7 @@ export function lilies(seed: number, o: Lilies): Mesh {
  * (`leafLong`), or `blades` long ones from the foot; on each `every`-th a head (`head`, `headLong`, `headWide`); `mop`, a papyrus's burst of threads
  * on each.
  */
-export type Stalks = { stalks: number; high: number; patch: number; leaves: number; leafLong: number; blades?: number; every?: number; head?: number; headLong?: number; headWide?: number; mop?: number; cols: [V3, V3]; straw?: V3 };
+export type Stalks = { stalks: number; high: number; patch: number; leaves: number; leafLong: number; blades?: number; every?: number; head?: number; headLong?: number; headWide?: number; club?: V3; mop?: number; cols: [V3, V3]; straw?: V3 };
 export function stalks(seed: number, o: Stalks): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.straw ?? o.cols[1];
@@ -1718,6 +1718,11 @@ export function stalks(seed: number, o: Stalks): Mesh {
       card(m, [at, add(mix(at, tip, 0.5), [0, o.leafLong * 0.08, 0]), tip], (u) => 0.025 * (1 - 0.5 * u), () => unit(add([0, 1, 0], mul(way, -0.5))), mix(o.cols[1], o.cols[0], r()), LOOSE ? MAT.blade + 0.449 * LOOSE() : MAT.blade, () => unit(add(way, [0, 1, 0])));
     }
     if (o.head && i % (o.every ?? 1) === 0) buds(m, r, top, [0, 1, 0], MID ? 1 : 2, o.headLong ?? 0.25, o.head, o.headWide);
+    // (A cattail's club, turned round, a bare point over it.)
+    if (o.club && i % (o.every ?? 1) === 0) {
+      const L = o.headLong ?? 0.2;
+      turned(m, top, [[0.004, 0], [0.015, L * 0.05], [0.016, L * 0.5], [0.015, L * 0.95], [0.003, L], [0.002, L * 1.4]], MID ? 4 : 6, o.club, M.smoothBark);
+    }
     if (o.mop) rosette(m, r, top, { n: MID ? Math.ceil(o.mop / 2) : o.mop, up: 0.9, low: -0.4, bend: 0.5, long: 0.28, wide: 0.02, segs: 2, mat: MAT.blade, cols: o.cols }, m.bark);
   }
   for (let i = 0; i < (MID ? Math.ceil((o.blades ?? 0) / 2) : o.blades ?? 0); i++) {

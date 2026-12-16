@@ -30,9 +30,12 @@ const PICTURED_SLIGHT = { from: 13, to: 10 } as const;
  */
 export const HEAVY: readonly Kind[] = ['berry', 'lichen'];
 /** The small plants drawn in their fewer faces (the flora's middle level): all but the bushes and the dead wood. */
-export const FEWER: readonly Kind[] = ['berry', 'lichen', 'cushion', 'fern', 'yellow', 'orange', 'white', 'spike', 'mushroom', 'tussock', 'cotton', 'feather'];
+export const FEWER: readonly Kind[] = ['berry', 'lichen', 'cushion', 'fern', 'yellow', 'orange', 'white', 'spike', 'mushroom', 'tussock', 'cotton', 'feather', 'heather', 'glasswort', 'lily', 'reed', 'cattail', 'papyrus', 'iris', 'pencils'];
 const PICTURED_HEAVY = { from: 60, to: 48 } as const;
-export const picturedOf = (kind: Kind) => (SLIGHT.includes(kind) ? PICTURED_SLIGHT : HEAVY.includes(kind) ? PICTURED_HEAVY : PICTURED);
+/** What stands in closed beds (a marsh's reeds, a mangrove's breathing roots: phase 8), thousands of them round one: their pictures a little sooner than most. */
+export const BEDS: readonly Kind[] = ['reed', 'cattail', 'papyrus', 'pencils'];
+const PICTURED_BED = { from: 46, to: 36 } as const;
+export const picturedOf = (kind: Kind) => (SLIGHT.includes(kind) ? PICTURED_SLIGHT : HEAVY.includes(kind) ? PICTURED_HEAVY : BEDS.includes(kind) ? PICTURED_BED : PICTURED);
 /** It is gone under so many pixels across, from these on. */
 export const LEAST = { from: 1.4, to: 0.9 } as const;
 /** The pictures of each: seen from so many ways (a side of the hemi-octahedron: glTrees.ts OCTAHEDRON), so many px square, their sizes, each half the last. */

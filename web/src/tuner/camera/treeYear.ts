@@ -5,7 +5,7 @@
 // impostors, a tree at a time (camera/forest.ts). Pure.
 import { KINDS, type Look } from '../trees/kinds.ts';
 import { VARIANTS } from '../trees/make.ts';
-import { FOREST_KINDS, LEAFLESS, OWN_TINT, type ForestKind } from './treePlaces.ts';
+import { FOREST_KINDS, LEAFLESS, OWN_TINT, TURNING, type ForestKind } from './treePlaces.ts';
 
 type V3 = [number, number, number];
 /** A look as the shaders read it: its two tones, how many of its leaves are on it, its flowers and its fruit (colour and share), whether they are its buds. */
@@ -52,7 +52,7 @@ export function forestLooks(phase: number, blossom?: readonly [number, number, n
   const tones = BROADLEAVES.map((n) => meanTone(looks[n]));
   const mean = [0, 1, 2].map((c) => tones.reduce((s, t) => s + t[c]!, 0) / tones.length);
   for (const n of FOREST_KINDS) {
-    const by = n === 'larch' || LEAFLESS.includes(n) ? [1, 1, 1] : OWN_TINT.includes(n) ? meanTone(looks[n]) : mean;
+    const by = TURNING.includes(n) || LEAFLESS.includes(n) ? [1, 1, 1] : OWN_TINT.includes(n) ? meanTone(looks[n]) : mean;
     const l = looks[n];
     l.toneA = [0, 1, 2].map((c) => l.toneA[c]! / Math.max(0.05, by[c]!)) as V3;
     l.toneB = [0, 1, 2].map((c) => l.toneB[c]! / Math.max(0.05, by[c]!)) as V3;

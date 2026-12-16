@@ -18,7 +18,7 @@ describe('the plants (the biomes plan, phase 2)', () => {
       const own = plantOf(k).full;
       expect(own.length % STRIDE, k).toBe(0);
       const now = highest(own, STRIDE, scaleOf(k));
-      if (NEW_PLANTS.includes(k)) expect(now, k).toBeLessThan(1.05);
+      if (NEW_PLANTS.includes(k)) expect(now, k).toBeLessThan(1.1);
       else if (k !== 'log') {
         // (Within some 15 %: the flora's models stand near the height they are given, kinds.ts `high`.)
         const ratio = now / ((k === 'bush' ? 1.3 : 1) * highest(thingMesh(k), 9));

@@ -26,16 +26,16 @@ export const SANDY: readonly Cover[] = ['desert', 'sand sea', 'beach'];
 export const UNGROWN: readonly Cover[] = COVERS.filter((c) => !PLANT_COVERS.includes(c) && c !== 'ice' && c !== 'bare rock');
 const SCREE: readonly Cover[] = ['bare rock', 'high ground', 'frost-broken stone', 'lava plain', 'polar desert', 'cold desert'];
 const SNOW: readonly Cover[] = ['ice'];
-const MUD: readonly Cover[] = ['tussock moor'];
+const MUD: readonly Cover[] = ['tussock moor', 'marsh', 'swamp forest', 'bog', 'mangrove', 'salt marsh'];
 
 /** The ground at a thing's foot on each cover: of groundPaint.ts's materials, the one its open ground lays most (as GROUND_LAY has it near). */
 export function footMaterial(cover: Cover): Material {
   if (SNOW.includes(cover)) return 'snow';
+  if (MUD.includes(cover)) return 'mud';
   if (WOODED[cover] >= 0.5) return 'litter';
   if (GRASSY[cover] >= 0.5) return 'grass';
   if (SANDY.includes(cover)) return 'sand';
   if (SCREE.includes(cover)) return 'scree';
-  if (MUD.includes(cover)) return 'mud';
   return 'earth';
 }
 

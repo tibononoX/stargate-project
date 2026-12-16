@@ -2719,7 +2719,7 @@ export function CameraTrial() {
         // sound. Each value a line or two at most: the panel's width is clamped, camera.css.)
         const p = latLonAt(round.x, round.z);
         const under = groundAt(round.x, round.z);
-        const shares = coversAt(round.x, round.z, under, 8).shares;
+        const shares = coversAt(round.x, round.z, under, 0).shares;
         // (Its lake, its river, their salt and their gravel over its biome: nearWater.ts.)
         const wet = watersHere(round.x, round.z);
         const biome = wet.depth > 0 ? (under >= waterTop(round.x, round.z) ? 'ice over water' : 'water') : wet.salt > BARRED.salt ? 'a salt flat' : wet.gravel > BARRED.gravel ? 'a gravel bed' : COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;

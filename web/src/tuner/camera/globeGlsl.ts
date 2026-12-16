@@ -18,6 +18,7 @@ import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
 import { BY_SEA_GLSL, RELIEF_GLSL } from './relief.ts';
 import { COUNTRY_GOES, look } from './look.ts';
+import { MARSH, NO_WATER_BY, RIBBON_FAR, TIDE } from './wetGround.ts';
 import { CUT, WIDE } from './place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { SKY_LIGHT_GLSL } from './skyLight.ts';
@@ -488,7 +489,21 @@ ${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
   float lost_ = smoothstep(600.0, 2000.0, px);
   float field = mix(choiceAt(q, px), 0.0, lost_);
   float growing = growingWarmth(warm, k.x);
-  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), overSea(high - u_land.x, step(w.x, -0.5)));
+  // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
+  float above_ = overSea(high - u_land.x, step(w.x, -0.5));
+  wetLow_ = lakes > 0.5 && w.x > -1000.0 ? high - surface : ${f(NO_WATER_BY)};
+  wetSoft_ = 0.1 + 0.01 * px;
+  float up_ = clamp(n.y, 1e-3, 1.0);
+  wetTan_ = sqrt(1.0 - up_ * up_) / up_;
+  wetFloor_ = 0.0;
+  wetTide_ = abs(above_) < ${f(2 * TIDE.top)} && wetTan_ < ${f(TIDE.flat[1])} ? tideOf(mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)), wetLow_) : 0.0;
+  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), above_);
+  // (Along its rivers in a dry land, its green ribbon, some 130 m either side: so much of a pixel or of its map's cell.)
+  float green_ = (1.0 - kit_.y) * ${f(RIBBON_FAR.most)} * smoothstep(${RIBBON_FAR.river.map(f).join(', ')}, w.y) * (1.0 - smoothstep(0.8, 1.2, wets)) * smoothstep(${f(CHOICE.treeLine - CHOICE.warmth)}, ${f(CHOICE.treeLine + CHOICE.warmth)}, growing) * min(1.0, ${f(RIBBON_FAR.wide)} / max(px, 1.0)) * (1.0 - smoothstep(${MARSH.flat.map(f).join(', ')}, wetTan_));
+  if (green_ > 0.0) {
+${COVERS.map((_, i) => `    cw${i}_ *= 1.0 - green_;`).join('\n')}
+    cw${COVERS.indexOf('green ribbon')}_ += green_;
+  }
   float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
   vec3 grass = mix(tonesOf(${N_COVERS}, 0), tonesOf(0, 0), north);
   vec3 leaf = mix(tonesOf(${N_COVERS}, 1), tonesOf(0, 1), north) * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops));

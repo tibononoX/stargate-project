@@ -10,6 +10,7 @@ import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
 import { formsKept } from './forms.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
+import { DRY_HERE, WET_COVERS, WET_GLSL, WET_TAKE, wetShares, type WetCover, type WetHere } from './wetGround.ts';
 import type { V3 } from './globeMap.ts';
 
 /** The land's covers, the quick biomes' (biomes.ts) but the sea's. */
@@ -102,8 +103,8 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest'];
-export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest', ...WET_COVERS];
+export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor', 'bog'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
 export const FAR_SOFT = 0.4;
@@ -188,7 +189,7 @@ export const inland = (above: number): number => Math.abs(above) + BEACH.top + 2
 /** How near (m) the heights that part a world without water's high ground, plains and old sea floors its own must be for its craters to count (`crater`):
  * past it, its covers as its height has them (the card's cost: cover.ts craterNear, land.ts the same). */
 export const CRATER_NEAR = 600;
-export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity, crater = 0): Float32Array {
+export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity, crater = 0, wet: WetHere = DRY_HERE): Float32Array {
   out.fill(0);
   const s = Math.max(1e-6, soft);
   // (Over 0, its first way: a margin in its tolerance's own units, moved by the field.)
@@ -211,8 +212,24 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   out[AT['polar desert']]! += rest * bare * polar;
   out[1]! += rest * bare * (1 - polar);
   rest *= 1 - bare;
+  // (Between the tides of a flat coast out of the waves, mangrove or salt marsh; by its fresh water, marsh, swamp, bog or a dry land's ribbon; bogs where it
+  // rains enough or lies low enough: wetGround.ts, the biomes plan's phase 8.)
+  const w = wet.tan < 1 ? wetShares({ summer: c.summer, warm: c.warm, winter: c.winter, rain: c.wets * Math.max(0.02, 0.02 * c.warm + c.term), growing: c.growing, lw }, field, s, above, wet, { T, W }, CHOICE.treeLine, Math.log(0.5)) : null;
+  if (w) {
+    out[AT.mangrove]! += rest * w.tide * w.mangrove;
+    out[AT['salt marsh']]! += rest * w.tide * (1 - w.mangrove);
+    rest *= 1 - w.tide;
+  }
   // (The first metres over the sea: its beach.)
   take(AT.beach, ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (BEACH.top - above) / (2 * BEACH.soft) + 0.5))));
+  if (w) {
+    out[AT['green ribbon']]! += rest * w.near * w.ribbon;
+    out[AT.bog]! += rest * w.near * (1 - w.ribbon) * w.cold;
+    out[AT['swamp forest']]! += rest * w.near * (1 - w.ribbon) * w.swamp;
+    out[AT.marsh]! += rest * w.near * (1 - w.ribbon) * (1 - w.cold - w.swamp);
+    rest *= 1 - w.near;
+    take(AT.bog, w.peat);
+  }
   // (A desert, and in its driest its sand seas: ERG.)
   const desert = side((Math.log(0.5) - lw) / W);
   const sand = ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, ((Math.log(ERG.wets) - lw) / W + ERG.soft * s) / (2 * ERG.soft * s))));
@@ -489,6 +506,10 @@ float choiceAt(vec3 q, float px) {
 }
 #endif
 `;
+const WET_STEPS = WET_TAKE(Object.fromEntries(WET_COVERS.map((c) => [c, AT[c]])) as Record<WetCover, number>, CHOICE.warmth, CHOICE.treeLine, Math.log(0.5));
+/** The wet covers whose plants have all the water they need (wetGround.ts WATERED): their share of a place. A bog's poor, as its climate has it. */
+const DRINKS = WET_COVERS.filter((c) => c !== 'bog').map((c) => AT[c]);
+export const wateredShare = (shares: ArrayLike<number>) => DRINKS.reduce((sum, i) => sum + shares[i]!, 0);
 /** GLSL: coverWeights (the same), and each cover's tones now (u_tones: tonesNow's, the north's then the south's). */
 export const COVER_GLSL = `
 #ifndef COVER_GLSL_
@@ -497,6 +518,7 @@ uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 // Its north's season: 1 the middle of its summer, -1 of its winter.
 uniform float u_season;
 float side_(float m, float field, float s) { return smoothstep(-s, s, m + field); }
+// What a place's wet ground goes by, set before its covers are chosen (wetGround.ts WetHere; dry as it is here).${WET_GLSL}
 // Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them; only where
 // its height is near the ones that part them (craterNear: farther, its craters change nothing of it but on a big one's rim).
 float craterUnder_ = 0.0;
@@ -534,10 +556,10 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   float polar_ = side_((${f(POLAR.high)} - above) / ${f(POLAR.edge)}, field, s);
   cw${AT['polar desert']}_ = rest * k * polar_;
   cw1_ = rest * k * (1.0 - polar_);
-  rest *= 1.0 - k;
+  rest *= 1.0 - k;${WET_STEPS.tide}
   k = smoothstep(${f(-BEACH.soft)}, ${f(BEACH.soft)}, ${f(BEACH.top)} - above);
   cw${AT.beach}_ = rest * k;
-  rest *= 1.0 - k;
+  rest *= 1.0 - k;${WET_STEPS.fresh}
   k = side_((${f(Math.log(0.5))} - lw) / W, field, s);
   float sand_ = side_((${f(Math.log(ERG.wets))} - lw) / W, 0.0, ${f(ERG.soft)} * s);
   cw${AT['sand sea']}_ = rest * k * sand_;
@@ -604,9 +626,13 @@ vec3 standHere(float floor_, float ridge, float sunny) {
     ${COVERS.map((c, i) => (STANDS[c].fine ? `${f(STANDS[c].fine)} * cw${i}_` : '')).filter(Boolean).join(' + ') || '0.0'},
     ${COVERS.map((c, i) => `cw${i}_ * (${f(STANDS[c].over)}${STANDS[c].byLand ? ` - ${f(STANDS[c].byLand)} * (ridge - floor_)` : ''}${STANDS[c].bySun ? ` - ${f(STANDS[c].bySun)} * sunny` : ''})`).join(' + ')});
 }
+// How much of it is wet ground (wetGround.ts WET_COVERS).
+float wetGround() { return ${WET_COVERS.map((c) => `cw${AT[c]}_`).join(' + ')}; }
+// How much of it its plants have all the water they need on (cover.ts wateredShare).
+float watered() { return ${DRINKS.map((i) => `cw${i}_`).join(' + ')}; }
 // How far within its woods' limits (cover.ts forestMargin), wholly grown from THIN.within: 0 to 1.
 float grownIn(float growing, float belts, float wets, float field) {
-  wets *= 1.0 + ${f(MED_THIN)} * cw${AT.mediterranean}_;
+  wets = wateredBy(wets * (1.0 + ${f(MED_THIN)} * cw${AT.mediterranean}_), watered());
   float m = min((growing + ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0) - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (log(max(wets, 1e-6)) - ${f(Math.log(1.88))}) / ${f(Math.log(1 + CHOICE.wets))}) + field;
   return smoothstep(0.0, ${f(THIN.within)}, m);
 }

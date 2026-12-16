@@ -145,3 +145,25 @@ plants the median 66 (415), the most 78 (491), the least 18. Cut for the far one
 FAR_PX, NEAR_LAYERS): every tree's pictures at half their size for its dots and the far shadows, full ones only for the 32 trees standing nearest within
 an impostor's reach, baked one a beat as they come near, a dot in an impostor's place until then: 319 MB on world 3000, 324 at most.
 
+## Phase 8: wet ground
+
+**Done 2026-12-16** (the owner: "do phases 8 & 9"; `wetGround.ts`, `claude/wet-ground`; test/wetGround.test.ts; how it works: [part 13](13-wet-ground.md)).
+Built: six covers (marsh, swamp forest, bog, mangrove, salt marsh, green ribbon: 29 now, 32 have room), each place's wetness told from what it already keeps
+of its water; willows, poplars, swamp cypresses and mangroves standing; lilies, reeds, cattails, papyrus, flag iris and breathing roots in their order out
+of the water; black mud, a bog's brown pools, dark water with the sky on it; two grasses of its own (a wet meadow's, a salt marsh's); its steps in mud, its
+frogs the 2D game's swamp's; the ribbons from space too.
+
+Checked in the game on world 3000, at a place of each:
+- **The card's plants and the processor's the same**: of some 100,000 trees and 120,000 low plants, a few in ten thousand on a chance's edge, their feet
+  to the millimetre. Two faults found so: the card stood them on their water's top, and mangroves grew out over the deep sea; the depth was read at a
+  corner of the ground's triangle, not where the plant stands.
+- **Its share**: 1 to 2.5 % of the land within 14 km of where each was looked for (wetlands a few % of the land, the Earth 8). Not counted over the planet.
+- **Its cost**, 2560 by 1440: the land's the same (7.3 ms by a marsh, as before). A reed bed cost 4 ms where its ground's plants cost 0.6, until its reeds
+  had the fewer faces of the other small plants and their pictures sooner: 2 ms, the beat 8.5 ms as before the change. Its trees' pictures: 24 MB more.
+- 870 related tests.
+
+Mended on the way: **a salt flat's crust** went by the way up at the gate, not there, so that far from the gate flat ground counted as steep (phase 4's).
+
+Left: hanging moss on its trees (the swamp cypress alone has a little, in winter), a swamp cypress's swollen foot and knees, duckweed, the tide itself, the
+creeks of a salt marsh, sundews and pitcher plants, tamarisks behind the poplars; a fen's sounds of its own. A raised bog is told where the land knows its
+floor, not from space.

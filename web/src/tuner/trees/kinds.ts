@@ -1033,8 +1033,8 @@ export const KINDS = {
   },
   swampCypress: {
     label: 'Swamp cypress', family: 6, high: [7.5, 27, 33], wide: 13, calendar: 'cold',
-    // (Lime feathers; green; orange-brown to fox-red; bare half the year.)
-    year: [{ tone: [[1.35, 1.45, 0.85], [1.3, 1.4, 0.85]], leaves: 0.9 }, EVEN, { tone: [[2.3, 1.2, 0.5], [2.1, 1, 0.45]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    // (Lime feathers; green; orange-brown to fox-red; bare half the year but for the grey moss that hangs from it.)
+    year: [{ tone: [[1.35, 1.45, 0.85], [1.3, 1.4, 0.85]], leaves: 0.9 }, EVEN, { tone: [[2.3, 1.2, 0.5], [2.1, 1, 0.45]], leaves: 0.8 }, { tone: [[1.5, 1.3, 1.15], [1.35, 1.25, 1.15]], leaves: 0.35 }],
     ages: [
       // A cone when young, flat and broken when old; boughs level, few, feathery.
       () => conifer(790, { ...SWAMP, tall: 6, from: 0.1, top: 0.95, per: 1.2, n: [5, 3], long: 0.18, pow: 0.8, add: 0.35, rise: 0, fat: [0.6, 0.15, 0.3], cards: [9, 8], sprig: [0.45, 0.04], wide: 0.3, r0: 0.12, twigs: 3 }),
@@ -1076,13 +1076,13 @@ export const KINDS = {
   },
   cattail: {
     label: 'Cattails', family: 6, high: [1, 2, 2.6], wide: 1.4, calendar: 'cold',
-    // (Green; chocolate clubs from June; straw in winter, the clubs bursting into white fluff.)
-    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.32, 0.2, 0.12], share: 1 }, onBuds: true }, { tone: [[1.3, 1.15, 0.8], [1.3, 1.1, 0.8]], leaves: 1, fruit: { colour: [0.35, 0.22, 0.14], share: 1 }, onBuds: true }, { tone: [[1.9, 1.7, 1.1], [2, 1.75, 1.15]], leaves: 1, fruit: { colour: [0.92, 0.9, 0.86], share: 1 }, onBuds: true }],
+    // (Green; straw in winter, its clubs standing: chocolate all year, turned round, where two flat cards stood for one till phase 8.)
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 }, { tone: [[1.3, 1.15, 0.8], [1.3, 1.1, 0.8]], leaves: 1 }, { tone: [[1.9, 1.7, 1.1], [2, 1.75, 1.15]], leaves: 1 }],
     ages: [
       // Long blades from the foot, one stalk in three bearing a club.
-      () => stalks(830, { stalks: 6, high: 0.9, patch: 0.4, leaves: 0, leafLong: 0, blades: 12, every: 3, head: MAT.spike, headLong: 0.14, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
-      () => stalks(831, { stalks: 15, high: 1.85, patch: 0.8, leaves: 0, leafLong: 0, blades: 30, every: 3, head: MAT.spike, headLong: 0.2, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
-      () => stalks(832, { stalks: 24, high: 2.4, patch: 1.1, leaves: 0, leafLong: 0, blades: 45, every: 3, head: MAT.spike, headLong: 0.24, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
+      () => stalks(830, { stalks: 6, high: 0.9, patch: 0.4, leaves: 0, leafLong: 0, blades: 12, every: 3, club: [0.3, 0.19, 0.11], headLong: 0.14, cols: CATTAIL, straw: REED_STRAW }),
+      () => stalks(831, { stalks: 15, high: 1.85, patch: 0.8, leaves: 0, leafLong: 0, blades: 30, every: 3, club: [0.3, 0.19, 0.11], headLong: 0.2, cols: CATTAIL, straw: REED_STRAW }),
+      () => stalks(832, { stalks: 24, high: 2.4, patch: 1.1, leaves: 0, leafLong: 0, blades: 45, every: 3, club: [0.3, 0.19, 0.11], headLong: 0.24, cols: CATTAIL, straw: REED_STRAW }),
     ],
   },
   papyrus: {

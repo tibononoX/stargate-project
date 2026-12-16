@@ -27,8 +27,22 @@ export function cellAreas(size: number): Float32Array {
 /** A cell's way from the planet's middle, in its map's frame. */
 export const cellWay = (size: number, c: number): V3 => faceWay(Math.floor(c / (size * size)), ((c % size) + 0.5) / size, ((Math.floor(c / size) % size) + 0.5) / size);
 
-/** Covers narrower than a map's cell, never on its maps: a beach (cover.ts BEACH), along every coast of a world with water. */
-export const NOT_ON_MAPS: readonly Cover[] = ['beach'];
+/**
+ * Covers narrower than a map's cell, never on its maps: a beach (cover.ts BEACH), along every coast of a world with water; its wet ground (wetGround.ts), by its
+ * lakes, its rivers and its quiet coasts. Each with the covers of the map beside which it lies (none: any).
+ */
+export const OFF_MAPS: Partial<Record<Cover, readonly Cover[]>> = {
+  beach: [],
+  marsh: ['woods', 'meadows', 'savanna', 'jungle', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest', 'taiga'],
+  'swamp forest': ['woods', 'jungle', 'savanna', 'evergreen forest'],
+  bog: ['taiga', 'tundra', 'woods', 'heath and moor', 'temperate rainforest'],
+  mangrove: ['jungle', 'savanna'],
+  'salt marsh': [],
+  'green ribbon': ['steppe', 'desert', 'cold desert', 'savanna', 'sand sea'],
+};
+export const NOT_ON_MAPS = Object.keys(OFF_MAPS) as readonly Cover[];
+/** Those a world with water has, its plants or not, by the covers its map has (`coverShares`). */
+export const offMaps = (shares: ArrayLike<number>): Cover[] => NOT_ON_MAPS.filter((c) => !OFF_MAPS[c]!.length || OFF_MAPS[c]!.some((by) => shares[COVERS.indexOf(by)]! > 0));
 /** The cover the 3D world paints a cell with, its share there the most (cover.ts `coverWeights`, its choosing field even), as an index of `COVERS`; -1 under the sea. */
 export function coverOfCell(map: GlobeMap, c: number, weights: Float32Array = new Float32Array(N_COVERS)): number {
   const o = c * CHANNELS;
@@ -106,9 +120,9 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
 /**
  * The Earth's land by these covers, roughly (rule 5.2: WWF's ecoregions [S24], FAO's forests): forests 31 %, tropical 14, boreal 9, the rest
  * temperate (the woods', its evergreen forest with them); deserts and dry scrub 19, a fifth of them sand seas; savannas 14; ice 10; tundra 8; temperate grasslands 7,
- * its meadows and steppes together (`TOGETHER`); mediterranean scrub 2. Its bare rock is counted in the others; wet land (a few %) is no cover yet.
+ * its meadows and steppes together (`TOGETHER`); mediterranean scrub 2. Its bare rock is counted in the others; its wet land, some 8 % [S129], is on no map of ours (`OFF_MAPS`).
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null, 'evergreen forest': null, mediterranean: 0.02, 'heath and moor': null, 'temperate rainforest': null };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null, 'evergreen forest': null, mediterranean: 0.02, 'heath and moor': null, 'temperate rainforest': null, marsh: null, 'swamp forest': null, bog: null, mangrove: null, 'salt marsh': null, 'green ribbon': null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {

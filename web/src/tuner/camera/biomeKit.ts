@@ -114,6 +114,17 @@ export const BIOME_ROWS = [
   // giant firs going up out of sight over young hemlocks (the spruce), a mossy maple now and then (treePlaces.ts rainforestOf), ferns to the waist, fallen
   // trunks.
   { name: 'temperate rainforest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.3, damp: 0.75, tall: 0, colour: [24, 62, 50], game: 'forest', rough: 2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.78, byLand: 0.1, bySun: 0 }, tint: [[0.82, 0.98, 0.84], [0.7, 0.82, 0.86], [0.8, 0.8, 0.78]] },
+  // Wet ground (phase 8; parts 04 and 13, docs/flora/16): what the water in its ground makes of it (wetGround.ts), in that module's order. Marsh: reeds and cattails out
+  // of the water, then sedges, then wet meadow, willows and alders a step above it; green, straw all winter; black mud between. Swamp forest: swamp cypresses
+  // standing in black water, trees of the roof and palms on their props where it is hot. Bog: moss, cotton grass and heather over black peat, brown
+  // pools, a few sick pines. Mangrove: its trees on their arching roots in the mud between the tides. Salt marsh: grey-green grass flat as a table, red
+  // in autumn. Green ribbon: grass under poplars and willows along a dry land's water, palms where it is hot.
+  { name: 'marsh', after: { biome: 'plains' }, wooded: 0.5, grassy: 1, damp: 0.9, tall: 0.9, colour: [98, 124, 62], game: 'swamp', rough: 0.1, rocky: 0.05, soil: 1, shrubs: 0, lichen: 0, tint: [[0.86, 0.98, 0.74], [1, 1, 1], [0.56, 0.5, 0.44]], straw: [0.05, 0.4, 0.85, 0.35] },
+  { name: 'swamp forest', after: { biome: 'swamp', seasons: ['cypress', 'cypress', 'cypress', 'cypress'] }, wooded: 0.7, grassy: 0, damp: 1, tall: 0, colour: [46, 70, 40], game: 'swamp', rough: 1, rocky: 0.05, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.72, byLand: 0, bySun: 0 }, tint: [[1, 1, 1], [1, 1, 1], [0.8, 0.76, 0.7]] },
+  { name: 'bog', after: { biome: 'heath', seasons: ['bog', 'bog', 'bog', 'bog'] }, wooded: 0.12, grassy: 0.5, damp: 0.9, tall: 0.2, colour: [112, 92, 58], game: 'heath', rough: 0.02, rocky: 0.1, soil: 1, shrubs: 0.3, lichen: 0.2, stand: { closed: 1, fine: 0, over: 0.6, byLand: 0, bySun: 0 }, tint: [[1, 1, 1], [1, 1, 1], [0.5, 0.42, 0.36]], year: [[1, 1.02, 0.9], [1.22, 0.82, 0.72], [1.05, 0.92, 0.8], [1, 1, 0.9]] },
+  { name: 'mangrove', after: { biome: 'swamp', seasons: ['mangrove', 'mangrove', 'mangrove', 'mangrove'] }, wooded: 1, grassy: 0, damp: 1, tall: 0, colour: [38, 78, 44], game: 'swamp', rough: 0.8, rocky: 0.02, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.8, byLand: 0, bySun: 0 }, tint: [[1, 1, 1], [1, 1, 1], [0.8, 0.8, 0.82]] },
+  { name: 'salt marsh', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0.8, tall: 0.7, colour: [128, 134, 92], game: 'swamp', rough: 0.03, rocky: 0.02, soil: 1, shrubs: 0, lichen: 0, tint: [[1, 0.98, 1.02], [1, 1, 1], [0.6, 0.58, 0.56]], straw: [0.12, 0.2, 0.75, 0.3], year: [[1, 1, 1], [1.28, 0.8, 0.82], [1, 1, 1], [1, 1, 1]] },
+  { name: 'green ribbon', after: { biome: 'plains' }, wooded: 0.6, grassy: 1, damp: 0.2, tall: 0.5, colour: [86, 122, 52], game: 'plains', rough: 0.4, rocky: 0.3, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.62, byLand: 0, bySun: 0 }, tint: [[0.9, 1, 0.78], [1, 1, 1], [0.6, 0.6, 0.48]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

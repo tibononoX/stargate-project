@@ -45,7 +45,7 @@ import type { GalaxySeen } from './galaxies.ts';
 import { Terrain } from './glTerrain.ts';
 import { GRID } from './quadtree.ts';
 import { TERRAIN_VS } from './terrainGlsl.ts';
-import { BIG_FORMS, GEOMETRY } from './terrain.ts';
+import { BIG_FORMS, GEOMETRY, WATER_KEPT_GLSL } from './terrain.ts';
 import { compilesFor, compiling, fewAtOnce, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { APRON, coversAt, groundAt, here, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
@@ -57,6 +57,8 @@ import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from
 import { mistAtEye, mistVeil, sunOnLand } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
 import { NEAR_WATER_PAINT_GLSL, WET_GLOBALS_GLSL } from './nearWaterPaint.ts';
+import { RIVER_TOLD } from './nearWater.ts';
+import { SALTED, MARSH_TREES, NO_WATER_BY, TIDE } from './wetGround.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PARALLAX, PATCHES, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround, SANDY, UNGROWN } from './foot.ts';
 import type { GlobeNow } from './world.ts';
@@ -285,13 +287,15 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     // (No grass's where its cover grows none: its near ground's had ignored it, and a desert was blotched like a meadow, 2026-12-12, then dunes, beaches and
     // every other bare ground (the owner, 2026-12-15: "do it for living worlds too"). Their share of its ground but its rock and its ice, apart above.)
     float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear) * (1.0 - clamp((${UNGROWN.map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')}) / max(1.0 - cw0_ - cw1_, 0.001), 0.0, 1.0));
-    float gLitter = gNear * under_g;
+    // (Wet ground's mud under its reeds and its trees, where a wood's has its litter: wetGround.ts.)
+    float gMarsh = clamp(${(['marsh', 'swamp forest', 'mangrove', 'salt marsh'] as const).map((c) => `cw${COVERS.indexOf(c)}_`).join(' + ')} + 0.4 * cw${COVERS.indexOf('bog')}_, 0.0, 1.0);
+    float gLitter = gNear * under_g * (1.0 - 0.85 * gMarsh);
     float gBare = max(0.0, 1.0 - gGrass - gLitter);
     float gSteep = smoothstep(0.25, 0.45, 1.0 - mesh.y);
     // (Its bare ground by its covers, docs/land-up-close-plan/16 phase 4: dark humus where things rot (a jungle's, a taiga's, a wood's, a moor's), gravel on
     // steppes and highlands, a crust on dry ground, the rest earth; mud on its flat ground where its climate is wet.)
     float gBareE = gGround * gBare * (1.0 - gSand);
-    float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.6 * cw${COVERS.indexOf('evergreen forest')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_ + cw${COVERS.indexOf('heath and moor')}_ + cw${COVERS.indexOf('temperate rainforest')}_, 0.0, 1.0);
+    float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.6 * cw${COVERS.indexOf('evergreen forest')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_ + cw${COVERS.indexOf('heath and moor')}_ + cw${COVERS.indexOf('temperate rainforest')}_ + cw${COVERS.indexOf('bog')}_, 0.0, 1.0);
     float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + 0.6 * cw${COVERS.indexOf('mediterranean')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
     float gCrust = clamp(cw${COVERS.indexOf('desert')}_ + cw${COVERS.indexOf('dried sea bed')}_ + 0.4 * cw${COVERS.indexOf('cold desert')}_ + 0.4 * cw${COVERS.indexOf('polar desert')}_ + 0.3 * cw${COVERS.indexOf('savanna')}_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
@@ -311,6 +315,7 @@ ${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${
     // (How wet its climate is, by its rain, m a year: the wet look and its mud by it, WET.)
     float gRainy = smoothstep(${WET.rain[0].toFixed(2)}, ${WET.rain[1].toFixed(2)}, own_.y) * (1.0 - gSnow);
     float gMud = ${WET.mud.toFixed(2)} * gRainy * (1.0 - gSteep) * (gEarth + gHum);
+    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     int gA = 0;
     int gB = 0;
@@ -569,6 +574,7 @@ float fieldC_;
 float snowNow_;
 // How sunny its slope n (the chart's frame at its origin) is: facing the equator, by the sine of its slope (cover.ts SHIFTS); none near the equator.
 float sunnyOf(vec3 n) { return -sign(v_north.z) * smoothstep(0.05, 0.3, abs(v_north.z)) * dot(n.xz, v_north.xy); }
+${WATER_KEPT_GLSL}
 void coversHere(vec3 q, float high, vec3 n, float px) {
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   vec2 sr = shiftedBy(own_.x - u_land.z * high, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(n));
@@ -581,7 +587,16 @@ void coversHere(vec3 q, float high, vec3 n, float px) {
   // (Its borders a pixel wide: how much its margins change across one.)
   float s = 0.6 * (fwidth(field) + fwidth(summer) / ${CHOICE.warmth.toFixed(1)}) + 0.002;
   float growing = growingWarmth(warm, half_);
-  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, overSea(high - u_land.x, sealess_));
+  // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
+  float above_ = overSea(high - u_land.x, sealess_);
+  wetLow_ = !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > ${SALTED} || (pieceWater_.y < ${(RIVER_TOLD / 2).toFixed(4)} && seasOwn(-pieceWater_.x, high - u_land.x)) ? ${NO_WATER_BY.toFixed(1)} : -pieceWater_.x;
+  wetSoft_ = 0.6 * fwidth(pieceWater_.x);
+  // (n as the chart's origin has it, its up y: sunnyOf.)
+  float up_ = clamp(n.y, 1e-3, 1.0);
+  wetTan_ = sqrt(1.0 - up_ * up_) / up_;
+  wetFloor_ = v_shape.x;
+  wetTide_ = abs(above_) < ${(2 * TIDE.top).toFixed(1)} && wetTan_ < ${TIDE.flat[1].toFixed(2)} && waterKept() ? tideOf(${look('country', 'q')}, wetLow_) : 0.0;
+  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, above_);
   float north = smoothstep(-0.05, 0.05, v_north.z);
   north_ = north;
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
@@ -616,6 +631,8 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   }`}
   woodedC_ = ${COVERS.map((c, i) => (WOODED[c] ? `${WOODED[c].toFixed(2)} * cw${i}_` : '')).filter(Boolean).join(' + ')};
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
+  // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)
+  woodedC_ -= ${WOODED.marsh.toFixed(2)} * cw${COVERS.indexOf('marsh')}_ * (1.0 - smoothstep(${MARSH_TREES.map((v) => v.toFixed(2)).join(', ')}, wetLow_));
   woodedC_ *= ${THIN.fewest.toFixed(2)} + ${(1 - THIN.fewest).toFixed(2)} * grownIn(growing, 0.0, wets, field);
   standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
@@ -672,7 +689,7 @@ void basesAt(vec3 q, vec3 n) {
   tops_ = ${look('tops', 'q')} * 0.6 + ${look('tops2', 'q')} * 0.4;
   meadow_ = mix(GRASS_ * vec3(0.8, 0.9, 0.78), grassAt(GRASS_, ${look('tint', 'q')}), 0.5);
   stone_ = u_rock * (0.9 + 0.16 * tone(${look('stone', 'q + vec3(0.0, v_at.y * 2.4, 0.0)')} - 0.5, 0.03));
-  soil_ = mix(soilOf(tops_), 1.0, bared_);
+  soil_ = mix(soilOf(tops_), 1.0, max(bared_, mudK_));
   lines_ = linesAt(q, v_at.y, n);
 }
 // The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie: as its place's climate has them
@@ -809,7 +826,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
-${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near' && !once) : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, dot(mesh, normalize(v_way)));\n' : ''}
+${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near' && !once) : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, mesh.y);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
 ${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, ${kind === KIND.far ? 'from_' : 'u_sunTo'});
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the

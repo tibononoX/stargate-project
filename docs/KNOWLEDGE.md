@@ -131,6 +131,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |
 | **What each biomes phase did**: what it built, what was checked, what it left | [biomes-plan/09](biomes-plan/09-what-each-phase-did.md) |
 | **How each biome stands**: its woods by the land's shape, gaps, burns, groves, savanna clumps and mounds, its ground's small shapes, hills by climate | [biomes-plan/10](biomes-plan/10-each-biome-its-structure.md) |
+| **Wet ground**: marsh, swamp forest, bog, mangrove, salt marsh, a dry land's green ribbons: how wet a place is told, what stands in its water | [biomes-plan/13](biomes-plan/13-wet-ground.md) |
 | **What grows, the same at every distance**: grass cards per type, trees' impostors and chunks, colours through every level (the owner's rule) | [biomes-plan/11](biomes-plan/11-the-same-at-every-distance.md) |
 | **Lakes, rivers, salt flats and hollows near the player**: how the map keeps them, what they make of the land | [biomes-plan/12](biomes-plan/12-the-water-near.md) |
 | **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way, what was made | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md), [22](flora/22-made.md) |

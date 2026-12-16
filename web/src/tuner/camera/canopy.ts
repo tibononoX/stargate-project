@@ -2,7 +2,7 @@
 // the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
 // The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
 import { COVERS, FIRS, N_COVERS, TAIGA_FIRS, TONES_EACH, WOODED, type Cover } from './cover.ts';
-import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, LEAFLESS, ONE_KIND, POOL, type ForestKind } from './treePlaces.ts';
+import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, LEAFLESS, ONE_KIND, POOL, TURNING, type ForestKind } from './treePlaces.ts';
 import type { LookNow } from './treeYear.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -178,6 +178,9 @@ export const CROWN_SHARES = {
   mediterranean: { olive: 0.36, laurel: 0.3, stonePine: 0.24, cypress: 0.1 },
   'heath and moor': { blossom: 0.4, birch: 0.3, cypress: 0.3 },
   'temperate rainforest': { spruce: 0.6, giantFir: 0.34, mossMaple: 0.06 },
+  // (Phase 8, from their rule, treePlaces.ts wetTreeOf: each half its cool lands', half its hot ones'; a marsh's and a mangrove's, narrow belts, as the woods'.)
+  'swamp forest': { swampCypress: 0.7, canopyTree: 0.2, palm: 0.1 },
+  'green ribbon': { poplar: 0.45, willow: 0.25, palm: 0.28, acacia: 0.02 },
 } as const satisfies Partial<Record<Cover, Partial<Record<ForestKind, number>>>>;
 export const CROWN_COVERS = Object.keys(CROWN_SHARES) as (keyof typeof CROWN_SHARES)[];
 const C = CROWN_COVERS.length;
@@ -203,7 +206,7 @@ export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, 
           shares.forEach(([n], j) => {
             if (CONIFERS.includes(n) !== (g === 1) || !w[j] || !kinds) return;
             const k = FOREST_KINDS.indexOf(n);
-            const tint = n === 'larch' || LEAFLESS.includes(n) ? meanOf(of[n]).map((t, c) => t / Math.max(0.05, meanOf(summer[n])[c]!)) : meanOf(of[n]);
+            const tint = TURNING.includes(n) || LEAFLESS.includes(n) ? meanOf(of[n]).map((t, c) => t / Math.max(0.05, meanOf(summer[n])[c]!)) : meanOf(of[n]);
             for (let c = 0; c < 3; c++) sum[c]! += w[j]! * kinds[(k * CROWN_VIEWS + v) * 4 + c]! * tint[c]!;
             sum[3]! += w[j]!;
           });
