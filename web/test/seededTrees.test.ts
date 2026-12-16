@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { leafNumbers, leafOf, leafWays, sprayFor, type LeafPlace } from '../src/tuner/trees/foliage.ts';
 import { FLORA_SOURCES, GROWN_SOURCES } from '../src/tuner/trees/glTrees.ts';
 import { faults, grow, outlineAt, stepOf, stream, type Genes } from '../src/tuner/trees/growth.ts';
-import { LIMITS } from '../src/tuner/trees/grownMesh.ts';
+import { layWood, LIMITS } from '../src/tuner/trees/grownMesh.ts';
 import { LEAVES, MAT, STRIDE } from '../src/tuner/trees/make.ts';
 import { CLIMATES, footFor, genesAt, LIKE, makeGrown, speciesOf, type ClimateName, type Species } from '../src/tuner/trees/species.ts';
 
@@ -66,6 +66,27 @@ describe('a tree grown from a seed', () => {
       }
   });
 
+  it('holds together at every level, however simple: each limb and each twig starts on wood that is drawn', { timeout: 60000 }, () => {
+    const near = (p: readonly number[], a: readonly number[], b: readonly number[]) => {
+      const d = [0, 1, 2].map((k) => b[k]! - a[k]!), v = [0, 1, 2].map((k) => p[k]! - a[k]!);
+      const s = Math.min(1, Math.max(0, (d[0]! * v[0]! + d[1]! * v[1]! + d[2]! * v[2]!) / (d[0]! ** 2 + d[1]! ** 2 + d[2]! ** 2 || 1)));
+      return Math.hypot(...[0, 1, 2].map((k) => v[k]! - d[k]! * s));
+    };
+    for (const place of PLACES)
+      for (const [mid, coarse] of [[false, 1], [true, 1], [true, 2.2], [false, 3]] as const) {
+        const t = grow(11, speciesOf(2, CLIMATES[place]).genes), laid = layWood(t, mid, coarse);
+        const lines = [...laid.segs.map((s) => [s.a, s.b] as const), ...laid.tubes.flatMap((u) => u.pts.slice(1).map((p, n) => [u.pts[n]!, p] as const)), ...laid.cards.map((c) => [c.a, c.b] as const)];
+        const off = (p: readonly number[], but: readonly (readonly number[])[]) => Math.min(...lines.filter(([a]) => !but.includes(a)).map(([a, b]) => near(p, a, b)));
+        const what = `${place}, ${mid ? 'middle' : 'full'}, ${coarse}`;
+        expect(laid.tubes.length, what).toBeGreaterThan(5);
+        for (const u of laid.tubes) expect(off(u.pts[0]!, u.pts), what).toBeLessThan(0.02 + u.radii[0]!);
+        for (const c of laid.cards) expect(off(c.a, [c.a]), `a twig, ${what}`).toBeLessThan(0.05);
+        // Every bough and every end there, none left out: as many as it grew.
+        expect(laid.cards.length, what).toBe(t.joints.filter((j) => j.main < 0).length);
+        expect(laid.on.filter((p, i) => !p && t.joints[i]!.sides.length).length, what).toBe(0);
+      }
+  });
+
   it('has bark, twigs and leaves the game can paint, each leaf with its own number for its year', () => {
     const { tree } = makeGrown(LIKE.oak as Species, 0, 1);
     const known = new Set<number>(Object.values(MAT));
@@ -74,7 +95,7 @@ describe('a tree grown from a seed', () => {
       const mat = tree.full[i]!, m = Math.round(mat);
       expect(known.has(m)).toBe(true);
       if (LEAVES.includes(m)) own.push((mat - m) / 0.449);
-      else expect(mat).toBe(m);
+      else if (m !== MAT.twig) expect(mat).toBe(m);
     }
     expect(own.length).toBeGreaterThan(500);
     expect(own.filter((k) => k < 0.5).length / own.length).toBeGreaterThan(0.42);

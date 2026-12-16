@@ -14,6 +14,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [03](seeded-trees-plan/03-colours-glow-and-names.md) | Their colours, their lights, their names |
 | [04](seeded-trees-plan/04-their-seasons.md) | **Their seasons**: which species shed their leaves, when they turn, fall and open, by the climate of the very place; what our worlds' years ask |
 | [05](seeded-trees-plan/05-what-they-may-cost.md) | **What they may cost**: the limit no tree goes over, detail low and less of it high up, **species grown as the world loads, never as one walks**; what was measured |
+| [06](seeded-trees-plan/06-their-leaves.md) | **Their leaves**: what each number of a place and a world does to them, how they are laid and drawn |
 
 ## Where we stand
 

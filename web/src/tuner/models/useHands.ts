@@ -3,8 +3,8 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { nearer, slid, turned, type Orbit, type Stage } from './orbit.ts';
 
-/** How far a hand may tremble and still click, px. */
-const STILL = 5;
+/** How far a hand may tremble and still click, px; how far a wheel may (a fine one rests between two ticks, and sends both by turns). */
+const STILL = 5, WHEEL_STILL = 3;
 
 export function useHands(box: RefObject<HTMLDivElement | null>, orbit: RefObject<Orbit>, stage: Stage | null, reach: readonly [number, number], low: number, clicked?: (x: number, y: number) => void) {
   const hands = useRef(new Map<number, { x: number; y: number }>());
@@ -12,9 +12,13 @@ export function useHands(box: RefObject<HTMLDivElement | null>, orbit: RefObject
   // (Not passive: the page doesn't zoom or scroll with it.)
   useEffect(() => {
     const el = box.current!;
+    let turnedBy = 0;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      orbit.current = nearer(orbit.current, Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022), reach);
+      turnedBy += e.deltaY;
+      if (Math.abs(turnedBy) < WHEEL_STILL) return;
+      orbit.current = nearer(orbit.current, Math.exp(Math.max(-60, Math.min(60, turnedBy)) * 0.0022), reach);
+      turnedBy = 0;
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);

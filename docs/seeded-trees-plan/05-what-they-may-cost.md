@@ -38,6 +38,8 @@ crown that its shell hides; depth first, then lit once a pixel, as now.
 ## Grown as the world loads, never as one walks
 
 The owner, 2026-12-16: "the species will be generated when loading the planet, in the background or initial load, and then be displayed, they shouldn't be generated on the fly when you walk through a forest".
+The owner, on the ceilings below, the same day: "I agree with your bounding suggestions".
+
 So a world has **a short list of species, settled and grown before its forest shows**; walking only picks from it. The forest works so already (`forest.ts` `ready`, `treePlaces.ts` `poolOn`: world 3000's
 75 models, 25 kinds in three ages, are grown while it loads); the grown ones take the same way in.
 
