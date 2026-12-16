@@ -30,10 +30,11 @@ drawn as the nearest age that is, at its own size; taken over only where it is o
 
 | | |
 |---|---|
-| A species for each role, from the world's map | |
-| Drawn near, far, in shadow, through its year | |
-| Corners packed | |
-| Loading in two goes | |
-| How they stand, on the card | |
-| Measured against before | |
-| The hand-made trees' code gone | |
+| A species for each role, from the world's map | Done: `worldTrees.ts`; 20 species a world at the most, the rarest kinds sharing another's |
+| Drawn near, far, in shadow, through its year | Done. Leaves in the shadows too: the old trees' shadows were of their boughs alone; a fifth of the sun still reaches a shaded leaf. A larch at the trees' limit leafs out in what summer it has |
+| Corners packed | Done: 20 bytes a corner, each once (`packed.ts`); a world's 20 species in 7 ages some 20 s of one thread, in up to 6 workers |
+| Loading in two goes | Not done: all its trees are grown before the view shows |
+| How they stand, on the card | Done (`treeStands.ts`, part 07's rule): the card and the processor agree to within some trees in 40,000. One tree a cell of 5.6 m: a roof tree that finds no room leaves its cell to a young one under the others. Some 170 trees a hectare in a mild wood, 40 of them under others (140 to 195 before, none under); the owner, 2026-12-16: "The wood density can change from the old versions, we'll need to readjust the settings for performance anyways" |
+| Dead wood | Roots bent to the slope, fallen trunks laid along it from end to end, a young tree on two broken or fallen ones in five. The hand-made logs are gone (the owner, the same day: "You can get rid of old 3d logs"); the stumps and the beach's driftwood stay |
+| Measured against before | **Not done**: the one run was stopped. To time with no other copy open, from a worktree of 38f8ad4b beside it: the load (the first one after a change also compiles the longer rule on the card), the card's and the page's time a frame, memory |
+| The hand-made trees' code gone | **Not done**: the makers of `kinds.ts` and `make.ts` are used by the model viewer alone now, but for the bamboo and the column cactus (phase 7) |

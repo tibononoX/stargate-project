@@ -17,6 +17,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [06](seeded-trees-plan/06-their-leaves.md) | **Their leaves**: what each number of a place and a world does to them, how they are laid and drawn |
 | [07](seeded-trees-plan/07-how-they-stand.md) | **How they stand**: today's rule and what was measured of it (every land's trees as evenly apart as an orchard's), the way proposed; the new rule, as built |
 | [08](seeded-trees-plan/08-every-kind-of-tree.md) | **Every kind of tree**: how conifers, palms, tree ferns, forked trees, swollen trunks, props and plank roots are grown, where each grows; crowns up close |
+| [09](seeded-trees-plan/09-into-the-game.md) | **Into the game**: a species for each place a world's forest has, their ages, how they are kept, drawn and stood there; how far phase 4 is |
 
 ## Where we stand
 
@@ -97,7 +98,7 @@ One at a time, each shown before the next.
    leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.* **Built 2026-12-16** ([08](seeded-trees-plan/08-every-kind-of-tree.md)), to be judged by the owner.
    **3b. How they stand** (the owner, 2026-12-16: "We'll need to rethink how the trees are distributed as well"): each species its own way to stand, clumps, a lower storey, the young where they would be;
    researched, agreed, then tried in the tool's patch of forest beside today's rule ([07](seeded-trees-plan/07-how-they-stand.md)). **Researched and in the tool 2026-12-16**, to be judged by the owner; jungles and cold woods measured again with phase 3's trees. *Done when a wood, a jungle and a savanna can be told apart by their trunks alone.*
-4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after ([05](seeded-trees-plan/05-what-they-may-cost.md)): none may be worse. At its end no hand-made tree is left in the game, and their code goes.
+4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after ([05](seeded-trees-plan/05-what-they-may-cost.md)): none may be worse. At its end no hand-made tree is left in the game, and their code goes. **In the game 2026-12-16** ([09](seeded-trees-plan/09-into-the-game.md)), all roles at once; not timed against before, the hand-made trees' code still there.
 5. **Glowing ones**, near and far, by night.
 6. **No twins.** More grown shapes a species, mirrored and stretched a little each way, and never the same beside itself. By chance alone one of six neighbours
    is a tree's twin 82 times in 100 with 4 shapes, 26 with 20: the rule of who stands beside whom does more than models.
