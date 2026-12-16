@@ -11,9 +11,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 ## Not mended
 
 **Detail changing in sight** (planned: [DETAIL_PLAN](DETAIL_PLAN.md))
-- [ ] Rivers pop: a thin pale band from afar, a wide bed nearer · *video 1, 2:18*
 - [ ] The tree line drops on far ridges, and does not follow the trees' real height · *video 1, 3:09*
-- [ ] Brooks fade out for a stretch where the finest land ends · *2026-12-16*
 - [ ] The ground's colours and patches are lost on the way up to space · *2026-12-16*
 - [ ] Grass and low plants do not colour the ground past where they are drawn, as the trees do · *2026-12-16*
 
@@ -49,6 +47,8 @@ Mended; the owner has yet to see them right in the game.
 - [x] A jagged wall across a frozen river (world 3000, -2.797, -42.757) · *mended 2026-12-16*
 - [x] Two rivers crossing over one another, and not blending where they meet · *picture, mended 2026-12-16*
 - [x] A river's bed dry for a stretch, between a stream and the river it becomes (world 3000, -10.129, -72.659) · *picture, mended 2026-12-16*
+- [x] Rivers pop: a thin pale band from afar, a wide bed nearer · *video 1, 2:18, mended 2026-12-16*
+- [x] Brooks fade out for a stretch where the finest land ends · *2026-12-16, mended the same day*
 - [x] Trees growing in the rivers, and trees along them that are not the biome's · *picture, mended 2026-12-16*
 - [x] Arms of a river running aside into the woods and stopping · *sketch, mended 2026-12-16*
 - [x] A straight edge in the land's shade from 5 km to 500 m · *video 2, mended 2026-12-14*

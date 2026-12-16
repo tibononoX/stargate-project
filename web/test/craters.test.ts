@@ -173,7 +173,7 @@ describe("fresh craters' ground (relief.ts craterFresh, glTrial.ts)", () => {
     expect(land.match(/craterFresh\(/g)).toHaveLength(1);
     expect(land).toContain("(once ? '    if (craterRule_.y < 1e-3) {");
     expect(MAKER_FS).toContain('if (craterRule_.y < 1e-3) craters.y = craterFresh(stepTo(x), d, map0.x, spacing);');
-    expect(MAKER_FS).toContain('o = uvec4(slopeAt(t, false), slopeAt(t, true), waterKept() ? texelFetch(u_fineHeights, t + 1, 0).b : cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);');
+    expect(MAKER_FS).toContain('o = uvec4(slopeAt(t, false), slopeAt(t, true), waterKept() ? texelFetch(u_fineHeights, t + 1, 0).b : cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, river);');
     // (Its pieces' atlas with room for them on the same worlds alone: glTerrain.ts keepsCraters.)
     expect(CRATERS_KEPT_GLSL).toContain('return kit_.x > 0.5 && craterRule_.x > 0.0;');
     const dry = { ...EARTHLIKE, noWater: 1 };

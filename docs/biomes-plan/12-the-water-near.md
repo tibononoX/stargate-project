@@ -38,7 +38,10 @@ each place knows whether its sea reaches it (land.ts `seaAt`; the card's `seales
    150 m up (globeMap.ts `SALT_SIDES`: a tenth of its salt's share, too little to see), so that it ends on a gentle rim.
 3. **Its bed and its water** (`waterOn`): cut into the ground, deepest in its middle, its edge shallow enough to wade in (no steeper than 1 in 3). Others
    part round islands.
-4. **Too narrow for a piece of the land**: told as so much of that ground (`riverSeen`), not by its depth, or it broke in beads from high up.
+4. **Too narrow for a piece of the land**: none of its bed is cut there, and each pixel draws it all the same (riverPixels.ts, since 2026-12-16; [DETAIL_PLAN](../DETAIL_PLAN.md) phase 2). Each point of a piece
+   keeps the two rivers nearest it: how far off each one's middle it is (signed, so that a river passes between two points even when it is far narrower than they are apart), its width, its threads, which it is. The
+   pixel works out its water, its bars and its banks from those by the same rule (`riverBed`), and what is narrower than it goes into its mean (`riverLook`). Before, it was a share of each point: a
+   brook of 8 m of water was a stain of 13 from 800 m up and of 6 from 10 km, and a braided river a string of beads.
 
 **Its bends** (riverBends.ts, 2026-12-16). The map's cells are 330 to 640 m wide: a river narrower than some 100 m had no bend there and ran as straight as a
 canal. So the rivers alone (their offs, widths, beds and threads: `bent`) are read a little aside of the place, by the planet's own noise in six sizes from
@@ -51,8 +54,8 @@ river's middle it runs, by a noise ten of its half widths long, which hardly cha
 A braided one (`RIVER.braided`) has its main thread and one beside it, in a bed 2.5 times its width; its bars are up to 0.7 m over the water, all bare gravel (`bedGravel`): nothing grows on
 them. One in several channels (`RIVER.branches`) has three, weaving the same way.
 
-Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), a river's share, its salt and its gravel (terrain.ts
-`WATER_KEPT`, 32 bits a point).
+Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), whether that is a river's, its salt and its gravel (terrain.ts
+`WATER_KEPT`, 32 bits a point); and, at its mesh's own points, its two rivers (riverPixels.ts, in the number beside, which no world used).
 
 ## What is drawn and done of it
 

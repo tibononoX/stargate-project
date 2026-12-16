@@ -33,8 +33,7 @@ export const NO_WATER_HERE: WaterHere = Float32Array.from({ length: WATER_NUMBER
  * its water, at most `high` m (all of its half width; where each runs: riverBends.ts threadsAt). Where it runs in several channels, two more so far off at most, each so much narrower. Its plain is at its bed's height beside it, and from there goes
  * to its map's land over `plain` m or so many of its widths, or of what that stands over it (no valley's side a wall; never past the fourth, as far as it is told of); its hills rise again over `hills` m and so many of its widths, its finest bumps over `bumps`: a
  * brook runs in a valley as wide as a river's, never in a slot through a hill (and no further than it is told of: valleys.ts RIVERS_FELT); from its water the ground is told to rise by `falls` a metre off. A piece of the land too coarse to hold it has none of its bed: none
- * where W is under the first of `seen` of its spacings, all from the second; till then its water is told as so much of the land there (`riverSeen`), not by its
- * depth, or its points in it and out of it made beads of it, seen from high up.
+ * where W is under the first of `seen` of its spacings, all from the second. What is drawn of it there is each pixel's own, by how far off its middle it lies (riverPixels.ts): the same from any distance.
  */
 export const RIVER = {
   bank: [0.5, 0.008, 2.5],
@@ -128,24 +127,24 @@ export function banksAt(w: WaterHere, high: number, out: Banks = BANKS): Banks {
 }
 /**
  * How much of a river's water is there beside the one it runs into (`MATE`): all of it on the side it comes by, up to the middle of the first of that one's threads it meets (`lies`: where they lie; none
- * given: to its middle), none on its far side: they meet and go on as one, they never cross (the owner, 2026-12-16). `short`: so many of that thread's half widths sooner (1: to its edge alone, as it is
- * painted from afar, or it lay over the other's water). GLSL keepOf: the same.
+ * given: to its middle), none on its far side: they meet and go on as one, they never cross (the owner, 2026-12-16). GLSL keepOf: the same.
  */
-function keepOf(w: WaterHere, r: number, lies?: readonly [number, number], short = 0): number {
+function keepOf(w: WaterHere, r: number, lies: readonly [number, number] | null = null): number {
   const mate = w[r + MATE]!;
   if (!mate) return 1;
   const m = RIVERS_AT[Math.abs(mate) - 1]!;
-  const W = wideOf(w, m);
+  return 1 - w[m + FULL]! * (1 - keepBy(Math.sign(mate), w[m]!, wideOf(w, m), w[m + THREADS]!, lies));
+}
+/** The same, by that one: on which side of it (`side`), how far off it, its half width, its threads; `foot`: how wide what looks is, m. */
+export function keepBy(side: number, off: number, W: number, threads: number, lies: readonly [number, number] | null, foot = 0): number {
   if (W <= 0) return 1;
-  const [side, threads] = [Math.sign(mate), w[m + THREADS]!];
   const [braids, branches] = [Math.max(0, threads), Math.max(0, -threads)];
   let first = 0;
   if (lies) {
     const main = RIVER.braided.swing * braids * lies[0];
     first = branches > 0 ? Math.max(0, ...lies.map((l) => side * RIVER.branches.off * branches * l)) : Math.max(side * main, side * (main + (braids > 0 ? RIVER.braided.side.off * lies[1] : 0)));
   }
-  const own = W * (1 - (lies ? RIVER.braided.thread * braids + RIVER.branches.thread * branches : 0));
-  return 1 - w[m + FULL]! * smooth(-short * own, (1 - short) * own, first * W - side * w[m]!);
+  return 1 - smooth(0, W * (1 - (lies ? RIVER.braided.thread * braids + RIVER.branches.thread * branches : 0)) + foot, first * W - side * off);
 }
 /** How far its water lies under its plain, m (`bank`): by the one it runs into, down to that one's over the last `meets` m, so that their waters are one. */
 function bankBy(w: WaterHere, r: number, W: number): number {
@@ -153,9 +152,10 @@ function bankBy(w: WaterHere, r: number, W: number): number {
   const own = bankOf(W);
   if (!mate) return own;
   const m = RIVERS_AT[Math.abs(mate) - 1]!;
-  const M = wideOf(w, m);
-  return M <= 0 ? own : own + (bankOf(M) - own) * w[m + FULL]! * (1 - smooth(0, RIVER.meets, Math.abs(w[m]!) - bedOf(M, w[m + THREADS]!)));
+  return own + (bankMet(own, w[m]!, wideOf(w, m), w[m + THREADS]!) - own) * w[m + FULL]!;
 }
+/** The same, by that one: how far off it, its half width, its threads. */
+export const bankMet = (own: number, off: number, W: number, threads: number) => (W <= 0 ? own : own + (bankOf(W) - own) * (1 - smooth(0, RIVER.meets, Math.abs(off) - bedOf(W, threads))));
 /** How deep a braided river's bed lies there under its water, m (under 0: how high its bar stands over it): `off` its own thread's edge, `a` off its other's middle, half as wide as `wide`. */
 const barOf = (off: number, a: number, wide: number) => {
   const { side, rise, high } = RIVER.braided;
@@ -173,9 +173,28 @@ export function bedGravel(w: WaterHere): number {
 /** (Its least only from a brook's width on: where it begins, or is hardly known of, it is nought, and no slot opens all at once.) */
 const of3 = (k: readonly [number, number, number], W: number) => Math.min(k[2], k[0] * Math.min(1, W / BROOK) + k[1] * W);
 export const BROOK = 1.5;
-const bankOf = (W: number) => of3(RIVER.bank, W);
+export const bankOf = (W: number) => of3(RIVER.bank, W);
+/** How deep it is in its middle, a thread so wide on either side. */
+export const deepOf = (own: number) => of3(RIVER.deep, own);
 /** Half the width of all of its bed: its water's, its bars' and its islands' between. */
-const bedOf = (W: number, threads: number) => W * (1 + RIVER.braided.wide * Math.max(0, threads) + RIVER.branches.off * Math.max(0, -threads));
+export const bedOf = (W: number, threads: number) => W * (1 + RIVER.braided.wide * Math.max(0, threads) + RIVER.branches.off * Math.max(0, -threads));
+
+/** How far under its plain a river's bed lies, m, `off` its middle (signed), half as wide as W, where its threads lie so, its water so far under that plain (`bank`). GLSL riverBed: the same. */
+export function riverBed(off: number, W: number, threads: number, lies: readonly [number, number], bank: number): number {
+  const [braids, branches] = [Math.max(0, threads), Math.max(0, -threads)];
+  const s = Math.abs(off);
+  const own = ownOf(W, threads);
+  const at = (o: number) => Math.abs(off - o * W);
+  const a = branches > 0 ? Math.min(s, at(RIVER.branches.off * branches * lies[0]), at(RIVER.branches.off * branches * lies[1])) : at(RIVER.braided.swing * braids * lies[0]);
+  const wide = bank / RIVER.steep;
+  // Its bed: its water's, deepest in its middle; its banks.
+  const z = a < own ? bank + deepOf(own) * (1 - (a / own) ** 2) : Math.max(0, bank * (1 - (a - own) / wide));
+  // (Its bars, bare gravel with threads of water between them.)
+  if (braids <= 0) return z;
+  return Math.max(z, (bank + barOf(a - own, at(RIVER.braided.swing * braids * lies[0] + RIVER.braided.side.off * lies[1]), RIVER.braided.side.wide * W) * braids) * clamp(1 - (s - bedOf(W, braids)) / wide, 0, 1) * Math.min(1, 2 * braids));
+}
+/** Half the width of its own water, one of its threads where it runs in several. */
+export const ownOf = (W: number, threads: number) => W * (1 - RIVER.braided.thread * Math.max(0, threads) - RIVER.branches.thread * Math.max(0, -threads));
 
 /** Its water at a place (`waterOn`): the ground under it (m, as `high`), its surface (far under where there is none), how deep it is there (m; under 0, how high the ground stands over it). */
 export type Wet = { ground: number; surface: number; depth: number };
@@ -193,23 +212,15 @@ export function waterOn(w: WaterHere, h: number, lies: readonly [number, number]
     if (W <= 0) continue;
     const threads = w[r + THREADS]!;
     const held = smooth(RIVER.seen[0], RIVER.seen[1], W / Math.max(px, 1e-3));
-    const [braids, branches] = [Math.max(0, threads), Math.max(0, -threads)];
     const s = Math.abs(w[r]!);
-    const own = W * (1 - RIVER.braided.thread * braids - RIVER.branches.thread * branches);
-    const at = (off: number) => Math.abs(w[r]! - off * W);
-    const a = branches > 0 ? Math.min(s, at(RIVER.branches.off * branches * lies[0]), at(RIVER.branches.off * branches * lies[1])) : at(RIVER.braided.swing * braids * lies[0]);
     const bank = bankBy(w, r, W);
     const wide = bank / RIVER.steep;
-    // Its bed: its water's, deepest in its middle; its banks.
-    let z = a < own ? bank + of3(RIVER.deep, own) * (1 - (a / own) ** 2) : Math.max(0, bank * (1 - (a - own) / wide));
-    // (Its bars, bare gravel with threads of water between them.)
-    const bars = bedOf(W, braids);
-    if (braids > 0) z = Math.max(z, (bank + barOf(a - own, at(RIVER.braided.swing * braids * lies[0] + RIVER.braided.side.off * lies[1]), RIVER.braided.side.wide * W) * braids) * clamp(1 - (s - bars) / wide, 0, 1) * Math.min(1, 2 * braids));
+    let z = riverBed(w[r]!, W, threads, lies, bank);
     // (Past the one it runs into, neither its bed nor any word of its water: no reeds along a river that is not there.)
     const keep = keepOf(w, r, lies);
     z *= keep;
     const told = toldBy(held);
-    const d = z - bank - 2 * (1 - told) * (bank + of3(RIVER.deep, own) + 0.5) - RIVER.falls * Math.max(0, s - bedOf(W, threads) - wide) + CLEAR * (1 - keep);
+    const d = z - bank - 2 * (1 - told) * (bank + deepOf(ownOf(W, threads)) + 0.5) - RIVER.falls * Math.max(0, s - bedOf(W, threads) - wide) + CLEAR * (1 - keep);
     z *= held;
     if (z > cut) cut = z;
     if (d > deep) [deep, surface] = [d, h - bank];
@@ -223,7 +234,7 @@ export function waterOn(w: WaterHere, h: number, lies: readonly [number, number]
   // (Its sea's is its own, as ever: drawn and met by its level.)
   return out;
 }
-/** A river's water is told from a lake's by its share (`riverSeen`) being no less than this (terrain.ts WATER_KEPT: three of its steps). */
+/** A river's water is told from a lake's by its share (riverPixels.ts) being no less than this (terrain.ts WATER_KEPT: three of its steps). */
 export const RIVER_TOLD = 3 / 127;
 /** Whether a river's bed comes within so far of a place, m: no grass in a square it runs through (land.ts coversAt). */
 export const riverWithin = (w: WaterHere, reach: number): boolean =>
@@ -233,35 +244,55 @@ export const clearOfRiver = (s: number, wide: number, full: number, threads: num
   const W = wide * full;
   return W <= 0 || Math.abs(s) - bedOf(W, threads) - bankOf(W) / RIVER.steep >= RIVER.hills[0] + RIVER.hills[1] * W;
 };
-/** How much of a piece's point a river covers that it is too coarse to hold (`waterOn` `held`), 0 to 1: what is drawn of it there. */
-export function riverSeen(w: WaterHere, px: number, lies?: readonly [number, number]): number {
-  let most = 0;
-  for (const r of RIVERS_AT) {
-    const W = wideOf(w, r);
-    if (W <= 0) continue;
-    const s = Math.abs(w[r]!);
-    const share = clamp((Math.min(s + px / 2, W) - Math.max(s - px / 2, -W)) / px, 0, 1);
-    most = Math.max(most, keepOf(w, r, lies, 1) * share * Math.min(1, 3 * (1 - toldBy(smooth(RIVER.seen[0], RIVER.seen[1], W / Math.max(px, 1e-3))))));
-  }
-  return most;
-}
 /** How far a river's water is told by its depth, its bed so far held by its piece. */
 const toldBy = (held: number) => clamp(2 * held - 1, 0, 1);
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const of3Glsl = (k: readonly [number, number, number]) => `min(${f(k[2])}, ${f(k[0])} * min(1.0, W / ${f(BROOK)}) + ${f(k[1])} * W)`;
+/** GLSL: a river's bed by itself (riverBed), its threads', its banks', where it ends in another (keepBy, bankMet): the land's maker's and each pixel's (riverPixels.ts). */
+export const RIVER_BED_GLSL = `
+float bankOf(float W) { return ${of3Glsl(RIVER.bank)}; }
+float deepOf(float W) { return ${of3Glsl(RIVER.deep)}; }
+float bedOf(float W, float threads) { return W * (1.0 + ${f(RIVER.braided.wide)} * max(0.0, threads) + ${f(RIVER.branches.off)} * max(0.0, -threads)); }
+float ownOf(float W, float threads) { return W * (1.0 - ${f(RIVER.braided.thread)} * max(0.0, threads) - ${f(RIVER.branches.thread)} * max(0.0, -threads)); }
+float barOf(float off, float a, float wide) {
+  return a < wide ? ${f(RIVER.braided.side.deep)} * (1.0 - (a / wide) * (a / wide)) : max(${f(-RIVER.braided.high)}, ${f(-RIVER.braided.rise)} * max(0.0, min(off, a - wide)));
+}
+float riverBed(float off, float W, float threads, vec2 lies, float bank) {
+  float braids = max(0.0, threads);
+  float branches = max(0.0, -threads);
+  float s = abs(off);
+  float own = ownOf(W, threads);
+  float a = branches > 0.0 ? min(s, min(abs(off - ${f(RIVER.branches.off)} * branches * lies.x * W), abs(off - ${f(RIVER.branches.off)} * branches * lies.y * W))) : abs(off - ${f(RIVER.braided.swing)} * braids * lies.x * W);
+  float wide = bank / ${f(RIVER.steep)};
+  float z = a < own ? bank + deepOf(own) * (1.0 - (a / own) * (a / own)) : max(0.0, bank * (1.0 - (a - own) / wide));
+  if (braids > 0.0) z = max(z, (bank + barOf(a - own, abs(off - (${f(RIVER.braided.swing)} * braids * lies.x + ${f(RIVER.braided.side.off)} * lies.y) * W), ${f(RIVER.braided.side.wide)} * W) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
+  return z;
+}
+// How much of a river's water is there beside the one it runs into, that so far off, lies where its threads lie (known false: to its middle), foot how wide what looks is.
+float keepBy(float side, float off, float W, float threads, vec2 lies, bool known, float foot) {
+  if (W <= 0.0) return 1.0;
+  float braids = known ? max(0.0, threads) : 0.0;
+  float branches = known ? max(0.0, -threads) : 0.0;
+  float main_ = ${f(RIVER.braided.swing)} * braids * lies.x;
+  vec2 two = side * ${f(RIVER.branches.off)} * branches * lies;
+  float first = branches > 0.0 ? max(0.0, max(two.x, two.y)) : max(side * main_, side * (main_ + (braids > 0.0 ? ${f(RIVER.braided.side.off)} * lies.y : 0.0)));
+  return 1.0 - smoothstep(0.0, W * (1.0 - ${f(RIVER.braided.thread)} * braids - ${f(RIVER.branches.thread)} * branches) + foot, first * W - side * off);
+}
+float bankMet(float own, float off, float W, float threads) {
+  return W <= 0.0 ? own : mix(own, bankOf(W), 1.0 - smoothstep(0.0, ${f(RIVER.meets)}, abs(off) - bedOf(W, threads)));
+}`;
 /**
- * GLSL: the same, from a tile's numbers there (`a`: WET's; `calm`; its rivers' off, half width as much of it as it is yet, bed and how much of a river, and their threads), its heights all less `from_` (m: terrainGlsl.ts u_high, so that 32
- * bits keep them).
+ * GLSL: the same, from a tile's numbers there (`a`: WET's; `calm`; its rivers' off, half width as much of it as it is yet, bed and how much of a river, and their threads; which each is, `whose`), its heights all
+ * less `from_` (m: terrainGlsl.ts u_high, so that 32 bits keep them).
  */
 export const NEAR_WATER_GLSL = `
-struct Water_ { vec4 a; float calm; vec4 r[${RIVERS_NEAR}]; float threads[${RIVERS_NEAR}]; float mate[${RIVERS_NEAR}]; };
+struct Water_ { vec4 a; float calm; vec4 r[${RIVERS_NEAR}]; float threads[${RIVERS_NEAR}]; float mate[${RIVERS_NEAR}]; vec4 whose; };
 float overWater(float high, float s, float calm) {
   float own = min(high - s, abs(high));
   return s > -1000.0 && calm < 1.0 ? mix(high - s, own, calm) : own;
 }
-float bankOf(float W) { return ${of3Glsl(RIVER.bank)}; }
-float bedOf(float W, float threads) { return W * (1.0 + ${f(RIVER.braided.wide)} * max(0.0, threads) + ${f(RIVER.branches.off)} * max(0.0, -threads)); }
+${RIVER_BED_GLSL}
 // Its map's height there (less from_) with its rivers' plains; how much of its relief is let be: its rolling land's, its hills', its finest bumps'.
 vec4 banksAt(Water_ w, float base, float from_) {
   vec2 rises = vec2(1.0);
@@ -284,30 +315,17 @@ vec2 hilly(float relief, float about, float low, vec4 banks) {
   return vec2(own, own - (relief - about) * banks.z * banks.y);
 }
 // How much of a river's water is there beside the one it runs into (keepOf), lies where that one's threads lie (known false: to its middle).
-float keepOf(Water_ w, int i, vec2 lies, bool known, float short_) {
+float keepOf(Water_ w, int i, vec2 lies, bool known) {
   float mate = w.mate[i];
   if (mate == 0.0) return 1.0;
   int m = int(abs(mate)) - 1;
-  float W = w.r[m].y;
-  if (W <= 0.0) return 1.0;
-  float side = sign(mate);
-  float braids = known ? max(0.0, w.threads[m]) : 0.0;
-  float branches = known ? max(0.0, -w.threads[m]) : 0.0;
-  float main_ = ${f(RIVER.braided.swing)} * braids * lies.x;
-  vec2 two = side * ${f(RIVER.branches.off)} * branches * lies;
-  float first = branches > 0.0 ? max(0.0, max(two.x, two.y)) : max(side * main_, side * (main_ + (braids > 0.0 ? ${f(RIVER.braided.side.off)} * lies.y : 0.0)));
-  float own = W * (1.0 - ${f(RIVER.braided.thread)} * braids - ${f(RIVER.branches.thread)} * branches);
-  return 1.0 - w.r[m].w * smoothstep(-short_ * own, (1.0 - short_) * own, first * W - side * w.r[m].x);
+  return 1.0 - w.r[m].w * (1.0 - keepBy(sign(mate), w.r[m].x, w.r[m].y, w.threads[m], lies, known, 0.0));
 }
 float bankBy(Water_ w, int i, float W) {
   float own = bankOf(W);
   if (w.mate[i] == 0.0) return own;
   int m = int(abs(w.mate[i])) - 1;
-  float M = w.r[m].y;
-  return M <= 0.0 ? own : mix(own, bankOf(M), w.r[m].w * (1.0 - smoothstep(0.0, ${f(RIVER.meets)}, abs(w.r[m].x) - bedOf(M, w.threads[m]))));
-}
-float barOf(float off, float a, float wide) {
-  return a < wide ? ${f(RIVER.braided.side.deep)} * (1.0 - (a / wide) * (a / wide)) : max(${f(-RIVER.braided.high)}, ${f(-RIVER.braided.rise)} * max(0.0, min(off, a - wide)));
+  return mix(own, bankMet(own, w.r[m].x, w.r[m].y, w.threads[m]), w.r[m].w);
 }
 // How much of a place is a braided river's bare gravel (bedGravel).
 float bedGravel(Water_ w) {
@@ -315,7 +333,7 @@ float bedGravel(Water_ w) {
   for (int i = 0; i < ${RIVERS_NEAR} + u_zero; i++) {
     float W = w.r[i].y;
     float braids = w.threads[i];
-    if (W > 0.0 && braids > 0.0) most = max(most, keepOf(w, i, vec2(0.0), false, 0.0) * smoothstep(0.3, 0.6, braids) * (1.0 - smoothstep(-0.1 * W, bankOf(W) / ${f(RIVER.steep)}, abs(w.r[i].x) - bedOf(W, braids))));
+    if (W > 0.0 && braids > 0.0) most = max(most, keepOf(w, i, vec2(0.0), false) * smoothstep(0.3, 0.6, braids) * (1.0 - smoothstep(-0.1 * W, bankOf(W) / ${f(RIVER.steep)}, abs(w.r[i].x) - bedOf(W, braids))));
   }
   return most;
 }
@@ -330,19 +348,14 @@ vec4 waterOn(Water_ w, float h, vec2 lies, float px, float from_) {
     float W = r.y;
     if (W <= 0.0) continue;
     float threads = w.threads[i];
-    float braids = max(0.0, threads);
-    float branches = max(0.0, -threads);
     float held = smoothstep(${f(RIVER.seen[0])}, ${f(RIVER.seen[1])}, W / max(px, 1e-3));
     float s = abs(r.x);
-    float own = W * (1.0 - ${f(RIVER.braided.thread)} * braids - ${f(RIVER.branches.thread)} * branches);
-    float a = branches > 0.0 ? min(s, min(abs(r.x - ${f(RIVER.branches.off)} * branches * lies.x * W), abs(r.x - ${f(RIVER.branches.off)} * branches * lies.y * W))) : abs(r.x - ${f(RIVER.braided.swing)} * braids * lies.x * W);
     float bank = bankBy(w, i, W);
     float wide = bank / ${f(RIVER.steep)};
-    float z = a < own ? bank + min(${f(RIVER.deep[2])}, ${f(RIVER.deep[0])} + ${f(RIVER.deep[1])} * own) * (1.0 - (a / own) * (a / own)) : max(0.0, bank * (1.0 - (a - own) / wide));
-    if (braids > 0.0) z = max(z, (bank + barOf(a - own, abs(r.x - (${f(RIVER.braided.swing)} * braids * lies.x + ${f(RIVER.braided.side.off)} * lies.y) * W), ${f(RIVER.braided.side.wide)} * W) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
-    float keep = keepOf(w, i, lies, true, 0.0);
+    float z = riverBed(r.x, W, threads, lies, bank);
+    float keep = keepOf(w, i, lies, true);
     z *= keep;
-    float d = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + min(${f(RIVER.deep[2])}, ${f(RIVER.deep[0])} + ${f(RIVER.deep[1])} * own) + 0.5) - ${f(RIVER.falls)} * max(0.0, s - bedOf(W, threads) - wide) - ${f(-CLEAR)} * (1.0 - keep);
+    float d = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + deepOf(ownOf(W, threads)) + 0.5) - ${f(RIVER.falls)} * max(0.0, s - bedOf(W, threads) - wide) - ${f(-CLEAR)} * (1.0 - keep);
     cut = max(cut, z * held);
     if (d > deep) {
       deep = d;
@@ -359,14 +372,4 @@ vec4 waterOn(Water_ w, float h, vec2 lies, float px, float from_) {
   }
   deep = max(${f(CLEAR)}, deep);
   return vec4(ground, deep > 0.0 ? surface : -30000.0, deep, river);
-}
-float riverSeen(Water_ w, float px, vec2 lies) {
-  float most = 0.0;
-  for (int i = 0; i < ${RIVERS_NEAR} + u_zero; i++) {
-    float W = w.r[i].y;
-    if (W <= 0.0) continue;
-    float s = abs(w.r[i].x);
-    most = max(most, keepOf(w, i, lies, true, 1.0) * clamp((min(s + px / 2.0, W) - max(s - px / 2.0, -W)) / px, 0.0, 1.0) * min(1.0, 3.0 - 3.0 * clamp(2.0 * smoothstep(${f(RIVER.seen[0])}, ${f(RIVER.seen[1])}, W / max(px, 1e-3)) - 1.0, 0.0, 1.0)));
-  }
-  return most;
 }`;

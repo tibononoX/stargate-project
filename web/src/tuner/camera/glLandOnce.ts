@@ -10,7 +10,8 @@
 // without water still from 3 km; what lies near enough for the ground's own detail marked with the edges and drawn as before. Nothing changes lower.
 import { GRID } from './quadtree.ts';
 import { COLS, DIPS } from './terrainGlsl.ts';
-import { CRATERS_KEPT_GLSL, SLOPE_READ_GLSL, SLOPES, WATER_KEPT_GLSL } from './terrain.ts';
+import { CRATERS_KEPT_GLSL, RIVERS_BY_BIT, SLOPE_READ_GLSL, SLOPES, WATER_KEPT_GLSL } from './terrain.ts';
+import { RIVER_PIXEL_GLSL, WHOSE_BIT } from './riverPixels.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
@@ -81,6 +82,8 @@ ${WATER_KEPT_GLSL}
 vec4 pieceWater_ = vec4(-60.0, 0.0, 0.0, 0.0);
 // A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
 vec2 pieceCraters_ = vec2(0.0);
+// Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
+bool riversBy_ = false;
 vec4 slopesAt(int slot, vec2 t) {
   ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
   vec2 f = clamp(t, 0.0, ${(SLOPES - 1).toFixed(1)});
@@ -90,17 +93,30 @@ vec4 slopesAt(int slot, vec2 t) {
   uvec4 b_ = texelFetch(u_slopes, base + i + ivec2(1, 0), 0);
   uvec4 c_ = texelFetch(u_slopes, base + i + ivec2(0, 1), 0);
   uvec4 e_ = texelFetch(u_slopes, base + i + ivec2(1, 1), 0);
-  if (waterKept()) pieceWater_ = mix(mix(waterFrom(a_.b), waterFrom(b_.b), w.x), mix(waterFrom(c_.b), waterFrom(e_.b), w.x), w.y);
-  else if (cratersKept()) pieceCraters_ = mix(mix(cratersFrom(a_.b), cratersFrom(b_.b), w.x), mix(cratersFrom(c_.b), cratersFrom(e_.b), w.x), w.y);
+  if (waterKept()) {
+    uvec4 by_ = uvec4(a_.b, b_.b, c_.b, e_.b);
+    if ((by_ & ${2 ** RIVERS_BY_BIT}u) != uvec4(0u)) riversBy_ = true;
+    by_ &= ~${2 ** (RIVERS_BY_BIT + 1) - 2 ** WHOSE_BIT}u;
+    pieceWater_ = mix(mix(waterFrom(by_.x), waterFrom(by_.y), w.x), mix(waterFrom(by_.z), waterFrom(by_.w), w.x), w.y);
+  } else if (cratersKept()) pieceCraters_ = mix(mix(cratersFrom(a_.b), cratersFrom(b_.b), w.x), mix(cratersFrom(c_.b), cratersFrom(e_.b), w.x), w.y);
   uvec2 a = a_.rg, b = b_.rg, c = c_.rg, e = e_.rg;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
-}`;
+}
+// A point's two rivers, the first at its place, the second beside it (riverPixels.ts secondAt), and its water's number, which has the rest of which they are.
+uvec3 riversAt(int slot, ivec2 p) {
+  ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
+  uvec2 one = texelFetch(u_slopes, base + 2 * p, 0).ab;
+  return uvec3(one.x, texelFetch(u_slopes, base + (p.x < ${GRID} ? 2 * p + ivec2(1, 0) : ivec2(2 * (p.y % ${GRID}) + 1, p.y < ${GRID} ? 1 : 3)), 0).a, one.y);
+}
+${RIVER_PIXEL_GLSL('riversAt')}`;
 /**
  * The land's normal by its patch's slopes, `n` its mesh's before (the far land's shader's first step, glTrial.ts finerGlsl, and FS_PACK's); and
  * `mesh`, its big forms' (terrain.ts BIG_FORMS: what it is lit in bands by, its rock and snow by how steep: docs/land-up-close-plan/10 R1, R2).
  */
 export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its mesh's resolution, as far as it has turned into its parent its parent's: docs/PLANET_TERRAIN_PLAN.md
   // phase 7, terrain.ts patchSlopes and slopeOf.)
+  // (How far along its piece a pixel goes: its rivers' width in it. Taken before any branch.)
+  vec4 ab_ = vec4(dFdx(v_abk.xy), dFdy(v_abk.xy));
   if (v_slots.x >= 0) {
     vec4 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
@@ -110,6 +126,7 @@ export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its m
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceWater_ = mix(water, pieceWater_, v_abk.z);
     }
+    if (riversBy_) riversOver(v_slots.x, v_abk.xy, v_abk.z > 0.0 ? v_slots.y : -1, 0.5 * (vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z, ab_.xy, ab_.zw, spacing_ / exp2(v_depth));
     vec3 d = normalize(v_way);
     vec3 e1 = normalize(v_along - d * dot(d, v_along));
     vec3 e2 = cross(d, e1);

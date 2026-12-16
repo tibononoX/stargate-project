@@ -199,6 +199,6 @@ trees spawn ON the river itself too"; test/riverBends.test.ts, wetGround.test.ts
 a braided one parts round long bars of gravel and joins again, as the owner then drew it (its first threads ran aside into the woods: [part 12](12-the-water-near.md)). Seen by eight rivers, 9 to 290 m wide. The card's land and the processor's: 0.6 mm apart at most at the
 finest; their trees the same but for 3 in 1,000, as before. Not timed.
 
-Left, there before: a brook fades for a stretch where the land's finer pieces end. (A jagged wall across a frozen river at -2.797, -42.757, a tear in the land: gone the same day, [DETAIL_PLAN](../DETAIL_PLAN.md) phase 1.)
+(A brook that faded for a stretch where the land's finer pieces end, there before: gone the same day, [DETAIL_PLAN](../DETAIL_PLAN.md) phase 2. A jagged wall across a frozen river at -2.797, -42.757, a tear in the land: gone the same day, [DETAIL_PLAN](../DETAIL_PLAN.md) phase 1.)
 
 Fire's cost from the air, measured 2026-12-16 (world 3000, 2560 by 1440, fire on and off in place): from 700 m to 3 km up, under 1 ms a frame.

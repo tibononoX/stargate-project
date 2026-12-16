@@ -11,6 +11,7 @@ import { MAP_READ_GLSL, ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './g
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS, WATER_KEPT_GLSL } from './terrain.ts';
+import { RIVER_KEPT_GLSL } from './riverPixels.ts';
 import { KNOWN, NEAR_WATER_GLSL, RIVER, RIVER_TOLD, RIVERS_MET, RIVERS_NEAR, UNKNOWN_OFF } from './nearWater.ts';
 import { BED_FROM, RIVERS_KEPT } from './valleys.ts';
 import { RIVER_BENDS_GLSL } from './riverBends.ts';
@@ -137,11 +138,12 @@ ivec2 readAt_;
 vec2 readIn_;
 // How wide its cells are, m.
 float readCell_;
-${NEAR_WATER_GLSL}
+${NEAR_WATER_GLSL}${RIVER_KEPT_GLSL}
 ${RIVER_BENDS_GLSL(FACE * 4 ** LEVELS)}
 // None: its sea's level alone where no finer tile is, and on a world without water: its land never drawn under that.
 Water_ noWater() {
   Water_ w;
+  w.whose = vec4(0.0);
   w.a = vec4(0.0);
   w.calm = 1.0;
   for (int k = 0; k < ${RIVERS_NEAR}; k++) {
@@ -243,6 +245,7 @@ ${Array.from({ length: RIVERS_NEAR }, (_, k) => `  {
   }`).join('\n')}
   // (Which of these each runs into, by which side.)
 ${Array.from({ length: RIVERS_NEAR }, (_, k) => `  if (runs[${k}] != 0.0) w.mate[${k}] = sign(runs[${k}]) * dot(vec4(equal(whose, vec4(abs(runs[${k}])))), vec4(1.0, 2.0, 3.0, 4.0));`).join('\n')}
+  w.whose = max(whose, vec4(0.0));
   return w;
 }
 // The map's numbers there at a level (lod.ts whole, the same): the finest that has its tile there (never a coarser, once the patch is made: glTerrain.ts),
@@ -303,6 +306,9 @@ vec4 lastMap;
 vec3 lastShape;
 // Its water there: how deep (m; under 0, how high the ground stands over it), what a river covers that the piece can't hold, its salt, its gravel (nearWater.ts).
 vec4 lastWater;
+// Its gravel but for its rivers' beds, and those rivers (riverPixels.ts): what each pixel draws them by.
+float mapGravel_;
+uvec3 lastRivers;
 // Whether its sea reaches there: not in a hollow lower than it (globeMap.ts SEA_OVER).
 bool seaHere_;
 // What its heights are counted from, m over the gate's ground: near its own there (u_high), so that 32 bits keep them to a fraction of a millimetre, not
@@ -345,6 +351,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
         water.r = read.r;
         water.threads = read.threads;
         water.mate = read.mate;
+        water.whose = read.whose;
       }
     } else {
       sum += r.x - m.x;
@@ -387,7 +394,9 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec2 lies = threadsOf(own, water);
   vec4 wet = waterOn(water, h, lies, px, u_high);
   // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
-  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0), lies), ${f(RIVER_TOLD)} * wet.w), water.a.z, max(water.a.w, bedGravel(water)));
+  lastWater = vec4(wet.z, ${f(RIVER_TOLD)} * wet.w, water.a.z, max(water.a.w, bedGravel(water)));
+  mapGravel_ = water.a.w;
+  lastRivers = riversKept(water, lies, px);
   seaHere_ = water.a.x > -0.5;
   h = wet.x;
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
@@ -420,6 +429,9 @@ uniform vec2 u_spacing;
 uniform int u_pass;
 uniform usampler2D u_fineHeights;
 layout(location = 0) out uvec4 o;
+// (Pass 1's rivers, a point's two: riverPixels.ts. Pass 2 lays them beside its slopes.)
+layout(location = 1) out uvec4 rivers_;
+uniform usampler2D u_fineRivers;
 vec3 stepOf(vec2 ab) { return (ab.x - ${f(GRID / 2)}) * u_along + (ab.y - ${f(GRID / 2)}) * u_across; }
 // The sine and cosine of the angle between the ways to two of the patch's points, from their steps (terrain.ts sineBetween).
 vec2 between(vec3 x, vec3 y) {
@@ -464,7 +476,16 @@ void main() {
     // (And its craters', pass 1's: terrain.ts CRATERS_KEPT_GLSL.)
     vec2 craters = uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).ba);
     // (Or its water, pass 1's as it is: WATER_KEPT_GLSL.)
-    o = uvec4(slopeAt(t, false), slopeAt(t, true), waterKept() ? texelFetch(u_fineHeights, t + 1, 0).b : cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, 0u);
+    // (Its rivers, at its mesh's own points alone, the second where secondAt has it.)
+    uint river = 0u;
+    if (waterKept()) {
+      ivec2 p = t / 2;
+      ivec2 e = t & 1;
+      if (e == ivec2(0)) river = texelFetch(u_fineRivers, t + 1, 0).r;
+      else if (e.y == 0) river = texelFetch(u_fineRivers, 2 * p + 1, 0).g;
+      else if (e.x == 1 && p.y < 2 && (p.y == 0 || p.x == 0)) river = texelFetch(u_fineRivers, ivec2(${2 * GRID}, 2 * (p.x + ${GRID} * p.y)) + 1, 0).g;
+    }
+    o = uvec4(slopeAt(t, false), slopeAt(t, true), waterKept() ? texelFetch(u_fineHeights, t + 1, 0).b : cratersKept() ? cratersPacked(craters.x, craters.y) : 0u, river);
     return;
   }
   // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
@@ -474,6 +495,7 @@ void main() {
   bool fine = u_pass == 1;
   ivec2 t = ivec2(gl_FragCoord.xy) - u_origin - (fine ? 1 : ${BORDER});
   vec2 ab = fine ? vec2(t) * 0.5 : vec2(t);
+  rivers_ = uvec4(0u);
   ivec2 odd = t & 1;
   vec2 e = vec2(odd);
   float spacing = fine ? 0.5 * u_spacing.x : u_spacing.x;
@@ -482,6 +504,7 @@ void main() {
   vec4 map0 = vec4(0.0);
   vec3 shape0 = vec3(0.0);
   vec4 water0 = vec4(0.0);
+  uvec3 rivers0 = uvec3(0u);
   for (int i = 0; i < 3 + u_zero; i++) {
     if (i >= count) break;
     vec2 at = fine || i == 0 || odd == ivec2(0) ? ab : i == 1 ? ab - e : ab + e;
@@ -491,11 +514,13 @@ void main() {
     if (i == 0) {
       map0 = lastMap;
       shape0 = lastShape;
-      water0 = vec4(lastWater.xyz, seaHere_ ? lastWater.w : -1.0 - lastWater.w);
+      water0 = vec4(lastWater.xyz, seaHere_ ? mapGravel_ : -1.0 - mapGravel_);
+      rivers0 = lastRivers;
     }
   }
   if (fine && waterKept()) {
-    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), waterPacked(water0.x, water0.y, water0.z, water0.w), 0u);
+    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), waterPacked(water0.x, water0.y, water0.z, water0.w) | rivers0.z, 0u);
+    rivers_ = uvec4(rivers0.xy, 0u, 0u);
     return;
   }
   if (fine) {

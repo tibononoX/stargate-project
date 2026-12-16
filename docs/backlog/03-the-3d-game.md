@@ -82,7 +82,7 @@ hovering (4:05), the sky's bands (1:35), the pilot seen only close up (2:06), MA
 **The light**
 - **3:25, faint straight rays in the sky, right of the moon**: likely the sky's table, too coarse so near the moon. To be seen again without the video's compression.
 
-**Detail that changes in sight** (2:18 the rivers, 3:09 the tree line, 4:02 the cliffs): [DETAIL_PLAN](../DETAIL_PLAN.md), their causes in it. The cliffs were tears in the land: gone, 2026-12-16 (its phase 1).
+**Detail that changes in sight** (2:18 the rivers, 3:09 the tree line, 4:02 the cliffs): [DETAIL_PLAN](../DETAIL_PLAN.md), their causes in it. The cliffs were tears in the land, and the rivers now look the same at every distance: 2026-12-16 (its phases 1 and 2).
 
 **Speed, and the rest**
 - **In flight 40 frames a second on average, 20 at the worst** (2:05 to 2:11, 2:22 to 2:35, 3:52 to 4:00), 57 on the ground; the limit is 60. Both are too slow: at 2:10 the

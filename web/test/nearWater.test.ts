@@ -4,7 +4,7 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { faceWay, globeSteps, lakeAt, levelSize, oneAt, SALT_LIES, SALT_SIDES, saltLies, TILE, TILE_SIDE, TILE_WATER, tileOf, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { Lod } from '../src/tuner/camera/lod.ts';
-import { BANKS, banksAt, barredBy, bedGravel, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverSeen, riverWithin, RIVERS_AT, WATER_NUMBERS, waterOn, WETNESS, type WaterHere } from '../src/tuner/camera/nearWater.ts';
+import { BANKS, banksAt, barredBy, bedGravel, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverWithin, RIVERS_AT, WATER_NUMBERS, waterOn, WETNESS, type WaterHere } from '../src/tuner/camera/nearWater.ts';
 import { NEAR_WATER_PAINT_GLSL } from '../src/tuner/camera/nearWaterPaint.ts';
 import { lakeGround, type DistrictLake } from '../src/tuner/camera/shapes.ts';
 import { waterFrom, waterPacked } from '../src/tuner/camera/terrain.ts';
@@ -194,17 +194,12 @@ describe('what its water makes of the land', () => {
     expect([parts(water(-1, [-1, 1])), parts(water(-1, [0, 0])), parts(water(-1, [1, 1]))]).toEqual([3, 1, 2]);
   });
 
-  it('tells a river too narrow for a piece as so much of its land, never half by its depth', () => {
+  it('tells a river too narrow for a piece by its depth as a whole or not at all, never one point of it here and there', () => {
     const W = 10;
     for (const px of [1, 4, 8, 20, 100]) {
-      const depths = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, [0, 0], px).depth);
-      const wide = depths.filter((d) => d > 0).length;
-      // (By its depth where that shows it two pieces wide or more, never one point of it here and there: beads, seen from high up; else not at all.)
+      const wide = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, [0, 0], px).depth).filter((d) => d > 0).length;
       expect(wide === 0 || wide >= 2 * px, `${px}: ${wide}`).toBe(true);
-      if (wide === 0) expect(riverSeen(river(0, W), px)).toBeGreaterThan(Math.min(0.9, (1.5 * W) / px));
     }
-    expect(riverSeen(river(0, W), 1)).toBe(0);
-    expect(riverSeen(river(300, W), 100)).toBe(0);
   });
 
   it('parts its sea from a hollow lower than it: land between, the sea’s share told apart from its lakes’', () => {

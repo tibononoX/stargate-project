@@ -4,6 +4,7 @@
 import { COVERS, SNOW } from './cover.ts';
 import { look } from './look.ts';
 import { FILM, RIVER_TOLD } from './nearWater.ts';
+import { HIDES } from './riverPixels.ts';
 import { POOLS } from './wetGround.ts';
 import { WATER_KEPT_GLSL } from './terrain.ts';
 
@@ -11,9 +12,9 @@ import { WATER_KEPT_GLSL } from './terrain.ts';
 export const PAINTS = { salt: [0.88, 0.86, 0.8], gravel: [0.6, 0.57, 0.5], loess: [0.72, 0.64, 0.44], river: [0.06, 0.16, 0.24], saltWater: [0.2, 0.46, 0.48], black: [0.1, 0.1, 0.07] } as const;
 /**
  * Its shore: bare ground from so high over its water (m) down, wet from so much under that; a salt flat's and a gravel bed's edges in patches so ragged (of their
- * shares), as far as a pixel sees them; no crust where its ground is steeper than `level` (how far up it faces: none, all). Ice on it, blown bare of snow here and there: how much snow lies on it; its own colour.
+ * shares), as far as a pixel sees them; how much of a pixel a river's bed is, of what its water hides there (`bed`), and with the wet edges of its bars (`bars`); no crust where its ground is steeper than `level` (how far up it faces: none, all). Ice on it, blown bare of snow here and there: how much snow lies on it; its own colour.
  */
-export const SHORE = { bare: [1.3, 0.15], wet: [0.3, 0.02], ragged: 0.3, level: [0.91, 0.97], ice: [0.66, 0.77, 0.82] } as const;
+export const SHORE = { bare: [1.3, 0.15], wet: [0.3, 0.02], ragged: 0.3, level: [0.91, 0.97], bed: 1.7, bars: 2.9, ice: [0.66, 0.77, 0.82] } as const;
 
 /** A swamp's dark water gives way to its lake's own as it deepens, m. */
 export const DARK = [0.7, 1.9] as const;
@@ -39,7 +40,7 @@ float poolK_ = 0.0;
 float sealess_ = 0.0;`;
 export const NEAR_WATER_PAINT_GLSL = `
 ${WATER_KEPT_GLSL}
-// How much of it a river covers that its piece is too coarse to hold.
+// How much of it a river's water hides, worked out by each pixel (riverPixels.ts).
 float shareK_ = 0.0;
 // Its ground by its water: before its colours are mixed (soilC_, woodedC_: coversHere's), its salt's, its gravel's and its shore's where they lie. (dD: how much its
 // depth changes across a pixel; px: the pixel, m; ny: how far up its big forms face.)
@@ -70,6 +71,9 @@ void groundByWater(vec3 q, float px, float dD, float ny) {
   mudK_ = wet_ * smoothstep(-0.4 - soft, -0.04 + soft, w.x + 0.5 * n);
   riverK_ = smoothstep(0.3, 0.7, w.y / ${f(RIVER_TOLD)});
   shareK_ = clamp((w.y - ${f(RIVER_TOLD)}) / ${f(1 - RIVER_TOLD)}, 0.0, 1.0);
+  // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
+  shore = max(shore, min(1.0, ${f(SHORE.bed)} * shareK_));
+  dampK_ = max(dampK_, min(1.0, mix(${f(SHORE.bed)}, ${f(SHORE.bars)}, gravelK_) * shareK_));
   waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(${DARK.map(f).join(', ')}, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
@@ -95,8 +99,9 @@ vec3 waterOver(vec3 c, vec3 q, float high, float px) {
   vec3 still = mix(seaAt(-deep), ${v3(PAINTS.saltWater)}, 0.7 * salt);
   vec3 own = mix(still, ${v3(PAINTS.river)}, riverK_);
   // (Black in a swamp, brown in a bog, over the peat and the leaves that stain it: docs/biomes-plan/04.)
-  own = mix(own, ${v3(PAINTS.black)}, (1.0 - smoothstep(${DARK.map(f).join(', ')}, deep)) * clamp(0.9 * (cw${COVERS.indexOf('swamp forest')}_ + cw${COVERS.indexOf('bog')}_) + 0.5 * cw${COVERS.indexOf('marsh')}_, 0.0, 1.0));
-  own = mix(c, own, max(1.0 - exp(-1.6 * deep), step(0.001, shareK_)));
+  // (Not a river's where most of its pixel is its bank: near one its water runs clear between its reeds.)
+  own = mix(own, ${v3(PAINTS.black)}, (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(${DARK.map(f).join(', ')}, deep)) * clamp(0.9 * (cw${COVERS.indexOf('swamp forest')}_ + cw${COVERS.indexOf('bog')}_) + 0.5 * cw${COVERS.indexOf('marsh')}_, 0.0, 1.0));
+  own = mix(c, own, max(1.0 - exp(-${f(HIDES)} * deep), shareK_ / max(waterK_, 1e-3)));
   float sooner = 1.5 * smoothstep(-300.0, 0.0, -deep);
   float ice = max(smoothstep(2.0, -1.0, own_.x - u_land.z * high - sooner), smoothstep(-1.0, 1.0, (${f(SNOW.at)} - (seasonC_ - 1.5 * fieldC_) + sooner) / ${f(SNOW.soft)}));
   iceK_ = waterK_ * ice;

@@ -4,7 +4,7 @@ The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs sho
 detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
 cliffs in waves whose shape jumps (docs/BUGS.md).
 
-**Where it stands:** phase 1 done (2026-12-16). One phase at a time, each on the owner's OK.
+**Where it stands:** phases 1 and 2 done (2026-12-16). One phase at a time, each on the owner's OK.
 
 **The rule it works to:** a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it. Nothing is found by a cell or a piece that its
 neighbour does not know of.
@@ -85,14 +85,31 @@ by rivers on every world, some gates with it perhaps. The tool for pictures agai
 **Found on the way.** Windows' shader compiler takes minutes, or takes the whole graphics process down, over an array written in a loop by a number worked out as it runs: the reading is written in vectors. The land's
 program compiles in 11 s (8 before), the trees' in 39 (32), on the first load after a change alone. Not timed in play: another game was open.
 
-### Phase 2. One river at every distance
-- **Each piece keeps how far off the river's middle its points are**, and how wide it is, in place of a share. That distance changes evenly from point to point, so a pixel finds the river's edge
-  sharply even where the points lie farther apart than the river is wide.
-- **Each pixel then draws the same river**: the same bed, water, gravel and threads, at 100 m as at 10 km; what is under a pixel wide goes into its mean. The carved bed comes in under it, unseen.
-- `riverSeen` and the step from share to depth go; the map seen from space keeps its own share, made from the same width.
+### Phase 2. One river at every distance (done 2026-12-16)
+- **Each point of a piece keeps how far off its rivers' middles it is**, the two nearest, with their widths and their threads (riverPixels.ts), in place of a share. It costs no memory on the card: one of
+  the four numbers of the slopes' atlas was unused (and the near land has no room for a texture more: 16 of 16).
+- **Each pixel then draws the same river**: the same bed, water, gravel, threads and mouths from 100 m as from 20 km; what is narrower than it goes into its mean. The carved bed comes in under it, unseen.
+- `riverSeen` and the step from share to depth are gone. The map seen from space keeps its own share: it takes over where a pixel is 300 m wide.
 
-Costs: one more number of 32 bits a point of each piece's slopes, some 17 MB on the card for the 1,024 pieces held; the threads' noise in the pixels of a river alone. To be timed.
-Done when: one flies from 5 km to the bank of four rivers (a brook, one 30 m wide, a braided one, a great one) and its width on the land, measured on the pictures, stays within a tenth.
+Measured from straight above, without trees nor light (.claude/near-water-scripts/profile.mjs, this machine's alone). What the brook's water adds up to across it, m:
+
+| From | 300 m | 800 m | 1.5 km | 2.5 km | 4 km | 6.5 km | 10 km |
+|---|---|---|---|---|---|---|---|
+| Before | 8.3 | 12.8 | 12.6 | 9.7 | 8.7 | 7.0 | 5.7 |
+| After | 6.5 | 7.3 | 7.6 | 7.7 | 7.8 | 8.1 | 6.7 |
+
+How far each river's colour is from what it is from 800 m, blurred as a pixel there blurs it (CIE ΔE; under some 2, not seen side by side):
+
+| | 2.5 km, before | after | 4 km, before | after | 6.5 km, before | after |
+|---|---|---|---|---|---|---|
+| A brook, 13 m wide | 11.2 | 1.4 | 13.6 | 2.9 | 15.8 | 5.5 |
+| A braided one of 24 m | 6.7 | 1.9 | 4.8 | 2.6 | 1.8 | 3.2 |
+| A braided one of 44 m | 3.3 | 0.8 | 2.6 | 0.7 | 1.6 | 0.8 |
+| A great one, 290 m (from 1.5 km) | 0.2 | 0.2 | 0.4 | 0.4 | 0.7 | 0.3 |
+
+The great one's width: 274 to 277 m from 1.5 to 6.5 km. In test/riverPixels.test.ts: as much water and as much bare bed, within 12 %, for a pixel from a 50th to 20 times the river's half width.
+
+**Left:** where three rivers meet within one step of a piece, the third is not drawn there (gaps of a few pixels, seen from 80 km up). Not timed: another game was open; the programs compile in the same time as before.
 
 ### Phase 3. One colour from the boots to space
 - **What grows colours its ground**: each cover's grasses, straw, heads, bushes and flowers read off their own pictures, as the trees' crowns are, by how much of the ground they hide and by the season; that mean is
