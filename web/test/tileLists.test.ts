@@ -26,7 +26,7 @@ function found(lists: TileLists, level: number, d: V3): { count: number; first: 
   }
   return null;
 }
-const packed = (k: Piece) => [k.a[0], k.a[1], k.a[2], k.bedA, k.b[0], k.b[1], k.b[2], k.bedB, k.side, k.floor, k.reach, k.wide, k.pattern + (k.head ? 16 : 0), k.phase, k.wave, k.step].map(Math.fround);
+const packed = (k: Piece) => [k.a[0], k.a[1], k.a[2], k.bedA, k.b[0], k.b[1], k.b[2], k.bedB, k.side, k.floor, k.reach, k.wide, k.pattern + (k.head ? 16 : 0) + (k.last ? 32 : 0) + (k.wave > 0 ? 64 : 0) + 128 * k.stem + (k.joins > 0 ? 2 ** 18 : 0) + 2 ** 19 * Math.round(31 * (k.fed ?? 0)), k.phase, k.into, k.step].map(Math.fround);
 
 describe('a tile’s lists for the graphics card', () => {
   it('hold, for every cell of a tile, the rivers’ and streams’ pieces the processor’s loop reads there', { timeout: 60_000 }, () => {

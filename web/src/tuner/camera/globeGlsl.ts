@@ -197,6 +197,20 @@ vec3 asSeen(vec3 x) {
 #endif
 `;
 /**
+ * GLSL, once a pixel's shader: a colour as the screen takes it, its 256 steps hidden: half a step more or less a pixel, in a fine even grain that stays where it is (Jimenez's
+ * interleaved gradient noise, 2014), each colour its own. Without it a night's sky, a dozen steps in all, lay in bands 250 px wide (the owner's video, 2026-12-16). After the
+ * eye's curve, last of all.
+ */
+export const DITHER_GLSL = `
+#ifndef DITHER_GLSL_
+#define DITHER_GLSL_
+vec3 dithered(vec3 c) {
+  vec3 n = fract(52.9829189 * fract(gl_FragCoord.x * vec3(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3(0.00583715, 0.06711056, 0.07193321)));
+  return c + (n - 0.5) / 255.0;
+}
+#endif
+`;
+/**
  * GLSL: the planet's air as light crosses it (air.ts, docs/REAL_SKY_PLAN.md phase 4), what the sky's tables need alone (glSky360.ts Sky360: the sky seen from the
  * eye, the light scattered many times) and the rest of GLOBE_GLSL with it: its gas, its dust, its haze and its ozone, each as thick as it is at each height; how
  * much of the sun is left so high up; the light along a way, scattered once by each as it does (Rayleigh's, Cornette and Shanks's), and many times (Hillaire 2020's

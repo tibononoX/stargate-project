@@ -81,29 +81,15 @@ Left (the light's rework done for the disc and the square, 2026-12-14): the reli
 
 ### The owner's night flight over the rivers (the owner's video and its log, 2026-12-16)
 World 3000 by night, from the gate to the rivers by jumper, 4 min 25. Times are the video's; the log is logs/play3d/2026-12-16T15-06-03-2r3g.log (this machine's alone). The owner's
-seven first, then what the video and the log showed besides. Causes are read in the code, none mended yet; "likely" where not proven.
+seven first, then what the video and the log showed besides. Causes are read in the code; "likely" where not proven.
 
-**The eye and the light**
-- **1:01, the cabin's lamps come on bright, then dim** (the owner's): the eye. It is open for the night as they light, then closes over some 0.3 s (glSky360.ts `metered`).
-- **1:11, powering up shows the outside** (the owner's): seated in the jumper unpowered, the eye goes by the cabin's walls alone, so the night outside is black; powered, the
-  cabin counts for a fifth of what it sees (jumperHere.ts `CABIN.flown`) and its lamps dim, all at once. A step where there should be none.
-- **4:05, hovering still, the picture darkens by some 40 %, and brightens again on moving**: likely the headlight, which the eye meters by two rays to the land (torch.ts
-  `beamPool`): as the jumper levels they land nearer. The same jumps at 3:58 and 4:08. Its light should be measured over the beam, and eased.
-- **1:35, bands in the sky** (the owner's): the picture is written in 8 bits with no dither anywhere. At 1:38, 1,600 px of sky hold some 12 shades, in bands to 250 px wide.
+Mended 2026-12-16 (docs/jumper-plan/11-flown/02-then.md, the end): the cabin's lamps that dazzled then dimmed (1:01), the power showing the outside (1:11), the dark while
+hovering (4:05), the sky's bands (1:35), the pilot seen only close up (2:06), MATCHING GROUND SPIN over the ground (2:25, 3:11).
+
+**The light**
 - **3:25, faint straight rays in the sky, right of the moon**: likely the sky's table, too coarse so near the moon. To be seen again without the video's compression.
 
-**The jumper**
-- **2:06, the pilot seen only close up** (the owner's): people are drawn within 12 m of the eye alone (glTrial.ts `all`), and the far view goes from 8 to 90 m.
-- **2:25 and 3:11, "MATCHING GROUND SPIN" while braking 100 m over the ground**: meant for coming down from space. It asks only whether the engines push against the ground's turning,
-  never how high one is (jumperHud.ts `matchingOf`).
-
-**Detail that changes in sight**
-- **2:18, the rivers** (the owner's): from afar a river is a share of each piece, one plain pale band its main width; nearer its bed is cut, with its gravel and its threads, some 2.5 times
-  as wide (nearWater.ts `RIVER.seen`, `riverSeen`). Between the two it thins out or ends in a round tip. The threads of 2026-12-16 made the two differ more.
-- **3:09, the tree line** (the owner's): likely where single trees end and their wood is painted flat on the land, with none of its height, so a ridge's line drops by a tree's height.
-- **4:02, the cliffs' waves, and their changes** (the owner's): likely a wall all but upright, held by the land's square grid: where it runs aslant it comes out in teeth, and each
-  finer piece cuts them elsewhere. The same as the wall across the frozen river at -2.797, -42.757.
-- The owner: "Switching LODs should be as discreet as possible, the user should notice it as rarely as possible"; the planet's whole detail "will need full rework/enhancement at some point".
+**Detail that changes in sight** (2:18 the rivers, 3:09 the tree line, 4:02 the cliffs): [DETAIL_PLAN](../DETAIL_PLAN.md), their causes in it. The cliffs were tears in the land, and the rivers now look the same at every distance: 2026-12-16 (its phases 1 and 2).
 
 **Speed, and the rest**
 - **In flight 40 frames a second on average, 20 at the worst** (2:05 to 2:11, 2:22 to 2:35, 3:52 to 4:00), 57 on the ground; the limit is 60. Both are too slow: at 2:10 the

@@ -2,7 +2,7 @@
 // river; the card's rule by the same numbers. (The two sides' land measured against each other in the game: compareTerrain().)
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/tuner/camera/globeMap.ts';
-import { NO_WATER_HERE, RIVER, THREADS_AT, WIDE_AT, YET } from '../src/tuner/camera/nearWater.ts';
+import { NO_WATER_HERE, RIVER, RIVERS_AT, WATER_NUMBERS } from '../src/tuner/camera/nearWater.ts';
 import { LATTICES, SHAPE } from '../src/tuner/camera/relief.ts';
 import { BENDS, BENDS_MOST, bendsAt, bendsIn, bent, RIVER_BENDS_GLSL, THREADING, threadsAt } from '../src/tuner/camera/riverBends.ts';
 import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
@@ -29,16 +29,15 @@ describe('a river’s bends', () => {
     expect(bendsIn(1, 500, 1000)).toBeLessThan(0.1);
   });
   it('move its rivers alone: its lakes, its salt, its gravel and its calm are its own', () => {
-    const [own, aside] = [Float32Array.from({ length: 14 }, (_, k) => k), Float32Array.from({ length: 14 }, (_, k) => 100 + k)];
-    expect([...bent(own, aside)]).toEqual([0, 1, 2, 3, 104, 105, 106, 7, 108, 109, 110, 111, 112, 113]);
+    const [own, aside] = [Float32Array.from({ length: WATER_NUMBERS }, (_, k) => k), Float32Array.from({ length: WATER_NUMBERS }, (_, k) => 100 + k)];
+    expect([...bent(own, aside)]).toEqual(Array.from({ length: WATER_NUMBERS }, (_, k) => (k < RIVERS_AT[0]! ? k : 100 + k)));
   });
 });
 
 describe('a braided river’s threads', () => {
   const river = (wide: number, threads = 1) => {
     const w = Float32Array.from(NO_WATER_HERE);
-    for (const k of WIDE_AT) w[k] = wide;
-    [w[THREADS_AT], w[YET], w[YET + 1]] = [threads, 1, 1];
+    w.set([0, wide, 0, 1, threads], RIVERS_AT[0]!);
     return w;
   };
   it('follow it: from one bank to the other they hardly change, along it they swing from side to side, so that none runs aside into a bank', () => {
@@ -77,7 +76,7 @@ describe('the card’s rule', () => {
     }
     for (const v of [BENDS.salt, THREADING.salt, THREADING.size]) expect(text).toContain(String(v));
     expect(MAKER_FS).toContain(text);
-    expect(MAKER_FS).toContain('if (i == 7 && water.b.y <= 0.0 && water.c.y <= 0.0) break;');
+    expect(MAKER_FS).toContain('if (i == 7 && !bends_) break;');
     expect(MAKER_FS).toContain('if (i == 7) local_ += bendsAt(own);');
   });
 });

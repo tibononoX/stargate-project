@@ -12,7 +12,7 @@ import { STRIDE, VARIANTS, type Tree } from '../trees/make.ts';
 import { forestLooks, impostorLooks, kindYears, YEAR_PIXEL_GLSL, type LookNow } from './treeYear.ts';
 import { ENV, SEED } from './planet.ts';
 import { worldForms } from './worldBlock.ts';
-import { AIR_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, DITHER_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { coverCrowns, CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { LAND_SEEN_GLSL } from './light.ts';
@@ -204,7 +204,7 @@ ${SHOWN_GLSL}
 ${TREE_GLSL}
 ${yearGlsl(depth)}
 ${SPIN}
-${depth ? '' : LIT + GATE_LAMPS_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
@@ -228,7 +228,7 @@ ${
   float open_ = openAt(v_at, world) * v_shine.w;
   // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  o = vec4(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(dithered(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)), 1.0);
 }`
 }`;
 
@@ -306,7 +306,7 @@ ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${impostorGlsl(true)}
 ${SPIN}
-${depth ? '' : LIT + GATE_LAMPS_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL}
 out vec4 o;
 void main() {
   // (How wide a pixel is there, m.)
@@ -337,7 +337,7 @@ ${
   if (foliage > 0.5) own_ = mix(own_, yearMean(v_year, leaf_, v_look.a), smoothstep(0.1, 0.35, seen_));
   else ao *= STEM_AO;
   own_ *= v_how.y;
-  o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(dithered(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)), 1.0);
 }`
 }`;
 
@@ -534,7 +534,7 @@ ${DOT_GLSL}
 ${YEAR_PIXEL_GLSL}
 ${RICHER_GLSL}
 ${FACING_GLSL}
-out vec4 o;
+${DITHER_GLSL}out vec4 o;
 void main() {
   uint its = v_its.x;
   if (!shownBy(vec2(0.0, float((its >> 23) & 255u) / 255.0))) discard;
@@ -595,7 +595,7 @@ void main() {
   vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);
   vec3 s1_ = sqrt(t_);
   vec3 s2_ = sqrt(s1_);
-  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3(1.0)), c.a);
+  o = vec4(dithered(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3(1.0))), c.a);
 }`;
 
 /** How high a tree's corners go, m. */

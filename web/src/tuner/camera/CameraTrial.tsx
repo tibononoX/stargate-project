@@ -50,7 +50,7 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
+import { DOWN, flownOn, lampsSoon, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -369,7 +369,7 @@ function matchingNow(ship: Body, aloft: Aloft | null, spin: V3): Matching | null
   if (!ship.drove) return null;
   const up = aloft ? unitOf(aloft.p) : wayTo(ship.at[0], ship.at[2]);
   const r = aloft ? Math.hypot(...aloft.p) : RADIUS + ship.at[1];
-  const m = matchingOf(seenOf(ship, aloft, null), ship.drove, outOf(frameAt(up), spin), r, FLIGHT.bear * 9.80665);
+  const m = matchingOf(seenOf(ship, aloft, null), ship.drove, outOf(frameAt(up), spin), r, FLIGHT.bear * 9.80665, r - RADIUS);
   return m && { what: 'GROUND SPIN', ...m };
 }
 /**
@@ -1080,6 +1080,8 @@ export function CameraTrial() {
     let shipLook: ShipLook = PARKED_LOOK;
     let shipLamps: LampsKept = { lamps: LAMPS_OUT, away: LAMPS_AFTER };
     let shipLampsWay = LAMPS_DARK;
+    /** How far its cockpit is as flown (jumperHere.ts flownOn). */
+    let shipFlown = 0;
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
     /** Its jumper as its drive's moments were last heard: powered, its pods' way. */
@@ -1893,6 +1895,7 @@ export function CameraTrial() {
         // (Each group heard as it comes on, through the place: jumperLampSounds.ts.)
         for (const group of lampsLit(lampsWere, shipLamps.lamps)) audio.ambiencePlay(lampHit(group, ++lampHits));
         shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
+        shipFlown = flownOn(shipFlown, !!ship?.on || pilotSeat, dt);
         const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), dials: [...dials] as const, drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
@@ -2516,9 +2519,11 @@ export function CameraTrial() {
         const inside = !!ship && !!parked && cabinFor(parked, { cockpit: 0, aft: 0 }, eye).share > 0.5;
         audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);
       }
-      const inside = !free && rig.far < 0.6 && rig.map < 0.02;
+      /** Seen from outside the jumper he sits in (his own camera, its back to the cabin's wall, is not the view: he was left out of it but for a zoom). */
+      const outside = !free && !!chase && !!piloted;
+      const inside = !free && !outside && rig.far < 0.6 && rig.map < 0.02;
       /** Flown seen from outside, the map shut: its HUD on the screen. */
-      const hudOutside = !free && !!chase && !!piloted && mapNow.current === null;
+      const hudOutside = outside && mapNow.current === null;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)
       // (The ground's view moved by hand: the land made round where it looks.)
       const round = free && !(dived && !realFree) ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : shipHigh ? { x: shipHigh.x, y: groundUnder(shipHigh.x, shipHigh.z), z: shipHigh.z } : (px || pz) && !dived ? { x: who.x + px, y: groundUnder(who.x + px, who.z + pz), z: who.z + pz } : who;
@@ -2605,7 +2610,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 }, outside: hudOutside } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null, fars: navFars.said } } : null } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, flown: shipFlown, soon: lampsLook(lampsSoon(shipLamps.lamps)), hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 }, outside: hudOutside } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null, fars: navFars.said } } : null } : null,
       });
       cut?.lap('After the scene');
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white

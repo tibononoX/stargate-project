@@ -96,7 +96,7 @@ describe('over to another world, its frame the page\'s (CameraTrial.tsx goOver, 
     // (A scene let go of gives the card all of it back.)
     const gone = trial.slice(trial.indexOf('  letGo(scene: WorldScene) {'), trial.indexOf("  /** The eye's cells of the land's look and relief"));
     for (const line of ['scene.forest.dispose();', 'scene.woods.dispose();', 'scene.things.dispose();', 'scene.terrain.dispose();', 'this.sky.letGo(scene.sky);', 'this.gl.deleteBuffer(scene.block);']) expect(gone).toContain(line);
-    expect(source('glTerrain.ts')).toContain('for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.pieces.tex]) gl.deleteTexture(tex);');
+    expect(source('glTerrain.ts')).toContain('for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.fine.rivers, this.pieces.tex]) gl.deleteTexture(tex);');
     expect(source('turf.ts')).toContain('  forget() {\n    this.moved(0, 0, true);\n    this.corners.clear();\n    this.cornersOf = NaN;\n  }');
   });
   it("gives the card the work of it a part a beat: its scene's parts, its trees' pictures, its ground's textures", () => {

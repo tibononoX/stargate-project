@@ -28,6 +28,7 @@ import { across, podPlaces, type Place } from './pods.ts';
 import { weaponAt } from './weapons.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
+import { DITHER_GLSL } from '../camera/globeGlsl.ts';
 import { LAND_SEEN_GLSL } from '../camera/light.ts';
 import { GATE_LAMPS_GLSL } from '../camera/lamps.ts';
 import { WORLD_CORNER_GLSL } from '../camera/glsl.ts';
@@ -197,7 +198,7 @@ ${GATE_LAMPS_GLSL}
 vec3 lamps_(vec3 n) { return lampsOn(v_chart + u_away, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }
 // Through the air before it, as the land: what it leaves of its light and what it adds, then the eye's curve. Its second: how much of what is behind it
 // it hides (the glass: what is seen through it has its own air already); what glows on its own, its air left out, as the gate's lights.
-vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }
+${DITHER_GLSL}vec3 seen_(vec3 x, float shows) { return dithered(asSeen(x * v_shine.rgb + v_air.rgb * shows)); }
 // (Its lamps' light, lux, as the eye takes it; what glows, cd/m², the same.)
 #define LUX(x) ((x) * ${f(LAMP_LUX / Math.PI)} * u_cd)
 #define CD(x) ((x) * u_cd)

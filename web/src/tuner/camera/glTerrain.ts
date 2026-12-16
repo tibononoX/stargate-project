@@ -20,7 +20,7 @@ import type { Sky360 } from './glSky360.ts';
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes and its big forms' (twice as fine, two). */
 export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 8;
-/** And where it keeps its water or, on a dry world, its craters with its slopes (terrain.ts WATER_KEPT_GLSL, CRATERS_KEPT_GLSL: four numbers there, one of them unused: no card draws into three). */
+/** And where it keeps its water or, on a dry world, its craters with its slopes (terrain.ts WATER_KEPT_GLSL, CRATERS_KEPT_GLSL: four numbers there, the last its rivers': riverPixels.ts). */
 export const CRATERED_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 16;
 /** Whether a world's pieces keep its craters (GLSL cratersKept: the same). */
 export const keepsCraters = (map: Pick<GlobeMap, 'kit' | 'craters'>) => (map.kit ?? EARTHLIKE).noWater > 0.5 && (map.craters ?? NO_CRATERS).rate > 0;
@@ -33,6 +33,7 @@ const PIECES_UNIT = 28;
 /** The units of the slopes' atlas (the far land's) and of a patch's heights at twice its resolution (its maker's): none other uses them (glTrial.ts LAND_UNIT 16). */
 const SLOPES_UNIT = 18;
 const FINE_UNIT = 17;
+const FINE_RIVERS_UNIT = 30;
 /** The land's own shadow's pieces no finer than this depth (some 30 m between points on this planet, its map's texel 39 m: glsl.ts LAND_SHADOWS). */
 const SHADOW_DEPTH = 12;
 /** How long a patch new or made again takes to fade in from its parent's, ms. */
@@ -179,7 +180,7 @@ export class Terrain {
   private cratered = false;
   /** Each patch's slopes, in its slot (terrain.ts SLOPES); the heights at twice a patch's resolution they are made from, one patch's at a time. */
   private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
-  private fine: { tex: WebGLTexture; fbo: WebGLFramebuffer };
+  private fine: { tex: WebGLTexture; rivers: WebGLTexture; fbo: WebGLFramebuffer };
   /** Which of its pieces is drawn where this beat (drawnLand.ts), a window a face that has some: what stands far off stands on them. */
   /** Its quarters' grid and their triangles' corners (made once a terrain: `dispose`). */
   private readonly grid: [WebGLBuffer, WebGLBuffer];
@@ -223,9 +224,12 @@ export class Terrain {
     this.maker = compile(MAKER_VS, MAKER_FS);
     this.fbo = gl.createFramebuffer()!;
     // (A patch's heights at twice its resolution, its slopes are made from: terrainGlsl.ts u_pass 1 and 2. Its atlases: `sized`.)
-    this.fine = { tex: blank(gl, gl.RGBA32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
+    this.fine = { tex: blank(gl, gl.RGBA32UI, SLOPES + 2, SLOPES + 2), rivers: blank(gl, gl.RG32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fine.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fine.tex, 0);
+    // (And each point's rivers: riverPixels.ts.)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.fine.rivers, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.slopes = { tex: null as unknown as WebGLTexture, fbo: gl.createFramebuffer()! };
     this.sized(COLS);
@@ -277,7 +281,7 @@ export class Terrain {
   /** All it holds on the graphics card let go: another world placed in this one's stead, a terrain made anew for it (glTrial.ts worldPlaced). */
   dispose() {
     const gl = this.gl;
-    for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.pieces.tex]) gl.deleteTexture(tex);
+    for (const tex of [this.atlas, this.slopes.tex, this.fine.tex, this.fine.rivers, this.pieces.tex]) gl.deleteTexture(tex);
     for (const fbo of [this.fbo, this.fine.fbo, this.slopes.fbo]) gl.deleteFramebuffer(fbo);
     for (const b of [this.instances, this.shadowInstances, ...this.grid]) gl.deleteBuffer(b);
     for (const vao of [this.vao, this.farVao, this.shadowVao, this.empty]) gl.deleteVertexArray(vao);
@@ -400,6 +404,7 @@ export class Terrain {
       gl.useProgram(this.maker.p);
       sky.setLand(this.maker);
       gl.uniform1i(u.u_fineHeights!, FINE_UNIT);
+      gl.uniform1i(u.u_fineRivers!, FINE_RIVERS_UNIT);
       gl.bindVertexArray(this.empty);
       const levels = p.lod.levels ? LEVELS : 0;
       for (const { node } of missing) {
@@ -425,6 +430,8 @@ export class Terrain {
         gl.uniform2f(u.u_spacing!, spacingOf(node.depth, RADIUS), spacingOf(Math.max(0, node.depth - 1), RADIUS));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         // Its slopes at twice its resolution: its heights so (none read meanwhile: they are what is drawn into), then its slopes from them.
+        gl.activeTexture(gl.TEXTURE0 + FINE_RIVERS_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, null);
         gl.activeTexture(gl.TEXTURE0 + FINE_UNIT);
         gl.bindTexture(gl.TEXTURE_2D, null);
         gl.uniform1i(u.u_pass!, 1);
@@ -433,6 +440,8 @@ export class Terrain {
         gl.uniform2i(u.u_origin!, 0, 0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.bindTexture(gl.TEXTURE_2D, this.fine.tex);
+        gl.activeTexture(gl.TEXTURE0 + FINE_RIVERS_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, this.fine.rivers);
         gl.activeTexture(gl.TEXTURE0);
         gl.uniform1i(u.u_pass!, 2);
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.slopes.fbo);

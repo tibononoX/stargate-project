@@ -79,15 +79,48 @@ export function mainClass(temperature: number): SpectralClass {
   return MAIN_CLASSES.find(([, , [lo]]) => temperature >= lo)?.[0] ?? 'M';
 }
 
-/** A main-sequence star of a temperature (K): its mass, luminosity and radius (the Sun's), its class. */
-export function mainSequence(temperature: number): { mass: number; luminosity: number; radius: number; spectral: SpectralClass } {
-  const t = temperature / 5778;
-  // T ∝ M^0.505 on the main sequence; L ∝ M^4 above half a Sun, M^2.3 below (M^3.5 for the heaviest); R from L and T.
+/**
+ * The main sequence's own law, of a temperature as a share of the Sun's: T ∝ M^0.505; L ∝ M^4 above half a Sun, M^2.3 below (M^3.5 for the heaviest); R from L
+ * and T. Right from the hottest down to the orange dwarfs; the red ones are measured (RED_DWARFS).
+ */
+function mainLaw(t: number) {
   const mass = Math.pow(t, 1 / 0.505);
   // (The heaviest held under half their Eddington limit: an O3 star of 60 Suns near 8·10⁵ Suns' light, not 2·10⁶.)
   const luminosity = mass > 20 ? Math.min(1.4 * Math.pow(mass, 3.5), 0.45 * EDDINGTON * mass) : mass > 0.43 ? Math.pow(mass, 4) : 0.23 * Math.pow(mass, 2.3);
-  const radius = Math.sqrt(luminosity) / (t * t);
-  return { mass, luminosity, radius, spectral: mainClass(temperature) };
+  return { mass, luminosity, radius: Math.sqrt(luminosity) / (t * t) };
+}
+/**
+ * The red dwarfs as measured, M9 to M0 (Pecaut and Mamajek 2013, their table kept up since): temperature (K), mass and radius (the Sun's). The law made the
+ * coolest far too big and bright, a 2,400 K one fourteen times (the owner, 2026-12-16: "fix that one").
+ */
+export const RED_DWARFS: readonly (readonly [kelvin: number, mass: number, radius: number])[] = [
+  [2380, 0.079, 0.102],
+  [2570, 0.085, 0.114],
+  [2680, 0.09, 0.12],
+  [2810, 0.102, 0.137],
+  [3060, 0.162, 0.196],
+  [3210, 0.23, 0.274],
+  [3430, 0.37, 0.361],
+  [3560, 0.44, 0.446],
+  [3660, 0.5, 0.501],
+  [3850, 0.57, 0.588],
+];
+/** Where the law takes over from what is measured (K), each running into the other from the last of them. */
+const LAW_FROM = 4700;
+
+/** A main-sequence star of a temperature (K): its mass, luminosity and radius (the Sun's), its class. */
+export function mainSequence(temperature: number): { mass: number; luminosity: number; radius: number; spectral: SpectralClass } {
+  const t = temperature / 5778;
+  const spectral = mainClass(temperature);
+  if (temperature >= LAW_FROM) return { ...mainLaw(t), spectral };
+  const joins = mainLaw(LAW_FROM / 5778);
+  const rows = [...RED_DWARFS, [LAW_FROM, joins.mass, joins.radius] as const];
+  const k = Math.max(1, rows.findIndex(([kelvin]) => temperature < kelvin));
+  const [[from, m0, r0], [to, m1, r1]] = [rows[k - 1]!, rows[k]!];
+  // (Between two of them by how many times; never under the lightest, where no star burns its hydrogen.)
+  const way = Math.max(0, (temperature - from) / (to - from));
+  const [mass, radius] = [m0 * Math.pow(m1 / m0, way), r0 * Math.pow(r1 / r0, way)];
+  return { mass, luminosity: radius * radius * t ** 4, radius, spectral };
 }
 
 const logPick = (random: () => number, lo: number, hi: number) => Math.exp(Math.log(lo) + random() * (Math.log(hi) - Math.log(lo)));

@@ -2,16 +2,16 @@
 // what each piece of the land keeps of it, and what stays out of it.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { faceWay, globeSteps, lakeAt, levelSize, NEAR, oneAt, SALT_LIES, SALT_SIDES, saltLies, TILE, TILE_SIDE, TILE_WATER, tileOf, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { faceWay, globeSteps, lakeAt, levelSize, oneAt, SALT_LIES, SALT_SIDES, saltLies, TILE, TILE_SIDE, TILE_WATER, tileOf, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { Lod } from '../src/tuner/camera/lod.ts';
-import { BANKS, banksAt, barredBy, bedGravel, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverSeen, riverWithin, waterOn, WETNESS, YET, type WaterHere } from '../src/tuner/camera/nearWater.ts';
+import { BANKS, banksAt, barredBy, bedGravel, clearOfRiver, CLEAR, FILM, filmNow, hilly, NEAR_WATER_GLSL, NO_WATER_HERE, overWater, RIM, RIVER, riverWithin, RIVERS_AT, WATER_NUMBERS, waterOn, WETNESS, type WaterHere } from '../src/tuner/camera/nearWater.ts';
 import { NEAR_WATER_PAINT_GLSL } from '../src/tuner/camera/nearWaterPaint.ts';
 import { lakeGround, type DistrictLake } from '../src/tuner/camera/shapes.ts';
 import { waterFrom, waterPacked } from '../src/tuner/camera/terrain.ts';
 import { BEACH, inland } from '../src/tuner/camera/cover.ts';
 import { GROWN_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
-import { besideAt, HEAD, RIVERS_FELT, wideFrom, widePacked, type Beside, type Piece } from '../src/tuner/camera/valleys.ts';
+import { bedFrom, bedPacked, besideAt, HEAD, riverFrom, RIVERS_FELT, RIVERS_KEPT, riverPacked, wideFrom, widePacked, type Beside, type Piece } from '../src/tuner/camera/valleys.ts';
 
 const R = 7_000_000;
 /** A straight river on the ground round (0, 1, 0), from a to b (x and z, m), as a tile's lists have it. */
@@ -24,57 +24,75 @@ function piece(a: readonly [number, number], b: readonly [number, number], o: Pa
   const ab: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
   const len2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
   const left: V3 = [p[1] * ab[2] - p[2] * ab[1], p[2] * ab[0] - p[0] * ab[2], p[0] * ab[1] - p[1] * ab[0]];
-  return { a: p, b: q, bedA: 100, bedB: 90, side: 0.2, floor: 0, reach: 20_000, wide: 50, pattern: 1, phase: 0, wave: 1000, step: 0, ab, len2, m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], halfLen: Math.sqrt(len2) / 2, bedMin: 90, left, ...o };
+  return { a: p, b: q, bedA: 100, bedB: 90, side: 0.2, floor: 0, reach: 20_000, wide: 50, pattern: 1, phase: 0, wave: 1000, step: 0, stem: 1, into: 0, joins: 1, ab, len2, m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], halfLen: Math.sqrt(len2) / 2, bedMin: 90, left, ...o };
 }
 const at = (x: number, z: number): V3 => {
   const l = Math.hypot(x / R, 1, z / R);
   return [x / R / l, 1 / l, z / R / l];
 };
-const beside = (list: Piece[], x: number, z: number, box = 450): Beside => {
-  const out: Beside = { one: 0, wideOne: 0, bedOne: 0, fullOne: 0, two: 0, wideTwo: 0, bedTwo: 0, fullTwo: 0, threads: 0 };
-  besideAt({ radiusM: R }, [list], at(x, z), box, out);
-  return out;
-};
+const beside = (list: Piece[], x: number, z: number, box = 450): Beside[] => besideAt({ radiusM: R }, [list], at(x, z), box);
 /** A place's water with one river by it. */
 const river = (s: number, wide: number, o: { bed?: number; full?: number; threads?: number; calm?: number; surface?: number; salt?: number } = {}): WaterHere =>
-  Float32Array.from([o.surface ?? -30_000, 0, o.salt ?? 0, 0, s, wide, o.bed ?? 0, o.calm ?? 1, s, wide, o.bed ?? 0, o.threads ?? 0, o.full ?? 1, o.full ?? 1]);
+  Float32Array.from([o.surface ?? -30_000, 0, o.salt ?? 0, 0, o.calm ?? 1, s, wide, o.bed ?? 0, o.full ?? 1, o.threads ?? 0, ...new Array(WATER_NUMBERS - 10).fill(0)]);
 const wet = (w: WaterHere, h: number, lies: readonly [number, number] = [0, 0], px = 0) => ({ ...waterOn(w, h, lies, px, { ...WETNESS }) });
 
 describe('the rivers beside a place', () => {
   it('says how far off its river is, on which side, and what it is there', () => {
     const list = [piece([-5000, 0], [5000, 0])];
-    const [a, b] = [beside(list, 0, 300), beside(list, 0, -300)];
-    expect(Math.abs(a.one)).toBeCloseTo(300, 0);
-    expect(a.one).toBeCloseTo(-b.one, 0);
-    expect([a.wideOne, a.two, a.fullOne]).toEqual([50, a.one, 1]);
-    expect(a.bedOne).toBeCloseTo(95, 1);
+    const [[a], [b]] = [beside(list, 0, 300), beside(list, 0, -300)];
+    expect(Math.abs(a!.off)).toBeCloseTo(300, 0);
+    expect(a!.off).toBeCloseTo(-b!.off, 0);
+    expect([a!.wide, a!.full, a!.stem]).toEqual([50, 1, 1]);
+    expect(a!.bed).toBeCloseTo(95, 1);
     // None further than it is felt.
-    expect(beside(list, 0, (RIVERS_FELT + 1) * 450 + 300).wideOne).toBe(0);
+    expect(beside(list, 0, (RIVERS_FELT + 1) * 450 + 300)).toEqual([]);
   });
 
-  it('keeps both smooth up to where two rivers meet: the larger off, then the smaller, each through nought on its own river alone', () => {
-    // A river along x, one joining it from the side.
-    const list = [piece([-5000, 0], [5000, 0]), piece([1200, 4000], [0, 0], { wide: 20 })];
-    let last: Beside | null = null;
+  it('tells each river once, by its nearest piece, the nearest first, as many as it keeps', () => {
+    // A river in two pieces, one joining it from the side; two more further off.
+    const list = [piece([-5000, 0], [0, 0]), piece([0, 0], [5000, 0]), piece([1200, 4000], [0, 0], { wide: 20, stem: 2, into: 1, last: true }), piece([-5000, -900], [5000, -900], { stem: 3 }), piece([-5000, -1500], [5000, -1500], { stem: 4 })];
+    expect(beside(list, 400, 900).map((r) => r.stem)).toEqual([2, 1, 3]);
+    expect(beside(list, 400, 900)).toHaveLength(RIVERS_KEPT);
+    // Each smooth as one goes by, its side kept: through nought on its own river alone.
+    let last: Beside[] = [];
     let crossed = 0;
     for (let x = -600; x <= 1400; x += 5) {
-      const b = beside(list, x, 900);
-      expect(b.one).toBeGreaterThanOrEqual(b.two);
-      if (last) {
-        expect(Math.abs(b.one - last.one)).toBeLessThan(6);
-        expect(Math.abs(b.two - last.two)).toBeLessThan(6);
-        if (b.one * last.one < 0 || b.two * last.two < 0) crossed++;
+      const now = beside(list, x, 900);
+      for (const r of now) {
+        const was = last.find((o) => o.stem === r.stem);
+        if (!was) continue;
+        expect(Math.abs(r.off - was.off)).toBeLessThan(6);
+        if (r.off * was.off < 0) crossed++;
       }
-      last = b;
+      last = now;
     }
     expect(crossed).toBe(1);
   });
 
+  it('tells one that runs into another by its own line a little way past its mouth, with whose it is and by which side: then no more', () => {
+    const list = [piece([-5000, 0], [5000, 0]), piece([0, 4000], [0, 0], { wide: 20, stem: 2, into: 1, joins: -1, last: true })];
+    const of = (x: number, z: number) => beside(list, x, z).find((r) => r.stem === 2)!;
+    expect([of(100, 300).into, of(100, 300).joins]).toEqual([1, -1]);
+    // (As far off its line, on the same side, before and past it.)
+    for (const z of [600, 100, -100, -400]) expect(of(100, z).off).toBeCloseTo(of(100, 2000).off, 1);
+    expect([of(100, 300).full, of(100, -300).full]).toEqual([1, 1]);
+    expect(of(100, -450 * 2.6).full).toBe(0);
+  });
+
   it('begins a stream at its source: nothing there, all of it HEAD m down', () => {
     const list = [piece([0, 0], [10_000, 0], { head: true })];
-    expect(beside(list, 0, 100).fullOne).toBeCloseTo(0, 9);
-    expect(beside(list, HEAD / 2, 100).fullOne).toBeCloseTo(0.5, 1);
-    expect(beside(list, HEAD + 10, 100).fullOne).toBe(1);
+    expect(beside(list, 1, 100)[0]!.full).toBeCloseTo(0, 5);
+    expect(beside(list, HEAD / 2, 100)[0]!.full).toBeCloseTo(0.5, 1);
+    expect(beside(list, HEAD + 10, 100)[0]!.full).toBe(1);
+  });
+
+  it('packs its bed with how far its land is let be, and its numbers, exactly enough for the card', () => {
+    for (const [bed, calm] of [[0, 1], [-430.3, 0], [8848.8, 0.5]] as const) {
+      const [b, c] = bedFrom(Math.fround(bedPacked(bed, calm)));
+      expect(Math.abs(b - bed)).toBeLessThanOrEqual(0.0626);
+      expect(Math.abs(c - calm)).toBeLessThan(0.009);
+    }
+    for (const r of [[1, 0, 1, 0], [2047, 1023, -1, 1], [2047, 1, 1, -1]] as const) expect(riverFrom(Math.fround(riverPacked(r[0], r[1], r[2], r[3])))).toEqual([...r]);
   });
 
   it('packs a half width and how much of a river it is in one number, exactly enough', () => {
@@ -117,6 +135,36 @@ describe('what its water makes of the land', () => {
     for (const wide of [2, 20, 300, 2000]) expect(wet(river(wide - 1, wide), h).depth).toBeLessThan(0.75);
   });
 
+  it('has a river end in the one it runs into: their waters at one level, none of its own on the far side (the owner: they "don’t actually cross over")', () => {
+    const [W, T, h] = [60, 12, 100];
+    // (The great one along x; the other down to it from its left, seen on its own line.)
+    const at = (off: number, off2 = 0, threads = 0) => {
+      const w = river(off, W, { threads });
+      w.set([off2, T, 0, 1, 0, 1], RIVERS_AT[1]!);
+      return w;
+    };
+    const far = wet(at(700), h);
+    expect(far.depth).toBeGreaterThan(0.5);
+    expect(h - far.surface).toBeLessThan(0.7);
+    // Its water comes down to the other's as it nears it, never in a step.
+    let last = far.surface;
+    for (let off = 700; off >= -0.8 * W; off -= 2) {
+      const now = wet(at(off), h);
+      expect(now.depth, String(off)).toBeGreaterThan(0.3);
+      expect(Math.abs(now.surface - last)).toBeLessThan(0.05);
+      last = now.surface;
+    }
+    expect(last).toBeCloseTo(wet(river(0, W), h).surface, 6);
+    // Past it, dry land as if there were none, whether the great one runs in one or braided.
+    for (const threads of [0, 1])
+      for (const lies of [[0, 0], [0.8, -0.6], [-0.8, 0.6]] as const)
+        for (let off = -W * 2.7; off > -900; off -= 10) {
+          const [own, none] = [wet(at(off, 0, threads), h, lies), wet(river(off, W, { threads }), h, lies)];
+          expect(own.ground, `${off}`).toBeCloseTo(none.ground, 6);
+          expect(own.depth).toBeCloseTo(none.depth, 6);
+        }
+  });
+
   it('lays its plain at its bed and has the hills rise from it, never in a slot: both back as they were beyond its valley', () => {
     const b = banksAt(river(0, 5, { bed: 400 }), 460, { ...BANKS });
     expect(b.base).toBeCloseTo(400, 3);
@@ -146,17 +194,12 @@ describe('what its water makes of the land', () => {
     expect([parts(water(-1, [-1, 1])), parts(water(-1, [0, 0])), parts(water(-1, [1, 1]))]).toEqual([3, 1, 2]);
   });
 
-  it('tells a river too narrow for a piece as so much of its land, never half by its depth', () => {
+  it('tells a river too narrow for a piece by its depth as a whole or not at all, never one point of it here and there', () => {
     const W = 10;
     for (const px of [1, 4, 8, 20, 100]) {
-      const depths = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, [0, 0], px).depth);
-      const wide = depths.filter((d) => d > 0).length;
-      // (By its depth where that shows it two pieces wide or more, never one point of it here and there: beads, seen from high up; else not at all.)
+      const wide = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, [0, 0], px).depth).filter((d) => d > 0).length;
       expect(wide === 0 || wide >= 2 * px, `${px}: ${wide}`).toBe(true);
-      if (wide === 0) expect(riverSeen(river(0, W), px)).toBeGreaterThan(Math.min(0.9, (1.5 * W) / px));
     }
-    expect(riverSeen(river(0, W), 1)).toBe(0);
-    expect(riverSeen(river(300, W), 100)).toBe(0);
   });
 
   it('parts its sea from a hollow lower than it: land between, the sea’s share told apart from its lakes’', () => {
@@ -279,9 +322,9 @@ describe("a world's own", { timeout: 120_000 }, () => {
         for (let b = 1; b < TILE_SIDE - 1; b++)
           for (let a = 1; a < TILE_SIDE - 2; a++) {
             const o = one + (b * TILE_SIDE + a) * WET;
-            if (!water[o + 1]! || !water[o + WET + 1]!) continue;
+            // (The same river's, from one cell to the next.)
+            if (!water[o + 1]! || !water[o + WET + 1]! || riverFrom(water[o + 3]!)[0] !== riverFrom(water[o + WET + 3]!)[0]) continue;
             if (water[o]! * water[o + WET]! < 0 && Math.abs(water[o]! - water[o + WET]!) < 900) crossed++;
-            // (From one cell to the next no further than it may be followed.)
           }
       }
     expect(crossed).toBeGreaterThan(5);
@@ -289,9 +332,9 @@ describe("a world's own", { timeout: 120_000 }, () => {
     const G = levelSize(4);
     const x = key.i * TILE + 20;
     const y = key.j * TILE + 30;
-    const read = lod.waterWhole(key.face, x, y, 4, new Float32Array(WET + NEAR + 2));
-    expect(read.length).toBe(WET + NEAR + 2);
-    expect(read[YET]).toBeGreaterThanOrEqual(0);
+    const read = lod.waterWhole(key.face, x, y, 4, new Float32Array(WATER_NUMBERS));
+    expect(read.length).toBe(WATER_NUMBERS);
+    expect(read[RIVERS_AT[0]! + 3]).toBeGreaterThanOrEqual(0);
     expect(faceWay(key.face, (x + 0.5) / G, (y + 0.5) / G).length).toBe(3);
   });
 });
@@ -314,7 +357,7 @@ describe('what each piece keeps of it, and the card’s rule', () => {
   it('writes the same numbers in the card’s rule, read by the land’s maker and by what is planted', () => {
     for (const v of [RIVER.steep, RIVER.hills[0], RIVER.deep[2], RIVER.bank[2], RIVER.seen[1]]) expect(NEAR_WATER_GLSL).toContain(String(v));
     for (const text of [MAKER_FS, GROWN_FS]) {
-      expect(text).toContain('vec4 wet = waterOn(water, h, threadsOf(own, water), px, u_high);');
+      expect(text).toContain('vec4 wet = waterOn(water, h, lies, px, u_high);');
       expect(text.split('float landAt(').length).toBe(2);
     }
     expect(GROWN_FS).toContain('treeStands(top, sunk_, seaOver_,');

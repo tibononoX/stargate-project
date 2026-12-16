@@ -79,33 +79,83 @@ export function torchPool(on: boolean, lamp: Lamp = TORCH, far: number = TORCH.a
 
 /** A lamp's beam as `TORCH` gives his flashlight's: another lamp's (the puddle jumper's headlight, jumperHere.ts HEADLAMP). */
 export type Lamp = { candela: number; color: V3; hot: readonly [number, number]; spill: readonly [number, number]; spillShare: number; reach: number; soft: number };
-/** How much of the view a lamp's bright middle and its spill light, where they meet the land far off, as the eye's meter takes them. */
-export const BEAM_SHARE = { hot: 0.03, spill: 0.15 } as const;
+const cos = (deg: number) => Math.cos((deg * Math.PI) / 180);
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 /**
- * A lamp's pool far off (a headlight's, jumperHere.ts HEADLAMP; the owner, 2026-12-14: "The headlights makes the whole surroundings dark when turned
- * on"), as the eye's meter takes it, as a share of the Sun's light from the Earth, by colour: its middle's and its full spill's light where each meets the land
- * (`ground`, the chart's height; none past its reach), each on as much of the view as it lights (`BEAM_SHARE`), not half of it as the flashlight's at
- * one's feet. Before, as the flashlight's pool 40 m off: the eye closed for it, the land round it black.
+ * A lamp's pool far off (a headlight's, jumperHere.ts HEADLAMP), as the eye's meter takes it: its beam read all over, `rings` of them (degrees off its middle) `round` ways
+ * each, each ray's light where it meets the land on as much of the view as it lights (`view`: how wide the view is, steradians), fading towards its reach as it is drawn. So
+ * many of them a frame (`each`), the others as last read; eased over `eases` s by how many times (`least`: lux as good as none), at once as it comes on (`first` s). Before, by two rays alone: as the jumper levelled, hovering, one met the
+ * land all at once and the whole night round it darkened by some 40 % (the owner's video, 2026-12-16).
  */
-export function beamPool(lamp: Lamp, at: V3, to: V3, ground: (x: number, z: number) => number): V3 {
-  const meets = (way: V3) => {
-    for (let d = 1; d <= lamp.reach; d *= 1.1) if (at[1] + way[1] * d <= ground(at[0] + way[0] * d, at[2] + way[2] * d)) return d;
-    return Infinity;
-  };
-  // (Its spill's full edge, below its middle: where its spill lights the land nearest.)
-  const along = Math.hypot(to[0], to[2]) || 1;
-  const pitch = Math.atan2(-to[1], along) + (lamp.spill[1] * Math.PI) / 180;
-  const edge: V3 = [(to[0] / along) * Math.cos(pitch), -Math.sin(pitch), (to[2] / along) * Math.cos(pitch)];
-  const [mid, near] = [meets(to), meets(edge)];
-  const lux = (lamp.candela / (mid * mid)) * BEAM_SHARE.hot + ((lamp.candela * lamp.spillShare) / (near * near)) * BEAM_SHARE.spill;
-  const k = lux / SUN_LUX;
-  return [lamp.color[0] * k, lamp.color[1] * k, lamp.color[2] * k];
+export const BEAM = { rings: [2, 5, 9, 14, 20, 26], edges: [0, 3.5, 7, 11.5, 17, 23, 30], round: 8, view: 1.3, each: 4, eases: 1, first: 0.5, least: 0.01 } as const;
+type Ray = { way: V3; share: number };
+/** Its rays from its middle (its way z, up y), one ring then another, so that a few of them already say how it lies; how much of the view each lights. */
+const RAYS: readonly Ray[] = Array.from({ length: BEAM.rings.length * BEAM.round }, (_, n) => {
+  const [ring, k] = [(n * 5) % BEAM.rings.length, (Math.floor(n / BEAM.rings.length) * 3) % BEAM.round];
+  const [off, round] = [(BEAM.rings[ring]! * Math.PI) / 180, (2 * Math.PI * (k + (ring % 2) / 2)) / BEAM.round];
+  return { way: [Math.sin(off) * Math.cos(round), Math.sin(off) * Math.sin(round), Math.cos(off)], share: (2 * Math.PI * (cos(BEAM.edges[ring]!) - cos(BEAM.edges[ring + 1]!))) / BEAM.round / BEAM.view };
+});
+/** One ray's light where it meets the land (`ground`, the chart's height), lux times its share of the view; none where it meets none within the lamp's reach. */
+function rayLux(lamp: Lamp, at: V3, to: V3, ground: (x: number, z: number) => number, r: Ray): number {
+  const flat = Math.hypot(to[0], to[2]) || 1e-6;
+  const right: V3 = [to[2] / flat, 0, -to[0] / flat];
+  const up: V3 = [to[1] * right[2] - to[2] * right[1], to[2] * right[0] - to[0] * right[2], to[0] * right[1] - to[1] * right[0]];
+  const way = [0, 1, 2].map((i) => right[i]! * r.way[0] + up[i]! * r.way[1] + to[i]! * r.way[2]) as unknown as V3;
+  const middle = r.way[2];
+  const candela = lamp.candela * (lamp.spillShare * smooth(cos(lamp.spill[0]), cos(lamp.spill[1]), middle) + (1 - lamp.spillShare) * smooth(cos(lamp.hot[0]), cos(lamp.hot[1]), middle));
+  let last = 1;
+  for (let d = 1; d <= lamp.reach; d *= 1.12) {
+    if (at[1] + way[1] * d <= ground(at[0] + way[0] * d, at[2] + way[2] * d)) {
+      // (Between its last two steps, so that it never jumps from one to the next as it turns.)
+      const over = (t: number) => at[1] + way[1] * t - ground(at[0] + way[0] * t, at[2] + way[2] * t);
+      const [a, b] = [Math.max(0, over(last)), Math.min(0, over(d))];
+      const met = last + (d - last) * (a - b > 1e-6 ? a / (a - b) : 1);
+      return (candela * r.share * (1 - smooth(0.5 * lamp.reach, lamp.reach, met))) / (met * met + lamp.soft);
+    }
+    last = d;
+  }
+  return 0;
+}
+const asSun = (lamp: Lamp, lux: number): V3 => [(lamp.color[0] * lux) / SUN_LUX, (lamp.color[1] * lux) / SUN_LUX, (lamp.color[2] * lux) / SUN_LUX];
+/** Its pool read all at once, as a share of the Sun's light from the Earth, by colour. */
+export const beamPool = (lamp: Lamp, at: V3, to: V3, ground: (x: number, z: number) => number): V3 => asSun(lamp, RAYS.reduce((sum, r) => sum + rayLux(lamp, at, to, ground, r), 0));
+/** The same, a few rays a frame, eased (`BEAM`). */
+export class BeamMeter {
+  private readonly read = new Float64Array(RAYS.length).fill(-1);
+  private next = 0;
+  private lit = 0;
+  private lux = 0;
+  /** Its pool now, `dt` s after the last; `on`: whether it is lit at all. */
+  pool(on: boolean, lamp: Lamp, at: V3, to: V3, ground: (x: number, z: number) => number, dt: number): V3 {
+    if (!on) {
+      this.read.fill(-1);
+      [this.lit, this.lux] = [0, 0];
+      return [0, 0, 0];
+    }
+    for (let k = 0; k < BEAM.each; k++) {
+      this.read[this.next] = rayLux(lamp, at, to, ground, RAYS[this.next]!);
+      this.next = (this.next + 1) % RAYS.length;
+    }
+    // (Those not read yet, as the others on the whole.)
+    let [sum, of, all] = [0, 0, 0];
+    for (const [k, r] of RAYS.entries()) {
+      all += r.share;
+      if (this.read[k]! >= 0) [sum, of] = [sum + this.read[k]!, of + r.share];
+    }
+    const now = (sum * all) / of;
+    // (By how many times, as an eye takes it: from the ground just under it as it takes off, hundreds of times the light farther up, the night would stay black for seconds.)
+    const [from, to_] = [Math.log(this.lux + BEAM.least), Math.log(now + BEAM.least)];
+    this.lux = Math.exp(from + (to_ - from) * (1 - Math.exp(-dt / (this.lit < BEAM.first ? 0.1 : BEAM.eases)))) - BEAM.least;
+    this.lit += dt;
+    return asSun(lamp, this.lux);
+  }
 }
 
 /** The lamp now: where it is, from the eye (m, the chart's axes), the way its beam goes; on (1) or off (0); its beam, his flashlight's unless given. */
 export type TorchNow = { at: V3; to: V3; seen: number; lamp?: Lamp };
-
-const cos = (deg: number) => Math.cos((deg * Math.PI) / 180);
 
 /**
  * The block's numbers (std140: five vec4: where the lamp is from the eye and its softening, 0 off; its beam's way and its reach; its light; its cones; its
@@ -157,10 +207,6 @@ vec3 torchOn(vec3 rel, vec3 n, float wrap) {
 #endif
 `;
 
-const smooth = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 /** The same as TORCH_GLSL's torchOn, from the block's numbers (the tests' and the benches'). */
 export function torchLightAt(numbers: Float32Array, rel: V3, n: V3, wrap = 0): V3 {
   if (numbers[3]! <= 0) return [0, 0, 0];

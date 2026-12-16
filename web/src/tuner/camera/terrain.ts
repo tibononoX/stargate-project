@@ -329,6 +329,8 @@ export const cratersFrom = (v: number): [number, number] => [(Math.floor(v / 256
  * salt (under 0: its loess), its gravel, each a share. Its gravel less 1, turned over, where its sea does not reach (`gravelOf`, `sealess`): a hollow lower
  * than the sea is land, with no beach. Made once a piece with its slopes.
  */
+/** Where a piece says that a river is near enough for each pixel to draw it (riverPixels.ts): the highest of its river's bits, which it needs three of at most (`RIVER_TOLD`). */
+export const RIVERS_BY_BIT = 18;
 export const WATER_KEPT = { deep: { steps: 8191, from: -8, over: 24 }, river: 127, salt: 63, gravel: 15 } as const;
 export const WATER_KEPT_GLSL = `
 #ifndef WATER_KEPT_ONCE

@@ -48,7 +48,7 @@ describe('the HUD on the dashboard', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain("stage.current.dataset.hud = hudNow && hudOutside ? 'below' : '';");
     // (Only flown seen from outside: not as the view goes from one to the other, nor over the map; the owner's video, 2026-12-15.)
-    expect(page).toContain('const hudOutside = !free && !!chase && !!piloted && mapNow.current === null;');
+    expect(page).toContain('const hudOutside = outside && mapNow.current === null;');
     expect(page).toContain('outside: hudOutside }');
     const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
     expect(css).toContain(".camera-trial-stage[data-hud='below'] .camera-trial-told {\n  bottom: calc(var(--hud-top, 0px) + 12px);");

@@ -12,13 +12,18 @@ went as one came near. Now the land itself is made from them, so that they are o
 |---|---|
 | Surface | Its sea's level (0), its lake's, or none. A lake is level all over (`lakeAt`: its own cells' level alone). At its end its surface falls away under a sill of land that holds it (`LAKES`), so that water never ends in the open |
 | Salt, gravel, loess | As before |
-| Two rivers | For each of the two nearest: how far off its middle (m, signed), half its width, its bed's height, how much of a river it is yet (`besideAt`; from its source to its whole width in 3.5 km, `HEAD`) |
+| Its rivers | For each of the three nearest, once: how far off its middle (m, signed), half its width, its bed's height, how much of a river it is yet (`besideAt`; from its source to its whole width in 3.5 km, `HEAD`), its number; by its mouth, which one it runs into and by which side |
 | Calm | 0 on a lake, 1 clear of it: how far its land is held down to it |
 
 **Why a river is kept as a distance, not as a picture.** The finest cells are some 330 to 640 m wide. A river 3 m or 3 km wide is then as sharp as the
-ground's own points; a share of each cell could show none under a kilometre. Two of them, the larger off first, so that both stay smooth where they meet.
-From one cell to the next a river is followed by its off (`FOLLOWS`, `SWAPS`): read cell by cell without that, the blend between two different rivers went
-through nought and dug a valley where none runs.
+ground's own points; a share of each cell could show none under a kilometre.
+From one cell to the next a river is known by its number (`stem`, since 2026-12-16; [DETAIL_PLAN](../DETAIL_PLAN.md) phase 1): a place blends each river's own numbers over the nine cells round it, as much of a
+river as the share of them that know it (`KNOWN`), and keeps the four nearest. So none is gone all at once: matched by how far off they were, as before, a third river had the land tear in walls to 750 m high.
+
+**Rivers meet, they never cross** (the owner, 2026-12-16: "they merge at a confluence and continue downstream as a single channel"). A stream ends at the first river it meets on its way, its bed
+that one's there, its water that one's from then on (valleys.ts `twigsOf`, `crossing`); one in twenty ran over another before. At its mouth its water comes down to the other's level over the last
+220 m (`RIVER.meets`), and ends in the first of its channels it reaches: nothing of it on the far side (nearWater.ts `keepOf`).
+A river that begins where a finer stream already runs is that stream going on, at least as wide as it comes (`Fed`, `chordsFed`): it began as nothing, its bed dry for a kilometre under a full stream.
 
 **A hollow lower than the sea** is land, or its own lake, never the sea's level drawn flat over it: the sea is held back from it by a sill (`SEA_OVER`), and
 each place knows whether its sea reaches it (land.ts `seaAt`; the card's `sealess`). No beach there.
@@ -33,7 +38,10 @@ each place knows whether its sea reaches it (land.ts `seaAt`; the card's `seales
    150 m up (globeMap.ts `SALT_SIDES`: a tenth of its salt's share, too little to see), so that it ends on a gentle rim.
 3. **Its bed and its water** (`waterOn`): cut into the ground, deepest in its middle, its edge shallow enough to wade in (no steeper than 1 in 3). Others
    part round islands.
-4. **Too narrow for a piece of the land**: told as so much of that ground (`riverSeen`), not by its depth, or it broke in beads from high up.
+4. **Too narrow for a piece of the land**: none of its bed is cut there, and each pixel draws it all the same (riverPixels.ts, since 2026-12-16; [DETAIL_PLAN](../DETAIL_PLAN.md) phase 2). Each point of a piece
+   keeps the two rivers nearest it: how far off each one's middle it is (signed, so that a river passes between two points even when it is far narrower than they are apart), its width, its threads, which it is. The
+   pixel works out its water, its bars and its banks from those by the same rule (`riverBed`), and what is narrower than it goes into its mean (`riverLook`). Before, it was a share of each point: a
+   brook of 8 m of water was a stain of 13 from 800 m up and of 6 from 10 km, and a braided river a string of beads.
 
 **Its bends** (riverBends.ts, 2026-12-16). The map's cells are 330 to 640 m wide: a river narrower than some 100 m had no bend there and ran as straight as a
 canal. So the rivers alone (their offs, widths, beds and threads: `bent`) are read a little aside of the place, by the planet's own noise in six sizes from
@@ -46,8 +54,8 @@ river's middle it runs, by a noise ten of its half widths long, which hardly cha
 A braided one (`RIVER.braided`) has its main thread and one beside it, in a bed 2.5 times its width; its bars are up to 0.7 m over the water, all bare gravel (`bedGravel`): nothing grows on
 them. One in several channels (`RIVER.branches`) has three, weaving the same way.
 
-Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), a river's share, its salt and its gravel (terrain.ts
-`WATER_KEPT`, 32 bits a point).
+Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), whether that is a river's, its salt and its gravel (terrain.ts
+`WATER_KEPT`, 32 bits a point); and, at its mesh's own points, its two rivers (riverPixels.ts, in the number beside, which no world used).
 
 ## What is drawn and done of it
 

@@ -4,7 +4,7 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CABIN, DOWN, blockOf, lowOf, LAMPS_AFTER, LAMPS_ALL, LAMPS_AT, LAMPS_DARK, LAMPS_OUT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsLook, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { CABIN, DOWN, FLOWN_TIME, dimFlown, flownOn, lampsSoon, blockOf, lowOf, LAMPS_AFTER, LAMPS_ALL, LAMPS_AT, LAMPS_DARK, LAMPS_OUT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsLook, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
 import { HUNG, SEATS } from '../src/tuner/ships/cockpit.ts';
 import { LAMP_SOUNDS } from '../src/tuner/camera/jumperLampSounds.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
@@ -82,7 +82,7 @@ describe('the jumper parked in Play in 3D', () => {
     expect(WORLD_FS).toContain('uniform Gate_');
     // (The gate's light from where it truly is, far out too: farOrigin.ts.)
     expect(WORLD_FS).toContain('vec3 lamps_(vec3 n) { return lampsOn(v_chart + u_away, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }');
-    expect(WORLD_FS).toContain('vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }');
+    expect(WORLD_FS).toContain('vec3 seen_(vec3 x, float shows) { return dithered(asSeen(x * v_shine.rgb + v_air.rgb * shows)); }');
     expect(WORLD_VS).toContain('  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);');
     // (Its own frame to the chart's as outOfShip turns it: the matrix the chart's view is made with.)
     for (const yaw of [0, 0.7, Math.PI, -2.1]) {
@@ -349,7 +349,7 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     // (Out of its air, by space's light on it, the sun's from wherever it is: docs/jumper-plan/12 phase 2.)
     expect(trial).toContain('const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;');
-    expect(trial).toContain('const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;');
+    expect(trial).toContain('const cockpit = dimFlown(dim, lampsDim(outside, true), flown);');
     // (Flown, its cockpit's lower still at night: the owner, "Dashboard lights are too bright during nighttime, dim them even more when in flight".)
     expect(lampsDim(100_000, true)).toBe(1);
     expect(lampsDim(10, true)).toBeCloseTo(0.01, 9);
@@ -360,9 +360,38 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(panelsDim(0)).toBe(LAMPS_DIM.panels);
     expect(panelsDim(100_000)).toBe(1);
     for (const lux of [0, 0.002, 0.07, 1, 10, 100, 999]) expect(panelsDim(lux)).toBeGreaterThan(lampsDim(lux, true));
-    expect(trial).toContain('const panels = view.jumper?.flies ? panelsDim(outside) : dim;');
+    expect(trial).toContain('const panels = dimFlown(dim, panelsDim(outside), flown);');
     for (const lux of [0.05, 1, 10, 100, 999]) expect(lampsDim(lux, true)).toBeLessThan(lampsDim(lux));
-    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), !!view.jumper?.flies)');
+  });
+
+  it('goes over to the night outside by degrees as one sits down to fly, not at once as its power comes on; the eye closing with its lamps as they come on', () => {
+    // (The owner's video, 2026-12-16: "turning on the power changes the eye adaptation to see outside"; "Jumper lights turn on bright then dim right after".)
+    let way = 0;
+    for (let t = 0; t < FLOWN_TIME - 0.01; t += 0.05) way = flownOn(way, true, 0.05);
+    expect(way).toBeCloseTo(1, 5);
+    expect(flownOn(1, false, FLOWN_TIME / 2)).toBeCloseTo(0.5, 9);
+    const parked = { at: [0, 0, 0] as const, yaw: 0 };
+    const eye = { x: 0, y: STANDS + FLOOR + 1.6, z: 2 };
+    const share = (flown: number) => cabinFor(parked, { cockpit: 1, aft: 1 }, eye, 1, flown).share;
+    expect(share(0)).toBe(1);
+    expect(share(1)).toBeCloseTo(CABIN.flown, 9);
+    expect(share(0.5)).toBeCloseTo((1 + CABIN.flown) / 2, 9);
+    expect([dimFlown(0.03, 0, 0), dimFlown(0.03, 0, 1)]).toEqual([0.03, 0]);
+    for (let k = 0.1; k < 1; k += 0.1) expect(dimFlown(0.03, 0.001, k)).toBeLessThan(dimFlown(0.03, 0.001, k - 0.1));
+    // (Its lamps as they are asked to be, what the eye goes by.)
+    expect(lampsSoon({ ...LAMPS_OUT, aft: true })).toEqual({ aft: 1, cockpit: 0, sides: 0, dash: 0 });
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('shipFlown = flownOn(shipFlown, !!ship?.on || pilotSeat, dt);');
+    expect(page).toContain('soon: lampsLook(lampsSoon(shipLamps.lamps))');
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('const soon = view.jumper && dimmed({ ...view.jumper.look, ...view.jumper.soon });');
+    expect(trial).toContain('cabinFor(jumper.parked, soon.power, view.eye, Math.max(soon.panels.sides, soon.panels.dash), flown)');
+  });
+
+  it('shows him in his seat from outside, whatever his own camera behind him has for room in the cabin', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('const outside = !free && !!chase && !!piloted;');
+    expect(page).toContain('const inside = !free && !outside && rig.far < 0.6 && rig.map < 0.02;');
   });
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {

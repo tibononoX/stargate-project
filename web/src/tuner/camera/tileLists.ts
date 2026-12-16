@@ -53,8 +53,8 @@ function putPieces(t: Texels, pieces: readonly Piece[]): number {
     t.set(o, k.a[0], k.a[1], k.a[2], k.bedA);
     t.set(o + 1, k.b[0], k.b[1], k.b[2], k.bedB);
     t.set(o + 2, k.side, k.floor, k.reach, k.wide);
-    // (One that begins there: 16 more, valleys.ts `head`.)
-    t.set(o + 3, k.pattern + (k.head ? 16 : 0), k.phase, k.wave, k.step);
+    // (One that begins there: 16 more; that ends there: 32; whose meanders show: 64, their wavelength by its width, valleys.ts MEANDER; then its river's number; by which side it comes into another; how much of its width it begins with, in 31 steps. That other.)
+    t.set(o + 3, k.pattern + (k.head ? 16 : 0) + (k.last ? 32 : 0) + (k.wave > 0 ? 64 : 0) + 128 * k.stem + (k.joins > 0 ? 262_144 : 0) + 524_288 * Math.round(31 * (k.head ? (k.fed ?? 0) : 0)), k.phase, k.into, k.step);
   });
   return at;
 }

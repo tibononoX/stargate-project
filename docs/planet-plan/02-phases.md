@@ -32,9 +32,10 @@ A part of [PLANET_PLAN.md](../PLANET_PLAN.md), its index.
    close pair's stars apart enough to keep within their Roche lobes (`detached`). Every draw of the seed is kept, in
    its order: the stars' colours and the worlds round them stay; some 600 worlds in 100,000 change, round
    magnetars (no longer tidally locked: too young), white dwarfs (smaller, so nearer: locked) and a few brown
-   dwarfs. The main sequence's own law (T ∝ M^0.505, L ∝ M^4 or M^2.3) still makes its coolest red dwarfs (under
-   3,200 K) too big and bright: a 2,400 K one 0.38 Suns' radius, the real ones 0.1; their fix is in the backlog
-   (docs/BACKLOG.md: it would change some 17,000 worlds in 100,000). `system.ts`: the system read from the planet (the seed's
+   dwarfs. The main sequence's own law (T ∝ M^0.505, L ∝ M^4 or M^2.3) made its coolest red dwarfs too big and bright
+   (a 2,400 K one 0.38 Suns' radius): since 2026-12-16 (the owner: "Fix that one") a red dwarf's mass and radius are the measured ones
+   (stars.ts `RED_DWARFS`, Pecaut and Mamajek), its light from them, the law from 4,700 K up. Of 20,000 worlds 19 % changed something (their star's light,
+   their day), 1 % their biome, 45 % their orbit; as many to live on as before (86 %); none of the show's own changed its biome. `system.ts`: the system read from the planet (the seed's
    stars when it lives by their light; a world set by hand with another light: one star of its colour), its planets
    (`planetsOf`: spaced by a seeded ratio round the gate's orbit, rocky worlds within the frost line, giants mostly
    beyond, kept outside a close pair's orbit and inside a wide companion's reach). `environment.ts` `seededPlanet`:
