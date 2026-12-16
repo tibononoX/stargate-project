@@ -12,8 +12,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 **Detail changing in sight** (planned: [DETAIL_PLAN](DETAIL_PLAN.md))
 - [ ] The tree line drops on far ridges, and does not follow the trees' real height · *video 1, 3:09*
-- [ ] The ground's colours and patches are lost on the way up to space · *2026-12-16*
-- [ ] Grass and low plants do not colour the ground past where they are drawn, as the trees do · *2026-12-16*
+- [ ] Ponds some 1.5 km wide gone between 25 and 80 km up (a taiga, world 3000, -45.952, -43.094) · *2026-12-16*
 
 **Speed**
 - [ ] 40 frames a second in flight, 20 at the worst, the limit being 60 · *video 1, 2:05, 2:22, 3:52*
@@ -27,6 +26,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
 
 **From space and high up** (seen 2026-12-13 and 14, to be looked at again: the light has changed since)
+- [ ] A soft yellowish disc on the land right under one, from 1,500 km up (world 3000, -38.256, -98.498); in its light or its air, not in its ground's colour · *2026-12-16*
 - [ ] At 220 km the land's relief ends at a line; a black square at the view's edge; pitch black seas · *video 2*
 - [ ] From 100 to 20 km the relief is worm-like ridges all of one size · *video 2*
 - [ ] From 100 to 20 km shadows are black blurred blobs with stripes · *video 2*
@@ -49,6 +49,10 @@ Mended; the owner has yet to see them right in the game.
 - [x] A river's bed dry for a stretch, between a stream and the river it becomes (world 3000, -10.129, -72.659) · *picture, mended 2026-12-16*
 - [x] Rivers pop: a thin pale band from afar, a wide bed nearer · *video 1, 2:18, mended 2026-12-16*
 - [x] Brooks fade out for a stretch where the finest land ends · *2026-12-16, mended the same day*
+- [x] The ground's colours and patches are lost on the way up to space · *mended 2026-12-16*
+- [x] Grass does not colour the ground past where it is drawn, as the trees do · *mended 2026-12-16*
+- [x] A net of wavy snow lines over high country from 1,000 km up · *2026-12-16, mended the same day*
+- [x] The ground of thin woods too bright up close, darker past 200 m · *2026-12-16, mended the same day*
 - [x] Trees growing in the rivers, and trees along them that are not the biome's · *picture, mended 2026-12-16*
 - [x] Arms of a river running aside into the woods and stopping · *sketch, mended 2026-12-16*
 - [x] A straight edge in the land's shade from 5 km to 500 m · *video 2, mended 2026-12-14*

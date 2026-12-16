@@ -64,12 +64,12 @@ describe('one ground at every distance', () => {
   });
 
   it("builds the ground at one's feet over the far land's own covers, snow, rock and woods", () => {
-    for (const d of ['#define COVER_SNOW cw0_', '#define COVER_ROCK cw1_', '#define WOODED_ woodedC_', '#define SNOW_NOW snowNow_']) expect(trial).toContain(d);
+    for (const d of ['#define COVER_SNOW cw0_', '#define COVER_ROCK cw1_', '#define WOODED_ crownsC_', '#define SNOW_NOW snowNow_']) expect(trial).toContain(d);
     const near = trial.slice(trial.indexOf('vec3 nearGround('), trial.indexOf('// Whoever walks'));
     for (const step of ['turf.y = woodAt(q, p, STAND_) * WOODED_;', 'mix(c, rock, COVER_ROCK)', 'mix(c, snow, COVER_SNOW)', 'SNOW_NOW * mix(1.0, 0.55, wood)', 'meadow_', 'stone_', 'soil_'])
       expect(near, step).toContain(step);
     // (Its tones and lines worked out once a pixel for both, out of their branches: basesAt.)
-    expect(trial).toContain('basesAt(q_, nrm);');
+    expect(trial).toContain('basesAt(q_, nrm, off, px);');
     expect(trial).not.toContain('max((l).y, snowNow_)');
   });
 

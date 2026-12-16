@@ -117,7 +117,8 @@ describe('the woods seen together', () => {
     const ci = CROWN_COVERS.indexOf('mediterranean');
     const broad = (Object.entries(CROWN_SHARES.mediterranean) as [string, number][]).filter(([n]) => !(CONIFER_KINDS as readonly string[]).includes(n));
     const tintOf = (n: string) => ((s) => (s.toneA[0]! + s.toneB[0]!) / 2)(summer[n as keyof typeof summer]);
-    const want = broad.reduce((a, [n, v]) => a + v * (0.1 + 0.01 * FOREST_KINDS.indexOf(n as never)) * tintOf(n), 0) / broad.reduce((a, [, v]) => a + v, 0);
+    // (Their light's mean, their squares': docs/DETAIL_PLAN.md phase 3.)
+    const want = Math.sqrt(broad.reduce((a, [n, v]) => a + v * ((0.1 + 0.01 * FOREST_KINDS.indexOf(n as never)) * tintOf(n)) ** 2, 0) / broad.reduce((a, [, v]) => a + v, 0));
     expect(c.tones[at(ci, 0)]).toBeCloseTo(want, 4);
     // (Its conifers' share: a cypress in a mediterranean (its stone pines' needles its canopy's, treePlaces.ts CONIFERS), a jungle none.)
     expect(c.firs[ci]).toBeCloseTo(CROWN_SHARES.mediterranean.cypress, 2);

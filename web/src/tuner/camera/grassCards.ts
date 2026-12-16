@@ -5,6 +5,7 @@
 // again or what they were worked out from changes (the season). In metres.
 import { seededRandom } from '@stargate/shared';
 import { isSeen, type Plane } from './cull.ts';
+import { GRASS_SEEN_BY, STRAW } from './grassSeen.ts';
 import { bigHeight, coversAt, groundSquare, groundVersion, packCovers, type Covered } from './land.ts';
 
 /** Where the near blades end and the cards begin, m (turf.ts REACH). */
@@ -149,13 +150,6 @@ function paintCards(first: number, end: number): Uint8Array<ArrayBuffer> {
 }
 /** A grass type's pictures, so many to paint: GRASS_NAMES' order. */
 export const PER_GRASS = CARDS.each * CARDS.kinds.length;
-/** A grass type's straw share on the whole, as its pictures (`pictures`: its PER_GRASS) have it by their cover: the flat colour its cards melt into far off (cardVs u_dryOf). */
-export function dryMean(pictures: Uint8Array): number {
-  let [dry, cover] = [0, 0];
-  for (let k = 0; k < pictures.length; k += 4) [dry, cover] = [dry + pictures[k + 2]!, cover + pictures[k + 3]!];
-  return cover ? dry / cover : 0;
-}
-
 /**
  * The pictures' texture on their unit (CARD_UNIT), none of them painted yet (FarGrass paints them, a grass type a beat: 66 ms each, 460 all at once).
  * Read with their smaller copies.
@@ -206,6 +200,8 @@ export function tuftsOn(gl: WebGL2RenderingContext) {
  */
 export const COMES = [0.5, 0.8] as const;
 export const GOES = 0.7;
+/** Where, as a share of how far grass is drawn, its cards melt into the flat colour it is seen as, and its ground takes that on (glTrial.ts basesAt). */
+export const MELTS = [0.5, 0.95] as const;
 /** GLSL: how much of what stands so far off has come, from `a` to `b`, m: each over half of that, from its own distance by its chance. */
 export const COMES_GLSL = `float comes(float off, float a, float b, float chance) { return smoothstep(0.0, 1.0, (off - mix(a, b, 0.5 * chance)) / max(0.5 * (b - a), 0.001)); }`;
 /**
@@ -239,7 +235,7 @@ export const GRASSES = {
 export type Grass = keyof typeof GRASSES;
 export const GRASS_NAMES = Object.keys(GRASSES) as Grass[];
 /** Straw, and a seed head (the flora's STRAW and its heads, kinds.ts). */
-export const STRAW_TONE = [0.6, 0.55, 0.38] as const;
+export const STRAW_TONE = STRAW;
 export const HEAD_TONE = [0.78, 0.74, 0.6] as const;
 const column = (name: string, of: (g: (typeof GRASSES)[Grass]) => number) => `const float ${name}[${GRASS_NAMES.length}] = float[${GRASS_NAMES.length}](${GRASS_NAMES.map((g) => of(GRASSES[g]).toFixed(3)).join(', ')});`;
 /** GLSL: the grasses' numbers, by their place in GRASSES. */
@@ -257,8 +253,7 @@ layout(location = 5) in vec4 a_lie;
 uniform vec3 u_eyeAt;
 uniform vec4 u_wind;
 ${GRASSES_GLSL}
-// Each grass type's straw on the whole, as its pictures have it (dryMeans).
-uniform float u_dryOf[${GRASS_NAMES.length}];
+${GRASS_SEEN_BY(GRASS_NAMES)}
 // Where its ring's cards come (x to y, m) and go, the next's there (z to w), and how far any is drawn.
 uniform vec4 u_ring;
 uniform float u_grassReach;
@@ -271,8 +266,8 @@ out vec3 v_color;
 // Its place in its picture, and which; how much of its picture's light and dark shows.
 out vec3 v_card;
 out float v_grain;
-// Its grass's straw on the whole (meanDry): the flat colour it melts into far off.
-out float v_dry;
+// How much of its ground's colour and of straw its grass is seen as, so steeply (grassSeen.ts): the flat colour it melts into far off.
+out vec2 v_seen;
 // How much of it is there so far from the eye.
 out float v_fade;
 out vec3 v_ground;
@@ -305,9 +300,9 @@ void main() {
   // (Its grass's own pictures, their straw and seed heads in them, blade by blade (glTrial.ts); its straw on the whole for far off.)
   int type_ = int(a_lie.w + 0.5);
   v_color = a_tone.rgb;
-  v_dry = u_dryOf[type_];
-  // (Melting into its ground's own colour over the last half of how far they are drawn: no line where they end.)
-  v_grain = 1.0 - smoothstep(0.5, 0.95, off / u_grassReach);
+  v_seen = seenBy_(type_, above);
+  // (Melting into its flat colour over the last half of how far they are drawn, as its ground takes it on (glTrial.ts basesAt): no line where they end.)
+  v_grain = 1.0 - smoothstep(${MELTS[0]}, ${MELTS[1]}, off / u_grassReach);
   v_card = vec3(0.5 + 0.5 * a_corner.x * (fract(a_form.z * 29.3) < 0.5 ? -1.0 : 1.0), a_corner.y, float(type_ * ${CARDS.each * CARDS.kinds.length}) + u_picture + floor(fract(a_form.z * 13.7) * ${CARDS.each.toFixed(1)}));
 ${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
@@ -323,7 +318,7 @@ export const CARD_PIXEL_GLSL = `uniform mediump sampler2DArray u_cards;
 uniform float u_cut;
 in vec3 v_card;
 in float v_grain;
-in float v_dry;
+in vec2 v_seen;
 ${FADED_GLSL}`;
 export const CARD_READ_GLSL = `  vec4 pic_ = texture(u_cards, v_card, -0.5);
   if (pic_.a * v_fade < u_cut) discard;`;
@@ -374,8 +369,7 @@ export class FarGrass {
   private shown = 0;
   /** What the cards' numbers were last worked out from, beside where they stand. */
   private from: Float32Array | null = null;
-  /** Each grass type's straw on the whole (dryMean); the pictures, and how many grass types' are painted. */
-  private readonly dryOf = new Float32Array(GRASS_NAMES.length);
+  /** The pictures, and how many grass types' are painted. */
   private readonly cards: WebGLTexture;
   private painted = 0;
   /** The next grass type's pictures painted and given to the graphics card, their smaller copies made again. */
@@ -383,7 +377,6 @@ export class FarGrass {
     const gl = this.gl;
     const g = this.painted++;
     const pictures = cardPictures(g * PER_GRASS, (g + 1) * PER_GRASS);
-    this.dryOf[g] = dryMean(pictures);
     const unit = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
     gl.activeTexture(gl.TEXTURE0 + CARD_UNIT);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.cards);
@@ -587,7 +580,6 @@ export class FarGrass {
       if (inner * COMES[0] > within || Math.min(outer, this.reach) < beyond) continue;
       if (u.u_ring) gl.uniform4f(u.u_ring, inner * COMES[0], inner * COMES[1], ...(outer < this.reach ? ([outer * GOES, outer] as const) : ([1e6, 2e6] as const)));
       if (u.u_picture) gl.uniform1f(u.u_picture, CARDS.each * Math.min(r, CARDS.kinds.length - 1));
-      if (u.u_dryOf) gl.uniform1fv(u.u_dryOf, this.dryOf);
       if (u.u_deep) gl.uniform1f(u.u_deep, kindOf(r).deep);
       gl.bindBuffer(gl.ARRAY_BUFFER, ring.out);
       for (const [first, count] of runsOf(ring.cells, (c) => c.seen && c.done)) {

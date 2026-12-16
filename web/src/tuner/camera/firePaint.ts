@@ -60,6 +60,16 @@ void groundByFire(float px) {
   woodedC_ *= 1.0 - sinterK_;
 }
 // Its colour c once mixed, px the pixel, m.
+// What fire laid there, as the covers' shares have it now: its fresh flows, its old ones, its ash; their colours over the ground c where a pixel is too wide for
+// anything finer (fireOver's means).
+vec3 fireLaid() { return vec3(max(0.0, ${cw('fresh lava')} - burntAsh_), ${cw('old lava')}, burntAsh_); }
+vec3 fireFar(vec3 c, vec3 laid) {
+  vec3 rock = mix(${v3(FIRE_PAINTS.lava)}, ${v3(FIRE_PAINTS.worn)}, smoothstep(10.0, 1200.0, fireYears_));
+  c = mix(c, rock * mix(1.0, clamp(dot(c, vec3(0.3, 0.5, 0.2)) / 0.3, 0.6, 1.5), 0.35), laid.x);
+  c = mix(c, mix(rock * 0.85, ${v3(FIRE_PAINTS.moss)}, 0.22), laid.y * 0.75 * 0.4);
+  c = mix(c, ${v3(FIRE_PAINTS.ash)}, 0.85 * laid.z);
+  return mix(c, ${v3(FIRE_PAINTS.ash)}, 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)));
+}
 vec3 fireOver(vec3 c, float px) {
   vec2 p = firePlace_;
   if (sinterK_ > 0.0) {

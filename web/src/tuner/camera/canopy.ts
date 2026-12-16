@@ -58,10 +58,10 @@ float steepOn(vec3 n, vec3 to) { float s = clamp(dot(n, to), 0.0, 0.999); return
 float shadeUnder(vec3 n, float thick, float chance) {
   return steepOn(n, u_sunTo) * (${f(SHADE.least)} - (${f(SHADE.apart)} / max(thick, 0.02) - ${f(SHADE.least)}) * log(1.0 - 0.999 * chance));
 }
-// A wood's crowns together, seen that way (to the eye): how much of what is seen of them the sun reaches.
-float crownsLit(vec3 n, float thick, vec3 eye) {
+// A wood's crowns together, seen that way (to the eye), the sun that way: how much of what is seen of them it reaches.
+float crownsLit(vec3 n, float thick, vec3 eye, vec3 sun) {
   float k = 1.0 / max(thick, 0.02);
-  return 1.0 - exp(-k * steepOn(n, u_sunTo) * length(vec2(${f(SHADE.above)}, ${f(SHADE.along)} / max(0.02, k * steepOn(n, eye)))));
+  return 1.0 - exp(-k * steepOn(n, sun) * length(vec2(${f(SHADE.above)}, ${f(SHADE.along)} / max(0.02, k * steepOn(n, eye)))));
 }`;
 
 /** The heights of the eye the crowns' means are kept at: so many, even in how high it is over the level (the sine), 0 to 1. */
@@ -207,11 +207,12 @@ export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, 
             if (CONIFERS.includes(n) !== (g === 1) || !w[j] || !kinds) return;
             const k = FOREST_KINDS.indexOf(n);
             const tint = TURNING.includes(n) || LEAFLESS.includes(n) ? meanOf(of[n]).map((t, c) => t / Math.max(0.05, meanOf(summer[n])[c]!)) : meanOf(of[n]);
-            for (let c = 0; c < 3; c++) sum[c]! += w[j]! * kinds[(k * CROWN_VIEWS + v) * 4 + c]! * tint[c]!;
+            // (Their light's mean: their squares'.)
+            for (let c = 0; c < 3; c++) sum[c]! += w[j]! * (kinds[(k * CROWN_VIEWS + v) * 4 + c]! * tint[c]!) ** 2;
             sum[3]! += w[j]!;
           });
           // (None of its kinds of that group: the woods' as they are, its share none.)
-          const tone = sum[3] ? sum.slice(0, 3).map((t) => t / sum[3]!) : crowns.tones.slice(4 * ((g ? 0 : CROWN_VIEWS) + v), 4 * ((g ? 0 : CROWN_VIEWS) + v) + 3);
+          const tone = sum[3] ? sum.slice(0, 3).map((t) => Math.sqrt(t / sum[3]!)) : crowns.tones.slice(4 * ((g ? 0 : CROWN_VIEWS) + v), 4 * ((g ? 0 : CROWN_VIEWS) + v) + 3);
           out.tones.set([...tone, 0], (((h * C + ci) * 2 + g) * CROWN_VIEWS + v) * 4);
         }
       let [r, gr, b, share] = [0, 0, 0, 0];
@@ -225,6 +226,23 @@ export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, 
   });
   return out;
 }
+/**
+ * Each wooded cover's crowns from straight above over its canopy's own tone (cover.ts tonesNow), for what has no pictures of its trees to read them off: the planet viewer
+ * (system/surface.ts). As the game had them in its summer, read on 2026-12-16 (world 3000's north); any other's the woods'. And a fir's, its woods' firs' (cover.ts firShare).
+ */
+export const CROWNS_OVER: Partial<Record<Cover, readonly [number, number, number]>> = {
+  taiga: [0.94, 0.78, 0.88],
+  woods: [1.3, 1.08, 1.22],
+  savanna: [1.26, 0.9, 1.22],
+  jungle: [1.18, 1.04, 0.93],
+  'evergreen forest': [0.92, 0.77, 1.01],
+  mediterranean: [1.12, 0.81, 1.05],
+  'heath and moor': [1.18, 1.01, 1.08],
+  'temperate rainforest': [1.06, 0.78, 0.75],
+  'swamp forest': [1.84, 1.58, 1.17],
+  'green ribbon': [1.41, 1.11, 1.18],
+};
+export const FIR_CROWN = [0.17, 0.225, 0.12] as const;
 /** The wooded covers with no trees of their own listed (a beach's): painted as the woods' groups. */
 const OTHER_WOODS = COVERS.filter((c) => WOODED[c] > 0 && !(CROWN_COVERS as readonly string[]).includes(c));
 /**
@@ -247,6 +265,9 @@ float crownUp_ = 0.0;
 float firs_ = 0.0;
 vec3 crown_ = vec3(0.0);
 float canopy_ = 0.0;
+// How much of the place is wooded covers' (none: its crowns have no colour); its crowns' light.
+float crownedBy_ = 0.0;
+vec3 crownLit_ = vec3(0.0);
 vec4 crownTone(int g) {
   float x = crownUp_ * ${f(CROWN_VIEWS - 1)};
   int i = min(int(x), ${CROWN_VIEWS - 2});
@@ -264,6 +285,8 @@ vec2 crownWay(int g) {
   int i = min(int(x), ${CROWN_VIEWS - 2});
   return mix(u_crownWays[g + i], u_crownWays[g + i + 1], x - float(i));
 }
+// Two colours side by side, too small to tell apart (k: the second's share): their light's mean, not their screen's numbers', darker by far where one is dark.
+vec3 among(vec3 a, vec3 b, float k) { return sqrt(mix(a * a, b * b, k)); }
 // Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare; the taiga's TAIGA_FIRS), stand by stand (groves: the noise there; three
 // trees in four their stand's kind, treePlaces.ts ONE_KIND), lost into their share as a pixel grows too big to see them (fine 1 to 0); none in the jungle
 // and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their tone, cover.ts tonesNow).
@@ -276,21 +299,25 @@ vec3 crownsHere(float firs, float groves, float fine, vec3 leaf) {
   float some = firsBy(clamp(firs, ${FIRS.few}, ${1 - FIRS.few}), groves, fine);
   vec3 broad = vec3(0.0), con = vec3(0.0), bloom = vec3(0.0);
   float all = 0.0, fir = 0.0, blooms = 0.0;
-${CROWN_COVERS.map((c, i) => `  { float w = ${cw(c)}; if (w > 0.0) { float s = ${c === 'taiga' ? `firsBy(${f(TAIGA_FIRS)}, groves, fine)` : c === 'woods' ? 'some' : `u_coverFirs[${i}]`}; broad += w * (1.0 - s) * coverCrown(${i}, 0); con += w * s * coverCrown(${i}, 1); fir += w * s; all += w; vec4 b = coverBloom(${i}); bloom += w * b.a * b.rgb; blooms += w * b.a; } }`).join('\n')}
-${OTHER_WOODS.length ? `  { float w = ${cw(...OTHER_WOODS)}; broad += w * (1.0 - some) * crownTone(${CROWN_VIEWS}).rgb; con += w * some * crownTone(0).rgb; fir += w * some; all += w; }` : ''}
+${CROWN_COVERS.map((c, i) => `  { float w = ${cw(c)}; if (w > 0.0) { float s = ${c === 'taiga' ? `firsBy(${f(TAIGA_FIRS)}, groves, fine)` : c === 'woods' ? 'some' : `u_coverFirs[${i}]`}; vec3 b_ = coverCrown(${i}, 0), c_ = coverCrown(${i}, 1); broad += w * (1.0 - s) * b_ * b_; con += w * s * c_ * c_; fir += w * s; all += w; vec4 b = coverBloom(${i}); bloom += w * b.a * b.rgb * b.rgb; blooms += w * b.a; } }`).join('\n')}
+${OTHER_WOODS.length ? `  { float w = ${cw(...OTHER_WOODS)}; vec3 b_ = crownTone(${CROWN_VIEWS}).rgb, c_ = crownTone(0).rgb; broad += w * (1.0 - some) * b_ * b_; con += w * some * c_ * c_; fir += w * some; all += w; }` : ''}
+  crownedBy_ = all;
   all = max(all, 1e-4);
   firs_ = fir / all;
-  crown_ = (broad * leaf / vec3(${LEAF_OF.woods.map(f).join(', ')}) + con * u_leaves[${EVERGREEN}]) / all;
-  crown_ = mix(crown_, bloom / max(blooms, 1e-4), blooms / all);
+  // (Their light's mean, as among's: summed as their squares.)
+  vec3 of_ = leaf / vec3(${LEAF_OF.woods.map(f).join(', ')});
+  crown_ = (broad * of_ * of_ + con * u_leaves[${EVERGREEN}] * u_leaves[${EVERGREEN}]) / all;
+  crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all));
   return crown_;
 }
-// Their light, over their colour: as a far tree is lit (forest.ts dotFs), by its crown's mean face to the eye.
-vec3 crownLight(vec3 way, float open_) {
+// Their light, over their colour: as a far tree is lit (forest.ts dotFs), by its crown's mean face to the eye (way: from the eye there; sun: the way to it), as
+// the ground there has its axes.
+vec3 crownLight(vec3 way, vec3 sun, float open_) {
   float ao = mix(crownTone(${CROWN_VIEWS}).a, crownTone(0).a, firs_);
   vec2 n = mix(crownWay(${CROWN_VIEWS}), crownWay(0), firs_);
   float flat_ = sqrt(max(1e-4, 1.0 - crownUp_ * crownUp_));
-  float to = -dot(way, u_sunTo);
-  float facing = n.x * (u_sunTo.y - crownUp_ * to) / flat_ + n.y * to;
+  float to = -dot(way, sun);
+  float facing = n.x * (sun.y - crownUp_ * to) / flat_ + n.y * to;
   // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
   float d = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
   return richer(litLight(crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3(0.02));

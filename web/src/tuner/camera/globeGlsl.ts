@@ -6,7 +6,7 @@ import { ZERO_GLSL } from '../../lib/glProgram.ts';
 import { MIST_GLSL, TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
-import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, N_COVERS, SNOW, THIN, WOODED } from './cover.ts';
+import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, MEADOW_MEAN, N_COVERS, SNOW, STONE_MEAN, THIN, TUNDRA_SOIL, WOODED } from './cover.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
 /** So many moons light the air and the land at most, the brightest first (world.ts moonLightsOf): a world has up to three. */
@@ -444,6 +444,8 @@ float dustLit(float mu0, float mu, float a) {
 // The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
 // the 2D's day table had (glSky360.ts GLOBE_UNITS).
 ${SKY_LIGHT_GLSL}
+// 1: the land's own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).
+uniform float u_albedo;
 // How open the eye is: its exposure times how it has adapted (glSky360.ts, the sky's own); how much of the star's light an eclipse leaves.
 uniform float u_eye;
 uniform float u_sunShows;
@@ -471,116 +473,6 @@ float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + shored(
 ${SEA_GLSL.trim()}
 // Its covers, as the land near one has them (cover.ts: their chain, their tones now).
 ${COVER_GLSL}
-// What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
-// sea. Its biomes as the land near one has them (the biomes plan's phase 1: one rule on foot, at the gate, on the maps and from space): its covers by
-// their chain (cover.ts), each in its own tones now, its woods standing as the near land's (turf.ts woodsAt); bare rock and snow up its mountains.
-// (The 3D planet viewer's From space paints by these same rules, system/surface.ts: a change to one is a change to the other.)
-vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
-  // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
-  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it. (Its shore as sharp as its land rises within a pixel there: hardly on
-  // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
-  float surface = w.x + u_land.x;
-  float lakes = smoothstep(1.0, 3.0, abs(w.x));
-  float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
-  // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
-  // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
-  float warm = m.y - u_land.z * (high - m.x - u_land.x);
-  float rain = m.z;
-  // Its climate there (climate.ts, its first level's): half its year's swing, what its rain's season adds to its dry edge, its driest moment. Its
-  // summer's warmth (what trees, snow and sea ice go by), its coldest season's; its rain over Köppen's dry edge.
-  vec4 k = textureLod(u_climate, u_toMap * d, 0.0);
-  float summer = warm + k.x;
-  float winter = warm - k.x;
-  float wets = rain / max(0.02, 0.02 * warm + k.y);
-  float country = 0.6 * mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)) + 0.4 * mix(${look('country2', 'q')}, 0.5, blurred(px, 7300.0));
-  float tops = mix(${look('groves', 'q')}, 0.5, lost(px, 60.0));
-  // Its covers there, by the chain the land near one goes by (cover.ts coverWeights; biomes.ts biomeAt names them by it): the field that breaks their
-  // borders lost where a pixel is wider than a fifth of its largest size (3 km), their borders as wide as a pixel's worth of their margins, and once the
-  // field is lost, as wide as it would have broken them (a band some 0.4 of their tolerance each way: what its ragged borders average to over a wide
-  // pixel, never a line along the climate); each in its own tones now (cover.ts tonesNow, the near land's), its north's or its south's. (The near land
-  // keeps its own shares in the same numbers: given back.)
-${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
-  float lost_ = smoothstep(600.0, 2000.0, px);
-  float field = mix(choiceAt(q, px), 0.0, lost_);
-  float growing = growingWarmth(warm, k.x);
-  // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
-  float above_ = overSea(high - u_land.x, step(w.x, -0.5));
-  wetLow_ = lakes > 0.5 && w.x > -1000.0 ? high - surface : ${f(NO_WATER_BY)};
-  wetSoft_ = 0.1 + 0.01 * px;
-  wetRun_ = 0.0;
-  float up_ = clamp(n.y, 1e-3, 1.0);
-  wetTan_ = sqrt(1.0 - up_ * up_) / up_;
-  wetFloor_ = 0.0;
-  wetTide_ = abs(above_) < ${f(2 * TIDE.top)} && wetTan_ < ${f(TIDE.flat[1])} ? tideOf(mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)), wetLow_) : 0.0;
-  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), above_);
-  // (Along its rivers in a dry land, its green ribbon, some 130 m either side: so much of a pixel or of its map's cell.)
-  float green_ = (1.0 - kit_.y) * ${f(RIBBON_FAR.most)} * smoothstep(${RIBBON_FAR.river.map(f).join(', ')}, w.y) * (1.0 - smoothstep(0.8, 1.2, wets)) * smoothstep(${f(CHOICE.treeLine - CHOICE.warmth)}, ${f(CHOICE.treeLine + CHOICE.warmth)}, growing) * min(1.0, ${f(RIBBON_FAR.wide)} / max(px, 1.0)) * (1.0 - smoothstep(${MARSH.flat.map(f).join(', ')}, wetTan_));
-  if (green_ > 0.0) {
-${COVERS.map((_, i) => `    cw${i}_ *= 1.0 - green_;`).join('\n')}
-    cw${COVERS.indexOf('green ribbon')}_ += green_;
-  }
-  float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
-  vec3 grass = mix(tonesOf(${N_COVERS}, 0), tonesOf(0, 0), north);
-  vec3 leaf = mix(tonesOf(${N_COVERS}, 1), tonesOf(0, 1), north) * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops));
-  vec3 soil = mix(tonesOf(${N_COVERS}, 2), tonesOf(0, 2), north);
-  // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
-  // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
-  float wooded = (${COVERS.map((c, i) => (WOODED[c] ? `${f(WOODED[c])} * cw${i}_` : '')).filter(Boolean).join(' + ')}) * (${f(THIN.fewest)} + ${f(Number((1 - THIN.fewest).toFixed(4)))} * grownIn(growing, 0.0, wets, field));
-  // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
-  float woods = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0)) * wooded;
-  float bareSoil = ${COVERS.map((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? `cw${i}_` : '')).filter(Boolean).join(' + ')} + 0.07 * cw${COVERS.indexOf('tundra')}_;
-  float dry = cw${COVERS.indexOf('desert')}_;
-  vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));
-  // (No red without oxygen to rust it: cover.ts unrusted.)
-  sand = mix(sand, vec3(dot(sand, vec3(1.0 / 3.0))) * vec3(0.96, 1.02, 0.95), 0.65 * (1.0 - rust_));
-  // (Its meadows as the near land's are on average; seen from afar hardly paler than its woods, where a pixel is some hundreds of metres.)
-  vec3 open = mix(grass * vec3(0.9, 0.95, 0.89), soil, bareSoil);
-  open = mix(open, leaf * 1.25, 0.45 * smoothstep(30.0, 300.0, px) * (1.0 - bareSoil));
-  vec3 c = mix(open, leaf, woods);
-  // Its bare rock and its ice as covers, as near one (glTrial.ts farLand).
-  c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry * (1.0 - kit_.x)), cw1_);
-  c = mix(c, u_snow, cw0_);
-${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
-  float rough = 260.0 * (mix(${look('rough', 'q')}, 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(${look('rough2', 'q')}, 0.5, lost(px, 230.0)) - 0.5);
-  float soft = 14.0 + 0.5 * px;
-  // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
-  float steep = smoothstep(-0.02, 0.02, steepOver(n.y, high));
-  float bare = max(smoothstep(-1.0, 1.0, (${f(BARE_UNDER)} - summer + 0.006 * rough) / (0.1 + 0.004 * soft)) * (1.0 - kit_.x), steep);
-  c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry * (1.0 - kit_.x)), bare);
-  float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
-  // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
-  ice = mix(ice, smoothstep(-1.0, 1.0, (kit_.z - summer) / ${f(CHOICE.warmth)}), kit_.x);
-  c = mix(c, u_snow, ice);
-  // (Its plants are in the season it is now already, as near one: their covers' tones are.)
-  float lushWoods = woods * (1.0 - bare) * (1.0 - ice);
-  // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
-  float now = warm + k.x * mix(u_turned[1].w, u_turned[0].w, north);
-  float edge = ${f(SNOW.soft)} + 0.004 * soft;
-  // (Without water, a Mars's frost alone, where it is as cold now as its caps are all summer: its year, kit.ts.)
-  float lies = smoothstep(-1.0, 1.0, (mix(${f(SNOW.at)}, kit_.z, kit_.x) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
-  c = mix(clamp(c, 0.0, 1.0), u_snow * ${f(SNOW.white)}, lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lushWoods)));
-  // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
-  c = mix(c, mix(vec3(0.6, 0.57, 0.5), sand, 0.35 * dry), clamp(w.w, 0.0, 1.0));
-  // A salt lake's white shores and its flats, where the water has gone.
-  float salt = clamp(w.z, 0.0, 1.0);
-  c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
-  // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
-  c = mix(c, vec3(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
-  // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  float under = mix(high - surface, m.x - w.x, lakes);
-  vec3 water = seaAt(under);
-  water = mix(water, vec3(0.2, 0.46, 0.48), 0.7 * salt);
-  // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
-  // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
-  float river = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
-  float sooner = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  float floes = smoothstep(2.0, -1.0, summer - sooner);
-  // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  floes = max(floes, ${f(SNOW.white)} * smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now + sooner - ${f(SNOW.sea)} * (1.0 - lakes)) / edge));
-  vec3 still = mix(water, u_snow, floes);
-  c = mix(c, mix(vec3(0.06, 0.16, 0.24), u_snow, floes), river);
-  return vec4(mix(c, still, sea), (sea + river) * (1.0 - floes));
-}
 // The ground or the sea the way d as it is lit: n as the land lies there, in the chart's axes carried there; look: the way to the eye from there, as the eye has it (u_eyeTurn).
 // (The sun and that way in the chart's axes too, as n: by the gate's carried there and the eye's own, they turned apart the further from the gate, and the sun in the sea was a
 // star and a streak on the planet's other side: 2026-12-13. Nothing one sees lies opposite the chart's middle, where its axes have no way.)
@@ -629,34 +521,6 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
   // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
   ambient += u_night * (u_eye / 3.1415927);
 }
-// The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
-// of the light reaches it (the land's own shadow, where it is worked out: 1 from the sky's shader).
-vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 look, float open_) {
-  look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;
-  vec4 g = groundAt(d, q, high, n, px, home, m, w);
-  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
-  vec3 direct, ambient, from;
-  starLitAt(d, high, direct, ambient, from);
-  // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
-  // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
-  float facing = dot(n, from);
-  float lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;
-  // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
-  if (u_dust.z > 0.0) lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from), -1.0, 1.0))), u_dust.z);
-  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
-  // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
-  // 2 % straight down, all of it grazing).
-  vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
-  if (g.a > 0.0 && sun.y > 0.0) {
-    vec3 half_ = normalize(look + sun);
-    float shine = max(0.0, half_.y);
-    float reflected = 0.02 + 0.98 * pow(1.0 - max(dot(look, half_), 0.0), 5.0);
-    float up = max(0.0, high - u_land.x) / R_;
-    vec3 starLit = u_star * u_sunShows * (u_eye / 3.1415927) * sunThrough(up, sun.y);
-    c += g.a * reflected * starLit * sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));
-  }
-  return c;
-}
 // All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
 vec3 globeOver(vec3 behind, vec3 d, float px) {
   vec3 up = u_frame[1];
@@ -685,4 +549,179 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
   }
   through = mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25);
   return throughAir(behind, through, asSeen(u_globe.z * light));
+}`;
+/**
+ * GLSL: the planet's ground far off, by the near land's own colours averaged over its pixels (`groundAt`, `litGround`: docs/DETAIL_PLAN.md phase 3, one painter
+ * from the boots to space). The land's shader's alone (glTrial.ts), after what it paints with: GLOBE_GLSL, cover.ts FIRED_GLSL, grassSeen.ts, canopy.ts CANOPY_GLSL
+ * and SHADE_GLSL, firePaint.ts.
+ */
+export const GROUND_FAR_GLSL = `
+// How much of what is seen there is its woods' crowns, how thick they stand.
+// How high its land stands there as the near land has it, m over the gate's ground (glTrial.ts): what its climate goes by. Its own relief's noise, made for its coasts,
+// had drawn a net of snow over every high country from 1,000 km up (2026-12-16).
+float landHigh_ = 0.0;
+// How steeply its ground is looked down on there, its own slope's way up (the sine).
+float grazes_ = 1.0;
+float canopyFar_ = 0.0;
+float woodsFar_ = 0.0;
+// What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
+// sea. Its biomes as the land near one has them (the biomes plan's phase 1: one rule on foot, at the gate, on the maps and from space): its covers by
+// their chain (cover.ts), each in its own tones now, its woods standing as the near land's (turf.ts woodsAt); bare rock and snow up its mountains.
+// (The 3D planet viewer's From space paints by these same rules, system/surface.ts: a change to one is a change to the other.)
+vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
+  // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
+  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it. (Its shore as sharp as its land rises within a pixel there: hardly on
+  // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
+  float surface = w.x + u_land.x;
+  float lakes = smoothstep(1.0, 3.0, abs(w.x));
+  float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
+  // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
+  // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
+  float warm = m.y - u_land.z * (landHigh_ - m.x - u_land.x);
+  float rain = m.z;
+  // Its climate there (climate.ts, its first level's): half its year's swing, what its rain's season adds to its dry edge, its driest moment. Its
+  // summer's warmth (what trees, snow and sea ice go by), its coldest season's; its rain over Köppen's dry edge.
+  vec4 k = textureLod(u_climate, u_toMap * d, 0.0);
+  float summer = warm + k.x;
+  float winter = warm - k.x;
+  float wets = rain / max(0.02, 0.02 * warm + k.y);
+  float country = 0.6 * mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)) + 0.4 * mix(${look('country2', 'q')}, 0.5, blurred(px, 7300.0));
+  // Its covers there, by the chain the land near one goes by (cover.ts coverWeights; biomes.ts biomeAt names them by it): the field that breaks their
+  // borders lost where a pixel is wider than a fifth of its largest size (3 km), their borders as wide as a pixel's worth of their margins, and once the
+  // field is lost, as wide as it would have broken them (a band some 0.4 of their tolerance each way: what its ragged borders average to over a wide
+  // pixel, never a line along the climate); each in its own tones now (cover.ts tonesNow, the near land's), its north's or its south's. (The near land
+  // keeps its own shares in the same numbers: given back.)
+${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
+  float lost_ = smoothstep(600.0, 2000.0, px);
+  float field = mix(choiceAt(q, px), 0.0, lost_);
+  float growing = growingWarmth(warm, k.x);
+  // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)
+  float above_ = overSea(high - u_land.x, step(w.x, -0.5));
+  wetLow_ = lakes > 0.5 && w.x > -1000.0 ? high - surface : ${f(NO_WATER_BY)};
+  wetSoft_ = 0.1 + 0.01 * px;
+  wetRun_ = 0.0;
+  float up_ = clamp(n.y, 1e-3, 1.0);
+  wetTan_ = sqrt(1.0 - up_ * up_) / up_;
+  wetFloor_ = 0.0;
+  wetTide_ = abs(above_) < ${f(2 * TIDE.top)} && wetTan_ < ${f(TIDE.flat[1])} ? tideOf(mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)), wetLow_) : 0.0;
+  coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, mix(0.002 + 0.6 * px / 1500.0, ${f(FAR_SOFT)}, lost_), above_);
+  // (What fire laid over them, as the near land has read it for this pixel: fire.ts.)
+  if (FIRES_) fired(warm, wets, field, above_);
+  // (Along its rivers in a dry land, its green ribbon, some 130 m either side: so much of a pixel or of its map's cell.)
+  float green_ = (1.0 - kit_.y) * ${f(RIBBON_FAR.most)} * smoothstep(${RIBBON_FAR.river.map(f).join(', ')}, w.y) * (1.0 - smoothstep(0.8, 1.2, wets)) * smoothstep(${f(CHOICE.treeLine - CHOICE.warmth)}, ${f(CHOICE.treeLine + CHOICE.warmth)}, growing) * min(1.0, ${f(RIBBON_FAR.wide)} / max(px, 1.0)) * (1.0 - smoothstep(${MARSH.flat.map(f).join(', ')}, wetTan_));
+  if (green_ > 0.0) {
+${COVERS.map((_, i) => `    cw${i}_ *= 1.0 - green_;`).join('\n')}
+    cw${COVERS.indexOf('green ribbon')}_ += green_;
+  }
+  float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
+  vec3 grass = mix(tonesOf(${N_COVERS}, 0), tonesOf(0, 0), north);
+  vec3 leaf = mix(tonesOf(${N_COVERS}, 1), tonesOf(0, 1), north);
+  vec3 soil = mix(tonesOf(${N_COVERS}, 2), tonesOf(0, 2), north);
+  // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
+  // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
+  float grown_ = grownIn(growing, 0.0, wets, field);
+  float trees_ = ${COVERS.map((c, i) => (WOODED[c] ? `${f(WOODED[c])} * cw${i}_` : '')).filter(Boolean).join(' + ')};
+  float wooded = max(0.0, trees_ - crownsLess(wets, 0.5)) * crownsGrown(grown_);
+  // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
+  float stood_ = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0));
+  float woods = crownsShown(stood_ * wooded, grazes_, 1e9);
+  float bareSoil = ${COVERS.map((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? `cw${i}_` : '')).filter(Boolean).join(' + ')};
+  floor_ = floorShare(stood_ * wooded, bareSoil);
+  float tundra_ = ${f(TUNDRA_SOIL)} * cw${COVERS.indexOf('tundra')}_;
+  float dry = cw${COVERS.indexOf('desert')}_;
+  // (Its meadows as the near land's on average (glTrial.ts basesAt: MEADOW_MEAN), under their grass as it is seen past its last tufts (grassSeen.ts); its
+  // woods their own trees' crowns (canopy.ts), as they are painted where no tree is drawn; its rock the near land's, its bands' mean.)
+  vec3 open = mix(grassed(grass * vec3(${MEADOW_MEAN.map(f).join(', ')}), crownUp_, summer, stood_ * trees_ * mix(${f(THIN.fewest)}, 1.0, grown_)), soil, bareSoil);
+  open = among(among(open, soil, tundra_), u_floor, floor_);
+  // (Its crowns' colour, and their light in litGround, the near land's own for this pixel, worked out already (glTrial.ts farLand): a second copy of either had made the land's
+  // programs 80 % longer to compile. Where the near land has no wood, its canopy's leaves.)
+  vec3 c = among(open, crownedBy_ > 0.0 ? crown_ : leaf, woods);
+  vec3 stone = u_rock * ${f(STONE_MEAN)};
+  // Its bare rock and its ice as covers, as near one (glTrial.ts farLand); what fire laid.
+  c = mix(c, stone, cw1_);
+  c = mix(c, u_snow, cw0_);
+  vec3 burnt = FIRES_ ? fireLaid() : vec3(0.0);
+  canopyFar_ = woods * (1.0 - cw1_) * (1.0 - cw0_);
+  woodsFar_ = wooded;
+${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
+  float rough = 260.0 * (mix(${look('rough', 'q')}, 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(${look('rough2', 'q')}, 0.5, lost(px, 230.0)) - 0.5);
+  // (Its lines as wide as its land rises within a pixel, by its slope there and by how mountainous it is, what is too fine to see of it; and as ragged as its noise had
+  // them, once that is lost. Half a pixel's width whatever its land, snow lay thin over every bare height from space; by its slope alone, its lines were a map's.)
+  float soft = 14.0 + length(vec2(0.5 * px * max(min(wetTan_, 1.0), 0.03 + 0.12 * m.w), 90.0 * lost(px, 900.0)));
+  // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
+  float steep = smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_));
+  float bare = max(smoothstep(-1.0, 1.0, (${f(BARE_UNDER)} - summer + 0.006 * rough) / (0.1 + 0.004 * soft)) * (1.0 - kit_.x), steep);
+  c = mix(c, stone, bare);
+  float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
+  // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
+  ice = mix(ice, smoothstep(-1.0, 1.0, (kit_.z - summer) / ${f(CHOICE.warmth)}), kit_.x);
+  c = mix(c, u_snow, ice);
+  if (FIRES_) c = fireFar(c, burnt);
+  // (Its plants are in the season it is now already, as near one: their covers' tones are.)
+  float lushWoods = woods * (1.0 - bare) * (1.0 - ice);
+  // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
+  float now = warm + k.x * mix(u_turned[1].w, u_turned[0].w, north);
+  float edge = ${f(SNOW.soft)} + 0.004 * soft;
+  // (Without water, a Mars's frost alone, where it is as cold now as its caps are all summer: its year, kit.ts.)
+  float lies = smoothstep(-1.0, 1.0, (mix(${f(SNOW.at)}, kit_.z, kit_.x) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
+  c = mix(clamp(c, 0.0, 1.0), u_snow * ${f(SNOW.white)}, lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lushWoods)));
+  // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
+  float gravel = clamp(w.w, 0.0, 1.0);
+  c = mix(c, mix(vec3(0.6, 0.57, 0.5), soil, 0.35), gravel);
+  // A salt lake's white shores and its flats, where the water has gone.
+  float salt = clamp(w.z, 0.0, 1.0);
+  c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
+  // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
+  c = mix(c, vec3(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
+  // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
+  float under = mix(high - surface, m.x - w.x, lakes);
+  vec3 water = seaAt(under);
+  water = mix(water, vec3(0.2, 0.46, 0.48), 0.7 * salt);
+  // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
+  // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
+  float river = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
+  float sooner = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
+  float floes = smoothstep(2.0, -1.0, summer - sooner);
+  // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
+  floes = max(floes, ${f(SNOW.white)} * smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now + sooner - ${f(SNOW.sea)} * (1.0 - lakes)) / edge));
+  vec3 still = mix(water, u_snow, floes);
+  c = mix(c, mix(vec3(0.06, 0.16, 0.24), u_snow, floes), river);
+  canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea)
+    * (1.0 - lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lushWoods)));
+  return vec4(mix(c, still, sea), (sea + river) * (1.0 - floes));
+}
+// The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
+// of the light reaches it (the land's own shadow, where it is worked out: 1 from the sky's shader).
+vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 look, float open_) {
+  look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;
+  // (Its grass and its crowns by how steeply one looks down on them there.)
+  crownUp_ = clamp(look.y, 0.0, 1.0);
+  grazes_ = clamp(dot(n, look), 0.0, 1.0);
+  vec4 g = groundAt(d, q, high, n, px, home, m, w);
+  if (u_albedo > 0.5) return g.rgb;
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
+  vec3 direct, ambient, from;
+  starLitAt(d, high, direct, ambient, from);
+  // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
+  // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
+  float facing = dot(n, from);
+  float lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;
+  // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
+  if (u_dust.z > 0.0) lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from), -1.0, 1.0))), u_dust.z);
+  vec3 light = ambient + direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  // (Its woods their trees' light, as the near land's: glTrial.ts.)
+  if (canopyFar_ > 0.0 && canopy_ > 0.0 && u_dust.z <= 0.0) light = mix(light, crownLit_, canopyFar_);
+  vec3 c = reflects(g.rgb) * light;
+  // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
+  // 2 % straight down, all of it grazing).
+  vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
+  if (g.a > 0.0 && sun.y > 0.0) {
+    vec3 half_ = normalize(look + sun);
+    float shine = max(0.0, half_.y);
+    float reflected = 0.02 + 0.98 * pow(1.0 - max(dot(look, half_), 0.0), 5.0);
+    float up = max(0.0, high - u_land.x) / R_;
+    vec3 starLit = u_star * u_sunShows * (u_eye / 3.1415927) * sunThrough(up, sun.y);
+    c += g.a * reflected * starLit * sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));
+  }
+  return c;
 }`;

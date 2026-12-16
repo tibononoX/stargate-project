@@ -10,7 +10,9 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
-import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, inland, N_COVERS, standOf, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
+import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, crownsOver, firShare, GRASSY, growingWarmth, inland, MEADOW_MEAN, N_COVERS, standOf, STONE_MEAN, THIN, tonesNow, TONES_EACH, TUNDRA_SOIL, unrusted, WOOD_HIDES, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
+import { CROWNS_OVER, FIR_CROWN } from '../camera/canopy.ts';
+import { grassed } from '../camera/grassSeen.ts';
 import { wetEnough } from '../camera/climate.ts';
 import { coverShares } from '../camera/coverMap.ts';
 import { RIBBON_FAR } from '../camera/wetGround.ts';
@@ -189,6 +191,23 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
 export type Widths = { sea: number; lake: number; steep: number; summer: number };
 const NONE: Widths = { sea: 0, lake: 0, steep: 0, summer: 0 };
 
+/** Two colours too small to tell apart, the second's share k: their light's mean (camera/canopy.ts among). */
+const among = (a: C3, b: C3, k: number): C3 => [0, 1, 2].map((i) => Math.sqrt(a[i]! ** 2 + (b[i]! ** 2 - a[i]! ** 2) * k)) as C3;
+/** Its woods' crowns from above by their covers' shares (camera/canopy.ts crownsHere): each its own trees', its woods' firs among them by its warmth. */
+function crownsFrom(w: ArrayLike<number>, p: Palette, warm: number): C3 {
+  const [sum, firs]: [C3, number] = [[0, 0, 0], clamp01(firShare(warm, 0))];
+  let all = 0;
+  COVERS.forEach((c, i) => {
+    const k = w[i]! * WOODED[c];
+    if (!(k > 0)) return;
+    const over = CROWNS_OVER[c] ?? CROWNS_OVER.woods!;
+    const s = c === 'woods' ? firs : 0;
+    for (let n = 0; n < 3; n++) sum[n] = sum[n]! + k * ((1 - s) * (over[n]! * p.tones[(i * TONES_EACH + 1) * 3 + n]!) ** 2 + s * FIR_CROWN[n]! ** 2);
+    all += k;
+  });
+  return sum.map((v) => Math.sqrt(v / Math.max(all, 1e-9))) as C3;
+}
+
 /**
  * The ground's colour from what it is (`fieldsAt`'s, from `o`), seen over `px` metres, 0 to 1 into `out`: in its summer's leaves, white only where its
  * ice never melts. `kept`: what its other seasons are made from there (season.ts `KEPT`), where they are asked for.
@@ -218,36 +237,37 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     }
     return sum;
   };
-  const tops = lod2(x + 2 * 60, z + 2 * 60, 60, 92, px);
-  const [grass, leaf, soil] = [tones(0), scaled(tones(1), 0.94 + 0.14 * smooth(0.4, 0.6, tops)), tones(2)];
+  const [grass, soil] = [tones(0), tones(2)];
   // How much of it is wooded, its woods thinning towards their limit, its trees standing as the near land's do from afar (land.ts WOODS); how much of its
   // open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
-  const grown = THIN.fewest + (1 - THIN.fewest) * smooth(0, THIN.within, forestMargin(climate, 0));
+  const grownTo = smooth(0, THIN.within, forestMargin(climate, 0));
+  const grown = THIN.fewest + (1 - THIN.fewest) * grownTo;
   // (Standing as its covers' trees stand, under one roof or in groves: globeGlsl.ts, biomeKit.ts stand.)
   const stood = woodsMean(standOf(w, 0, 0, 0));
-  const woods = stood * grown * COVERS.reduce((sum, c, i) => sum + WOODED[c] * w[i]!, 0);
-  const bareSoil = BARE_SOIL.reduce((sum, i) => sum + w[i]!, 0) + 0.07 * w[AT('tundra')]!;
+  const full = COVERS.reduce((sum, c, i) => sum + WOODED[c] * w[i]!, 0);
+  // (As much as its crowns hide from above, as it is painted where no tree is drawn: globeGlsl.ts groundAt.)
+  const woods = WOOD_HIDES.all * stood * crownsOver(w, wets, grownTo);
+  const bareSoil = BARE_SOIL.reduce((sum, i) => sum + w[i]!, 0) + TUNDRA_SOIL * w[AT('tundra')]!;
   const dry = w[AT('desert')]!;
-  // (No red without oxygen to rust it.)
-  const sand = unrusted(mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm)), p.kit.rust);
-  // (Its meadows as the near land's are on average; from high up hardly paler than its woods.)
-  let open = mix3(times(grass, [0.9, 0.95, 0.89]), soil, bareSoil);
-  open = mix3(open, scaled(leaf, 1.25), 0.45 * (1 - bareSoil));
-  let c = mix3(open, leaf, woods);
+  // (Its meadows as the near land's on average, under their grass as it is seen past its last tufts (camera/grassSeen.ts); its woods their trees' crowns
+  // (camera/canopy.ts CROWNS_OVER); two colours too small to tell apart by their light's mean: globeGlsl.ts groundAt.)
+  const open = mix3(grassed(times(grass, MEADOW_MEAN), w, GRASSY, 1, summer, stood * full * grown), soil, bareSoil);
+  let c = among(open, full > 0 ? crownsFrom(w, p, warm) : open, woods);
   // Its bare rock and its ice as covers, as near one.
-  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry * (1 - p.kit.noWater)), w[AT('bare rock')]!);
+  const stone = scaled(p.rock, STONE_MEAN);
+  c = mix3(c, stone, w[AT('bare rock')]!);
   c = mix3(c, p.snow, w[AT('ice')]!);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line.
   const rough = 260 * (lod2(x, z, 900, 93, px) - 0.5) + 120 * (lod2(x + 5 * 230, z + 5 * 230, 230, 94, px) - 0.5);
   const soft = Math.hypot(0.1 + 0.004 * (14 + relief), widths.summer);
   const steep = smooth(-1, 1, (STEEP_ROCK.ny - ny + STEEP_ROCK.perM * (high - STEEP_ROCK.from)) / Math.hypot(0.02, widths.steep));
   const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft) * (1 - p.kit.noWater), steep);
-  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry * (1 - p.kit.noWater)), bare);
+  c = mix3(c, stone, bare);
   // (Without water, its caps alone.)
   const ice = mixN(smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft), smooth(-1, 1, (p.kit.caps - summer) / CHOICE.warmth), p.kit.noWater);
   c = mix3(c, p.snow, ice);
   // Bare gravel: a braided river's bed, a dry fan; a salt lake's white shores and its flats.
-  c = mix3(c, mix3([0.6, 0.57, 0.5], sand, 0.35 * dry), clamp01(f[o + F.gravel]!));
+  c = mix3(c, mix3([0.6, 0.57, 0.5], soil, 0.35), clamp01(f[o + F.gravel]!));
   const salt = clamp01(f[o + F.salt]!);
   c = mix3(c, [0.88, 0.86, 0.8], 0.85 * salt * smooth(0.35, 0.9, salt));
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
@@ -273,7 +293,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     // its tundra, its savanna's open ground.
     const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea);
     const share = (cover: Cover) => w[AT(cover)]! * seen;
-    const canopy = stood * grown;
+    const canopy = woods / Math.max(full, 1e-6);
     const of = { woods: share('woods') * canopy * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: share('taiga') * canopy, tundra: share('tundra'), savanna: share('savanna') * (1 - WOODED.savanna * canopy) };
     CHANGING.forEach((cover, i) => (kept[1 + i] = of[cover]));
   }

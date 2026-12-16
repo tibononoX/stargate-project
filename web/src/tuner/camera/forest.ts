@@ -16,7 +16,7 @@ import { AIR_GLSL, DITHER_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { coverCrowns, CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { LAND_SEEN_GLSL } from './light.ts';
-import { season, southLater, THIN } from './cover.ts';
+import { season, southLater, THIN, WOOD_HIDES } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
 import { bigOf, CONIFERS, EVERGREEN, footOf, FOREST_KINDS, GROVE_BITS, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { planetMade } from './globe.ts';
@@ -127,8 +127,29 @@ const LEAST = SIZES[0] * THIN.smallest;
 const DOT_UP = '0.5';
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /** Trees end over the last of how far they are drawn, each its own share of it: from so much of it, over so much. */
-const ENDS = [0.84, 0.12, 0.04] as const;
+export const ENDS = [0.84, 0.12, 0.04] as const;
+/**
+ * GLSL, the land's. `crownsShown`: how much of the ground is painted as crowns, so far off, where its wood is so full, seen so steeply; u_treesTo: how far trees are
+ * drawn, m (0: none). `floorShare`: how much of the open ground under so many trees is their floor, as the ground at one's feet has it (glTrial.ts nearGround: its
+ * grass over it while it is grown over a half); `soil`: how much of it grows none.
+ */
+export const CROWNS_SHOWN_GLSL = `uniform float u_treesTo;
+float woodGaps(float full, float up, float hides) { return pow(1.0 - hides * min(full, 1.0), 1.0 / max(up, 0.08)); }
+float crownsShown(float full, float up, float off) {
+  float gone = u_treesTo > 0.0 ? smoothstep(${ENDS[0].toFixed(2)}, 1.0, off / u_treesTo) : 1.0;
+  float all = woodGaps(full, up, ${WOOD_HIDES.all.toFixed(2)});
+  return 1.0 - (gone >= 1.0 ? all : all / mix(woodGaps(full, up, ${WOOD_HIDES.drawn.toFixed(2)}), 1.0, gone));
+}
+float floorShare(float wood, float soil) { return smoothstep(0.15, 0.6, wood) * (1.0 - (1.0 - soil) * smoothstep(0.3, 0.55, 0.9 * (1.0 - 0.8 * wood))); }
+// How much of its visible ground is its woods' floor: in their shade, where no map of the sun's has it.
+float floor_ = 0.0;
+float shadeOnFloor(float full, float sun) { return floor_ * (1.0 - woodGaps(full, sun, ${WOOD_HIDES.drawn.toFixed(2)})); }`;
 
+/** GLSL: what the colour gauge asks of a tree. */
+const ALBEDO = `
+// Its own colour alone, unlit and without its air (?show=albedo: scripts/bench/landApproach.mjs).
+uniform float u_albedo;
+`;
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
@@ -204,7 +225,7 @@ ${SHOWN_GLSL}
 ${TREE_GLSL}
 ${yearGlsl(depth)}
 ${SPIN}
-${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL + ALBEDO}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
@@ -228,6 +249,10 @@ ${
   float open_ = openAt(v_at, world) * v_shine.w;
   // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
+  if (u_albedo > 0.5) {
+    o = vec4(min(col, vec3(1.0)), 1.0);
+    return;
+  }
   o = vec4(dithered(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)), 1.0);
 }`
 }`;
@@ -306,7 +331,7 @@ ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${impostorGlsl(true)}
 ${SPIN}
-${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL + ALBEDO}
 out vec4 o;
 void main() {
   // (How wide a pixel is there, m.)
@@ -337,6 +362,10 @@ ${
   if (foliage > 0.5) own_ = mix(own_, yearMean(v_year, leaf_, v_look.a), smoothstep(0.1, 0.35, seen_));
   else ao *= STEM_AO;
   own_ *= v_how.y;
+  if (u_albedo > 0.5) {
+    o = vec4(min(own_, vec3(1.0)), 1.0);
+    return;
+  }
   o = vec4(dithered(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)), 1.0);
 }`
 }`;
@@ -534,7 +563,7 @@ ${DOT_GLSL}
 ${YEAR_PIXEL_GLSL}
 ${RICHER_GLSL}
 ${FACING_GLSL}
-${DITHER_GLSL}out vec4 o;
+${DITHER_GLSL}${ALBEDO}out vec4 o;
 void main() {
   uint its = v_its.x;
   if (!shownBy(vec2(0.0, float((its >> 23) & 255u) / 255.0))) discard;
@@ -589,7 +618,12 @@ void main() {
   float always = float((v_light.w >> 8) & 255u) / 127.5;
   // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader): docs/real-sky-plan/05 phase 2; the air's own light
   // with it before the screen's encoding, as the land's: phase 6.)
-  vec3 col = reflects(leaf ? yearMean(year_, c.rgb / c.a * leafC, leaves_) : c.rgb / c.a) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
+  vec3 own_ = leaf ? yearMean(year_, c.rgb / c.a * leafC, leaves_) : c.rgb / c.a;
+  if (u_albedo > 0.5) {
+    o = vec4(min(own_, vec3(1.0)), c.a);
+    return;
+  }
+  vec3 col = reflects(own_) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
   vec3 r_ = richer(col) + from30(v_light.z);
   vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);

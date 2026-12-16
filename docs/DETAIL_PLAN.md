@@ -4,7 +4,7 @@ The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs sho
 detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
 cliffs in waves whose shape jumps (docs/BUGS.md).
 
-**Where it stands:** phases 1 and 2 done (2026-12-16). One phase at a time, each on the owner's OK.
+**Where it stands:** phases 1 to 3 done (2026-12-16). One phase at a time, each on the owner's OK.
 
 **The rule it works to:** a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it. Nothing is found by a cell or a piece that its
 neighbour does not know of.
@@ -111,14 +111,48 @@ The great one's width: 274 to 277 m from 1.5 to 6.5 km. In test/riverPixels.test
 
 **Left:** where three rivers meet within one step of a piece, the third is not drawn there (gaps of a few pixels, seen from 80 km up). Not timed: another game was open; the programs compile in the same time as before.
 
-### Phase 3. One colour from the boots to space
-- **What grows colours its ground**: each cover's grasses, straw, heads, bushes and flowers read off their own pictures, as the trees' crowns are, by how much of the ground they hide and by the season; that mean is
-  the meadow's colour everywhere. Near one, they stand on it; as they shrink away nothing changes.
-- **One painter**: the colours seen from space are the near land's, averaged over the pixel; `litGround`'s own go. Its rivers' gravel, its wet ground, its salt and its lava the same.
-- **What is finer than a pixel stays as its mean and its mottling**: groves, clearings and dry patches fade only as each falls under a pixel, never all at once.
+### Phase 3. One colour from the boots to space (done 2026-12-16)
+One principle came out of the measures: **what is still drawn is not painted on the ground as well, and what is gone is.**
 
-Costs: the means are worked out once a season, not each frame; from high up the near land's rule may cost more than the one it replaces: to be timed first.
-Done when: the colour of eight places (a meadow, a savanna, a heath, a steppe, a jungle, a taiga, a desert, a marsh), read on pictures from 2 m to 1,000 km up without the air, stays within 3 ΔE.
+- **Grass colours its ground** (grassSeen.ts). Each of the nine grasses grown in turn on one meadow and read 270 to 370 m off: so much of its ground's colour, so much of straw (its heads, its dead blades).
+  Past its last tufts the ground takes that on, as the cards themselves melt into it. Read in the game, not worked out from the pictures: seen aslant their tops hide the rest, and the pictures' own mean was
+  half as straw as what one sees. One table says which cover grows which grass, for the tufts and the ground.
+- **Trees colour their ground as they go** (forest.ts `crownsShown`, cover.ts `crownsOver`): a thin wood's ground was darkened by crowns that were still standing on it. As many crowns as the trees' own rule
+  grows (none where a savanna burnt, smaller ones towards their limit), closing as one looks along them.
+- **Two colours too small to tell apart mix by their light** (canopy.ts `among`), not by their screen's numbers, which came out darker wherever dark firs stand among pale birches.
+- **Space paints with the near land** (globeGlsl.ts `GROUND_FAR_GLSL`): the same grass, crowns, forest floor, rock, gravel and lava. Its own colours for them are gone, and so is its own relief for the climate: it
+  drew a net of snow over high country from 1,000 km up. The planet viewer and the other worlds seen from afar (system/surface.ts) follow, their crowns from a table read in the game.
+- **Patterns go into their mean** as each falls under a pixel: the meadows' patches, the rock's bands, a tundra's bare soil.
+- **Found on the way:** a thin wood's ground up close was half as bright again as its own colour (its texture weighed as leaf litter where the colour was grass).
+
+Bushes and flowers change their ground's colour by under 1.5 ΔE from 130 m up (measured at six places): left out.
+
+Measured at twelve places of world 3000, from straight above, unlit and without the air (`?show=albedo`; .claude/near-water-scripts/colours.mjs and steps.mjs, this machine's alone): the same ground
+compared from each height to the next (50, 120, 200, 300, 500, 800 m, 2.5, 8, 25, 250 and 1,000 km), CIE ΔE. Under some 2, not seen side by side.
+
+| | Its largest step, before | after | Farthest from its colour at 800 m, before | after |
+|---|---|---|---|---|
+| Meadow | 3.3 | 0.8 | 6.3 | 3.2 |
+| Savanna | 4.5 | 1.3 | 4.6 | 2.6 |
+| Heath | 4.3 | 2.6 | 4.8 | 4.3 |
+| Steppe | 2.5 | 1.1 | 3.6 | 1.8 |
+| Jungle | 5.6 | 4.2 | 10.1 | 5.0 |
+| Taiga | 6.6 | 2.7 | 6.4 | 3.3 |
+| Desert | 0.5 | 0.5 | 0.9 | 0.9 |
+| Marsh, to 25 km (its shore past that) | 2.7 | 2.0 | 5.1 | 2.0 |
+| Tundra | 3.9 | 2.7 | 3.3 | 2.6 |
+| Mediterranean | 17.6 | 1.9 | 20.3 | 3.5 |
+| Broadleaved woods | 6.9 | 4.7 | 7.7 | 4.2 |
+| Evergreen forest | 4.9 | 2.3 | 7.2 | 4.6 |
+
+The aim, within 3 ΔE from 2 m to 1,000 km, is met by the savanna, the steppe and the desert, and by the marsh as far as it is all marsh. The others pass it by little but the jungle. Under 50 m a picture shows
+a few metres of one patch: not told by this.
+
+**Left:**
+- A closed wood from straight above: between 120 and 200 m its brown floor gives way to its painted roof (4 ΔE). With its floor left showing, a jungle came out brown from 2.5 km up, its far trees being
+  drawn by groups. Phase 4 raises that roof to the crowns' height: to be looked at again there.
+- Mixed woods seen from 2.5 km are a little paler than from 800 m and from 8 km (3 to 5 ΔE): the groups of far trees.
+- The frame rate was not timed, another game being open. The land's two big programs take about a tenth longer to compile (45 and 43 s alone and uncached, 38 and 40 before; once a version).
 
 ### Phase 4. Woods that keep their height
 - As the trees shrink away, the land under them rises by their crowns' height, where its woods are and by as much as they cover; a ridge's line stays where it was.

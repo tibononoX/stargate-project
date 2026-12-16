@@ -3,10 +3,11 @@
 // ground it stands on, each tuft's numbers worked out once by the graphics card (TUFT_VS). As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
 import { BARE_UNDER } from './biomes.ts';
-import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED, worldKit } from './cover.ts';
+import { type Cover, COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED, worldKit } from './cover.ts';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, GRASSES, GRASSES_GLSL, GRASS_NAMES, HEAD_TONE, STRAW_TONE, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn, type Grass } from './grassCards.ts';
+import { ALPINE, ELSE_GRASS, GRASS_OF, SECOND } from './grassSeen.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
 import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, SHIP_ROOM, WOODS, WOODS_COVER, type Covered } from './land.ts';
@@ -95,6 +96,12 @@ vec4 turfAt(vec3 q, vec2 p) {
 vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, dry)); }`;
 
 const gi = (g: Grass) => GRASS_NAMES.indexOf(g);
+/** Its cover's other grass, by the tuft's own chance (grassSeen.ts SECOND). */
+const second = (c: Cover) => {
+  const s = SECOND[c];
+  if (!s) return '';
+  return `${s.where === 'cool' ? `fract(chance * 31.7) < smoothstep(${ALPINE[1].toFixed(1)}, ${ALPINE[0].toFixed(1)}, summer)` : 'fract(chance * 23.3) < wood'} ? ${gi(s.grass)} : `;
+};
 /** A patch's side, m: two of the ground's triangles' (land.ts). */
 export const PATCH = 4;
 /** How far blades are drawn, patch by patch, m, at most: farther, cards (grassCards.ts). */
@@ -150,21 +157,8 @@ out vec4 t_lie;
 ${GRASSES_GLSL}
 // Which grass a tuft is of its cover's (GRASSES): a meadow's alpine turf where its summer is cool, a wood's floor's under its trees, by its chance.
 int grassOf_(int cover, float wood, float summer, float chance) {
-  if (cover == ${COVERS.indexOf('meadows')}) return fract(chance * 31.7) < smoothstep(11.0, 8.0, summer) ? ${gi('alpine')} : ${gi('meadow')};
-  if (cover == ${COVERS.indexOf('woods')}) return fract(chance * 23.3) < wood ? ${gi('floor')} : ${gi('woodland')};
-  if (cover == ${COVERS.indexOf('evergreen forest')}) return fract(chance * 23.3) < wood ? ${gi('floor')} : ${gi('woodland')};
-  if (cover == ${COVERS.indexOf('steppe')}) return ${gi('steppe')};
-  if (cover == ${COVERS.indexOf('mediterranean')}) return ${gi('steppe')};
-  if (cover == ${COVERS.indexOf('heath and moor')}) return ${gi('tundra')};
-  if (cover == ${COVERS.indexOf('temperate rainforest')}) return ${gi('floor')};
-  if (cover == ${COVERS.indexOf('marsh')}) return ${gi('wet')};
-  if (cover == ${COVERS.indexOf('green ribbon')}) return ${gi('wet')};
-  if (cover == ${COVERS.indexOf('salt marsh')}) return ${gi('salt')};
-  if (cover == ${COVERS.indexOf('old lava')}) return ${gi('steppe')};
-  if (cover == ${COVERS.indexOf('bog')}) return ${gi('tundra')};
-  if (cover == ${COVERS.indexOf('savanna')}) return ${gi('savanna')};
-  if (cover == ${COVERS.indexOf('tundra')}) return ${gi('tundra')};
-  return ${gi('meadow')};
+${(Object.entries(GRASS_OF) as [Cover, Grass][]).map(([c, g]) => `  if (cover == ${COVERS.indexOf(c)}) return ${second(c)}${gi(g)};`).join('\n')}
+  return ${gi(ELSE_GRASS)};
 }
 ${COMES_GLSL}
 ${ofCoverGlsl('woodedOf', WOODED)}

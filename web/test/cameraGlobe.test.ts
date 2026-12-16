@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TABLE, airLayers, airMassTable, sunLeft } from '../src/tuner/camera/air.ts';
 import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, mapHere, planet, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
 import { farHeight, seaAt } from '../src/tuner/camera/land.ts';
-import { GLOBE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
+import { GLOBE_GLSL, GROUND_FAR_GLSL } from '../src/tuner/camera/globeGlsl.ts';
 import { BODY, ENV } from '../src/tuner/camera/planet.ts';
 
 const close = (a: readonly number[], b: readonly number[], d = 1e-6) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, -Math.log10(d)));
@@ -52,7 +52,7 @@ describe('the free camera’s planet', () => {
       expect(dot(n, local)).toBeCloseTo(dot(normal, sun), 9);
     }
     expect(GLOBE_GLSL).toContain('vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;');
-    expect(GLOBE_GLSL).toContain('look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;');
+    expect(GROUND_FAR_GLSL).toContain('look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;');
   });
 
   it('flies straight round it, as far as it is told, and out into space', () => {

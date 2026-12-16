@@ -348,6 +348,13 @@ export function coverGround(cover: Cover, phase: number): { biome: Biome; varian
   return { biome, variant: seasons[Math.round((((phase % 1) + 1) % 1) * 4) % 4]! };
 }
 
+/**
+ * The near land's colours on the whole, where a pixel is too wide for what they are made of (glTrial.ts basesAt, soilOf): its meadow's over its grass's tone, its
+ * rock's bands', and how much of a tundra is bare soil (so much of it in patches where the noise is over 0.62: 0.227 of the land, worked out).
+ */
+export const MEADOW_MEAN = [0.865, 0.9425, 0.8275] as const;
+export const STONE_MEAN = 0.98;
+export const TUNDRA_SOIL = 0.08;
 /** Its tones a cover: its open ground's plants, its woods' canopy, its soil or sand. */
 export const TONES_EACH = 3;
 const rgb = (c: { r: number; g: number; b: number }, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
@@ -685,6 +692,35 @@ vec3 toneOf(float north, int cover, int tone) { return mix(u_tones[(${N_COVERS} 
 `;
 
 /** GLSL: what fire laid over its covers (`fired`: the same; needs COVER_GLSL, fire.ts FIRE_GLSL, its place read by fireAt). */
+/**
+ * How much of its ground a full wood hides, seen from straight above: by its trees as they are drawn; by its crowns all told, a closed
+ * roof's. Seen aslant, more: its gaps as many times over as the way through its crowns is longer. What is still drawn is not painted as well (docs/DETAIL_PLAN.md
+ * phase 3): the ground under drawn trees is painted as what they leave out of that, a thin wood's hardly, and takes all of it on as they go. (A closed wood's painted
+ * all along, as it was: far off its trees are drawn by groups, a third of them, and with its floor between them a jungle came out brown from 2.5 km up, 2026-12-16.)
+ */
+export const WOOD_HIDES = { drawn: 0.65, all: 0.95 } as const;
+/** How much of the ground shows through so full a wood (0 to 1), seen so steeply over it (the sine). GLSL woodGaps: the same. */
+export const woodGaps = (full: number, up: number, hides: number) => (1 - hides * Math.min(1, full)) ** (1 / Math.max(up, 0.08));
+/**
+ * How much of the land its woods' crowns hide, 0 to 1, where it is so wet (`wets`), its woods so far grown (land.ts grownAt): as many as its trees' own rule grows there (land.ts
+ * woodedAt), as wide as they grow; `fire`: the savanna's patches' noise, 0.5 on the whole. GLSL CROWNS_GLSL: the same.
+ */
+export function crownsOver(shares: ArrayLike<number>, wets: number, grown: number, fire = 0.5): number {
+  const all = COVERS.reduce((sum, c, i) => sum + WOODED[c] * shares[i]!, 0);
+  const less = shares[AT.savanna]! * WOODED.savanna * (1 - unburnt(fire)) + shares[AT['evergreen forest']]! * EVERGREEN_BY.sparse * gumsBy(wets);
+  return Math.max(0, all - less) * (THIN.fewest + (1 - THIN.fewest) * grown) * (THIN.smallest + (1 - THIN.smallest) * grown) ** 2;
+}
+/**
+ * GLSL, the land's, its crowns as they are painted where no tree is drawn (docs/DETAIL_PLAN.md phase 3): as many as its trees' own rule grows there (land.ts woodedAt,
+ * treePlacesGlsl.ts), as wide as they grow. `crownsLess`: what its covers' shares of woods (WOODED) lose, its savanna's where it burnt (fire: look.ts `fire`, 0.5 on
+ * the whole), its evergreen forest's on its dry side; `crownsGrown`: towards its woods' limit they are fewer, and smaller.
+ */
+export const CROWNS_GLSL = `
+float crownsLess(float wets, float fire) {
+  return cw${AT.savanna}_ * ${f(Number((WOODED.savanna * (1 - FIRE.fewest)).toFixed(4)))} * (1.0 - smoothstep(${f(FIRE.open)}, ${f(FIRE.shut)}, fire))
+    + cw${AT['evergreen forest']}_ * ${f(EVERGREEN_BY.sparse)} * (1.0 - smoothstep(${EVERGREEN_BY.dry.map(f).join(', ')}, wets));
+}
+float crownsGrown(float grown) { float wide = mix(${f(THIN.smallest)}, 1.0, grown); return mix(${f(THIN.fewest)}, 1.0, grown) * wide * wide; }`;
 export const FIRED_GLSL = `
 float burnt_ = 0.0;
 float burntAsh_ = 0.0;

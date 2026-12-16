@@ -21,7 +21,7 @@ flowers, fruit, autumn colours) through every level, in their season.
 1. **Each grass type's own cards** (done 2026-12-14): its pictures painted by its own numbers (GRASSES: its blades' width and lean, its bunches, how
    thick it grows, its seed stems with their heads, its dead blades), 224 pictures in all (7 types, 4 kinds, 8 of each; some 10 MB); a third channel
    says how straw each pixel is, so each blade keeps its colour, a head its pale panicle; far off, where the pictures melt into one colour, that colour
-   its pictures' own straw on the whole (grassCards.ts `dryMean`). Painted a grass type a beat as the world loads (66 ms each; 460 all at once).
+   what it is seen as, read in the game (grassSeen.ts, 2026-12-16; at first its pictures' own straw on the whole, half of what one sees). Painted a grass type a beat as the world loads (66 ms each; 460 all at once).
 2. **Trees' colours through every level**: an impostor and a dot their kind's own tint, its leaves' share, its flowers and its fruit (their colour and
    share, sprinkled over its leaves' pixels as its models have them), its autumn's colour; the land's painted woods each cover's own trees, not the
    woods' four. *Impostors and dots done 2026-12-14* (treeYear.ts `kindYears`, `YEAR_PIXEL_GLSL`: a leaf's pixel a fruit, a flower, a leaf or fallen

@@ -248,11 +248,11 @@ describe('the planet from afar (phase 1: painted by its covers, as near one)', (
   });
 
   it('reads the covers’ chain and their tones in the far shader, and gives the near land its own shares back', async () => {
-    const { GLOBE_GLSL } = await import('../src/tuner/camera/globeGlsl.ts');
+    const { GLOBE_GLSL, GROUND_FAR_GLSL } = await import('../src/tuner/camera/globeGlsl.ts');
     const { COVER_GLSL, N_COVERS } = await import('../src/tuner/camera/cover.ts');
     expect(GLOBE_GLSL).toContain(COVER_GLSL);
     expect(COVER_GLSL).toMatch(/^\s*#ifndef COVER_GLSL_\s+#define COVER_GLSL_[\s\S]*#endif\s*$/);
-    const ground = GLOBE_GLSL.slice(GLOBE_GLSL.indexOf('vec4 groundAt('));
+    const ground = GROUND_FAR_GLSL.slice(GROUND_FAR_GLSL.indexOf('vec4 groundAt('));
     expect(ground).toContain('coverWeights(summer, warm, winter, wets, growing');
     for (let i = 0; i < N_COVERS; i++) {
       expect(ground).toContain(`float was${i}_ = cw${i}_;`);

@@ -85,6 +85,7 @@ void groundByWater(vec3 q, float px, float dD, float ny) {
   soilC_ = mix(soilC_, ${v3(PAINTS.loess)}, 0.5 * clamp(-w.z, 0.0, 1.0));
   grassC_ = mix(grassC_, ${v3(PAINTS.loess)}, 0.4 * clamp(-w.z, 0.0, 1.0));
   woodedC_ *= 1.0 - bared_;
+  crownsC_ *= 1.0 - bared_;
 }
 // Its water over its ground c: its bed seen through its shallows, then its own colour by how deep it is; its ice in its cold (frozen all year where its summer
 // stays cold; its season's now over its year's). As the planet has it from afar.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, WOODED, worldKit } from '../src/tuner/camera/cover.ts';
-import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, DRY, dryMean, FarGrass, GOES, GRASS_NAMES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
+import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, DRY, FarGrass, GOES, GRASS_NAMES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
 import { COVER_ROOM, coversAt, groundAt, groundSquare, packCovers, planetLand, type Covered } from '../src/tuner/camera/land.ts';
 import { BLADES, PATCH, REACH, share, THIN_FROM, TUFT_VS, TUFTS, Turf } from '../src/tuner/camera/turf.ts';
 
@@ -38,7 +38,7 @@ describe("the far grass's pictures", () => {
       expect(bright, `picture ${layer}`).toBeLessThan(CARD_TONE + 0.02);
     }
   });
-  it("are each grass type's own, its straw and its seed heads blade by blade, as much on the whole as its cards melt into far off (terrain rule 9)", () => {
+  it("are each grass type's own, its straw and its seed heads blade by blade (terrain rule 9; what its cards melt into far off: groundColours.test.ts)", () => {
     const per = each * kinds.length;
     const dryOf = (g: number) => {
       let [dry, cover, heads] = [0, 0, 0];
@@ -49,10 +49,9 @@ describe("the far grass's pictures", () => {
         }
       return { dry: dry / cover, heads };
     };
-    const means = GRASS_NAMES.map((_, g) => dryMean(all.subarray(g * per * wide * high * 4, (g + 1) * per * wide * high * 4)));
+    const means = GRASS_NAMES.map((_, g) => dryOf(g).dry);
     GRASS_NAMES.forEach((name, g) => {
       const { dry, heads } = dryOf(g);
-      expect(means[g], name).toBeCloseTo(dry, 5);
       const { dead, heads: stems } = GRASSES[name];
       // (Straw by its dead blades and its seed stems; none where it has neither.)
       if (!dead && !stems) expect(dry, name).toBe(0);

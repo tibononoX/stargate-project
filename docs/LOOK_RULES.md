@@ -178,6 +178,7 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
   rising near the top, sagging low down, every bough's end turned up; under each a tidy comb of twigs hanging down; never a mess of sprigs.
 - Each grass type and each tree the same at every distance (the owner, 2026-12-14; terrain rule 9, decision 12): its own far cards or octahedral
   impostor, gathered into chunks farther off; its leaves' colour, its heads, straw, flowers, fruit and autumn colours through every level.
+- What grows colours its ground past where it is drawn, grass as trees (the owner, 2026-12-16): the same from the boots to space. What is still drawn is not painted as well.
 - Leaves smaller than one a card, bigger than life (nine to a twig: an oak's some 25 cm), the crowns as full as ever; cheap to draw.
 
 ## The sky in 3D

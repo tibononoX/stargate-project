@@ -161,7 +161,10 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(globe).toContain('  vec3 sunDirect = star * u_sunShows * sunOnLand(up, sun.y);');
     expect(globe).toContain('  ambient = star * u_sunShows * skyLightAt(up, sun.y);');
     expect(globe).toContain('    vec3 bodyDirect = bodyLight * sunOnLand(up, body.y);');
-    expect(globe).toContain('  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));');
+    // (Its woods' floor in their shade, their crowns in the trees' own light: docs/DETAIL_PLAN.md phase 3.)
+    expect(globe).toContain('  vec3 light = ambient + direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);');
+    expect(globe).toContain('light = mix(light, crownLit_, canopyFar_);');
+    expect(globe).toContain('  vec3 c = reflects(g.rgb) * light;');
     // (The 2D's rows of light, its eye used to the land, the air seen through greyed over it: gone.)
     for (const gone of ['dayAt', 'u_day', 'landSeen', 'DAY.wide']) expect(globe, gone).not.toContain(gone);
     expect(globe).not.toMatch(/airLight\(o, d, t0, t1, steps[^\n]*\n  through = mix/);
@@ -170,7 +173,7 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(trial).toContain('#define LIGHT_DIRECT landDirect_');
     expect(trial).toContain('  vec3 light = LIGHT_AMBIENT * sky + LIGHT_DIRECT * lit * open_;');
     // (The planet's land mixed in before the eye's curve, both as they are lit: only its colours and relief chosen, no disc.)
-    expect(trial).toContain('    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);\n  }` : \'\'}\n');
+    expect(trial).toContain('    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);\n  }\n');
     expect(trial).toContain('    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir), u_globe.x);');
     expect(trial).not.toContain('landSeen');
     // (The woods and stones of the terrain read the same light: canopy.ts and glsl.ts by LIGHT_DIRECT, the eye's u_direct elsewhere.)
