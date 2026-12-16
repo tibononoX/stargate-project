@@ -1,0 +1,20 @@
+# Play in 3D in Rust, the trial (docs/WEBGPU_PLAN.md, phase 0). `draw` draws, given a device and a picture to draw into, and knows nothing of Windows: it can
+# go to WebAssembly as it is. `desk` is the program: its window, its keys, its files.
+[workspace]
+resolver = "3"
+members = ["draw", "desk"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+wgpu = "31"
+
+# A change seen in some seconds: our own code barely optimised, what it stands on fully, once.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false

@@ -1,0 +1,150 @@
+block 15040
+at u_adapted vec2 1 0
+at u_airglow vec3 1 16
+at u_airs vec4 1 32
+at u_airs2 vec4 1 48
+at u_albedo float 1 64
+at u_ambient vec3 1 80
+at u_around vec3 1 96
+at u_bodyAt vec3 6 112
+at u_bodyLight vec4 6 208
+at u_cell ivec3 23 304
+at u_chart mat3 1 672
+at u_coverBlooms vec4 20 720
+at u_coverCrowns vec4 160 1040
+at u_coverFirs float 10 3600
+at u_crowns vec4 8 3760
+at u_crownWays vec2 8 3888
+at u_direct vec3 1 4016
+at u_dust vec3 1 4032
+at u_dustG vec3 1 4048
+at u_dustScatters vec3 1 4064
+at u_dustTakes vec3 1 4080
+at u_eye float 1 4092
+at u_eyeAt vec3 1 4096
+at u_eyeFrame mat3 1 4112
+at u_eyeTurn mat3 1 4160
+at u_fade vec4 32 4208
+at u_farAir vec4 1 4720
+at u_finer float 1 4736
+at u_fireCount int 1 4740
+at u_fires vec4 210 4752
+at u_floor vec3 1 8112
+at u_frame mat3 1 8128
+at u_gasScatters vec3 1 8176
+at u_gasTakes vec3 1 8192
+at u_gateAt vec2 1 8208
+at u_glare vec4 1 8224
+at u_glareWay vec3 1 8240
+at u_globe vec4 1 8256
+at u_glowAt vec2 1 8272
+at u_grassReach float 1 8280
+at u_gridShown float 1 8284
+at u_groundLight vec3 1 8288
+at u_groundMeans vec4 22 8304
+at u_groundOn float 1 8656
+at u_hazeDust vec3 1 8672
+at u_hazeEye float 1 8684
+at u_hazeGas vec3 1 8688
+at u_hazeHaze vec3 1 8704
+at u_hazeHigh vec3 1 8720
+at u_hazeScatters vec3 1 8736
+at u_hazeTakes vec3 1 8752
+at u_in vec3 23 8768
+at u_land vec3 1 9136
+at u_landSee mat4 1 9152
+at u_landShaded float 1 9216
+at u_leaves vec3 13 9232
+at u_levelReach vec4 1 9440
+at u_levelSeen vec4 1 9456
+at u_lift vec3 1 9472
+at u_lookCell ivec3 36 9488
+at u_lookIn vec3 36 10064
+at u_manyOn float 1 10640
+at u_mapFocus vec3 1 10656
+at u_mist vec4 1 10672
+at u_mistDust vec3 1 10688
+at u_mistEye float 1 10700
+at u_mistFog vec3 1 10704
+at u_nearGround vec2 1 10720
+at u_night vec3 1 10736
+at u_origin mat3 1 10752
+at u_ozoneTakes vec3 1 10800
+at u_parallax float 1 10812
+at u_range float 17 10816
+at u_rock vec3 1 11088
+at u_sea float 1 11100
+at u_season float 1 11104
+at u_shaded float 1 11108
+at u_skyHdr vec2 1 11112
+at u_snow vec3 1 11120
+at u_stands vec3 1 11136
+at u_star vec3 1 11152
+at u_start float 17 11168
+at u_sunAt vec3 1 11440
+at u_sunCount int 1 11452
+at u_suns vec4 2 11456
+at u_sunsee mat4 1 11488
+at u_sunsee2 mat4 1 11552
+at u_sunsee3 mat4 1 11616
+at u_sunsGlare vec4 2 11680
+at u_sunShows float 1 11712
+at u_sunTo vec3 1 11728
+at u_terrain vec2 1 11744
+at u_tintLevels float 1 11752
+at u_toMap mat3 1 11760
+at u_tones vec3 192 11808
+at u_treesTo float 1 14880
+at u_turned vec4 8 14896
+at u_up vec3 1 15024
+at u_zero int 1 15036
+bind 0 0 uniform frame
+bind 0 1 uniform World_
+bind 0 2 uniform Gate_
+bind 0 3 uniform Torch_
+bind 0 4 uniform Mounds_
+bind 0 10 uniform Tables
+bind 1 0 texture u_map cube f32 smooth
+bind 1 1 texture u_water cube f32 smooth
+bind 1 2 texture u_climate cube f32 smooth
+bind 1 3 texture u_tiles 2d_array f32 smooth
+bind 1 4 list u_where
+bind 1 5 list u_slopes
+bind 1 6 list u_atlas
+bind 2 0 texture u_skyView 2d f32 smooth
+bind 2 1 texture u_through 2d f32 smooth
+bind 2 2 texture u_manyTimes 2d f32 smooth
+bind 2 3 texture u_skyLight 2d f32 smooth
+bind 2 4 texture u_farAirs 2d f32 smooth
+bind 2 5 texture u_landMap depth_2d smooth
+bind 2 6 texture u_gateWaves 2d f32 smooth
+bind 1 20 sampler smooth linear linear clamp clamp plain 1
+bind 2 20 sampler smooth linear linear repeat clamp plain 1
+bind 2 21 sampler smooth linear linear clamp clamp plain 1
+bind 2 22 sampler smooth linear linear clamp clamp shadow 1
+bind 2 23 sampler smooth     plain 1
+pass pack.vert
+bind 3 0 draw
+pass pack.frag
+pass classify.frag
+bind 3 1 texture u_w 2d u32 plain
+pass relief.frag
+bind 3 2 texture u_g 2d_array u32 plain
+pass colour.frag
+bind 3 2 texture u_g 2d_array u32 plain
+bind 3 3 texture u_onceN 2d u32 plain
+pass near.frag
+bind 3 6 texture u_sunMap depth_2d smooth
+bind 3 7 texture u_sunMap2 depth_2d smooth
+bind 3 8 texture u_sunMap3 depth_2d smooth
+bind 3 9 texture u_ground 2d_array f32 smooth
+bind 3 20 sampler smooth linear linear clamp clamp shadow 1
+bind 3 21 sampler smooth linear linear linear repeat repeat plain 8
+pass land.vert
+bind 3 0 draw
+pass far.frag
+pass copy.vert
+bind 3 0 draw
+pass copy.frag
+bind 3 4 texture u_onceColor 2d f32 smooth
+bind 3 5 texture u_onceDepth depth_2d plain

@@ -1,0 +1,11 @@
+[package]
+name = "desk"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+draw = { path = "../draw" }
+wgpu.workspace = true
+winit = "0.30"
+pollster = "0.4"

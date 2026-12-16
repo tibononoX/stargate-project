@@ -1,0 +1,95 @@
+block 3520
+at u_adapted vec2 1 0
+at u_airglow vec3 1 16
+at u_airs vec4 1 32
+at u_airs2 vec4 1 48
+at u_auroraOn vec2 1 64
+at u_bandCount int 1 72
+at u_bands vec4 12 80
+at u_bodyAt vec3 6 272
+at u_bodyLight vec4 6 368
+at u_dustG vec3 1 464
+at u_dustScatters vec3 1 480
+at u_dustTakes vec3 1 496
+at u_frame mat3 1 512
+at u_galaxies vec4 8 560
+at u_galaxyAxes vec4 8 688
+at u_galaxyCount int 1 816
+at u_galaxyLight vec4 8 832
+at u_galaxyTurn mat3 1 960
+at u_gasScatters vec3 1 1008
+at u_gasTakes vec3 1 1024
+at u_giant vec4 1 1040
+at u_giantAbsorb vec3 1 1056
+at u_giantAir vec4 1 1072
+at u_giantAxis vec3 1 1088
+at u_giantHaze vec3 1 1104
+at u_giantHome vec4 1 1120
+at u_giantMeridian vec3 1 1136
+at u_glare vec4 1 1152
+at u_glareWay vec3 1 1168
+at u_globe vec4 1 1184
+at u_glowAt vec2 1 1200
+at u_hazeScatters vec3 1 1216
+at u_hazeTakes vec3 1 1232
+at u_laws vec2 4 1248
+at u_manyOn float 1 1312
+at u_mist vec4 1 1328
+at u_mistDust vec3 1 1344
+at u_mistFog vec3 1 1360
+at u_moonCount int 1 1372
+at u_moonLit vec4 1 1376
+at u_moons vec4 4 1392
+at u_moonShows float 1 1456
+at u_near int 1 1460
+at u_nearClose vec3 1 1472
+at u_nearGlow vec3 1 1488
+at u_nearGlowAt vec2 1 1504
+at u_nearMoonLight vec3 6 1520
+at u_nearMoons vec4 6 1616
+at u_ozoneTakes vec3 1 1712
+at u_planetCount int 1 1724
+at u_planetLight vec4 17 1728
+at u_planets vec4 17 2000
+at u_planetSun vec4 17 2272
+at u_planetTurn vec4 17 2544
+at u_refract float 1 2816
+at u_ringAlbedo vec3 1 2832
+at u_ringlets vec4 10 2848
+at u_rings vec4 1 3008
+at u_seen vec2 1 3024
+at u_shine vec3 4 3040
+at u_skyHdr vec2 1 3104
+at u_spot vec4 1 3120
+at u_spotAlbedo vec3 1 3136
+at u_star vec3 1 3152
+at u_starLight float 1 3164
+at u_stars float 1 3168
+at u_starsMapped float 1 3172
+at u_starTurn mat3 1 3184
+at u_sun vec4 1 3232
+at u_sunAt vec3 1 3248
+at u_sunCount int 1 3260
+at u_suns vec4 2 3264
+at u_sunsGlare vec4 2 3296
+at u_sunsLight vec4 2 3328
+at u_sunway vec3 1 3360
+at u_tints vec4 4 3376
+at u_umbra vec3 1 3440
+at u_way mat3 1 3456
+at u_zero int 1 3504
+bind 0 0 uniform frame
+bind 0 1 uniform World_
+bind 1 0 texture u_aurora 2d f32 smooth
+bind 1 1 texture u_planetAirs 2d f32 plain
+bind 1 2 texture u_planetGrounds 2d_array f32 smooth
+bind 1 3 texture u_planetNear 2d_array f32 smooth
+bind 1 4 texture u_skyView 2d f32 smooth
+bind 1 5 texture u_through 2d f32 smooth
+bind 1 6 texture u_manyTimes 2d f32 smooth
+bind 1 7 texture u_starCells 2d f32 smooth
+bind 1 20 sampler smooth linear linear clamp clamp plain 1
+bind 1 21 sampler smooth nearest linear linear repeat repeat plain 1
+bind 1 22 sampler smooth linear linear repeat clamp plain 1
+pass sky.vert
+pass sky.frag
