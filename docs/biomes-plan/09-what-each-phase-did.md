@@ -167,3 +167,28 @@ Mended on the way: **a salt flat's crust** went by the way up at the gate, not t
 Left: hanging moss on its trees (the swamp cypress alone has a little, in winter), a swamp cypress's swollen foot and knees, duckweed, the tide itself, the
 creeks of a salt marsh, sundews and pitcher plants, tamarisks behind the poplars; a fen's sounds of its own. A raised bog is told where the land knows its
 floor, not from space.
+
+## Phase 9: fire
+
+**Done 2026-12-16** (the owner: "do phases 8 & 9"; `claude/wet-ground`; test/fire.test.ts; how it works: [part 14](14-fire.md)). Built: each live volcano's flows
+of lava, real ground some 2 to 13 m thick with their own dates; ash round its vent and downwind; two covers, bare lava (its ash with it) and lava its first plants are on, then the
+country's own again: under 150 years where it is hot and wet, thousands where it is cold or dry, never where nothing grows; molten rock in cracked crust, its lake in an erupting
+crater, lighting the ground, the trees, the player and the smoke by it, the eye closing for it; hot springs: white sinter, blue pools in rings of microbes (of minerals on a lifeless
+world), dead trees at their rim, free of snow; steam over each pool, geysers every 4 to 12 minutes, the same for every player, smoke from an erupting crater seen from 60 km; their
+sounds, the 2D game's lava lake's and springs', from their side; ash and crust underfoot. No gate stands on any of it.
+
+Checked in the game on world 3000 (2,083 live volcanoes, 1,604 active, some 6 % of those erupting):
+- **The card's plants and the processor's the same** at four places (an old flow, ash, springs, a molten flow): two or three of some 31,000 trees on a
+  chance's edge, what lies there none or one, heights within 5 mm.
+- **Seen** by day and at night, in summer and in late winter, from 3 m to 80 km up: old flows green in the wet tropics, black in the desert.
+- **Its cost**, 2560 by 1440: nothing where no volcano's work lies; by a flow or a crater within the 120 a second it had; over a whole field of springs some 2 ms of the land's,
+  at 60 to 120 a second. First some 8 ms more: each pixel drew its volcanoes' flows anew, then asked ten of them each time; now worked out once on the processor, and only asked of the
+  pieces of land they lie on.
+- **The related tests**, 895; nine files of those that read the sources.
+
+Mended on the way: 33 covers, one more than have room, read ash as ice: ash is bare lava's cover, told apart by its paint and its trees.
+
+Left: sinter **terraces** as steps (its pools keep to level ground, so some third of the fields on steep land have none), mud pots, no hurt from lava or boiling water and no wading in a pool,
+lava that flows as one watches, ash falling in the air, lone plants in each crack (they stand as on thin soil), flowers on the ash, the aurora of sparks of an eruption. An Io's and an
+episodic world's lava plains are phase 11's. From over some 100 km only the ten nearest volcanoes' work is painted; the planet's own picture from space has none.
+Not heard by ear: its sounds were checked by their tests and types alone.

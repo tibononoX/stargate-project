@@ -125,6 +125,10 @@ export const BIOME_ROWS = [
   { name: 'mangrove', after: { biome: 'swamp', seasons: ['mangrove', 'mangrove', 'mangrove', 'mangrove'] }, wooded: 1, grassy: 0, damp: 1, tall: 0, colour: [38, 78, 44], game: 'swamp', rough: 0.8, rocky: 0.02, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.8, byLand: 0, bySun: 0 }, tint: [[1, 1, 1], [1, 1, 1], [0.8, 0.8, 0.82]] },
   { name: 'salt marsh', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0.8, tall: 0.7, colour: [128, 134, 92], game: 'swamp', rough: 0.03, rocky: 0.02, soil: 1, shrubs: 0, lichen: 0, tint: [[1, 0.98, 1.02], [1, 1, 1], [0.6, 0.58, 0.56]], straw: [0.12, 0.2, 0.75, 0.3], year: [[1, 1, 1], [1.28, 0.8, 0.82], [1, 1, 1], [1, 1, 1]] },
   { name: 'green ribbon', after: { biome: 'plains' }, wooded: 0.6, grassy: 1, damp: 0.2, tall: 0.5, colour: [86, 122, 52], game: 'plains', rough: 0.4, rocky: 0.3, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.62, byLand: 0, bySun: 0 }, tint: [[0.9, 1, 0.78], [1, 1, 1], [0.6, 0.6, 0.48]] },
+  // What fire lays, whatever its climate (the biomes plan's phase 9; fire.ts fireShares): bare lava, and bare ash, the same here
+  // (told apart by cover.ts ASH: there is room for no more covers, land.ts COVER_ROOM); lava its first plants are on. Their own paint over these: firePaint.ts.
+  { name: 'fresh lava', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [46, 43, 44], game: 'rocky', rough: 0.05, rocky: 0.15, soil: 0, shrubs: 0, lichen: 0, paint: 'basalt' },
+  { name: 'old lava', after: { biome: 'plains' }, wooded: 0.4, grassy: 0.35, damp: 0.1, tall: 0.3, colour: [82, 90, 62], game: 'rocky', rough: 0.15, rocky: 0.5, soil: 0.45, shrubs: 0.3, lichen: 0.35, tint: [[0.86, 0.94, 0.8], [0.95, 1, 0.9], [0.36, 0.34, 0.36]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

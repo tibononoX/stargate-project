@@ -49,6 +49,8 @@ export const GROWS: Record<Cover, { moss: number; lichen: number; varnish: numbe
   mangrove: { moss: 0.2, lichen: 0.1, varnish: 0 },
   'salt marsh': { moss: 0.1, lichen: 0.2, varnish: 0 },
   'green ribbon': { moss: 0.2, lichen: 0.3, varnish: 0.1 },
+  'fresh lava': { moss: 0, lichen: 0, varnish: 0 },
+  'old lava': { moss: 0.5, lichen: 0.6, varnish: 0 },
 };
 /** Each bedrock's own grain: how flecked with crystals (granite's), how pitted (a lava's bubbles, limestone's hollows), how uneven its broad patches are, how much it rusts. */
 export const GRAINS: Record<Rock, readonly [flecked: number, pitted: number, patchy: number, rusty: number]> = {

@@ -55,13 +55,13 @@ Play in 3D's planet in its season, its sun in its sea where it is, its deserts w
 | 2.9, craters | Counted by each place's age, the system's rate, the air and the wear | Play in 3D's (docs/CRATER_PLAN.md, craters.ts): each place's age by its regime and its height over its plains, not by its own history; the wear and the air's cut between the rule's Earth and Mars estimated; a plates world's big ones kept to its continents, its small ones by its sea floors' age. |
 | 8, the salts | Each its own meaning | Several numbers used twice, by hashes of different kinds or of one kind on cells that never have both; a few past 2,099 (section 8's note). |
 | 4.8, the classes | Köppen's, with their letters for the rain's season and the summer's heat | Fifteen: Cs, Cw, Cfa, Cfb, Db and Dc stand for the finer ones. |
-| 0, where the gate stands | Never in lava | The map has no lava to keep it off yet. |
+| 0, where the gate stands | Never in lava | Done 2026-12-16: none within 60 m of a live volcano's lava, ash or hot springs (camera/fire.ts `offFires`, place.ts). |
 
 **Not started:**
 - **Section 0 for the game's worlds** (section 11's step 7): `seededPlanet` still draws the biome first; `yearOf` still raises a seasonal
   biome's tilt to 12° (4.8); `weather.ts` takes its averages from the biome, not the gate's cell; the rare gates, the worlds set by hand and the
   canon worlds are not placed on a map.
-- **The land**: flood basalts (stream 2008), fields of small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12);
+- **The land**: flood basalts (stream 2008), fields of small vents, maars, tuyas, mud volcanoes (2.12; its flows, its ash, its hot springs and geysers are drawn near one since 2026-12-16: biomes-plan/14);
   the supercontinent phase (2.6, stream 2005); the rock of each province (2.10, stream 2011); regolith and weathering (2.11); dunes (3.4), karst
   (3.5), caves by their province (3.6), frost polygons (3.3: Play in 3D's land alone has them, relief.ts FROST); fold belts and stretched crust (3.8).
 - **The climate**: the day's swing (4.7 pass 3); the ice line's jump to a frozen world (pass 2); the clouds for the

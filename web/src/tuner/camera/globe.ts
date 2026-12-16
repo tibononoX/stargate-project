@@ -12,7 +12,8 @@ import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, farHeight, groundAt, heightAt, here, landOf, planetLand, points, seaAt } from './land.ts';
+import { fireOn } from './fire.ts';
+import { climates, farHeight, fires, groundAt, heightAt, here, landOf, planetLand, points, seaAt } from './land.ts';
 import { lookPoint } from './look.ts';
 import { OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
@@ -296,6 +297,8 @@ function settle(p: Planet) {
   });
   // (What the world can have, as its land's chain reads it: kit.ts.)
   Object.assign(worldKit, p.map.kit);
+  // (Its live volcanoes, in the gate's land's frame: fire.ts.)
+  fires.all = p.map.fires.map((v) => fireOn(v, RADIUS, (d) => offMap(p.turn, d), pointOf));
   climates.at = (x, z, y) => {
     const c = climateAt(p, wayTo(x, z), y);
     return { summer: c[0]!, rain: c[1]!, lapse: c[2]!, edge: c[3]!, half: c[4]!, term: c[5]!, driest: c[6]! };

@@ -90,7 +90,7 @@ describe('wet ground', () => {
   it('is on no map, told by the covers it lies beside: its trees’ pictures made on a world that can have it', () => {
     for (const c of WET_COVERS) expect(NOT_ON_MAPS).toContain(c);
     const on = (...covers: Cover[]) => offMaps(Float32Array.from(COVERS, (c) => (covers.includes(c) ? 1 : 0)));
-    expect(on('desert')).toEqual(['beach', 'salt marsh', 'green ribbon']);
+    expect(on('desert')).toEqual(['beach', 'salt marsh', 'green ribbon', 'fresh lava', 'old lava']);
     expect(on('jungle')).toContain('mangrove');
     expect(on('taiga')).toContain('bog');
     expect(on('taiga')).not.toContain('mangrove');

@@ -30,11 +30,16 @@ export const CHEVRON_CD = 150;
 export const GATE_POINTS = 12;
 const SOFT = 0.5;
 /** The Sun's light at the Earth, lux: what the scene's light counts in (light.ts starLight). */
-const SUN_LUX = 127_000;
+export const SUN_LUX = 127_000;
 /** The block's binding point (lib/glProgram.ts binds every program's `Gate_` there). */
 export const GATE_BINDING = 3;
 /** The most chevrons lit. */
 const MOST = 9;
+/** The most patches of molten rock lighting what is round the eye (lavaLight.ts); how far each does, m; how bright it is on the whole, cd/m² (firePaint.ts MOLTEN.mean). */
+export const MOST_LAVA = 8;
+export const LAVA_REACH = 140;
+export const LAVA_CD = 3000;
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(8)));
 /** The waves' picture holds so many of the disc's radii round its middle (lib/glSpill.ts Waves). */
 const WAVES_HOLD = 2;
 
@@ -64,10 +69,13 @@ export type GateLampsNow = {
 /**
  * The block's numbers (std140, `Gate_`): on, its waves' share, how low the disc shows, its middle's height; the disc's light by colour (cd/m² in the
  * scene's units: as open as the eye is, `open`, over pi and the Sun's lux, as torch.ts counts its candela) and its radius; the kawoosh's middle and size,
- * its light; the chevrons' light each and how many, then where each is. All 0 while it is dark or not on this chart (`g` none).
+ * its light; the chevrons' light each and how many, then where each is. All 0 while it is dark or not on this chart (`g` none). Then what is molten round the eye (`lava`: where from it, how much, m²).
  */
-export function gateNumbers(g: GateLampsNow | null, open = Math.PI * SUN_LUX): Float32Array {
-  const out = new Float32Array(4 * (5 + MOST));
+export function gateNumbers(g: GateLampsNow | null, open = Math.PI * SUN_LUX, lava: readonly (readonly [number, number, number, number])[] = []): Float32Array {
+  const out = new Float32Array(4 * (6 + MOST + MOST_LAVA));
+  const at = 4 * (5 + MOST);
+  out.set([Math.min(MOST_LAVA, lava.length), open], at);
+  lava.slice(0, MOST_LAVA).forEach((v, i) => out.set(v, at + 4 + 4 * i));
   if (!g || (!g.horizon && !g.chevrons.length)) return out;
   const k = open / (Math.PI * SUN_LUX);
   out.set([1, g.waves, g.low, g.centre], 0);
@@ -97,6 +105,9 @@ layout(std140) uniform Gate_ {
   highp vec4 gatePlumeLight_;
   highp vec4 gateChevrons_;
   highp vec4 gateLamps_[${MOST}];
+  // What is molten round the eye (lavaLight.ts): how many, how open the eye is; each, from the eye, and how much of it, m².
+  highp vec4 lavaOn_;
+  highp vec4 lavaAt_[${MOST_LAVA}];
 };
 // Whoever walks: where their feet are (glTrial.ts gives every program of the scene the same; the DHD's, lib/dhd/glDhd.ts, has it already).
 #ifndef STANDS_DECLARED
@@ -157,6 +168,17 @@ void gateOn(vec3 at, vec3 n, out vec3 blue, out vec3 orange) {
     orange += gateChevrons_.rgb * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / (d2 + 0.05);
   }
 }
+// Molten rock's light at rel from the eye on what faces n (lavaLight.ts): each a patch of it, its light on what is turned to it, some round what faces away.
+vec3 lavaLit(vec3 rel, vec3 n, float wrap) {
+  float e = 0.0;
+  for (int i = 0; i < ${MOST_LAVA}; i++) {
+    if (float(i) >= lavaOn_.x) break;
+    vec3 v = lavaAt_[i].xyz - rel;
+    float d2 = dot(v, v);
+    e += lavaAt_[i].w * clamp((dot(n, v) / sqrt(d2 + 0.01) + 0.35 + wrap) / (1.35 + wrap), 0.0, 1.0) / (d2 + 0.3183 * lavaAt_[i].w + 1.0) * (1.0 - smoothstep(${f(LAVA_REACH * 0.5)}, ${f(LAVA_REACH)}, sqrt(d2)));
+  }
+  return vec3(1.0, 0.36, 0.08) * (${f(LAVA_CD / (Math.PI * SUN_LUX))} * lavaOn_.y * e);
+}
 #endif
 `;
 
@@ -168,7 +190,12 @@ void gateOn(vec3 at, vec3 n, out vec3 blue, out vec3 orange) {
 export const LAMPS_GLSL = `${TORCH_GLSL}
 #ifndef LAMPS_ONCE
 #define LAMPS_ONCE
-vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) { return torchOn(rel, n, wrap) + gate; }
+vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) {
+#if defined(GATE_LIGHT_ONCE) && !defined(OWN_LAVA_LIGHT)
+  if (lavaOn_.x > 0.0) return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+#endif
+  return torchOn(rel, n, wrap) + gate;
+}
 #endif
 `;
 
@@ -243,8 +270,8 @@ export class GateBlock {
   }
 
   /** Its numbers now (nothing sent when they are the same as last time: dark, most of the time). */
-  set(g: GateLampsNow | null, open: number) {
-    const numbers = gateNumbers(g, open);
+  set(g: GateLampsNow | null, open: number, lava: readonly (readonly [number, number, number, number])[] = []) {
+    const numbers = gateNumbers(g, open, lava);
     const key = numbers.join();
     if (key === this.last) return;
     this.last = key;

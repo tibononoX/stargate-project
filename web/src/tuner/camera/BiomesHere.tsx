@@ -13,7 +13,7 @@ export function BiomesHere({ go }: { go: (cover: number) => void }) {
         Its biomes
         <HelpTip label="Its biomes">
           This world's biomes as its land is painted near you, each with how much of its land it covers. A click takes you to its nearest place, flying or on
-          foot; one it has none of can't be clicked. Beaches and wet ground are not listed, narrower than its map's squares: beaches lie along its coasts; marsh, swamp, bog, mangrove and green river banks by its lakes, its rivers and its quiet shores.
+          foot; one it has none of can't be clicked. Beaches, wet ground and lava are not listed, narrower than its map's squares: beaches lie along its coasts; lava, ash and hot springs round its live volcanoes; marsh, swamp, bog, mangrove and green river banks by its lakes, its rivers and its quiet shores.
         </HelpTip>
       </span>
       {shares ? (

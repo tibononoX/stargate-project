@@ -167,10 +167,12 @@ How wet a place is took nothing in the tiles: what phase 4 keeps at each point (
 Builds: each volcano's flows, with their dates (salt 2095); ash; plants coming back on them; lava that glows and lights what is round it; hot springs,
 their terraces, rings, steam and geysers.
 Checked: only round volcanoes that are there; old flows green in the wet tropics, black in deserts; no light without its source; no flicker.
-**Not started** (2026-12-13): its flows are drawn near one from the map's volcanoes, as phase 4 draws its water; not looked into further.
+**Done** 2026-12-16 ([part 09](09-what-each-phase-did.md), how it works: [part 14](14-fire.md)). Its draws go by each volcano's own number, not by salt 2095.
 
 ## Phase 10: alien life
 
+**Before it** (2026-12-16): covers have no more room, 32 in five bits (land.ts `COVER_ROOM`, treePlaces.ts `COVER_BITS`); its grounds need six, in a tuft's two numbers,
+a tree's and a thing's.
 One kind at a time: column forest, fronds, lanterns, floaters, spires (part 04). Builds: its ground, its plants in 3D from the 2D game's shapes, its glow at night
 that lights the ground by it, its year, its sound; how much of its world it holds (B2).
 Checked: each on three worlds, day and night, in its seasons, among Earth-like land and where it holds it all.

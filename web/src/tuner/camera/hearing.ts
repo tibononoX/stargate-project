@@ -16,14 +16,16 @@ import { serverNow } from '../../lib/store.ts';
 import { soundWorld, speedOfSound, type Land, type SoundWorld } from '../../lib/ambience/world.ts';
 import { NO_LIFE } from '../../lib/ambience/life.ts';
 import { aloft, airAt, breezeAt } from '../../lib/spatial/air.ts';
-import { bedsRound, roundEar, songsRound, type CoverAt, type HeardFrom, type Round } from '../../lib/spatial/around.ts';
+import { textureOf } from '../../lib/ambience/ground.ts';
+import { firesHeard } from './ventsHere.ts';
+import { bedsRound, onSides, roundEar, songsRound, type CoverAt, type HeardFrom, type Round } from '../../lib/spatial/around.ts';
 import { direct, towards, type At, type Heights } from '../../lib/spatial/paths.ts';
 import { heavensFor } from './world.ts';
 import { worldNear } from '../../lib/spatial/near.ts';
 import type { Hearing } from '../../lib/spatial/scene.ts';
 import { gateHere, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
-import { TREE, climates, frozenAt, grassyAt, heightAt, limits, points, seaAt, watersHere, woodedAt } from './land.ts';
+import { BURNT, TREE, climates, frozenAt, grassyAt, heightAt, limits, points, seaAt, watersHere, woodedAt } from './land.ts';
 import { BARRED, FILM, filmNow } from './nearWater.ts';
 import { BODY, ENV, SEED, onWorld } from './planet.ts';
 import { onRockAt, type RockHere } from './rockSolids.ts';
@@ -197,6 +199,9 @@ const SWELL = 9.5;
 /** The way the steady wind blows (radians, as the weather's): one, all day. */
 const BREEZE_WAY = 0.7;
 
+/** How loud molten rock and hot springs are right by one (score.ts levels: the 2D game's lava lake's 0.1, its springs' 0.07). */
+const FIRE_LEVELS = { lava: 0.16, springs: 0.11 } as const;
+
 /** The ear is looked round again for the land's biomes once it has moved so far (m), or so long has gone (ms: the seasons' looks). */
 const ROUND_AGAIN = { far: 8, after: 10_000 } as const;
 
@@ -246,7 +251,9 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => ReturnTy
       const heard = heardAt(key, c.season);
       const t = serverNow();
       if (!round || Math.hypot(x - round.x, z - round.z) > ROUND_AGAIN.far || t - round.at > ROUND_AGAIN.after || round.season !== c.season) round = { x, z, at: t, season: c.season, rounds: roundEar(x, z, heard) };
-      return { beds: bedsRound(round.rounds, c), hits: songsRound(x, z, from, to, c, SEED, heard, heardBy(e)) };
+      // (What is molten and what boils round him, each from its side, as the 2D game's lava lake and hot springs sound: ventsHere.ts; the sound plan's `ground.ts` TEXTURES.)
+      const fire = firesHeard(x, z, t).map((f) => ({ of: { id: `fire:${f.kind}`, voice: 'texture' as const, level: FIRE_LEVELS[f.kind] * f.loud * (c.aloft ?? 1), params: { wet: 0.15 }, texture: textureOf(f.kind, SEED) }, sides: onSides(f.way) }));
+      return { beds: [...bedsRound(round.rounds, c), ...fire], hits: songsRound(x, z, from, to, c, SEED, heard, heardBy(e)) };
     },
   };
 }
@@ -284,7 +291,8 @@ export function underFoot(x: number, z: number): { kind: SurfaceKind; wet: numbe
   const { biome, variant } = coverGround(TREE.cover, season.phase - 0.25 - LAG + (TREE.south ? southLater(ENV, SEED) : 0));
   // (Wet ground's mud by its water, under its grass: wetGround.ts.)
   const muddy = (TREE.cover === 'marsh' && TREE.low < 0.35) || (TREE.cover === 'salt marsh' && y - seaAt(x, z, y) < 0.6);
-  const kind = muddy ? 'mud' : groundKind(biome, variant);
+  // (Its ash; a hot springs' crust as a salt flat's: fire.ts.)
+  const kind = TREE.ash ? 'ash' : BURNT.field > 0 ? 'salt' : muddy ? 'mud' : groundKind(biome, variant);
   // (The grass against his legs, where it grows: under the woods' trees, little.)
   const brush = kind === 'grass' ? (TALL[TREE.cover] ?? 0) * grassyAt(y, climate) * (1 - TREE.wooded) : 0;
   return { kind, wet: DAMP[TREE.cover] ?? 0, brush };

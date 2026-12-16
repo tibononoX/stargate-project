@@ -677,7 +677,7 @@ export class Forest {
     const made = planetMade();
     // (A beach is on no map but along every coast of a world with water and plants: coverMap.ts OFF_MAPS; nor its wet ground, by the covers it lies beside.)
     const shares = made ? Float32Array.from(coverShares(made.map)) : null;
-    if (shares && made!.map.kit.noWater < 0.5 && made!.map.kit.noPlants < 0.5) for (const c of offMaps(shares)) shares[COVERS.indexOf(c)] = 1;
+    if (shares && made!.map.kit.noWater < 0.5 && made!.map.kit.noPlants < 0.5) for (const c of offMaps(shares, made!.map.fires.length > 0)) shares[COVERS.indexOf(c)] = 1;
     this.present = poolOn(shares, worldForms().bits);
     let n = 0;
     this.layerOf = Int32Array.from(this.present, (p) => (p ? n++ : -1));

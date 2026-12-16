@@ -322,13 +322,14 @@ function onFace(face: number, d: V3): [number, number] | null {
 
 /**
  * A world's small volcanoes within `reach` radians of `middle`, on a level whose cells are `cellKm` across: each lattice of its regime whose
- * edifices that level can show, each place of it once (`kept`, by its lattice and place: the same for every tile and level asking).
+ * edifices that level can show, each place of it once (`kept`, by its lattice and place: the same for every tile and level asking); its arcs' and its rifts'
+ * alone (`vents`: those that may be live, fire.ts).
  */
-export function smallVolcanoes(f: SmallFacts, middle: V3, reach: number, cellKm: number, kept: Map<number, Volcano | null>): Volcano[] {
+export function smallVolcanoes(f: SmallFacts, middle: V3, reach: number, cellKm: number, kept: Map<number, Volcano | null>, vents = false): Volcano[] {
   const out: Volcano[] = [];
   const R = f.radiusKm;
   for (const lattice of LATTICES[f.regime]) {
-    if (cellKm > lattice.least) continue;
+    if (cellKm > lattice.least || (vents && lattice !== VENTS)) continue;
     const L = Math.max(1, Math.round((Math.PI / 2) * (R / lattice.spacing)));
     // (Its edifices' widest, beyond the reach asked for.)
     const margin = 60 / R;

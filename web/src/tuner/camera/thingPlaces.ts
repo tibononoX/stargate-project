@@ -13,10 +13,10 @@ import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, gumsBy, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
-import { bedAt, bigSlope, climates, craters, points, seaAt, summerAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
+import { bedAt, bigSlope, climates, craters, fireOf, points, seaAt, summerAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
 import { BARRED, CLEAR, barredBy, rimmed } from './nearWater.ts';
 import { FLOATS, isWet, NO_WATER_BY, poolOf, TIDE, wetKind } from './wetGround.ts';
-import { craterBlocksAt, OWN_AT } from './relief.ts';
+import { craterBlocksAt, OWN_AT, pointOf } from './relief.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
 import { BROKEN, WORN } from '../rocks/make.ts';
@@ -55,7 +55,7 @@ export const OFTEN = {
  * times as many as elsewhere (part 08: half its ground), so many of its tufts lavender and thyme (heather), as many more tussocks; on a heath so many of its
  * tufts heather, of its bushes gorse, as many more bracken; in a temperate rainforest so many of its tufts ferns. Their numbers keptAt's.
  */
-export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35, bracken: 0.5, cistus: 0.3, maquis: 2, lavender: 0.3, heather: 0.6, gorse: 0.4, ferns: 0.7 } as const;
+export const IN_PLACE = { lavaFerns: 0.6, thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35, bracken: 0.5, cistus: 0.3, maquis: 2, lavender: 0.3, heather: 0.6, gorse: 0.4, ferns: 0.7 } as const;
 /** The kind there by its cover (`k`: its own, 0 to 1). GLSL treePlacesGlsl.ts ofCover: the same. */
 export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (kind === 'tuft' && (cover === 'tundra' || cover === 'tussock moor') && k >= 1 - IN_PLACE.hummock) return 'hummock';
@@ -71,6 +71,8 @@ export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (cover === 'evergreen forest') return kind === 'bush' && k < IN_PLACE.bracken ? 'bracken' : kind === 'tuft' && k < IN_PLACE.tussock ? 'tussock' : kind;
   if (cover === 'temperate rainforest' && kind === 'tuft' && k < IN_PLACE.ferns) return 'fern';
   if (cover === 'heath and moor') return kind === 'tuft' && k < IN_PLACE.heather ? 'heather' : kind === 'bush' ? (k < IN_PLACE.gorse ? 'gorse' : k < 2 * IN_PLACE.gorse ? 'bracken' : kind) : kind;
+  // (An old flow's, in its cracks: ferns, its tufts of grass, grey shrubs among its bushes. docs/flora/18.)
+  if (cover === 'old lava') return kind === 'tuft' ? (k < IN_PLACE.lavaFerns ? 'fern' : 'tussock') : kind;
   if (cover === 'mediterranean') return kind === 'bush' && k < IN_PLACE.cistus ? 'greyShrub' : kind === 'tuft' ? (k < IN_PLACE.lavender ? 'heather' : k < 2 * IN_PLACE.lavender ? 'tussock' : kind) : kind;
   return kind;
 }
@@ -223,7 +225,7 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   // (The mediterranean's lavender and thyme, the low scrub of its open, sunny ground: part 08.)
   if (kind === 'heather') return cover === 'mediterranean' || cover === 'heath and moor' ? (1 - at.rock) * (1 - at.wooded) : 0;
   // (A beach's dune grass, and its driftwood, a few, thrown up by its storms: none on a world where nothing grows, its kit.)
-  if (kind === 'tussock') return (cover === 'savanna' || cover === 'tussock moor' ? 1 : evergreen ? gumsBy(at.wets) : cover === 'mediterranean' ? 0.7 : cover === 'beach' ? 0.5 * (1 - worldKit.noPlants) : cover === 'tundra' ? 0.6 : cover === 'cold desert' ? 0.7 : cover === 'desert' && !has(worldForms().bits, 'cactus') ? 0.6 : 0) * (1 - at.rock);
+  if (kind === 'tussock') return (cover === 'savanna' || cover === 'tussock moor' ? 1 : evergreen ? gumsBy(at.wets) : cover === 'mediterranean' ? 0.7 : cover === 'old lava' ? 0.6 : cover === 'beach' ? 0.5 * (1 - worldKit.noPlants) : cover === 'tundra' ? 0.6 : cover === 'cold desert' ? 0.7 : cover === 'desert' && !has(worldForms().bits, 'cactus') ? 0.6 : 0) * (1 - at.rock);
   if (kind === 'glasswort') return 1 - at.rock;
   if (kind === 'drift') return cover === 'beach' ? 0.15 * (1 - worldKit.noPlants) : 0;
   const soil = grows * SOIL[cover];
@@ -284,6 +286,9 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const rim = which === 'small' && rimmed(water);
   const climate = climates.at(x, z, y);
   const trees = woodedAt(x, z, y, climate);
+  // (None in a hot springs' field, nor on molten rock: fire.ts.)
+  const burnt = fireOf(pointOf(d, points.radius));
+  if (burnt.field > 0 || burnt.molten > 0) return null;
   const pattern = woodBy(p, TREE.stand);
   const may = site ? 'mound' : mayBe(which, p, pattern, area, (h2 & 65535) / 65536, (h3 & 255) / 256);
   if (!may) return null;

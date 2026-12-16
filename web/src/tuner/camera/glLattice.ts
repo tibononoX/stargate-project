@@ -232,7 +232,7 @@ export abstract class Lattice<B extends Kept> {
       gl.uniform2f(g.u_inLeaf!, ...inLeaf(f.at));
       // (Its land from its middle, as a piece of it is made: glTerrain.ts landFrom, its map's places over it worked out in doubles, its border within them.)
       const ways = readAt(b.face, ti, tj, fine);
-      landFrom(gl, g, f.middle, ways[4]!, lod.levels ? exactOf(ways, map.radiusKm, turn) : null);
+      landFrom(gl, g, f.middle, ways[4]!, lod.levels ? exactOf(ways, map.radiusKm, turn) : null, 3000);
       gl.uniform3f(g.u_a!, ...f.a);
       gl.uniform3f(g.u_b!, ...f.b);
       gl.uniform2f(g.u_at!, ...f.at);

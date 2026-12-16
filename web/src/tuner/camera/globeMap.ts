@@ -8,6 +8,7 @@
 import { bendAt, besideAt, type Beside, chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widePacked, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, type DistrictLake, lakeGround, LAKE_HOLDS, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
+import { liveFires, type LiveFire } from './fire.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
 import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS, tropicsOf, windAt, windFrom, zonalOf, type Climate } from './climate.ts';
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
@@ -45,6 +46,8 @@ export type GlobeMap = {
   kit: KitNumbers;
   /** Its craters, as its land and its shaders read them (craters.ts craterWorld: docs/CRATER_PLAN.md). */
   craters: CraterWorld;
+  /** Its live volcanoes, what lays its lava, its ash and its hot springs (fire.ts: docs/biomes-plan/14). */
+  fires: LiveFire[];
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -1277,10 +1280,12 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const kitNow = kitNumbers(kit, cells, climate.cells, env, seed);
   // (Its craters by its age, its regime, its air, its water, its pull: craters.ts, rule 2.9.)
   const craterNumbers = craterWorld({ ...craterFacts, high: kitNow.high });
-  return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNow, craters: craterNumbers },
-    plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, craters, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
-  };
+  const map: GlobeMap = { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNow, craters: craterNumbers, fires: [] };
+  const plan: MapPlan = { land, radiusKm, plates: list, spread: ground.spread, volcanoes, craters, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) };
+  // (Its live volcanoes, its small ones too: what lays its lava, its ash, its hot springs, fire.ts.)
+  const own = new Float32Array(CHANNELS);
+  map.fires = liveFires(volcanoes, smallFacts(plan), radiusKm, (d) => mapAt(cells, size, d, own)[0]!, kitNow.noWater < 0.5);
+  return { map, plan };
 }
 
 // ------------------------------------------------------------------------------------------ its finer levels

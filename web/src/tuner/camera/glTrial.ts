@@ -3,7 +3,7 @@
 // whole sky (glSky360.ts) round them. Rough: a trial.
 import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
-import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
+import { CHOICE, COVER_GLSL, FIRED_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { kitOf } from './kit.ts';
 import { AIR_FAR, AIR_ONCE, LIVING, PLANTS_ON, forKind, kindKey, kindOf, type LandKind } from './landParts.ts';
 import { AIR_FAR_GLSL } from './airTable.ts';
@@ -47,7 +47,7 @@ import { GRID } from './quadtree.ts';
 import { TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, WATER_KEPT_GLSL } from './terrain.ts';
 import { compilesFor, compiling, fewAtOnce, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { APRON, coversAt, groundAt, here, points, woodedAt } from './land.ts';
+import { APRON, coversAt, groundAt, here, moltenAt, moltenNear, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 /** Its moving sky held still (the aurora's flow), as the plants are: ?still, or the player's reduced motion. */
 const STILL_SKY = typeof location !== 'undefined' && (new URLSearchParams(location.search).has('still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -56,6 +56,11 @@ import { LAG as SEASON_LAG } from '@stargate/shared';
 import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
 import { mistAtEye, mistVeil, sunOnLand } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
+import { FIRE_GLSL } from './fire.ts';
+import { FIRE_PAINT_GLSL } from './firePaint.ts';
+import { GlSteam, STEAM_FS, STEAM_VS } from './glSteam.ts';
+import { puffsNear, forgetVents } from './ventsHere.ts';
+import { LavaLight, lavaPool } from './lavaLight.ts';
 import { NEAR_WATER_PAINT_GLSL, WET_GLOBALS_GLSL } from './nearWaterPaint.ts';
 import { RIVER_TOLD } from './nearWater.ts';
 import { SALTED, MARSH_TREES, NO_WATER_BY, TIDE } from './wetGround.ts';
@@ -136,6 +141,8 @@ export type TrialView = {
   light: LandLight;
   /** The wind at the ground: its way, how hard (0 to 1). */
   wind: readonly [x: number, z: number, hard: number];
+  /** The server's clock, ms: what every player sees at once goes by it (a geyser, steam.ts). */
+  clock?: number;
   sky: SkyNow;
   gate: GateNow;
   /** His flashlight, on (torch.ts); none: off. */
@@ -296,7 +303,7 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     // steppes and highlands, a crust on dry ground, the rest earth; mud on its flat ground where its climate is wet.)
     float gBareE = gGround * gBare * (1.0 - gSand);
     float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.6 * cw${COVERS.indexOf('evergreen forest')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_ + cw${COVERS.indexOf('heath and moor')}_ + cw${COVERS.indexOf('temperate rainforest')}_ + cw${COVERS.indexOf('bog')}_, 0.0, 1.0);
-    float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + 0.6 * cw${COVERS.indexOf('mediterranean')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
+    float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + 0.6 * cw${COVERS.indexOf('mediterranean')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_ + cw${COVERS.indexOf('fresh lava')}_ + 0.5 * cw${COVERS.indexOf('old lava')}_, 0.0, 1.0);
     float gCrust = clamp(cw${COVERS.indexOf('desert')}_ + cw${COVERS.indexOf('dried sea bed')}_ + 0.4 * cw${COVERS.indexOf('cold desert')}_ + 0.4 * cw${COVERS.indexOf('polar desert')}_ + 0.3 * cw${COVERS.indexOf('savanna')}_, 0.0, 1.0);
     // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
     // patch gets small on the screen, PATCHES.)
@@ -538,7 +545,7 @@ uniform vec3 u_around;
 #define LIGHT_GROUND landGround_` : ''}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
-${GATE_LAMPS_GLSL}
+${kind === KIND.far ? '#define OWN_LAVA_LIGHT\n' : ''}${GATE_LAMPS_GLSL}
 ${kind === KIND.person ? '// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : ''}
 ${kind === KIND.far || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
@@ -548,7 +555,7 @@ ${kind === KIND.far ? `// Its own place's climate (docs/LAND_UP_CLOSE_PLAN.md ph
 // (land.ts woodedAt, the trees: their climate the same, globe.ts climateAt).
 // Where it lies (terrainGlsl.ts pass 0): a valley's floor, a ridge, a closed hollow's depth, m (to 64).
 // Its climate's year and the way north (TERRAIN_VS, at its vertices: read aside as the trees' is, globe.ts climateAt). (B: G's, glLandOnce.ts.)
-${once ? '' : 'in vec2 v_climate;\nin vec3 v_shape;\nin vec3 v_k;\nin vec3 v_north;'}
+${once ? '' : 'flat in int v_fires;\nin vec2 v_climate;\nin vec3 v_shape;\nin vec3 v_k;\nin vec3 v_north;'}
 vec4 own_;
 vec3 k_;
 ${cover === 1 || cover === 2 ? '// The choosing field from its vertices (the cost cut tried: LAND_TRIALS).\nin float v_choice;\n' : ''}void ownClimate() {
@@ -556,6 +563,8 @@ ${cover === 1 || cover === 2 ? '// The choosing field from its vertices (the cos
   own_ = vec4(v_climate.x + u_land.z * u_land.x + k_.x, v_climate.y, k_.y, k_.x);
 }
 ${COVER_GLSL}
+${FIRE_GLSL}
+${FIRED_GLSL}
 // Its covers here (cover.ts: one a spot, a pixel wide at their borders) and their tones now, mixed by their shares: its open ground's plants, its woods'
 // canopy, its soil, how wooded (docs/LAND_UP_CLOSE_PLAN.md phase 3); the season's warmth now over its year's (its north's or its south's).
 vec3 grassC_;
@@ -597,6 +606,11 @@ void coversHere(vec3 q, float high, vec3 n, float px) {
   wetFloor_ = v_shape.x;
   wetTide_ = abs(above_) < ${(2 * TIDE.top).toFixed(1)} && wetTan_ < ${TIDE.flat[1].toFixed(2)} && waterKept() ? tideOf(${look('country', 'q')}, wetLow_) : 0.0;
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, above_);
+  // (What fire laid over them, by its live volcanoes: fire.ts.)
+  if (FIRES_) {
+    fireAt(v_q, px);
+    fired(warm, wets, field, above_);
+  }
   float north = smoothstep(-0.05, 0.05, v_north.z);
   north_ = north;
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
@@ -641,8 +655,10 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   fieldC_ = field;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
   snowNow_ = tone(mix(-1.0, kit_.z, kit_.x) - seasonC_, 0.3);
+  // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
+  if (FIRES_) snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * (fireYears_ < 4.0 ? 1.0 - clamp(fireEdge_, 0.0, 1.0) : 1.0);
 }
-${kind === KIND.far ? NEAR_WATER_PAINT_GLSL : ''}
+${kind === KIND.far ? NEAR_WATER_PAINT_GLSL + FIRE_PAINT_GLSL : ''}
 #define GRASS_ grassC_
 #define SOIL_ soilC_
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
@@ -826,7 +842,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
-${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near' && !once) : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, mesh.y);\n' : ''}
+${kind === KIND.far ? (once ? '' : '  fireMask_ = v_fires;\n') + '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once, range !== 'near' && !once) : ''}${kind === KIND.far ? '\n  sealess_ = waterKept() ? sealess(pieceWater_.w) : 0.0;\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  // (A world without water\'s high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)\n  if (kit_.x > 0.5 && craterRule_.x > 0.0) {\n    // (Only where its height is near the one that parts its high ground from its plains: cover.ts craterNear.)\n    if (craterNear(v_at.y - u_land.x)) {\n' + (once ? '      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterUnder_ = cratersOf2(v_q, dc_, mapAt(dc_, wc_).x, px, px, ' + CRATERS_FOR_COVERS + ', false).x * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n' : '      craterUnder_ = pieceCraters_.x;\n') + '    }\n    // (Its fresh craters\' ground bright, an airless world\'s alone: relief.ts craterFresh, rule 2.11. Both as its pieces keep them, made once each\n    // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)\n' + (once ? '    if (craterRule_.y < 1e-3) {\n      vec3 dc_ = normalize(v_way);\n      vec4 wc_;\n      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, wc_).x, px) * smoothstep(' + APRON[0].toFixed(1) + ', ' + APRON[1].toFixed(1) + ', R_ * angleOf(length(dc_.xz), dc_.y));\n    }\n' : '    craterFresh_ = pieceCraters_.y;\n') + '  }\n  coversHere(q_, v_at.y, mesh, px);\n  // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)\n  float dDeep_ = fwidth(pieceWater_.x);\n  if (waterKept()) groundByWater(q_, px, dDeep_, mesh.y);\n  if (FIRES_) groundByFire(px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
 ${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, ${kind === KIND.far ? 'from_' : 'u_sunTo'});
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
@@ -868,7 +884,9 @@ ${kind === KIND.far ? `  // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.y, px);
     lit = mix(lit, dryLit_, max(waterK_, filmK_));
-  }` : ''}
+  }
+  // (Its lava, its ash, its springs: firePaint.ts.)
+  if (FIRES_ && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) c = fireOver(c, px);` : ''}
 ${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan/10 R2: the far land's bands by its ground's lie, the blade's own turn softly over them;
   // a little darker at its foot, lighter at its tip, on the whole as its ground.)
   float big_ = dot(normalize(v_ground), u_sunTo);
@@ -931,7 +949,7 @@ ${kind === KIND.far ? `  // (The star in its water, as in the sea: globeGlsl.ts 
 ` : ''}  // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
   c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * ${kind === KIND.stone || kind === KIND.far || kind === KIND.person ? `lampsOn(v_at, ${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, 0.6 * v_thin)` : `lampsOn(v_at - u_eyeAt, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'}, gateLight(v_at, v_blue, v_orange))`};
-${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec3 through_;\n  vec4 v_air = airAt(v_at, way, off, home, through_);\n  vec4 v_shine = vec4(through_, 1.0);\n  vec3 lin_ = c;\n' : ''}  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
+${kind === KIND.far ? '  // (What is molten, as bright as it is; what it lights: firePaint.ts.)\n  c += fireGlow_ * (1.0 - planet);\n' : ''}${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec3 through_;\n  vec4 v_air = airAt(v_at, way, off, home, through_);\n  vec4 v_shine = vec4(through_, 1.0);\n  vec3 lin_ = c;\n' : ''}  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine.rgb + v_air.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     vec3 through;
@@ -957,6 +975,8 @@ const kindNow = () => kindOf(kitOf(SEEDED, BODY), SEEDED.atmosphere.pressure);
 const onceSource = (kind: LandKind) => forKind(fs(KIND.far, 0, true, 'far'), kind);
 /** The relief finer than its slopes, worked out before it, a step of its own (glLandOnce.ts reliefPass). */
 const onceRelief = (kind: LandKind) => reliefPass(onceSource(kind), finerGlsl(false, true, true));
+/** How fast the wind carries steam and smoke, m/s, for the grass's wind's way (`TrialView.wind`). */
+const STEAM_WIND = 3;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
 /**
@@ -1434,6 +1454,7 @@ export class TrialRenderer {
     this.aurora = new AuroraPass(gl, (v, f) => this.lazy(v, f), STILL_SKY);
     this.painted = new GroundPaint(gl);
     this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f), bloom);
+    this.steam = new GlSteam(gl, this.lazy(`${HEAD}${STEAM_VS}`, `${HEAD}${STEAM_FS}`));
     this.terrain = new Terrain(gl, (v, f) => this.lazy(v, f));
     this.holes = holes;
     this.forest = new Forest(gl, (v, f) => this.lazy(v, f));
@@ -2004,6 +2025,9 @@ export class TrialRenderer {
   private readonly torch: TorchBlock;
   /** The gate's lamps' numbers, which every program of the scene reads (lamps.ts). */
   private readonly gateLamps: GateBlock;
+  private readonly lava = new LavaLight();
+  private readonly steam: GlSteam;
+  private lavaNow: ReturnType<LavaLight['seen']> = [];
   /** The near rocks' lips, seen in depth by the land (mounds.ts). */
   private readonly mounds: MoundBlock;
 
@@ -2120,7 +2144,10 @@ export class TrialRenderer {
     const gatePool = gateHere() ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
     // (A headlight's pool where its beam meets the land, on as much of the view as it lights: torch.ts beamPool.)
     const pool = v.torch?.lamp && v.torch.seen > 0 ? beamPool(v.torch.lamp, v.torch.at, v.torch.to, groundAt) : torchPool(!!v.torch && v.torch.seen > 0);
-    this.sky.lampLight = pool.map((c, i) => c + gatePool[i]!);
+    // (And what is molten round him: lavaLight.ts.)
+    this.lavaNow = this.lava.seen(v.eye, performance.now(), moltenNear(v.eye.x, v.eye.z), moltenAt, groundAt);
+    const lava = lavaPool(this.lavaNow);
+    this.sky.lampLight = pool.map((c, i) => c + gatePool[i]! + lava[i]!);
     // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
     const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
     this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };
@@ -2148,6 +2175,17 @@ export class TrialRenderer {
    * What the scene's programs (`list`) read of this beat, told each: the world's light, the eye's place on its land, its covers' tones, the wind, its sky
    * (`v`: as the page has it, or as another world held beside it does, its land drawn: `otherDrawn`; `bare`: nothing near the ground drawn).
    */
+  /** Its steam and its smoke in one of the depth's ranges (glSteam.ts), after the sky, which takes the shadows' units for its own pictures: theirs again. */
+  private steamIn(see: readonly number[]) {
+    if (!this.steam.any) return;
+    const { gl } = this;
+    [this.shadow, this.shadow2, this.shadow3].forEach(({ tex }, i) => {
+      gl.activeTexture(gl.TEXTURE3 + i);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    this.steam.draw(see, this.eyeWays[0], this.eyeWays[1]);
+  }
   private tell(list: readonly Made[], v: TrialView, bare: boolean) {
     const gl = this.gl;
     const { eye } = v;
@@ -2373,7 +2411,8 @@ export class TrialRenderer {
     const seesDisc = gateHere() && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     // (Its lamps as strong as they are, the eye as open as it is, for every program of the scene: lamps.ts; none where the chart is not the gate's.)
-    this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen);
+    // (And what is molten round him: lavaLight.ts.)
+    this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen, this.lavaNow);
     this.gate.from([eye.x, eye.y, eye.z]);
     if (!discOnly) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
@@ -2435,7 +2474,7 @@ export class TrialRenderer {
     gl.activeTexture(gl.TEXTURE0);
     const { leaf, rock, grass } = v.colors;
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    this.tell([...Object.values(this.main), this.nearLandBy, ...this.trials, ...onceAll, this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all, ...(this.ship?.lit ? [this.ship.lit] : [])], v, bare);
+    this.tell([...Object.values(this.main), this.nearLandBy, ...this.trials, ...onceAll, this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, this.steam.made, ...this.forest.all, ...this.things.all, ...(this.ship?.lit ? [this.ship.lit] : [])], v, bare);
     this.gate.foot = this.groundAtGate(v.colors.floor, rock, grass);
     // (Where its legs stand in it: the land as it is drawn there, a little off the gate's own ground: land.ts groundAt.)
     this.gate.footHigh = (groundAt(-GATE_LEGS, 0) + groundAt(GATE_LEGS, 0)) / 2;
@@ -2446,6 +2485,8 @@ export class TrialRenderer {
     this.bare = bare;
     const planes = planesOf(see);
     this.turf.unrolled = origin.unrolled;
+    // (What rises from its springs and its craters: ventsHere.ts.)
+    this.steam.set(discOnly ? [] : puffsNear(eye, v.clock ?? 0, [v.wind[0] * STEAM_WIND, v.wind[1] * STEAM_WIND]), eye, (x, y, z, r) => isSeen(planes, x, y, z, r));
     // (What thick woods hide of the rocks, plants and far grass is not drawn either: glWoods.ts `hides`, once they have looked.)
     const hidden = (x: number, y: number, z: number, r: number) => this.woods.hides(x, y, z, r);
     this.things.view(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), hidden);
@@ -2493,6 +2534,7 @@ export class TrialRenderer {
         gl.depthRange((2 - k) / 3, (3 - k) / 3);
         this.timer?.begin('gate');
         if (seesDisc) this.gate.disc(seen);
+        this.steamIn(seen);
         this.timer?.end('gate');
       }
       gl.depthRange(0, 1);
@@ -2569,6 +2611,7 @@ export class TrialRenderer {
         gl.depthRange((1 - k) / 2, (2 - k) / 2);
         this.timer?.begin('gate');
         if (seesDisc) this.gate.disc(times(l, turn));
+        this.steamIn(times(l, turn));
         this.timer?.end('gate');
       }
       gl.depthRange(0, 1);
@@ -2641,6 +2684,8 @@ export class TrialRenderer {
     const [dx, dz] = [-by.x, -by.z];
     this.woods.moved();
     this.things.moved();
+    this.lava.forget();
+    forgetVents();
     this.turf.moved(dx, dz, fresh);
     this.shadow.key = [];
     this.landMap.key = [];
@@ -2777,6 +2822,7 @@ export class TrialRenderer {
     this.navs?.dispose();
     this.marks?.dispose();
     this.gate.dispose();
+    this.steam.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();
     this.forest.dispose();

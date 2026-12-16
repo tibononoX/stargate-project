@@ -36,6 +36,7 @@ const GROUNDS: Record<Cover, V3> = {
   'evergreen forest': [0.34, 0.4, 0.24], mediterranean: [0.6, 0.56, 0.4], 'heath and moor': [0.42, 0.36, 0.3], 'temperate rainforest': [0.26, 0.34, 0.2],
   // (Phase 8: wet ground, black mud and what grows out of it.)
   marsh: [0.36, 0.42, 0.24], 'swamp forest': [0.22, 0.24, 0.17], bog: [0.38, 0.31, 0.2], mangrove: [0.3, 0.28, 0.22], 'salt marsh': [0.46, 0.47, 0.34], 'green ribbon': [0.4, 0.47, 0.25],
+  'fresh lava': [0.12, 0.11, 0.115], 'old lava': [0.22, 0.22, 0.19],
 };
 const MOSS: V3 = [0.34, 0.42, 0.17];
 const GROUND_REACH = 60;

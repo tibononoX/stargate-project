@@ -282,7 +282,7 @@ describe('their shores as they are drawn', () => {
     }
     // (Its maker's land: both its parts by it; a coarse piece's points a little under its sea where its ground is.)
     expect(LAND_AT_GLSL).toContain('banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y)');
-    expect(LAND_AT_GLSL).toContain('bumped(over) * banks.w * (u_fine +');
+    expect(LAND_AT_GLSL).toContain('bumped(over) * banks.w * even_ * (u_fine +');
     expect(LAND_AT_GLSL).toContain(`return max(h, wet.y - ${DIPS.by} * max(0.0, px - ${DIPS.from}.0));`);
     // (But drawn at its sea's surface: under it, the deep sea had more air before it than its coasts, seen from space. A hollow lower than its sea as it lies.)
     expect(TERRAIN_VS('')).toContain('vec3 rel = a_from.xyz + R_ * off + (h < u_terrain.y - dips - 0.01 ? h : max(h, u_terrain.y)) * d;');

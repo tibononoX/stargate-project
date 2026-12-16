@@ -65,6 +65,9 @@ describe('one light for everything in the world (docs/real-sky-plan/09)', { time
       expect(code(vs) + code(fs)).not.toMatch(/\bu_disc\b|\bu_plumeLight\b|\bu_lampCount\b/);
     }
     const { GATE_LAMPS_GLSL } = await import('../src/tuner/camera/lamps.ts');
-    expect(GATE_LAMPS_GLSL).toContain('vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) { return torchOn(rel, n, wrap) + gate; }');
+    expect(GATE_LAMPS_GLSL).toContain('vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) {');
+    expect(GATE_LAMPS_GLSL).toContain('return torchOn(rel, n, wrap) + gate;');
+    // (And what is molten round the eye, with them: lavaLight.ts; the land lights itself where it is, firePaint.ts.)
+    expect(GATE_LAMPS_GLSL).toContain('return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);');
   });
 });

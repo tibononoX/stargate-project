@@ -24,7 +24,7 @@ export const SINK = { worn: [0.04, 0.22], broken: [0, 0.1], stone: [0, 0.1], hig
 export const SANDY: readonly Cover[] = ['desert', 'sand sea', 'beach'];
 /** The covers nothing grows on, their rock and their ice aside (GROUND_LAY has those apart): none has the grass's texture. */
 export const UNGROWN: readonly Cover[] = COVERS.filter((c) => !PLANT_COVERS.includes(c) && c !== 'ice' && c !== 'bare rock');
-const SCREE: readonly Cover[] = ['bare rock', 'high ground', 'frost-broken stone', 'lava plain', 'polar desert', 'cold desert'];
+const SCREE: readonly Cover[] = ['bare rock', 'high ground', 'frost-broken stone', 'lava plain', 'polar desert', 'cold desert', 'fresh lava', 'old lava'];
 const SNOW: readonly Cover[] = ['ice'];
 const MUD: readonly Cover[] = ['tussock moor', 'marsh', 'swamp forest', 'bog', 'mangrove', 'salt marsh'];
 

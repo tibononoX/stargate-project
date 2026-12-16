@@ -3,6 +3,7 @@
 // planet viewer (system/made.ts), Play in 3D's Debug tab and web/scripts/biomeShares.ts. Pure.
 import { surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
 import { BEACH, COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
+import { FIRE_COVERS } from './fire.ts';
 import { groundKind, kitOf } from './kit.ts';
 import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3, WET } from './globeMap.ts';
 
@@ -39,10 +40,13 @@ export const OFF_MAPS: Partial<Record<Cover, readonly Cover[]>> = {
   mangrove: ['jungle', 'savanna'],
   'salt marsh': [],
   'green ribbon': ['steppe', 'desert', 'cold desert', 'savanna', 'sand sea'],
+  // (What fire lays, by its live volcanoes: fire.ts.)
+  'fresh lava': [],
+  'old lava': [],
 };
 export const NOT_ON_MAPS = Object.keys(OFF_MAPS) as readonly Cover[];
-/** Those a world with water has, its plants or not, by the covers its map has (`coverShares`). */
-export const offMaps = (shares: ArrayLike<number>): Cover[] => NOT_ON_MAPS.filter((c) => !OFF_MAPS[c]!.length || OFF_MAPS[c]!.some((by) => shares[COVERS.indexOf(by)]! > 0));
+/** Those a world with water has, its plants or not, by the covers its map has (`coverShares`); fire's where it has live volcanoes (`live`). */
+export const offMaps = (shares: ArrayLike<number>, live = true): Cover[] => NOT_ON_MAPS.filter((c) => (live || !(FIRE_COVERS as readonly string[]).includes(c)) && (!OFF_MAPS[c]!.length || OFF_MAPS[c]!.some((by) => shares[COVERS.indexOf(by)]! > 0)));
 /** The cover the 3D world paints a cell with, its share there the most (cover.ts `coverWeights`, its choosing field even), as an index of `COVERS`; -1 under the sea. */
 export function coverOfCell(map: GlobeMap, c: number, weights: Float32Array = new Float32Array(N_COVERS)): number {
   const o = c * CHANNELS;
@@ -122,7 +126,7 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
  * temperate (the woods', its evergreen forest with them); deserts and dry scrub 19, a fifth of them sand seas; savannas 14; ice 10; tundra 8; temperate grasslands 7,
  * its meadows and steppes together (`TOGETHER`); mediterranean scrub 2. Its bare rock is counted in the others; its wet land, some 8 % [S129], is on no map of ours (`OFF_MAPS`).
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null, 'evergreen forest': null, mediterranean: 0.02, 'heath and moor': null, 'temperate rainforest': null, marsh: null, 'swamp forest': null, bog: null, mangrove: null, 'salt marsh': null, 'green ribbon': null };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null, 'evergreen forest': null, mediterranean: 0.02, 'heath and moor': null, 'temperate rainforest': null, marsh: null, 'swamp forest': null, bog: null, mangrove: null, 'salt marsh': null, 'green ribbon': null, 'fresh lava': null, 'old lava': null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {

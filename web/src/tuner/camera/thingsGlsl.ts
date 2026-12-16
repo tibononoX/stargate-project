@@ -1,6 +1,7 @@
 // What lies and grows among the trees, on the graphics card (docs/land-up-close-plan/13-rocks-bushes-and-flowers.md; glThings.ts): each as its model while it is
 // seen big enough, then as one small picture of itself, one point of the card's, down to a pixel: the same thing at the same place, its colours its ground's
 // covers' now (cover.ts tonesNow), in one light (glTrial.ts fs, both its kinds `thing` and `speck`), each giving way to the other by a dither.
+import { FIRE_PAINTS } from './firePaint.ts';
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, TONES_EACH } from './cover.ts';
 import { CORNER_GLSL, GATE_CORNER_GLSL, ROUND_GLSL } from './glsl.ts';
 import { SIZED, WARMTH } from './thingPlaces.ts';
@@ -98,6 +99,8 @@ vec3 grassThere(int cover, float south, vec2 p) {
 // One of the world's colours there (things.ts; p: where, on the chart): its leaves, darker leaves, its rock, its grass, what grows on the rock (nothing where no grass
 // does: its rock, paler), bark.
 vec3 tintOf(int which, int cover, float south, vec2 p) {
+  // (The rocks on a flow and on its ash broke off it: firePaint.ts.)
+  if ((which == 2 || which == 4) && (${(['fresh lava', 'old lava'] as const).map((c) => `cover == ${COVERS.indexOf(c)}`).join(' || ')})) return ${`vec3(${FIRE_PAINTS.worn.join(', ')})`};
   if (which == 0) return toneAt(cover, south, 1) * 1.12;
   if (which == 1) return toneAt(cover, south, 1) * 0.95;
   if (which == 3) return grassThere(cover, south, p) * 1.25;

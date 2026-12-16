@@ -118,9 +118,9 @@ describe("the biomes' table (biomeKit.ts: a row a biome)", () => {
     const bare = { badlands: 0, 'high ground': 0, 'lava plain': 0, 'frost-broken stone': 0, 'dried sea bed': 0, 'sand sea': 0 };
     // (A beach: palms on one in ten of its places, where it is warm; no grass, but dune grass.)
     const cold = { 'polar desert': 0, 'cold desert': 0, 'tussock moor': 0 };
-    expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare, beach: 0.1, ...cold, 'evergreen forest': 1, mediterranean: 0.35, 'heath and moor': 0.02, 'temperate rainforest': 1, marsh: 0.5, 'swamp forest': 0.7, bog: 0.12, mangrove: 1, 'salt marsh': 0, 'green ribbon': 0.6 });
+    expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare, beach: 0.1, ...cold, 'evergreen forest': 1, mediterranean: 0.35, 'heath and moor': 0.02, 'temperate rainforest': 1, marsh: 0.5, 'swamp forest': 0.7, bog: 0.12, mangrove: 1, 'salt marsh': 0, 'green ribbon': 0.6, 'fresh lava': 0, 'old lava': 0.4 });
     // (The evergreen forest's dry side grassy under its gums: phase 7.)
-    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 0, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 0, desert: 0, ...bare, beach: 0, ...cold, 'evergreen forest': 0.5, mediterranean: 1, 'heath and moor': 0.5, 'temperate rainforest': 0.3, marsh: 1, 'swamp forest': 0, bog: 0.5, mangrove: 0, 'salt marsh': 1, 'green ribbon': 1 });
+    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 0, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 0, desert: 0, ...bare, beach: 0, ...cold, 'evergreen forest': 0.5, mediterranean: 1, 'heath and moor': 0.5, 'temperate rainforest': 0.3, marsh: 1, 'swamp forest': 0, bog: 0.5, mangrove: 0, 'salt marsh': 1, 'green ribbon': 1, 'fresh lava': 0, 'old lava': 0.35 });
     expect(coverGround('woods', 0.26)).toEqual({ biome: 'forest', variant: 'autumn' });
     expect(coverGround('steppe', 0)).toEqual({ biome: 'plains' });
     expect(['ice', 'sea ice', 'bare rock', 'woods', 'meadows', 'steppe', 'desert', 'sea'].map((q) => gameBiome(q as never, false))).toEqual(['ice', 'ice', 'rocky', 'forest', 'plains', 'plains', 'desert', 'beach']);

@@ -203,7 +203,7 @@ describe('the height maker and the terrain’s vertices', () => {
   it("reads nothing of the land from a place's way out: its map, its rolling land, how cut it is, its valleys, its relief", () => {
     expect(own.length).toBeGreaterThan(2000);
     for (const gone of ['midAt(', 'asideOf(', 'ruggedAt(', 'same3(', 'pointOf(']) expect(own, gone).not.toContain(gone);
-    for (const read of ['midHere(own, g)', 'ruggedHere(own, lastMap)', 'reliefOf(own, up, g, g)', 'placeBy(at)', 'localAt(ab)']) expect(own, read).toContain(read);
+    for (const read of ['midHere(own, g)', 'ruggedHere(own, lastMap)', 'reliefOf(own, up, held_, held_)', 'placeBy(at)', 'localAt(ab)']) expect(own, read).toContain(read);
     expect(WIDE_GLSL).toContain('u_wideCell[i], u_wideIn[i] + x *');
     expect(SHAPE_GLSL).not.toContain('u_toMap');
   });

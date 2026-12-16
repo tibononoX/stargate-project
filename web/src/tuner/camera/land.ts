@@ -7,9 +7,10 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { CACTI, CRATER_NEAR, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, inland, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, SNOW, season, THIN, unburnt, WOODED, COVERS, worldKit, type Cover, wateredShare } from './cover.ts';
+import { ASH, ASH_SNAGS, CACTI, CRATER_NEAR, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, inland, fired, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, SNOW, season, THIN, unburnt, WOODED, COVERS, worldKit, type Cover, wateredShare } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
+import { fireAt, firesNear, SPRING_TREES, levelled, noFire, SMOOTHED, pooled, type Fire, type FireHere } from './fire.ts';
 import { NO_CRATERS, type CraterWorld } from './craters.ts';
 import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, lowOf, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 import { onWorld } from './planet.ts';
@@ -133,6 +134,8 @@ export type LeafLand = {
   version: () => number;
 };
 let leafLand: LeafLand | null = null;
+/** Its map's version, in how fine it is held: anything kept of its heights is read again once it changes. */
+export const landVersion = () => leafLand?.version() ?? 0;
 export const limits = { sea: -Infinity };
 /** Whether its sea reaches a place of the chart (globe.ts tells it): not a hollow lower than it, which is land (globeMap.ts SEA_OVER). */
 let seaReaches: (x: number, z: number) => boolean = () => true;
@@ -172,7 +175,7 @@ const SHARES = new Float32Array(N_COVERS);
  * soil, whether it lies in the planet's south (its seasons a half year on). And its climate as its cover was chosen by it (its rain over its dry edge, its summer's
  * warmth and its year's, °C, the choosing field): what else lies there goes by it (thingPlaces.ts).
  */
-export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false, wets: 1, summer: 20, warm: 10, field: 0, stand: [0, 0, 1] as Stood, low: NO_WATER_BY, lies: [0, 0, 0] as [floor: number, ridge: number, sunny: number] };
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false, wets: 1, summer: 20, warm: 10, field: 0, stand: [0, 0, 1] as Stood, low: NO_WATER_BY, spring: false, ash: false, lies: [0, 0, 0] as [floor: number, ridge: number, sunny: number] };
 /** (`slope`: its big forms' there along x and z, where it is known: `bigSlope`.) A place's covers' shares (SHARES: cover.ts coverWeights, COVERS' order), as the planet terrain's land has them (glTrial.ts coversHere): its climate, its choosing field, how its slope lies. */
 function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: readonly [number, number], wide = 0) {
   // (Where it lies and how its slope faces, by its big forms as the land's colours have it: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
@@ -200,10 +203,17 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
   WET.floor = shape[0];
   WET.tide = planetAt && Math.abs(above) < 2 * TIDE.top && WET.tan < TIDE.flat[1] ? tideOf(lookAt(points.at(x, z), 'country'), WET.low) : 0;
   coverWeights(climate, field, soft, SHARES, worldKit, above, worldKit.noWater > 0.5 && near ? craterHeight(x, z) : 0, planetAt ? WET : DRY_HERE);
+  // (Its lava and its ash over them all: fire.ts.)
+  if (planetAt && fires.all.length) fired(SHARES, climate, field, fireOf(planetAt(x, z).q, wide), worldKit, above);
+  BURNT.field = planetAt && fires.all.length && above > 0 ? FIRE.field : -1e5;
+  BURNT.pool = FIRE.pool;
+  BURNT.ash = planetAt && fires.all.length ? ASH.share : 0;
   // (Their water enough for its plants, whatever its rain: wetGround.ts WATERED.)
   climate.wets = wateredBy(climate.wets, wateredShare(SHARES));
   return { climate, field, k, lat };
 }
+/** How far inside a hot springs' field the last spot `sharesAt` judged lies, m, and inside its nearest pool (fire.ts). */
+export const BURNT = { field: -1e5, pool: -1e5, ash: 0 };
 /** How wet the last spot `sharesAt` judged is. */
 const WET: WetHere = { ...DRY_HERE };
 /** Where the last spot `sharesAt` judged lies: its valley's floor, its ridge (relief.ts shapeFrom), how sunny its slope (cover.ts shiftedBy). */
@@ -223,13 +233,13 @@ export function coversAt(x: number, z: number, y: number, wide: number, slope?: 
   const water = planetAt ? (planetAt(x, z).water ?? NO_WATER_HERE) : NO_WATER_HERE;
   // (On wet ground down to its water's edge: wetGround.ts.)
   const wet = isWet(COVERS[SHARES.indexOf(Math.max(...SHARES))]!);
-  if (water !== NO_WATER_HERE && ((wet ? watersHere(x, z).depth > -0.03 : barredBy(watersHere(x, z))) || riverWithin(water, 0.7 * wide))) {
+  if (BURNT.field > 0 || (water !== NO_WATER_HERE && ((wet ? watersHere(x, z).depth > -0.03 : barredBy(watersHere(x, z))) || riverWithin(water, 0.7 * wide)))) {
     SHARES.fill(0);
     SHARES[COVERS.indexOf('bare rock')] = 1;
   }
   return { shares: SHARES.slice(), only: SHARES.findIndex((s) => s > 0.999), north: smooth(-0.05, 0.05, lat), thin: THIN.fewest + (1 - THIN.fewest) * grownAt(climate, field) };
 }
-/** So many covers have room in a place's numbers (packCovers): more than there are (cover.ts COVERS), for those to come (docs/BIOMES_PLAN.md: 31). */
+/** So many covers have room in a place's numbers (packCovers): as many as there are since the biomes plan's phase 9 (cover.ts COVERS): one more asks for wider numbers here and in treePlaces.ts COVER_BITS. */
 export const COVER_ROOM = 32;
 /**
  * A square's covers in two numbers a card keeps whole (under 2^24), read by its tufts (turf.ts TUFT_VS): its two most, how far north it is, how many of
@@ -274,11 +284,15 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const swamp = COVERS.indexOf('swamp forest');
   w -= SHARES[marsh]! * WOODED.marsh * (1 - wetTrees('marsh', WET.low)) + SHARES[swamp]! * WOODED['swamp forest'] * (1 - wetTrees('swamp forest', WET.low));
   const grown = grownAt(climate, field);
+  // (On lava and on ash, none where no wood would stand there, nor where nothing grows; in a hot springs' field, dead ones alone: fire.ts SPRING_TREES.)
+  w -= SHARES[COVERS.indexOf('old lava')]! * WOODED['old lava'] * Math.max(worldKit.noPlants, 1 - grown);
+  w += BURNT.ash * ASH_SNAGS * Math.min(1 - worldKit.noPlants, grown);
+  if (BURNT.field > SPRING_TREES.from) w = BURNT.pool > SPRING_TREES.pool || BURNT.field > SPRING_TREES.to ? 0 : w * SPRING_TREES.dead;
   // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || isWet(cover ?? null) ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, low: WET.low, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
+  Object.assign(TREE, { x, z, y, c, spring: BURNT.field > SPRING_TREES.from, ash: BURNT.ash > 0.5, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || isWet(cover ?? null) ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, low: WET.low, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
@@ -314,11 +328,34 @@ function shoredOver({ high, mid, rugged, water = NO_WATER_HERE }: Land, relief: 
 }
 /** The water where the land was last read (`landOf`): nearWater.ts `WETNESS`, its heights over the gate's ground; its salt and its gravel. */
 const WATER_READ = { depth: CLEAR, surface: -Infinity, salt: 0, gravel: 0, sea: false, still: false, tides: false };
+/** Its live volcanoes (globe.ts sets them: fire.ts), and those near where the land was last read: asked again once it is read `FIRES_KEPT` m off. */
+export const fires: { all: readonly Fire[] } = { all: [] };
+const FIRES_KEPT = 3000;
+const BY = { all: fires.all, at: [NaN, 0, 0] as V3, near: [] as Fire[] };
+const FIRE = noFire();
+/** Those near the point q of the planet (`Land.q`). */
+export function firesBy(q: V3): readonly Fire[] {
+  if (!fires.all.length) return fires.all;
+  if (BY.all !== fires.all || !(Math.hypot(q[0] - BY.at[0], q[1] - BY.at[1], q[2] - BY.at[2]) < FIRES_KEPT)) Object.assign(BY, { all: fires.all, at: [...q], near: firesNear(fires.all, q, FIRES_KEPT) });
+  return BY.near;
+}
+/** What fire made of the planet's point q, as seen by pieces `px` m apart (fire.ts): written over each time. */
+export const fireOf = (q: V3, px = 0): FireHere => fireAt(q, firesBy(q), px, FIRE);
+/** How far inside molten rock a place of the chart lies, m (under 0: how far from it); whether any live volcano reaches near it at all. */
+export const moltenAt = (x: number, z: number) => (planetAt ? fireOf(planetAt(x, z).q).molten : -1e5);
+export const moltenNear = (x: number, z: number) => planetAt !== null && fires.all.length > 0 && firesBy(planetAt(x, z).q).some((v) => v.active);
+/** How much of its relief fire lets be, and what it laid over it, m (fire.ts levelled, its lava, its pools); as it was round the gate. GLSL landAt: the same. */
+const levelledOf = (h: FireHere, gate: number) => 1 - (1 - levelled(h)) * apronAt(gate);
+const laidOver = (h: FireHere, gate: number, px = 0) => (h.thick + pooled(h, px)) * apronAt(gate);
 /** The land where the planet's numbers are these (`planetAt`'s, or `LeafLand`'s at): its own relief over them. */
 export function landOf(land: Land): number {
   const { over, high, mid, belts, rugged, q, gate, shape, mean, summer, rain, term } = land;
   const form = formOf(land);
-  const relief = floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise());
+  // (Its lava over it, its springs' ground level: fire.ts; none round the gate.)
+  const burnt = fireOf(q);
+  const even = levelledOf(burnt, gate);
+  const held = SMOOTHED * (1 - even);
+  const relief = floored(footed(heldRelief(q, belts, rugged, held, held, SLOPE, form), ownAbout(belts), form.foot), shape[0], ownRise());
   const fine = ownFine(q);
   if (!Number.isFinite(high)) return over + shored(high, mid, relief, ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
   // (Its finest bumps evened out towards their height at the gate, never down to nothing: the gate on the land's own height, in no pit.)
@@ -328,7 +365,7 @@ export function landOf(land: Land): number {
   // year, summer and rain; its relief's slopes as ownAt left them.)
   // (Its craters, none round the gate: relief.ts cratersAt, by its ground's age there.)
   const water = land.water ?? NO_WATER_HERE;
-  const h = shoredOver(land, relief, ownAbout(belts)) + bumped(OVER) * BANKS.bumps * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(OVER) * BANKS.bumps) + (craters.world.rate > 0 ? cratersAt(q, upOf(q), high, 0, craters.world) * apronAt(gate) : 0);
+  const h = laidOver(burnt, gate) + shoredOver(land, relief, ownAbout(belts)) + bumped(OVER) * BANKS.bumps * even * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(OVER) * BANKS.bumps) + (craters.world.rate > 0 ? cratersAt(q, upOf(q), high, 0, craters.world) * apronAt(gate) : 0);
   if (water === NO_WATER_HERE) {
     [WATER_READ.depth, WATER_READ.surface, WATER_READ.salt, WATER_READ.gravel, WATER_READ.sea, WATER_READ.still, WATER_READ.tides] = [CLEAR, -Infinity, 0, 0, false, false, false];
     return over - high + h;
@@ -394,10 +431,13 @@ export function bigHeight(x: number, z: number): number {
   const land = planetAt ? planetAt(x, z) : flatLand(x, z);
   const { over, high, mid, belts, rugged, q, gate, shape } = land;
   const form = formOf(land);
-  const relief = floored(footed(heldRelief(q, belts, rugged, FORMS, FORMS, BIG, form), reliefAbout(belts, BIG), form.foot), shape[0], BIG[4]!);
+  const burnt = fireOf(q, BIG_FORMS);
+  const even = levelledOf(burnt, gate);
+  const held = FORMS + SMOOTHED * (1 - even);
+  const relief = floored(footed(heldRelief(q, belts, rugged, held, held, BIG, form), reliefAbout(belts, BIG), form.foot), shape[0], BIG[4]!);
   const fine = heldFine(q, FORMS, BIG);
   if (!Number.isFinite(high)) return over + shored(high, mid, relief, reliefAbout(belts, BIG)) + bumped(high) * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
-  const h = shoredOver(land, relief, reliefAbout(belts, BIG)) + bumped(OVER) * BANKS.bumps * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
+  const h = laidOver(burnt, gate, BIG_FORMS) + shoredOver(land, relief, reliefAbout(belts, BIG)) + bumped(OVER) * BANKS.bumps * even * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
   return over - high + (land.water && land.water !== NO_WATER_HERE ? waterOn(land.water, h, fine, BIG_FORMS, WETNESS).ground : h);
 }
 /** Their slope there along x and z (rise over run). */

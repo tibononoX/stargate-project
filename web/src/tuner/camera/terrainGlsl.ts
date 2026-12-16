@@ -4,6 +4,7 @@
 //   the map at the patch's level (globeMap.ts, its finer levels lod.ts), read aside; its rolling land (midAt); its hills and ranges (highAt);
 //   its finest bumps, evened out round the gate (land.ts fineOf, APRON); the gate's own ground under it, as far as a piece is coarse (GATE_ON).
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
+import { FIRE_GLSL, SMOOTHED } from './fire.ts';
 import { CRATERS_FOR_COVERS, FROST, SHAPE_GLSL } from './relief.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { MAP_READ_GLSL, ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
@@ -59,6 +60,7 @@ export const LAND_AT_GLSL = `
 ${TURF_GLSL}
 ${LAND_GLSL}
 ${WIDE_GLSL}
+${FIRE_GLSL}
 // The map (globeMap.ts) and its finer levels' tiles (lod.ts), the way from the gate's land's frame to its.
 uniform samplerCube u_map;
 uniform sampler2DArray u_tiles;
@@ -266,12 +268,17 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // (Each noise kept whole down to some two of the piece's spacings, gone by about a half: GEOMETRY. Faded as a pixel is, from four and a half and
   // its hills from fourteen, the far land lost much of its height and grew back as one came near: the owner's "pumping", 2026-12-10.)
   float g = ${f(GEOMETRY)} * px;
+  // (Its lava over it, its springs' ground smooth, none round the gate: fire.ts, land.ts landOf.)
+  float off_ = smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
+  fireAt(own, px);
+  float even_ = 1.0 - (1.0 - levelled()) * off_;
+  float held_ = g + ${f(SMOOTHED)} * (1.0 - even_);
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2, relief.ts floored.)
   // (Both less near its sea: relief.ts shored.)
   // (Its hills by its climate, its map's there: relief.ts FORMED.)
   vec4 year = textureLod(u_climate, mapWay, 0.0);
   formBy(lastMap.y, lastMap.z, year.y);
-  float relief = footed(reliefOf(own, up, g, g), mean_);
+  float relief = footed(reliefOf(own, up, held_, held_), mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   vec4 banks = banksAt(water, m.x, u_high);
   float over = overWater(banks.x + u_high, water.a.x, water.b.w);
@@ -279,7 +286,8 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   float h = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   float fine = fineOf(own, g);
-  h += bumped(over) * banks.w * (u_fine + (fine - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
+  h += (fireThick_ + pooled(px)) * off_;
+  h += bumped(over) * banks.w * even_ * (u_fine + (fine - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   float wets = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
@@ -463,6 +471,8 @@ out float v_depth;
 // Its slopes' places (terrain.ts SLOPES): its slot, its parent's (-1: none), where it lies in its parent; its grid point and how far it has turned
 // into its parent; its grid's way along (the gate's land's frame: its slopes' frame, terrain.ts slopeFrame).
 flat out ivec4 v_slots;
+// Which of its volcanoes lie on its piece (fire.ts), a bit each.
+flat out int v_fires;
 out vec3 v_abk;
 flat out vec3 v_along;
 // Its climate (pass 0): its warmth at the sea's level, °C, its rain, m a year; where it lies (relief.ts shapeFrom): a valley's floor, a ridge, a
@@ -514,7 +524,8 @@ void main() {
   vec3 d;
   vec3 off = offOf(ab, d);
   // (How far it has turned into its parent, by its distance at the eye's ground; a patch new fades in from its parent's.)
-  int depth = int(a_middle.w);
+  int depth = int(a_middle.w) & 63;
+  v_fires = int(a_middle.w) >> 6;
   float k = 0.0;
   if (depth > 0) {
     float r = u_range[depth];

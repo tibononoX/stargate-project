@@ -11,6 +11,7 @@
 // The graphics card works them out, a block of BLOCK by BLOCK cells at a time (treePlacesGlsl.ts), read back once and kept (glWoods.ts): the trees drawn at
 // any distance, their shadows, the trunks one bumps into and what lies round them all read these. Here the processor's way, the same (`treesIn`): for the
 // tests, and to measure the two against each other (glWoods.ts compareTrees). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
+import { LAVA_TREES } from './fire.ts';
 import { VARIANTS } from '../trees/make.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
@@ -86,9 +87,9 @@ export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
  * one of its covers (the biomes plan's B12: a world's pool only its own trees; 39 trees' pictures were some 245 MB).
  */
 export const KIND_COVERS: Record<ForestKind, readonly Cover[]> = {
-  spruce: ['woods', 'taiga', 'temperate rainforest'], oak: ['woods'], beech: ['woods', 'marsh'], birch: ['woods', 'taiga', 'heath and moor', 'marsh'], larch: ['woods', 'taiga'],
-  pine: ['woods', 'taiga', 'beach', 'bog'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga'], blossom: ['woods', 'heath and moor'],
-  acacia: ['savanna', 'green ribbon'], bushTree: ['savanna'], baobab: ['savanna'], columnCactus: ['desert'],
+  spruce: ['woods', 'taiga', 'temperate rainforest'], oak: ['woods'], beech: ['woods', 'marsh'], birch: ['woods', 'taiga', 'heath and moor', 'marsh', 'old lava'], larch: ['woods', 'taiga'],
+  pine: ['woods', 'taiga', 'beach', 'bog', 'old lava'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga', 'fresh lava'], blossom: ['woods', 'heath and moor'],
+  acacia: ['savanna', 'green ribbon'], bushTree: ['savanna', 'old lava'], baobab: ['savanna'], columnCactus: ['desert'],
   canopyTree: ['jungle', 'swamp forest'], giant: ['jungle'], palm: ['jungle', 'beach', 'swamp forest', 'green ribbon'], treeFern: ['jungle', 'woods', 'evergreen forest'], mossyTree: ['jungle', 'woods'], bamboo: ['jungle'],
   giantRosette: ['tussock moor'],
   laurel: ['evergreen forest', 'mediterranean'], gum: ['evergreen forest'], olive: ['mediterranean'], stonePine: ['mediterranean'], cypress: ['mediterranean', 'heath and moor'],
@@ -341,6 +342,8 @@ export function wetTreeOf(cover: string, k: number, warm: number, summer: number
   if (k < hot) return k / hot < WET_BY.palms ? 15 : 9;
   return (k - hot) / (1 - hot) < WET_BY.poplars ? 28 : 27;
 }
+/** The trees an old flow's first wood is of, by the warmth there (fire.ts LAVA_TREES; docs/flora/18). GLSL treePlacesGlsl.ts: the same. */
+export const lavaTreeOf = (k: number, warm: number, forms = ALL_FORMS) => (warm > LAVA_TREES.hot ? 10 : warm > LAVA_TREES.pines && k < LAVA_TREES.some && has(forms, 'pine') ? 5 : 3);
 /** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
 export const SNAGS = 0.04;
 /**
@@ -350,8 +353,10 @@ export const SNAGS = 0.04;
  * to 1 again for the next.
  */
 function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number): number {
+  // (By hot springs, dead: fire.ts SPRING_TREES.)
+  if (TREE.spring) return 7;
   if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
-  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || isWet(cover) ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
+  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || cover === 'fresh lava' || cover === 'old lava' || isWet(cover) ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
   const u = (h3 & 255) / 256 < (cover === 'jungle' ? 1 : ONE_KIND.mixed) ? ((h3 >>> 8) & 255) / 256 : evenOf(groves);
   const forms = worldForms().bits;
   if (cover === 'savanna') return savannaOf(u, wets, forms);
@@ -363,6 +368,8 @@ function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, w
   if (cover === 'mediterranean') return mediterraneanOf(u, floor, ridge, above);
   if (cover === 'heath and moor') return heathOf(u);
   if (cover === 'temperate rainforest') return rainforestOf(u);
+  if (cover === 'fresh lava') return 7;
+  if (cover === 'old lava') return lavaTreeOf(u, warm, forms);
   if (isWet(cover)) return wetTreeOf(cover, u, warm, summer, forms);
   const cloud = cover === 'woods' ? cloudOf(warm, summer, above) : 0;
   if (u < cloud) return u / cloud < 0.8 ? 17 : 16;

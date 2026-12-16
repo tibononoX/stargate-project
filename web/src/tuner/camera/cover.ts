@@ -10,6 +10,7 @@ import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
 import { formsKept } from './forms.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
+import { fireShares, type FireHere } from './fire.ts';
 import { DRY_HERE, WET_COVERS, WET_GLSL, WET_TAKE, wetShares, type WetCover, type WetHere } from './wetGround.ts';
 import type { V3 } from './globeMap.ts';
 
@@ -103,7 +104,7 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest', ...WET_COVERS];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest', ...WET_COVERS, 'old lava'];
 export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor', 'bog'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
@@ -302,6 +303,31 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     out[AT['high ground']] = (1 - caps) * (1 - sea) * high;
     out[AT['lava plain']] = (1 - caps) * (1 - sea) * (1 - high);
   }
+  return out;
+}
+
+const LAID: [number, number, number] = [0, 0, 0];
+/** How much of the place `fired` last read is ash, of its bare lava's share (one cover, 'fresh lava'). GLSL burntAsh_: the same. */
+export const ASH = { share: 0 };
+/** So many of the trees that would stand there stand dead on it, killed by its fall (docs/flora/18: some 100 a hectare). */
+export const ASH_SNAGS = 0.12;
+/** How young a flow melts the ice it runs on, years; older, the ice lies over it. */
+export const MELTS = 80;
+/**
+ * What fire laid over a place's covers (`out`: coverWeights'), whatever its climate made of it (fire.ts `h`): its lava bare, its lava its first plants are on, its ash; none under
+ * the sea (`above`), nor under the ice of years. GLSL fired: the same.
+ */
+export function fired(out: Float32Array, c: CoverClimate, field: number, h: FireHere, kit: KitNumbers = EARTHLIKE, above = Infinity): Float32Array {
+  ASH.share = 0;
+  if (above <= 0 && kit.noWater < 0.5) return out;
+  const [bare, old, ash] = fireShares(h, c.warm, c.wets, field, kit.noPlants, LAID);
+  const all = bare + old + ash;
+  if (all <= 0) return out;
+  const k = Math.min(h.years, h.ashYears) < MELTS ? 1 : 1 - out[0]!;
+  for (let i = 0; i < out.length; i++) out[i]! *= 1 - k * all;
+  out[AT['fresh lava']]! += k * (bare + ash);
+  ASH.share = k * ash;
+  out[AT['old lava']]! += k * old;
   return out;
 }
 
@@ -657,3 +683,21 @@ vec3 tonesOf(int h, int t) { return ${COVERS.map((_, i) => `cw${i}_ * u_tones[(h
 vec3 toneOf(float north, int cover, int tone) { return mix(u_tones[(${N_COVERS} + cover) * ${TONES_EACH} + tone], u_tones[cover * ${TONES_EACH} + tone], north); }
 #endif
 `;
+
+/** GLSL: what fire laid over its covers (`fired`: the same; needs COVER_GLSL, fire.ts FIRE_GLSL, its place read by fireAt). */
+export const FIRED_GLSL = `
+float burnt_ = 0.0;
+float burntAsh_ = 0.0;
+void fired(float warm, float wets, float field, float above) {
+  burnt_ = burntAsh_ = 0.0;
+  if (above <= 0.0 && kit_.x < 0.5) return;
+  vec3 laid = fireShares(warm, wets, field, kit_.y);
+  float all = laid.x + laid.y + laid.z;
+  if (all <= 0.0) return;
+  float k = min(fireYears_, fireAshYears_) < ${f(MELTS)} ? 1.0 : 1.0 - cw0_;
+  burnt_ = k * all;
+${COVERS.map((_, i) => `  cw${i}_ *= 1.0 - burnt_;`).join('\n')}
+  cw${AT['fresh lava']}_ += k * (laid.x + laid.z);
+  burntAsh_ = k * laid.z;
+  cw${AT['old lava']}_ += k * laid.y;
+}`;

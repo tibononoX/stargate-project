@@ -128,7 +128,7 @@ import { REACH as GRASS_NEAR } from './turf.ts';
 import { onMap } from './globeMap.ts';
 import { BiomesHere } from './BiomesHere.tsx';
 import { cellWay, nearestCover } from './coverMap.ts';
-import { coversAt, groundAt, heightAt, seaAt, surfaceAt as surfaceOver, watersHere, waterTop } from './land.ts';
+import { BURNT, coversAt, groundAt, heightAt, seaAt, surfaceAt as surfaceOver, watersHere, waterTop } from './land.ts';
 import { BARRED } from './nearWater.ts';
 import { COVERS } from './cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
@@ -2597,6 +2597,7 @@ export function CameraTrial() {
         aside: belt ? belt.m.x - who.x : shift.x,
         light: sky.light,
         wind: sky.wind,
+        clock: serverNow(),
         sky,
         globe,
         gate: doing_,
@@ -2722,7 +2723,7 @@ export function CameraTrial() {
         const shares = coversAt(round.x, round.z, under, 0).shares;
         // (Its lake, its river, their salt and their gravel over its biome: nearWater.ts.)
         const wet = watersHere(round.x, round.z);
-        const biome = wet.depth > 0 ? (under >= waterTop(round.x, round.z) ? 'ice over water' : 'water') : wet.salt > BARRED.salt ? 'a salt flat' : wet.gravel > BARRED.gravel ? 'a gravel bed' : COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;
+        const biome = wet.depth > 0 ? (under >= waterTop(round.x, round.z) ? 'ice over water' : 'water') : wet.salt > BARRED.salt ? 'a salt flat' : wet.gravel > BARRED.gravel ? 'a gravel bed' : BURNT.field > 0 ? 'hot springs' : BURNT.ash > 0.5 ? 'ash' : COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;
         const where =
           free && high > SPACE_FROM
             ? 'in space'

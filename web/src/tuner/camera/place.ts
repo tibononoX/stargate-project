@@ -6,6 +6,7 @@ import type { KitNumbers } from './kit.ts';
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
+import { offFires, type LiveFire } from './fire.ts';
 import { clearOfRiver } from './nearWater.ts';
 import { wideFrom } from './valleys.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
@@ -271,7 +272,7 @@ const norm = (v: readonly number[]): V3 => {
 };
 
 /** Where on a planet its gate could stand: each cell's middle and what it is there, which it can stand on (`able`), how likely each is. */
-export type Places = { kit: KitNumbers; size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number; sunward: V3 | null };
+export type Places = { kit: KitNumbers; size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number; sunward: V3 | null; fires: readonly LiveFire[] };
 
 export function placesOf(map: GlobeMap, env: Environment, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn): Places {
   const { size, cells, radiusKm } = map;
@@ -337,7 +338,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
   }
   const anyKind = able.some((c) => spots[c]!.livable);
   const weights = able.map((c) => areas[c]! * (anyKind && spots[c]!.livable ? KIND : 1) * (spots[c]!.byWater ? BY_WATER : 1) * (spots[c]!.lit ? 1 : 1 / LIGHT.times));
-  return { kit: map.kit, size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm, sunward: map.sunward };
+  return { kit: map.kit, size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm, sunward: map.sunward, fires: map.fires };
 }
 
 /**
@@ -354,6 +355,8 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
     return able[able.length - 1]!;
   };
   let cell = drawCell();
+  // (Never on a live volcano's lava, its ash or its hot springs, nor by them: fire.ts.)
+  const cold = (d: V3) => offFires(places.fires, d, radiusKm * 1000);
   // A place within its cell where it can stand, as likely anywhere in it.
   const within = (c: number) => {
     const [f, j, i] = [Math.floor(c / (size * size)), Math.floor(c / size) % size, c % size];
@@ -364,7 +367,7 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
   for (let k = 0; k < TRIES; k++) {
     const d = within(cell);
     const s = spot(d);
-    if (makeDo || ok(s)) {
+    if (makeDo || (ok(s) && cold(d))) {
       [up, here] = [d, s];
       break;
     }
@@ -388,7 +391,7 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
         // (Only on a tile made already: round one place, its own.)
         if (!finest.has(d)) continue;
         const s = spot(d);
-        if (!ok(s)) continue;
+        if (!ok(s) || !cold(d)) continue;
         const fine = finest.tiltAt(d);
         if (fine === null) continue;
         const steep = flatAround(s.belts, s.rugged, tilt + fine);

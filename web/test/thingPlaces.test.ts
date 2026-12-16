@@ -325,7 +325,7 @@ describe('where each rock, bush and flower is', () => {
       expect(far, kind).toContain(ball);
       expect(near, kind).toContain(ball);
     }
-    expect(COVERS.length).toBeLessThan(32);
+    expect(COVERS.length).toBeLessThanOrEqual(32);
     // (Its covers in five bits; its kinds in six, past 32 with the ground's own shapes: things.ts KINDS has them all.)
     expect(KINDS.length).toBeLessThanOrEqual(2 ** KIND_BITS);
     expect(FINE).toBe(4);

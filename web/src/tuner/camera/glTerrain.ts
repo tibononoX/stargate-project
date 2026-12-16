@@ -6,7 +6,8 @@ import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type 
 import { NO_CRATERS } from './craters.ts';
 import { EARTHLIKE } from './kit.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
-import { FINE_AT_GATE, groundAt, heightAt, surfaceAt } from './land.ts';
+import { EACH_FIRE, nearOf, type Fire, fireNumbers, firesNear, MOST_FIRES } from './fire.ts';
+import { FINE_AT_GATE, fires, groundAt, heightAt, surfaceAt } from './land.ts';
 import { apartOf, boundsOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
 import { farFrom } from './landParts.ts';
 import { BIG_FORMS, BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
@@ -43,7 +44,13 @@ const REACHES = 12_000;
 /** Each quarter drawn: its patch's middle, depth; along, quarter; across, fade; from the eye, slot. */
 const INSTANCE = 16;
 
-type Patch = { node: Node; frame: PatchFrame; slot: number; made: number; used: number };
+type Patch = { node: Node; frame: PatchFrame; slot: number; made: number; used: number; fires?: { of: readonly Fire[]; mask: number } };
+/** Which of the volcanoes `near` have anything on a piece, a bit each. */
+const firesOn = (patch: Patch, depth: number, near: readonly Fire[]) => {
+  const L = Math.hypot(...patch.frame.middle);
+  const q = pointOf(patch.frame.middle.map((v) => v / L) as unknown as V3, RADIUS);
+  return near.reduce((mask, v, n) => (nearOf(v, q) < 0.9 * nodeSide(depth, RADIUS) ? mask | (1 << n) : mask), 0);
+};
 const keyOf = (n: Node) => ((n.depth * 6 + n.face) * 196_608 + n.i) * 196_608 + n.j;
 /** A texture of whole numbers, read texel by texel, so big; the unit and texture bound before are bound again. */
 function blank(gl: WebGL2RenderingContext, format: number, w: number, h: number): WebGLTexture {
@@ -58,12 +65,24 @@ function blank(gl: WebGL2RenderingContext, format: number, w: number, h: number)
 
 /** The cells a middle lies in, of its land's own relief (relief.ts cellsOf) and of its wide noises (place.ts wideCells): written over each time (`landFrom`). */
 const CELLS = { own: new Int32Array(3 * LATTICES.length), ownIn: new Float32Array(3 * LATTICES.length), wide: new Int32Array(3 * WIDE), wideIn: new Float32Array(3 * WIDE) };
+const FIRES = new Float32Array(4 * EACH_FIRE * MOST_FIRES);
+/** How far from under the eye its volcanoes' lava is painted, m: the nearest of them. */
+const FIRES_SEEN = 600_000;
+/** The live volcanoes that reach within `reach` m of the point q (land.ts `Land.q`), told from it, given to a program in use (fire.ts FIRE_GLSL). */
+export function giveFires(gl: WebGL2RenderingContext, u: Made['u'], q: V3, reach: number) {
+  if (u.u_fireCount) putFires(gl, u, q, fires.all.length ? firesNear(fires.all, q, reach) : []);
+}
+function putFires(gl: WebGL2RenderingContext, u: Made['u'], q: V3, near: readonly Fire[]) {
+  if (!u.u_fireCount) return;
+  gl.uniform1i(u.u_fireCount, near.length);
+  if (near.length) gl.uniform4fv(u.u_fires!, fireNumbers(near, q, FIRES), 0, 4 * EACH_FIRE * near.length);
+}
 /**
  * What a program that has the land round a middle (terrainGlsl.ts LAND_AT_GLSL; in use, its map given: glSky360.ts setLand) is told of that middle, worked out
  * here in doubles so that it goes from there in small steps: a piece's, a tile of the woods' (glWoods.ts). `on`: the middle on the cube, the gate's land's
- * frame; `way`: the way there, the map's; `exact`: its points' places on the map, worked out here too (terrain.ts exactOf; none: in steps).
+ * frame; `way`: the way there, the map's; `exact`: its points' places on the map, worked out here too (terrain.ts exactOf; none: in steps); `reach`: how far from its middle its points lie, m.
  */
-export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: V3, exact: ExactRead | null) {
+export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: V3, exact: ExactRead | null, reach: number) {
   const L = Math.hypot(...on);
   const middle: V3 = [on[0] / L, on[1] / L, on[2] / L];
   gl.uniform3f(u.u_middle!, ...on);
@@ -91,6 +110,8 @@ export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: 
   gl.uniform3fv(u.u_warpIn!, steps.warpIn);
   gl.uniform3fv(u.u_warpAt!, steps.warpAt);
   gl.uniform1f(u.u_high!, Math.round(mapHere(middle)[0]!));
+  // (The live volcanoes that reach it: fire.ts.)
+  giveFires(gl, u, pointOf(middle, RADIUS), reach);
 }
 
 /** With no land to stand on (a picture taken of them alone), the units its heights are looked up on (`Terrain.stand`), and textures of its kinds with nothing in them, each context's. */
@@ -166,6 +187,19 @@ export class Terrain {
   /** How many quarters the land's shadow drew last (the debug view's). */
   shadowCount = 0;
   /** What the eye had this beat, for the drawing. */
+  /** The volcanoes its ground is painted by, the same list till the eye is far from where they were looked for (`burningNow`); as the card has them, from under the eye. */
+  private readonly burning: { near: readonly Fire[]; all: readonly Fire[]; q: V3; reach: number } = { near: [], all: [], q: [NaN, 0, 0], reach: 0 };
+  private burningNow(up: V3, high: number) {
+    const b = this.burning;
+    if (!fires.all.length) return void (b.near.length && Object.assign(b, { near: [], all: fires.all }));
+    const q = pointOf(up, RADIUS);
+    const reach = Math.min(FIRES_SEEN, 1.15 * Math.sqrt(2 * RADIUS * Math.max(60, high + 400)));
+    if (b.all === fires.all && Math.hypot(q[0] - b.q[0], q[1] - b.q[1], q[2] - b.q[2]) < 0.04 * b.reach && Math.abs(reach / b.reach - 1) < 0.2) return;
+    const near = firesNear(fires.all, q, reach);
+    // (The same ones: the same list, nothing on any piece asked again.)
+    const same = near.length === b.near.length && near.every((v) => b.near.includes(v));
+    Object.assign(b, { all: fires.all, q, reach, near: same ? b.near : near });
+  }
   private seen: { frame: V3[]; ground: number; sea: number; lift: V3; up: V3 } | null = null;
   /** Its own relief's cells under the eye (relief.ts cellsOf). */
   private eyeCells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
@@ -316,6 +350,7 @@ export class Terrain {
     // (Where the land's own relief is read under the eye: the far land's from it, relief.ts.)
     cellsOf(pointOf(up, RADIUS), this.eyeCells.cell, this.eyeCells.inside);
     this.seen = { frame, ground, sea: p.sea, lift: [up[0] * eye.y, up[1] * eye.y, up[2] * eye.y], up: [up[0], up[1], up[2]] };
+    this.burningNow([up[0], up[1], up[2]], eye.y - ground);
     this.frameNow = { E, frame, toMap, radius, bounds, ground, sea: p.sea };
     const key = `${radius},${lod.K},${lod.finest},${lod.morph},${this.share}`;
     if (this.ranges.key !== key) this.ranges = { key, ...rangesOf(radius, nearer(lod, this.share)) };
@@ -382,7 +417,7 @@ export class Terrain {
         const f = patchFrame(node, fromMap);
         const [x0, y0] = [(slot % COLS) * SIDE, Math.floor(slot / COLS) * SIDE];
         gl.viewport(x0, y0, SIDE, SIDE);
-        landFrom(gl, u, f.middle, faceWay(node.face, ...gridAt(node, GRID / 2, GRID / 2)), levels ? exactRead(node, p.map.radiusKm, turn) : null);
+        landFrom(gl, u, f.middle, faceWay(node.face, ...gridAt(node, GRID / 2, GRID / 2)), levels ? exactRead(node, p.map.radiusKm, turn) : null, spacingOf(node.depth, RADIUS) * GRID);
         gl.uniform3f(u.u_along!, ...f.along);
         gl.uniform3f(u.u_across!, ...f.across);
         gl.uniform2i(u.u_origin!, x0, y0);
@@ -437,10 +472,13 @@ export class Terrain {
       const L = Math.hypot(...middle);
       const from = [0, 1, 2].map((i) => (middle[i]! / L) * RADIUS - E[i]!);
       const fade = Math.min(1, (now - patch.made) / FADE);
+      // (Which of its volcanoes lie on it, a bit each after its depth: the rest of the land asks none of them, fire.ts.)
+      if (patch.fires?.of !== this.burning.near) patch.fires = { of: this.burning.near, mask: this.burning.near.length ? firesOn(patch, node.depth, this.burning.near) : 0 };
+      const told = node.depth + 64 * patch.fires.mask;
       const near = Math.hypot(...from) - nodeSide(node.depth, RADIUS) * 0.8 - REACHES;
       // (Its parent's slopes too, as it turns into it: the parent is there, the quadtree went through it this beat.)
       const parent = node.depth > 0 ? (this.patches.get(keyOf({ face: node.face, depth: node.depth - 1, i: node.i >> 1, j: node.j >> 1 }))?.slot ?? -1) : -1;
-      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, depth: node.depth, values: [...middle, node.depth, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
+      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, depth: node.depth, values: [...middle, told, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
     }
     this.tellWindows();
     // (Those drawn by the far part of its program after those of the near one: landParts.ts farFrom.)
@@ -569,6 +607,7 @@ export class Terrain {
     if (u.u_eyeFrame) gl.uniformMatrix3fv(u.u_eyeFrame, false, seen.frame.flat());
     if (u.u_lift) gl.uniform3f(u.u_lift, ...seen.lift);
     if (u.u_up) gl.uniform3f(u.u_up, ...seen.up);
+    putFires(gl, u, pointOf(seen.up, RADIUS), this.burning.near);
   }
   /** What its vertex shader is given each beat (`draw`'s and `shadow`'s). */
   private feed(u: Made['u']) {
@@ -581,6 +620,7 @@ export class Terrain {
     gl.uniform1fv(u.u_start!, this.ranges.start);
     gl.uniform2f(u.u_terrain!, seen.ground, seen.sea);
     gl.uniform3f(u.u_lift!, ...seen.lift);
+    putFires(gl, u, pointOf(seen.up, RADIUS), this.burning.near);
     gl.uniform3iv(u.u_cell!, this.eyeCells.cell);
     gl.uniform3fv(u.u_in!, this.eyeCells.inside);
   }
