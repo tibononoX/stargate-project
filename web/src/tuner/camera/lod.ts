@@ -2,10 +2,10 @@
 // the low LODs"): its first level for the whole of it (globeMap.ts), and round where one is, its finer levels, tile by tile (`tileOf`, made in a worker:
 // mapWorker.ts), each blended over the last within its reach. A tile's numbers are the same whichever tiles are there: the land under one's feet never
 // changes once made. The shaders read them by the same rule (globeGlsl.ts mapAt), from the same tiles (glSky360.ts): one land. Pure.
-import { CHANNELS, LEVELS, NEAR, TILE_WATER, WET, TILE, TILE_SIDE, cellKm, faceWay, levelSize, mapAt, tileId, wayFace, type GlobeMap, type TileKey, type V3 } from './globeMap.ts';
+import { CHANNELS, LEVELS, TILE_WATER, WET, TILE, TILE_SIDE, cellKm, faceWay, levelSize, mapAt, tileId, wayFace, type GlobeMap, type TileKey, type V3 } from './globeMap.ts';
 
-import { FOLLOWS, NO_WATER_HERE, SWAPS, YET, type WaterHere } from './nearWater.ts';
-import { wideFrom } from './valleys.ts';
+import { CALM, KNOWN, NO_WATER_HERE, RIVER, RIVER_NUMBERS, RIVERS_AT, RIVERS_MET, RIVERS_NEAR, UNKNOWN_OFF, WATER_NUMBERS, type WaterHere } from './nearWater.ts';
+import { bedFrom, riverFrom, RIVERS_KEPT, wideFrom } from './valleys.ts';
 
 /** How far round its focus a level reaches, in its cells: all of it within some half of that, none past most of it. */
 export const REACH = 40;
@@ -36,6 +36,14 @@ function onFace(face: number, d: V3): [number, number] | null {
 }
 
 /** A tile held: its key, its numbers, its slot on the graphics card, when it came, how far faded in, when it was last wanted. */
+const [STEMS, INTOS] = [new Uint16Array(RIVERS_MET), new Int32Array(RIVERS_MET)];
+/** What each met has there (nearWater.ts WaterHere's six), as much of it as is left past the one it runs into, which of them that is; the nearest's order. */
+const ONES = Array.from({ length: RIVERS_MET }, () => new Float32Array(RIVER_NUMBERS));
+const ENDS = new Float64Array(RIVERS_MET);
+const INTO = new Int32Array(RIVERS_MET);
+const RANKS = new Float64Array(RIVERS_NEAR);
+/** Which of those met each kept is. */
+const KEPT = new Int32Array(RIVERS_NEAR);
 /** A tile held: its land, its water as the graphics card draws it (globeMap.ts tileOf; none: dry), its slot, since when, how far faded in, last asked. */
 export type LodTile = { key: TileKey; data: Float32Array; water: Float32Array | null; slot: number; since: number; fade: number; asked: number };
 type Held = LodTile;
@@ -407,9 +415,9 @@ export class Lod {
   /**
    * Its water at the same place, read the same way (nearWater.ts `WaterHere`; terrainGlsl.ts waterThere): `NO_WATER_HERE` itself where there is none near
    * (no tile there, or none of it). Its rivers smoothed over the nine cells round the place (a quadratic B-spline: a straight line kept, no kink at a cell's edge),
-   * each followed from cell to cell (nearWater.ts FOLLOWS).
+   * each by its number (nearWater.ts KNOWN).
    */
-  waterWhole(face: number, x4: number, y4: number, level: number, out: WaterHere = new Float32Array(WET + NEAR + 2)): WaterHere {
+  waterWhole(face: number, x4: number, y4: number, level: number, out: WaterHere = new Float32Array(WATER_NUMBERS)): WaterHere {
     for (let l = Math.min(level, this.levels ? LEVELS : 0); l >= 1; l--) {
       const k = 4 ** (LEVELS - l);
       const [x, y] = [(x4 + 0.5) / k - 0.5, (y4 + 0.5) / k - 0.5];
@@ -422,7 +430,6 @@ export class Lod {
       const [ax, ay] = [x - ti * TILE + 1, y - tj * TILE + 1];
       const [i, j] = [Math.min(TILE, Math.floor(ax)), Math.min(TILE, Math.floor(ay))];
       const [u, v] = [ax - i, ay - j];
-      const whole = TILE_SIDE * TILE_SIDE * WET;
       const a = (j * TILE_SIDE + i) * WET;
       const c = a + TILE_SIDE * WET;
       for (let n = 0; n < WET; n++) out[n] = (t[a + n]! * (1 - u) + t[a + WET + n]! * u) * (1 - v) + (t[c + n]! * (1 - u) + t[c + WET + n]! * u) * v;
@@ -431,28 +438,75 @@ export class Lod {
       const wx = [0.5 * (0.5 - s) ** 2, 0.75 - s * s, 0.5 * (0.5 + s) ** 2];
       const wy = [0.5 * (0.5 - r) ** 2, 0.75 - r * r, 0.5 * (0.5 + r) ** 2];
       out.fill(0, WET);
-      // (The middle cell's two, and how far from them another cell's may be: m.)
-      const m0 = whole + (mj * TILE_SIDE + mi) * WET;
-      const cell = ((Math.PI / 2) * this.base.radiusKm * 1000) / levelSize(l);
+      // Its nine cells' rivers, each once, by its number: which, and which it runs into.
+      const each = TILE_SIDE * TILE_SIDE * WET;
+      const cell = (p: number, q: number, k: number) => (k + 1) * each + ((mj + q - 1) * TILE_SIDE + mi + p - 1) * WET;
+      const [stems, intos] = [STEMS.fill(0), INTOS.fill(0)];
+      let n = 0;
       for (let q = 0; q < 3; q++)
-        for (let p = 0; p < 3; p++) {
-          const at = whole + ((mj + q - 1) * TILE_SIDE + mi + p - 1) * WET;
-          const by = wx[p]! * wy[q]!;
-          for (let k = 0; k < 2; k++) {
-            const own = m0 + k * whole;
-            const [same, other] = [at + k * whole, at + (1 - k) * whole];
-            const [a1, a2] = [same, other].map((c) => (t[c + 1]! > 0 ? Math.abs(t[c]! - t[own]!) : Infinity)) as [number, number];
-            const from = Math.min(a1, a2 + SWAPS * cell) > FOLLOWS * cell ? own : a2 + SWAPS * cell < a1 ? other : same;
-            const o = (k + 1) * WET;
-            const [wide, full] = wideFrom(t[from + 1]!);
-            out[o] = out[o]! + by * t[from]!;
-            out[o + 1] = out[o + 1]! + by * wide;
-            out[o + 2] = out[o + 2]! + by * t[from + 2]!;
-            out[YET + k] = out[YET + k]! + by * full;
-            out[(k + 1) * WET + 3] = out[(k + 1) * WET + 3]! + by * t[at + k * whole + 3]!;
+        for (let p = 0; p < 3; p++)
+          for (let k = 0; k < RIVERS_KEPT; k++) {
+            const c = cell(p, q, k);
+            if (k === 0) out[CALM] = out[CALM]! + wx[p]! * wy[q]! * bedFrom(t[c + 2]!)[1];
+            const [stem, into, joins] = riverFrom(t[c + 3]!);
+            if (!stem) continue;
+            let at = stems.indexOf(stem);
+            if (at < 0 || at >= n) {
+              if (n >= RIVERS_MET) continue;
+              [at, stems[n], intos[n]] = [n, stem, 0];
+              n++;
+            }
+            // (By its mouth, the one it runs into, and by which side: told by the cells there alone.)
+            if (into) intos[at] = joins * into;
           }
-        }
-      return out[0]! < -1000 && !out[5] && !out[9] && !out[2] && !out[3] && out[7]! > 0.9999 ? NO_WATER_HERE : out;
+      // Each's own numbers over the cells that know of it.
+      for (let m = 0; m < n; m++) {
+        const one = ONES[m]!.fill(0);
+        let known = 0;
+        for (let q = 0; q < 3; q++)
+          for (let p = 0; p < 3; p++)
+            for (let k = 0; k < RIVERS_KEPT; k++) {
+              const from = cell(p, q, k);
+              const [stem, , , threads] = riverFrom(t[from + 3]!);
+              if (stem !== stems[m]) continue;
+              const by = wx[p]! * wy[q]!;
+              const [wide, full] = wideFrom(t[from + 1]!);
+              known += by;
+              [t[from]!, wide, bedFrom(t[from + 2]!)[0], full, threads].forEach((v, e) => (one[e] = one[e]! + by * v));
+            }
+        for (let e = 0; e < 5; e++) one[e] = one[e]! / known;
+        const there = Math.min(1, known / KNOWN);
+        one[3] = one[3]! * there * there * (3 - 2 * there);
+        ENDS[m] = 1;
+      }
+      // Each that runs into another here: past it, its valley no more (its water: nearWater.ts keepOf).
+      for (let m = 0; m < n; m++) {
+        const to = intos[m] ? stems.findIndex((stem, e) => e < n && e !== m && stem % 1024 === Math.abs(intos[m]!)) : -1;
+        INTO[m] = to;
+        if (to < 0) continue;
+        const past = Math.min(1, Math.max(0, (-Math.sign(intos[m]!) * ONES[to]![0]!) / RIVER.plain[0]));
+        ENDS[m] = 1 - ONES[to]![3]! * past * past * (3 - 2 * past);
+      }
+      // The nearest alone, in their order.
+      RANKS.fill(Infinity);
+      KEPT.fill(-1);
+      for (let m = 0; m < n; m++) {
+        const one = ONES[m]!;
+        one[3] = one[3]! * ENDS[m]!;
+        const rank = Math.abs(one[0]!) - one[1]! + (1 - one[3]!) * UNKNOWN_OFF;
+        let k = RIVERS_NEAR;
+        while (k > 0 && rank < RANKS[k - 1]!) k--;
+        for (let j = RIVERS_NEAR - 1; j > k; j--) [RANKS[j], KEPT[j]] = [RANKS[j - 1]!, KEPT[j - 1]!];
+        if (k < RIVERS_NEAR) [RANKS[k], KEPT[k]] = [rank, m];
+      }
+      for (let k = 0; k < RIVERS_NEAR; k++) {
+        const m = KEPT[k]!;
+        if (m < 0) break;
+        out.set(ONES[m]!, RIVERS_AT[k]!);
+        const to = INTO[m]! < 0 ? -1 : KEPT.indexOf(INTO[m]!);
+        if (to >= 0) out[RIVERS_AT[k]! + 5] = Math.sign(intos[m]!) * (to + 1);
+      }
+      return out[0]! < -1000 && !n && !out[2] && !out[3] && out[CALM]! > 0.9999 ? NO_WATER_HERE : out;
     }
     return NO_WATER_HERE;
   }

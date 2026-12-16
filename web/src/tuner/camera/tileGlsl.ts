@@ -14,7 +14,7 @@ import { BENCHES_SHOWN, CHANNELS, CRUST, DRY, JUNCTION, LAKES, LOW_COAST, SEA_OV
 import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, LAKE_BANKS, LAKE_CELLS, LAKE_HOLDS, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
-import { HEAD, NARROWEST, RIVERS_FELT, SHORE_BANK, SHORE_RISE, SWAY, THREADED, WAVES_SEEN } from './valleys.ts';
+import { BED_FROM, HEAD, MEANDER, NARROWEST, PAST_MOUTH, RIVERS_KEPT, RIVERS_FELT, SHORE_BANK, SHORE_RISE, SWAY, THREADED, WAVES_SEEN } from './valleys.ts';
 import { CRATER_SHAPE_GLSL } from './craters.ts';
 
 /** The lists' texture is so many texels wide. */
@@ -22,6 +22,8 @@ export const LIST_WIDE = 1024;
 /** Plates at most (globeMap.ts build: 16 big ones, as many small). */
 export const PLATES = 32;
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : String(v));
+/** A river's bed and how far its land's relief is let be, in one (valleys.ts bedPacked). */
+const bedGlsl = (bed: string, calm: string) => `floor((${bed} - ${f(BED_FROM)}) * 8.0 + 0.5) * 64.0 + floor(${calm} * 63.0 + 0.5)`;
 void CHANNELS;
 
 export const TILE_VS = `#version 300 es
@@ -515,58 +517,80 @@ void shaped(int at, vec3 d, float radiusM, float box, inout float H, inout float
 
 // Its valleys (valleys.ts valleyAt, rise): the lowest they let the ground be, the nearest river.
 struct Valley { float low; float bed; float off; float floor_; float wide; float phase; float side; int pattern; float stepHigh; float slope; };
-// The rivers beside a place (valleys.ts besideAt): the nearest, then the two nearest of those the way to them meets square, in one go through the lists:
-// each how far off it is as it wanders, half its width, its bed, how far off its middle line; which piece each is.
-vec4 beside_[3];
-float full_[3];
-int which_[3];
-float threads_;
+// The rivers beside a place (valleys.ts besideAt): the nearest piece of each, the nearest rivers alone, in one go through the lists: how far off each's banks are, where its piece is
+// in the lists, its river's number.
+float nearOff_[${RIVERS_KEPT}];
+ivec2 near_[${RIVERS_KEPT}];
+// (The way they were looked for from, wandered aside.)
+vec3 nearWay_;
 void besides(int at, vec4 p0, vec4 p1, vec4 p2, vec3 d, float box) {
   if (p2.w < ${f(NARROWEST)}) return;
   float R = u_radiusKm * 1000.0;
   vec3 ab = p1.xyz - p0.xyz;
   float len2 = dot(ab, ab);
-  float halfLen = sqrt(len2) / 2.0;
   float reach = ${f(RIVERS_FELT)} * box + p2.w * ${f(1 + 2 * SWAY)};
   vec3 md = d - (p0.xyz + p1.xyz) / 2.0;
-  float far = reach / R + halfLen;
+  float far = reach / R + sqrt(len2) / 2.0;
   if (dot(md, md) > far * far) return;
+  vec3 ad = d - p0.xyz;
+  float along = len2 > 0.0 ? dot(ad, ab) / len2 : 0.0;
+  float off = length(ad - clamp(along, 0.0, 1.0) * ab) * R;
+  float banks = off - p2.w;
+  if (off > reach || banks >= nearOff_[${RIVERS_KEPT - 1}]) return;
+  int bits = int(listed(at + 3).x);
+  int stem = (bits >> 7) & 2047;
+  int was = ${RIVERS_KEPT - 1};
+  for (int j = 0; j < ${RIVERS_KEPT}; j++)
+    if (near_[j].y == stem) {
+      if (banks >= nearOff_[j]) return;
+      was = j;
+      break;
+    }
+  int to = was;
+  for (int j = ${RIVERS_KEPT - 1}; j > 0; j--) {
+    if (j > was) continue;
+    if (banks >= nearOff_[j - 1]) break;
+    nearOff_[j] = nearOff_[j - 1];
+    near_[j] = near_[j - 1];
+    to = j - 1;
+  }
+  nearOff_[to] = banks;
+  near_[to] = ivec2(at, stem);
+}
+// One of them as a tile keeps it (globeMap.ts NEAR), from its piece: how far off it is as it wanders, its width and how much of a river it is yet (its source: HEAD), its bed, its numbers.
+vec4 riverKept(int at, vec3 d, float box, float calm) {
+  float R = u_radiusKm * 1000.0;
+  vec4 p0 = listed(at);
+  vec4 p1 = listed(at + 1);
+  vec4 p2 = listed(at + 2);
+  vec4 p3 = listed(at + 3);
+  // (Whole, to 2^24: half more would round it up.)
+  int bits = int(p3.x);
+  int pattern = bits & 15;
+  vec3 ab = p1.xyz - p0.xyz;
+  float len2 = dot(ab, ab);
+  float length_ = sqrt(len2) * R;
   vec3 ad = d - p0.xyz;
   float along = len2 > 0.0 ? dot(ad, ab) / len2 : 0.0;
   float t = clamp(along, 0.0, 1.0);
   vec3 ov = ad - t * ab;
-  float off = length(ov) * R;
-  bool square = along > 0.0 && along < 1.0;
-  if (off > reach || (off >= beside_[0].w && !(square && off < beside_[2].w))) return;
-  vec4 p3 = listed(at + 3);
-  float s = dot(ov, cross(p0.xyz, ab)) < 0.0 ? -off : off;
-  int pattern = int(p3.x + 0.5) & 15;
-  if (pattern == ${MEANDERING} && p3.z > 0.0) {
-    float p = p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / p3.z;
-    s -= ${f(SWAY)} * 2.0 * p2.w * smooth_(${f(WAVES_SEEN[0])}, ${f(WAVES_SEEN[1])}, p3.z / box) * sin(p + 0.9 * sin(p / 3.7)) * (0.75 + 0.25 * sin(p / 5.3));
+  vec3 left = cross(p0.xyz, ab);
+  // (Before its source and past its mouth by its line gone on straight.)
+  bool past = (along > 1.0 && (bits & 32) != 0) || (along < 0.0 && (bits & 16) != 0 && bits >> 19 == 0);
+  float s = past ? dot(ad, left) / length(left) * R : length(ov) * R * (dot(ov, left) < 0.0 ? -1.0 : 1.0);
+  if (pattern == ${MEANDERING} && (bits & 64) != 0) {
+    float wave = ${f(2 * MEANDER)} * p2.w;
+    float p = p3.y + (2.0 * PI * (1.0 - t) * length_) / wave;
+    s -= ${f(SWAY)} * 2.0 * p2.w * smooth_(${f(WAVES_SEEN[0])}, ${f(WAVES_SEEN[1])}, wave / box) * sin(p + 0.9 * sin(p / 3.7)) * (0.75 + 0.25 * sin(p / 5.3));
   }
-  vec4 it = vec4(s, p2.w, p0.w + (p1.w - p0.w) * t, off);
-  // (How much of a river it is yet, from its source: valleys.ts HEAD.)
-  float full = p3.x > 15.5 ? smooth_(0.0, min(${f(HEAD)}, 1.6 * halfLen * R), 2.0 * t * halfLen * R) : 1.0;
-  if (off < beside_[0].w) {
-    beside_[0] = it;
-    full_[0] = full;
-    which_[0] = at;
-    threads_ = pattern == ${BRAIDED} && p2.w >= ${f(THREADED.braids)} ? 1.0 : pattern == ${ANASTOMOSING} && p2.w >= ${f(THREADED.branches)} ? -1.0 : 0.0;
-  }
-  if (!square) return;
-  if (off < beside_[1].w) {
-    beside_[2] = beside_[1];
-    full_[2] = full_[1];
-    which_[2] = which_[1];
-    beside_[1] = it;
-    full_[1] = full;
-    which_[1] = at;
-  } else if (off < beside_[2].w) {
-    beside_[2] = it;
-    full_[2] = full;
-    which_[2] = at;
-  }
+  float fed = float(bits >> 19) / 31.0;
+  float grown = (bits & 16) != 0 ? smooth_(0.0, min(${f(HEAD)}, 0.8 * length_), t * length_) : 1.0;
+  // (From its source as nothing; or, fed there, all of a river, as wide as the stream that feeds it brings.)
+  float full = fed > 0.0 ? 1.0 : grown;
+  float wide = fed > 0.0 ? p2.w * (fed + (1.0 - fed) * grown) : p2.w;
+  if (along > 1.0 && (bits & 32) != 0) full *= 1.0 - smooth_(${f(PAST_MOUTH[0])}, ${f(PAST_MOUTH[1])}, (along - 1.0) * length_ / box);
+  float threads = pattern == ${BRAIDED} && p2.w >= ${f(THREADED.braids)} ? 2.0 : pattern == ${ANASTOMOSING} && p2.w >= ${f(THREADED.branches)} ? 0.0 : 1.0;
+  return vec4(floor(s * 10.0 + 0.5) / 10.0, floor(wide * 10.0 + 0.5) * 128.0 + floor(full * 127.0 + 0.5), ${bedGlsl('p0.w + (p1.w - p0.w) * t', 'calm')}, float((bits >> 7) & 2047) + 2048.0 * float(int(p3.z + 0.5) & 1023) + ((bits & 262144) != 0 ? 2097152.0 : 0.0) + 4194304.0 * threads);
 }
 float rise(float x, float floor_, float side, float up) {
   float y = abs(x);
@@ -605,8 +629,8 @@ void valleys(ivec2 list, vec3 d, float box, float h, inout Valley o) {
       o.bed = bed;
       o.floor_ = p2.y;
       o.wide = p2.w;
-      o.pattern = int(p3.x + 0.5) & 15;
-      o.phase = p3.z > 0.0 ? p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / p3.z : 0.0;
+      o.pattern = int(p3.x) & 15;
+      o.phase = (int(p3.x) & 64) != 0 ? p3.y + (2.0 * PI * (1.0 - t) * 2.0 * halfLen * R) / (${f(2 * MEANDER)} * p2.w) : 0.0;
       o.side = dot(ov, cross(p0.xyz, ab)) < 0.0 ? -1.0 : 1.0;
       o.stepHigh = p3.w;
       o.slope = side;
@@ -741,9 +765,10 @@ void main() {
   float still;
   for (int turn_ = pond.here ? 0 : 1; turn_ < 2 + u_zero; turn_++) {
   d = turn_ == 0 ? pond.at : own;
-  beside_[0] = beside_[1] = beside_[2] = vec4(0.0, 0.0, 0.0, BIG);
-  which_[0] = which_[1] = which_[2] = -1;
-  threads_ = 0.0;
+  for (int j = 0; j < ${RIVERS_KEPT}; j++) {
+    nearOff_[j] = BIG;
+    near_[j] = ivec2(0);
+  }
   ivec4 who = ivec4(0, 0, 0, -1);
   vec4 off = vec4(BIG);
   float N[NOISE_COUNT];
@@ -797,6 +822,7 @@ void main() {
   vec3 wd = unit(d + aside / u_radiusKm);
   int side = u_size;
   for (int l = 0; l <= u_streams; l++) {
+    nearWay_ = wd;
     valleys(listOf(l, cellIn(wd, side)), wd, box, h, valley);
     side *= 4;
   }
@@ -897,17 +923,11 @@ void main() {
   if (ponded && pond.off < 0.0) stream = 0.0;
   float salt = C.x > 0.0 ? C.x * (${f(1 - SALT_SIDES.share)} * (1.0 - smooth_(${f(SALT_LIES[0])}, ${f(SALT_LIES[1])}, h - m.x)) + ${f(SALT_SIDES.share)} * (1.0 - smooth_(${f(SALT_SIDES.high[0])}, ${f(SALT_SIDES.high[1])}, h - m.x))) : C.x;
   vec4 water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
-  // Its rivers for the land near one (globeMap.ts NEAR, valleys.ts besideAt): the larger off first; the nearest's both where there is but one.
+  // Its rivers for the land near one (globeMap.ts NEAR, valleys.ts besideAt): the nearest of those that have not ended before it, one a draw; how far its land's relief is let be.
   if (u_pass > 1) {
-    // (Each half its width and how much of a river it is yet in one: valleys.ts widePacked.)
-    for (int i = 0; i < 3; i++) beside_[i].y = floor(beside_[i].y * 10.0 + 0.5) * 128.0 + floor(full_[i] * 127.0 + 0.5);
-    vec4 one = beside_[0].w < BIG ? beside_[0] : vec4(${f(RIVERS_FELT)} * box, 0.0, 0.0, 0.0);
-    int k = which_[1] == which_[0] ? 2 : 1;
-    vec4 two = which_[0] >= 0 && which_[k] >= 0 ? beside_[k] : one;
-    bool first = one.x >= two.x;
-    vec3 r = first == (u_pass == 2) ? one.xyz : two.xyz;
     float calm = lake.x > 0.0 ? 0.0 : ponded ? smooth_(0.0, pond.holds - ${f(LAKE_HOLDS[1])} * box, pond.off) : 1.0;
-    o_tile = vec4(floor(r.x * 10.0 + 0.5) / 10.0, r.y, floor(r.z * 10.0 + 0.5) / 10.0, u_pass == 2 ? floor(calm * 1000.0 + 0.5) / 1000.0 : threads_);
+    ivec2 it = near_[u_pass - 2];
+    o_tile = it.y == 0 ? vec4(${f(RIVERS_FELT)} * box, 0.0, ${bedGlsl('0.0', 'calm')}, 0.0) : riverKept(it.x, nearWay_, box, calm);
     return;
   }
   o_tile = u_pass == 0 ? land : water;

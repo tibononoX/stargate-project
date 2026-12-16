@@ -11,7 +11,8 @@ import { MAP_READ_GLSL, ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './g
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, CRATERS_KEPT_GLSL, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS, WATER_KEPT_GLSL } from './terrain.ts';
-import { FOLLOWS, NEAR_WATER_GLSL, RIVER_TOLD, SWAPS } from './nearWater.ts';
+import { KNOWN, NEAR_WATER_GLSL, RIVER, RIVER_TOLD, RIVERS_MET, RIVERS_NEAR, UNKNOWN_OFF } from './nearWater.ts';
+import { BED_FROM, RIVERS_KEPT } from './valleys.ts';
 import { RIVER_BENDS_GLSL } from './riverBends.ts';
 import type { Node } from './quadtree.ts';
 import { SLOTS } from './lod.ts';
@@ -20,6 +21,9 @@ import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
+/** What is summed of each river near a place (waterThere), and where each of the eight stands in its two vectors. */
+const SUMS = ['known', 'off', 'wide', 'bed', 'full', 'thread'];
+const EIGHT = Array.from({ length: RIVERS_MET }, (_, n) => [n >> 2, 'xyzw'[n & 3]!] as const);
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /**
  * GLSL: the way there, in the gate's land's frame (after u_toMap), and how far north a place is by it (its sine; `lat`: the two ways' dot): what the covers
@@ -135,11 +139,25 @@ vec2 readIn_;
 float readCell_;
 ${NEAR_WATER_GLSL}
 ${RIVER_BENDS_GLSL(FACE * 4 ** LEVELS)}
-// Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers
-// smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each followed from cell to cell (nearWater.ts FOLLOWS).
-Water_ waterThere() {
-  // (Its sea's level alone where no finer tile is, and on a world without water: its land never drawn under that.)
-  Water_ w = Water_(vec4(0.0), vec4(1e6, 0.0, 0.0, 1.0), vec4(1e6, 0.0, 0.0, 0.0), vec2(0.0));
+// None: its sea's level alone where no finer tile is, and on a world without water: its land never drawn under that.
+Water_ noWater() {
+  Water_ w;
+  w.a = vec4(0.0);
+  w.calm = 1.0;
+  for (int k = 0; k < ${RIVERS_NEAR}; k++) {
+    w.r[k] = vec4(0.0);
+    w.threads[k] = 0.0;
+    w.mate[k] = 0.0;
+  }
+  return w;
+}
+// Whether any river is near where its water was read last (waterThere).
+bool met_;
+// Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers (none asked for: whether
+// there are any) smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each by its number (nearWater.ts KNOWN).
+Water_ waterThere(bool rivers) {
+  Water_ w = noWater();
+  met_ = false;
   if (read_ < 0 || kit_.x > 0.5) return w;
   int z = read_ + ${SLOTS};
   w.a = mix(mix(texelFetch(u_tiles, ivec3(readAt_, z), 0), texelFetch(u_tiles, ivec3(readAt_ + ivec2(1, 0), z), 0), readIn_.x), mix(texelFetch(u_tiles, ivec3(readAt_ + ivec2(0, 1), z), 0), texelFetch(u_tiles, ivec3(readAt_ + ivec2(1, 1), z), 0), readIn_.x), readIn_.y);
@@ -147,28 +165,84 @@ Water_ waterThere() {
   vec2 t = vec2(readAt_ - mid) + readIn_;
   vec3 wx = vec3(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
   vec3 wy = vec3(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
-  vec4 b = vec4(0.0);
-  vec4 c = vec4(0.0);
-  vec4 p0 = texelFetch(u_tiles, ivec3(mid, z + ${SLOTS}), 0);
-  vec4 q0 = texelFetch(u_tiles, ivec3(mid, z + ${2 * SLOTS}), 0);
-  for (int k = 0; k < 9 + u_zero; k++) {
-    ivec2 o = ivec2(k % 3, k / 3);
+  // (Those near, each once, up to eight, four to a vector: no array written by a number worked out as it runs, which Windows' compiler takes minutes over, 2026-12-16. Each's number; by its
+  // mouth, the one it runs into there, under 0 by its right; its sums over the cells that know of it: how many, its off, its width, its bed, how much of a river, its threads.)
+  float calm = 0.0;
+  ivec4 stem0 = ivec4(0);
+  ivec4 stem1 = ivec4(0);
+  vec4 into0 = vec4(0.0);
+  vec4 into1 = vec4(0.0);
+${SUMS.map((v) => `  vec4 ${v}0 = vec4(0.0);\n  vec4 ${v}1 = vec4(0.0);`).join('\n')}
+  for (int k = 0; k < ${9 * RIVERS_KEPT} + u_zero; k++) {
+    int b = k % ${RIVERS_KEPT};
+    ivec2 o = ivec2((k / ${RIVERS_KEPT}) % 3, k / ${3 * RIVERS_KEPT});
+    vec4 v = texelFetch(u_tiles, ivec3(mid + o - 1, z + (b + 1) * ${SLOTS}), 0);
     float by = wx[o.x] * wy[o.y];
-    vec4 p = texelFetch(u_tiles, ivec3(mid + o - 1, z + ${SLOTS}), 0);
-    vec4 q = texelFetch(u_tiles, ivec3(mid + o - 1, z + ${2 * SLOTS}), 0);
-    vec2 same = vec2(p.y > 0.0 ? abs(p.x - p0.x) : 1e9, q.y > 0.0 ? abs(q.x - q0.x) : 1e9);
-    vec2 other = vec2(q.y > 0.0 ? abs(q.x - p0.x) : 1e9, p.y > 0.0 ? abs(p.x - q0.x) : 1e9) + ${f(SWAPS)} * readCell_;
-    vec2 least = min(same, other);
-    vec3 one = least.x > ${f(FOLLOWS)} * readCell_ ? p0.xyz : other.x < same.x ? q.xyz : p.xyz;
-    vec3 two = least.y > ${f(FOLLOWS)} * readCell_ ? q0.xyz : other.y < same.y ? p.xyz : q.xyz;
-    // (Each's half width and how much of a river it is yet, apart: valleys.ts wideFrom.)
-    vec2 wide = floor(vec2(one.y, two.y) / 128.0);
-    w.full += by * (vec2(one.y, two.y) - 128.0 * wide) / 127.0;
-    b += by * vec4(one.x, 0.1 * wide.x, one.z, p.w);
-    c += by * vec4(two.x, 0.1 * wide.y, two.z, q.w);
+    if (b == 0) calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;
+    int told = int(v.w);
+    int stem = told & 2047;
+    if (stem == 0) continue;
+    met_ = true;
+    if (!rivers) continue;
+    vec4 m0 = vec4(equal(stem0, ivec4(stem)));
+    vec4 m1 = vec4(equal(stem1, ivec4(stem)));
+    if (dot(m0 + m1, vec4(1.0)) < 0.5) {
+${EIGHT.map(([q, e], n) => `      ${n ? 'else ' : ''}if (stem${q}.${e} == 0) {\n        stem${q}.${e} = stem;\n        m${q}.${e} = 1.0;\n      }`).join('\n')}
+    }
+    float into = float((told >> 11) & 1023) * (((told >> 21) & 1) == 0 ? -1.0 : 1.0);
+    if (into != 0.0) {
+      into0 = mix(into0, vec4(into), m0);
+      into1 = mix(into1, vec4(into), m1);
+    }
+    float wide = floor(v.y / 128.0);
+    m0 *= by;
+    m1 *= by;
+    known0 += m0;
+    known1 += m1;
+${[['off', 'v.x'], ['wide', '0.1 * wide'], ['bed', `(floor(v.z / 64.0) / 8.0 + ${f(BED_FROM)})`], ['full', '((v.y - 128.0 * wide) / 127.0)'], ['thread', 'float((told >> 22) - 1)']].map(([n, v]) => `    ${n}0 += m0 * ${v};\n    ${n}1 += m1 * ${v};`).join('\n')}
   }
-  w.b = b;
-  w.c = c;
+  w.calm = calm;
+  if (stem0.x == 0) return w;
+${[0, 1].map((q) => `  known${q} = max(known${q}, vec4(1e-9));
+${SUMS.slice(1).map((v) => `  ${v}${q} /= known${q};`).join('\n')}
+  vec4 there${q} = min(vec4(1.0), known${q} / ${f(KNOWN)});
+  full${q} *= there${q} * there${q} * (3.0 - 2.0 * there${q});
+  vec4 ends${q} = vec4(1.0);
+  vec4 short${q} = vec4(stem${q} & ivec4(1023));`).join('\n')}
+  // (Each that runs into another here: past it, its valley no more; its water: keepOf.)
+${EIGHT.map(([q, e]) => `  if (into${q}.${e} != 0.0) {
+    vec4 a = vec4(equal(short0, vec4(abs(into${q}.${e})))) * vec4(greaterThan(stem0, ivec4(0)));
+    vec4 b = vec4(equal(short1, vec4(abs(into${q}.${e})))) * vec4(greaterThan(stem1, ivec4(0)));
+    ends${q}.${e} = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, ${f(RIVER.plain[0])}, -sign(into${q}.${e}) * (dot(a, off0) + dot(b, off1)));
+  }`).join('\n')}
+  full0 *= ends0;
+  full1 *= ends1;
+  // (The nearest alone, in their order; its width as much of it as it is yet. Never blended with 1e9 by mix: its 32 bits left their distances in steps of 64 m, and two as near came out as one.)
+  vec4 has0 = vec4(greaterThan(stem0, ivec4(0)));
+  vec4 far0 = has0 * (abs(off0) - wide0 + (1.0 - full0) * ${f(UNKNOWN_OFF)}) + (1.0 - has0) * 1e9;
+  vec4 has1 = vec4(greaterThan(stem1, ivec4(0)));
+  vec4 far1 = has1 * (abs(off1) - wide1 + (1.0 - full1) * ${f(UNKNOWN_OFF)}) + (1.0 - has1) * 1e9;
+  vec4 whose = vec4(-1.0);
+  vec4 runs = vec4(0.0);
+${Array.from({ length: RIVERS_NEAR }, (_, k) => `  {
+    float least = min(min(min(far0.x, far0.y), min(far0.z, far0.w)), min(min(far1.x, far1.y), min(far1.z, far1.w)));
+    if (least < 1e8) {
+      vec4 a = vec4(equal(far0, vec4(least)));
+      vec4 b = vec4(equal(far1, vec4(least)));
+      float one = dot(a + b, vec4(1.0));
+      a /= one;
+      b /= one;
+      far0 += 1e9 * vec4(greaterThan(a, vec4(0.0)));
+      far1 += 1e9 * vec4(greaterThan(b, vec4(0.0)));
+      float full = dot(a, full0) + dot(b, full1);
+      w.r[${k}] = vec4(dot(a, off0) + dot(b, off1), (dot(a, wide0) + dot(b, wide1)) * full, dot(a, bed0) + dot(b, bed1), full);
+      w.threads[${k}] = dot(a, thread0) + dot(b, thread1);
+      whose[${k}] = dot(a, short0) + dot(b, short1);
+      runs[${k}] = dot(a, into0) + dot(b, into1);
+    }
+  }`).join('\n')}
+  // (Which of these each runs into, by which side.)
+${Array.from({ length: RIVERS_NEAR }, (_, k) => `  if (runs[${k}] != 0.0) w.mate[${k}] = sign(runs[${k}]) * dot(vec4(equal(whose, vec4(abs(runs[${k}])))), vec4(1.0, 2.0, 3.0, 4.0));`).join('\n')}
   return w;
 }
 // The map's numbers there at a level (lod.ts whole, the same): the finest that has its tile there (never a coarser, once the patch is made: glTerrain.ts),
@@ -243,12 +317,13 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec4 m = vec4(0.0);
   float sum = 0.0;
   float low = 1e9;
-  Water_ water = Water_(vec4(0.0), vec4(0.0), vec4(0.0), vec2(0.0));
+  Water_ water = noWater();
+  bool bends_ = false;
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   vec3 mapWay = vec3(0.0);
   for (int i = 0; i < 8 + u_zero; i++) {
     // (Last, its rivers read a little aside, their bends, where one is near: riverBends.ts; globe.ts waterBent, the same.)
-    if (i == 7 && water.b.y <= 0.0 && water.c.y <= 0.0) break;
+    if (i == 7 && !bends_) break;
     bool here_ = i == 0 || i == 7;
     int k = clamp(i - 1, 0, 5);
     vec3 at = here_ ? own : own + ringStep(ring, k);
@@ -260,15 +335,16 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
     if (i == 7) local_ += bendsAt(own);
     vec4 r = mapThere(level);
     if (here_) {
-      Water_ read = waterThere();
+      Water_ read = waterThere(i == 7);
       if (i == 0) {
         m = r;
         mapWay = way_;
         water = read;
+        bends_ = met_;
       } else if (read_ >= 0) {
-        water.b.xyz = read.b.xyz;
-        water.c = read.c;
-        water.full = read.full;
+        water.r = read.r;
+        water.threads = read.threads;
+        water.mate = read.mate;
       }
     } else {
       sum += r.x - m.x;
@@ -294,7 +370,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   float relief = footed(reliefOf(own, up, held_, held_), mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   vec4 banks = banksAt(water, m.x, u_high);
-  float over = overWater(banks.x + u_high, water.a.x, water.b.w);
+  float over = overWater(banks.x + u_high, water.a.x, water.calm);
   vec2 hills = hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks);
   float h = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
@@ -308,9 +384,10 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
-  vec4 wet = waterOn(water, h, threadsOf(own, water), px, u_high);
+  vec2 lies = threadsOf(own, water);
+  vec4 wet = waterOn(water, h, lies, px, u_high);
   // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
-  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0)), ${f(RIVER_TOLD)} * wet.w), water.a.z, max(water.a.w, bedGravel(water)));
+  lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0), lies), ${f(RIVER_TOLD)} * wet.w), water.a.z, max(water.a.w, bedGravel(water)));
   seaHere_ = water.a.x > -0.5;
   h = wet.x;
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles

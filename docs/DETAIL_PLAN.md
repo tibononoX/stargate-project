@@ -4,7 +4,7 @@ The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs sho
 detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
 cliffs in waves whose shape jumps (docs/BUGS.md).
 
-**Where it stands:** planned, nothing built. One phase at a time, each on the owner's OK.
+**Where it stands:** phase 1 done (2026-12-16). One phase at a time, each on the owner's OK.
 
 **The rule it works to:** a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it. Nothing is found by a cell or a piece that its
 neighbour does not know of.
@@ -62,15 +62,28 @@ rule from one's feet to some hundreds of km up (docs/land-up-close-plan/10 and 1
 
 ## The phases
 
-### Phase 1. The tears
-Nothing else can be judged while the land jumps.
-- **A river has a number.** A cell keeps, with each of its rivers, which one it is; a place blends the same river's own numbers from its nine cells, never a guess by how far off they are
-  (`FOLLOWS`, `SWAPS` go).
-- **A cell keeps every river that shapes it**: three in place of two, those whose valley reaches it first. How many places have four is counted before it is settled.
-- **None is dropped at once**: one that only some of the nine cells know of weighs less and less up to where none does, its valley with it.
+### Phase 1. The tears (done 2026-12-16)
+- **A river has a number** (valleys.ts `riverNumber`, `stem`), its own from where it begins to where it runs into a greater one. Each cell keeps the three nearest, once each, with it; a place blends
+  each river's own numbers over the nine cells round it, as much of it as the share of them that know it, and keeps the four nearest of up to eight (lod.ts `waterWhole`, terrainGlsl.ts `waterThere`). What
+  guessed which was which is gone.
+- **No valley's side is a wall**: where its land stands far over its river, its plain is as wide as 1.3 times that (nearWater.ts `RIVER.plain`).
+- **Rivers meet, they never cross** (asked for on the way, with a picture), and one that a stream feeds at its source is that stream going on, no dry stretch between: [the water near](biomes-plan/12-the-water-near.md).
 
-Costs: some 4 numbers more a cell in the maps' tiles (8 now), and a third river read by the land's height maker, not by each pixel. The land moves near rivers on every world; the stored copies are made again.
-Done when: the table above is all noughts, and on 20 worlds; a test holds it, on the processor; the card's land within a millimetre of the processor's, as now; the same places seen from 900 m.
+Measured (test/riverTears.test.ts: the land read every 10 m along lines; a jump is over 8 m):
+
+| | Before | After |
+|---|---|---|
+| The video's cliffs, 698 km of lines | 28 jumps, to 750 m | none |
+| The frozen river, 698 km | 24, to 86 m | none |
+| The gate, 698 km | 36, to 116 m | none |
+| 18 other worlds, where their rivers meet, some 21,000 km | not counted | none over 20 m |
+| Streams over another river, at 15 places | 40 | none |
+
+In the game, its bends with them, the five places of the table further up: none. The card's land and the processor's: under 1 mm apart at the finest; their reading of rivers the same at 184,512 points. The land moved
+by rivers on every world, some gates with it perhaps. The tool for pictures against the finest, "How it is judged" below, is left to phase 2, which needs it: for tears a count was enough.
+
+**Found on the way.** Windows' shader compiler takes minutes, or takes the whole graphics process down, over an array written in a loop by a number worked out as it runs: the reading is written in vectors. The land's
+program compiles in 11 s (8 before), the trees' in 39 (32), on the first load after a change alone. Not timed in play: another game was open.
 
 ### Phase 2. One river at every distance
 - **Each piece keeps how far off the river's middle its points are**, and how wide it is, in place of a share. That distance changes evenly from point to point, so a pixel finds the river's edge

@@ -4,10 +4,13 @@
 // a rule changed in one and not the other shows here as metres.
 import { levelSize, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, type TileKey, type V3 } from './globeMap.ts';
 import { TileMaker } from './glTiles.ts';
+import { bedFrom, RIVERS_KEPT, riverFrom, wideFrom } from './valleys.ts';
 import { worldMap } from './worldMap.ts';
 
-const NAMES = ['height m', 'warmth', 'rain', 'mountains', 'surface m', 'river', 'salt', 'gravel', 'river one m', 'half width m', 'bed m', 'calm', 'river two m', 'half width m', 'bed m', 'threads'];
+const NAMES = ['height m', 'warmth', 'rain', 'mountains', 'surface m', 'river', 'salt', 'gravel', ...['one', 'two', 'three'].slice(0, RIVERS_KEPT).flatMap((n) => [`river ${n} m`, 'half width m', 'bed m', 'its number'])];
 const N = NAMES.length;
+/** One of a tile's numbers as it is told: a river's, unpacked (globeMap.ts NEAR). */
+const told = (k: number, v: number) => (k < 8 ? v : (k & 3) === 1 ? wideFrom(v)[0] : (k & 3) === 2 ? bedFrom(v)[0] : (k & 3) === 3 ? riverFrom(v)[0] : v);
 export type Compared = { level: number; tiles: number; cardMs: number; listsMs: number; processorMs: number; worst: number[]; mean: number[]; over: number[]; at: string[] };
 
 /** The tiles round a way at a level: so many each way. */
@@ -51,10 +54,10 @@ export async function compareTiles(seed: number, ways: V3[] = [], levels = [1, 2
           // (Its water in blocks of four numbers a cell: globeMap.ts NEAR.)
           const at = k < 4 ? c * 4 + k : ((k >> 2) - 1) * TILE_SIDE * TILE_SIDE * 4 + c * 4 + (k & 3);
           const [own, card] = k < 4 ? [cpu[at]!, gpu[at]!] : [w1[at]!, w2[at]!];
-          const diff = Math.abs(own - card);
+          const diff = Math.abs(told(k, own) - told(k, card));
           r.mean[k] = r.mean[k]! + diff;
           // (How many cells differ by more than a little: a metre, a tenth of a degree, a hundredth.)
-          if (diff > ([0, 4, 8, 9, 10, 12, 13, 14].includes(k) ? 1 : k === 1 ? 0.15 : 0.01)) r.over[k] = r.over[k]! + 1;
+          if (diff > (k === 0 || k === 4 || (k >= 8 && (k & 3) !== 3) ? 1 : k === 1 ? 0.15 : 0.01)) r.over[k] = r.over[k]! + 1;
           if (diff > r.worst[k]!) [r.worst[k], r.at[k]] = [diff, `${key.level}/${key.face}/${key.i}/${key.j} cell ${c % TILE_SIDE},${Math.floor(c / TILE_SIDE)}: ${own} against ${card}`];
         }
     }

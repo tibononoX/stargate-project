@@ -12,13 +12,18 @@ went as one came near. Now the land itself is made from them, so that they are o
 |---|---|
 | Surface | Its sea's level (0), its lake's, or none. A lake is level all over (`lakeAt`: its own cells' level alone). At its end its surface falls away under a sill of land that holds it (`LAKES`), so that water never ends in the open |
 | Salt, gravel, loess | As before |
-| Two rivers | For each of the two nearest: how far off its middle (m, signed), half its width, its bed's height, how much of a river it is yet (`besideAt`; from its source to its whole width in 3.5 km, `HEAD`) |
+| Its rivers | For each of the three nearest, once: how far off its middle (m, signed), half its width, its bed's height, how much of a river it is yet (`besideAt`; from its source to its whole width in 3.5 km, `HEAD`), its number; by its mouth, which one it runs into and by which side |
 | Calm | 0 on a lake, 1 clear of it: how far its land is held down to it |
 
 **Why a river is kept as a distance, not as a picture.** The finest cells are some 330 to 640 m wide. A river 3 m or 3 km wide is then as sharp as the
-ground's own points; a share of each cell could show none under a kilometre. Two of them, the larger off first, so that both stay smooth where they meet.
-From one cell to the next a river is followed by its off (`FOLLOWS`, `SWAPS`): read cell by cell without that, the blend between two different rivers went
-through nought and dug a valley where none runs.
+ground's own points; a share of each cell could show none under a kilometre.
+From one cell to the next a river is known by its number (`stem`, since 2026-12-16; [DETAIL_PLAN](../DETAIL_PLAN.md) phase 1): a place blends each river's own numbers over the nine cells round it, as much of a
+river as the share of them that know it (`KNOWN`), and keeps the four nearest. So none is gone all at once: matched by how far off they were, as before, a third river had the land tear in walls to 750 m high.
+
+**Rivers meet, they never cross** (the owner, 2026-12-16: "they merge at a confluence and continue downstream as a single channel"). A stream ends at the first river it meets on its way, its bed
+that one's there, its water that one's from then on (valleys.ts `twigsOf`, `crossing`); one in twenty ran over another before. At its mouth its water comes down to the other's level over the last
+220 m (`RIVER.meets`), and ends in the first of its channels it reaches: nothing of it on the far side (nearWater.ts `keepOf`).
+A river that begins where a finer stream already runs is that stream going on, at least as wide as it comes (`Fed`, `chordsFed`): it began as nothing, its bed dry for a kilometre under a full stream.
 
 **A hollow lower than the sea** is land, or its own lake, never the sea's level drawn flat over it: the sea is held back from it by a sill (`SEA_OVER`), and
 each place knows whether its sea reaches it (land.ts `seaAt`; the card's `sealess`). No beach there.

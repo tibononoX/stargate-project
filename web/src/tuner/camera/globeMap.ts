@@ -5,7 +5,7 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Its gate is placed on it apart (place.ts,
 // section 0). Pure, from the seed.
-import { bendAt, besideAt, type Beside, chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widePacked, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
+import { bendAt, bedPacked, besideAt, chordsFed, leaving, noTwigs, piecesNear, ridgeOver, riverIn, riverPacked, RIVERS_FELT, RIVERS_KEPT, SWAY, widePacked, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, type DistrictLake, lakeGround, LAKE_HOLDS, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { liveFires, type LiveFire } from './fire.ts';
@@ -58,11 +58,11 @@ export type GlobeMap = {
  */
 export const WET = 4;
 /**
- * Its water for the land near one (nearWater.ts; docs/biomes-plan/12), after a tile's `WET` numbers, two blocks of four a cell: its rivers as valleys.ts
- * `besideAt` has them: how far off the first's middle (m, signed), half its width and how much of a river it is yet (valleys.ts widePacked), its bed's height (m); then `calm`: how far its land's own relief is let be,
- * 0 at a lake to 1 clear of it. The second's the same; then the nearest's pattern (`threads`).
+ * Its water for the land near one (nearWater.ts; docs/biomes-plan/12), after a tile's `WET` numbers, a block of four a cell for each of its rivers (valleys.ts `besideAt`, `RIVERS_KEPT` of them):
+ * how far off its middle (m, signed), half its width and how much of a river it is yet (widePacked), its bed's height and `calm` (bedPacked: how far its land's own relief is let be, 0 at a lake to 1 clear
+ * of it), which river it is, which it runs into there and by which side, its threads (riverPacked).
  */
-export const NEAR = 8;
+export const NEAR = 4 * RIVERS_KEPT;
 /** Where there is no water, its surface, m. */
 export const DRY = -30_000;
 /** A salt flat is the lowest of its hollow: on the finer levels its salt lies where their ground stands no higher than that over the first level's, m (all of it, none of it). */
@@ -1406,12 +1406,12 @@ export function tileSetup(plan: MapPlan, base: GlobeMap, key: TileKey) {
   const laid = laidOut(plan.shapes, plan.water, { leaving: (c) => leaving(cutter, c), ground: (d) => oneAt(plan.shore, base.size, d), way: cutter.way, cellRad: cutter.cellRad }, middle, (1.6 * TILE) / G, plan.radiusKm * 1000);
   const [fans, mouths] = [laid.filter((l) => l.kind === 'fan'), laid.filter((l) => l.kind !== 'fan')];
   const faceSide = (Math.PI / 2) * plan.radiusKm * 1000;
-  const twigs: Twigs = new Map();
+  const twigs = noTwigs(Math.min(TRIBUTARIES, key.level - 1));
   const streams = Array.from({ length: TRIBUTARIES }, () => new Map<number, Piece[]>());
-  const chords = new Map<number, ReturnType<typeof chordsOf>>();
+  const chords = new Map<number, ReturnType<typeof chordsFed>>();
   const chordsAt = (c: number) => {
     let k = chords.get(c);
-    if (!k) chords.set(c, (k = chordsOf(cutter, c)));
+    if (!k) chords.set(c, (k = chordsFed(cutter, { level: 0, face: Math.floor(c / base.size / base.size), i: c % base.size, j: Math.floor(c / base.size) % base.size }, twigs)));
     return k;
   };
   const nearBy = new Map<number, Piece[]>();
@@ -1440,7 +1440,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   const radiusM = plan.radiusKm * 1000;
   const domesG = Math.max(1, Math.round(faceSide / DOMES.spacing));
   const { land, tropics } = plan;
-  const beside: Beside = { one: 0, wideOne: 0, bedOne: 0, fullOne: 0, two: 0, wideTwo: 0, bedTwo: 0, fullTwo: 0, threads: 0 };
   const pond: DistrictLake = { at: null, id: 0, off: 0, deep: 0, knob: 0, holds: 0 };
   // (Its lake districts' lakes' levels, each once: its ground at its middle.)
   const levels = new Map<number, number>();
@@ -1626,11 +1625,16 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         water[w + 2] = Math.round((salt > 0 ? salt * saltLies(h - h0) : salt) * 1000) / 1000;
         water[w + 3] = Math.round(gravel * 1000) / 1000;
         if (nearWater) {
-          besideAt(cutter, lists, wd, box, beside);
-          const [A, B] = [TILE_SIDE * TILE_SIDE * WET + w, TILE_SIDE * TILE_SIDE * 2 * WET + w];
-          [water[A], water[A + 1], water[A + 2]] = [Math.round(beside.one * 10) / 10, widePacked(beside.wideOne, beside.fullOne), Math.round(beside.bedOne * 10) / 10];
-          water[A + 3] = lake > 0 ? 0 : ponded ? Math.round(smooth(0, pond.holds - LAKE_HOLDS[1] * box, pond.off) * 1000) / 1000 : 1;
-          [water[B], water[B + 1], water[B + 2], water[B + 3]] = [Math.round(beside.two * 10) / 10, widePacked(beside.wideTwo, beside.fullTwo), Math.round(beside.bedTwo * 10) / 10, beside.threads];
+          // Its rivers for the land near one, each once; how far its land's relief is let be, with the first (a cell without any: its width 0, so far off).
+          const rivers = besideAt(cutter, lists, wd, box);
+          const calm = lake > 0 ? 0 : ponded ? smooth(0, pond.holds - LAKE_HOLDS[1] * box, pond.off) : 1;
+          for (let k = 0; k < RIVERS_KEPT; k++) {
+            const [it, at] = [rivers[k], (k + 1) * TILE_SIDE * TILE_SIDE * WET + w];
+            water[at] = it ? Math.round(it.off * 10) / 10 : RIVERS_FELT * box;
+            water[at + 1] = it ? widePacked(it.wide, it.full) : 0;
+            water[at + 2] = bedPacked(it?.bed ?? 0, calm);
+            water[at + 3] = it ? riverPacked(it.stem, it.into, it.joins, it.threads) : 0;
+          }
         }
       }
     }

@@ -9,7 +9,7 @@ import { pastNoon } from './climate.ts';
 import { offFires, type LiveFire } from './fire.ts';
 import { clearOfRiver } from './nearWater.ts';
 import { bendsAt, bendsIn } from './riverBends.ts';
-import { wideFrom } from './valleys.ts';
+import { riverFrom, RIVERS_KEPT, wideFrom } from './valleys.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, TILE_WATER, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAbout, ownAt, steepAround } from './land.ts';
 import { BY_SEA, bumped, fineOf, footed, formedBy, OWN_AT, rolled, shored } from './relief.ts';
@@ -254,9 +254,9 @@ export function finestOf(plan: MapPlan, map: GlobeMap, level = LEVELS): Finest {
       // Read aside by their bends as they are by the gate, whose place in its land's own noise is always the same: riverBends.ts, globe.ts waterBent.)
       const bend = bendsIn(w.x, w.y, G) / (((Math.PI / 2) * radius) / G);
       const [a, b] = [w.x - w.i * TILE + bend * AT_GATE[0], w.y - w.j * TILE + bend * AT_GATE[1]].map((v) => Math.min(TILE, Math.max(1, Math.round(v + 0.5)))) as [number, number];
-      for (const block of [1, 2]) {
+      for (let block = 1; block <= RIVERS_KEPT; block++) {
         const c = (block * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET;
-        if (!clearOfRiver(tile.water[c]!, ...wideFrom(tile.water[c + 1]!), tile.water[(2 * TILE_SIDE * TILE_SIDE + b * TILE_SIDE + a) * WET + 3]!)) return null;
+        if (!clearOfRiver(tile.water[c]!, ...wideFrom(tile.water[c + 1]!), riverFrom(tile.water[c + 3]!)[3])) return null;
       }
       const [e, n] = tangents(d);
       let most = 0;

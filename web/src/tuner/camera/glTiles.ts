@@ -17,7 +17,7 @@ import { DOMES } from './marks.ts';
 import { DISTRICT_SCALES } from './shapes.ts';
 import { LIST_WIDE, PLATES, TILE_FS, TILE_VS } from './tileGlsl.ts';
 import { RECTS, RIVER_LEVELS, tileLists } from './tileLists.ts';
-import { TRIBUTARIES } from './valleys.ts';
+import { RIVERS_KEPT, TRIBUTARIES } from './valleys.ts';
 
 type GL = WebGL2RenderingContext;
 
@@ -276,9 +276,9 @@ export class TileMaker {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.readPixels(0, 0, TILE_SIDE, TILE_SIDE, gl.RGBA, gl.FLOAT, out);
     if (water) {
-      // (Its water as the card draws it, then its two pictures for the land near one, where asked for: globeMap.ts NEAR.)
+      // (Its water as the card draws it, then a picture for each river of the land near one, where asked for: globeMap.ts NEAR.)
       const each = TILE_SIDE * TILE_SIDE * WET;
-      for (let pass = 1; pass <= (water.length >= TILE_WATER ? 3 : 1); pass++) {
+      for (let pass = 1; pass <= (water.length >= TILE_WATER ? 1 + RIVERS_KEPT : 1); pass++) {
         gl.uniform1i(at(c, 'u_pass'), pass);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.readPixels(0, 0, TILE_SIDE, TILE_SIDE, gl.RGBA, gl.FLOAT, water.subarray((pass - 1) * each, pass * each));

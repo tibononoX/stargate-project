@@ -11,6 +11,7 @@ import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG, STAR_CELLS } from '
 import { SMUDGE, type GalaxySeen } from './galaxies.ts';
 import { DRY, LEVELS, NEAR, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
+import { bedPacked } from './valleys.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { manyTable, massTable, SKY_LIGHT, SKY_LIGHT_FS, skyLightAt, skyLightHigh, skyLightSun } from './skyLight.ts';
 import { ENV, SEED } from './planet.ts';
@@ -289,8 +290,8 @@ const CLIMATE_UNIT = 14;
 /** A tile that came without its water: dry. */
 const NO_WATER = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? DRY : 0));
 /** And with no river by it (globeMap.ts NEAR). */
-const NO_RIVERS = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? 1e6 : k % WET === 3 ? 1 : 0));
-/** How many of its layers a tile takes: its land, its water, its two for the land near one. (512 in all: every card Chromium runs on has 2,048, Direct3D 11's and desktop OpenGL's.) */
+const NO_RIVERS = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? 1e6 : k % WET === 2 ? bedPacked(0, 1) : 0));
+/** How many of its layers a tile takes: its land, its water, its rivers for the land near one. (640 in all: every card Chromium runs on has 2,048, Direct3D 11's and desktop OpenGL's.) */
 const TILE_LAYERS = 1 + (WET + NEAR) / WET;
 /** The widest of the levels' tile grids, a face's side: the finest's. */
 const WHERE_SIDE = levelSize(LEVELS) / TILE;
@@ -1703,7 +1704,7 @@ export class Sky360 {
     const [atlasUnit, whereUnit] = TILE_UNITS;
     if (!this.tiles) {
       const [atlas, where] = [gl.createTexture()!, gl.createTexture()!];
-      // (The land's tiles, then their water's, then its two for the land near one (globeMap.ts NEAR): SLOTS layers each.)
+      // (The land's tiles, then their water's, then its rivers for the land near one (globeMap.ts NEAR): SLOTS layers each.)
       gl.activeTexture(gl.TEXTURE0 + atlasUnit);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
       gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, TILE_LAYERS * SLOTS);

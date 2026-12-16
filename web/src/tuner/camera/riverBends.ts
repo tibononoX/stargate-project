@@ -4,7 +4,7 @@
 // river, so that they still meet where they did. One rule for the card (RIVER_BENDS_GLSL, terrainGlsl.ts landAt) and the land walked on (globe.ts): A CHANGE TO ONE
 // IS A CHANGE TO THE OTHER. Pure.
 import { LATTICES, SPREAD, softAt } from './relief.ts';
-import { THREADS_AT, WIDE_AT, YET, type WaterHere } from './nearWater.ts';
+import { CALM, RIVERS_AT, RIVERS_NEAR, threadsOf, wideOf, type WaterHere } from './nearWater.ts';
 
 /**
  * Its bends, the widest first: each a lattice of relief.ts LATTICES (some half a bend's wavelength: TERRAIN_RULES 3.10, 7 to 12 of its widths), and how far aside it takes a
@@ -30,8 +30,8 @@ export const bendsIn = (x: number, y: number, size: number) => {
 };
 /** Its rivers read aside (`aside`), in place of its own: their offs, widths and beds, their threads, how much of a river each is yet; its lakes, its salt and its calm its own. */
 export function bent(own: WaterHere, aside: WaterHere): WaterHere {
-  const out = Float32Array.from(own);
-  for (const k of [4, 5, 6, 8, 9, 10, THREADS_AT, YET, YET + 1]) out[k] = aside[k]!;
+  const out = Float32Array.from(aside);
+  for (let k = 0; k <= CALM; k++) out[k] = own[k]!;
   return out;
 }
 
@@ -47,8 +47,11 @@ const SIZES = THREADING.lattices.map((i) => LATTICES[i]!);
 export const IN_ONE: readonly [number, number] = [0, 0];
 /** GLSL threadsOf: the same. */
 export function threadsAt(q: readonly [number, number, number], w: WaterHere): readonly [number, number] {
-  if (w[THREADS_AT] === 0) return IN_ONE;
-  const size = Math.max(SIZES[0]! * 1.0001, Math.min(SIZES.at(-1)! * 0.9999, THREADING.size * Math.max(...WIDE_AT.map((k, i) => w[k]! * w[YET + i]!))));
+  // (Those of the widest that has any, if two do: the same for both. One hardly parted yet counts for less, so that it never comes in all at once.)
+  let wide = 0;
+  for (const r of RIVERS_AT) wide = Math.max(wide, wideOf(w, r) * Math.min(1, 4 * Math.abs(threadsOf(w, r))));
+  if (wide <= 0) return IN_ONE;
+  const size = Math.max(SIZES[0]! * 1.0001, Math.min(SIZES.at(-1)! * 0.9999, THREADING.size * wide));
   let k = 0;
   while (k < SIZES.length - 2 && SIZES[k + 1]! < size) k++;
   const by = Math.log(size / SIZES[k]!) / Math.log(SIZES[k + 1]! / SIZES[k]!);
@@ -78,8 +81,10 @@ vec2 bendsAt(vec3 q) {
 }
 const int THREAD_LAT_[${SIZES.length}] = int[${SIZES.length}](${THREADING.lattices.join(', ')});
 vec2 threadsOf(vec3 q, Water_ w) {
-  if (w.c.w == 0.0) return vec2(0.0);
-  float size = clamp(${f(THREADING.size)} * max(w.b.y * w.full.x, w.c.y * w.full.y), ${f(SIZES[0]! * 1.0001)}, ${f(SIZES.at(-1)! * 0.9999)});
+  float wide = 0.0;
+  for (int i = 0; i < ${RIVERS_NEAR} + u_zero; i++) wide = max(wide, w.r[i].y * min(1.0, 4.0 * abs(w.threads[i])));
+  if (wide <= 0.0) return vec2(0.0);
+  float size = clamp(${f(THREADING.size)} * wide, ${f(SIZES[0]! * 1.0001)}, ${f(SIZES.at(-1)! * 0.9999)});
   int k = 0;
   for (int j = 1; j < ${SIZES.length - 1} + u_zero; j++) if (SIZE_ALL_[THREAD_LAT_[j]] < size) k = j;
   float a = SIZE_ALL_[THREAD_LAT_[k]];

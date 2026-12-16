@@ -11,7 +11,7 @@ import { aside, CHANNELS, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, to
 import { LEAF } from './quadtree.ts';
 import { levelOf } from './terrain.ts';
 import { Lod, REACH } from './lod.ts';
-import { NO_WATER_HERE, WIDE_AT, type WaterHere } from './nearWater.ts';
+import { NO_WATER_HERE, RIVERS_AT, type WaterHere } from './nearWater.ts';
 import { bendsAt, bendsIn, bent } from './riverBends.ts';
 import { MapClient } from './mapClient.ts';
 import { fireOn } from './fire.ts';
@@ -411,7 +411,7 @@ function waterBent(p: Planet, face: number, s: number, t: number, level: number,
   const size = levelSize(LEVELS);
   const own = p.lod.waterWhole(face, s * size - 0.5, t * size - 0.5, level);
   // (None near enough for its bends to bring one: valleys.ts RIVERS_FELT.)
-  if (own === NO_WATER_HERE || !WIDE_AT.some((k) => own[k]! > 0)) return own;
+  if (own === NO_WATER_HERE || !RIVERS_AT.some((r) => own[r + 1]! > 0)) return own;
   const by = bendsAt(q);
   const k = bendsIn(s * size, t * size, size) / (((Math.PI / 2) * RADIUS) / size);
   return bent(own, p.lod.waterWhole(face, s * size - 0.5 + k * by[0], t * size - 0.5 + k * by[1], level));

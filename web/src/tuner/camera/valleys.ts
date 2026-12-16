@@ -55,8 +55,8 @@ const smooth = (a: number, b: number, v: number) => {
 };
 
 /** Each cell's river: its bed (m over the sea; NaN where no river runs: its sea, its lakes' water), its valley's sides (tan) and half its floor (m),
- * whether glaciers carved it; and which cells flow into each (`ups` from `upFrom[c]` to `upFrom[c + 1]`). */
-export type Valleys = { bed: Float32Array; side: Float32Array; floor: Float32Array; glacial: Uint8Array; upFrom: Int32Array; ups: Int32Array; mouth: Float32Array; phase: Float64Array };
+ * whether glaciers carved it; which cells flow into each (`ups` from `upFrom[c]` to `upFrom[c + 1]`); and which river it is (`stem`: its `riverNumber`). */
+export type Valleys = { stem: Uint16Array; bed: Float32Array; side: Float32Array; floor: Float32Array; glacial: Uint8Array; upFrom: Int32Array; ups: Int32Array; mouth: Float32Array; phase: Float64Array };
 /** A meander's wavelength, in its river's widths (TERRAIN_RULES 3.10: its bends repeat every 7 to 12 widths). */
 export const MEANDER = 10;
 /** How far a river's meanders reach either side of its way, in its widths (its bends' radius 2 to 3). */
@@ -76,6 +76,19 @@ export type ValleyFacts = {
   /** Its marks of deep time (marks.ts): the cells whose river runs in a canyon (cut as deep as its fall lets it, its walls steep, no floodplain: so deep at most, so steep); how far under its sea a river's mouth was cut when that sea dried, m. */
   canyon?: { cells: Uint8Array; deep: number; side: number };
   dried?: Float32Array;
+};
+
+/** A river's number, 1 to 2,047, by a number of its own: what tells the rivers near a place apart (docs/DETAIL_PLAN.md phase 1). */
+export const riverNumber = (n: number) => {
+  const k = 1 + ((Math.imul(Math.imul((n % 0x7fffffff) + 1, 0x9e3779b1) ^ 0x5bd1e995, 0x85ebca6b) >>> 8) % 2046);
+  // (Never 1,024, whose last ten bits are none's: riverPacked.)
+  return k >= 1024 ? k + 1 : k;
+};
+/** The greatest of the rivers that meet in a cell (-1: none): the one that goes on, the others end there. */
+const mainOf = ({ upFrom, ups }: Pick<Valleys, 'upFrom' | 'ups'>, flow: ArrayLike<number>) => (c: number) => {
+  let best = -1;
+  for (let k = upFrom[c]!; k < upFrom[c + 1]!; k++) if (best < 0 || flow[ups[k]!]! > flow[best]!) best = ups[k]!;
+  return best;
 };
 
 export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young, seaFall, metres, canyon, dried }: ValleyFacts): Valleys {
@@ -141,13 +154,23 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
     const width = Math.max(1, widthOf((w.flow[c]! + (d >= 0 ? w.flow[d]! : w.flow[c]!)) / 2));
     phase[c] = (d >= 0 ? phase[d]! : 0) + (2 * Math.PI * metres(c, to)) / (MEANDER * width);
   }
-  return { bed, side, floor, glacial, upFrom, ups, mouth, phase };
+  // Which river each is: down from where it begins as long as it is the greatest of those that meet, its number its last cell's.
+  const stem = new Uint16Array(n);
+  const main = mainOf({ upFrom, ups }, w.flow);
+  for (const c of w.order) {
+    if (w.ocean[c] || Number.isNaN(bed[c]!)) continue;
+    const d = w.down[c]!;
+    stem[c] = d >= 0 && !Number.isNaN(bed[d]!) && main(d) === c ? stem[d]! : riverNumber(c);
+  }
+  return { bed, side, floor, glacial, upFrom, ups, mouth, phase, stem };
 }
 
 /** A piece of a river's curve: from `a` to `b`, its bed at each end, its valley's sides and half its floor, how far off it its valley reaches at most
  * (m: `REACH` of its level's cell, so that a sample needs look no further than its own cell's neighbours), half its own width (m), its river's pattern
- * (shapes.ts `PATTERNS`, its first level's cell's), its meanders' phase at its lower end and their wavelength (m; none: 0). */
-export type Chord = { a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number; step: number; head?: boolean };
+ * (shapes.ts `PATTERNS`, its first level's cell's), its meanders' phase at its lower end and their wavelength (m; none: 0); which river it is of; in that
+ * one's last stretch into another, which that is (`into`, 0: none) and by which side it comes (`joins`, 1: its left, looking downstream; -1); whether it ends there (`last`); whether it begins there (`head`), and then how much of
+ * its width it has at once, from a stream that feeds it (`fed`, in 31 steps; none: 0). */
+export type Chord = { fed?: number; stem: number; into: number; joins: 1 | -1; last?: boolean; a: V3; b: V3; bedA: number; bedB: number; side: number; floor: number; reach: number; wide: number; pattern: number; phase: number; wave: number; step: number; head?: boolean };
 /** How far a valley reaches off its river at most, of its level's cell: its rivers wander some 0.3 of one, so one a cell further off is always
  * further than this. */
 const REACH = 0.6;
@@ -236,16 +259,23 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
   const wave = MEANDER * 2 * wide;
   const phaseEnd = (v.phase[c]! + (d >= 0 ? v.phase[d]! : 0)) / 2;
   const arc = (x: V3, y: V3) => Math.acos(Math.max(-1, Math.min(1, x[0] * y[0] + x[1] * y[1] + x[2] * y[2]))) * cut.radiusM;
-  const curve = (start: V3, startBed: number) => {
+  // (Where it runs into a lake, it ends; into its sea, past its mouth, below.)
+  const ends = d >= 0 && Number.isNaN(v.bed[d]!);
+  // (Which side of the one that goes on another comes in by: by where each comes from.)
+  const main = mainOf(v, w.flow)(c);
+  const from = main >= 0 ? mid(wanderOf(cut, main), here) : here;
+  const joinsBy = (start: V3): 1 | -1 => (dot(cross(end, sub(end, here)), sub(start, from)) < 0 ? -1 : 1);
+  const curve = (start: V3, startBed: number, u: number) => {
     // A quadratic curve round its middle, cut in four.
     let [p, pb] = [start, startBed];
+    const joins = joinsBy(start);
     const pieces: Chord[] = [];
     for (let k = 1; k <= 4; k++) {
       const t = k / 4;
       const [a, b, e] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
       const q = unit([a * start[0] + b * here[0] + e * end[0], a * start[1] + b * here[1] + e * end[1], a * start[2] + b * here[2] + e * end[2]]);
       const qb = a * startBed + b * bed + e * endBed;
-      pieces.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach, wide, pattern, phase: 0, wave, step });
+      pieces.push({ a: p, b: q, bedA: pb, bedB: qb, side, floor, reach, wide, pattern, phase: 0, wave, step, stem: v.stem[u]!, into: v.stem[u] === v.stem[c] ? 0 : v.stem[c]!, joins, last: k === 4 && (v.stem[u] !== v.stem[c] || ends), head: k === 1 && widthOf(w.flow[u]!) / 2 < NARROWEST });
       [p, pb] = [q, qb];
     }
     let at = phaseEnd;
@@ -258,12 +288,12 @@ export function chordsOf(cut: Cutter, c: number): Chord[] {
   let any = false;
   for (let k = v.upFrom[c]!; k < v.upFrom[c + 1]!; k++) {
     const u = v.ups[k]!;
-    curve(mid(wanderOf(cut, u), here), (v.bed[u]! + bed) / 2);
+    curve(mid(wanderOf(cut, u), here), (v.bed[u]! + bed) / 2, u);
     any = true;
   }
-  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave, step, head: true });
+  if (!any) out.push({ a: here, b: end, bedA: bed, bedB: endBed, side, floor, reach, wide, pattern, phase: phaseEnd, wave, step, head: true, stem: v.stem[c]!, into: 0, joins: 1, last: ends });
   // Its mouth: on under its sea, cut to its low sea of then.
-  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide, pattern, phase: 0, wave, step });
+  if (sea >= 0) out.push({ a: end, b: there, bedA: endBed, bedB: v.mouth[c]!, side, floor, reach, wide, pattern, phase: 0, wave, step, stem: v.stem[c]!, into: 0, joins: 1, last: true });
   return out;
 }
 /** Where a river meets a lake's water: its level. */
@@ -330,13 +360,15 @@ export function valleyAt(cut: Cutter, lists: readonly Piece[][], d: V3, box: num
 }
 
 /**
- * The rivers beside the way d, for the land near one (nearWater.ts; docs/biomes-plan/12): how far off their middle it is, signed (m: over 0 on their left,
- * looking downstream; as their meanders wander), half their width and their bed there (m). The nearest, then the next that the way to it meets square (another
- * river's, not the same one's next piece): the larger of the two offs first (`one`), so that each stays a smooth field up to where they meet; both the
- * nearest's where there is but one; each how much of a river it is yet (`fullOne`, 0 at its source to 1 `HEAD` m down). None within `RIVERS_FELT` of the cells that read them (`box`, m): their widths 0. `threads`: the nearest's pattern, 1
- * braided, -1 several channels, 0 one.
+ * The rivers beside the way d, for the land near one (nearWater.ts; docs/biomes-plan/12): each once, the nearest first (its banks'), `RIVERS_KEPT` at most: how far off its middle it is, signed (m:
+ * over 0 on its left, looking downstream; as its meanders wander), half its width, its bed there (m), how much of a river it is yet (`full`, 0 at its source to 1 `HEAD` m down), its threads (1
+ * braided, -1 several channels, 0 one), its number; by its mouth in another, that one's and by which side it comes in (`joins`). None further than `RIVERS_FELT` of the cells that read them (`box`, m) from its banks. Past its mouth it is told on straight
+ * a little way (`PAST_MOUTH`, in `box`es: all of it, none), so that it comes to the other's water by its own line: there it ends (nearWater.ts `keepOf`).
  */
-export type Beside = { one: number; wideOne: number; bedOne: number; fullOne: number; two: number; wideTwo: number; bedTwo: number; fullTwo: number; threads: number };
+export type Beside = { off: number; wide: number; bed: number; full: number; threads: number; stem: number; into: number; joins: 1 | -1 };
+/** How many rivers a cell keeps. */
+export const RIVERS_KEPT = 3;
+export const PAST_MOUTH = [1, 2.5] as const;
 /** A stream comes to its full width, its valley to its full depth, so far from its source, m (no further than most of its first piece). */
 export const HEAD = 3500;
 export const RIVERS_FELT = 5;
@@ -348,52 +380,64 @@ export const WAVES_SEEN = [2.5, 5] as const;
 export const THREADED = { braids: 12, branches: 60 } as const;
 /** A meander's bend by its phase, -1 to 1 or so: some irregular, larger and smaller, closer and further apart. */
 export const bendAt = (p: number) => Math.sin(p + 0.9 * Math.sin(p / 3.7)) * (0.75 + 0.25 * Math.sin(p / 5.3));
-export function besideAt(cut: Pick<Cutter, 'radiusM'>, lists: readonly Piece[][], d: V3, box: number, out: Beside): void {
+export function besideAt(cut: Pick<Cutter, 'radiusM'>, lists: readonly Piece[][], d: V3, box: number): Beside[] {
   const R = cut.radiusM;
   const felt = RIVERS_FELT * box;
-  let first: Piece | null = null;
-  const [s, wide, bed, full] = [[felt, felt], [0, 0], [0, 0], [0, 0]];
-  out.threads = 0;
-  // (Its nearest, then the next.)
-  for (let turn = 0; turn < 2; turn++) {
-    let off = Infinity;
-    let found: Piece | null = null;
-    for (const near of lists)
-      for (const k of near) {
-        if (k.wide < NARROWEST || k === first) continue;
-        const reach = felt + k.wide * (1 + 2 * SWAY);
-        const far = reach / R + k.halfLen;
-        const [mx, my, mz] = [d[0] - k.m[0], d[1] - k.m[1], d[2] - k.m[2]];
-        if (mx * mx + my * my + mz * mz > far * far) continue;
-        const [ax, ay, az]: V3 = [d[0] - k.a[0], d[1] - k.a[1], d[2] - k.a[2]];
-        const along: number = k.len2 > 0 ? (ax * k.ab[0] + ay * k.ab[1] + az * k.ab[2]) / k.len2 : 0;
-        if (turn && (along <= 0 || along >= 1)) continue;
-        const t = along < 0 ? 0 : along > 1 ? 1 : along;
-        const [ox, oy, oz]: V3 = [ax - t * k.ab[0], ay - t * k.ab[1], az - t * k.ab[2]];
-        const o: number = Math.sqrt(ox * ox + oy * oy + oz * oz) * R;
-        if (o > reach || o >= off) continue;
-        [off, found] = [o, k];
-        s[turn] = ox * k.left[0] + oy * k.left[1] + oz * k.left[2] < 0 ? -o : o;
-        wide[turn] = k.wide;
-        bed[turn] = k.bedA + (k.bedB - k.bedA) * t;
-        full[turn] = k.head ? smooth(0, Math.min(HEAD, 1.6 * k.halfLen * R), 2 * t * k.halfLen * R) : 1;
-        // (Wandered by its meanders, where its cells are small enough to show them.)
-        if (k.pattern === MEANDERS && k.wave > 0) s[turn]! -= SWAY * 2 * k.wide * smooth(WAVES_SEEN[0], WAVES_SEEN[1], k.wave / box) * bendAt(k.phase + (2 * Math.PI * (1 - t) * 2 * k.halfLen * R) / k.wave);
-      }
-    if (!turn) {
-      first = found;
-      out.threads = threadsOf(found);
-      [s[1], wide[1], bed[1], full[1]] = [s[0]!, wide[0]!, bed[0]!, full[0]!];
-      if (!first) break;
+  const found: { off: number; k: Piece; along: number; s: number }[] = [];
+  for (const near of lists)
+    for (const k of near) {
+      if (k.wide < NARROWEST) continue;
+      const reach = felt + k.wide * (1 + 2 * SWAY);
+      const far = reach / R + k.halfLen;
+      const [mx, my, mz] = [d[0] - k.m[0], d[1] - k.m[1], d[2] - k.m[2]];
+      if (mx * mx + my * my + mz * mz > far * far) continue;
+      const [ax, ay, az]: V3 = [d[0] - k.a[0], d[1] - k.a[1], d[2] - k.a[2]];
+      const along: number = k.len2 > 0 ? (ax * k.ab[0] + ay * k.ab[1] + az * k.ab[2]) / k.len2 : 0;
+      const t = along < 0 ? 0 : along > 1 ? 1 : along;
+      const [ox, oy, oz]: V3 = [ax - t * k.ab[0], ay - t * k.ab[1], az - t * k.ab[2]];
+      const o: number = Math.sqrt(ox * ox + oy * oy + oz * oz) * R;
+      if (o > reach) continue;
+      // (Its nearest piece of each river alone, the nearest rivers alone: in their order, as the card has them.)
+      const off = o - k.wide;
+      const was = found.findIndex((f) => f.k.stem === k.stem);
+      if (was >= 0 ? off >= found[was]!.off : found.length >= RIVERS_KEPT && off >= found.at(-1)!.off) continue;
+      if (was >= 0) found.splice(was, 1);
+      else if (found.length >= RIVERS_KEPT) found.pop();
+      const at = found.findIndex((f) => f.off > off);
+      found.splice(at < 0 ? found.length : at, 0, { off, k, along, s: ox * k.left[0] + oy * k.left[1] + oz * k.left[2] < 0 ? -o : o });
     }
-  }
-  const [a, b] = s[0]! >= s[1]! ? [0, 1] : [1, 0];
-  [out.one, out.wideOne, out.bedOne, out.fullOne, out.two, out.wideTwo, out.bedTwo, out.fullTwo] = [s[a]!, wide[a]!, bed[a]!, full[a]!, s[b]!, wide[b]!, bed[b]!, full[b]!];
+  return found.map(({ k, along, s: clamped }) => {
+    const long = 2 * k.halfLen * R;
+    const t = Math.min(1, Math.max(0, along));
+    // (Before its source and past its mouth by its line gone on straight: by how far its end is, it would be on both its sides there.)
+    const past = (along > 1 && !!k.last) || (along < 0 && !!k.head && !k.fed);
+    const s = past ? (((d[0] - k.a[0]) * k.left[0] + (d[1] - k.a[1]) * k.left[1] + (d[2] - k.a[2]) * k.left[2]) / Math.hypot(...k.left)) * R : clamped;
+    // (From its source as nothing; or, fed there, all of a river, as wide as the stream that feeds it brings.)
+    const grown = k.head ? smooth(0, Math.min(HEAD, 0.8 * long), t * long) : 1;
+    const full = k.fed ? 1 : grown;
+    return {
+      // (Wandered by its meanders, where its cells are small enough to show them.)
+      off: k.pattern === MEANDERS && k.wave > 0 ? s - SWAY * 2 * k.wide * smooth(WAVES_SEEN[0], WAVES_SEEN[1], k.wave / box) * bendAt(k.phase + (2 * Math.PI * (1 - t) * long) / k.wave) : s,
+      wide: k.fed ? k.wide * (k.fed + (1 - k.fed) * grown) : k.wide,
+      bed: k.bedA + (k.bedB - k.bedA) * t,
+      full: k.last && along > 1 ? full * (1 - smooth(PAST_MOUTH[0], PAST_MOUTH[1], ((along - 1) * long) / box)) : full,
+      threads: threadsOf(k),
+      stem: k.stem,
+      into: k.into,
+      joins: k.joins,
+    };
+  });
 }
-const threadsOf = (k: Piece | null) => (!k ? 0 : k.pattern === BRAIDS && k.wide >= THREADED.braids ? 1 : k.pattern === BRANCHES && k.wide >= THREADED.branches ? -1 : 0);
+const threadsOf = (k: Piece) => (k.pattern === BRAIDS && k.wide >= THREADED.braids ? 1 : k.pattern === BRANCHES && k.wide >= THREADED.branches ? -1 : 0);
 /** A river's half width (m, to a decimetre) and how much of a river it is yet (0 to 1), in one of a tile's numbers (globeMap.ts NEAR), and back. */
 export const widePacked = (wide: number, full: number) => Math.round(wide * 10) * 128 + Math.round(full * 127);
 export const wideFrom = (v: number): [wide: number, full: number] => [Math.floor(v / 128) / 10, (v % 128) / 127];
+/** Its bed's height (m, to an eighth) and how far its land's relief is let be (`calm`, 0 to 1, in 63 steps: the first river's alone), in one; its number, the last ten bits of that of the river it runs into there (0: none), by which side, and its threads. */
+export const BED_FROM = -12_000;
+export const bedPacked = (bed: number, calm: number) => Math.floor((bed - BED_FROM) * 8 + 0.5) * 64 + Math.floor(calm * 63 + 0.5);
+export const bedFrom = (v: number): [bed: number, calm: number] => [Math.floor(v / 64) / 8 + BED_FROM, (v % 64) / 63];
+export const riverPacked = (stem: number, into: number, joins: 1 | -1, threads: number) => stem + 2048 * (into % 1024) + (joins > 0 ? 2_097_152 : 0) + 4_194_304 * (threads + 1);
+export const riverFrom = (v: number): [stem: number, into: number, joins: 1 | -1, threads: number] => [v % 2048, Math.floor(v / 2048) % 1024, Math.floor(v / 2_097_152) % 2 ? 1 : -1, Math.floor(v / 4_194_304) - 1];
 /** shapes.ts PATTERNS' indexes (it reads this file). */
 const [MEANDERS, BRAIDS, BRANCHES] = [2, 3, 4];
 
@@ -430,26 +474,33 @@ function spotWay(cut: Cutter, p: Spot): V3 {
 
 /** Each finer cell's streams: the one leaving it, and those of its neighbours in its parent coming into it. */
 type Twig = { own: Chord | null; into: Chord[] };
+/** Where a river that begins in a cell really does, once its finer streams are known: where the first of them runs into it, with how much of its width they bring. */
+type Fed = { from: V3; a: V3; bedA: number; fed: number };
+/** A tile's finer streams, each cell's children's made once; where the rivers they feed begin (`from`: where they would alone); the finest level of them it shows (`most`). */
+export type Twigs = { of: Map<number, Map<number, Twig>>; fed: Map<number, Fed[]>; most: number };
+export const noTwigs = (most: number): Twigs => ({ of: new Map(), fed: new Map(), most });
 
 /**
  * The streams of a cell's children, a level finer: each child's water goes to the one round it nearer its parent's rivers (by its hash now and then a
  * little aside, so that they gather), or straight to them; what each drains added down; each one's bed from where it joins, up, by the stream-power
  * law as the rivers' (`ksOf`), never over its land nor more than its level's share of `reliefOf` under its ridges (half at each level).
  */
-function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chord[], cache: Map<number, Map<number, Twig>>): Map<number, Twig> {
+function twigsOf(cut: Cutter, level: number, parent: Spot, cache: Twigs): Map<number, Twig> {
   const key = keyOf(cut, parent);
-  const kept = cache.get(key);
+  const kept = cache.of.get(key);
   if (kept) return kept;
   const out = new Map<number, Twig>();
-  cache.set(key, out);
+  cache.of.set(key, out);
   // (Its parent's rivers only now: asked for with every sample, they were made again each time, though its streams were kept.)
-  const rivers = riversFor();
+  const rivers = riversOf(cut, parent, cache);
   if (!rivers.length) return out;
   const G = sideAt(cut, level);
   const cellM = ((Math.PI / 2) * cut.radiusM) / G;
   const n = SUB * SUB;
   const spots: Spot[] = [];
   const ways: V3[] = [];
+  // Which river each would join, where it comes nearest to one of its parent's.
+  const joined = new Array<Chord>(n);
   const [pot, join, joinBed, ground, mount] = [new Float64Array(n), new Array<V3>(n), new Float64Array(n), new Float64Array(n), new Float64Array(n)];
   for (let k = 0; k < n; k++) {
     const p: Spot = { level, face: parent.face, i: parent.i * SUB + (k % SUB), j: parent.j * SUB + Math.floor(k / SUB) };
@@ -463,7 +514,7 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
       const t = len2 > 0 ? Math.min(1, Math.max(0, ((w[0] - r.a[0]) * ab[0] + (w[1] - r.a[1]) * ab[1] + (w[2] - r.a[2]) * ab[2]) / len2)) : 0;
       const q: V3 = [r.a[0] + t * ab[0], r.a[1] + t * ab[1], r.a[2] + t * ab[2]];
       const off = Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]);
-      if (off < best) [best, at, bed] = [off, unit(q), r.bedA + (r.bedB - r.bedA) * t];
+      if (off < best) [best, at, bed, joined[k]] = [off, unit(q), r.bedA + (r.bedB - r.bedA) * t, r];
     }
     const jitter = (Math.imul(keyOf(cut, p) % 0x7fffffff, 0x27d4eb2f) >>> 0) / 2 ** 32 - 0.5;
     pot[k] = best * cut.radiusM + 0.6 * cellM * jitter;
@@ -486,8 +537,33 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
     // (Its parent's river is nearer than any of them: it joins it.)
     if (down[k]! >= 0 && pot[k]! - 0.6 * cellM < 0) down[k] = -1;
   }
-  // What each drains; each one's bed, from where it joins up.
   const order = Array.from({ length: n }, (_, k) => k).sort((x, y) => pot[x]! - pot[y]! || x - y);
+  // None over another river (the owner, 2026-12-16: "Natural rivers don't actually cross over": one in twenty did): the first it meets on its way, a greater one or one of these already laid, it joins there
+  // (`met`: which of these). Its last stretch's way, and where it meets, along it.
+  const met = new Int32Array(n).fill(-1);
+  const along = new Float64Array(n);
+  const greater = roundOf(cut, parent, cache);
+  const end = (k: number) => (down[k]! >= 0 ? ways[down[k]!]! : join[k]!);
+  order.forEach((k, o) => {
+    const [a, b] = [ways[k]!, end(k)];
+    let [first, by, at]: [number, Chord | number | null, number] = [1 - 1e-6, null, 0];
+    for (const r of greater) {
+      const x = crossing(a, b, r.a, r.b);
+      if (x && x[0] < first) [first, by, at] = [x[0], r, x[1]];
+    }
+    for (let e = 0; e < o; e++) {
+      const m = order[e]!;
+      if (m === down[k]) continue;
+      const x = crossing(a, b, ways[m]!, end(m));
+      if (x && x[0] < first) [first, by, at] = [x[0], m, x[1]];
+    }
+    if (by === null) return;
+    down[k] = -1;
+    join[k] = unit([a[0] + first * (b[0] - a[0]), a[1] + first * (b[1] - a[1]), a[2] + first * (b[2] - a[2])]);
+    if (typeof by === 'number') [met[k], along[k]] = [by, at];
+    else [joined[k], joinBed[k]] = [by, by.bedA + (by.bedB - by.bedA) * at];
+  });
+  // What each drains; each one's bed, from where it joins up.
   const area = new Float64Array(n).fill(cellM * cellM);
   // (Their water: their first level's cell's runoff over what each drains.)
   const up = SUB ** (level - 1);
@@ -495,41 +571,129 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
   const runoff = cut.water.runoff[first] ?? 0;
   for (let o = n - 1; o >= 0; o--) {
     const k = order[o]!;
-    if (down[k]! >= 0) area[down[k]!] = area[down[k]!]! + area[k]!;
+    const to = down[k]! >= 0 ? down[k]! : met[k]!;
+    if (to >= 0) area[to] = area[to]! + area[k]!;
   }
   const bed = new Float64Array(n);
+  // (Which river each is: the greatest of those that meet goes on.)
+  const main = new Int32Array(n).fill(-1);
+  for (let k = 0; k < n; k++) if (down[k]! >= 0 && (main[down[k]!]! < 0 || area[k]! > area[main[down[k]!]!]!)) main[down[k]!] = k;
+  const owns = new Array<Chord>(n);
   for (const k of order) {
-    const to = down[k]! >= 0 ? ways[down[k]!]! : join[k]!;
-    const base = down[k]! >= 0 ? bed[down[k]!]! : joinBed[k]!;
+    const [d, m] = [down[k]!, met[k]!];
+    const to = end(k);
+    const base = d >= 0 ? bed[d]! : m >= 0 ? owns[m]!.bedA + (owns[m]!.bedB - owns[m]!.bedA) * along[k]! : joinBed[k]!;
     const length = Math.hypot(to[0] - ways[k]![0], to[1] - ways[k]![1], to[2] - ways[k]![2]) * cut.radiusM;
     const rise = ksOf(mount[k]!, cut.young) * area[k]! ** -THETA * length;
     const relief = reliefOf(mount[k]!);
     const ridge = ground[k]! + ridgeOver(mount[k]!, ground[k]!);
     bed[k] = Math.max(base, Math.min(ridge, Math.max(base + rise, ridge - relief / 2 ** level)));
+    const goesOn = d >= 0 && main[d] === k;
+    // (What it runs into: the one that goes on where two meet, the one it met on its way, its parent's.)
+    const other = d >= 0 ? owns[d]! : m >= 0 ? owns[m]! : joined[k]!;
+    const joins = goesOn ? 1 : sideOfBend(d >= 0 ? ways[main[d]!]! : other.a, to, d >= 0 ? owns[d]!.b : other.b, ways[k]!);
     // (Its streams too small to show a meander: a meandering river's run straight, shapes.ts MEANDERING being 2.)
-    const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2, pattern: cut.pattern[first] === 2 ? 1 : (cut.pattern[first] ?? 0), phase: 0, wave: 0, step: Math.max(0, cut.steps[first] ?? 0) };
-    out.set(keyOf(cut, spots[k]!), { own, into: [] });
+    owns[k] = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2, pattern: cut.pattern[first] === 2 ? 1 : (cut.pattern[first] ?? 0), phase: 0, wave: 0, step: Math.max(0, cut.steps[first] ?? 0), stem: goesOn ? owns[d]!.stem : riverNumber(keyOf(cut, spots[k]!)), into: goesOn ? 0 : other.stem, joins, last: !goesOn };
+    out.set(keyOf(cut, spots[k]!), { own: owns[k]!, into: [] });
   }
-  for (let k = 0; k < n; k++) if (down[k]! >= 0) out.get(keyOf(cut, spots[down[k]!]!))!.into.push(out.get(keyOf(cut, spots[k]!))!.own!);
-  // (Those nothing runs into: where they begin, `besideAt`.)
-  for (const twig of out.values()) twig.own!.head = !twig.into.length;
+  // A river of its parent's that begins here, fed at its source by one of these, is that one going on: the first that runs into it, the greatest where several do. From there it has at least as much
+  // of its width as any of them brings before it is whole. (Each began as nothing over HEAD m, whatever ran into it: its bed lay dry under a full stream; the owner's picture, 2026-12-16.)
+  const begun: Fed[] = [];
+  for (const source of rivers) {
+    // (Of a finer cell its own stream alone: those coming into it begin in theirs.)
+    if (!source.head || source.wide < NARROWEST || (parent.level > 0 && source !== rivers[0])) continue;
+    const long = Math.hypot(...sub(source.b, source.a)) * cut.radiusM;
+    const at = (k: number) => Math.hypot(...sub(owns[k]!.b, source.a)) * cut.radiusM;
+    const feeds = order.filter((k) => owns[k]!.last && joined[k] === source && down[k]! < 0 && met[k]! < 0 && owns[k]!.wide >= NARROWEST && at(k) < Math.min(HEAD, 0.8 * long));
+    if (!feeds.length) continue;
+    const from = Math.min(...feeds.map(at));
+    const heads = feeds.filter((k) => at(k) < from + 1);
+    const upper = owns[heads.reduce((a, b) => (owns[b]!.wide > owns[a]!.wide ? b : a))]!;
+    const was = upper.stem;
+    for (const k of order) {
+      if (owns[k]!.stem === was) owns[k]!.stem = source.stem;
+      if (owns[k]!.into === was) owns[k]!.into = source.stem;
+    }
+    for (const k of heads) if (owns[k] !== upper) owns[k]!.joins = sideOfBend(upper.a, upper.b, source.b, owns[k]!.a);
+    [upper.into, upper.joins, upper.last] = [0, 1, false];
+    begun.push({ from: source.a, a: upper.b, bedA: upper.bedB, fed: Math.min(31, Math.max(1, Math.round((31 * Math.max(...feeds.map((k) => owns[k]!.wide))) / source.wide))) / 31 });
+  }
+  if (begun.length) cache.fed.set(key, begun);
+  for (let k = 0; k < n; k++) if (down[k]! >= 0) out.get(keyOf(cut, spots[down[k]!]!))!.into.push(owns[k]!);
+  // (Those nothing runs into, or nothing as wide as a river is told from: where they begin, `besideAt`.)
+  for (const twig of out.values()) twig.own!.head = !twig.into.some((t) => t.wide >= NARROWEST);
   return out;
 }
 
+/** Where the way from a to b crosses that from p to q, on the ground: how far along each (0 to 1); none: null. */
+export function crossing(a: V3, b: V3, p: V3, q: V3): [number, number] | null {
+  const [r, w, s]: [V3, V3, V3] = [sub(b, a), sub(q, p), sub(p, a)];
+  const over = dot(a, cross(r, w));
+  if (Math.abs(over) < 1e-24) return null;
+  const [t, u] = [dot(a, cross(s, w)) / over, dot(a, cross(s, r)) / over];
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? [t, u] : null;
+}
+/** Which side of a river a place is, by where it bends: from `from` to `at`, on to `to` (1: its left, looking downstream). */
+function sideOfBend(from: V3, at: V3, to: V3, place: V3): 1 | -1 {
+  const [u, v, q]: [V3, V3, V3] = [sub(at, from), sub(to, at), sub(place, at)];
+  const [byU, byV] = [dot(at, cross(u, q)) > 0, dot(at, cross(v, q)) > 0];
+  // (One part alone: by that. Bending left, left of both; else left of either.)
+  if (dot(v, v) < 1e-18 || dot(u, u) < 1e-18) return (dot(v, v) < 1e-18 ? byU : byV) ? 1 : -1;
+  return (dot(at, cross(u, v)) > 0 ? byU && byV : byU || byV) ? 1 : -1;
+}
+/** The greater rivers round a finer cell, what its children may meet on their way: its first level's, then each level's own streams, down to its own level's, its neighbours' too. */
+function roundOf(cut: Cutter, p: Spot, cache: Twigs): Chord[] {
+  const out: Chord[] = [];
+  const seen = new Set<number>();
+  for (let level = 0; level <= p.level; level++) {
+    const by = SUB ** (p.level - level);
+    const here: Spot = { level, face: p.face, i: Math.floor(p.i / by), j: Math.floor(p.j / by) };
+    const G = sideAt(cut, level);
+    for (const dj of [-1, 0, 1])
+      for (const di of [-1, 0, 1]) {
+        const at = di || dj ? spotAt(cut, level, cut.faceWay(here.face, (here.i + 0.5 + di) / G, (here.j + 0.5 + dj) / G)) : here;
+        const key = keyOf(cut, at);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        // (Its own level's as they would be alone: where they are fed hangs on these very streams.)
+        if (level < p.level) out.push(...chordsFed(cut, at, cache));
+        else if (level === 0) out.push(...chordsOf(cut, (at.face * cut.size + at.j) * cut.size + at.i));
+        else {
+          const own = twigOf(cut, at, cache)?.own;
+          if (own) out.push(own);
+        }
+      }
+  }
+  // (As wide as a river is told from, or nothing is seen to cross.)
+  return out.filter((k) => k.wide >= NARROWEST);
+}
+
+/** A cell's rivers as they are once its finer streams are known: one that begins there, from where it is fed (`Fed`). */
+export function chordsFed(cut: Cutter, p: Spot, cache: Twigs): Chord[] {
+  const own = p.level === 0 ? chordsOf(cut, (p.face * cut.size + p.j) * cut.size + p.i) : [twigOf(cut, p, cache)?.own].filter((k) => !!k);
+  if (p.level >= cache.most || !own.some((k) => k.head && k.wide >= NARROWEST)) return own;
+  twigsOf(cut, p.level + 1, p, cache);
+  const begun = cache.fed.get(keyOf(cut, p));
+  if (!begun) return own;
+  return own.map((k) => {
+    const it = k.head ? begun.find((b) => b.from.every((v, e) => v === k.a[e])) : undefined;
+    return it ? { ...k, a: it.a, bedA: it.bedA, fed: it.fed } : k;
+  });
+}
 /** The rivers a finer cell's children drain to: its first level's cell's, or its own stream and those coming into it. */
-function riversOf(cut: Cutter, p: Spot, cache: Map<number, Map<number, Twig>>): Chord[] {
+function riversOf(cut: Cutter, p: Spot, cache: Twigs): Chord[] {
   if (p.level === 0) return chordsOf(cut, (p.face * cut.size + p.j) * cut.size + p.i);
   const twig = twigOf(cut, p, cache);
   return twig ? [...(twig.own ? [twig.own] : []), ...twig.into] : [];
 }
 /** A finer cell's streams. */
-function twigOf(cut: Cutter, p: Spot, cache: Map<number, Map<number, Twig>>): Twig | undefined {
+function twigOf(cut: Cutter, p: Spot, cache: Twigs): Twig | undefined {
   const parent: Spot = { level: p.level - 1, face: p.face, i: Math.floor(p.i / SUB), j: Math.floor(p.j / SUB) };
-  return twigsOf(cut, p.level, parent, () => riversOf(cut, parent, cache), cache).get(keyOf(cut, p));
+  return twigsOf(cut, p.level, parent, cache).get(keyOf(cut, p));
 }
 
 /** The streams round a finer cell, its own and its neighbours' (across its face's edge too): what a sample in it may be near. */
-export function streamsNear(cut: Cutter, level: number, d: V3, cache: Map<number, Map<number, Twig>>, near: Map<number, Piece[]>): Piece[] {
+export function streamsNear(cut: Cutter, level: number, d: V3, cache: Twigs, near: Map<number, Piece[]>): Piece[] {
   const here = spotAt(cut, level, d);
   const key = keyOf(cut, here);
   const kept = near.get(key);
@@ -543,17 +707,17 @@ export function streamsNear(cut: Cutter, level: number, d: V3, cache: Map<number
       const k = keyOf(cut, p);
       if (seen.has(k)) continue;
       seen.add(k);
-      const own = twigOf(cut, p, cache)?.own;
-      if (own) out.push(pieceOf(own));
+      for (const own of chordsFed(cut, p, cache)) out.push(pieceOf(own));
     }
   near.set(key, out);
   return out;
 }
-export type Twigs = Map<number, Map<number, Twig>>;
 
 const mid = (a: V3, b: V3): V3 => unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
 const unit = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 };
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
