@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/tuner/camera/globeMap.ts';
 import { NO_WATER_HERE, RIVER, THREADS_AT, WIDE_AT, YET } from '../src/tuner/camera/nearWater.ts';
 import { LATTICES, SHAPE } from '../src/tuner/camera/relief.ts';
-import { BENDS, BENDS_MOST, bendsAt, bendsIn, bent, RIVER_BENDS_GLSL, threadAt, THREADING } from '../src/tuner/camera/riverBends.ts';
+import { BENDS, BENDS_MOST, bendsAt, bendsIn, bent, RIVER_BENDS_GLSL, THREADING, threadsAt } from '../src/tuner/camera/riverBends.ts';
 import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
 
 const along = (n: number, step: number) => Array.from({ length: n }, (_, k) => [k * step, 120 + 0.31 * k * step, -700 + 0.17 * k * step] as const);
@@ -41,20 +41,30 @@ describe('a braided river’s threads', () => {
     [w[THREADS_AT], w[YET], w[YET + 1]] = [threads, 1, 1];
     return w;
   };
-  it('take some of its bed, in threads many to its width, whatever its width; none asked of a river in one', () => {
-    for (const wide of [13, 31, 80, 300]) {
-      const at = along(8000, wide / 12).map((q) => threadAt(q, river(wide)));
-      const wet = at.map((v) => v < RIVER.braided.line);
-      const share = wet.filter(Boolean).length / at.length;
-      expect(share, String(wide)).toBeGreaterThan(0.12);
-      expect(share, String(wide)).toBeLessThan(0.45);
-      // (From one thread to the next, in its half widths.)
-      const threads = wet.filter((v, k) => v && !wet[k - 1]).length;
-      const apart = (at.length * (1 / 12) * Math.hypot(1, 0.31, 0.17)) / threads;
-      expect(apart, String(wide)).toBeGreaterThan(0.8);
-      expect(apart, String(wide)).toBeLessThan(6);
+  it('follow it: from one bank to the other they hardly change, along it they swing from side to side, so that none runs aside into a bank', () => {
+    for (const wide of [13, 31, 80, 300, 900]) {
+      const w = river(wide);
+      const bed = 2 * wide * (1 + RIVER.braided.wide);
+      let [aside, sides, crossed, last] = [0, 0, 0, 0];
+      const n = 1500;
+      for (let k = 0; k < n; k++) {
+        const q = [k * wide * 0.5, 120, -700] as const;
+        const [a, b] = [threadsAt(q, w), threadsAt([q[0], q[1], q[2] + 1], w)];
+        // (How far its side thread's way moves across a metre across: under one, all but nowhere more, it is never met twice from bank to bank.)
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) * RIVER.braided.side.off * wide > 1) aside++;
+        if (Math.abs(a[1]) > 0.6) sides++;
+        const apart = a[1];
+        if (apart * last < 0) crossed++;
+        last = apart;
+      }
+      expect(aside / n, String(wide)).toBeLessThan(0.03);
+      expect(sides / n, String(wide)).toBeGreaterThan(0.15);
+      // (Its islands: so many of its bed's widths from where its threads cross to where they cross again.)
+      const long = (n * wide * 0.5) / crossed / bed;
+      expect(long, String(wide)).toBeGreaterThan(1.5);
+      expect(long, String(wide)).toBeLessThan(12);
     }
-    expect(threadAt([5, 5, 5], river(31, 0))).toBe(0.5);
+    expect(threadsAt([5, 5, 5], river(31, 0))).toEqual([0, 0]);
   });
 });
 

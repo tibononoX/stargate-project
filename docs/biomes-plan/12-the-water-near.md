@@ -40,8 +40,11 @@ canal. So the rivers alone (their offs, widths, beds and threads: `bent`) are re
 2,100 m down to 13 m (`BENDS`: 6 to 22 % of each). The same for every river, so that they still meet where they did; none at the edge of the map's faces.
 The map itself is unchanged: its tiles, its stored copies and its picture from afar, within half a cell of it.
 
-**A braided river's bed** (`THREADING`, `RIVER.braided`): its own thread, and others winding between its bars, each where a noise 1.7 of its half width
-across goes through its middle, up to 0.9 m deep; its bars up to 0.7 m over the water, all bare gravel (`bedGravel`): nothing grows on them.
+**A river in several threads** (`THREADING`, `threadsAt`; the owner's sketch, 2026-12-16). The water follows the river: it parts round a long island tapered at both ends and joins
+again, and **no arm runs aside into the bank and stops** (so the first try did, its threads taken from a noise that knew nothing of the river's way: refused). So each thread is how far off the
+river's middle it runs, by a noise ten of its half widths long, which hardly changes from bank to bank: it goes on all the river's length, and where two cross an island ends.
+A braided one (`RIVER.braided`) has its main thread and one beside it, in a bed 2.5 times its width; its bars are up to 0.7 m over the water, all bare gravel (`bedGravel`): nothing grows on
+them. One in several channels (`RIVER.branches`) has three, weaving the same way.
 
 Each piece keeps, with its slopes, how deep its water is (under 0: how high it stands over it), a river's share, its salt and its gravel (terrain.ts
 `WATER_KEPT`, 32 bits a point).

@@ -196,7 +196,7 @@ Not heard by ear: its sounds were checked by their tests and types alone.
 **Mended 2026-12-16** (the owner, flying over world 3000 at 10.319 S, 73.029 W: "the rivers needs improvements, the trees surrounding them aren't the biome's one, and the
 trees spawn ON the river itself too"; test/riverBends.test.ts, wetGround.test.ts): phase 8 took a river's bank for a lake's shore, so a belt of swamp cypresses stood along it and
 1.5 m deep in it. Now its biome's own trees, none in its water ([part 13](13-wet-ground.md)). Under them it was a straight canal with square pools: every river winds now, and
-a braided one runs in threads between bars of gravel ([part 12](12-the-water-near.md)). Seen by eight rivers, 9 to 290 m wide. The card's land and the processor's: 0.6 mm apart at most at the
+a braided one parts round long bars of gravel and joins again, as the owner then drew it (its first threads ran aside into the woods: [part 12](12-the-water-near.md)). Seen by eight rivers, 9 to 290 m wide. The card's land and the processor's: 0.6 mm apart at most at the
 finest; their trees the same but for 3 in 1,000, as before. Not timed.
 
 Left, both there before: a jagged wall across a frozen river at 3,600 m (-2.797, -42.757); a brook fades for a stretch where the land's finer pieces end.

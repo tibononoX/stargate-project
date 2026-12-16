@@ -38,7 +38,7 @@ const beside = (list: Piece[], x: number, z: number, box = 450): Beside => {
 /** A place's water with one river by it. */
 const river = (s: number, wide: number, o: { bed?: number; full?: number; threads?: number; calm?: number; surface?: number; salt?: number } = {}): WaterHere =>
   Float32Array.from([o.surface ?? -30_000, 0, o.salt ?? 0, 0, s, wide, o.bed ?? 0, o.calm ?? 1, s, wide, o.bed ?? 0, o.threads ?? 0, o.full ?? 1, o.full ?? 1]);
-const wet = (w: WaterHere, h: number, thread = 0.5, px = 0) => ({ ...waterOn(w, h, thread, px, { ...WETNESS }) });
+const wet = (w: WaterHere, h: number, lies: readonly [number, number] = [0, 0], px = 0) => ({ ...waterOn(w, h, lies, px, { ...WETNESS }) });
 
 describe('the rivers beside a place', () => {
   it('says how far off its river is, on which side, and what it is there', () => {
@@ -130,21 +130,26 @@ describe('what its water makes of the land', () => {
   });
 
   it('braids a river over bare gravel, and parts another into channels with islands between', () => {
-    // (By how far off a thread's middle: riverBends.ts. Its bars no higher than `high`, all of its bed bare gravel, none past it nor by a river in one.)
-    const bars = Array.from({ length: 41 }, (_, k) => wet(river(120, 60, { threads: 1 }), 100, k / 40).depth);
-    expect(bars[0]).toBeCloseTo(RIVER.braided.deep, 5);
-    expect(bars.map((d) => d > 0)).toEqual(bars.map((_, k) => k / 40 < RIVER.braided.line));
-    expect(Math.min(...bars)).toBeCloseTo(-RIVER.braided.high, 5);
-    expect([bedGravel(river(120, 60, { threads: 1 })), bedGravel(river(170, 60, { threads: 1 })), bedGravel(river(120, 60))]).toEqual([1, 0, 0]);
+    // (Two threads, wherever they lie: riverBends.ts. Between them a bar, both at once where they cross, never any water by its banks.)
+    const water = (threads: number, lies: readonly [number, number]) => Array.from({ length: 401 }, (_, k) => wet(river(k - 200, 60, { threads }), 100, lies).depth);
+    const parts = (d: number[]) => d.filter((v, k) => v > 0 && !(d[k - 1]! > 0)).length;
+    expect([parts(water(1, [-1, 1])), parts(water(1, [0.5, 0.15])), parts(water(1, [1, -1]))]).toEqual([2, 1, 2]);
+    for (const a of [-1, -0.4, 0, 0.6, 1])
+      for (const b of [-1, -0.3, 0, 0.7, 1]) {
+        const d = water(1, [a, b]);
+        expect(d.findIndex((v) => v > 0)).toBeGreaterThan(200 - 60 * (1 + RIVER.braided.wide));
+        expect(d.reverse().findIndex((v) => v > 0)).toBeGreaterThan(200 - 60 * (1 + RIVER.braided.wide));
+        expect(Math.min(...d.slice(90, 311))).toBeGreaterThanOrEqual(-RIVER.braided.high - 1e-9);
+      }
+    expect([bedGravel(river(110, 60, { threads: 1 })), bedGravel(river(170, 60, { threads: 1 })), bedGravel(river(120, 60))]).toEqual([1, 0, 0]);
     expect(barredBy({ depth: -0.6, salt: 0, gravel: 1 })).toBe(true);
-    const across = Array.from({ length: 200 }, (_, k) => wet(river(k - 100, 60, { threads: -1 }), 100).depth > 0);
-    expect(across.filter((v, k) => v && !across[k - 1]).length).toBe(3);
+    expect([parts(water(-1, [-1, 1])), parts(water(-1, [0, 0])), parts(water(-1, [1, 1]))]).toEqual([3, 1, 2]);
   });
 
   it('tells a river too narrow for a piece as so much of its land, never half by its depth', () => {
     const W = 10;
     for (const px of [1, 4, 8, 20, 100]) {
-      const depths = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, 5, px).depth);
+      const depths = Array.from({ length: 41 }, (_, k) => wet(river(k - 20, W), 100, [0, 0], px).depth);
       const wide = depths.filter((d) => d > 0).length;
       // (By its depth where that shows it two pieces wide or more, never one point of it here and there: beads, seen from high up; else not at all.)
       expect(wide === 0 || wide >= 2 * px, `${px}: ${wide}`).toBe(true);
@@ -309,7 +314,7 @@ describe('what each piece keeps of it, and the card’s rule', () => {
   it('writes the same numbers in the card’s rule, read by the land’s maker and by what is planted', () => {
     for (const v of [RIVER.steep, RIVER.hills[0], RIVER.deep[2], RIVER.bank[2], RIVER.seen[1]]) expect(NEAR_WATER_GLSL).toContain(String(v));
     for (const text of [MAKER_FS, GROWN_FS]) {
-      expect(text).toContain('vec4 wet = waterOn(water, h, threadOf(own, water), px, u_high);');
+      expect(text).toContain('vec4 wet = waterOn(water, h, threadsOf(own, water), px, u_high);');
       expect(text.split('float landAt(').length).toBe(2);
     }
     expect(GROWN_FS).toContain('treeStands(top, sunk_, seaOver_,');

@@ -21,9 +21,9 @@ export const NO_WATER_HERE: WaterHere = Float32Array.from([-30_000, 0, 0, 0, 1e6
 
 /**
  * A river near one, by half its width W (m): its water lies so far under its plain (`bank`: at least, more by W, at most) and is so deep in its middle
- * (`deep`, the same); its banks `steep` (rise over run). Where it braids, its bed so many times its width, bare gravel, its own thread so much narrower, the
- * rest in threads that wind between its bars (riverBends.ts threadAt: within `line` of a thread's middle, at most `deep` m; past it a bar rises by `rise`, at most `high` m); where it
- * runs in several channels, one so far off on each side, of its width, each so much narrower. Its plain is at its bed's height beside it, and from there goes
+ * (`deep`, the same); its banks `steep` (rise over run). Where it braids, its bed so many times its width, bare gravel, its own thread so much narrower and
+ * swinging so far off its middle (`swing`), another (`side`: so wide, so far off it at most, so deep) parting from it round a long bar and joining it again; a bar rises by `rise` a metre off
+ * its water, at most `high` m (all of its half width; where each runs: riverBends.ts threadsAt). Where it runs in several channels, two more so far off at most, each so much narrower. Its plain is at its bed's height beside it, and from there goes
  * to its map's land over `plain` m or so many of its widths; its hills rise again over `hills` m and so many of its widths, its finest bumps over `bumps`: a
  * brook runs in a valley as wide as a river's, never in a slot through a hill (and no further than it is told of: valleys.ts RIVERS_FELT); from its water the ground is told to rise by `falls` a metre off. A piece of the land too coarse to hold it has none of its bed: none
  * where W is under the first of `seen` of its spacings, all from the second; till then its water is told as so much of the land there (`riverSeen`), not by its
@@ -33,7 +33,7 @@ export const RIVER = {
   bank: [0.5, 0.008, 2.5],
   deep: [0.5, 0.035, 12],
   steep: 0.35,
-  braided: { wide: 1.5, thread: 0.65, line: 0.15, rise: 2.5, deep: 0.9, high: 0.7 },
+  braided: { wide: 1.5, thread: 0.58, swing: 0.45, side: { wide: 0.3, off: 1.7, deep: 1 }, rise: 0.06, high: 0.7 },
   branches: { off: 1.3, thread: 0.6 },
   plain: [450, 2],
   hills: [800, 2],
@@ -117,10 +117,10 @@ export function banksAt(w: WaterHere, high: number, out: Banks = BANKS): Banks {
   out.bumps = calm * own * bumps;
   return out;
 }
-/** How deep a braided river's bed lies there under its water, m (under 0: how high its bar stands over it). */
-const barred = (thread: number) => {
-  const { line, rise, deep, high } = RIVER.braided;
-  return thread < line ? deep * (1 - (thread / line) ** 2) : Math.max(-high, (line - thread) * rise);
+/** How deep a braided river's bed lies there under its water, m (under 0: how high its bar stands over it): `off` its own thread's edge, `a` off its other's middle, half as wide as `wide`. */
+const barOf = (off: number, a: number, wide: number) => {
+  const { side, rise, high } = RIVER.braided;
+  return a < wide ? side.deep * (1 - (a / wide) ** 2) : Math.max(-high, -rise * Math.max(0, Math.min(off, a - wide)));
 };
 /** How much of a place is a braided river's bare gravel, 0 to 1: all its bed (its share of its map's cell says no more than that there is some near). */
 export function bedGravel(w: WaterHere): number {
@@ -142,10 +142,10 @@ const bedOf = (W: number, threads: number) => W * (1 + RIVER.braided.wide * Math
 export type Wet = { ground: number; surface: number; depth: number };
 export const WETNESS: Wet = { ground: 0, surface: -30_000, depth: CLEAR };
 /**
- * Its ground once its rivers' beds are cut into it, `h` so high before (its map's and its relief's, m over the sea), how far off a braided river's threads it is there `thread` (riverBends.ts threadAt), as a
+ * Its ground once its rivers' beds are cut into it, `h` so high before (its map's and its relief's, m over the sea), where the threads of a river in several lie `lies` (riverBends.ts threadsAt), as a
  * piece `px` m apart holds it; and its water there.
  */
-export function waterOn(w: WaterHere, h: number, thread: number, px: number, out: Wet = WETNESS): Wet {
+export function waterOn(w: WaterHere, h: number, lies: readonly [number, number], px: number, out: Wet = WETNESS): Wet {
   let cut = 0;
   let deep = CLEAR;
   let surface = -30_000;
@@ -158,14 +158,15 @@ export function waterOn(w: WaterHere, h: number, thread: number, px: number, out
     const [braids, branches] = [Math.max(0, threads), Math.max(0, -threads)];
     const s = Math.abs(w[r]!);
     const own = W * (1 - RIVER.braided.thread * braids - RIVER.branches.thread * branches);
-    const a = Math.min(s, Math.abs(s - RIVER.branches.off * branches * W));
+    const at = (off: number) => Math.abs(w[r]! - off * W);
+    const a = branches > 0 ? Math.min(s, at(RIVER.branches.off * branches * lies[0]), at(RIVER.branches.off * branches * lies[1])) : at(RIVER.braided.swing * braids * lies[0]);
     const bank = bankOf(W);
     const wide = bank / RIVER.steep;
     // Its bed: its water's, deepest in its middle; its banks.
     let z = a < own ? bank + of3(RIVER.deep, own) * (1 - (a / own) ** 2) : Math.max(0, bank * (1 - (a - own) / wide));
     // (Its bars, bare gravel with threads of water between them.)
     const bars = bedOf(W, braids);
-    if (braids > 0) z = Math.max(z, (bank + barred(thread) * braids) * clamp(1 - (s - bars) / wide, 0, 1) * Math.min(1, 2 * braids));
+    if (braids > 0) z = Math.max(z, (bank + barOf(a - own, at(RIVER.braided.swing * braids * lies[0] + RIVER.braided.side.off * lies[1]), RIVER.braided.side.wide * W) * braids) * clamp(1 - (s - bars) / wide, 0, 1) * Math.min(1, 2 * braids));
     const told = toldBy(held);
     const d = z - bank - 2 * (1 - told) * (bank + of3(RIVER.deep, own) + 0.5) - RIVER.falls * Math.max(0, s - bedOf(W, threads) - wide);
     z *= held;
@@ -242,8 +243,8 @@ vec2 hilly(float relief, float about, float low, vec4 banks) {
   float own = (low + (relief - low) * banks.z) * banks.y;
   return vec2(own, own - (relief - about) * banks.z * banks.y);
 }
-float barred_(float thread) {
-  return thread < ${f(RIVER.braided.line)} ? ${f(RIVER.braided.deep)} * (1.0 - thread * thread / ${f(RIVER.braided.line ** 2)}) : max(${f(-RIVER.braided.high)}, (${f(RIVER.braided.line)} - thread) * ${f(RIVER.braided.rise)});
+float barOf(float off, float a, float wide) {
+  return a < wide ? ${f(RIVER.braided.side.deep)} * (1.0 - (a / wide) * (a / wide)) : max(${f(-RIVER.braided.high)}, ${f(-RIVER.braided.rise)} * max(0.0, min(off, a - wide)));
 }
 // How much of a place is a braided river's bare gravel (bedGravel).
 float bedGravel(Water_ w) {
@@ -256,7 +257,7 @@ float bedGravel(Water_ w) {
   return most;
 }
 // Its ground once its rivers' beds are cut into it; its water's surface (far under where none); how deep it is there (all less from_); 1 where that is a river's.
-vec4 waterOn(Water_ w, float h, float thread, float px, float from_) {
+vec4 waterOn(Water_ w, float h, vec2 lies, float px, float from_) {
   float cut = 0.0;
   float deep = ${f(CLEAR)};
   float surface = -30000.0;
@@ -271,11 +272,11 @@ vec4 waterOn(Water_ w, float h, float thread, float px, float from_) {
     float held = smoothstep(${f(RIVER.seen[0])}, ${f(RIVER.seen[1])}, W / max(px, 1e-3));
     float s = abs(r.x);
     float own = W * (1.0 - ${f(RIVER.braided.thread)} * braids - ${f(RIVER.branches.thread)} * branches);
-    float a = min(s, abs(s - ${f(RIVER.branches.off)} * branches * W));
+    float a = branches > 0.0 ? min(s, min(abs(r.x - ${f(RIVER.branches.off)} * branches * lies.x * W), abs(r.x - ${f(RIVER.branches.off)} * branches * lies.y * W))) : abs(r.x - ${f(RIVER.braided.swing)} * braids * lies.x * W);
     float bank = bankOf(W);
     float wide = bank / ${f(RIVER.steep)};
     float z = a < own ? bank + min(${f(RIVER.deep[2])}, ${f(RIVER.deep[0])} + ${f(RIVER.deep[1])} * own) * (1.0 - (a / own) * (a / own)) : max(0.0, bank * (1.0 - (a - own) / wide));
-    if (braids > 0.0) z = max(z, (bank + barred_(thread) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
+    if (braids > 0.0) z = max(z, (bank + barOf(a - own, abs(r.x - (${f(RIVER.braided.swing)} * braids * lies.x + ${f(RIVER.braided.side.off)} * lies.y) * W), ${f(RIVER.braided.side.wide)} * W) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
     float d = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + min(${f(RIVER.deep[2])}, ${f(RIVER.deep[0])} + ${f(RIVER.deep[1])} * own) + 0.5) - ${f(RIVER.falls)} * max(0.0, s - bedOf(W, threads) - wide);
     cut = max(cut, z * held);
     if (d > deep) {

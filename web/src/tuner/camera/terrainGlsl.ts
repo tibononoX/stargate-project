@@ -308,7 +308,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
-  vec4 wet = waterOn(water, h, threadOf(own, water), px, u_high);
+  vec4 wet = waterOn(water, h, threadsOf(own, water), px, u_high);
   // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
   lastWater = vec4(wet.z, max(riverSeen(water, max(px, 1.0)), ${f(RIVER_TOLD)} * wet.w), water.a.z, max(water.a.w, bedGravel(water)));
   seaHere_ = water.a.x > -0.5;

@@ -14,7 +14,7 @@ import { fireAt, firesNear, SPRING_TREES, levelled, noFire, SMOOTHED, pooled, ty
 import { NO_CRATERS, type CraterWorld } from './craters.ts';
 import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, lowOf, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 import { onWorld } from './planet.ts';
-import { threadAt } from './riverBends.ts';
+import { threadsAt } from './riverBends.ts';
 import { DRY_HERE, SALTED, isWet, NO_WATER_BY, seasOwn, TIDE, tideOf, wateredBy, wetTrees, type WetHere } from './wetGround.ts';
 import { BANKS, banksAt, BARRED, barredBy, bedGravel, CALM, CLEAR, hilly, GRAVEL, NO_WATER_HERE, overWater, riverWithin, SALT, SURFACE, waterOn, WETNESS, type WaterHere } from './nearWater.ts';
 
@@ -373,7 +373,7 @@ export function landOf(land: Land): number {
     return over - high + h;
   }
   // Its rivers' beds cut into it, its water (nearWater.ts).
-  const wet = waterOn(water, h, threadAt(q, water), 0, WETNESS);
+  const wet = waterOn(water, h, threadsAt(q, water), 0, WETNESS);
   [WATER_READ.depth, WATER_READ.surface, WATER_READ.salt, WATER_READ.gravel, WATER_READ.sea] = [wet.depth, wet.depth > 0 ? over - high + wet.surface : -Infinity, water[SALT]!, Math.max(water[GRAVEL]!, bedGravel(water)), wet.depth > 0 && Math.abs(wet.surface) < 0.5];
   // (Whether it is a lake's or a river's; whether the sea's own, as high over it as over its sea: wetGround.ts.)
   WATER_READ.still = Math.abs(water[SURFACE]! - wet.ground - wet.depth) < 1e-3;
@@ -440,7 +440,7 @@ export function bigHeight(x: number, z: number): number {
   const fine = heldFine(q, FORMS, BIG);
   if (!Number.isFinite(high)) return over + shored(high, mid, relief, reliefAbout(belts, BIG)) + bumped(high) * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
   const h = laidOver(burnt, gate, BIG_FORMS) + shoredOver(land, relief, reliefAbout(belts, BIG)) + bumped(OVER) * BANKS.bumps * even * (FINE_AT_GATE + (fine - FINE_AT_GATE) * apronAt(gate));
-  return over - high + (land.water && land.water !== NO_WATER_HERE ? waterOn(land.water, h, threadAt(q, land.water), BIG_FORMS, WETNESS).ground : h);
+  return over - high + (land.water && land.water !== NO_WATER_HERE ? waterOn(land.water, h, threadsAt(q, land.water), BIG_FORMS, WETNESS).ground : h);
 }
 /** Their slope there along x and z (rise over run). */
 export const bigSlope = (x: number, z: number): [number, number] => [(bigHeight(x + 5, z) - bigHeight(x - 5, z)) / 10, (bigHeight(x, z + 5) - bigHeight(x, z - 5)) / 10];

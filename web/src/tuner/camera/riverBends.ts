@@ -36,20 +36,28 @@ export function bent(own: WaterHere, aside: WaterHere): WaterHere {
 }
 
 /**
- * A braided river's threads of water, winding between its bars: where a noise some `size` of its half width across (between the two `lattices` next to that)
- * crosses its middle, so that each runs on and meets the others.
+ * Where the threads of a river in more than one lie across it (the owner's sketch, 2026-12-16: they follow the river, part round a long island and join again; none runs aside into its
+ * bank and ends there): two noises, each -1 to 1, so many of its half width long (`size`; between the two `lattices` next to that) that they hardly change from one bank to the
+ * other. nearWater.ts waterOn takes each as how far off the river's middle a thread runs there: each goes on all its length, and where two cross an island ends. `most`: stretched so much, eased to 1:
+ * a thread stays by one side a while.
  */
-export const THREADING = { size: 1.7, lattices: [2, 1, 0, 13, 12], salt: 2110 } as const;
+export const THREADING = { size: 10, lattices: [0, 13, 12, 11, 9, 8], salt: 2110, most: 1.9 } as const;
 const SIZES = THREADING.lattices.map((i) => LATTICES[i]!);
-/** How far off a thread's middle a place in a braided river's bed is, 0 to 1 (0.5 where it has none to ask for). GLSL threadOf: the same. */
-export function threadAt(q: readonly [number, number, number], w: WaterHere): number {
-  if (!(w[THREADS_AT]! > 0)) return 0.5;
+/** None: a river in one. */
+export const IN_ONE: readonly [number, number] = [0, 0];
+/** GLSL threadsOf: the same. */
+export function threadsAt(q: readonly [number, number, number], w: WaterHere): readonly [number, number] {
+  if (w[THREADS_AT] === 0) return IN_ONE;
   const size = Math.max(SIZES[0]! * 1.0001, Math.min(SIZES.at(-1)! * 0.9999, THREADING.size * Math.max(...WIDE_AT.map((k, i) => w[k]! * w[YET + i]!))));
   let k = 0;
   while (k < SIZES.length - 2 && SIZES[k + 1]! < size) k++;
   const by = Math.log(size / SIZES[k]!) / Math.log(SIZES[k + 1]! / SIZES[k]!);
-  const n = (j: number) => softAt(q, THREADING.lattices[j]!, THREADING.salt + j);
-  return Math.min(1, Math.abs(2 * ((1 - by) * n(k) + by * n(k + 1)) - 1));
+  const n = (j: number, i: number) => softAt(q, THREADING.lattices[j]!, THREADING.salt + 2 * j + i);
+  const one = (i: number) => {
+    const v = Math.max(-1, Math.min(1, THREADING.most * (2 * ((1 - by) * n(k, i) + by * n(k + 1, i)) - 1)));
+    return v * (1.5 - 0.5 * v * v);
+  };
+  return [one(0), one(1)];
 }
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -69,17 +77,18 @@ vec2 bendsAt(vec3 q) {
   return by * smoothstep(0.0, ${f(BENDS.edge)}, min(in_.x, in_.y)) / (${f(Math.PI / 2)} * R_ / ${f(faceCells)});
 }
 const int THREAD_LAT_[${SIZES.length}] = int[${SIZES.length}](${THREADING.lattices.join(', ')});
-float threadOf(vec3 q, Water_ w) {
-  if (w.c.w <= 0.0) return 0.5;
+vec2 threadsOf(vec3 q, Water_ w) {
+  if (w.c.w == 0.0) return vec2(0.0);
   float size = clamp(${f(THREADING.size)} * max(w.b.y * w.full.x, w.c.y * w.full.y), ${f(SIZES[0]! * 1.0001)}, ${f(SIZES.at(-1)! * 0.9999)});
   int k = 0;
   for (int j = 1; j < ${SIZES.length - 1} + u_zero; j++) if (SIZE_ALL_[THREAD_LAT_[j]] < size) k = j;
   float a = SIZE_ALL_[THREAD_LAT_[k]];
   float by = log(size / a) / log(SIZE_ALL_[THREAD_LAT_[k + 1]] / a);
-  float v = 0.0;
+  vec2 v = vec2(0.0);
   for (int j = 0; j < 2 + u_zero; j++) {
     int i = THREAD_LAT_[k + j];
-    v += (j == 0 ? 1.0 - by : by) * lattice_(i, R_ALL_[i], q, ${THREADING.salt} + k + j);
+    v += (j == 0 ? 1.0 - by : by) * vec2(lattice_(i, R_ALL_[i], q, ${THREADING.salt} + 2 * (k + j)), lattice_(i, R_ALL_[i], q, ${THREADING.salt + 1} + 2 * (k + j)));
   }
-  return min(1.0, abs(2.0 * v - 1.0));
+  v = clamp(${f(THREADING.most)} * (2.0 * v - 1.0), -1.0, 1.0);
+  return v * (1.5 - 0.5 * v * v);
 }`;
