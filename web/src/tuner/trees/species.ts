@@ -26,8 +26,8 @@ export type ClimateName = keyof typeof CLIMATES;
 export type Form = 'broad' | 'column' | 'flat' | 'giant' | 'small';
 /** What of it makes its trees: all the worker is sent. `young`: how much stouter than the grown its young stand (a heavy world's); `most`: the tallest any could be there, m. */
 export type Grows = { seed: number; genes: Genes; matter: Matter; young: number; most: number };
-/** Its own way to stand among others (stands.ts), each 0 to 1: the shade it bears; whether it comes first, on ground laid open; how often it grows many from one foot. */
-export type Ways = { shade: number; first: number; many: number };
+/** Its own way to stand among others (stands.ts), each 0 to 1: the shade it bears; whether it comes first, on ground laid open. */
+export type Ways = { shade: number; first: number };
 export type Species = Grows & { ways: Ways; /** Its form, in a word. */ form: Form; mark: WorldMark; colours: Colours; habit: Habit; /** Its own pace, -1 to 1: some weeks before others, or after. */ early: number; year: LeafYear };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -61,14 +61,17 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
   const usual = lerp(5, 32, c.wet ** 0.8 * (0.45 + 0.55 * c.warm)) * lerp(0.8, 1.2, bold) * (1 - 0.35 * c.wind) * (1 - 0.3 * c.open) * mark.height;
   const tall = giant ? Math.min(0.9 * mark.ceiling, usual * lerp(1.35, 1.7, fine)) : Math.min(0.7 * mark.ceiling, usual);
   // Its way to stand: those that bear shade come late and keep their low boughs; those that come first want all the light, and drop them (docs/seeded-trees-plan/01, 07).
-  const [bears, comes, many] = [stream(seed, 20)(), stream(seed, 21)(), stream(seed, 22)()] as const;
-  const ways: Ways = { shade: clamp(lerp(bears, 0.15, 0.6 * c.open)), first: clamp(1.05 - bears + 0.5 * (comes - 0.5)), many: clamp(many * (column ? 0.4 : 1) + 0.25 * (1 - c.wet) + 0.2 * mark.burnt) };
+  const [bears, comes, trunks] = [stream(seed, 20)(), stream(seed, 21)(), stream(seed, 22)] as const;
+  const ways: Ways = { shade: clamp(lerp(bears, 0.15, 0.6 * c.open)), first: clamp(1.05 - bears + 0.5 * (comes - 0.5)) };
+  // Several trunks from one foot: one species in ten or so of a wood, one in three where it is dry or burns, and its trees sprout again from the root (07).
+  const several = !giant && trunks() < (0.1 + 0.3 * clamp((0.6 - c.wet) / 0.25) + 0.2 * mark.burnt) * (column ? 0.4 : 1), stems = several ? 2 + Math.floor(2.99 * trunks()) : 1;
   const weeps = !column && !flat && droop > 0.82 && c.wet > 0.5;
   const genes: Genes = {
     tall,
     wide: tall * lerp(0.36, 0.85, c.open) * (column ? 0.8 : giant ? 0.95 : 1.15) * lerp(0.8, 1.25, spread) * mark.reach,
     base: clamp((column ? lerp(0.08, 0.3, 1 - c.open) : lerp(0.5, 0.2, c.open) * lerp(0.85, 1.15, fine)) * lerp(1.2, 0.72, ways.shade) + 0.14 * mark.burnt, 0, 0.62),
-    foot: footFor(tall, c.open, column) * mark.stout + 0.006 * (mark.bark - 1.6),
+    // (Several trunks: each a little slimmer than one alone would be, so more wood in all at their foot.)
+    foot: (footFor(tall, c.open, column) * mark.stout + 0.006 * (mark.bark - 1.6)) * (1 + 0.18 * (stems - 1)),
     widest: column ? 0.3 : lerp(0.58, 0.42, c.open),
     under: 2,
     over: column ? 1.4 : 2,
@@ -79,6 +82,7 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
     space: column ? 0.25 : lerp(0.4, 0.62, c.open),
     rise: column ? 0.35 : lerp(0.18, 0.02, flat),
     riseSide: (column ? lerp(0.2, 0.05, droop) : flat ? 0 : weeps ? -0.14 * Math.sqrt(w.gravity) : lerp(0.1, -0.02, droop)) + (weeps ? 0 : 0.2 * (1 - mark.reach)),
+    stems,
     shed: (column ? 0.12 : lerp(0.18, 0.34, 1 - c.open)) + 0.06 * mark.burnt,
     wander: lerp(0.18, 0.42, (1 - c.wet) * 0.7 + 0.3 * c.wind),
     crook: (0.2 * (1 - c.wet) + 0.1 * c.wind) * (column ? 0.4 : 1),
@@ -142,7 +146,7 @@ export function genesAt(g: Genes, age: number, young = 1, most = Infinity): Gene
 const matterAt = (m: Matter, age: number): Matter => ({ ...m, bark: barkAt(m.bark, age), ...(isDead(age) ? { twigCol: mix(m.twigCol, [0.4, 0.37, 0.33], 0.7) } : {}) });
 
 /** What became of a tree: how many tries it took, what was wrong with those left (and with it, if none was good), its time, ms. */
-export type Grown = { tree: Tree; facts: { tries: number; wrong: string[]; grew: number; meshed: number; tall: number } };
+export type Grown = { tree: Tree; facts: { tries: number; wrong: string[]; grew: number; meshed: number; tall: number; /** Where a young tree may grow on it, a dead one broken or fallen (ageing.ts); the far end of what lies of it. */ perch?: V3; end?: V3 } };
 const TRIES = 6;
 
 /** One tree of a species, by its own seed: so much taller, broader, more bent or lopsided than its kin; grown again when its check finds a fault. */
@@ -167,5 +171,5 @@ export function makeGrown(species: Grows, tree: number, age: number): Grown {
   }
   const grew = performance.now() - started;
   const salt = species.seed * 31 + tree, left = agedBy(best!, age, salt), tree3d = treeFrom(left, matterAt(species.matter, age), salt, age);
-  return { tree: tree3d, facts: { tries, wrong, grew: Math.round(grew), meshed: Math.round(performance.now() - started - grew), tall: left.top } };
+  return { tree: tree3d, facts: { tries, wrong, grew: Math.round(grew), meshed: Math.round(performance.now() - started - grew), tall: left.top, ...(left.perch ? { perch: left.perch } : {}), ...(left.end ? { end: left.end } : {}) } };
 }

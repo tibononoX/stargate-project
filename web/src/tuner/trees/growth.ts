@@ -3,6 +3,8 @@
 // what it carries asks (the pipe model): Palubicki's way (2009), written from the published rules. Its skeleton alone: grownMesh.ts makes it a tree.
 // For plants as a whole, not trees only. Pure; some tenth of a second: in treeWorker.ts.
 
+import type { Cut } from './breaks.ts';
+
 export type V3 = [number, number, number];
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -10,7 +12,7 @@ export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
-const rot = (v: V3, axis: V3, a: number): V3 => {
+export const rot = (v: V3, axis: V3, a: number): V3 => {
   const [c, s] = [Math.cos(a), Math.sin(a)];
   return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
 };
@@ -47,6 +49,8 @@ export type Genes = {
   riseSide: number;
   /** How little light a bough may have on its ends before it falls (0 to 1). */
   shed: number;
+  /** How many trunks leave its one foot: one tree still, one crown over them all (two to four; 1 for most). */
+  stems: number;
   /** How it wanders from shoot to shoot; how bent its trunk is; how lopsided its crown. */
   wander: number;
   crook: number;
@@ -60,6 +64,13 @@ export type Genes = {
 export type Joint = { p: V3; r: number; parent: number; main: number; sides: number[]; order: number; /** How many joints on to its farthest end. */ far: number; /** Dead wood, no leaf on it; broken off there (ageing.ts). */ bare?: boolean; broke?: boolean };
 export type Skeleton = {
   joints: Joint[];
+  /** Where its thick wood is broken (breaks.ts); if it lies, where its foot is, and the way its trunk goes from there. */
+  cuts?: Cut[];
+  lies?: { at: V3; up: V3 };
+  /** A dead one's: where a young tree may have taken root on it, torn wood or the top of a log. */
+  perch?: V3;
+  /** How far what lies of it goes: its far end. */
+  end?: V3;
   /** How high it stands, its crown's foot, m. */
   top: number;
   base: number;
@@ -152,23 +163,31 @@ export function grow(seed: number, g: Genes): Skeleton {
   };
   const wild = (k: number): V3 => [(r() - 0.5) * k, (r() - 0.5) * k, (r() - 0.5) * k];
   // Its bare stem first, up to its crown, bent its own way.
-  let at = joint([0, 0, 0], [0, 1, 0], -1, 0, 0);
+  // (Several trunks: each leans out of the one foot its own way round, and up again: they share the room over them, so each bears its own side of one crown.)
+  const root = joint([0, 0, 0], [0, 1, 0], -1, 0, 0), stems = Math.max(1, Math.min(4, Math.round(g.stems)));
   const bent = r() * 6.28;
-  const bare = Math.max(1, Math.round(y0 / step));
-  for (let k = 0; k < bare; k++) {
-    const b = g.crook * Math.cos((3.1 * k) / bare);
-    const w = wild(g.wander * 0.6);
-    const way = unit(add(N[at]!.way, [w[0] + Math.cos(bent) * b, 0.35, w[2] + Math.sin(bent) * b]));
-    const i = joint(add(N[at]!.p, mul(way, step)), way, at, 0, 0);
-    N[at]!.main = i;
-    N[at]!.tip = false;
-    at = i;
-    if (k >= bare - 2) bud(i);
+  const bare = Math.max(stems > 1 ? 3 : 1, Math.round(y0 / step));
+  for (let s = 0; s < stems; s++) {
+    let at = root;
+    const a = bent + (6.28 * (s + (s ? 0.5 * (r() - 0.5) : 0))) / stems, lean = stems > 1 ? Math.min(0.62, (0.5 * half) / Math.max(2 * step, y0)) * (s ? 0.75 + 0.5 * r() : 1) : 0;
+    if (lean) N[root]!.way = unit([Math.cos(a) * lean, 1, Math.sin(a) * lean]);
+    for (let k = 0; k < bare; k++) {
+      const b = g.crook * Math.cos((3.1 * k) / bare) + 0.35 * lean;
+      const w = wild(g.wander * 0.6);
+      const way = unit(add(N[at]!.way, [w[0] + Math.cos(a) * b, 0.35, w[2] + Math.sin(a) * b]));
+      const i = joint(add(N[at]!.p, mul(way, step)), way, at, 0, 0);
+      if (at === root && s) N[root]!.sides.push(i);
+      else N[at]!.main = i;
+      N[at]!.tip = false;
+      at = i;
+      if (k >= bare - 2) bud(i);
+    }
   }
 
   const see = 4 * step, wideOpen = Math.cos(1.15), shadeCell = 1.6 * step;
   const cellOf = (p: V3) => [Math.floor(p[0] / shadeCell), Math.floor(p[1] / shadeCell), Math.floor(p[2] / shadeCell)] as const;
-  for (let year = 0; year < g.years; year++) {
+  // (Several trunks share what one would have: some years more, to reach as high.)
+  for (let year = 0; year < g.years + 3 * (stems - 1); year++) {
     // The room taken by what grew last year; then what each bud sees of the rest, each point given to the nearest bud that sees it.
     for (const n of N)
       if (!n.dead && n.born === year)
@@ -374,6 +393,7 @@ export function faults(t: Skeleton, g: Genes): string[] {
   if (t.top < 0.8 * g.tall) out.push('too low');
   if (t.top > 1.25 * g.tall) out.push('too high');
   if (t.reach < 0.6) out.push('too narrow');
-  if (t.back > 0.3) out.push('boughs turned back');
+  // (Read from the middle of its foot: of several trunks, each leaning out, the inner boughs always point to it.)
+  if (t.back > 0.3 && g.stems < 2) out.push('boughs turned back');
   return out;
 }

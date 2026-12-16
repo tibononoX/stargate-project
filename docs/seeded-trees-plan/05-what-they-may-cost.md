@@ -61,7 +61,7 @@ some 10 s, mostly its programs and its land: the trees fit inside, as today's do
 
 | | At most |
 |---|---|
-| Species a world; models | 24; 72 |
+| Species a world; models | 24; 72, then 168 ("Every species in seven ages", below) |
 | A tree's growth | 3,600 joints, 26,000 points of room, 6 tries |
 | A tree's triangles | Its limit above |
 | Its corners in memory | 94 MB for 60 models now, 48 bytes a corner; packed in 16 (place, normal, colour, leaf), some 40 MB for 72 |
@@ -97,8 +97,20 @@ level from the first's surface, not meshed again.
 Before and after, at the same places, the same light, one game open: the trees' time at the gate, deep in a wood, at a wood's edge, 1 km up; the land's load, from click to first picture; memory. A phase that makes
 any of them worse than today is not done.
 
-## With four ages more (2026-12-16)
+## Every species in seven ages (2026-12-16)
 
-Half-grown, ancient, dead and ancient dead are four models more a species. Not for all: **the two most common species of each land alone** have them, so that a world's ten or so main ones add some 40 models to its 72: **112 at most**
-(proposed, the 72 was what the owner agreed to). Some 8 s more of one thread, 2 more shared by four; their far pictures some 64 MB; an ancient one is as heavy as an old, a dead one a third. They are few in a wood (six ancient and
-thirty-odd dead among 1,273 trees in the tool's patch), so the frame hardly knows them.
+The owner: "don't limit the new types added to only a few species, all trees should have them". So 24 species are **168 models**, not the 72 agreed before. Measured over 24 species of four lands (one thread of the owner's machine):
+
+| Age | To grow, s | Triangles, in full and middle | MB |
+|---|---|---|---|
+| Young | 0.18 | 3,600 / 1,300 | 0.7 |
+| Half-grown | 0.19 | 6,800 / 2,400 | 1.3 |
+| Grown | 0.33 | 9,900 / 3,500 | 1.9 |
+| Old | 0.32 | 12,900 / 4,500 | 2.5 |
+| Ancient | 0.54 | 13,900 / 4,700 | 2.7 |
+| Dead | 0.43 | 1,300 / 400 | 0.2 |
+| Ancient dead | 0.37 | 2,100 / 600 | 0.4 |
+| **A species** | **2.3** | | **9.8** |
+
+**A whole world: 56 s of one thread, 14 shared by four**, 234 MB of triangles and some 270 of far pictures. Too long to wait for, so (proposed, for phase 4): the land one arrives in first, its four to six species (3 s or so by four threads),
+the rest in the background, the nearest lands first; the triangles of those far from the player let go, their far pictures kept.

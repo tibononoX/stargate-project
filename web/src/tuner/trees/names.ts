@@ -20,6 +20,7 @@ export function traitsOf(s: Species): Trait[] {
     ['argentea', 'Silver', c.guise === 'silver' ? 1.15 : 0],
     ['glauca', 'Blue-grey', c.guise === 'wax' ? 1 : 0],
     ['pendula', 'Weeping', g.riseSide < -0.07 ? 1.1 : 0],
+    ['multicaulis', 'Manystem', g.stems > 1 ? 1.05 : 0],
     ['papyrifera', 'Paperbark', m.bark.kind === 'paper' ? 0.95 : 0],
     ['decorticans', 'Peeling', m.bark.kind === 'shedding' ? 0.85 : 0],
     ['tessellata', 'Chequered', m.bark.kind === 'plated' ? 0.5 + 0.3 * m.bark.furrow : 0],

@@ -59,10 +59,11 @@ export type Laid = { segs: Seg[]; tubes: { pts: V3[]; radii: number[]; sides: nu
  * or its twigs be stretched over its place (the spikes they saw next): one too thin for a tube is one flat card from its foot to its end, as thick as it is.
  * `size`: how far a card goes on past its end, for its last leaves. `coarse`: so many times simpler.
  */
-export function layWood({ joints }: Skeleton, MID: boolean, coarse: number, size = 0.5): Laid {
+export function layWood({ joints, cuts, lies: fallen }: Skeleton, MID: boolean, coarse: number, size = 0.5): Laid {
   const foot = joints[0]!.r;
   // (Never so coarse a grid that its trunk's own foot is lost in it. As a surface only what is well thicker than that: thinner, it was cut into pieces.)
-  const cell = Math.min(foot * 0.55, Math.min(0.15, Math.max(0.045, foot * 0.28)) * (MID ? 1.9 : 1) * Math.sqrt(coarse));
+  // (Finer where it is broken: its splinters are no wider.)
+  const cell = Math.min(foot * 0.55, (cuts?.length ? Math.min(0.13, Math.max(0.035, foot * 0.19)) : Math.min(0.15, Math.max(0.045, foot * 0.28))) * (MID ? 1.9 : 1) * Math.sqrt(coarse));
   const thin = Math.max(cell * (MID ? 1.5 : 1.13), foot * (MID ? 0.5 : 0.4));
   const out: Laid = { segs: [], tubes: [], cards: [], on: joints.map(() => null), cell };
   // (How many shoots' ends each joint bears.)
@@ -77,7 +78,7 @@ export function layWood({ joints }: Skeleton, MID: boolean, coarse: number, size
     for (let k = i; joints[k]!.main >= 0; ) line.push((k = joints[k]!.main));
     // (A side bough as thick where it leaves as it is after, not as its stem.)
     const rad = (k: number) => (k === 0 && j.parent >= 0 ? j.r * 1.08 : joints[line[k]!]!.r);
-    const at = (k: number): V3 => (k === 0 && from ? from : line[k] === 0 ? [0, -0.3, 0] : joints[line[k]!]!.p);
+    const at = (k: number): V3 => (k === 0 && from ? from : line[k] === 0 && !fallen ? [0, -0.3, 0] : joints[line[k]!]!.p);
     const lies = (k: number, p: V3) => {
       if (k || !from) out.on[line[k]!] = p;
     };
@@ -110,6 +111,8 @@ export function layWood({ joints }: Skeleton, MID: boolean, coarse: number, size
     const every = Math.max(1, Math.round(MID ? 4 * coarse : (rad(k) > 0.03 ? 2 : 3) * up));
     const kept: number[] = [];
     for (let q = k; q < last; q += every) kept.push(q);
+    // (A snapped one as thick as it is to its last joint, then its blunt end.)
+    if (tip.broke && last === end && last > k && kept.at(-1) !== last - 1) kept.push(last - 1);
     kept.push(last);
     for (let n = 1; n < kept.length; n++) {
       const [a, b] = [kept[n - 1]!, kept[n]!], [pa, pb] = [at(a), at(b)];
@@ -129,20 +132,23 @@ function wood(m: Mesh, t: Skeleton, o: Matter, seed: number, MID: boolean, coars
   const laid = layWood(t, MID, coarse, cardFor(t, o));
   for (const { pts, radii, sides } of laid.tubes) limb(m, pts, radii[0]!, radii.at(-1)!, sides, o.bark.col, MAT.bark, 0, 0, () => 0.5, radii);
   const segs = [...laid.segs];
-  roots(segs, t.joints[0]!.r, stream(seed, 41));
-  skin(m, segs, MAT.bark, laid.cell, MID, coarse);
+  roots(segs, t.joints[0]!.r, stream(seed, 41), t.lies && { ...t.lies, least: 1.15 * laid.cell });
+  skin(m, segs, MAT.bark, laid.cell, MID, coarse, t.cuts);
   return laid;
 }
 
-/** Its roots, flaring into the ground. */
-function roots(segs: Seg[], r0: number, r: () => number) {
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * 6.28 + r() * 0.8, out: V3 = [Math.cos(a), 0, Math.sin(a)], far = r0 * (1.7 + 0.5 * r());
+/** Its roots, flaring into the ground; a fallen one's (`lies`) torn out with it, more of them, broken short, round its upturned foot, never thinner than `least`, or the grid would leave bits of them in the air. */
+function roots(segs: Seg[], r0: number, r: () => number, lies?: { at: V3; up: V3; least: number }) {
+  const many = lies ? 10 : 5, up = lies?.up ?? [0, 1, 0], e1 = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(up, e1);
+  const thick = (k: number) => Math.max(lies?.least ?? 0, r0 * (0.46 - (lies ? 0.06 : 0.075) * k));
+  const put = (p: V3): V3 => (lies ? add(lies.at, add(add(mul(e1, p[0]), mul(up, p[1])), mul(e2, p[2]))) : p);
+  for (let i = 0; i < many; i++) {
+    const a = (i / many) * 6.28 + r() * 0.8, out: V3 = [Math.cos(a), 0, Math.sin(a)], far = r0 * (1.7 + (lies ? 1.5 : 0.5) * r());
     const at = (k: number): V3 => {
       const u = k / 4;
-      return add(mul(out, r0 * 0.3 + (far - r0 * 0.3) * u), [0, r0 * 1.4 * (1 - u) ** 1.5 - 0.12 * u, 0]);
+      return add(mul(out, r0 * 0.3 + (far - r0 * 0.3) * u), [0, r0 * (lies ? 0.4 * (1 - u) + 0.25 * u * Math.cos(5 * a) : 1.4 * (1 - u) ** 1.5) - (lies ? 0 : 0.12 * u), 0]);
     };
-    for (let k = 0; k < 4; k++) segs.push({ chain: 9000 + i, a: at(k), b: at(k + 1), ra: r0 * (0.46 - 0.075 * k), rb: r0 * (0.46 - 0.075 * (k + 1)) });
+    for (let k = 0; k < 4; k++) segs.push({ chain: 9000 + i, a: put(at(k)), b: put(at(k + 1)), ra: thick(k), rb: thick(k + 1) });
   }
 }
 

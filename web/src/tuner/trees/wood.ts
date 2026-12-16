@@ -1,6 +1,7 @@
 // A grown tree's thick wood as one smooth surface: its limbs tapered capsules blended into one another, meshed by surface nets and simplified, as the
 // hand-made trees' (make.ts woodMesh; `coarse`: so many times simpler), but worked out near the wood alone: a tall crown is nearly all air. Each corner's colour the way the wood runs.
-import { simplify, woodStray, type Mesh, type Seg } from './make.ts';
+import { cutter, type Cut } from './breaks.ts';
+import { MAT, simplify, woodStray, type Mesh, type Seg } from './make.ts';
 
 type V3 = [number, number, number];
 /** The most cells its grid may have: a coarser one over that. */
@@ -8,7 +9,32 @@ const MOST = 7e6;
 /** Nothing meshed deeper than this under the ground, m: the open end of its foot, out of sight. */
 const UNDER = -0.45;
 
-export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, middle: boolean, coarse = 1) {
+/**
+ * Bits of wood held by nothing, gone from the field: a break's cut through a root or a bough leaves its end in the air (the owner saw "flying roots", 2026-12-16). Each piece on
+ * its own under a fortieth of the biggest is one; a trunk's fallen top, far more than that, stays.
+ */
+function loose(F: Float32Array, nx: number, ny: number, nz: number) {
+  const row = nx, sheet = nx * ny, of = new Int32Array(F.length), pieces: number[][] = [];
+  for (let s = 0; s < F.length; s++) {
+    if (F[s]! >= 0 || of[s]) continue;
+    const mine = [s];
+    of[s] = pieces.push(mine);
+    for (let k = 0; k < mine.length; k++) {
+      const i = mine[k]!, x = i % row, y = Math.floor(i / row) % ny, z = Math.floor(i / sheet);
+      const to = [x > 0 ? i - 1 : -1, x < nx - 1 ? i + 1 : -1, y > 0 ? i - row : -1, y < ny - 1 ? i + row : -1, z > 0 ? i - sheet : -1, z < nz - 1 ? i + sheet : -1];
+      for (const j of to)
+        if (j >= 0 && F[j]! < 0 && !of[j]) {
+          of[j] = of[i]!;
+          mine.push(j);
+        }
+    }
+  }
+  const most = pieces.reduce((s, p) => Math.max(s, p.length), 0), floor = 3 * row;
+  // (Small, or hardly more and high over the ground.)
+  for (const p of pieces) if (p.length < most / 40 || (p.length < most / 8 && p.every((i) => i % sheet > floor))) for (const i of p) F[i] = 1;
+}
+
+export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, middle: boolean, coarse = 1, cuts: readonly Cut[] = []) {
   if (!segs.length) return;
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
   for (const s of segs)
@@ -63,6 +89,17 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
       D[i] = Infinity;
     }
   }
+
+  // What its breaks took (breaks.ts), their faces torn wood: each triangle wholly on one, flat, of another material.
+  const torn = cuts.map((c) => ({ p: c.p, ...cutter(c) }));
+  for (const { p, at, far } of torn) {
+    const [x0, y0, z0] = [0, 1, 2].map((k) => Math.max(0, Math.floor((p[k]! - far - lo[k]!) / cell))) as V3, [x1, y1, z1] = [0, 1, 2].map((k) => Math.min([nx, ny, nz][k]! - 1, Math.ceil((p[k]! + far - lo[k]!) / cell))) as V3;
+    for (let z = z0; z <= z1; z++)
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0, i = z * sheet + y * row + x0; x <= x1; x++, i++) if (F[i]! < cell) F[i] = Math.max(F[i]!, at([lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell]));
+  }
+  if (torn.length) loose(F, nx, ny, nz);
+  const onBreak = (c: number) => torn.some(({ at }) => at(verts[c]!) > -0.45 * cell);
 
   // Surface nets: a corner in each cell the surface crosses, at the mean of its crossings.
   const vid = new Int32Array(F.length).fill(-1);
@@ -145,5 +182,15 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
     look.set(c, made);
     return made;
   };
-  for (const i of kept) m.out.push(...corner(i));
+  for (let t = 0; t < kept.length; t += 3) {
+    const three = [kept[t]!, kept[t + 1]!, kept[t + 2]!];
+    if (!torn.length || !three.every(onBreak)) for (const i of three) m.out.push(...corner(i));
+    else {
+      const [a, b, c] = three.map((i) => verts[i]!) as [V3, V3, V3], [p, q] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]] as [V3, V3];
+      let n: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+      const ln = Math.hypot(...n) || 1, soft = corner(three[0]!), way = n[0] * soft[3]! + n[1] * soft[4]! + n[2] * soft[5]! < 0 ? -1 : 1;
+      n = [(way * n[0]) / ln, (way * n[1]) / ln, (way * n[2]) / ln];
+      for (const i of three) m.out.push(...verts[i]!, ...n, ...corner(i).slice(6, 9), MAT.torn, 0, 0);
+    }
+  }
 }

@@ -12,14 +12,14 @@ import { ANCIENT, DEAD, DIED, GROWN, OLD, RELIC, YOUNG } from './ageing.ts';
 import type { Ways } from './species.ts';
 
 type V3 = [number, number, number];
-/** One of the patch's species: how many of its trees are it, how far a grown one's crown reaches, m (the game stands a kind's trees apart by that, whatever their age); whether it has
- * ancient and dead ones; its own way to stand (species.ts Ways), for the new rule (stands.ts). */
-export type Cast = { share: number; reach: number; olds: boolean } & Ways;
+/** One of the patch's species: how many of its trees are it, how far a grown one's crown reaches, m (the game stands a kind's trees apart by that, whatever their age);
+ * its own way to stand (species.ts Ways), for the new rule (stands.ts). */
+export type Cast = { share: number; reach: number } & Ways;
 /** A patch asked for (`ancient`, `dead`: how many trees in one are so): its land, how many of the trees its land's rule grows stand (1 all: fewer where it burns, or is dim), the spot, the world (its mounds), its
  * species; `giants`: the last of them, one tree in sixty, over the others. */
 export type PatchAsk = { cover: Cover; share: number; spot: number; world: number; cast: readonly Cast[]; giants: boolean; ancient: number; dead: number; /** By the new rule (stands.ts), or today's. */ rule: 'now' | 'new' };
 /** A tree that stands: which of the cast, its age, where, m from the patch's middle, its size (1 its model's), its turn. */
-export type Stands = { who: number; age: number; at: [number, number]; size: number; turn: number; /** Under others' crowns (stands.ts). */ under?: boolean };
+export type Stands = { who: number; age: number; at: [number, number]; size: number; turn: number; /** It grows on the dead tree that stands there, if that one is broken or fallen. */ on?: boolean; /** Under others' crowns (stands.ts); how far its own crown reaches, m. */ under?: boolean; reach: number };
 
 /** A cell's side, m (the planet's are 4 to 5.6); the patch's, in cells. */
 export const CELL = 5;
@@ -68,8 +68,8 @@ export function patchOf({ cover, share, spot, world, cast, giants, ancient, dead
       const edge = edgeBy(p, m);
       const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
       // (The game's three shapes: no half-grown ones here. The very old among the grown and the old, well within the wood; the dead anywhere but a young stand. An ancient one was there first: it keeps its room.)
-      const fate = cast[who]!.olds ? (drawOf(h, 4) >>> 8) / 2 ** 24 : 1, usual = giant ? GROWN : [YOUNG, GROWN, OLD][shapeOf(h0, young!, old!)]!;
-      const age = burn === 0 || giant ? usual : fate < ancient * DIED ? RELIC : fate < ancient ? ANCIENT : fate < ancient + dead ? DEAD : usual;
+      const fate = (drawOf(h, 4) >>> 8) / 2 ** 24, usual = giant ? GROWN : [YOUNG, GROWN, OLD][shapeOf(h0, young!, old!)]!;
+      const age = burn === 0 ? usual : fate < ancient * DIED ? RELIC : fate < ancient ? ANCIENT : fate < ancient + dead ? DEAD : usual;
       const vast = age === ANCIENT || age === RELIC, size = (vast ? 0.9 + 0.25 * (sizeOf(h0) - 0.75) : sizeOf(h0)) * tallOf(0, 0, burn);
       return { who, age, size, at: [(a - round + u - ACROSS / 2) * CELL, (b - round + v - ACROSS / 2) * CELL], turn: (drawOf(h0, 1) & 1023) * (Math.PI / 512), order: drawOf(h, 1) * (vast ? 1e-6 : 1), reach: cast[who]!.reach * CROWN_OF * size * (age === ANCIENT ? VAST : 1) };
     };
@@ -88,7 +88,7 @@ export function patchOf({ cover, share, spot, world, cast, giants, ancient, dead
           const o = di || dj ? grownAt(a + di, b + dj) : null;
           if (o && o.order < g.order && Math.hypot(o.at[0] - g.at[0], o.at[1] - g.at[1]) < APART * (o.reach + g.reach)) first = false;
         }
-      if (first) out.push({ who: g.who, age: g.age, at: g.at, size: g.size, turn: g.turn });
+      if (first) out.push({ who: g.who, age: g.age, at: g.at, size: g.size, turn: g.turn, reach: g.reach });
     }
   return out;
 }

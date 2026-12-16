@@ -9,6 +9,7 @@
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { EVEN, type Look } from './kinds.ts';
+import { LAND_GLSL, landAt, LANDS, slopeAt, type Land } from './lay.ts';
 import { MAT, STRIDE, type Tree } from './make.ts';
 
 type V3 = readonly [number, number, number];
@@ -21,7 +22,7 @@ export type TreeLevel = 'full' | 'mid' | 'impostor';
  * A tree to draw: which, how, where its foot is (x, z, m), turned so far round its trunk (radians); `shown`: the share of its pixels drawn, by a
  * dither fixed on the screen (from, to: 0 to 1; all of them if left out). Two levels of one tree fading into each other share them out.
  */
-export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number]; look?: Look; size?: number };
+export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; /** How high its foot is, m: the ground's height there, a stump's on it; the slope it meets there (lay.ts leanOf), and whether it lies along it, or stands. */ high?: number; lean?: readonly [number, number]; lies?: boolean; turn?: number; shown?: readonly [number, number]; look?: Look; size?: number };
 
 /**
  * Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. In full to 18 m, not 30 (the owner's
@@ -528,6 +529,19 @@ void main() {
   if (u_pass == 1) q = vec3(q.x - u_sunWorld.x / u_sunWorld.y * q.y, 0.002, q.z - u_sunWorld.z / u_sunWorld.y * q.y);
   gl_Position = u_view * vec4(q, 1.0);
 }`;
+// A grown tree on the tree maker's ground (lay.ts): one that lies follows the slope; of one that stands its foot alone, its roots bent to it. Its shadow on the ground where the sun's line
+// through each corner meets it, found step by step.
+const ON_LAND = `${LAND_GLSL}
+uniform vec2 u_lean; uniform float u_lies;
+vec3 shadowOn(vec3 q, vec3 sun) {
+  if (u_land == vec2(0.0)) return vec3(q.x - sun.x / sun.y * q.y, 0.002, q.z - sun.z / sun.y * q.y);
+  vec3 p = q;
+  for (int i = 0; i < 6; i++) p -= sun * ((p.y - landAt(p.xz)) / sun.y);
+  return vec3(p.x, landAt(p.xz) + 0.04, p.z);
+}`;
+const GROWN_VS = FLORA_VS.replace('void main() {', `${ON_LAND}\nvoid main() {`)
+  .replace('  if (u_pass == 1)', '  q.y += dot(u_lean, q.xz - u_offset.xz) * max(u_lies, 1.0 - smoothstep(0.0, 1.5, a_at.y * u_size));\n  if (u_pass == 1)')
+  .replace('q = vec3(q.x - u_sunWorld.x / u_sunWorld.y * q.y, 0.002, q.z - u_sunWorld.z / u_sunWorld.y * q.y);', 'q = shadowOn(q, u_sunWorld);');
 const FLORA_FS = FS.replace('in vec3 v_normal;', 'flat in float v_k; in vec3 v_normal;')
   .replace('void main() {', `${FLORA_GLSL}\nvoid main() {`)
   .replace('if (cut(v_mat, v_uv)) discard;', 'int is_ = yearOf(v_mat, v_k);\n  if (cutFlora(v_mat, v_uv, is_)) discard;')
@@ -617,6 +631,12 @@ int sprayOf(vec2 uv, out vec2 q) {
 export const BARK_GLSL = `
 // How deep its furrows, how far apart (m), how long its ridges, how much has peeled; what is under it, its dashes; its moss, its lichen.
 uniform vec4 u_barkA; uniform vec4 u_barkB; uniform vec4 u_barkC;
+// Wood torn open (breaks.ts): pale, streaked along its grain, darker in its depth.
+vec3 tornWood(vec3 at, vec3 runs) {
+  vec3 A = normalize(runs), s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))), s2 = cross(A, s1);
+  vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
+  return mix(u_bark, vec3(0.5, 0.42, 0.32), 0.6) * (0.66 + 0.34 * vn3(q * vec3(38.0, 38.0, 2.5)) + 0.16 * vn3(q * vec3(9.0, 9.0, 1.2)));
+}
 vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
   vec3 A = normalize(runs), s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))), s2 = cross(A, s1), n0 = n;
   vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
@@ -655,6 +675,7 @@ const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\
   .replace(
     '  if (smallLeaves(mat)) {',
     `  if (mat == ${MAT.bark}) { foliage = 0.0; return grownBark(at, colour, sun, n); }
+  if (mat == ${MAT.torn}) { foliage = 0.0; return tornWood(at, colour); }
   if (mat == ${MAT.spray}) {
     foliage = 1.0;
     vec2 q; int i = sprayOf(uv, q);
@@ -683,7 +704,7 @@ const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\
   }
   if (u_pass == 2) {`,
   );
-export const GROWN_SOURCES = (): readonly [string, string] => [FLORA_VS, GROWN_FS];
+export const GROWN_SOURCES = (): readonly [string, string] => [GROWN_VS, GROWN_FS];
 /** A grown tree's leaf and its bark, where the program draws them. */
 function setLeaf(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, tree: Tree) {
   if (u.u_leafA && tree.leaf) for (const [k, at] of [u.u_leafA, u.u_leafB, u.u_leafC].entries()) if (at) gl.uniform4fv(at, tree.leaf.slice(k * 4, k * 4 + 4));
@@ -791,10 +812,14 @@ ${twigs ? TWIG_HAZE : '  if (colour.a < 0.5) return false;'}
 `;
 /** The same, its pictures in a texture of their own (`impostorGlsl(true)`: in a 2D array of them, a layer a tree, `layer`). */
 export const IMPOSTOR_GLSL = impostorGlsl();
+/** On the tree maker's ground: the picture of one that lies slanted with it; its shadow where its middle's falls. */
+const GROWN_IMPOSTOR_VS = IMPOSTOR_VS.replace('out vec3 v_p;', `out vec3 v_p; out float v_low;\n${ON_LAND}`)
+  .replace('  vec3 q = u_centre + p;', '  v_low = u_lies * dot(u_lean, p.xz);\n  vec3 q = u_centre + p + vec3(0.0, v_low, 0.0);')
+  .replace(/q = vec3\(q\.x - u_sun\.x[^;]+;/, 'q = shadowOn(q, u_sun);');
 
 const impostorFs = (twigs: boolean) => `#version 300 es
 precision highp float; precision highp int;
-in vec3 v_p;
+in vec3 v_p;${twigs ? ' in float v_low;' : '\nconst float v_low = 0.0;'}
 uniform int u_pass; uniform vec3 u_sun; uniform mat4 u_view;
 uniform vec2 u_shown;
 ${SHOWN_GLSL}
@@ -811,18 +836,32 @@ void main() {
   if (!shownBy(u_shown)) discard;
   vec3 col, n; float depth, foliage, ao;
   if (!impostorAt(u_colour, u_surface, 0.0, u_radius, turned(v_p, -u_turn), turned(u_toward, -u_turn), col, n, depth, foliage, ao)) discard;
-  if (u_pass == 1) { o = vec4(0, 0, 0, dithered(cover_)); return; }
+  if (u_pass == 1) { o = vec4(0, 0, 0, dithered(cover_));
+    // (One flat square for its shadow, on ground that is not: let it lie a twenty-fifth nearer the eye than it is; viewMatrix's near and far.)
+    float far_ = 0.96 * 60.0 / (600.05 - (2.0 * gl_FragCoord.z - 1.0) * 599.95);
+    gl_FragDepth = clamp(0.5 + 0.5 * (600.05 - 60.0 / far_) / 599.95, 0.0, 1.0);
+    return; }
   o = vec4(paint(col, turned(n, u_turn), foliage, ao), dithered(cover_));
   // Where it is in depth: in front of its square or behind it, as the tree was.
-  vec4 clip = u_view * vec4(u_centre + v_p + u_toward * depth * u_radius, 1.0);
+  vec4 clip = u_view * vec4(u_centre + v_p + vec3(0.0, v_low, 0.0) + u_toward * depth * u_radius, 1.0);
   gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
 }`;
 
 type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number };
 
 /** The disc of grass, as corners like a tree's. */
-function groundCorners(grass: V3 = GRASS, reach = GROUND_REACH): Float32Array {
+function groundCorners(grass: V3 = GRASS, reach = GROUND_REACH, land: Land = 'flat'): Float32Array {
   const out: number[] = [];
+  if (land !== 'flat') {
+    // (Squares, the finer the nearer its middle.)
+    const n = 72, to = (k: number) => Math.sign(k) * reach * (0.4 * Math.abs(k / n) + 0.6 * Math.abs(k / n) ** 3);
+    const corner = (i: number, j: number) => {
+      const [x, z] = [to(i), to(j)], [a, b] = slopeAt(land, x, z), l = Math.hypot(a, 1, b);
+      out.push(x, landAt(land, x, z), z, -a / l, 1 / l, -b / l, ...grass, GROUND, 0, 0);
+    };
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) corner(i + a, j + b);
+    return new Float32Array(out);
+  }
   const N = 96;
   for (let i = 0; i < N; i++) {
     const [a, b] = [(i / N) * Math.PI * 2, ((i + 1) / N) * Math.PI * 2];
@@ -969,6 +1008,7 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   // (The flora's program: baked in the tree's own frame, its own size.)
   gl.uniform1f(u.u_turn ?? null, 0);
   gl.uniform1f(u.u_size ?? null, 1);
+  gl.uniform2f(u.u_lean ?? null, 0, 0);
   setLook(gl, u, look);
   gl.bindVertexArray(full.vao);
   const solid = u.u_leafA ? twigsFrom(tree) : full.count;
@@ -1035,6 +1075,7 @@ export class TreeRenderer {
   private readonly ref: ProgramRef;
   private readonly impostorRef: ProgramRef;
   private ground: Part;
+  private land: Land = 'flat';
   private grass: readonly [V3, number] = [GRASS, GROUND_REACH];
   private readonly looks = new WeakMap<Look, string>();
   private readonly square: Part;
@@ -1055,8 +1096,8 @@ export class TreeRenderer {
     this.surface = surface;
     this.grown = grown;
     this.gl = surface.gl;
-    this.ref = grown ? requestProgram(this.gl, FLORA_VS, GROWN_FS) : flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
-    this.impostorRef = requestProgram(this.gl, IMPOSTOR_VS, impostorFs(grown));
+    this.ref = grown ? requestProgram(this.gl, GROWN_VS, GROWN_FS) : flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
+    this.impostorRef = requestProgram(this.gl, grown ? GROWN_IMPOSTOR_VS : IMPOSTOR_VS, impostorFs(grown));
     this.ground = this.upload(groundCorners());
     this.square = this.uploadSquare();
   }
@@ -1137,11 +1178,11 @@ export class TreeRenderer {
   }
 
   /** The grass they stand on, another world's; how far it reaches, m. */
-  setGrass(grass: V3 = GRASS, reach = GROUND_REACH) {
-    if (reach === this.grass[1] && grass.every((v, k) => v === this.grass[0][k])) return;
-    this.grass = [grass, reach];
+  setGrass(grass: V3 = GRASS, reach = GROUND_REACH, land: Land = 'flat') {
+    if (reach === this.grass[1] && land === this.land && grass.every((v, k) => v === this.grass[0][k])) return;
+    [this.grass, this.land] = [[grass, reach], land];
     this.free(this.ground);
-    this.ground = this.upload(groundCorners(grass, reach));
+    this.ground = this.upload(groundCorners(grass, reach, land));
   }
 
   /** Draws the trees (none: the grass alone) seen by `eye` on a stage so big (px), lit from `sun` (a way to it). */
@@ -1179,6 +1220,12 @@ export class TreeRenderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
 
+    // (The ground's own height, and the slope a tree meets: the grown trees' programs alone have them.)
+    const onLand = (u: typeof program.u, t?: Planted) => {
+      gl.uniform2fv(u.u_land ?? null, LANDS[this.land]);
+      gl.uniform2fv(u.u_lean ?? null, t?.lean ?? [0, 0]);
+      gl.uniform1f(u.u_lies ?? null, t?.lies ? 1 : 0);
+    };
     const useMesh = (pass: number) => {
       gl.useProgram(program.program);
       const u = program.u;
@@ -1190,6 +1237,7 @@ export class TreeRenderer {
       gl.uniform1f(u.u_turn ?? null, 0);
       gl.uniform1f(u.u_size ?? null, 1);
       gl.uniform3fv(u.u_sunWorld ?? null, way);
+      onLand(u);
       return u;
     };
     // (The grown trees': each pixel's samples in or out by how much of it a twig covers.)
@@ -1205,12 +1253,13 @@ export class TreeRenderer {
       return u;
     };
     const drawTree = (t: Planted, pass: number) => {
-      const offset: V3 = [t.at[0], 0, t.at[1]];
+      const offset: V3 = [t.at[0], t.high ?? 0, t.at[1]];
       if (t.level !== 'impostor') {
         const u = useMesh(pass);
         this.treeUniforms(u, t.tree);
                 setLook(gl, u, t.look);
         gl.uniform3fv(u.u_offset!, offset);
+        onLand(u, t);
         if (u.u_turn) {
           gl.uniform1f(u.u_turn, t.turn ?? 0);
           gl.uniform1f(u.u_size!, t.size ?? 1);
@@ -1230,7 +1279,8 @@ export class TreeRenderer {
       gl.bindTexture(gl.TEXTURE_2D, atlas.surface);
       const size = t.size ?? 1;
       const middle = turnedBy([t.tree.centre[0] * size, t.tree.centre[1] * size, t.tree.centre[2] * size], t.turn ?? 0);
-      const centre: V3 = [middle[0] + offset[0], middle[1], middle[2] + offset[2]];
+      const centre: V3 = [middle[0] + offset[0], middle[1] + offset[1] + (t.lies && t.lean ? t.lean[0] * middle[0] + t.lean[1] * middle[2] : 0), middle[2] + offset[2]];
+      onLand(u, t);
       gl.uniform3fv(u.u_centre!, centre);
       gl.uniform1f(u.u_radius!, t.tree.radius * size);
       gl.uniform1f(u.u_turn!, t.turn ?? 0);
@@ -1250,7 +1300,10 @@ export class TreeRenderer {
     if (shadows && trees.length) {
       // Their shadows, cool, each pixel of the grass darkened once however many leaves lie over it.
       gl.depthMask(false);
-      gl.disable(gl.DEPTH_TEST);
+      // (On flat ground nothing hides them; among hills one hill does another's.)
+      if (this.land === 'flat') gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(-3, -6);
       gl.enable(gl.STENCIL_TEST);
       gl.stencilFunc(gl.EQUAL, 0, 0xff);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
@@ -1260,6 +1313,7 @@ export class TreeRenderer {
       for (const t of trees) drawTree(t, 1);
       gl.disable(gl.BLEND);
       gl.disable(gl.STENCIL_TEST);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
     }
