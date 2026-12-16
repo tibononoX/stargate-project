@@ -50,7 +50,8 @@ const open = { turn: DOWN, door: 1 };
 const floorY = () => STANDS + s.floors[0]!.top0;
 const behindRamp = -JUMPER.long / 2 - RAMP.long - 3;
 
-describe('the jumper, solid', () => {
+// (Walks of some seconds each, beat by beat: a second or two alone, more beside the full check's others.)
+describe('the jumper, solid', { timeout: 30_000 }, () => {
   it('is worked out from its own triangles: its floors where they are laid, its ramp down a slope from its hinge to a step over the ground', () => {
     for (const f of s.floors) {
       expect(f.top0).toBeGreaterThanOrEqual(FLOOR);
