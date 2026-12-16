@@ -4,7 +4,8 @@ The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs sho
 detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
 cliffs in waves whose shape jumps (docs/BUGS.md).
 
-**Where it stands:** phases 1 to 3 done (2026-12-16). One phase at a time, each on the owner's OK.
+**Where it stands:** phases 1 to 3 done (2026-12-16). Phase 4 put aside (the owner, 2026-12-16: "Woods are being reworked so put that aside for now"): the trees of
+[SEEDED_TREES_PLAN](SEEDED_TREES_PLAN.md) first. One phase at a time, each on the owner's OK.
 
 **The rule it works to:** a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it. Nothing is found by a cell or a piece that its
 neighbour does not know of.
@@ -154,7 +155,7 @@ a few metres of one patch: not told by this.
 - Mixed woods seen from 2.5 km are a little paler than from 800 m and from 8 km (3 to 5 ΔE): the groups of far trees.
 - The frame rate was not timed, another game being open. The land's two big programs take about a tenth longer to compile (45 and 43 s alone and uncached, 38 and 40 before; once a version).
 
-### Phase 4. Woods that keep their height
+### Phase 4. Woods that keep their height (put aside, 2026-12-16: the woods are being reworked)
 - As the trees shrink away, the land under them rises by their crowns' height, where its woods are and by as much as they cover; a ridge's line stays where it was.
 - Drawn only: one walks on the ground, and near trees stand on it.
 - The last trees go later on a ridge against the sky than on a slope, where they are not told from the paint.
