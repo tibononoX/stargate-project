@@ -75,7 +75,7 @@ import { GROWS, ROCK_GLSL } from '../rocks/paint.ts';
 import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
-import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
+import { bigOf, EVERGREEN, footOfTree, treeOf } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 import { BeamMeter, TORCH, TorchBlock, torchPool, type TorchNow } from './torch.ts';
@@ -729,7 +729,7 @@ ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The
   vec3 open = mix(meadow_, soilC_, soil_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
-  vec3 c = mix(open, crownsHere(firsC_, groves, small, leafC_) * lumps, woods);
+  vec3 c = mix(open, crownsHere(firsC_, groves, small) * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, u_snow, cw0_);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
@@ -1511,7 +1511,7 @@ export class TrialRenderer {
     const out = this.things.near(x, z);
     this.woods.near(x, z, 3, (x, z, k, b) => {
       const kept = b.trees.words[k + 1]!;
-      out.posts.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) });
+      out.posts.push({ x, z, r: footOfTree(treeOf(kept)) * bigOf(kept) });
     });
     return out;
   }

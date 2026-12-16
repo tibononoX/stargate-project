@@ -747,7 +747,8 @@ vec3 grownBark(vec3 at, vec3 runs, vec3 sun, inout vec3 n) {
   float shade = smoothstep(0.25, -0.4, dot(n0, sun)), low = smoothstep(0.6 + 3.0 * u_barkC.x, 0.05, at.y);
   return mix(col, vec3(0.28, 0.38, 0.15) * (0.8 + 0.4 * vn3(at * 24.0)), 0.75 * u_barkC.x * max(low, 0.5 * shade) * smoothstep(0.4, 0.62, fbm3(at * 3.6)));
 }`;
-const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\n${BARK_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || m == ${MAT.plume} || `)
+/** What the flora's paint is, the grown trees' leaves and bark with it. */
+const grownIn = (glsl: string) => glsl.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\n${BARK_GLSL}\nbool leafy(int m) { return m == ${MAT.spray} || m == ${MAT.plume} || `)
   .replace('  if (smallLeaves(m)) return leafOf(m, uv) < 0;', `  if (m == ${MAT.spray}) { vec2 q; return sprayOf(uv, q) < 0; }\n  if (m == ${MAT.plume}) return offPlume(uv);\n  if (smallLeaves(m)) return leafOf(m, uv) < 0;`)
   .replace(
     '  if (smallLeaves(mat)) {',
@@ -771,7 +772,9 @@ const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\
     return year(colour * (0.84 + 0.24 * h(vec2(float(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
   }
   if (smallLeaves(mat)) {`,
-  )
+  );
+export const GROWN_FLORA_GLSL = grownIn(FLORA_GLSL);
+const GROWN_FS = grownIn(FLORA_FS)
   // (A twig covers as much of a pixel as it does, drawn or baked: never widened into a solid patch, as the first far pictures in winter, nor all or nothing,
   // which made them hop at the least move of the eye (the owner saw both, 2026-12-16). Its kind in the pictures said apart, 0.12, between wood's and leaves'.)
   .replace(
@@ -792,7 +795,7 @@ const GROWN_FS = FLORA_FS.replace('bool leafy(int m) { return ', `${GROWN_GLSL}\
   );
 export const GROWN_SOURCES = (): readonly [string, string] => [GROWN_VS, GROWN_FS];
 /** A grown tree's leaf and its bark, where the program draws them. */
-function setLeaf(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, tree: Tree) {
+export function setLeaf(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, tree: Pick<Tree, 'leaf' | 'barks'>) {
   if (u.u_leafA && tree.leaf) for (const [k, at] of [u.u_leafA, u.u_leafB, u.u_leafC].entries()) if (at) gl.uniform4fv(at, tree.leaf.slice(k * 4, k * 4 + 4));
   if (u.u_barkA && tree.barks) for (const [k, at] of [u.u_barkA, u.u_barkB, u.u_barkC].entries()) if (at) gl.uniform4fv(at, tree.barks.slice(k * 4, k * 4 + 4));
 }
@@ -975,24 +978,8 @@ export function frameAt(i: number, j: number): { way: V3; right: V3; up: V3 } {
   return { way, right, up: cross(way, right) };
 }
 
-/**
- * How much to stretch a tree across (x, z) and up (y) round its middle as its pictures are baked, so that it fills them: the least ellipsoid round its middle
- * holding every corner (`corners`, STRIDE apart, its place first), made its sphere's (`radius`). A spruce, as tall as its sphere and a third as wide, filled a
- * third of each picture across: its boughs some 25 px of 96 (the owner saw them blocky, 2026-12-14). The impostor reads them stretched the same (impostorAt's p
- * and toward times it).
- */
-export function squashOf(corners: Float32Array, centre: V3, radius: number, stride: number): V3 {
-  let [across, up] = [1e-3, 1e-3];
-  for (let i = 0; i < corners.length; i += stride) {
-    across = Math.max(across, Math.hypot(corners[i]! - centre[0], corners[i + 2]! - centre[2]));
-    up = Math.max(up, Math.abs(corners[i + 1]! - centre[1]));
-  }
-  let most = 0;
-  for (let i = 0; i < corners.length; i += stride) most = Math.max(most, Math.hypot((corners[i]! - centre[0]) / across, (corners[i + 2]! - centre[2]) / across, (corners[i + 1]! - centre[1]) / up));
-  const [a, b] = [radius / (across * most), radius / (up * most)];
-  return [a, b, a];
-}
 /** An impostor's pictures: colour and cover; the surface's way, depth and shade. */
+export { squashOf } from './squash.ts';
 export type Atlas = { colour: WebGLTexture; surface: WebGLTexture };
 /** The vertex and fragment shaders of a tree drawn in full, in the model viewer, and baked into its impostor (pass 2). */
 export const TREE_SOURCES = (): readonly [string, string] => [VS, FS];
@@ -1035,8 +1022,10 @@ function averager(gl: WebGL2RenderingContext, atlas: Atlas, px: number) {
   };
 }
 
+/** What a tree's pictures are baked from: a tree as it is made, or packed (packed.ts). */
+type Baked = Pick<Tree, 'bark' | 'crown' | 'crownSize' | 'centre' | 'radius' | 'leaf' | 'barks'> & { full: unknown; fit?: readonly [number, number, number, number] };
 /** Where a grown tree's twigs begin among its corners: they are laid last (grownMesh.ts). */
-function twigsFrom({ full }: Tree): number {
+function twigsFrom(full: Float32Array): number {
   let at = full.length;
   while (at > 0 && Math.round(full[at - STRIDE + 9]!) === MAT.twig) at -= STRIDE;
   return at / STRIDE;
@@ -1046,7 +1035,7 @@ function twigsFrom({ full }: Tree): number {
  * A tree's impostor baked (the owner's request, 2026-12-10): the full tree drawn from each way of the grid, flat (no perspective), by `program`
  * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out), its pictures `px` square. Leaves the target the canvas's own.
  */
-export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX, look?: Look, squash: V3 = [1, 1, 1]): Atlas {
+export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Baked, full: { vao: WebGLVertexArrayObject; count: number; /** Its index's type, where it is drawn by one (packed.ts), and where its twigs begin in it. */ index?: number; twigs?: number }, px = FRAME_PX, look?: Look, squash: V3 = [1, 1, 1]): Atlas {
   const side = FRAMES * px;
   const texture = () => {
     const t = gl.createTexture()!;
@@ -1097,7 +1086,9 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   gl.uniform2f(u.u_lean ?? null, 0, 0);
   setLook(gl, u, look);
   gl.bindVertexArray(full.vao);
-  const solid = u.u_leafA ? twigsFrom(tree) : full.count;
+  if (tree.fit && u.u_fit) gl.uniform4fv(u.u_fit, tree.fit);
+  const solid = full.twigs ?? (u.u_leafA && tree.full instanceof Float32Array ? twigsFrom(tree.full) : full.count);
+  const some = (from: number, many: number) => (full.index ? gl.drawElements(gl.TRIANGLES, many, full.index, from * (full.index === gl.UNSIGNED_INT ? 4 : 2)) : gl.drawArrays(gl.TRIANGLES, from, many));
   const [c, R] = [tree.centre, tree.radius];
   for (let j = 0; j < FRAMES; j++)
     for (let i = 0; i < FRAMES; i++) {
@@ -1124,17 +1115,17 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
       gl.uniform3fv(u.u_frameUp!, up);
       gl.uniform3fv(u.u_frameBack!, way);
       if (!fine) {
-        gl.drawArrays(gl.TRIANGLES, 0, full.count);
+        some(0, full.count);
         continue;
       }
       // (A grown tree's: its wood and leaves first, then its twigs only where nothing stands, each adding what it covers.)
-      gl.drawArrays(gl.TRIANGLES, 0, solid);
+      some(0, solid);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthFunc(gl.EQUAL);
       gl.depthRange(1, 1);
       gl.depthMask(false);
-      gl.drawArrays(gl.TRIANGLES, solid, full.count - solid);
+      if (full.count > solid) some(solid, full.count - solid);
       gl.depthMask(true);
       gl.depthRange(0, 1);
       gl.depthFunc(gl.LESS);

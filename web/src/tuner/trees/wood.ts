@@ -1,7 +1,8 @@
 // A grown tree's thick wood as one smooth surface: its limbs tapered capsules blended into one another, meshed by surface nets and simplified, as the
-// hand-made trees' (make.ts woodMesh; `coarse`: so many times simpler), but worked out near the wood alone: a tall crown is nearly all air. Each corner's colour the way the wood runs.
+// hand-made trees' (make.ts woodMesh), but worked out near the wood alone (a tall crown is nearly all air), and once for both its levels (fold.ts). Each corner's colour the way the wood runs.
 import { cutter, type Cut } from './breaks.ts';
-import { MAT, simplify, woodStray, type Mesh, type Seg } from './make.ts';
+import { Folder } from './fold.ts';
+import { MAT, type Mesh, type Seg } from './make.ts';
 
 type V3 = [number, number, number];
 /** The most cells its grid may have: a coarser one over that. */
@@ -34,8 +35,14 @@ function loose(F: Float32Array, nx: number, ny: number, nz: number) {
   for (const p of pieces) if (p.length < most / 40 || (p.length < most / 8 && p.every((i) => i % sheet > floor))) for (const i of p) F[i] = 1;
 }
 
-export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, middle: boolean, coarse = 1, cuts: readonly Cut[] = []) {
-  if (!segs.length) return;
+/** How far its surface may stray from the wood's own, m, in full and at its middle level; how many times that high up (make.ts highUp: no one stands near). */
+const STRAYS = [0.015, 0.045] as const;
+const highUp = (_x: number, y: number) => Math.min(3.2, 1 + Math.max(0, y - 4) / 4);
+
+/** A tree's thick wood: laid into a mesh at a level (0 full, then 1 its middle one), in `most` triangles or so; none, where it has no wood thick enough. */
+export type Wood = { lay: (m: Mesh, mat: number, level: 0 | 1, most: number) => void };
+export function woodOf(segs: readonly Seg[], size: number, cuts: readonly Cut[] = []): Wood | null {
+  if (!segs.length) return null;
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
   for (const s of segs)
     for (let k = 0; k < 3; k++) {
@@ -101,11 +108,10 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
         for (let x = x0, i = z * sheet + y * row + x0; x <= x1; x++, i++) if (F[i]! < cell) F[i] = Math.max(F[i]!, at([lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell]));
   }
   if (torn.length) loose(F, nx, ny, nz);
-  const onBreak = (c: number) => torn.some(({ at }) => at(verts[c]!) > -0.45 * cell);
 
   // Surface nets: a corner in each cell the surface crosses, at the mean of its crossings.
   const vid = new Int32Array(F.length).fill(-1);
-  const verts: V3[] = [], crossed: number[] = [];
+  const first: number[] = [], crossed: number[] = [];
   const C = [0, 1, row, row + 1, sheet, sheet + 1, sheet + row, sheet + row + 1];
   const E = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
   for (let z = 0; z < nz - 1; z++)
@@ -124,7 +130,7 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
           sz += (p >> 2) + ((q >> 2) - (p >> 2)) * t;
           n++;
         }
-        vid[i] = verts.push([lo[0] + (x + sx / n) * cell, lo[1] + (y + sy / n) * cell, lo[2] + (z + sz / n) * cell]) - 1;
+        vid[i] = first.push(lo[0] + (x + sx / n) * cell, lo[1] + (y + sy / n) * cell, lo[2] + (z + sz / n) * cell) / 3 - 1;
         crossed.push(i);
       }
   const tris: number[] = [];
@@ -142,8 +148,7 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
     if (v0 !== F[i + row]! < 0) quad(vid[i - 1 - sheet]!, vid[i - 1]!, vid[i]!, vid[i - sheet]!, v0);
     if (v0 !== F[i + sheet]! < 0) quad(vid[i - 1 - row]!, vid[i - row]!, vid[i]!, vid[i - 1]!, v0);
   }
-  const { tol, grow } = woodStray(middle);
-  const kept = simplify(verts, tris, tol * coarse, grow);
+  const folder = new Folder(Float64Array.from(first), tris, highUp);
 
   // Each corner's normal from the field, and the way the wood runs there, blended between the limbs that meet: after the simplification, so the light is
   // the smooth surface's.
@@ -160,11 +165,7 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
   });
   const ds = new Float64Array(segs.length);
   const e = cell * 0.7;
-  const look = new Map<number, number[]>();
-  const corner = (c: number): number[] => {
-    const had = look.get(c);
-    if (had) return had;
-    const [x, y, z] = verts[c]!;
+  const corner = (x: number, y: number, z: number, mat: number): number[] => {
     const n: V3 = [sample(x + e, y, z) - sample(x - e, y, z), sample(x, y + e, z) - sample(x, y - e, z), sample(x, y, z + e) - sample(x, y, z - e)];
     const ln = Math.hypot(...n) || 1;
     let best = Infinity;
@@ -180,19 +181,35 @@ export function skin(m: Mesh, segs: readonly Seg[], mat: number, size: number, m
       if (k >= 0.01) for (let q = 0; q < 3; q++) w[q] = w[q]! + ways[i]![q]! * k;
     }
     const lw = Math.hypot(...w) || 1;
-    const made = [x, y, z, n[0] / ln, n[1] / ln, n[2] / ln, w[0] / lw, w[1] / lw, w[2] / lw, mat, 0, 0];
-    look.set(c, made);
-    return made;
+    return [x, y, z, n[0] / ln, n[1] / ln, n[2] / ln, w[0] / lw, w[1] / lw, w[2] / lw, mat, 0, 0];
   };
-  for (let t = 0; t < kept.length; t += 3) {
-    const three = [kept[t]!, kept[t + 1]!, kept[t + 2]!];
-    if (!torn.length || !three.every(onBreak)) for (const i of three) m.out.push(...corner(i));
-    else {
-      const [a, b, c] = three.map((i) => verts[i]!) as [V3, V3, V3], [p, q] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]] as [V3, V3];
-      let n: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-      const ln = Math.hypot(...n) || 1, soft = corner(three[0]!), way = n[0] * soft[3]! + n[1] * soft[4]! + n[2] * soft[5]! < 0 ? -1 : 1;
-      n = [(way * n[0]) / ln, (way * n[1]) / ln, (way * n[2]) / ln];
-      for (const i of three) m.out.push(...verts[i]!, ...n, ...corner(i).slice(6, 9), MAT.torn, 0, 0);
-    }
-  }
+  return {
+    lay(m, mat, level, most) {
+      folder.down(STRAYS[level], most);
+      for (let tol = 2 * STRAYS[level]; folder.left > 1.15 * most && tol < 1; tol *= 2) folder.down(tol, most);
+      const { verts, tris: kept } = folder.now(), look = new Map<number, number[]>(), at = (c: number): V3 => [verts[3 * c]!, verts[3 * c + 1]!, verts[3 * c + 2]!];
+      const own = (c: number) => {
+        let made = look.get(c);
+        if (!made) look.set(c, (made = corner(...at(c), mat)));
+        return made;
+      };
+      const broke = new Map<number, boolean>(), onBreak = (c: number) => {
+        let is = broke.get(c);
+        if (is === undefined) broke.set(c, (is = torn.some((t) => t.at(at(c)) > -0.45 * cell)));
+        return is;
+      };
+      for (let t = 0; t < kept.length; t += 3) {
+        const three = [kept[t]!, kept[t + 1]!, kept[t + 2]!];
+        if (!torn.length || !three.every(onBreak)) {
+          for (const i of three) m.out.push(...own(i));
+          continue;
+        }
+        const [a, b, c] = three.map(at) as [V3, V3, V3], [p, q] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]] as [V3, V3];
+        let n: V3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+        const ln = Math.hypot(...n) || 1, soft = own(three[0]!), way = n[0] * soft[3]! + n[1] * soft[4]! + n[2] * soft[5]! < 0 ? -1 : 1;
+        n = [(way * n[0]) / ln, (way * n[1]) / ln, (way * n[2]) / ln];
+        for (const i of three) m.out.push(...at(i), ...n, ...own(i).slice(6, 9), MAT.torn, 0, 0);
+      }
+    },
+  };
 }

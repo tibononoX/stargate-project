@@ -19,9 +19,9 @@ export function tuftShares(p: TreePlace, open: number): { palm: number; fern: nu
     forked: clamp((winter - 2) / 6) * clamp((1.1 - moist) / 0.5) * (0.05 + 0.07 * open) + 0.015 * clamp((winter - 12) / 6),
   };
 }
-export function tuftOf(seed: number, p: TreePlace, mark: WorldMark, open: number): Tuft | null {
+export function tuftOf(seed: number, p: TreePlace, mark: WorldMark, open: number, want?: Tuft['as']): Tuft | null {
   const r = stream(seed, 25), s = tuftShares(p, open), which = r();
-  const as = which < s.palm ? 'palm' : which < s.palm + s.fern ? 'fern' : which < s.palm + s.fern + s.forked ? 'forked' : null;
+  const as = want ? want : which < s.palm ? 'palm' : which < s.palm + s.fern ? 'fern' : which < s.palm + s.fern + s.forked ? 'forked' : null;
   if (!as) return null;
   const [size, a, b, c, d, e, f, g, h] = Array.from({ length: 9 }, r) as [number, number, number, number, number, number, number, number, number];
   const wet = clamp(0.66 * Math.sqrt(moistOf(p))), none: Forked = { forks: 0, first: 1, split: 2, spread: 0, shorter: 1 };

@@ -30,16 +30,16 @@ export function coniferShare(p: TreePlace): number {
   return clamp(0.02 + 0.18 * clamp((23 - mean) / 7) + 0.72 * clamp((11 - mean) / 6.5) + 0.12 * dry * clamp((25 - mean) / 8) * clamp((mean - 8) / 5), 0, 0.92);
 }
 /** A species' conifer, or null: by its own draws. */
-export function coniferOf(seed: number, p: TreePlace, mark: WorldMark, gravity: number, open: number): Conifer | null {
+export function coniferOf(seed: number, p: TreePlace, mark: WorldMark, gravity: number, open: number, want?: 'spire' | 'larch' | 'pine' | 'cypress'): Conifer | null {
   const r = stream(seed, 24);
-  if (r() >= coniferShare(p)) return null;
+  if (r() >= coniferShare(p) && !want) return null;
   const [which, size, slim, long, close, a, b, c, d, e, f, g] = Array.from({ length: 12 }, r) as [number, number, number, number, number, number, number, number, number, number, number, number];
   const mean = meanOf(p.warmth), winter = Math.min(...p.warmth), moist = moistOf(p), cool = clamp((13 - mean) / 9), snow = clamp((3 - winter) / 12), wind = clamp((p.wind - 2.5) / 5.5);
   const wet = clamp(0.66 * Math.sqrt(moist)), warm = clamp((mean + 2) / 25);
   const spires = clamp(0.42 + 0.4 * cool - 0.3 * open * (1 - cool), 0.12, 0.85), cypresses = 0.16 * clamp((mean - 9) / 5) * clamp((1.3 - moist) / 0.4);
-  const as = which < spires ? 'spire' : which < spires + cypresses ? 'cypress' : 'pine';
+  const as = want ? (want === 'larch' ? 'spire' : want) : which < spires ? 'spire' : which < spires + cypresses ? 'cypress' : 'pine';
   // (Larches: some in any cold land, most where winters are hardest, on frozen ground.)
-  const sheds = as === 'spire' && a < 0.05 + 0.1 * cool + 0.5 * clamp((-8 - winter) / 20);
+  const sheds = want ? want === 'larch' : as === 'spire' && a < 0.05 + 0.1 * cool + 0.5 * clamp((-8 - winter) / 20);
   const needles: Needles = sheds
     ? { make: 'knot', needle: lerp(0.02, 0.035, long), thick: lerp(0.3, 0.6, close) }
     : as === 'spire'

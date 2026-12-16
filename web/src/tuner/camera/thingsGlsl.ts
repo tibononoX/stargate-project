@@ -263,6 +263,8 @@ uniform vec4 u_plantLooks[${2 * KINDS.length}];
 uniform float u_reach;
 uniform vec2 u_window;
 ${TREE_OF_GLSL}
+// The world's leaves against the flora's (canopy.ts leavesNow, its fir's).
+uniform vec3 u_leaves[${EVERGREEN + 1}];
 ${TREE_SEEN_GLSL}
 ${TURF_GLSL}${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}
 ${OCTAHEDRON}

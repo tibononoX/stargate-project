@@ -2,7 +2,8 @@
 // the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
 // The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
 import { COVERS, FIRS, N_COVERS, TAIGA_FIRS, TONES_EACH, WOODED, type Cover } from './cover.ts';
-import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, LEAFLESS, ONE_KIND, POOL, TURNING, type ForestKind } from './treePlaces.ts';
+import { isDead } from '../trees/ageing.ts';
+import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, ONE_KIND, POOL, type ForestKind } from './treePlaces.ts';
 import type { LookNow } from './treeYear.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -86,13 +87,14 @@ export const CROWNS_FIRST: Crowns = {
 export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number, layerOf: ArrayLike<number> = POOL.map((_, i) => i)): Crowns {
   const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
   const own = Array.from({ length: FOREST_KINDS.length * CROWN_VIEWS }, () => new Float64Array(5));
-  // (The firs' crowns the spruce's, the broadleaves' by their shares; the other conifers, where they stand, as the spruce is seen.)
+  // (The firs' crowns the spruce's, the broadleaves' by their shares; the others, where they stand, hardly count: alone where a world has none of those.)
   const shares: Partial<Record<string, number>> = { spruce: 1, oak: KINDS_BY.oaks, beech: KINDS_BY.beeches - KINDS_BY.oaks, birch: 1 - KINDS_BY.beeches };
-  const often = FOREST_KINDS.map((n) => shares[n] ?? 0);
+  const often = FOREST_KINDS.map((n) => shares[n] ?? 1e-4);
   // (Each of the pool's trees its world grows, its pictures at its layer: forest.ts.)
-  POOL.forEach(({ name }, tree) => {
+  // (The dead bear no crown: left out.)
+  POOL.forEach(({ name, age }, tree) => {
     const layer = layerOf[tree]!;
-    if (layer < 0) return;
+    if (layer < 0 || isDead(age)) return;
     const kind = FOREST_KINDS.indexOf(name);
     const group = CONIFERS.includes(name) ? 0 : CROWN_VIEWS;
     for (let j = 0; j < frames; j++)
@@ -126,7 +128,7 @@ export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint
       }
   });
   const out: Crowns = { tones: new Float32Array(8 * CROWN_VIEWS), ways: new Float32Array(4 * CROWN_VIEWS), kinds: new Float32Array(FOREST_KINDS.length * CROWN_VIEWS * 4), areas: new Float32Array(FOREST_KINDS.length) };
-  const shapes = FOREST_KINDS.map((n) => POOL.filter((p, tree) => p.name === n && layerOf[tree]! >= 0).length);
+  const shapes = FOREST_KINDS.map((n) => POOL.filter((p, tree) => p.name === n && layerOf[tree]! >= 0 && !isDead(p.age)).length);
   own.forEach((s, k) => {
     const n = Math.max(1e-9, s[4]!);
     const kind = Math.floor(k / CROWN_VIEWS);
@@ -134,6 +136,12 @@ export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint
     if (shapes[kind]) out.areas![kind]! += s[4]! / shapes[kind]! / (frames * frames);
   });
   sums.forEach((s, k) => {
+    // (A world without one sort or the other: none is ever painted of it.)
+    if (s[6]! < 1e-9) {
+      out.tones.set(CROWNS_FIRST.tones.subarray(4 * k, 4 * k + 4), 4 * k);
+      out.ways.set(CROWNS_FIRST.ways.subarray(2 * k, 2 * k + 2), 2 * k);
+      return;
+    }
     const n = Math.max(1e-9, s[6]!);
     out.tones.set([s[0]! / n, s[1]! / n, s[2]! / n, Math.min(1, Math.max(0, (s[3]! / n - 0.25) / 0.75))], 4 * k);
     const [x, y] = [s[4]! / n, s[5]! / n];
@@ -170,8 +178,8 @@ const cw = (...names: Cover[]) => names.map((n) => `cw${COVERS.indexOf(n)}_`).jo
  * drawn by the cypress), its place's trees its rainforest neighbours'. A beach's, the few trees it has, as the woods' (CROWNS_FIRST's groups).
  */
 export const CROWN_SHARES = {
-  taiga: { spruce: 0.83, birch: 0.12, snag: 0.05 },
-  woods: { beech: 0.41, birch: 0.3, oak: 0.18, snag: 0.06, spruce: 0.05 },
+  taiga: { spruce: 0.87, birch: 0.13 },
+  woods: { beech: 0.44, birch: 0.32, oak: 0.19, spruce: 0.05 },
   savanna: { acacia: 0.86, bushTree: 0.14 },
   jungle: { canopyTree: 0.47, palm: 0.38, treeFern: 0.13, giant: 0.02 },
   'evergreen forest': { laurel: 0.75, gum: 0.25 },
@@ -186,13 +194,15 @@ export const CROWN_COVERS = Object.keys(CROWN_SHARES) as (keyof typeof CROWN_SHA
 const C = CROWN_COVERS.length;
 /** Each cover's crowns now (`coverCrowns`): its broadleaves' and its conifers' colour from each height, the north's then the south's; their flowers; its conifers' share. */
 export type CoverCrowns = { tones: Float32Array; blooms: Float32Array; firs: Float32Array };
+/** A bare crown's colour seen from afar (its leaves' 0.16, 0.22, 0.1): its branches, grey-brown. */
+export const BARE_CROWN = [0.17, 0.15, 0.13] as const;
 const meanOf = (l: LookNow) => [0, 1, 2].map((k) => (l.toneA[k]! + l.toneB[k]!) / 2);
 /**
  * Each cover's crowns now, from its trees' own (`crowns`, Forest's: their pictures in full leaf) by how often each stands there (CROWN_SHARES) and how much of a
- * picture it covers, each its own tint now (`looks`, the north's and the south's: treeYear.ts forestLooks, its autumn; a larch's and a dead tree's against
- * their summer, `summer`, theirs not against the woods'), their flowers' colour and share; its conifers' share. Worked out once a season's beat (forest.ts).
+ * picture it covers, each as its species' year has it now (`looks`, the north's and the south's: treeYear.ts forestLooks), its bare boughs where its leaves are gone; their
+ * flowers' colour and share; its conifers' share. Worked out once a season's beat (forest.ts).
  */
-export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, LookNow>, Record<ForestKind, LookNow>], summer: Record<ForestKind, LookNow>, out: CoverCrowns = { tones: new Float32Array(2 * C * 2 * CROWN_VIEWS * 4), blooms: new Float32Array(2 * C * 4), firs: new Float32Array(C) }): CoverCrowns {
+export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, LookNow>, Record<ForestKind, LookNow>], out: CoverCrowns = { tones: new Float32Array(2 * C * 2 * CROWN_VIEWS * 4), blooms: new Float32Array(2 * C * 4), firs: new Float32Array(C) }): CoverCrowns {
   const { kinds, areas } = crowns;
   CROWN_COVERS.forEach((cover, ci) => {
     const shares = Object.entries(CROWN_SHARES[cover]) as [ForestKind, number][];
@@ -206,8 +216,8 @@ export function coverCrowns(crowns: Crowns, looks: readonly [Record<ForestKind, 
           shares.forEach(([n], j) => {
             if (CONIFERS.includes(n) !== (g === 1) || !w[j] || !kinds) return;
             const k = FOREST_KINDS.indexOf(n);
-            const tint = TURNING.includes(n) || LEAFLESS.includes(n) ? meanOf(of[n]).map((t, c) => t / Math.max(0.05, meanOf(summer[n])[c]!)) : meanOf(of[n]);
-            for (let c = 0; c < 3; c++) sum[c]! += w[j]! * kinds[(k * CROWN_VIEWS + v) * 4 + c]! * tint[c]!;
+            const tint = meanOf(of[n]), on = of[n].leaves;
+            for (let c = 0; c < 3; c++) sum[c]! += w[j]! * (on * kinds[(k * CROWN_VIEWS + v) * 4 + c]! * tint[c]! + (1 - on) * BARE_CROWN[c]!);
             sum[3]! += w[j]!;
           });
           // (None of its kinds of that group: the woods' as they are, its share none.)
@@ -266,21 +276,21 @@ vec2 crownWay(int g) {
 }
 // Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare; the taiga's TAIGA_FIRS), stand by stand (groves: the noise there; three
 // trees in four their stand's kind, treePlaces.ts ONE_KIND), lost into their share as a pixel grows too big to see them (fine 1 to 0); none in the jungle
-// and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their tone, cover.ts tonesNow).
+// and the savanna (treePlaces.ts kindOf).
 float firsBy(float share, float groves, float fine) {
   float stood = 1.0 - smoothstep(share - 0.02, share + 0.02, smoothstep(${ONE_KIND.even.map(f).join(', ')}, groves));
   return mix(share, ${f(1 - ONE_KIND.mixed)} * stood + ${f(ONE_KIND.mixed)} * share, fine);
 }
-// Each wooded cover its own trees (CROWN_SHARES, coverCrowns): its broadleaves under its canopy's leaves now, its conifers a fir's, its flowers over them.
-vec3 crownsHere(float firs, float groves, float fine, vec3 leaf) {
+// Each wooded cover its own trees (CROWN_SHARES, coverCrowns), in their own colours now, its flowers over them.
+vec3 crownsHere(float firs, float groves, float fine) {
   float some = firsBy(clamp(firs, ${FIRS.few}, ${1 - FIRS.few}), groves, fine);
   vec3 broad = vec3(0.0), con = vec3(0.0), bloom = vec3(0.0);
   float all = 0.0, fir = 0.0, blooms = 0.0;
 ${CROWN_COVERS.map((c, i) => `  { float w = ${cw(c)}; if (w > 0.0) { float s = ${c === 'taiga' ? `firsBy(${f(TAIGA_FIRS)}, groves, fine)` : c === 'woods' ? 'some' : `u_coverFirs[${i}]`}; broad += w * (1.0 - s) * coverCrown(${i}, 0); con += w * s * coverCrown(${i}, 1); fir += w * s; all += w; vec4 b = coverBloom(${i}); bloom += w * b.a * b.rgb; blooms += w * b.a; } }`).join('\n')}
-${OTHER_WOODS.length ? `  { float w = ${cw(...OTHER_WOODS)}; broad += w * (1.0 - some) * crownTone(${CROWN_VIEWS}).rgb; con += w * some * crownTone(0).rgb; fir += w * some; all += w; }` : ''}
+${OTHER_WOODS.length ? `  { float w = ${cw(...OTHER_WOODS)}; broad += w * (1.0 - some) * coverCrown(${CROWN_COVERS.indexOf('woods')}, 0); con += w * some * coverCrown(${CROWN_COVERS.indexOf('woods')}, 1); fir += w * some; all += w; }` : ''}
   all = max(all, 1e-4);
   firs_ = fir / all;
-  crown_ = (broad * leaf / vec3(${LEAF_OF.woods.map(f).join(', ')}) + con * u_leaves[${EVERGREEN}]) / all;
+  crown_ = (broad + con) / all;
   crown_ = mix(crown_, bloom / max(blooms, 1e-4), blooms / all);
   return crown_;
 }

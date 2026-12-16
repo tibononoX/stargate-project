@@ -1,6 +1,6 @@
 // A real world for the tree maker, from its seed (docs/SEEDED_TREES_PLAN.md, phase 2): its numbers as its trees feel them, and each land of it where trees stand, the place
 // in it nearest that land's usual climate, read off a small map of the world (camera/globeMap.ts: some second to make). Pure.
-import { meanMolarMass, normalizedGases, seededPlanet, starSystem, starWinds, yearOf } from '@stargate/shared';
+import { meanMolarMass, normalizedGases, seededPlanet, starSystem, starWinds, yearOf, type Environment, type PlanetBody, type StarSystem } from '@stargate/shared';
 import { SEA, jetsOf, tropicsOf } from '../camera/climate.ts';
 import { COVERS, WOODED, type Cover } from '../camera/cover.ts';
 import { cellAreas, coversOf } from '../camera/coverMap.ts';
@@ -14,18 +14,21 @@ export type RealWorld = { seed: number; world: TreeWorld; lands: Land[]; /** Its
 /** The map's size a side: enough for a land's climate. */
 const SIZE = 24;
 /** How far apart trees stand in each land: 0 a closed wood, 1 each alone. */
-const OPEN: Partial<Record<Cover, number>> = { savanna: 0.95, mediterranean: 0.75, 'heath and moor': 0.9, marsh: 0.8, bog: 0.85, beach: 0.9, taiga: 0.35, woods: 0.25, jungle: 0.08, 'evergreen forest': 0.2, 'temperate rainforest': 0.15 };
+export const OPEN: Partial<Record<Cover, number>> = { savanna: 0.95, mediterranean: 0.75, 'heath and moor': 0.9, marsh: 0.8, bog: 0.85, beach: 0.9, taiga: 0.35, woods: 0.25, jungle: 0.08, 'evergreen forest': 0.2, 'temperate rainforest': 0.15 };
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-/** A seed's world as its trees feel it: its gate's world's numbers. */
-export function treeWorldOf(seed: number) {
-  const env = seededPlanet(seed), system = starSystem(env, seed), body = system.planet;
+/** A world as its trees feel it. */
+export function treeWorldFrom(env: Environment, system: StarSystem, body: PlanetBody): TreeWorld {
   const { o2, co2 } = normalizedGases(env.atmosphere), pressure = env.atmosphere.pressure;
   // How much its star's flares reach its ground: its wind there (the Sun's here 1), what its field and its air turn away.
   const flares = clamp(Math.log10(Math.max(1, starWinds(system)[0]?.wind ?? 1)) / 2.5);
   const harsh = flares * (1 - 0.5 * clamp(body.magnetic / 0.5)) * clamp(1.25 - 0.4 * pressure);
-  const world: TreeWorld = { gravity: body.gravity, pressure, mass: meanMolarMass(env.atmosphere), oxygen: o2, co2: co2 * pressure * 1e6, star: env.star.temperature, sun: env.star.insolation, harsh };
-  return { env, system, body, world };
+  return { gravity: body.gravity, pressure, mass: meanMolarMass(env.atmosphere), oxygen: o2, co2: co2 * pressure * 1e6, star: env.star.temperature, sun: env.star.insolation, harsh };
+}
+/** A seed's world as its trees feel it: its gate's world's numbers. */
+export function treeWorldOf(seed: number) {
+  const env = seededPlanet(seed), system = starSystem(env, seed), body = system.planet;
+  return { env, system, body, world: treeWorldFrom(env, system, body) };
 }
 
 export function realWorld(seed: number): RealWorld {

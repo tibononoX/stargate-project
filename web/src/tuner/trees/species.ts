@@ -34,6 +34,11 @@ export type Build = { as: 'crown' } | { as: 'spire'; spire: Spire } | { as: 'plu
 export type Grows = { seed: number; genes: Genes; build: Build; matter: Matter; young: number; most: number };
 /** Its own way to stand among others (stands.ts), each 0 to 1: the shade it bears; whether it comes first, on ground laid open; how much of it stands in the roof (a tree fern, a wood's palm: mostly under it). */
 export type Ways = { shade: number; first: number; roof: number };
+/**
+ * What a place in a world's lands asks of the species that fills it (camera/worldTrees.ts), as little as it can: of what kind; tall so many times its climate's own; and, of a broad one, whether
+ * it is a giant, an umbrella, a column, swollen, on props, on planks, weeping, evergreen, mossy (none said: its seed's). A `larch`: a spire that sheds.
+ */
+export type Want = { kind: 'broad' | 'spire' | 'larch' | 'pine' | 'cypress' | 'palm' | 'fern' | 'forked'; tall?: number; giant?: boolean; flat?: boolean; column?: boolean; bottle?: boolean; stilts?: boolean; planks?: boolean; weeps?: boolean; keeps?: boolean; mossy?: boolean };
 export type Species = Grows & { ways: Ways; /** Its form, in a word. */ form: Form; mark: WorldMark; colours: Colours; habit: Habit; /** Its own pace, -1 to 1: some weeks before others, or after. */ early: number; year: LeafYear };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -52,21 +57,26 @@ const leafPlace = (p: TreePlace, w: TreeWorld, tall: number, kept: boolean): Lea
 /** A species of a world, by its number there: no two worlds' first alike. */
 export const seedIn = (world: number, nth: number) => (world ? (Math.imul(world, 2654435761) ^ Math.imul(nth + 1, 40503)) >>> 1 : nth);
 
-export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Species {
+export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH, want?: Want): Species {
   const r = stream(seed, 12);
   const [led, fine, droop, bold, spread, , , hue, great] = [r(), r(), r(), r(), r(), r(), r(), r(), r()] as const;
   const mark = markOf(w, p), here = yearOf(p), mean = meanOf(p.warmth), moist = moistOf(p);
   // Its place as its shape answers to it, each 0 to 1; its trees further apart where it burns, or where it is dim.
   const c = { wet: clamp(0.66 * Math.sqrt(moist)), warm: clamp((mean + 2) / 25), wind: clamp((p.wind - 2.5) / 5.5), open: p.open + (1 - p.open) * clamp(0.4 * mark.burnt + 0.25 * mark.dim) };
-  const tuft = tuftOf(seed, p, mark, c.open), cone = tuft ? null : coniferOf(seed, p, mark, w.gravity, c.open);
-  const column = cone ? cone.as === 'cypress' : !tuft && led > 0.66 && c.open < 0.7;
+  const asks_ = want?.kind, tufted = asks_ === 'palm' || asks_ === 'fern' || asks_ === 'forked';
+  const tuft = want && !tufted ? null : tuftOf(seed, p, mark, c.open, tufted ? asks_ : undefined);
+  const cone = tuft || asks_ === 'broad' ? null : coniferOf(seed, p, mark, w.gravity, c.open, tufted ? undefined : asks_);
+  /** What was said of it, or its own draw. */
+  const said = (as: boolean | undefined, own: boolean) => (want && as !== undefined ? as : own);
+  const column = cone ? cone.as === 'cypress' : !tuft && said(want?.column, led > 0.66 && c.open < 0.7);
   // (Umbrellas: most trees of an open land that is dry, or dry a part of its year.)
   const parched = Math.max(clamp((0.6 - c.wet) / 0.2), clamp(asks(here).dry / 0.3));
-  const flat = cone ? cone.flat : !tuft && !column && c.open > 0.6 && stream(seed, 18)() < 0.78 * parched ? lerp(0.45, 1, droop) : 0;
+  const flat = cone ? cone.flat : !tuft && !column && said(want?.flat, c.open > 0.6 && stream(seed, 18)() < 0.78 * parched) ? lerp(0.45, 1, droop) : 0;
   // A few stand far over their wood, where it is wet and nothing burns or blows.
-  const giant = !cone && !tuft && !flat && great > 0.92 && moist > 1.1 && mean > 8 && mark.burnt < 0.1 && c.wind < 0.3 && c.open < 0.5;
+  const giant = !cone && !tuft && !flat && said(want && !!want.giant, great > 0.92 && moist > 1.1 && mean > 8 && mark.burnt < 0.1 && c.wind < 0.3 && c.open < 0.5);
   const usual = lerp(5, 32, c.wet ** 0.8 * (0.45 + 0.55 * c.warm)) * lerp(0.8, 1.2, bold) * (1 - 0.35 * c.wind) * (1 - 0.3 * c.open) * mark.height;
-  const tall = tuft ? Math.min(0.7 * mark.ceiling, tuft.tall) : cone ? Math.min(0.7 * mark.ceiling, cone.tall) : giant ? Math.min(0.9 * mark.ceiling, usual * lerp(1.35, 1.7, fine)) : Math.min(0.7 * mark.ceiling, usual);
+  const size = want?.tall ?? 1;
+  const tall = size * (tuft ? Math.min(0.7 * mark.ceiling, tuft.tall) : cone ? Math.min(0.7 * mark.ceiling, cone.tall) : giant ? Math.min(0.9 * mark.ceiling, usual * lerp(1.35, 1.7, fine)) : Math.min(0.7 * mark.ceiling, usual));
   // Its way to stand: those that bear shade come late and keep their low boughs; those that come first want all the light, and drop them (docs/seeded-trees-plan/01, 07).
   const [bears, comes, trunks] = [stream(seed, 20)(), stream(seed, 21)(), stream(seed, 22)] as const;
   // (A tree fern, a wet wood's palm: born in shade; an open land's: not.)
@@ -74,13 +84,13 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
   const light = cone && (cone.as === 'pine' || cone.sheds), dark = cone?.as === 'spire' && !cone.sheds;
   const ways: Ways = tuft ? { shade: tuft.as === 'fern' ? 0.85 : tuft.as === 'palm' ? 0.75 * (1 - c.open) + 0.1 * bears : 0.1, first: 0.3 + 0.5 * comes, roof: tuft.as === 'fern' ? 0.1 : tuft.as === 'palm' ? lerp(0.35, 1, c.open) : 1 } : light ? { shade: 0.15 * bears, first: 0.7 + 0.3 * comes, roof: 1 } : dark ? { shade: 0.5 + 0.5 * bears, first: 0.5 * comes, roof: 1 } : { shade: clamp(lerp(bears, 0.15, 0.6 * c.open)), first: clamp(1.05 - bears + 0.5 * (comes - 0.5)), roof: 1 };
   // Several trunks from one foot: one species in ten or so of a wood, one in three where it is dry or burns, and its trees sprout again from the root (07).
-  const several = !cone && !tuft && !giant && trunks() < (0.1 + 0.3 * clamp((0.6 - c.wet) / 0.25) + 0.2 * mark.burnt) * (column ? 0.4 : 1), stems = several ? 2 + Math.floor(2.99 * trunks()) : 1;
+  const several = !cone && !tuft && !giant && !want?.bottle && !want?.stilts && !want?.planks && trunks() < (0.1 + 0.3 * clamp((0.6 - c.wet) / 0.25) + 0.2 * mark.burnt) * (column ? 0.4 : 1), stems = several ? 2 + Math.floor(2.99 * trunks()) : 1;
   // Swollen with water, where a long dry season follows rains and nothing freezes; on props in hot wet ground; with planks under the tall ones of a hot wet wood.
   const [swells, props, boards] = [stream(seed, 27), stream(seed, 28), stream(seed, 29)], hot = clamp((mean - 18) / 4) * clamp((Math.min(...p.warmth) - 6) / 6);
-  const bottle = !cone && !tuft && !several && c.open > 0.5 && swells() < 0.15 * hot * clamp(asks(here).dry / 0.25) ? lerp(0.45, 1, swells()) : 0;
-  const soaked = hot * clamp((moist - 1.1) / 0.5), stilts = !cone && !giant && (tuft ? tuft.as === 'forked' && props() < 0.4 : !several && tall < 25 && props() < 0.11 * soaked) ? lerp(0.35, 1, props()) : 0;
-  const planks = !cone && !tuft && !stilts && tall > 17 && boards() < (giant ? 0.9 : 0.4) * soaked ? lerp(0.5, 1, boards()) : 0;
-  const weeps = !cone && !tuft && !column && !flat && droop > 0.82 && c.wet > 0.5;
+  const bottle = !cone && !tuft && !several && said(want?.bottle, c.open > 0.5 && swells() < 0.15 * hot * clamp(asks(here).dry / 0.25)) ? lerp(0.45, 1, swells()) : 0;
+  const soaked = hot * clamp((moist - 1.1) / 0.5), stilts = !cone && !giant && said(want?.stilts, tuft ? tuft.as === 'forked' && props() < 0.4 : !several && tall < 25 && props() < 0.11 * soaked) ? lerp(0.35, 1, props()) : 0;
+  const planks = (want?.planks || !cone) && !tuft && !stilts && said(want?.planks, tall > 17 && boards() < (giant ? 0.9 : 0.4) * soaked) ? lerp(0.5, 1, boards()) : 0;
+  const weeps = !cone && !tuft && !column && !flat && said(want?.weeps, droop > 0.82 && c.wet > 0.5);
   const genes: Genes = {
     tall,
     wide: tall * lerp(0.36, 0.85, c.open) * (column ? 0.8 : giant ? 0.95 : 1.15) * lerp(0.8, 1.25, spread) * mark.reach,
@@ -121,7 +131,7 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
   if (cone?.as === 'cypress') Object.assign(genes, { base: 0.5 * genes.base, wide: 0.72 * genes.wide });
   if (cone?.as === 'spire') Object.assign(genes, { wide: tall * cone.slim * lerp(0.9, 1.15, spread) * mark.reach, base: clamp(lerp(0.34, 0.03, c.open) * lerp(1.25, 0.55, ways.shade) + 0.1 * mark.burnt, 0.02, 0.5), crook: 0.25 * genes.crook });
   if (column) genes.years = Math.round(genes.tall / stepOf(genes) / 2 + 5);
-  const habit = tuft ? 'keeps' : cone ? (cone.sheds ? 'cold' : 'keeps') : habitOf(here, stream(seed, 14)()), early = 2 * stream(seed, 15)() - 1;
+  const habit = tuft ? 'keeps' : cone ? (cone.sheds ? 'cold' : 'keeps') : want?.keeps ? 'keeps' : habitOf(here, stream(seed, 14)()), early = 2 * stream(seed, 15)() - 1;
   // Its leaves, from its place (foliage.ts), thick ones darker, all painted green here: its world's pigment is put in them after (pigment.ts). Its bark (bark.ts).
   const blade = leafOf(leafPlace(p, w, tall, habit === 'keeps'), stream(seed, 13));
   // (Needles: many over each other, or they would be all sky; a larch's fewer, soft.)
@@ -130,7 +140,7 @@ export function speciesOf(seed: number, p: TreePlace, w: TreeWorld = EARTH): Spe
   const dry = 0.5 * (1 - c.wet), under: [V3, V3] = [times(greenOf(0.12 + 0.1 * hue + 0.3 * dry), (1 - 0.22 * thick) * deep), times(greenOf(0.04 + 0.08 * hue + 0.22 * dry), (0.97 - 0.28 * thick) * deep)];
   const colours = coloursOf(under, w, p, habit, stream(seed, 16));
   // (Its ridges no wider than its trunk can bear: a slim one's finer.)
-  const trunk = barkOf(p, mark, stream(seed, 19)), rind = tuft && tuft.as !== 'forked' ? stemBark(trunk, tuft.as === 'fern', stream(seed, 26)) : trunk, bark = { ...rind, wide: Math.min(rind.wide, 0.02 + 0.16 * genes.foot) };
+  const trunk = barkOf(p, mark, stream(seed, 19)), rind = tuft && tuft.as !== 'forked' ? stemBark(trunk, tuft.as === 'fern', stream(seed, 26)) : trunk, bark = { ...rind, ...(want?.mossy ? { moss: Math.max(0.75, rind.moss) } : {}), wide: Math.min(rind.wide, 0.02 + 0.16 * genes.foot) };
   const matter: Matter = {
     kept: habit === 'keeps',
     bark,

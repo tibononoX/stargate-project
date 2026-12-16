@@ -6,7 +6,7 @@ import { GROWN } from './ageing.ts';
 import { barkNumbers, type Bark } from './bark.ts';
 import { frondNumbers, fronds, type Frond } from './fronds.ts';
 import { leafNumbers, leafOn, sprayFor, type Leaf, type Spray } from './foliage.ts';
-import { skin } from './wood.ts';
+import { woodOf, type Wood } from './wood.ts';
 
 /** What a species is made of: its bark (bark.ts), its leaves' two colours, its bare twigs, its leaf (foliage.ts). */
 export type Matter = {
@@ -35,20 +35,24 @@ const coarseAt = (high: number) => Math.min(1.6, Math.max(0.85, 0.85 + (high - 5
 
 /** The tree of a skeleton, in full and at its middle level. */
 export function treeFrom(t: Skeleton, o: Matter, seed: number, age = GROWN): Tree {
-  const tree = treeOf(() => mesh(t, o, seed, age), true, true);
+  // (Its thick wood worked out once, for both its levels: full first, as treeOf asks.)
+  const once: { wood?: Wood | null } = {};
+  const tree = treeOf(() => mesh(t, o, seed, age, once), true, true);
   return { ...tree, leaf: o.frond ? frondNumbers(o.frond) : leafNumbers(o.leaf, sprayOf(t, o), cardFor(t, o)), barks: barkNumbers(o.bark) };
 }
 
-function mesh(t: Skeleton, o: Matter, seed: number, age: number): Mesh {
+function mesh(t: Skeleton, o: Matter, seed: number, age: number, once: { wood?: Wood | null }): Mesh {
   const MID = midNow(), limit = LIMITS[age]![MID ? 1 : 0];
-  // Its wood, coarser and coarser until it is within its share: at the first try for nearly all.
-  let [m, laid]: [Mesh, Laid | null] = [new Mesh(), null];
-  for (let coarse = 1; coarse < 80; coarse *= coarse < 4 ? 1.3 : 1.8) {
-    m = new Mesh();
-    m.bark = o.bark.col;
-    laid = wood(m, t, o, seed, MID, coarse);
-    if (m.out.length / 36 + 2 * laid.cards.filter((c) => c.bears).length <= limit * WOOD_SHARE) break;
+  // Its thin wood, coarser and coarser until it is within its part of the wood's share: at the first try for nearly all. Its thick wood has the rest, folded down to it.
+  const share = limit * WOOD_SHARE, m = new Mesh(), long = t.twigs || o.frond ? 0 : cardFor(t, o);
+  m.bark = o.bark.col;
+  let laid: Laid | null = null, thin = 0;
+  for (let coarse = 1; coarse < 80; coarse *= coarse < 4 ? 1.25 : 1.6) {
+    laid = layWood(t, MID, coarse, long);
+    thin = laid.tubes.reduce((s, u) => s + 2 * (u.pts.length - 1) * u.sides, 0) + 2 * laid.cards.filter((c) => c.bears).length;
+    if (thin <= (laid.segs.length ? 0.62 : 1) * share) break;
   }
+  wood(m, t, o, seed, MID, laid!, Math.max(MID ? 60 : 180, share - thin), once);
   if (o.frond) fronds(m, t, o.frond, o.cols, seed, MID, limit);
   else (t.twigs ? boughs : leaves)(m, t, laid!.cards, o, stream(seed, 42), MID, limit);
   if (t.joints[0]!.bare) settle(m);
@@ -117,8 +121,9 @@ export function layWood({ joints, cuts, lies: fallen, twigs, slim }: Skeleton, M
   const foot = joints[0]!.r;
   // (Never so coarse a grid that its trunk's own foot is lost in it. As a surface only what is well thicker than that: thinner, it was cut into pieces.)
   // (Finer where it is broken: its splinters are no wider.)
-  const cell = Math.min(foot * 0.55, (cuts?.length ? Math.min(0.13, Math.max(0.035, foot * 0.19)) : Math.min(0.15, Math.max(0.045, foot * 0.28))) * (MID ? 1.9 : 1) * Math.sqrt(coarse));
-  const thin = Math.max(cell * (MID ? 1.5 : 1.13), (slim ?? foot) * (MID ? 0.5 : 0.4));
+  // (The same at both levels, however simple its thin wood: one surface for both. A seedling's is all thin.)
+  const cell = Math.min(foot * 0.55, cuts?.length ? Math.min(0.13, Math.max(0.035, foot * 0.19)) : Math.min(0.15, Math.max(0.045, foot * 0.28)));
+  const thin = foot < SEEDLING ? Infinity : Math.max(cell * 1.13, (slim ?? foot) * 0.4);
   const out: Laid = { segs: [], tubes: [], cards: [], on: joints.map(() => null), cell };
   // (How many shoots' ends each joint bears.)
   const ends = joints.map((j) => (j.main < 0 ? 1 : 0));
@@ -181,16 +186,19 @@ export function layWood({ joints, cuts, lies: fallen, twigs, slim }: Skeleton, M
   return out;
 }
 
-/** Its trunk, its roots and its boughs. */
-function wood(m: Mesh, t: Skeleton, o: Matter, seed: number, MID: boolean, coarse: number): Laid {
-  // (A spire's twigs end with their needles: longer, they stood out as hairs.)
-  const laid = layWood(t, MID, coarse, t.twigs || o.frond ? 0 : cardFor(t, o));
+/** A stem thinner than this at its foot, m, is a tube: a surface that fine was a million cells for a sapling a hand's breadth of wood in all. */
+const SEEDLING = 0.035;
+
+/** Its trunk, its roots and its boughs, in so many triangles or so for its thick ones. */
+function wood(m: Mesh, t: Skeleton, o: Matter, seed: number, MID: boolean, laid: Laid, most: number, once: { wood?: Wood | null }) {
   for (const { pts, radii, sides } of laid.tubes) limb(m, pts, radii[0]!, radii.at(-1)!, sides, o.bark.col, MAT.bark, 0, 0, () => 0.5, radii);
-  const segs = [...laid.segs];
-  roots(segs, t.joints[0]!.r, stream(seed, 41), t.lies && { ...t.lies, least: 1.15 * laid.cell });
-  skin(m, segs, MAT.bark, laid.cell, MID, coarse, t.cuts);
+  if (once.wood === undefined) {
+    const segs = [...laid.segs];
+    if (segs.length) roots(segs, t.joints[0]!.r, stream(seed, 41), t.lies && { ...t.lies, least: 1.15 * laid.cell });
+    once.wood = woodOf(segs, laid.cell, t.cuts);
+  }
+  once.wood?.lay(m, MAT.bark, MID ? 1 : 0, most);
   if (t.props && !t.lies) props(m, t, o, stream(seed, 46), MID);
-  return laid;
 }
 
 /**

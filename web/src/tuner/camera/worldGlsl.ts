@@ -55,13 +55,15 @@ export const WORLD_NUMBERS = [
   ['craterSalt_', 'int'],
   /** How much of an old crater's bowl what its ground carries has filled (craters.ts FILLS). */
   ['craterFill_', 'float'],
-] as const;
+  /** How far each kind of tree's grown crown stands for, m, four to a row (treePlaces.ts reachOfKind): its world's own species' (worldTrees.ts). */
+  ['treeReach_', 'vec4', 8],
+] as const satisfies readonly (readonly [string, 'int' | 'float' | 'vec3' | 'vec4', number?])[];
 
 export const WORLD_GLSL = `
 #ifndef WORLD_ONCE
 #define WORLD_ONCE
 layout(std140) uniform World_ {
-${WORLD_NUMBERS.map(([name, kind]) => `  highp ${kind} ${name};`).join('\n')}
+${WORLD_NUMBERS.map(([name, kind, many]: readonly [string, string, number?]) => `  highp ${kind} ${name}${many ? `[${many}]` : ''};`).join('\n')}
 };
 #endif
 `;

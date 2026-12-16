@@ -12,7 +12,7 @@
 // any distance, their shadows, the trunks one bumps into and what lies round them all read these. Here the processor's way, the same (`treesIn`): for the
 // tests, and to measure the two against each other (glWoods.ts compareTrees). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
 import { LAVA_TREES } from './fire.ts';
-import { VARIANTS } from '../trees/make.ts';
+import { CROWN_AT, DEAD, GROWN, OLD, RELIC, YOUNG } from '../trees/ageing.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
 import { CLOUD_BY, cloudOf, EVERGREEN_BY, FIRS, gumsBy, THIN, type Cover } from './cover.ts';
@@ -21,7 +21,7 @@ import { ALL_FORMS, has, type FORM_BITS } from './forms.ts';
 import { BIOME_ROWS } from './biomeKit.ts';
 /** The covers' order (cover.ts COVERS: read here from the table, as cover.ts is too late for this module's own constants). */
 const COVERS_ORDER: readonly string[] = BIOME_ROWS.map((r) => r.name);
-import { worldForms } from './worldBlock.ts';
+import { worldForms, worldTrees } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
 import { bigSlope, clearOfGate, edgeBy, heightAt, limits, points, climates, seaAt, TREE, watersHere, woodBy, woodedAt } from './land.ts';
 import { BARRED, barredBy, CLEAR } from './nearWater.ts';
@@ -72,14 +72,17 @@ export type ForestKind = (typeof FOREST_KINDS)[number];
 export const CONIFERS: readonly ForestKind[] = ['spruce', 'larch', 'pine', 'dwarfPine', 'cypress', 'giantFir', 'swampCypress'];
 /** The conifers whose needles turn and fall, their own colour as it is (treeYear.ts forestLooks, canopy.ts). */
 export const TURNING: readonly ForestKind[] = ['larch', 'swampCypress'];
-/** What has no leaves at all, a standing dead tree: none of the woods' tints. */
-export const LEAFLESS: readonly ForestKind[] = ['snag'];
 /** Those whose leaves are tinted against their own year's mean, their wood's paint the season's (treeYear.ts): the conifers, the savanna's and the desert's. */
 export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree', 'baobab', 'columnCactus', 'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette', 'laurel', 'gum', 'olive', 'stonePine', 'cypress', 'poplar', 'mangrove'];
-/** Every tree there is: each of FOREST_KINDS in its shapes, its three ages (trees/make.ts VARIANTS), in this order (their impostors' layers). */
-export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
+/** A tree's ages (trees/ageing.ts): young, half-grown, grown, old, ancient, dead, long dead. */
+export const AGED = 7;
+/** Every tree there is: each of FOREST_KINDS in its ages, in this order. What fills each kind is its world's own species (worldTrees.ts; docs/seeded-trees-plan/09). */
+export const POOL: readonly { name: ForestKind; age: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: AGED }, (_, age) => ({ name, age })));
 /** Which of the pool a tree is, in so many bits (`RAW`, `Trees`): room for 512. */
 export const POOL_BITS = 9;
+/** A tree's kind (FOREST_KINDS) and its age, from its number in the pool. */
+export const kindIn = (tree: number) => Math.floor(tree / AGED);
+export const ageIn = (tree: number) => tree % AGED;
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
 /**
@@ -96,27 +99,38 @@ export const KIND_COVERS: Record<ForestKind, readonly Cover[]> = {
   giantFir: ['temperate rainforest'], mossMaple: ['temperate rainforest'],
   willow: ['marsh', 'green ribbon'], poplar: ['green ribbon'], swampCypress: ['swamp forest'], mangrove: ['mangrove'],
 };
-const FORM_OF: Partial<Record<ForestKind, keyof typeof FORM_BITS>> = { beech: 'beech', larch: 'larch', pine: 'pine', blossom: 'blossom', baobab: 'baobab', columnCactus: 'cactus' };
-/** Whether each of the pool's trees can stand on a world of these covers' shares (COVERS' order; none: any) and these forms. */
-export function poolOn(shares: ArrayLike<number> | null, forms: number): boolean[] {
-  return POOL.map(({ name }) => (FORM_OF[name] === undefined || has(forms, FORM_OF[name]!)) && (!shares || KIND_COVERS[name].some((c) => shares[COVERS_ORDER.indexOf(c)]! > 0)));
-}
 /** How far each tree's crown reaches round its trunk, m (times its size), as they stand apart: 0.78 to 0.96 of the flora's grown age's (trees/kinds.ts;
  * test/forest.test.ts), their crowns interlocking a little as a wood's do. */
-export const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2, snag: 3.2, blossom: 2.7, acacia: 6.5, bushTree: 3.2, baobab: 6.4, columnCactus: 0.9,
+const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2, snag: 3.2, blossom: 2.7, acacia: 6.5, bushTree: 3.2, baobab: 6.4, columnCactus: 0.9,
   // (A giant's room its trunk's and its roots' fins, as a tree of the roof's: its crown, three times as wide, stands over theirs.)
   canopyTree: 6.2, giant: 6.5, palm: 3.1, treeFern: 2.5, mossyTree: 4.6, bamboo: 3.9, giantRosette: 0.7, laurel: 5.1, gum: 6.5, olive: 3.4, stonePine: 6.5, cypress: 1.65,
   // (A giant fir's room its trunk's and its lower boughs', its crown over its hemlocks': as a giant's.)
   giantFir: 6.5, mossMaple: 6.5, willow: 5.5, poplar: 2.2, swampCypress: 5.4, mangrove: 4 };
-/** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
-export const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22, larch: 0.3, pine: 0.32, dwarfPine: 0.15, snag: 0.28, blossom: 0.18, acacia: 0.25, bushTree: 0.2, baobab: 1.2, columnCactus: 0.3,
+/** How wide each tree's trunk is at its foot, m (times its size), before its world's are known. */
+const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22, larch: 0.3, pine: 0.32, dwarfPine: 0.15, snag: 0.28, blossom: 0.18, acacia: 0.25, bushTree: 0.2, baobab: 1.2, columnCactus: 0.3,
   canopyTree: 0.6, giant: 1.2, palm: 0.2, treeFern: 0.15, mossyTree: 0.25, bamboo: 0.4, giantRosette: 0.12, laurel: 0.32, gum: 0.6, olive: 0.4, stonePine: 0.36, cypress: 0.2, giantFir: 1.15, mossMaple: 0.42, willow: 0.5, poplar: 0.27, swampCypress: 0.55, mangrove: 0.2 };
+/** How far a crown reaches as trees stand, of how far it does: their last shoots interlock. */
+export const CROWN_OF = 0.87;
+/** The widest a crown may stand for, m: no tree looks further than ROUND cells for its neighbours (a giant's stands over them: its trunk's room alone). */
+export const WIDE = 6.6;
+/**
+ * The world's own trees (worldTrees.ts): how far each kind's grown crown stands for, m (times its size), how thick its trunk is at its foot, and at an age; the numbers above before its planet is made.
+ * Its shaders read them from its block (worldGlsl.ts treeReach_).
+ */
+export const reachOfKind = (kind: number) => {
+  const own = worldTrees()?.reach[kind];
+  return Math.min(WIDE, own ? CROWN_OF * own : CROWN[FOREST_KINDS[kind]!]);
+};
+/** How thick a trunk is at each age, against the grown's. */
+const FOOT_AT = [0.31, 0.6, 1, 1.6, 2.8, 1, 2.8] as const;
+export const footOfTree = (tree: number) => (worldTrees()?.foot[kindIn(tree)] || TRUNK[nameOf(tree)]) * FOOT_AT[ageIn(tree)]!;
+export const reachOfTree = (tree: number) => reachOfKind(kindIn(tree)) * Math.max(1, CROWN_AT[ageIn(tree)]!);
 /** Two trees stand no nearer than so much of both their crowns' reach. */
 export const APART = 0.5;
 /** A tree's own size: from so much of its model's, to as much more. Where its woods thin out, less (land.ts TREE.size). */
 export const SIZES = [0.75, 0.45] as const;
 /** The widest crown there may be, m; trees that near stand within so many cells of each other at the most (test/treePlaces.test.ts). */
-export const WIDEST = Math.max(...FOREST_KINDS.map((n) => CROWN[n])) * (SIZES[0] + SIZES[1]);
+export const WIDEST = WIDE * (SIZES[0] + SIZES[1]);
 export const ROUND = 2;
 /** Among the trees that are no firs (cover.ts FIRS), so many oaks, then so many beeches, the rest birches. */
 export const KINDS_BY = { oaks: 0.3, beeches: 0.775 } as const;
@@ -149,6 +163,8 @@ export function drawOf(h: number, k: number): number {
 /** Its draws: 0 its place (a byte each way), its size, its shape; 1 its order; 2 its chances to stand, by its woods' pattern and by its cover; 3 its kind (two
  * bytes), and by the equator which half's seasons it keeps. */
 export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
+/** The kinds that never stand dead: no trees (worldTrees.ts HAND_MADE). */
+const NEVER_DEAD: readonly number[] = [12, 18];
 export const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
 /**
  * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash and where it stands (docs/biomes-plan/08, "Real
@@ -156,7 +172,9 @@ export const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)
  * many where the trees stand apart (`open`: a savanna's, its stand's roof with no gaps); in a taiga, by its last fire (BURNS). GLSL treePlacesGlsl.ts: the same.
  */
 export const AGES = { young: 0.3, old: 0.2, edge: 0.4, open: 0.2 } as const;
-export const shapeOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? 0 : (h0 >>> 24) / 256 < 1 - old ? 1 : 2);
+export const ageOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? YOUNG : (h0 >>> 24) / 256 < 1 - old ? GROWN : OLD);
+/** A dead one's: so many of them long dead, broken down to their foot. */
+export const LONG_DEAD = 0.3;
 /**
  * How tall its trees grow by where they stand (part 08: tallest on the valleys' floors, lower on ridges; relief.ts shapeFrom, 0 to 1 each): so much more,
  * so much less.
@@ -346,29 +364,31 @@ export function wetTreeOf(cover: string, k: number, warm: number, summer: number
 export const lavaTreeOf = (k: number, warm: number, forms = ALL_FORMS) => (warm > LAVA_TREES.hot ? 10 : warm > LAVA_TREES.pines && k < LAVA_TREES.some && has(forms, 'pine') ? 5 : 3);
 /** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
 export const SNAGS = 0.04;
+/** Whether it stands dead, of whatever kind it was: some of a wood's, all of them by hot springs (fire.ts SPRING_TREES) and on fresh lava. */
+const deadOf = (h3: number, cover: Cover | null, spring: boolean, kind: number) => !NEVER_DEAD.includes(kind) && (spring || cover === 'fresh lava' || ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')));
 /**
  * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE) and its stand's (`groves`, the noise there: ONE_KIND): in the woods, as many
- * firs as there are there (`firs`); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`); some standing
- * dead in a wood or a taiga (SNAGS), each by its own chance. Each choice takes its part of one number, its stand's or, one in four, its own, spread over 0
+ * firs as there are there (`firs`); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`). Each choice takes its part of one number, its stand's or, one in four, its own, spread over 0
  * to 1 again for the next.
  */
 function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number): number {
-  // (By hot springs, dead: fire.ts SPRING_TREES.)
-  if (TREE.spring) return 7;
-  if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
   const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' || cover === 'fresh lava' || cover === 'old lava' || isWet(cover) ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
   const u = (h3 & 255) / 256 < (cover === 'jungle' ? 1 : ONE_KIND.mixed) ? ((h3 >>> 8) & 255) / 256 : evenOf(groves);
-  const forms = worldForms().bits;
+  return kindAt(u, (h3 >>> 24) / 256, cover, share, warm, wets, grown, wooded, summer, above, floor, ridge, worldForms().bits);
+}
+/** The same by its one number (`u`, 0 to 1) and its chance to be a giant: a place's kinds, each as often as its climate has it (worldTrees.ts asks it of a whole world's). */
+export function kindAt(u: number, giant: number, cover: Cover | null, share: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number, forms: number): number {
   if (cover === 'savanna') return savannaOf(u, wets, forms);
   if (cover === 'desert') return 12;
-  if (cover === 'jungle') return jungleOf(u, (h3 >>> 24) / 256, warm, wets);
+  if (cover === 'jungle') return jungleOf(u, giant, warm, wets);
   if (cover === 'beach') return u < rise(CLOUD_BY.palms, warm) ? 15 : 5;
   if (cover === 'tussock moor') return 19;
   if (cover === 'evergreen forest') return evergreenOf(u, wets, floor);
   if (cover === 'mediterranean') return mediterraneanOf(u, floor, ridge, above);
   if (cover === 'heath and moor') return heathOf(u);
   if (cover === 'temperate rainforest') return rainforestOf(u);
-  if (cover === 'fresh lava') return 7;
+  // (Nothing but dead ones: of the kinds that stood there.)
+  if (cover === 'fresh lava') return lavaTreeOf(u, warm, forms);
   if (cover === 'old lava') return lavaTreeOf(u, warm, forms);
   if (isWet(cover)) return wetTreeOf(cover, u, warm, summer, forms);
   const cloud = cover === 'woods' ? cloudOf(warm, summer, above) : 0;
@@ -528,8 +548,8 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   };
   asFloat[0] = y;
   const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
-  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * VARIANTS + shapeOf(h0, young!, old!)) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + GROVE_BITS)), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
-  return { i: i + u, j: j + v, order, reach: CROWN[FOREST_KINDS[kind]!] * steps * SIZE_STEP, raw };
+  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * AGED + (deadOf(h3, TREE.cover, TREE.spring, kind) ? ((h0 >>> 24) / 256 < LONG_DEAD ? RELIC : DEAD) : ageOf(h0, young!, old!))) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + GROVE_BITS)), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
+  return { i: i + u, j: j + v, order, reach: reachOfKind(kind) * steps * SIZE_STEP, raw };
 }
 
 // ------------------------------------------------------------------------------------------------ a block's trees, kept
@@ -629,14 +649,14 @@ export const bigOf = (word: number) => ((word >>> 16) & 127) * SIZE_STEP;
 export const treeOf = (word: number) => word >>> (32 - POOL_BITS);
 /** Which half of the planet's year it has, from its third number: 1 the south's. */
 export const southOf = (lies: number) => (lies >>> (24 + GROVE_BITS)) & 1;
-/** Whether each of the pool's trees is a conifer (CONIFERS). */
-export const CONIFER_POOL: readonly boolean[] = POOL.map(({ name }) => CONIFERS.includes(name));
+/** Whether each kind is a conifer (CONIFERS). */
+export const CONIFER_KIND: readonly boolean[] = FOREST_KINDS.map((name) => CONIFERS.includes(name));
 /**
  * Whose leaves it has and in which half of the planet (GROVES' number, and as many more in the south), from its second and third numbers; for a fir, which keeps its
  * own all year, EVERGREEN.
  */
 export const EVERGREEN = 2 * GROVES.length;
-export const leavesOf = (kept: number, lies: number) => (CONIFER_POOL[treeOf(kept)] ? EVERGREEN : ((lies >>> 24) & ((1 << GROVE_BITS) - 1)) + southOf(lies) * GROVES.length);
+export const leavesOf = (kept: number, lies: number) => (CONIFER_KIND[kindIn(treeOf(kept))] ? EVERGREEN : ((lies >>> 24) & ((1 << GROVE_BITS) - 1)) + southOf(lies) * GROVES.length);
 
 /**
  * How a tree's ground lies on the chart, from its third number and where its block is (`chartFit`): what its big forms climb a metre along x and z (GLSL:
@@ -653,5 +673,5 @@ export function lieOn(fit: Float32Array, word: number): [number, number] {
 /** Whether the gate keeps a tree off (its ring, its DHD, where the kawoosh comes out and 2 m more): the way to it (the gate's land's frame), which it is, its size. */
 export function gateClear(d: V3, tree: number, size: number): boolean {
   if (d[1] <= 0) return true;
-  return clearOfGate(d[0] * points.radius, d[2] * points.radius, CROWN[nameOf(tree)] * size);
+  return clearOfGate(d[0] * points.radius, d[2] * points.radius, reachOfTree(tree) * size);
 }
