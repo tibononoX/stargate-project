@@ -35,6 +35,40 @@ crown that its shell hides; depth first, then lit once a pixel, as now.
 
 **5. What isn't seen isn't drawn**, as now: out of view, behind hills and woods.
 
+## Grown as the world loads, never as one walks
+
+The owner, 2026-12-16: "the species will be generated when loading the planet, in the background or initial load, and then be displayed, they shouldn't be generated on the fly when you walk through a forest".
+So a world has **a short list of species, settled and grown before its forest shows**; walking only picks from it. The forest works so already (`forest.ts` `ready`, `treePlaces.ts` `poolOn`: world 3000's
+75 models, 25 kinds in three ages, are grown while it loads); the grown ones take the same way in.
+
+**1. The list is made first, and is short.** From the world's map: which roles it has room for (a wood's main tree, its lesser one, a river's, a thorn tree...) and the climate where each stands. **At most 24 species a world**, 72
+models with their ages. More roles than that: the ones covering the least land share a species. The list comes from the seed and the map alone: the same at each visit, for each player.
+
+**2. They grow beside what is slower.** 60 models took 12.7 s on one thread (0.21 s each, the worst 0.73): 72 would take some 15, **4 to 5 s shared by four workers**. The first load of Play in 3D takes nearly a minute and a later one
+some 10 s, mostly its programs and its land: the trees fit inside, as today's do at about the same cost. Order: those round the arrival first, then the rest.
+
+**3. A world neared by ship** has its species grown unseen while one flies to it, with its map (`makeAhead`), one worker, at low priority: the flight lasts longer than they take.
+
+**4. Variety while walking costs nothing to make**: each tree standing is a model of the list turned, sized, mirrored, stretched a little, tinted its own way, as it is drawn (phase 6). No model is made for it.
+
+**5. Every step has a ceiling**, so a world cannot be slow however its seed falls:
+
+| | At most |
+|---|---|
+| Species a world; models | 24; 72 |
+| A tree's growth | 3,600 joints, 26,000 points of room, 6 tries |
+| A tree's triangles | Its limit above |
+| Its corners in memory | 94 MB for 60 models now, 48 bytes a corner; packed in 16 (place, normal, colour, leaf), some 40 MB for 72 |
+| Its pictures | 1.6 MB far each: 115 MB for 72; the near ones 32 at a time, as now |
+| A frame's trees | Worked out for a close wood, 170 a hectare: 17 trees within 18 m and 175 within 60, so under a million triangles all round, about a third of it in view |
+
+If a frame still has too much, the distances where a tree turns simpler come in a little, smoothly, never all at once.
+
+**6. A slow computer**: growing stops at its time, not at its count: a species not yet grown lends its place to the nearest one that is, and takes it at the next load. Never a tree changing before one's eyes.
+
+**7. Kept for next time, if it is worth it**: the models of the last few worlds in the browser's own store, by world and by the generator's version, a hundred megabytes or so at most. A world seen before would then have its trees at
+once. Only if phase 4 finds the 4 to 5 s do hold the load back; it must then be told on /legal.
+
 ## What phase 1 found
 
 Measured in Node on the owner's machine, one thread, its other work going on:
@@ -49,7 +83,7 @@ Its wood's mesher was the slow part: 4 s for a thin tall tree, as it searched al
 
 Growing went from 0.13 to 0.5 s down to 0.04 to 0.13, the same trees, its room searched in flat arrays.
 
-**Still to do**: some 0.3 s a tree, against today's mean of 0.2; nearly all of it the meshing: the wood of both levels, its simplifying. The middle
+**Still to do**: 0.21 s a tree on the whole (60 trees, three ages, five climates), as today's; nearly all of it the meshing: the wood of both levels, its simplifying. The middle
 level from the first's surface, not meshed again.
 
 ## Measured when they enter the game (phase 4)

@@ -13,7 +13,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [02](seeded-trees-plan/02-what-a-world-does-to-its-trees.md) | **What each number of a world does to its trees** (oxygen, gravity, air, CO₂, light, climate), the rule proposed, what it gives on our worlds |
 | [03](seeded-trees-plan/03-colours-glow-and-names.md) | Their colours, their lights, their names |
 | [04](seeded-trees-plan/04-their-seasons.md) | **Their seasons**: which species shed their leaves, when they turn, fall and open, by the climate of the very place; what our worlds' years ask |
-| [05](seeded-trees-plan/05-what-they-may-cost.md) | **What they may cost**: the limit no tree goes over, detail low and less of it high up, what was measured, what is left to speed up |
+| [05](seeded-trees-plan/05-what-they-may-cost.md) | **What they may cost**: the limit no tree goes over, detail low and less of it high up, **species grown as the world loads, never as one walks**; what was measured |
 
 ## Where we stand
 
