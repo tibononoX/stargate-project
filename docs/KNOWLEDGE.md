@@ -146,6 +146,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 
 | What | Where |
 |---|---|
+| **What is wrong in the game**, mended or not | [BUGS](BUGS.md) |
 | **What waits**, not started or put off, and why | [BACKLOG](BACKLOG.md): [before the cutover](backlog/01-before-the-cutover.md), [the worlds](backlog/02-the-worlds.md), [the 3D game](backlog/03-the-3d-game.md) |
 | The rebuild's phases, what must match the old app | [rebuild-plan/02](rebuild-plan/02-3-phases.md) |
 | Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
@@ -198,6 +199,7 @@ A new doc or part gets its row here in the same change, and one renamed or remov
 | Science of sky, sound, weather, motion | the plan of that part, its source named beside it |
 | A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
 | A fact of the show | the lore docs and their data, saying what is the show's and what is ours |
+| A bug seen, or mended | [BUGS](BUGS.md), one line, its box; its cause in the backlog |
 | Work to do later | [BACKLOG](BACKLOG.md), in its part |
 | What the owner chose | the plan it concerns, dated; a rule on how things look, [LOOK_RULES](LOOK_RULES.md); a rule every session needs, CLAUDE.md |
 | A subject with no place | a new doc, and its row here |
