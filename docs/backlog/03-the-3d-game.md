@@ -82,13 +82,7 @@ hovering (4:05), the sky's bands (1:35), the pilot seen only close up (2:06), MA
 **The light**
 - **3:25, faint straight rays in the sky, right of the moon**: likely the sky's table, too coarse so near the moon. To be seen again without the video's compression.
 
-**Detail that changes in sight**
-- **2:18, the rivers** (the owner's): from afar a river is a share of each piece, one plain pale band its main width; nearer its bed is cut, with its gravel and its threads, some 2.5 times
-  as wide (nearWater.ts `RIVER.seen`, `riverSeen`). Between the two it thins out or ends in a round tip. The threads of 2026-12-16 made the two differ more.
-- **3:09, the tree line** (the owner's): likely where single trees end and their wood is painted flat on the land, with none of its height, so a ridge's line drops by a tree's height.
-- **4:02, the cliffs' waves, and their changes** (the owner's): likely a wall all but upright, held by the land's square grid: where it runs aslant it comes out in teeth, and each
-  finer piece cuts them elsewhere. The same as the wall across the frozen river at -2.797, -42.757.
-- The owner: "Switching LODs should be as discreet as possible, the user should notice it as rarely as possible"; the planet's whole detail "will need full rework/enhancement at some point".
+**Detail that changes in sight** (2:18 the rivers, 3:09 the tree line, 4:02 the cliffs): planned, [DETAIL_PLAN](../DETAIL_PLAN.md), their causes in it. The cliffs are tears in the land.
 
 **Speed, and the rest**
 - **In flight 40 frames a second on average, 20 at the worst** (2:05 to 2:11, 2:22 to 2:35, 3:52 to 4:00), 57 on the ground; the limit is 60. Both are too slow: at 2:10 the

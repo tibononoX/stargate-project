@@ -1,0 +1,107 @@
+# Detail that changes in sight
+
+The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs should be as discreet as possible, the user should notice it as rarely as possible", and the planet's whole
+detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
+cliffs in waves whose shape jumps (docs/BUGS.md).
+
+**Where it stands:** planned, nothing built. One phase at a time, each on the owner's OK.
+
+**The rule it works to:** a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it. Nothing is found by a cell or a piece that its
+neighbour does not know of.
+
+## What was found
+
+Read in the code and measured in the game, 2026-12-16, at the video's own places.
+
+### 1. The cliffs are tears in the land
+Most of the walls at 4:02 are no cliffs. Seen from 900 m up (-10.105, -72.682) they are straight lines that meet in an X, and the rivers stop dead at them. Across one, the land's height goes
+from -168 to 49 m in 10 m; its map is smooth there (1,355.1 m on both sides).
+
+The cause is in how a place learns of its rivers (lod.ts `waterWhole`, terrainGlsl.ts `waterThere`, valleys.ts `besideAt`). Each cell of the map's finest level (485 m) keeps two rivers, its
+nearest and the next. A place blends nine cells round it, following a river from cell to cell by how far off it is. Where three run near each other, the next cell has forgotten one: there, in
+10 m, the river 154 m off became another, 671 m off, and the valley it held open sprang up as a wall. The line is the cell's edge. The teeth are the same wall held by the land's square grid.
+
+How many: the land's height read every 12 m along lines 12 km long, 372 km of them round each place, a jump being over 8 m.
+
+| Place (world 3000) | Jumps | Over 30 m | The highest, m |
+|---|---|---|---|
+| The video's cliffs, -10.105, -72.682 | 41 | 26 | 191 |
+| The wall across the frozen river, -2.797, -42.757 | 8 | 6 | 334 |
+| The gate, -10.253, -72.945 | 1 | 1 | 97 |
+| 20.4, 30 and 45, 10 | 0 | 0 | |
+
+It was so before the rivers were made to wind (2026-12-16): the wall across the frozen river was noted before. It is the land walked on as well, not only the land drawn.
+
+### 2. A river is two different things
+Near one, a piece of the land holds its bed, with its water, its threads and its gravel (nearWater.ts `waterOn`). Farther, the piece is too coarse: the river is a share of each of its points
+(`riverSeen`), painted flat. Between the two (`RIVER.seen`, 1.1 to 2.8 of the piece's spacings to half the river's width):
+- **It changes while it is large.** The land's points lie some 1/64 of their distance apart (K 4). The water of a river 30 m wide comes at some 490 m, where it is some 55 pixels wide
+  (at 900 pixels a metre a metre away); one 160 m wide, at 2.6 km. From 400 m up it comes right under one.
+- **It changes width.** The painted one is its main water's width; the bed of a braided one, its gravel, is 2.5 times that.
+- **It ends in round tips**, as each point is either near or far; and a brook fades for a stretch, too thin for the one and not yet held by the other.
+
+### 3. The woods lose their height
+Trees are drawn one by one to 3, 5, 6.5 or 8 km (Low to Ultra), shrinking away over the last part (forest.ts `ENDS`); past them the land is painted in their colour, at the ground's height.
+A ridge's line so drops by a tree: some 3 pixels for a tree of 20 m at 6.5 km, more in Low and through a zoom. Likely what was seen at 3:09; the phase begins by making sure (the line
+must move with the slider "Trees, how far").
+
+### 4. The land's grid is even, whatever it holds
+A piece is split by its distance alone (quadtree.ts `rangesOf`): a plain has as many points as a crag. Their points are some 14 pixels apart, and a crest between two of them moves as a piece turns
+into its parent, over the last 30 % of its range. It is soft on hills; on steep ground it shows.
+
+### What is right already, and stays
+The pieces meet without cracks and turn into each other by degrees; the slopes and the light do the same; every tree has one place however far; the ground's colour is one rule at every distance
+(docs/land-up-close-plan/10 and 12).
+
+## The phases
+
+### Phase 1. The tears
+Nothing else can be judged while the land jumps.
+- **A river has a number.** A cell keeps, with each of its rivers, which one it is; a place blends the same river's own numbers from its nine cells, never a guess by how far off they are
+  (`FOLLOWS`, `SWAPS` go).
+- **A cell keeps every river that shapes it**: three in place of two, those whose valley reaches it first. How many places have four is counted before it is settled.
+- **None is dropped at once**: one that only some of the nine cells know of weighs less and less up to where none does, its valley with it.
+
+Costs: some 4 numbers more a cell in the maps' tiles (8 now), and a third river read by the land's height maker, not by each pixel. The land moves near rivers on every world; the stored copies are made again.
+Done when: the table above is all noughts, and on 20 worlds; a test holds it, on the processor; the card's land within a millimetre of the processor's, as now; the same places seen from 900 m.
+
+### Phase 2. One river at every distance
+- **Each piece keeps how far off the river's middle its points are**, and how wide it is, in place of a share. That distance changes evenly from point to point, so a pixel finds the river's edge
+  sharply even where the points lie farther apart than the river is wide.
+- **Each pixel then draws the same river**: the same bed, water, gravel and threads, at 100 m as at 10 km; what is under a pixel wide goes into its mean. The carved bed comes in under it, unseen.
+- `riverSeen` and the step from share to depth go; the map seen from space keeps its own share, made from the same width.
+
+Costs: one more number of 32 bits a point of each piece's slopes, some 17 MB on the card for the 1,024 pieces held; the threads' noise in the pixels of a river alone. To be timed.
+Done when: one flies from 5 km to the bank of four rivers (a brook, one 30 m wide, a braided one, a great one) and its width on the land, measured on the pictures, stays within a tenth.
+
+### Phase 3. Woods that keep their height
+- As the trees shrink away, the land under them rises by their crowns' height, where its woods are and by as much as they cover; a ridge's line stays where it was.
+- Drawn only: one walks on the ground, and near trees stand on it.
+- The last trees go later on a ridge against the sky than on a slope, where they are not told from the paint.
+
+Done when: the skyline at five ridges moves by under a pixel as "Trees, how far" goes from Low to Ultra.
+
+### Phase 4. Points where the land needs them
+Once the tears are gone, the real cliffs are looked at again; if they still step:
+- each piece tells how far its points are from the finer land's; a piece is split by that error in pixels, within the distances of now: crags sooner, plains later;
+- the points saved on plains pay for those on crags, so it must cost no more than now (a flight's land is 14 of the card's 23 ms: it may cost less).
+
+Done when: no point of a crest moves by more than a pixel and a half from one beat to the next as one flies by at 250 m/s, for no more time a frame.
+
+### Phase 5. What is left
+By what the measure below still shows: pieces that come late in fast flight (16 made a beat, faded in over 600 ms: to be asked for ahead, along one's way), the grass's and the plants' edges, the land's relief
+that ends at a line at 220 km (docs/BUGS.md, video 2).
+
+## How it is judged
+
+A small tool first, in phase 1, used by each: a set flight over the video's places, day and night, its eye set by the script, the same each time. It gives:
+- the land's jumps, as in the table;
+- at each distance, how far the picture is from the same one drawn as fine as can be (K 8, trees at Ultra);
+- how much that changes from one beat to the next: a pop is a peak in it.
+
+Run before and after each phase, in the packaged dev app, with no other game open when it is timed. The last judge is the owner, flying.
+
+## To decide (the owner)
+
+- **The order.** This one puts the tears first, then what one sees most. Flight speed (docs/BUGS.md) can go before, after, or between; phase 4 touches it.
+- **The frame rate.** Phases 2 and 3 may cost a little on the card; kept to half a millisecond each at 2560 by 1440, or brought back to the owner.

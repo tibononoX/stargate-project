@@ -118,6 +118,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | The 2D scene on the graphics card | [GL_PLAN](GL_PLAN.md) |
 | **Play in 3D**: what the 3D world is and is to become | [GROUND_PLAN](GROUND_PLAN.md) |
 | Its planet made from the rules, phase by phase; each rule against the code; its craters, on every world and the small moons | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md); [CRATER_PLAN](CRATER_PLAN.md) |
+| What changes in sight as one comes nearer (rivers, the tree line, cliffs), why, and the plan against it | [DETAIL_PLAN](DETAIL_PLAN.md) |
 | Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
 | Its snow as designed for phase 6: one year worked out a pixel, the wind's share, avalanche paths, cornices, scree, footprints | [land 15](land-up-close-plan/15-the-snow.md) |

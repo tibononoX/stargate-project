@@ -10,11 +10,11 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 ## Not mended
 
-**Detail changing in sight** (one plan for all, to be written)
+**Detail changing in sight** (planned: [DETAIL_PLAN](DETAIL_PLAN.md))
 - [ ] Rivers pop: a thin pale band from afar, a wide bed nearer · *video 1, 2:18*
 - [ ] The tree line drops on far ridges, and does not follow the trees' real height · *video 1, 3:09*
-- [ ] Cliffs in waves and teeth, their shape jumping as one comes nearer · *video 1, 4:02*
-- [ ] A jagged wall across a frozen river (world 3000, -2.797, -42.757) · *2026-12-16*
+- [ ] Cliffs in waves and teeth, their shape jumping as one comes nearer: tears in the land, where a river is forgotten · *video 1, 4:02*
+- [ ] A jagged wall across a frozen river, likely the same tears (world 3000, -2.797, -42.757) · *2026-12-16*
 - [ ] Brooks fade out for a stretch where the finest land ends · *2026-12-16*
 
 **Speed**
