@@ -135,7 +135,7 @@ function viewOf(k: Kept): Orbit {
   const tall = Math.max(...items.map((it) => it.species.genes.tall * [0.45, 1, 1.15][it.age]!));
   const wide = items.slice(0, 6).reduce((s, it) => s + it.species.genes.wide * [0.5, 1.2, 1.6][it.age]! + 3, 0);
   const two = items.length > 6;
-  return { round: 0, lift: two ? 0.3 : 0.1, far: Math.max(6, tall * 2, wide * (two ? 1 : 1.1) + (two ? tall * 1.1 : 0)), at: [0, tall * (two ? 0.35 : 0.46), 0] };
+  return { round: 0, lift: two ? 0.26 : 0.1, far: Math.max(6, tall * 2, wide * (two ? 0.85 : 1.1) + (two ? tall * 0.9 : 0)), at: [0, tall * (two ? 0.15 : 0.46), 0] };
 }
 
 export function TreeMaker() {

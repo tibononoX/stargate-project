@@ -42,12 +42,14 @@ Measured in Node on the owner's machine, one thread, its other work going on:
 | | Grown from a seed | Hand-made |
 |---|---|---|
 | Oak, grown: in full, middle | 9,200 and 3,100 triangles | 13,850 and 5,670 |
-| Oak, time | 0.13 s to grow, 0.2 to 0.35 to mesh | 0.36 |
+| Oak, time | 0.04 s to grow, 0.2 to 0.35 to mesh | 0.36 |
 | Heaviest of 24 species | 12,000 and 4,000: the limit | |
 
 Its wood's mesher was the slow part: 4 s for a thin tall tree, as it searched all the air of its crown. A new one looks near the wood alone (`wood.ts`): 0.1 to 0.6 s.
 
-**Still to do**: some 0.4 s a tree is twice today's mean. Growing: flat arrays in place of objects, and one growth for all three ages (young and grown are the same tree, earlier): a third of the work. Meshing: the middle
+Growing went from 0.13 to 0.5 s down to 0.04 to 0.13, the same trees, its room searched in flat arrays.
+
+**Still to do**: some 0.3 s a tree, against today's mean of 0.2; nearly all of it the meshing: the wood of both levels, its simplifying. The middle
 level from the first's surface, not meshed again.
 
 ## Measured when they enter the game (phase 4)

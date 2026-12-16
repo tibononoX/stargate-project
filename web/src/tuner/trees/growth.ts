@@ -118,16 +118,28 @@ export function grow(seed: number, g: Genes): Skeleton {
     else cells.set(k, [room.length]);
     room.push([x, y, z]);
   }
-  const free = room.map(() => true);
-  const near = (p: V3, far: number, f: (m: number) => void) => {
-    const [a, b] = [p.map((c) => Math.floor((c - far) / cell)), p.map((c) => Math.floor((c + far) / cell))];
-    for (let x = a[0]!; x <= b[0]!; x++)
-      for (let y = a[1]!; y <= b[1]!; y++)
-        for (let z = a[2]!; z <= b[2]!; z++) {
-          const c = cells.get(key(x, y, z));
-          if (c) for (const m of c) if (free[m]) f(m);
+  const at3 = new Float64Array(room.length * 3);
+  room.forEach((p, m) => at3.set(p, m * 3));
+  let taken = 0;
+  /** Each free point of the room within `far` of p: which, how far it is each way and in all. A cell's points leave it as they are taken. */
+  const near = (p: V3, far: number, f: (m: number, x: number, y: number, z: number, l2: number) => boolean) => {
+    const [x1, y1, z1] = [Math.floor((p[0] + far) / cell), Math.floor((p[1] + far) / cell), Math.floor((p[2] + far) / cell)];
+    const far2 = far * far;
+    for (let cx = Math.floor((p[0] - far) / cell); cx <= x1; cx++)
+      for (let cy = Math.floor((p[1] - far) / cell); cy <= y1; cy++)
+        for (let cz = Math.floor((p[2] - far) / cell); cz <= z1; cz++) {
+          const c = cells.get(key(cx, cy, cz));
+          if (!c) continue;
+          for (let i = c.length - 1; i >= 0; i--) {
+            const m = c[i]!, x = at3[m * 3]! - p[0], y = at3[m * 3 + 1]! - p[1], z = at3[m * 3 + 2]! - p[2], l2 = x * x + y * y + z * z;
+            if (l2 > far2 || !f(m, x, y, z, l2)) continue;
+            c[i] = c[c.length - 1]!;
+            c.pop();
+            taken++;
+          }
         }
   };
+  const bestFar = new Float64Array(room.length), bestBud = new Int32Array(room.length);
 
   const N: Node[] = [];
   const joint = (p: V3, way: V3, parent: number, order: number, born: number) => N.push({ p, way, parent, order, born, main: -1, sides: [], tip: true, buds: [], dead: false, q: 0, lit: 0, ends: 0 }) - 1;
@@ -160,29 +172,32 @@ export function grow(seed: number, g: Genes): Skeleton {
     // The room taken by what grew last year; then what each bud sees of the rest, each point given to the nearest bud that sees it.
     for (const n of N)
       if (!n.dead && n.born === year)
-        near(n.p, 2 * step, (m) => {
-          const d = sub(room[m]!, n.p);
-          if (dot(d, d) < 4 * step * step) free[m] = false;
-        });
+        near(n.p, 2 * step, () => true);
     const B: Bud[] = [];
     N.forEach((n, i) => {
       if (n.dead) return;
       if (n.tip) B.push({ i, way: n.way, side: -1, toward: [0, 0, 0], q: 0 });
       n.buds.forEach((way, side) => way && B.push({ i, way, side, toward: [0, 0, 0], q: 0 }));
     });
-    const best = new Map<number, [number, Bud]>();
-    for (const b of B) {
-      const p = N[b.i]!.p;
-      near(p, see, (m) => {
-        const d = sub(room[m]!, p), l = Math.hypot(d[0], d[1], d[2]);
-        if (l > see || dot(d, b.way) < wideOpen * l) return;
-        const was = best.get(m);
-        if (!was || l < was[0]) best.set(m, [l, b]);
+    bestFar.fill(Infinity);
+    B.forEach((b, k) => {
+      const [wx, wy, wz] = b.way;
+      near(N[b.i]!.p, see, (m, x, y, z, l2) => {
+        const ahead = x * wx + y * wy + z * wz;
+        if (l2 < bestFar[m]! && ahead > 0 && ahead * ahead >= wideOpen * wideOpen * l2) {
+          bestFar[m] = l2;
+          bestBud[m] = k;
+        }
+        return false;
       });
-    }
-    for (const [m, [l, b]] of best) {
+    });
+    for (let m = 0; m < room.length; m++) {
+      if (bestFar[m] === Infinity) continue;
+      const b = B[bestBud[m]!]!, p = N[b.i]!.p, l = Math.sqrt(bestFar[m]!) || 1;
       b.q = 1;
-      b.toward = add(b.toward, mul(sub(room[m]!, N[b.i]!.p), 1 / l));
+      b.toward[0] += (at3[m * 3]! - p[0]) / l;
+      b.toward[1] += (at3[m * 3 + 1]! - p[1]) / l;
+      b.toward[2] += (at3[m * 3 + 2]! - p[2]) / l;
     }
     // How much room there is for all that stands on each joint, down to the foot; then the vigour back up, more to the leader (`lead`).
     const own = N.map((): Bud[] => []);
@@ -272,7 +287,7 @@ export function grow(seed: number, g: Genes): Skeleton {
     const alone = n.order === 1 && n.p[1] < y0 + 0.14 * (high - y0) && n.ends < 0.045 * (N[0]!.ends || 1);
     if (alone || (bears[i]! > 8 && bears[i]! > 1.7 * usual * n.ends)) fell(N, i);
   });
-  return finished(N, g, free.filter((x) => !x).length / (free.length || 1));
+  return finished(N, g, taken / (room.length || 1));
 }
 
 /** A bough and all it bears, off its tree. */
@@ -328,7 +343,7 @@ function finished(N: Node[], g: Genes, full: number): Skeleton {
   // What its check reads.
   let [ends, x, z, reach, back, boughs] = [0, 0, 0, 0, 0, 0];
   const fifths = [0, 0, 0, 0, 0];
-  for (const j of joints) {
+  for (const [at, j] of joints.entries()) {
     if (j.main >= 0) continue;
     ends++;
     x += j.p[0];
@@ -337,7 +352,7 @@ function finished(N: Node[], g: Genes, full: number): Skeleton {
     reach = Math.max(reach, d);
     fifths[Math.min(4, Math.max(0, Math.floor((5 * (j.p[1] - base)) / (top - base))))]!++;
     // (A bough's line that ends nearer its stem than half its length out: turned back.)
-    let [i, long] = [joints.indexOf(j), 0];
+    let [i, long] = [at, 0];
     while (joints[i]!.parent >= 0 && joints[joints[i]!.parent]!.main === i) [i, long] = [joints[i]!.parent, long + 1];
     if (j.order === 1 && long > 4) {
       boughs++;
