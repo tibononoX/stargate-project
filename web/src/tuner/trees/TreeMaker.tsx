@@ -34,7 +34,7 @@ const SHOWS = { one: 'One tree', ages: 'Its seven ages', trees: 'Twelve trees of
 const DRAWN = { full: 'In full', mid: 'Its middle level', impostor: 'From afar (its pictures)', distance: 'By how far it is' } as const;
 type Show = keyof typeof SHOWS;
 /** `when`: the time of its year, 0 its spring's equinox, a quarter its summer's middle. */
-type Kept = { rule: 'now' | 'new'; ground: Land; seed: number; tree: number; where: Where; show: Show; age: number; when: number; drawn: TreeLevel | 'distance'; genes: Partial<Genes> };
+type Kept = { ground: Land; seed: number; tree: number; where: Where; show: Show; age: number; when: number; drawn: TreeLevel | 'distance'; genes: Partial<Genes> };
 
 /** The numbers one can set by hand: each one's name, its least, most and step, and what it does. */
 const GENES: readonly (readonly [keyof Genes, string, number, number, number, string])[] = [
@@ -72,14 +72,13 @@ function asked(): Kept {
   const where: Where = { world: one('world', WORLDS, 'earth'), of: Math.round(n('of', 3000, 2 ** 31)), land: a.get('land') ?? '', numbers: numbers(WORLD_ROWS, EARTH), place, own: numbers(PLACE_ROWS, ownFrom(CLIMATES[place === 'own' ? 'mild' : place])) };
   const genes: Partial<Genes> = {};
   for (const [key] of GENES) if (a.has(key) && Number.isFinite(Number(a.get(key)))) genes[key] = Number(a.get(key));
-  return { rule: one('rule', { now: 1, new: 1 }, 'new'), ground: one('ground', LANDS, 'hills'), seed: Math.round(n('seed', 1, 1e9)), tree: Math.round(n('tree', 0, 1e6)), where, show: one('show', SHOWS, 'species'), age: Math.round(n('age', GROWN, RELIC)), when: n('when', 0.25, 1), drawn: one('drawn', DRAWN, 'full'), genes };
+  return { ground: one('ground', LANDS, 'hills'), seed: Math.round(n('seed', 1, 1e9)), tree: Math.round(n('tree', 0, 1e6)), where, show: one('show', SHOWS, 'species'), age: Math.round(n('age', GROWN, RELIC)), when: n('when', 0.25, 1), drawn: one('drawn', DRAWN, 'full'), genes };
 }
 /** Its ground is of its own choosing but where trees are lined up to be compared. */
 const onHills = (k: Kept) => k.show === 'patch' || k.show === 'one';
 const landOf = (k: Kept): Land => (onHills(k) ? k.ground : 'flat');
 function address(k: Kept): string {
   const q = new URLSearchParams({ seed: String(k.seed), tree: String(k.tree), show: k.show, age: String(k.age), when: String(k.when), drawn: k.drawn, world: k.where.world });
-  if (k.show === 'patch') q.set('rule', k.rule);
   if (onHills(k)) q.set('ground', k.ground);
   const w = k.where, all = (o: object) => Object.entries(o).forEach(([key, v]) => q.set(key, String(v)));
   if (w.world === 'real') all({ of: w.of, ...(w.land ? { land: w.land } : {}) });
@@ -131,8 +130,8 @@ function places(wide: readonly number[]): [number, number][] {
   });
 }
 const MAN = aMan();
-/** The patch's side, m (patch.ts ACROSS cells of CELL m: not read from there, its lands would come with it). */
-const ACROSS_M = 250;
+/** The patch's side, m (patch.ts ACROSS_M: not read from there, its lands would come with it). */
+const ACROSS_M = 252;
 
 /** Its grass, in its world's colour, straw where it is dry. */
 const grassOf = ({ world, place }: Here): V3 => grassIn(world, Math.min(1, Math.max(0, (0.9 - moistOf(place)) / 0.6)));
@@ -278,8 +277,8 @@ export function TreeMaker() {
   const ask = useMemo((): PatchAsk | null => {
     if (!here || !items[0]?.part) return null;
     const cast = items.filter((it) => it.age === GROWN).map(({ species: s, part }) => ({ share: part!.share, reach: s.genes.wide / 2, ...s.ways }));
-    return { cover: here.cover, share: here.share, spot: k.tree, world: here.number, cast, giants: items.some((it) => it.part!.giant), ...eldersOf(here.world, here.place, here.cover), rule: k.rule };
-  }, [items, here, k.tree, k.rule]);
+    return { cover: here.cover, share: here.share, spot: k.tree, world: here.number, cast, giants: items.some((it) => it.part!.giant), ...eldersOf(here.world, here.place, here.cover) };
+  }, [items, here, k.tree]);
   const stands = usePatch(ask), measured = useMemo(() => stands && measuresOf(stands, ACROSS_M), [stands]);
   const land = landOf(k);
   const stood = useMemo((): Stood[] => {
@@ -397,7 +396,6 @@ export function TreeMaker() {
         {onHills(k) && choose('Ground', k.ground, entries({ flat: 'Flat', hills: 'Hills', steep: 'A mountain side' }), (ground) => change({ ground }), 'What they stand on. A fallen trunk lies along the slope; a standing tree stays upright, its roots bent to it.')}
         {k.show === 'patch' && (
           <div className="maker-stand">
-            {choose('How they stand', k.rule, entries({ now: "Today's rule", new: 'The new one' }), (rule) => change({ rule }), "Today's is the game's: every tree as far from the next as its crown asks. The new one, being tried, has stands of one age, each kind thicker round some of its trees, and young ones under the others.")}
             {measured && (
               <table>
                 <tbody>

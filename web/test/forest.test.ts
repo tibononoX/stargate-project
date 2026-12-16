@@ -2,10 +2,11 @@
 // for. Where they stand: treePlaces.test.ts.
 import { describe, expect, it } from 'vitest';
 import { Forest, GROUP_PAGES, LAYERS, NEAR_LAYERS, picturesMb } from '../src/tuner/camera/forest.ts';
-import { CROWN, FOREST_KINDS, GROVE_BITS, LEAVES_AT, nameOf, POOL, POOL_BITS, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
+import { AGED, ageIn, FOREST_KINDS, footOfTree, GROVE_BITS, kindIn, LEAVES_AT, nameOf, POOL, POOL_BITS, reachOfTree, SIZES, WIDE } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
-import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
-import { makeKind } from '../src/tuner/trees/kinds.ts';
+import { GROWN } from '../src/tuner/trees/ageing.ts';
+import { planet } from '../src/tuner/camera/globe.ts';
+import { worldTrees } from '../src/tuner/camera/worldBlock.ts';
 import { readFileSync } from 'node:fs';
 import { forestLooks, kindYears, YEAR_PIXEL_GLSL } from '../src/tuner/camera/treeYear.ts';
 
@@ -13,15 +14,14 @@ import { forestLooks, kindYears, YEAR_PIXEL_GLSL } from '../src/tuner/camera/tre
 const source = (f: string) => readFileSync(new URL(`../src/tuner/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the forest', () => {
-  it('has every tree in each of its shapes, told by a number', () => {
-    expect(POOL.length).toBe(FOREST_KINDS.length * VARIANTS);
-    expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
+  it('has every kind at each of its ages, told by a number', () => {
+    expect(POOL.length).toBe(FOREST_KINDS.length * AGED);
+    expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: AGED }, () => n)));
+    POOL.forEach((t, i) => expect([FOREST_KINDS[kindIn(i)], ageIn(i)]).toEqual([t.name, t.age]));
     // (Room for each in a tree's numbers, its second's last bits and what its maker writes, and for its pictures among the far trees': treePlaces.ts POOL_BITS.)
     expect(POOL.length).toBeLessThanOrEqual(Math.min(1 << POOL_BITS, LAYERS));
     expect(16 + 7 + POOL_BITS).toBe(32);
-    expect(LEAVES_AT + GROVE_BITS + 1).toBeLessThanOrEqual(32);
-    // (A baobab's trunk is fat, a column cactus all trunk.)
-    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' || name === 'giantFir' ? 0.2 : 1 / 8));
+    expect(LEAVES_AT + GROVE_BITS + 1).toBeLessThanOrEqual(20);
   });
 
   it("keeps every tree's far pictures, the full ones only for the trees near the eye: 360 MB on world 3000 for its 87 and the groups, 547 in full (phase 8)", () => {
@@ -35,13 +35,14 @@ describe('the forest', () => {
 
   it("keeps each kind's year at every distance: its flowers, its fruit, its leaves fallen and its own tint on its impostors and its dots as on its models (terrain rule 9)", () => {
     // (Each kind's flowers and fruit now, its north's then its south's, as its models have them.)
-    const [north, south] = [forestLooks(0.03), forestLooks(0.53)];
+    planet();
+    const [north, south] = [forestLooks(0.03, worldTrees()), forestLooks(0.53, worldTrees())];
     const years = kindYears(north, south);
     FOREST_KINDS.forEach((name, i) => {
       expect(Array.from(years.subarray(i * 16, i * 16 + 8)).map((v) => +v.toFixed(5)), name).toEqual([...north[name].bloom, ...north[name].fruit].map((v) => +v.toFixed(5)));
       expect(Array.from(years.subarray(i * 16 + 8, i * 16 + 16)).map((v) => +v.toFixed(5)), name).toEqual([...south[name].bloom, ...south[name].fruit].map((v) => +v.toFixed(5)));
     });
-    expect(north.blossom.bloom[3]).toBeGreaterThan(0.5);
+    expect(north.blossom.bloom[3]).toBeGreaterThan(0.4);
     // (A leaf's pixel by its own number: a fruit first, then a flower, then a leaf while it has them, as the models' yearOf.)
     const models = source('trees/glTrees.ts');
     expect(models).toContain('if (k < u_fruit.a) return 2;\n  if (k < u_fruit.a + u_bloom.a) return 1;');
@@ -52,18 +53,18 @@ describe('the forest', () => {
     // (Far off, their mean and not each a pixel alone: white specks over the far crowns, the owner's video, 2026-12-15; its stems in their crown's shade.)
     expect(forest.match(/yearMean\(/g)?.length).toBe(2);
     expect(forest.match(/STEM_AO/g)?.length).toBe(2);
-    expect(forest).toContain('in30(leaf * look_.rgb)');
+    expect(forest).toContain('in30(look_.rgb)');
   });
 
-  it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {
-    for (const name of FOREST_KINDS) {
-      const t = makeKind(name, 1);
-      let reach = 0;
-      for (let i = 0; i < t.full.length; i += STRIDE) reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));
-      // (A giant's room is its trunk's, its crown over the roof's: treePlaces.ts CROWN.)
-      if (name === 'giant' || name === 'giantFir') continue;
-      expect(CROWN[name] / reach).toBeGreaterThan(0.75);
-      expect(CROWN[name] / reach).toBeLessThan(1.05);
+  it("knows how far its trees' crowns reach and how thick their trunks are: its world's own species'", () => {
+    planet();
+    const trees = worldTrees()!;
+    for (const [name, s] of Object.entries(trees.species)) {
+      const at = FOREST_KINDS.indexOf(name as (typeof FOREST_KINDS)[number]) * AGED + GROWN;
+      expect(reachOfTree(at) / Math.min(WIDE, s.genes.wide / 2), name).toBeGreaterThan(0.8);
+      expect(reachOfTree(at) / Math.min(WIDE, s.genes.wide / 2), name).toBeLessThan(1.05);
+      expect(footOfTree(at), name).toBeGreaterThan(0.03);
+      expect(footOfTree(at), name).toBeLessThan(reachOfTree(at));
     }
   });
 

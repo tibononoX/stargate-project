@@ -140,9 +140,12 @@ export function treesOf(map: GlobeMap, forms: number, seed: number, env: Environ
   }
   // (Too many: those it has the fewest of share another's, of the same sort, the likest.)
   const sort = (kind: ForestKind) => ASKS[kind as Filled].kind, rarest = (Object.keys(species) as ForestKind[]).sort((a, b) => shares[a]! - shares[b]!);
-  for (const kind of rarest.slice(0, Math.max(0, rarest.length - MOST))) {
-    const like = (Object.keys(species) as ForestKind[]).filter((k) => sort(k) === sort(kind) && !rarest.slice(0, rarest.length - MOST).includes(k));
+  let many = rarest.length;
+  for (const kind of rarest) {
+    if (many <= MOST) break;
+    const like = rarest.filter((k) => sort(k) === sort(kind) && shares[k]! > shares[kind]!);
     if (!like.length) continue;
+    many--;
     species[kind] = species[like.reduce((a, b) => (unlike(species[b]!, species[kind]!) < unlike(species[a]!, species[kind]!) ? b : a))]!;
     sizes(kind);
   }

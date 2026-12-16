@@ -1,4 +1,4 @@
-// What lies and grows among the trees round the eye (docs/land-up-close-plan/13-rocks-bushes-and-flowers.md): its rocks, bushes and logs, then its ferns, stones,
+// What lies and grows among the trees round the eye (docs/land-up-close-plan/13-rocks-bushes-and-flowers.md): its rocks, bushes and stumps, then its ferns, stones,
 // tufts and flowers, every one where the planet's lattices have it (thingPlaces.ts), worked out by the graphics card and kept as the trees are (glLattice.ts),
 // and drawn at every distance (thingsGlsl.ts): as its model while it is seen some 25 pixels across, then as one small picture of itself, one point of the card's,
 // down to about a pixel: never elsewhere, never gone because one went farther. Its pictures painted once by the card, from its model.
@@ -48,7 +48,7 @@ const SMALL_ROOM = 0.15;
 /** A block of them kept, and how many of each of its tiles are so wide (thingPlaces.ts widestFirst). */
 export type Lying = Kept & { upTo: Uint32Array };
 
-/** The rocks, bushes and logs round the eye, or the ferns, stones and flowers, kept. */
+/** The rocks, bushes and stumps round the eye, or the ferns, stones and flowers, kept. */
 export class Strewn extends Lattice<Lying> {
   private trees: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
   private may: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;

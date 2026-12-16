@@ -57,9 +57,9 @@ describe('where each rock, bush and flower is', () => {
     expect(a(meadow.small, 'yellow', 'orange', 'white')).toBeGreaterThan(100);
     // (A cold meadow, tundra: its tufts its cotton grass and its sedges' tussocks, phase 6.)
     expect(a(meadow.small, 'tuft', 'cotton', 'tussock')).toBeGreaterThan(100);
-    expect(a(meadow.big, 'log', 'stump')).toBe(0);
+    expect(a(meadow.big, 'stump')).toBe(0);
     expect(a(woods.small, 'fern')).toBeGreaterThan(40);
-    expect(a(woods.big, 'log', 'stump')).toBeGreaterThan(1);
+    expect(a(woods.big, 'stump')).toBeGreaterThan(0);
     expect(a(desert.big, ...ROCKS)).toBeGreaterThan(4);
     expect(a(desert.small, 'yellow', 'orange', 'white', 'tuft', 'fern')).toBe(0);
     expect(a(desert.big, 'bush')).toBeLessThan(a(meadow.big, 'bush') / 5);
@@ -110,12 +110,11 @@ describe('where each rock, bush and flower is', () => {
     expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
   });
 
-  it("heaves a tundra's ground into earth hummocks and leaves an old wood's floor its windthrow mounds; both past the first 32 kinds, kept whole (part 10)", { timeout: 120_000 }, () => {
+  it("heaves a tundra's ground into earth hummocks and leaves an old wood's floor its windthrow mounds; the kinds past the first 32 kept whole (part 10)", { timeout: 120_000 }, () => {
     const a = (r: { things: Lying[]; hectares: number }, ...of: Kind[]) => count(r.things, ...of) / r.hectares;
     const tundras = ([[-48, -90], [-56, 90], [-39, -33], [-12, 174]] as const).map((at) => round('small', at));
     const tundra = { things: tundras.flatMap((r) => r.things), hectares: tundras.reduce((sum, r) => sum + r.hectares, 0) };
     const [woods, savanna] = [round('big', AT.woods), round('big', AT.savanna)];
-    expect(KINDS.indexOf('hummock')).toBeGreaterThan(31);
     expect(KINDS.indexOf('tipMound')).toBeGreaterThan(31);
     expect(KINDS.length).toBeLessThanOrEqual(2 ** KIND_BITS);
     // (Lying() reads each back from what is kept: its kind and its size there whole.)
@@ -313,9 +312,9 @@ describe('where each rock, bush and flower is', () => {
     for (const [kind, often] of Object.entries(OFTEN)) expect(GROWN_FS, kind).toContain(String(+(often * (kind === 'rock' ? SLOPES.steep : 1)).toFixed(6)));
     for (const n of [FIELDS.few, FIELDS.from, FIELDS.to, PATCHES_OF.open, PATCHES_OF.wooded, SHADED.tuft, SHADED.flower, ROCKY.ice, ROCKY['bare rock'], ...Object.values(BREAKS).flat(), SHOWS]) expect(GROWN_FS, String(n)).toContain(String(n));
     expect(LIES_FS).toContain(String(TREE_ROOM));
-    // (Its rocks' and fallen trunks' sizes by the same formulas, run here as the card has them: its logs had stayed the old size, e25aba7.)
+    // (Its rocks' sizes by the same formula, run here as the card has it.)
     const sizes = /float sizeIn\(int kind, float r, float grows\) \{([\s\S]*?)\n\}/.exec(GROWN_FS)![1]!.split('\n').filter((l) => l.includes('return'));
-    for (const [k, kind] of (['rock', 'log'] as const).entries()) {
+    for (const [k, kind] of (['rock'] as const).entries()) {
       const card = new Function('r', 'grows', 'return ' + sizes[k]!.replace(/^.*?return /, '').replace(/;\s*$/, '').replace(/pow\(/g, 'Math.pow(')) as (r: number, grows: number) => number;
       for (const r of [0.05, 0.3, 0.5, 0.77, 0.99]) expect(card(r, 1), `${kind} ${r}`).toBeCloseTo(sizeIn(kind, r, 1), 9);
     }

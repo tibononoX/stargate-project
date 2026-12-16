@@ -275,8 +275,12 @@ describe('the woods through their year (phase 2: bare branches in winter, with t
       expect(share, `season ${k}`).toBeCloseTo(mean, 2);
     });
     // (In the woods' winter their trees all but bare, the spruce as green; their canopy from afar their branches over their floor, not their leaves.)
-    const winter = forestLooks(0.75);
-    expect(winter.oak.leaves).toBeLessThan(0.1);
+    const { planet } = await import('../src/tuner/camera/globe.ts');
+    const { worldTrees } = await import('../src/tuner/camera/worldBlock.ts');
+    planet();
+    const trees = worldTrees()!, [summer_, winter] = [forestLooks(0.25, trees), forestLooks(0.75, trees)], sheds = Object.keys(trees.species).filter((k) => winter[k as keyof typeof winter].leaves < 0.1);
+    expect(sheds.length).toBeGreaterThan(1);
+    for (const k of sheds) expect(summer_[k as keyof typeof winter].leaves, k).toBeGreaterThan(0.9);
     expect(winter.spruce.leaves).toBe(1);
     const env = seededPlanet(3000);
     const canopy = (season: number) => Array.from(tonesNow(env, 3000, season).slice(((covers.indexOf('woods') * TONES_EACH + 1) * 3), ((covers.indexOf('woods') * TONES_EACH + 1) * 3) + 3));

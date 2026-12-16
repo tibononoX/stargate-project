@@ -1,10 +1,10 @@
 // Where everything that lies and grows among the trees is, what it is and how big (docs/land-up-close-plan/13-rocks-bushes-and-flowers.md; part 10's phase 5, its
-// R3: one place a thing, whoever looks and from however far). Two lattices of the planet's own: what is big, a rock, a bush, a log or a stump, one at most in each
+// R3: one place a thing, whoever looks and from however far). Two lattices of the planet's own: what is big, a rock, a bush or a stump, one at most in each
 // of the trees' cells (treePlaces.ts); what is small, ferns, stones, tufts, flowers and mushrooms, one at most in each cell a quarter as wide (FINE). Before, each
 // was drawn at random in pieces of 40 m, and only within 270 m, the small ones within 50.
 //
 // A cell's own numbers say where in it a thing may be, which and how big; its place says whether it is there: its ground's patterns (stony fields, drifts of
-// flowers, its woods: look.ts), its climate and its cover. A rock, a bush or a log keeps clear of every place a tree may grow at, and of its like that come before
+// flowers, its woods: look.ts), its climate and its cover. A rock or a bush keeps clear of every place a tree may grow at, and of its like that come before
 // it. Each stands on the finest land drawn there, the one walked on. Nothing of it goes by the chart or by who looks.
 //
 // The graphics card works them out a block at a time, as it does the trees (treePlacesGlsl.ts GROWN_FS, LIES_FS; kept by glThings.ts); here the processor's way,
@@ -29,7 +29,7 @@ import { worldForms } from './worldBlock.ts';
 export type Which = 'big' | 'small';
 export const FINE = 4;
 export const fineOf = (which: Which) => (which === 'small' ? FINE : 1);
-export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift', 'tipMound', 'bracken', 'gorse'] as const satisfies readonly Kind[];
+export const BIG = ['bush', ...WORN, ...BROKEN, 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift', 'tipMound', 'bracken', 'gorse'] as const satisfies readonly Kind[];
 /** What a kind is told by: its place in KINDS. */
 const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number>;
 
@@ -38,9 +38,8 @@ const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number
  * the whole as there were of each on each ground (a hectare of meadow: some 95 bushes, 27 rocks, 290 stones, 400 tufts, 560 flowers).
  */
 export const OFTEN = {
-  // (A wood's fallen trunks and logs, some 45 a hectare under full trees, and big (SIZED, sizeIn; the owner, 2026-12-13: "keep bigger stuff in forests like fallen
-  // trunks, logs"): 34 before, the cells' room for no more beside the bushes.)
-  rock: 0.00875, log: 0.0045, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
+  // (A wood's stumps. Its fallen trunks are its own dead trees', trees/ageing.ts: the hand-made logs went with the hand-made trees, the owner, 2026-12-16.)
+  rock: 0.00875, stump: 0.00135, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
   // (An old wood's windthrow mounds, where its trees fell over the centuries, under full trees: docs/biomes-plan/10, S242.)
   tipMound: 0.006,
   // (The flora's flowers and mushrooms come in clumps of a few: fewer clumps, as many flowers. Its berry shrubs carpet a taiga's floor in patches, its lichen
@@ -76,8 +75,6 @@ export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (cover === 'mediterranean') return kind === 'bush' && k < IN_PLACE.cistus ? 'greyShrub' : kind === 'tuft' ? (k < IN_PLACE.lavender ? 'heather' : k < 2 * IN_PLACE.lavender ? 'tussock' : kind) : kind;
   return kind;
 }
-/** So many of its fallen trees are logs, the rest stumps. */
-const LOGS = 0.7;
 /**
  * How many of a place's rocks and stones lie as they broke, the rest worn round (docs/land-up-close-plan/14-the-rocks.md): a few everywhere; more the colder its year
  * (from 9 °C down to 0: frost splits them, and what would round them hardly works there), where it is dry, over the trees' limit, and under steep slopes, which
@@ -122,7 +119,7 @@ const ROCKS = [0.25, 4.1] as const;
 const PEBBLES = [0.1, 0.4] as const;
 export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   rock: ROCKS, rock2: ROCKS, rock3: ROCKS, rock4: ROCKS, rock5: ROCKS, rock6: ROCKS, rock7: ROCKS, rock8: ROCKS, stone: PEBBLES, stone2: PEBBLES,
-  bush: [0.3, 1], log: [1.2, 5], stump: [0.55, 0.8], fern: [0.35, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
+  bush: [0.3, 1], stump: [0.55, 0.8], fern: [0.35, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
   // (The flora's own heights: things.ts scaleOf.)
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
@@ -131,7 +128,7 @@ export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   lily: [0.05, 0.03], reed: [1.5, 1.5], cattail: [1.3, 1], papyrus: [2.4, 1.8], iris: [0.6, 0.5], pencils: [0.12, 0.1],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
-export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8,
+export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, stump: 0.8,
   thorn: 0.6, mound: 0.45, greyShrub: 0.5, paddle: 0.45, heart: 0.7, drift: 0.5, tipMound: 1.6, bracken: 0.9, gorse: 0.85 };
 export const TREE_ROOM = 1.5;
 /** None lies lower over the sea, m. */
@@ -169,7 +166,7 @@ export function mayBe(which: Which, p: V3, wood: number, area: number, chance: n
   if (which === 'big') {
     const field = FIELDS.few + FIELDS.many * smooth(FIELDS.from, FIELDS.to, 0.5 * lookAt(p, 'rough') + 0.5 * lookAt(p, 'rough2'));
     if (is(OFTEN.rock * SLOPES.steep * Math.min(1, (Math.max(0, stony) ** 2) / 0.9) * field)) return 'rock';
-    if (is(OFTEN.log * wood)) return shape < LOGS ? 'log' : 'stump';
+    if (is(OFTEN.stump * wood)) return 'stump';
     if (is(OFTEN.tipMound * wood)) return 'tipMound';
     return is(OFTEN.bush) ? 'bush' : null;
   }
@@ -202,7 +199,7 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   // (Under a wood's trees, not under a desert's cacti; an evergreen forest's ferns on its wet side, its laurels': cover.ts gumsBy.)
   const evergreen = cover === 'evergreen forest';
   if (kind === 'fern') return WOODED[cover] > 0 ? trees * (evergreen ? 1 - gumsBy(at.wets) : 1) : 0;
-  if (kind === 'log' || kind === 'stump' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
+  if (kind === 'stump' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
   // (Its windthrow mounds where trees stand close and fall in storms, not a savanna's apart; its earth hummocks, frost heaved, a tundra's and a moor's:
   // part 10.)
   if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' || evergreen || cover === 'temperate rainforest' ? trees : 0;
@@ -240,8 +237,6 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
 /** How big one is of its kind, 0 to 1 of SIZED, by its own number (0 to 1) and how well its like grow there: a few great boulders among many small rocks. */
 export function sizeIn(kind: Kind, r: number, grows: number): number {
   if (kind === 'rock') return (1.9 * r ** 3 + 2.2 * r ** 16) / SIZED.rock[1];
-  // (Fallen trunks some 1.3 to 7 m long, many of them middling: 0.9 to 3.3 m before.)
-  if (kind === 'log') return r ** 1.4;
   return kind === 'bush' ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - SIZED.bush[0] : r;
 }
 
@@ -300,7 +295,7 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const sunk = water.tides ? CLEAR : water.depth;
   const tide = wetOn === 'mangrove' || wetOn === 'salt marsh';
   const grownLow = wetOn && which === 'small' && may !== 'stone';
-  if (!(grownLow ? tide || over >= DRY || sunk > CLEAR : over >= DRY && sunk <= (wetOn === 'swamp forest' && (may === 'log' || may === 'stump') ? 0.5 : BARRED.depth))) return null;
+  if (!(grownLow ? tide || over >= DRY || sunk > CLEAR : over >= DRY && sunk <= (wetOn === 'swamp forest' && may === 'stump' ? 0.5 : BARRED.depth))) return null;
   const own = grownLow ? wetKind(wetOn, tide ? over : Math.min(NO_WATER_BY, TREE.low), ((h3 >>> 8) & 255) / 256, water.still, 2 * warm - summer > TIDE.winter, wetOn === 'bog' ? poolOf(lookAt(p, 'groves'), lookAt(p, 'tops'), big) : 0) : null;
   if (grownLow && !own) return null;
   // (None on the bare rock over the trees, ragged as the land is painted: glTrial.ts linesAt.)

@@ -9,7 +9,7 @@ import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { APRON, FLAT, flatAround, heightAt, climates, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, planetLand, points, steepAround } from '../src/tuner/camera/land.ts';
 import { FINE as FINER, gatheredThings, kindOf, LAIN, thingsIn } from '../src/tuner/camera/thingPlaces.ts';
-import { acrossOf, bigOf, BLOCK, chartFit, CROWN, gateClear, gathered, latticeOf, nameOf, onChart, TILE, treeOf, treesIn, wayOfCell, WORDS } from '../src/tuner/camera/treePlaces.ts';
+import { acrossOf, bigOf, BLOCK, chartFit, gateClear, gathered, latticeOf, nameOf, onChart, reachOfTree, TILE, treeOf, treesIn, wayOfCell, WORDS } from '../src/tuner/camera/treePlaces.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, LIGHT, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
 
@@ -218,7 +218,7 @@ describe("the trial's land round its gate", () => {
         const { words } = gathered(treesIn(face, ti, tj), (place, tree, size) => gateClear(at(place), tree, size));
         for (let k = 0; k < words.length; k += WORDS) {
           const p = onChart(fit, ...acrossOf(words[k]!));
-          stands.push([p.x, p.z, CROWN[nameOf(treeOf(words[k + 1]!))] * bigOf(words[k + 1]!)]);
+          stands.push([p.x, p.z, reachOfTree(treeOf(words[k + 1]!)) * bigOf(words[k + 1]!)]);
           if (nameOf(treeOf(words[k + 1]!)) === 'columnCactus') cacti++;
         }
       }

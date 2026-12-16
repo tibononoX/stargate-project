@@ -65,16 +65,19 @@ export function leafYear(c: YearHere, habit: Habit, early = 0): LeafYear {
     }
     return out;
   }
+  // (Where summers are cold, less warmth opens them, and holds them: a larch at the trees' limit leafs out in what summer it has. From 15 °C at their middle on, as everywhere.)
+  const peak = Math.max(...c.warmth), base = Math.min(5, peak - 5), before_ = (k: number) => c.warmth[(k - 1 + STEPS) % STEPS]!;
+  const spring = c.warmth.reduce((s, t, k) => s + (t > base && t >= before_(k) ? (t - base) * DAYS : 0), 0), enough = Math.min(130 - 70 * early, 0.4 * spring), chill = Math.min(11 + 2 * early, base + 0.6 * (peak - base));
   let [leaves, fresh, turned, sum] = [1, 0, 0, 0];
   // (Twice round, so that its year begins as it ends.)
   for (let n = 0; n < 3 * STEPS; n++) {
-    const k = n % STEPS, t = c.warmth[k]!, w = c.water[k]!, before = c.warmth[(k - 1 + STEPS) % STEPS]!;
+    const k = n % STEPS, t = c.warmth[k]!, w = c.water[k]!, before = before_(k);
     const cooling = t < before;
     let grows: boolean;
     if (habit === 'cold') {
       // Warmth since the cold's end, degree-days over 5; it turns as the days cool under some 11.
-      sum = cooling || t < 5 ? (t < 5 ? 0 : sum) : sum + (t - 5) * DAYS;
-      grows = leaves > 0.02 && turned < 0.02 ? !(cooling && t < 11 + 2 * early) : sum > 130 - 70 * early && !cooling;
+      sum = cooling || t < base ? (t < base ? 0 : sum) : sum + (t - base) * DAYS;
+      grows = leaves > 0.02 && turned < 0.02 ? !(cooling && t < chill) : sum > enough && !cooling;
     } else grows = leaves > 0.02 && turned < 0.02 ? w > 0.16 - 0.06 * early : w > 0.34 - 0.08 * early;
     if (grows) {
       if (leaves < 0.02) [turned, fresh] = [0, 1];
