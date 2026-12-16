@@ -13,6 +13,7 @@ pub struct Asked {
     pub vulkan: bool,
     pub fxc: bool,
     pub unchecked: bool,
+    pub tiles: draw::land::By,
     pub salt: Option<u32>,
 }
 
@@ -66,10 +67,9 @@ impl Card {
         let surface = window.map(|w| instance.create_surface(w)).transpose().map_err(|e| e.to_string())?;
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, compatible_surface: surface.as_ref(), ..Default::default() })).map_err(|e| e.to_string())?;
         let of = adapter.get_info();
-        let optional = wgpu::Features::TIMESTAMP_QUERY;
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("the card"),
-            required_features: draw::NEEDS | (adapter.features() & optional),
+            required_features: draw::NEEDS | (adapter.features() & draw::USES),
             required_limits: draw::limits(&adapter.limits()),
             memory_hints: wgpu::MemoryHints::Performance,
             ..Default::default()
@@ -81,7 +81,7 @@ impl Card {
     pub fn land(&self, asked: &Asked, shaders: &(dyn Files + Sync), files: &dyn Files, target: wgpu::TextureFormat) -> Result<Land, String> {
         let from = Instant::now();
         let clock = move || from.elapsed().as_secs_f64() * 1000.0;
-        Land::new(&self.device, &self.queue, shaders, files, target, Making { unchecked: asked.unchecked, salt: asked.salt }, &clock)
+        Land::new(&self.device, &self.queue, shaders, files, target, Making { unchecked: asked.unchecked, salt: asked.salt, tiles: asked.tiles }, &clock)
     }
 
     /// So many frames one after another, with nothing to wait for, after some to warm up.
@@ -89,7 +89,8 @@ impl Card {
         let mut times = Times::new(&self.device, &self.queue).ok_or("this card tells no time")?;
         let mut passes: Vec<(&'static str, Vec<f64>)> = Vec::new();
         let mut started = Instant::now();
-        let warm = 30;
+        let warm = 60;
+        let mut away = std::collections::VecDeque::new();
         for k in 0..n + warm {
             if k == warm {
                 self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
@@ -109,11 +110,13 @@ impl Card {
                     passes[i].1.push(*ms);
                 }
             }
-            // (Two frames on their way at most, as a window has.)
-            if k % 2 == 1 {
-                self.device.poll(wgpu::PollType::Wait { submission_index: sent, timeout: None }).map_err(|e| e.to_string())?;
+            // (Two frames on their way at most, as a window has: the card never waits for us, nor we for long.)
+            away.push_back(sent);
+            if away.len() > 2 {
+                self.device.poll(wgpu::PollType::Wait { submission_index: away.pop_front().flatten(), timeout: None }).map_err(|e| e.to_string())?;
             }
         }
+        self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         Ok(Timed { passes, frames: n as f64 / started.elapsed().as_secs_f64() })
     }
 

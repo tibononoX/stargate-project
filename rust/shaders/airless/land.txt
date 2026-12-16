@@ -99,9 +99,20 @@ pass classify.frag
 bind 3 1 texture u_w 2d u32 plain
 pass relief.frag
 bind 3 2 texture u_g 2d_array u32 plain
+pass relief.comp
+bind 3 2 texture u_g 2d_array u32 plain
+bind 3 30 texture marks 2d u32 plain
+bind 3 31 into u_onceN r32uint
 pass colour.frag
 bind 3 2 texture u_g 2d_array u32 plain
 bind 3 3 texture u_onceN 2d u32 plain
+pass colour.comp
+bind 3 2 texture u_g 2d_array u32 plain
+bind 3 3 texture u_onceN 2d u32 plain
+bind 3 30 texture marks 2d u32 plain
+bind 3 31 into u_onceColor rgba8unorm
+bind 3 33 list tiles
+bind 3 34 list counts
 pass land.vert
 bind 3 0 draw
 pass far.frag
@@ -110,3 +121,8 @@ bind 3 0 draw
 pass copy.frag
 bind 3 4 texture u_onceColor 2d f32 smooth
 bind 3 5 texture u_onceDepth depth_2d plain
+pass colour.tile
+bind 3 2 texture u_g 2d_array u32 plain
+bind 3 3 texture u_onceN 2d u32 plain
+bind 3 33 list tiles
+bind 3 36 list burning

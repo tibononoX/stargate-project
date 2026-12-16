@@ -74,6 +74,105 @@ function tabled(parts) {
   return { data: Buffer.concat(bytes), text: `// The tables of constants read by an index: in a block, not in the shaders' text.\nstruct Tables {\n${list.map(([name, { type, n }]) => `  ${name}: array<${type === 'mat3x3f' ? type : `vec4${{ i32: 'i', u32: 'u', vec2i: 'i' }[type] ?? 'f'}`}, ${n}>,`).join('\n')}\n}` };
 }
 
+/** The land's colours, with what a tile may not need left out of the text by two words told as each kind's program is made. */
+function lessened(code) {
+  const out = code.replace('if (planet > 0.0) {', 'if (PLANET && planet > 0.0) {').replaceAll('(fr.u_fireCount > 0 && fireMask_ != 0)', '(FIRES && fr.u_fireCount > 0 && fireMask_ != 0)');
+  if (!out.includes('PLANET &&')) throw new Error('colour: no planet to leave out');
+  return out;
+}
+
+/** The land's colours by tiles, each kind's by its own program, a triangle over the window let through only where its tiles marked the stencil. */
+function tiled(p, shared) {
+  return `// The land's colour once a pixel (glTrial.ts fs, \`once\`), by tiles of one kind (sort.comp.wgsl): their squares first, drawn into the stencil alone
+// (\`mark\`), then a triangle over the window, let through there (squares coloured themselves have each their diagonal's pixels worked out twice).
+// Made from the game's own shader by rust/tools/makeShaders.mjs; what it shares with the others: ${shared}.wgsl.
+
+${p.head.join('\n\n')}
+
+@group(3) @binding(33) var<storage, read> tiles: array<vec2u>;
+@group(3) @binding(36) var<storage, read> burning: array<u32>;
+
+override PLANET: bool = true;
+override FIRES: bool = true;
+override KIND: u32 = 3u;
+
+var<private> gl_FragCoord: vec4f;
+
+${lessened(p.t.code)}
+
+@vertex
+fn mark(@builtin(vertex_index) corner: u32, @builtin(instance_index) n: u32) -> @builtin(position) vec4f {
+  let tile = tiles[KIND * (arrayLength(&tiles) / 4u) + n];
+  let c = vec2u(corner & 1u, (corner >> 1u) & 1u);
+  let p = 8.0 * vec2f(vec2u(tile.x & 65535u, tile.x >> 16u) + c);
+  // (Its pixels' places told back into the window's, its rows from the lowest.)
+  let size = vec2f(textureDimensions(u_g));
+  return vec4f(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
+}
+
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, f32(i & 2u) * 2.0 - 1.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs(@builtin(position) at: vec4f) -> @location(0) vec4f {
+  gl_FragCoord = at;
+  if (FIRES) { fireMask_ = i32(burning[(u32(at.y) / 8u) * ((textureDimensions(u_g).x + 7u) / 8u) + u32(at.x) / 8u]); }
+  main_();
+  return o;
+}
+`;
+}
+
+/** A pass once a pixel worked out in tiles of eight pixels, its squares of four four lanes one after another, so that each has its neighbours' values. */
+function computed(p, shared) {
+  const colour = p.name === 'colour';
+  const code = colour ? lessened(p.t.code) : p.t.code;
+  return `// ${colour ? "The land's colour once a pixel (glTrial.ts fs, `once`), by tiles of one kind (sort.comp.wgsl)" : 'The relief finer than the mesh, its own step (glLandOnce.ts reliefPass)'}, in a compute pass.
+// Made from the game's own shader by rust/tools/makeShaders.mjs; what it shares with the others: ${shared}.wgsl.
+
+${p.head.join('\n\n')}
+
+// (Which pixels are the land's and cross no edge: 1.)
+@group(3) @binding(30) var marks: texture_2d<u32>;
+@group(3) @binding(31) var into: texture_storage_2d<${colour ? 'rgba8unorm' : 'r32uint'}, write>;
+${colour ? `@group(3) @binding(33) var<storage, read> tiles: array<vec2u>;
+@group(3) @binding(34) var<storage, read> counts: array<u32, 4>;
+
+override PLANET: bool = true;
+override FIRES: bool = true;
+override KIND: u32 = 3u;
+
+// How fast a number changes over its square of four, as the card has it for a triangle's pixels: told by the square's first, its right and its upper one.
+fn fwidth_f32(v: f32) -> f32 {
+  let a = quadBroadcast(v, 0u);
+  return abs(quadBroadcast(v, 1u) - a) + abs(quadBroadcast(v, 2u) - a);
+}
+` : ''}
+${p.t.builtins.map((b) => `var<private> ${b}: vec4f;`).join('\n')}
+
+${code}
+
+// (The tile's squares of four one after another, each its lower left, lower right, upper left and upper right pixel.)
+fn pixelOf(i: u32) -> vec2u { return vec2u(2u * ((i >> 2u) & 3u) + (i & 1u), 2u * (i >> 4u) + ((i >> 1u) & 1u)); }
+
+@compute @workgroup_size(64)
+${colour ? `fn cs(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) i: u32) {
+  let n = group.y * 256u + group.x;
+  if (n >= counts[KIND]) { return; }
+  let tile = tiles[KIND * (arrayLength(&tiles) / 4u) + n];
+  let p = 8u * vec2u(tile.x & 65535u, tile.x >> 16u) + pixelOf(i);
+  fireMask_ = i32(tile.y);` : `fn cs(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) i: u32) {
+  let p = 8u * group.xy + pixelOf(i);`}
+  if (any(p >= textureDimensions(marks)) || textureLoad(marks, p, 0).x != 1u) { return; }
+  gl_FragCoord = vec4f(vec2f(p) + 0.5, 0.0, 1.0);
+  main_();
+  textureStore(into, p, ${colour ? 'o' : 'vec4u(o, 0u, 0u, 0u)'});
+}
+`;
+}
+
 for (const dir of views) {
   if (!existsSync(join(dir, 'frame.json'))) continue;
   const frame = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
@@ -97,13 +196,13 @@ for (const dir of views) {
   const written = new Set();
   const put = (name, data) => void writeFileSync(join(card, name), data);
 
-  set('land', Object.entries(firsts).flatMap(([name, d]) => [...(['pack', 'far', 'copy'].includes(name) ? [{ name: name === 'far' ? 'land' : name, stage: 'vertex', d, end: 'vert', readBy: name }] : []), { name, stage: 'fragment', d, end: 'frag' }]));
+  set('land', Object.entries(firsts).flatMap(([name, d]) => [...(['pack', 'far', 'copy'].includes(name) ? [{ name: name === 'far' ? 'land' : name, stage: 'vertex', d, end: 'vert', readBy: name }] : []), { name, stage: 'fragment', d, end: 'frag' }, ...(['relief', 'colour'].includes(name) ? [{ name, stage: 'compute', d, end: 'comp' }] : [])]));
   if (skies.length) set('sky', skies.flatMap((d, k) => [{ name: `sky${k || ''}`, stage: 'vertex', d, end: 'vert', readBy: `sky${k || ''}` }, { name: `sky${k || ''}`, stage: 'fragment', d, end: 'frag' }]));
 
   /** A set of passes that share their blocks: its files, and this view's numbers for it. */
   function set(name, parts) {
     const sky = name === 'sky';
-    for (const p of parts) p.t = translated(text(p.d, p.end), { stage: p.stage, frame: 'fr', perDraw: ['u_see'] });
+    for (const p of parts) p.t = translated(text(p.d, p.end === 'comp' ? 'frag' : p.end), { stage: p.stage, frame: 'fr', perDraw: ['u_see'], computed: p.stage === 'compute' });
     const tables = tabled(parts);
     // Their numbers, in one block.
     const uniforms = new Map();
@@ -207,6 +306,7 @@ for (const dir of views) {
         out.push(...declared(told.get(n), 3, OWN[n]));
         if (!(n in MADE)) pictures.push(n);
       }
+      if (p.stage === 'compute') lines.push('bind 3 30 texture marks 2d u32 plain', `bind 3 31 into ${p.name === 'colour' ? 'u_onceColor rgba8unorm' : 'u_onceN r32uint'}`, ...(p.name === 'colour' ? ['bind 3 33 list tiles', 'bind 3 34 list counts'] : []));
       const mine = lines.splice(before);
       const key = p.name;
       passes.set(`${key}.${p.end}`, mine);
@@ -226,6 +326,7 @@ for (const dir of views) {
             passes.get(`${p.name}.${p.end}`).push(told);
           }
     }
+    if (passes.has('colour.frag')) passes.set('colour.tile', [...passes.get('colour.frag'), 'bind 3 33 list tiles', 'bind 3 36 list burning']);
     for (const [file, mine] of passes) lines.push(`pass ${file}`, ...mine);
     writeFileSync(join(to, `${name}.wgsl`), `${head.join('\n\n')}\n`);
     writeFileSync(join(to, `${name}.txt`), `${lines.join('\n')}\n`);
@@ -233,6 +334,10 @@ for (const dir of views) {
     // Each pass: its way in and out.
     for (const p of parts) {
       const { t } = p;
+      if (p.stage === 'compute') {
+        writeFileSync(join(to, `${p.name}.comp.wgsl`), computed(p, name));
+        continue;
+      }
       const reads = p.stage === 'vertex' ? parts.filter((q) => q.stage === 'fragment' && (q.name === p.readBy || (p.name === 'land' && q.name === 'near'))) : [p];
       const varyings = [...new Set(reads.flatMap((q) => q.t.inputs.map((i) => i.name)))].sort();
       // (One vertex shader, the near land's and the far land's: the same places for both.)
@@ -254,6 +359,7 @@ for (const dir of views) {
         out.push(`@fragment\nfn fs(in: In)${outs.length ? ' -> Out' : ''} {\n${coord ? '  gl_FragCoord = in.at;\n' : ''}${t.inputs.map((i) => `  ${i.name} = in.${i.name};\n`).join('')}  main_();\n${outs.length ? `  return Out(${outs.map((o) => o.name).join(', ')});\n` : ''}}`);
       }
       writeFileSync(join(to, `${p.name}.${p.end}.wgsl`), `${out.join('\n\n')}\n`);
+      if (p.name === 'colour') writeFileSync(join(to, 'colour.tile.wgsl'), tiled(p, name));
     }
 
     // Its pictures, as the card takes them.

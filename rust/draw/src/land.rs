@@ -13,11 +13,12 @@ use std::future::Future;
 
 use crate::Files;
 use crate::set::{self, Bound, Given, Set, What};
+use crate::tiles::{Pictures, Tiles};
 use crate::times::Times;
 use crate::view::View;
 
-const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
-const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+pub(crate) const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
+pub(crate) const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// The smallest step from one draw's numbers to the next.
 const STEP: u64 = 256;
 
@@ -28,6 +29,18 @@ pub struct Making {
     pub unchecked: bool,
     /// Changes the text of each, so that no compiler kept it: what a first start takes.
     pub salt: Option<u32>,
+    /// How the land's colours are worked out where no edge crosses them (tiles.rs).
+    pub tiles: By,
+}
+
+/// How the land is coloured once a pixel: by a triangle over the window, as the game does; by tiles sorted by what they need, drawn as squares; or the same
+/// tiles by compute, its relief too.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum By {
+    #[default]
+    Window,
+    Tiles,
+    Compute,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -90,6 +103,7 @@ struct Buffers {
     a: wgpu::TextureView,
     depth: wgpu::TextureView,
     depth_read: wgpu::TextureView,
+    marks: wgpu::TextureView,
     four: wgpu::TextureView,
     four_depth: wgpu::TextureView,
     /// The view itself, one sample a pixel.
@@ -121,8 +135,8 @@ impl Buffers {
         let depth = texture("the land's depth", DEPTH, 1, 1, 4, read);
         let out = texture("the view", COLOUR, 1, 1, 4, read | wgpu::TextureUsages::COPY_SRC);
         let w_ = texture("the land's 1/w", wgpu::TextureFormat::R32Uint, 1, 1, 4, read);
-        let n = texture("the land's normal", wgpu::TextureFormat::R32Uint, 1, 1, 4, read);
-        let a = texture("the land's colour", COLOUR, 1, 1, 4, read);
+        let n = texture("the land's normal", wgpu::TextureFormat::R32Uint, 1, 1, 4, read | wgpu::TextureUsages::STORAGE_BINDING);
+        let a = texture("the land's colour", COLOUR, 1, 1, 4, read | wgpu::TextureUsages::STORAGE_BINDING);
         let four = texture("the view, four samples", COLOUR, 1, 4, 4, wgpu::TextureUsages::empty());
         let four_depth = texture("the view's depth", DEPTH, 1, 4, 4, wgpu::TextureUsages::empty());
         Buffers {
@@ -134,6 +148,7 @@ impl Buffers {
             a: whole(&a),
             depth: whole(&depth),
             depth_read: depth.create_view(&wgpu::TextureViewDescriptor { aspect: wgpu::TextureAspect::DepthOnly, ..Default::default() }),
+            marks: depth.create_view(&wgpu::TextureViewDescriptor { aspect: wgpu::TextureAspect::StencilOnly, ..Default::default() }),
             four: whole(&four),
             four_depth: whole(&four_depth),
             out_view: whole(&out),
@@ -159,6 +174,7 @@ pub struct Land {
     own: BTreeMap<Pass, wgpu::BindGroup>,
     draws: wgpu::Buffer,
     buffers: Buffers,
+    tiles: Option<Tiles>,
     show: wgpu::RenderPipeline,
     shown: wgpu::BindGroup,
     /// How long each pass took to make, ms: its text read and checked; compiled.
@@ -166,7 +182,7 @@ pub struct Land {
 }
 
 /// A future that is there at once, as the card's answers are outside a page.
-fn now<F: Future>(f: F) -> Option<F::Output> {
+pub(crate) fn now<F: Future>(f: F) -> Option<F::Output> {
     let mut f = std::pin::pin!(f);
     match f.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
         std::task::Poll::Ready(v) => Some(v),
@@ -203,14 +219,16 @@ impl Land {
         let buffers = Buffers::new(device, view.size);
         let show = showing(device, target);
         let shown = shown(device, &show, &buffers);
-        let mut land = Land { view, making, sets, groups, texts: HashMap::new(), pipelines: BTreeMap::new(), own_layouts: BTreeMap::new(), own: BTreeMap::new(), draws, buffers, show, shown, made: BTreeMap::new() };
+        let can = making.tiles == By::Tiles || making.tiles == By::Compute && device.features().contains(wgpu::Features::SUBGROUP);
+        let tiles = can.then(|| Tiles::new(device, &sets[0], making.tiles));
+        let mut land = Land { tiles, view, making, sets, groups, texts: HashMap::new(), pipelines: BTreeMap::new(), own_layouts: BTreeMap::new(), own: BTreeMap::new(), draws, buffers, show, shown, made: BTreeMap::new() };
         for pass in land.passes() {
             let (v, f) = pass.shaders();
             let bound = land.sets[pass.set()].own_of(&[v.unwrap_or(""), f]);
             let layout = set::layout(device, pass.name(), &bound);
             land.own_layouts.insert(pass, (bound, layout));
         }
-        land.bind_own(device)?;
+        land.bind_own(device, queue)?;
         land.seen(queue);
         let (_, errors) = land.load(device, shaders, clock);
         if errors.is_empty() { Ok(land) } else { Err(errors.join("\n")) }
@@ -225,7 +243,7 @@ impl Land {
     }
 
     /// What the passes of a frame read of one another.
-    fn bind_own(&mut self, device: &wgpu::Device) -> Result<(), String> {
+    fn bind_own(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
         let b = &self.buffers;
         for (pass, (bound, layout)) in &self.own_layouts {
             let given = |what: &What| match what {
@@ -242,6 +260,9 @@ impl Land {
             };
             self.own.insert(*pass, set::group(device, pass.name(), layout, bound, &given)?);
         }
+        if let Some(t) = &mut self.tiles {
+            t.fit(device, queue, b.size, &Pictures { g: &b.g_all, marks: &b.marks, normal: &b.n, colour: &b.a })?;
+        }
         Ok(())
     }
 
@@ -256,11 +277,11 @@ impl Land {
     pub fn size(&self) -> [u32; 2] {
         self.buffers.size
     }
-    pub fn resize(&mut self, device: &wgpu::Device, size: [u32; 2]) -> Result<(), String> {
+    pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
         if size != self.buffers.size && size[0] > 0 && size[1] > 0 {
             self.buffers = Buffers::new(device, size);
             self.shown = shown(device, &self.show, &self.buffers);
-            self.bind_own(device)?;
+            self.bind_own(device, queue)?;
         }
         Ok(())
     }
@@ -275,7 +296,7 @@ impl Land {
 
     /// The passes whose text is not the one they were made from made again, each on a thread of its own; those that fail left as they were, with what is
     /// wrong. Answers which were made.
-    pub fn load(&mut self, device: &wgpu::Device, shaders: &(dyn Files + Sync), clock: &(dyn Fn() -> f64 + Sync)) -> (Vec<Pass>, Vec<String>) {
+    pub fn load(&mut self, device: &wgpu::Device, shaders: &(dyn Files + Sync), clock: &(dyn Fn() -> f64 + Sync)) -> (Vec<&'static str>, Vec<String>) {
         let mut errors = Vec::new();
         let mut todo = Vec::new();
         for pass in self.passes() {
@@ -315,10 +336,15 @@ impl Land {
                 Ok((pipeline, took)) => {
                     self.pipelines.insert(pass, pipeline);
                     self.made.insert(pass, took);
-                    done.push(pass);
+                    done.push(pass.name());
                 }
                 Err(e) => errors.push(e),
             }
+        }
+        if let Some(t) = &mut self.tiles {
+            let (more, wrong) = t.load(device, shaders, &self.view.kind, &self.groups[0].layouts, &self.making);
+            done.extend(more);
+            errors.extend(wrong);
         }
         (done, errors)
     }
@@ -326,21 +352,7 @@ impl Land {
     fn pipeline(&self, device: &wgpu::Device, pass: Pass, vertex: &str, fragment: &str, clock: &(dyn Fn() -> f64 + Sync)) -> Result<(wgpu::RenderPipeline, [f64; 2]), String> {
         let name = pass.name();
         let from = clock();
-        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let module = |text: &str| {
-            let descriptor = wgpu::ShaderModuleDescriptor { label: Some(name), source: wgpu::ShaderSource::Wgsl(text.into()) };
-            if self.making.unchecked {
-                // SAFETY: the shaders are our own files, and read only what they are given within its bounds, as the checked ones showed.
-                unsafe { device.create_shader_module_trusted(descriptor, wgpu::ShaderRuntimeChecks::unchecked()) }
-            } else {
-                device.create_shader_module(descriptor)
-            }
-        };
-        let (v, f) = (module(vertex), module(fragment));
-        if let Some(Some(e)) = now(scope.pop()) {
-            let told: Vec<String> = [(&v, vertex), (&f, fragment)].iter().flat_map(|(m, text)| now(m.get_compilation_info()).map(|i| i.messages).unwrap_or_default().into_iter().map(|m| said(&m, text))).collect();
-            return Err(format!("{name}: {}", if told.is_empty() { e.to_string() } else { told.join("\n") }));
-        }
+        let (v, f) = (module(device, name, vertex, self.making.unchecked)?, module(device, name, fragment, self.making.unchecked)?);
         let read = clock();
         let groups = &self.groups[pass.set()];
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(name), bind_group_layouts: &[Some(&groups.layouts[0]), Some(&groups.layouts[1]), Some(&groups.layouts[2]), Some(&self.own_layouts[&pass].1)], immediate_size: 0 });
@@ -442,13 +454,20 @@ impl Land {
             pass.set_stencil_reference(1);
             self.pieces(&mut pass, Pass::Pack, None);
         }
+        let tiles = self.tiles.as_ref().filter(|t| t.ready(b.size));
         for (by, into, mark) in [(Pass::Classify, None, 2), (Pass::Relief, Some(&b.n), 1), (Pass::Colour, Some(&b.a), 1)] {
+            if by == Pass::Colour && tiles.is_some() || by == Pass::Relief && self.making.tiles == By::Compute && tiles.is_some() {
+                continue;
+            }
             let into: Vec<_> = into.map(|v| onto(v, clear)).into_iter().collect();
             let mut pass = pass!(by.name(), &into, marks(by == Pass::Classify));
             pass.set_stencil_reference(mark);
             pass.set_pipeline(&self.pipelines[&by]);
             pass.set_bind_group(3, &self.own[&by], &[]);
             pass.draw(0..3, 0..1);
+        }
+        if let Some(t) = tiles {
+            t.draw(encoder, &self.groups[0].bound, onto(&b.a, clear), [marks(true), marks(false)], times.as_deref_mut());
         }
         {
             let mut pass = pass!("edges", &[onto(&b.a, wgpu::LoadOp::Load)], marks(false));
@@ -485,6 +504,25 @@ impl Land {
     }
 }
 
+/// A shader read and checked, or what is wrong with it.
+pub(crate) fn module(device: &wgpu::Device, name: &str, text: &str, unchecked: bool) -> Result<wgpu::ShaderModule, String> {
+    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let descriptor = wgpu::ShaderModuleDescriptor { label: Some(name), source: wgpu::ShaderSource::Wgsl(text.into()) };
+    let made = if unchecked {
+        // SAFETY: the shaders are our own files, and read only what they are given within its bounds, as the checked ones showed.
+        unsafe { device.create_shader_module_trusted(descriptor, wgpu::ShaderRuntimeChecks::unchecked()) }
+    } else {
+        device.create_shader_module(descriptor)
+    };
+    match now(scope.pop()) {
+        Some(Some(e)) => {
+            let told: Vec<String> = now(made.get_compilation_info()).map(|i| i.messages).unwrap_or_default().iter().map(|m| said(m, text)).collect();
+            Err(format!("{name}: {}", if told.is_empty() { e.to_string() } else { told.join("\n") }))
+        }
+        _ => Ok(made),
+    }
+}
+
 /// What is wrong with a shader, and the line it is in.
 fn said(m: &wgpu::CompilationMessage, text: &str) -> String {
     let line = m.location.map(|l| format!("\n  line {}: {}", l.line_number, text.lines().nth(l.line_number as usize - 1).unwrap_or("").trim())).unwrap_or_default();
@@ -492,9 +530,11 @@ fn said(m: &wgpu::CompilationMessage, text: &str) -> String {
 }
 
 /// A shader's text changed in what it answers, by less than can be seen: no compiler, ours or the card's, has kept it.
-fn salted(text: &str, salt: u32) -> String {
+pub(crate) fn salted(text: &str, salt: u32) -> String {
     let n = salt % 1_000_000 + 7;
-    text.replace("return Out(o);", &format!("return Out(o + {:.12});", f64::from(n) * 1e-12))
+    text.replace("  return o;\n}", &format!("  return o + {:.12};\n}}", f64::from(n) * 1e-12))
+        .replace("textureStore(into, p, o);", &format!("textureStore(into, p, o + {:.12});", f64::from(n) * 1e-12))
+        .replace("return Out(o);", &format!("return Out(o + {:.12});", f64::from(n) * 1e-12))
         .replace("fn wAt(p: vec2i) -> f32 {", &format!("fn wAt(p: vec2i) -> f32 {{\n  if (p.x == -{n}) {{ return 0.5; }}"))
         .replace("fn fromG() {", &format!("fn fromG() {{\n  if (gl_FragCoord.x < -{n}.0) {{ return; }}"))
         .replace("fn slopesAt(slot: i32, t: vec2f) -> vec4f {", &format!("fn slopesAt(slot: i32, t: vec2f) -> vec4f {{\n  if (t.x < -{n}.0) {{ return vec4f(0.0); }}"))

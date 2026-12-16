@@ -14,6 +14,8 @@ pub enum What {
     List(String),
     /// A texture: its name, its shape and what it holds, whether it is read between its pixels.
     Texture { name: String, shape: wgpu::TextureViewDimension, of: wgpu::TextureSampleType },
+    /// A picture a compute pass writes into.
+    Into { name: String, format: wgpu::TextureFormat },
     Sampler { near: [wgpu::FilterMode; 2], mip: wgpu::FilterMode, round: [wgpu::AddressMode; 2], shadow: bool, smooth: bool, aniso: u16 },
 }
 
@@ -79,6 +81,7 @@ fn what(w: &[&str]) -> Option<What> {
         "uniform" => What::Numbers(w[1].into()),
         "draw" => What::Draw,
         "list" => What::List(w[1].into()),
+        "into" => What::Into { name: w[1].into(), format: if w[2] == "r32uint" { wgpu::TextureFormat::R32Uint } else { wgpu::TextureFormat::Rgba8Unorm } },
         "texture" => {
             let shape = match w[2] {
                 "cube" => wgpu::TextureViewDimension::Cube,
@@ -122,11 +125,12 @@ pub fn layout(device: &wgpu::Device, label: &str, bound: &Bound) -> wgpu::BindGr
         .iter()
         .map(|(&binding, what)| wgpu::BindGroupLayoutEntry {
             binding,
-            visibility: wgpu::ShaderStages::all() & (wgpu::ShaderStages::VERTEX_FRAGMENT | wgpu::ShaderStages::COMPUTE),
+            visibility: if matches!(what, What::Into { .. }) { wgpu::ShaderStages::COMPUTE } else { wgpu::ShaderStages::VERTEX_FRAGMENT | wgpu::ShaderStages::COMPUTE },
             ty: match what {
                 What::Numbers(_) => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 What::Draw => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: true, min_binding_size: wgpu::BufferSize::new(64) },
                 What::List(_) => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
+                What::Into { format, .. } => wgpu::BindingType::StorageTexture { access: wgpu::StorageTextureAccess::WriteOnly, format: *format, view_dimension: wgpu::TextureViewDimension::D2 },
                 What::Texture { shape, of, .. } => wgpu::BindingType::Texture { sample_type: *of, view_dimension: *shape, multisampled: false },
                 What::Sampler { shadow: true, .. } => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
                 What::Sampler { smooth: true, .. } => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),

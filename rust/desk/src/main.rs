@@ -4,6 +4,7 @@
 //! - a view's name (a folder of `worlds/`), 1km if none;
 //! - `--vulkan`: by Vulkan, not Direct3D 12; `--fxc`: Direct3D's old compiler, not the new one;
 //! - `--unchecked`: the shaders without the checks a page must have; `--salt=7`: their texts changed, so that nothing kept is used;
+//! - `--tiles`: the land coloured by tiles sorted by what they need, not by a triangle over the window; `--compute`: the same by compute, its relief too;
 //! - `--shot=<file>`: the view drawn once, its colours written there, no window; `--time=200`: so many frames timed, no window;
 //! - `--size=1280x720`: the picture's size, the view's own if none.
 
@@ -12,6 +13,8 @@ mod files;
 mod window;
 
 use std::time::Instant;
+
+use draw::land::By;
 
 use card::{Asked, Card};
 use files::Folder;
@@ -35,7 +38,7 @@ fn run() -> Result<(), String> {
     let from = Instant::now();
     let view = std::env::args().skip(1).find(|a| !a.starts_with("--")).unwrap_or("1km".into());
     let root = files::root()?;
-    let asked = Asked { vulkan: has("vulkan"), fxc: has("fxc"), unchecked: has("unchecked"), salt: told("salt").and_then(|v| v.parse().ok()) };
+    let asked = Asked { vulkan: has("vulkan"), fxc: has("fxc"), unchecked: has("unchecked"), tiles: if has("compute") { By::Compute } else if has("tiles") { By::Tiles } else { By::Window }, salt: told("salt").and_then(|v| v.parse().ok()) };
     let size = told("size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])));
     let shaders = Folder(root.join("shaders"));
     let files = Folder(root.join("worlds").join(&view).join("card"));
@@ -55,7 +58,7 @@ fn run() -> Result<(), String> {
         println!("  {:<9} read {read:>6.0} ms, compiled {made:>7.0} ms", pass.name());
     }
     if let Some(size) = size {
-        land.resize(&card.device, size)?;
+        land.resize(&card.device, &card.queue, size)?;
     }
     let [data, pictures] = land.bytes();
     println!("on the card: the view's data {:.0} MB, the frame's pictures {:.0} MB", data as f64 / 1e6, pictures as f64 / 1e6);

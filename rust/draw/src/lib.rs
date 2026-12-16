@@ -3,6 +3,7 @@
 
 pub mod land;
 pub mod set;
+pub mod tiles;
 pub mod times;
 pub mod view;
 
@@ -16,6 +17,8 @@ pub trait Files {
 
 /// What the card must be able to do. All of it is in WebGPU too, the first as `float32-filterable`; the timer is asked for only where there is one.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE;
+/// What it makes use of where there is some: the card's timer; `subgroups`, for the land's colours by tiles.
+pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::SUBGROUP);
 
 /// Its limits: WebGPU's own for every card, but for two, which a page may ask for too where the card has them: how much a pixel of the land's buffer holds
 /// (68 bytes; WebGPU promises 32, desktop cards have 128), and how many tiles of the map lie in one texture (640; it promises 256, they have 2,048).
