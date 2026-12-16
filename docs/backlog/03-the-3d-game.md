@@ -44,7 +44,7 @@ they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: th
 blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
 the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
 live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
-after the biomes plan's phases 2 and 3.
+after the biomes plan's phases 2 and 3. Its trees looked into 2026-12-16: [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md), waiting on the owner's choices.
 
 ### From space to the ground, the owner's video (P3W-451, 2026-12-14)
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad
