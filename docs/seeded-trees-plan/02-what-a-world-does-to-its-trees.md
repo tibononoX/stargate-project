@@ -105,3 +105,12 @@ More oxygen, bigger trees. Oxygen made the coal age's trees giant (no evidence f
 under their own weight (they stand some four times under it, *q*). Polar trees shed their leaves to save themselves in the dark.
 
 **Not settled**: the least oxygen a tree needs (5 to 8 % at the Earth's pressure, a guess); how leaves sit under a fixed sun; salt and rock as numbers; CO₂ over 1,000 on trees.
+
+## As built (phase 2, 2026-12-16)
+
+`trees/world.ts` (`markOf`, `saidOf`), read by `species.ts`; a test holds it to the table above. What was added or left open:
+- **Giants** (`species.ts`): 8 species in 100 of a closed, wet, calm wood where nothing burns stand 1.35 to 1.7 times as high, never over 0.9 of the tallest possible.
+- **Fire counts by place**: wholly where a part of the year is dry, next to nothing in a wood that never dries, so a rainforest of a world rich in oxygen looks as ours do.
+- **Umbrellas**: of an open land dry for a part of its year, some three species in four; the rest broad.
+- **The wind's strength is not on our maps**, only where it comes from: a light wind everywhere, more under the jets (`realWorld.ts`). To be worked out before phase 4, as it sets how low coasts and ridges keep their trees.
+- **A real world's lands** are read off a small map of it (24 cells a side, under a second), each at the cell nearest its usual climate.

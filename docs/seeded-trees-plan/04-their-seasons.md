@@ -71,3 +71,12 @@ Four moments are enough: a curve through them gives a place's year to some days.
 
 **It must hold**: the same at every distance, a bare wood bare from afar, its painted woods and its ground's fallen leaves with it (the owner's rule); the wind heard in bare boughs, not in leaves; snow on
 boughs is the snow's plan. **What it costs**: the same draw; a tree's year worked out once a tree, not once a kind. Phase 4 measures it.
+
+## As built (phase 2, 2026-12-16)
+
+`trees/year.ts`: 96 steps a year, a smooth curve through the four moments; the ground's water filled by rain and dried by warmth; from them each species' leaves, how fresh and how far turned; `species.ts` `lookOf`
+gives the look at any time. The tool has a slider through the year, the place's warmth and rain and the species' leaves drawn under it.
+- **No broad leaf is kept through a hard winter** (from none lost at 2 °C in its middle to none kept at -5, J): such a tree sheds even where the summer is short, as birches do at the last tree line. Only needles
+  stay green there: phase 3.
+- A step counts as a share of a year of ours, so a short year is lived as a whole one, as decided above.
+- Flowers, and each tree a few days off its neighbour, wait for phase 4.

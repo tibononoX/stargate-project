@@ -2,9 +2,9 @@
 // (species.ts). Asked a tree, it answers with it.
 import { makeKind, type KindName } from './kinds.ts';
 import { makeTree, type TreeName } from './make.ts';
-import { makeGrown, type Species } from './species.ts';
+import { makeGrown, type Grows } from './species.ts';
 
-const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<{ key: string; name?: TreeName; kind?: KindName; species?: Species; tree?: number; variant: number }>) => void) | null; postMessage(message: unknown, transfer: Transferable[]): void };
+const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<{ key: string; name?: TreeName; kind?: KindName; species?: Grows; tree?: number; variant: number }>) => void) | null; postMessage(message: unknown, transfer: Transferable[]): void };
 scope.onmessage = ({ data: { key, name, kind, species, tree: nth, variant } }) => {
   if (species) {
     const grown = makeGrown(species, nth ?? 0, variant);

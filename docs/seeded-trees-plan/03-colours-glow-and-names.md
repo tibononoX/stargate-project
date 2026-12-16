@@ -68,3 +68,16 @@ What others do: No Man's Sky, near-Latin two-word names players may change; Star
 Elite Dangerous, genus, species and a colour set by its star. Ours should read like the second and sound like the first.
 
 The scanning itself is in the [backlog](../backlog/03-the-3d-game.md) ("Scanning what lives").
+
+## As built (phase 2, 2026-12-16)
+
+**Colours** (`trees/pigment.ts`): the world's pigment by `inPigment`, as the game's woods (`canopy.ts` `leavesNow`). On seven worlds the hue is the same; the game's is darker by a steady 0.80, 0.88 and 0.89 of
+red, green and blue, for phase 4 to settle. Two things learned:
+- A *pale* green carried over channel by channel comes out hot pink under a red dwarf. A pale leaf is pigment and straw: only its pigment changes. The purer a colour, the darker it is held.
+- The wax, the silver hairs, the red beech's red, dead leaves held all winter, red or pale young leaves are in; poor soil, bronze conifers and the methane haze are not yet.
+
+The tool lights its trees in white. Whether a star's own light reddens them twice is seen in Play in 3D alone: phase 4.
+
+**Names** (`trees/names.ts`): 88 stems, 7 endings. Each stem with each ending was looked up in the index of real genera (GBIF): 11 of 770 were real (*Ambrella*, *Wendella*, *Weldena*...), their stems left out,
+with a few plain English words. No rude word of some twelve languages was found in any, by a list of some hundred roots; no speaker of those languages has read them. The Latin is of well-known plants'
+second names, not checked by a Latinist. **Kin share a genus**: one form and one make of leaf. A world's species are named in their order, twelve at a time in the tool; a whole world's at once in phase 4.

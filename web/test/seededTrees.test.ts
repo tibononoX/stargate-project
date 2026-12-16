@@ -6,7 +6,13 @@ import { FLORA_SOURCES, GROWN_SOURCES } from '../src/tuner/trees/glTrees.ts';
 import { faults, grow, outlineAt, stepOf, stream, type Genes } from '../src/tuner/trees/growth.ts';
 import { layWood, LIMITS } from '../src/tuner/trees/grownMesh.ts';
 import { LEAVES, MAT, STRIDE } from '../src/tuner/trees/make.ts';
-import { CLIMATES, footFor, genesAt, LIKE, makeGrown, speciesOf, type ClimateName, type Species } from '../src/tuner/trees/species.ts';
+import { EVEN } from '../src/tuner/trees/kinds.ts';
+import { ENDINGS, namesOf, STEMS, traitsOf } from '../src/tuner/trees/names.ts';
+import { coloursOf, inWorld } from '../src/tuner/trees/pigment.ts';
+import { realWorld } from '../src/tuner/trees/realWorld.ts';
+import { CLIMATES, footFor, genesAt, LIKE, lookOf, makeGrown, seedIn, speciesOf, type ClimateName, type Species } from '../src/tuner/trees/species.ts';
+import { EARTH, markOf, saidOf, type TreePlace, type TreeWorld } from '../src/tuner/trees/world.ts';
+import { asks, habitOf, leafYear, yearOf } from '../src/tuner/trees/year.ts';
 
 const triangles = (data: Float32Array) => data.length / STRIDE / 3;
 const PLACES = Object.keys(CLIMATES) as ClimateName[];
@@ -121,12 +127,6 @@ describe('a species made up from a seed', () => {
     expect(mean('wet', blade)).toBeGreaterThan(1.5 * mean('dry', blade));
     expect(mean('wet', blade)).toBeGreaterThan(1.3 * mean('cold', blade));
   });
-  it('is bare in winter in mild woods, keeps its leaves where it is always warm and wet', () => {
-    for (let i = 0; i < 20; i++) {
-      expect(speciesOf(i, CLIMATES.mild).year[3].leaves).toBe(0);
-      expect(speciesOf(i, CLIMATES.wet).year[3].leaves).toBe(1);
-    }
-  });
   it('has a trunk as thick as its height asks, stouter in the open', () => {
     expect(2 * footFor(21.4, 0, false)).toBeCloseTo(0.3, 5);
     expect(footFor(12, 1, false)).toBeGreaterThan(2 * footFor(12, 0, false));
@@ -195,5 +195,144 @@ describe("a species' leaves", () => {
     for (const part of ['int sprayOf(vec2 uv, out vec2 q)', `return m == ${MAT.spray} ||`, `if (m == ${MAT.spray}) { vec2 q;`, `if (mat == ${MAT.spray}) {`]) expect(grown).toContain(part);
     // (A word GLSL keeps for itself: the program would not compile.)
     expect(grown.replace(/\/\/.*/g, '')).not.toMatch(/\b(float|int|,)\s+long\b/);
+  });
+});
+
+describe('what a world makes of its trees (docs/seeded-trees-plan/02)', () => {
+  const on = (w: Partial<TreeWorld>, p: TreePlace = CLIMATES.dry) => markOf({ ...EARTH, ...w }, p);
+  it('is the Earth on the Earth, and nothing is said of it', () => {
+    for (const place of PLACES) {
+      const m = markOf(EARTH, CLIMATES[place]);
+      for (const k of [m.height, m.stout, m.reach, m.young]) expect(k).toBeCloseTo(1, 5);
+      expect([m.burnt, m.mossy, m.dim]).toEqual([0, 0, 0]);
+      expect(saidOf(EARTH, CLIMATES[place])).toEqual([]);
+    }
+  });
+  it('is as the plan has it: a 25 m wood of the Earth, world by world, within a metre and a half', () => {
+    const table: [Partial<TreeWorld>, number, number][] = [[{ oxygen: 0.28 }, 20.5, 1], [{ oxygen: 0.28, gravity: 1.9 }, 18.7, 1.2], [{ gravity: 1.9 }, 22.8, 1.2], [{ gravity: 0.6 }, 26.4, 0.89], [{ co2: 4200 }, 26.5, 1], [{ gravity: 0.6, oxygen: 0.17, co2: 4200 }, 30, 0.89], [{ star: 3000 }, 20.9, 1], [{ pressure: 1.7 }, 23.2, 1.16]];
+    for (const [w, high, stout] of table) {
+      expect(Math.abs(25 * on(w).height - high), JSON.stringify(w)).toBeLessThan(1.6);
+      expect(on(w).stout, JSON.stringify(w)).toBeCloseTo(stout, 1);
+    }
+  });
+  it('more oxygen: lower, thick-barked, never higher; where it never dries, hardly any fire', () => {
+    expect(on({ oxygen: 0.28 }).height).toBeLessThan(on({}).height);
+    expect(on({ oxygen: 0.28 }).bark).toBeGreaterThan(2 * on({}).bark);
+    expect(on({ oxygen: 0.28 }, CLIMATES.wet).burnt).toBeLessThan(0.1);
+    expect(on({ oxygen: 0.17 }, CLIMATES.wet).mossy).toBeGreaterThan(0.5);
+  });
+  it('a heavy one: stout, narrow crowns, its young stouter still, no giants; a light one the other way', () => {
+    const of = (gravity: number) => Array.from({ length: 30 }, (_, i) => speciesOf(i, CLIMATES.wet, { ...EARTH, gravity }));
+    const mean = (all: Species[], f: (s: Species) => number) => all.reduce((s, x) => s + f(x), 0) / all.length;
+    const [heavy, light] = [of(2), of(0.6)];
+    expect(mean(heavy, (s) => s.genes.wide / s.genes.tall)).toBeLessThan(0.75 * mean(light, (s) => s.genes.wide / s.genes.tall));
+    expect(mean(heavy, (s) => s.genes.foot / s.genes.tall)).toBeGreaterThan(1.15 * mean(light, (s) => s.genes.foot / s.genes.tall));
+    expect(markOf({ ...EARTH, gravity: 2 }, CLIMATES.wet).young).toBeGreaterThan(1.05);
+    for (const s of heavy) expect(s.genes.tall).toBeLessThan(0.91 * (187 / 2.5));
+  });
+  it('says what each of its numbers did, and of those that are its own only', () => {
+    const said = saidOf({ ...EARTH, gravity: 2, oxygen: 0.27 }, CLIMATES.dry);
+    expect(said.map((s) => s.key)).toEqual(['gravity', 'oxygen']);
+    expect(said[0]!.did).toMatch(/lower; \d+ % stouter; boughs \d+ % shorter/);
+    expect(said[1]!.did).toMatch(/lower; it burns often: bark/);
+  });
+});
+
+describe("a species' year, by its place", () => {
+  const atMoment = (place: ClimateName, moment: number) => Array.from({ length: 24 }, (_, i) => lookOf(speciesOf(i, CLIMATES[place]), moment).leaves);
+  const bare = (v: number[]) => v.filter((l) => l < 0.15).length;
+  it('mild woods are green in summer and mostly bare in winter; a warm wet one is never bare; a dry one in its dry season, in part', () => {
+    expect(bare(atMoment('mild', 0.25))).toBe(0);
+    expect(bare(atMoment('mild', 0.75))).toBeGreaterThan(14);
+    for (const m of [0, 0.25, 0.5, 0.75]) expect(bare(atMoment('wet', m))).toBe(0);
+    expect(bare(atMoment('dry', 0.25))).toBe(0);
+    expect(bare(atMoment('dry', 0.9))).toBeGreaterThan(4);
+    expect(bare(atMoment('dry', 0.9))).toBeLessThan(20);
+  });
+  it('turns before it falls, in autumn, some weeks apart; opens again in spring', () => {
+    const here = yearOf(CLIMATES.mild), [first, last] = [leafYear(here, 'cold', -1), leafYear(here, 'cold', 1)];
+    for (const y of [first, last]) {
+      const [turns, falls, opens] = [y.turned.findIndex((v) => v > 0.5), y.leaves.findIndex((v, k) => k > 24 && v < 0.5), y.leaves.findIndex((v) => v > 0.5)];
+      expect(turns).toBeGreaterThan(36);
+      expect(falls).toBeGreaterThan(turns);
+      expect(falls).toBeLessThan(72);
+      expect(opens).toBeLessThan(24);
+    }
+    const fell = [first, last].map((y) => y.leaves.findIndex((v, k) => k > 24 && v < 0.5));
+    expect(Math.abs(fell[0]! - fell[1]!)).toBeGreaterThan(2);
+  });
+  it('no broad leaf is kept through a hard winter; needles are phase 3', () => {
+    const hard = yearOf({ ...CLIMATES.mild, warmth: [16, 2, -14, 2] });
+    for (let i = 0; i < 20; i++) expect(habitOf(hard, i / 20)).toBe('cold');
+    expect(asks(yearOf(CLIMATES.wet)).cold).toBe(0);
+  });
+  it('is drawn as painted in high summer, as dead leaves once turned and nearly all gone', () => {
+    const s = LIKE.oak;
+    expect(lookOf(s, 0.3)).toEqual(EVEN);
+    expect(lookOf(s, 0.75)).toEqual({ tone: s.colours.dead, leaves: s.colours.held });
+  });
+});
+
+describe("a species' colours and names, by its world", () => {
+  const red: TreeWorld = { ...EARTH, star: 3200, sun: 0.9 };
+  it("are green under our Sun, violet to wine under a red dwarf, as the world's plants are", () => {
+    const green = inWorld([0.288, 0.398, 0.201], EARTH), wine = inWorld([0.288, 0.398, 0.201], red);
+    expect(green[0]).toBeCloseTo(0.288, 2);
+    expect(green[1]).toBeCloseTo(0.398, 2);
+    expect(wine[1]).toBeLessThan(0.5 * Math.min(wine[0], wine[2]));
+  });
+  it('are never white, nor neon, nor pale under a dim star', () => {
+    const bright = (c: readonly number[]) => 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!;
+    for (const star of [2700, 3500, 4500, 5778, 7500, 10000])
+      for (const sun of [0.4, 1, 1.4])
+        for (const place of PLACES)
+          for (let i = 0; i < 12; i++) {
+            const s = speciesOf(i, CLIMATES[place], { ...EARTH, star, sun, harsh: 0.5 }), what = `${star} K, ${sun}, ${place} ${i}, ${s.colours.guise}`;
+            for (const c of s.matter.cols) {
+              expect(Math.max(...c), what).toBeLessThan(0.63);
+              expect(Math.min(...c), what).toBeGreaterThan(0);
+              if (star < 3600) expect(bright(c), what).toBeLessThan(0.5);
+            }
+          }
+  });
+  it('wax and silver hairs in dry or flared lands, none in a mild wood under a quiet Sun', () => {
+    const guises = (w: TreeWorld, p: TreePlace) => Array.from({ length: 200 }, (_, i) => coloursOf([[0.29, 0.4, 0.2], [0.23, 0.31, 0.16]], w, p, 'keeps', stream(i, 16)).guise).filter((g) => g === 'wax' || g === 'silver').length;
+    expect(guises(EARTH, CLIMATES.mild)).toBe(0);
+    expect(guises(EARTH, CLIMATES.dry)).toBeGreaterThan(40);
+    expect(guises({ ...EARTH, harsh: 1 }, CLIMATES.mild)).toBeGreaterThan(40);
+  });
+  it('have a name of two words, true of them, no two alike on a world, the same each time', () => {
+    for (const world of [0, 3000, 3001, 3007])
+      for (const place of PLACES) {
+        const all = Array.from({ length: 24 }, (_, i) => speciesOf(seedIn(world, i), CLIMATES[place])), names = namesOf(all, world);
+        expect(names).toEqual(namesOf(all, world));
+        expect(new Set(names.map((n) => n.latin)).size).toBe(24);
+        names.forEach((n, i) => {
+          const s = all[i]!, [genus, epithet] = n.latin.split(' ') as [string, string];
+          expect(genus.endsWith(ENDINGS[s.form]), n.latin).toBe(true);
+          expect(traitsOf(s).some(([latin]) => latin === epithet), n.latin).toBe(true);
+          if (epithet === 'pinnata') expect(s.matter.leaf.leaflets).toBeGreaterThan(0);
+          if (epithet === 'rutila') expect(s.habit).toBe('cold');
+        });
+      }
+  });
+  it('are made of stems told apart', () => {
+    expect(new Set(STEMS).size).toBe(STEMS.length);
+    expect(STEMS.length).toBeGreaterThan(85);
+  });
+});
+
+describe('a real world, by its seed', () => {
+  it('has its lands where trees stand, each with its own year from its own summer on', { timeout: 60000 }, () => {
+    const w = realWorld(3000);
+    expect(w.lands.length).toBeGreaterThan(3);
+    expect(w.lands.map((l) => l.share)).toEqual([...w.lands.map((l) => l.share)].sort((a, b) => b - a));
+    const woods = w.lands.find((l) => l.cover === 'woods')!, jungle = w.lands.find((l) => l.cover === 'jungle')!;
+    expect(woods.place.warmth[0]).toBeGreaterThan(woods.place.warmth[2] + 8);
+    expect(Math.min(...jungle.place.warmth)).toBeGreaterThan(15);
+    expect(w.world.gravity).toBeCloseTo(1.14, 2);
+  });
+  it('says so where nothing grows', () => {
+    expect(realWorld(3004)).toMatchObject({ lands: [], none: expect.stringContaining('microbes') as string });
   });
 });

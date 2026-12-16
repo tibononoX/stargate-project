@@ -1,7 +1,7 @@
 // The forest's trees for the page: grown once each in workers (treeWorker.ts), kept for the visit; in place where there is no worker, or one fails.
 import { makeKind, type KindName } from './kinds.ts';
 import { makeTree, type Tree, type TreeName } from './make.ts';
-import { makeGrown, type Grown, type Species } from './species.ts';
+import { makeGrown, type Grown, type Grows } from './species.ts';
 
 const grown = new Map<string, Promise<Tree>>();
 /** At most so many grow at once, and no more than a fifth of the computer's threads (some seven seconds of work for all twelve, the broadleaves' leaves most of it), each worker with how many it has to do. */
@@ -42,7 +42,8 @@ export const growKind = (kind: KindName, age: number): Promise<Tree> => grow(`ki
 const KEPT = 60;
 const seeded = new Map<string, Promise<Grown>>();
 /** One tree of a species (its `tree`th) at an age. */
-export function growSpecies(species: Species, tree: number, age: number): Promise<Grown> {
+export function growSpecies({ seed, genes, matter, young }: Grows, tree: number, age: number): Promise<Grown> {
+  const species: Grows = { seed, genes, matter, young };
   const key = `species ${tree} ${age} ${JSON.stringify(species)}`;
   const was = seeded.get(key);
   const now = was ?? inWorker(key, { species, tree, variant: age }, () => makeGrown(species, tree, age));

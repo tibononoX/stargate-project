@@ -779,12 +779,12 @@ void main() {
 type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number };
 
 /** The disc of grass, as corners like a tree's. */
-function groundCorners(): Float32Array {
+function groundCorners(grass: V3 = GRASS, reach = GROUND_REACH): Float32Array {
   const out: number[] = [];
   const N = 96;
   for (let i = 0; i < N; i++) {
     const [a, b] = [(i / N) * Math.PI * 2, ((i + 1) / N) * Math.PI * 2];
-    for (const [x, z] of [[0, 0], [Math.cos(b) * GROUND_REACH, Math.sin(b) * GROUND_REACH], [Math.cos(a) * GROUND_REACH, Math.sin(a) * GROUND_REACH]] as const) out.push(x, 0, z, 0, 1, 0, ...GRASS, GROUND, 0, 0);
+    for (const [x, z] of [[0, 0], [Math.cos(b) * reach, Math.sin(b) * reach], [Math.cos(a) * reach, Math.sin(a) * reach]] as const) out.push(x, 0, z, 0, 1, 0, ...grass, GROUND, 0, 0);
   }
   return new Float32Array(out);
 }
@@ -992,7 +992,8 @@ export class TreeRenderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly ref: ProgramRef;
   private readonly impostorRef: ProgramRef;
-  private readonly ground: Part;
+  private ground: Part;
+  private grass: readonly [V3, number] = [GRASS, GROUND_REACH];
   private readonly square: Part;
   private readonly parts = new Map<Float32Array, Part>();
   /** Its impostors' pictures, a tree's for each look of its year it is shown in. */
@@ -1087,6 +1088,14 @@ export class TreeRenderer {
     let atlas = looks.get(key);
     if (!atlas) looks.set(key, (atlas = bakeImpostor(this.gl, program.program, program.u, tree, this.part(tree.full), FRAME_PX, look)));
     return atlas;
+  }
+
+  /** The grass they stand on, another world's; how far it reaches, m. */
+  setGrass(grass: V3 = GRASS, reach = GROUND_REACH) {
+    if (reach === this.grass[1] && grass.every((v, k) => v === this.grass[0][k])) return;
+    this.grass = [grass, reach];
+    this.free(this.ground);
+    this.ground = this.upload(groundCorners(grass, reach));
   }
 
   /** Draws the trees (none: the grass alone) seen by `eye` on a stage so big (px), lit from `sun` (a way to it). */

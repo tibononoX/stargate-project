@@ -1,6 +1,7 @@
 // The tree maker (web/trees.html; on the hub at /tools/trees), docs/SEEDED_TREES_PLAN.md: trees grown from a seed (species.ts, growth.ts), drawn by the
-// game's own tree renderer. A species of a climate, or one as our oak or our poplar; alone, in its three ages, twelve of its trees, twelve species of the
-// place, or beside our hand-made one, which they are to replace; any season, any level of detail; its numbers by hand. Everything is in its address.
+// game's own tree renderer. A species of a place on the Earth, on a real world or on one's own (WorldPanel.tsx), or one as our oak or our poplar; alone, in its three ages, twelve of its trees, twelve species of the
+// place, or beside our hand-made one, which they are to replace; any day of its year, any level of detail; its numbers by hand. Everything is in its address.
+import { lookNow } from '../camera/treeYear.ts';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import '../../app.css';
 import { HelpTip } from '../../features/HelpTip.tsx';
@@ -13,17 +14,24 @@ import { TreeRenderer, levelsAt, type Planted, type TreeLevel } from './glTrees.
 import type { Genes } from './growth.ts';
 import { growKind, growSpecies } from './grow.ts';
 import { aMan, sizeOf } from './KindModel.tsx';
-import { AGES, EVEN, KINDS, SEASONS, type Look } from './kinds.ts';
+import { AGES, EVEN, KINDS, type Look } from './kinds.ts';
 import type { Tree } from './make.ts';
-import { CLIMATES, LIKE, speciesOf, type Climate, type ClimateName, type Grown, type Species } from './species.ts';
+import { namesOf, type Name } from './names.ts';
+import { CLIMATES, LIKE, lookOf, seedIn, speciesOf, type Grown, type Species } from './species.ts';
 import './treeMaker.css';
+import { grassIn } from './pigment.ts';
+import { EARTH, moistOf, type TreeWorld } from './world.ts';
+import { ownFrom, PLACE_ROWS, useRealWorld, whereNow, WORLD_ROWS, WorldPanel, WORLDS, type OwnPlace, type Where } from './WorldPanel.tsx';
+import { seasonWord, YearChart } from './YearChart.tsx';
+import { atPhase, yearOf } from './year.ts';
 
 type V3 = [number, number, number];
 const SHOWS = { one: 'One tree', ages: 'Its three ages', trees: 'Twelve trees of it', species: 'Twelve species of the place', ours: 'Beside our hand-made one' } as const;
 const DRAWN = { full: 'In full', mid: 'Its middle level', impostor: 'From afar (its pictures)', distance: 'By how far it is' } as const;
 const WHAT = { seed: 'A species from its seed', oak: 'One as our oak', poplar: 'One as our poplar' } as const;
 type Show = keyof typeof SHOWS;
-type Kept = { what: keyof typeof WHAT; seed: number; tree: number; place: ClimateName | 'own'; climate: Climate; show: Show; age: number; season: number; drawn: TreeLevel | 'distance'; genes: Partial<Genes> };
+/** `when`: the time of its year, 0 its spring's equinox, a quarter its summer's middle. */
+type Kept = { what: keyof typeof WHAT; seed: number; tree: number; where: Where; show: Show; age: number; when: number; drawn: TreeLevel | 'distance'; genes: Partial<Genes> };
 
 /** The numbers one can set by hand: each one's name, its least, most and step, and what it does. */
 const GENES: readonly (readonly [keyof Genes, string, number, number, number, string])[] = [
@@ -47,46 +55,65 @@ const GENES: readonly (readonly [keyof Genes, string, number, number, number, st
   ['years', 'Years', 4, 40, 1, 'How many years it grows. Too few, and its crown is left unfilled.'],
   ['vigour', 'Vigour', 1, 4, 0.05, 'How much it has to give each year.'],
 ];
-const LEANS: readonly (readonly [keyof Climate, string])[] = [['wet', 'Wet'], ['warm', 'Warm'], ['wind', 'Windy'], ['open', 'Trees far apart']];
 
 function asked(): Kept {
   const a = new URLSearchParams(location.search);
   const one = <T extends string>(key: string, all: object, or: T) => ((a.get(key) ?? '') in all ? a.get(key) : or) as T;
   const n = (key: string, or: number, most: number) => Math.min(most, Math.max(0, Number(a.get(key) ?? or) || 0));
-  const place = one<Kept['place']>('place', { ...CLIMATES, own: 1 }, 'mild');
-  const of = CLIMATES[place === 'own' ? 'mild' : place];
+  const place = one<Where['place']>('place', { ...CLIMATES, own: 1 }, 'mild');
+  const numbers = <T extends object>(rows: Record<string, readonly [string, number, number, ...unknown[]]>, or: T): T => Object.fromEntries(Object.entries(or).map(([key, v]) => [key, rows[key] && a.has(key) ? Math.min(rows[key][2], Math.max(rows[key][1], Number(a.get(key)) || 0)) : v])) as T;
+  const where: Where = { world: one('world', WORLDS, 'earth'), of: Math.round(n('of', 3000, 2 ** 31)), land: a.get('land') ?? '', numbers: numbers(WORLD_ROWS, EARTH), place, own: numbers(PLACE_ROWS, ownFrom(CLIMATES[place === 'own' ? 'mild' : place])) };
   const genes: Partial<Genes> = {};
   for (const [key] of GENES) if (a.has(key) && Number.isFinite(Number(a.get(key)))) genes[key] = Number(a.get(key));
-  return { what: one('what', WHAT, 'seed'), seed: Math.round(n('seed', 1, 1e9)), tree: Math.round(n('tree', 0, 1e6)), place, climate: { wet: n('wet', of.wet, 1), warm: n('warm', of.warm, 1), wind: n('wind', of.wind, 1), open: n('open', of.open, 1) }, show: one('show', SHOWS, 'species'), age: Math.round(n('age', 1, 2)), season: Math.round(n('season', 1, 3)), drawn: one('drawn', DRAWN, 'full'), genes };
+  return { what: one('what', WHAT, 'seed'), seed: Math.round(n('seed', 1, 1e9)), tree: Math.round(n('tree', 0, 1e6)), where, show: one('show', SHOWS, 'species'), age: Math.round(n('age', 1, 2)), when: n('when', 0.25, 1), drawn: one('drawn', DRAWN, 'full'), genes };
 }
 function address(k: Kept): string {
-  const q = new URLSearchParams({ what: k.what, seed: String(k.seed), tree: String(k.tree), place: k.place, show: k.show, age: String(k.age), season: String(k.season), drawn: k.drawn });
-  if (k.place === 'own') for (const [key] of LEANS) q.set(key, String(k.climate[key]));
+  const q = new URLSearchParams({ what: k.what, seed: String(k.seed), tree: String(k.tree), show: k.show, age: String(k.age), when: String(k.when), drawn: k.drawn, world: k.where.world });
+  const w = k.where, all = (o: object) => Object.entries(o).forEach(([key, v]) => q.set(key, String(v)));
+  if (w.world === 'real') all({ of: w.of, ...(w.land ? { land: w.land } : {}) });
+  else q.set('place', w.place);
+  if (w.world === 'own') all(w.numbers);
+  if (w.world !== 'real' && w.place === 'own') all(w.own);
   for (const [key, v] of Object.entries(k.genes)) q.set(key, String(v));
   return `?${q}`;
 }
 
 /** A tree of the sheet: its species, which of its trees, its age; or our own, hand-made. */
-type Item = { species: Species; tree: number; age: number; ours?: 'oak' | 'poplar'; label: string };
+type Item = { species: Species; tree: number; age: number; nth: number; ours?: 'oak' | 'poplar'; name?: Name; label: string };
 /** What is shown of it: a grown one with how it went. */
 type Made = { tree: Tree; facts?: Grown['facts'] };
-const FORM = { broad: 'broad', column: 'column', flat: 'umbrella' } as const;
-const shed = (s: Species) => (s.year[3].leaves > 0.5 ? 'keeps its leaves' : s.calendar === 'rain' ? 'bare in the dry' : 'bare in winter');
-function speciesNow(k: Kept, seed = k.seed): Species {
-  const s: Species = k.what === 'seed' ? speciesOf(seed, k.climate) : (LIKE[k.what] as Species);
+const FORM = { broad: 'broad', column: 'column', flat: 'umbrella', giant: 'a giant', small: 'small' } as const;
+const SHED = { keeps: 'keeps its leaves', cold: 'bare in winter', dry: 'bare in the dry' } as const;
+/** Where they grow: the world, the place, the world's number (its own species). */
+type Here = NonNullable<ReturnType<typeof whereNow>>;
+/** (Ones as our own: in mild woods of the Earth, whose year they have.) */
+const MILD: Here = { world: EARTH, place: CLIMATES.mild, number: 0 };
+const hereNow = (k: Kept, real: Parameters<typeof whereNow>[1]) => (k.what === 'seed' ? whereNow(k.where, real) : MILD);
+function speciesNow(k: Kept, here: Here, nth = k.seed): Species {
+  const s: Species = k.what === 'seed' ? speciesOf(seedIn(here.number, nth), here.place, here.world) : LIKE[k.what];
   return { ...s, genes: { ...s.genes, ...k.genes } };
 }
-function itemsOf(k: Kept): Item[] {
-  const species = speciesNow(k);
-  const twelve = Array.from({ length: 12 }, (_, i) => i);
-  if (k.show === 'ages') return AGES.map((label, age) => ({ species, tree: k.tree, age, label }));
-  if (k.show === 'trees') return twelve.map((i) => ({ species, tree: i, age: k.age, label: `Tree ${i}` }));
-  if (k.show === 'species') return twelve.map((i) => ({ species: speciesNow({ ...k, what: 'seed', genes: {} }, k.seed + i), tree: 0, age: k.age, label: `Seed ${k.seed + i}` }));
+/** A sheet's twelve: the dozen of the place's species the one asked for is of, so that each keeps its name. */
+const dozen = (nth: number) => Array.from({ length: 12 }, (_, i) => 12 * Math.floor(nth / 12) + i);
+function itemsOf(k: Kept, here: Here | null): Item[] {
+  if (!here) return [];
+  const species = speciesNow(k, here);
+  const sheet = k.what === 'seed' ? dozen(k.seed).map((nth) => speciesNow({ ...k, genes: {} }, here, nth)) : [];
+  const names = namesOf(sheet, here.number), name = names[k.seed % 12];
+  if (k.show === 'species') return sheet.map((s, i) => ({ species: s, tree: 0, age: k.age, nth: dozen(k.seed)[i]!, name: names[i]!, label: `Species ${dozen(k.seed)[i]}` }));
+  const one = { species, nth: k.seed, ...(name ? { name } : {}) };
+  if (k.show === 'ages') return AGES.map((label, age) => ({ ...one, tree: k.tree, age, label }));
+  if (k.show === 'trees') return Array.from({ length: 12 }, (_, i) => ({ ...one, tree: i, age: k.age, label: `Tree ${i}` }));
   if (k.show === 'ours') {
     const ours = k.what === 'poplar' ? 'poplar' : 'oak';
-    return [{ species, tree: 0, age: k.age, ours, label: `Our ${ours}` }, ...[0, 1, 2].map((i) => ({ species, tree: k.tree + i, age: k.age, label: `Grown, tree ${k.tree + i}` }))];
+    return [{ ...one, tree: 0, age: k.age, ours, label: `Our ${ours}` }, ...[0, 1, 2].map((i) => ({ ...one, tree: k.tree + i, age: k.age, label: `Grown, tree ${k.tree + i}` }))];
   }
-  return [{ species, tree: k.tree, age: k.age, label: 'The tree' }];
+  return [{ ...one, tree: k.tree, age: k.age, label: name ? 'Its name' : 'The tree' }];
+}
+/** Our hand-made tree's look at that time of its year, as Play in 3D blends it. */
+function oursNow(kind: 'oak' | 'poplar', when: number): Look {
+  const l = lookNow(KINDS[kind].year, when);
+  return { tone: [l.toneA, l.toneB], leaves: l.leaves };
 }
 
 /** Where each stands: in a row, or in two rows of six, the taller ones behind. */
@@ -103,7 +130,10 @@ function places(wide: readonly number[]): [number, number][] {
 }
 const MAN = aMan();
 
-function Scene({ items, trees, season, drawn, orbit, stage }: { items: readonly Item[]; trees: readonly (Tree | null)[]; season: number; drawn: Kept['drawn']; orbit: RefObject<Orbit>; stage: Stage }) {
+/** Its grass, in its world's colour, straw where it is dry. */
+const grassOf = ({ world, place }: Here): V3 => grassIn(world, Math.min(1, Math.max(0, (0.9 - moistOf(place)) / 0.6)));
+
+function Scene({ items, trees, grass, when, drawn, orbit, stage }: { items: readonly Item[]; trees: readonly (Tree | null)[]; grass: V3 | null; when: number; drawn: Kept['drawn']; orbit: RefObject<Orbit>; stage: Stage }) {
   const holder = useRef<HTMLDivElement>(null);
   const at = useMemo(() => places(items.map((it, i) => (trees[i] ? 2 * sizeOf(trees[i]).reach : it.species.genes.wide))), [items, trees]);
   useGlCanvas(
@@ -115,12 +145,14 @@ function Scene({ items, trees, season, drawn, orbit, stage }: { items: readonly 
       items.forEach((it, i) => {
         const tree = trees[i];
         if (!tree) return;
-        const look: Look = it.ours ? (KINDS[it.ours].year[season] as Look) : it.species.year[season]!;
+        const look: Look = it.ours ? oursNow(it.ours, when) : lookOf(it.species, when);
         const levels = drawn === 'distance' ? levelsAt(Math.hypot(eye[0] - at[i]![0], eye[1] - tree.centre[1], eye[2] - at[i]![1])) : [{ level: drawn, shown: [0, 1] as const }];
         for (const { level, shown } of levels) all.push({ tree, level, shown, at: at[i]!, look });
       });
       const front = Math.max(...at.map(([, z]) => z));
       all.push({ tree: MAN, level: 'full', at: [at[0]![0] - 1.5, front + 3], look: EVEN });
+      // (Past the outermost, their shadows with them.)
+      r.setGrass(grass ?? undefined, Math.max(70, 30 + 1.4 * Math.max(...at.map((p) => Math.hypot(...p)))));
       r.keep(all.map((p) => p.tree));
       r.draw(all, { eye: eye as V3, right: right as V3, up: up as V3, back: back as V3, focal: focalOf(stage) }, stage, window.devicePixelRatio || 1, lightFrom(-35, 48, o) as V3);
     },
@@ -130,8 +162,9 @@ function Scene({ items, trees, season, drawn, orbit, stage }: { items: readonly 
 }
 
 /** Far enough to see them all. */
-function viewOf(k: Kept): Orbit {
-  const items = itemsOf(k);
+function viewOf(k: Kept, here: Here | null): Orbit {
+  const items = itemsOf(k, here);
+  if (!items.length) return { round: 0, lift: 0.26, far: 90, at: [0, 3, 0] };
   const tall = Math.max(...items.map((it) => it.species.genes.tall * [0.45, 1, 1.15][it.age]!));
   const wide = items.slice(0, 6).reduce((s, it) => s + it.species.genes.wide * [0.5, 1.2, 1.6][it.age]! + 3, 0);
   const two = items.length > 6;
@@ -140,7 +173,12 @@ function viewOf(k: Kept): Orbit {
 
 export function TreeMaker() {
   const [k, set] = useState(asked);
-  const orbit = useRef<Orbit>(LOOK ?? viewOf(k));
+  const real = useRealWorld(k.what === 'seed' && k.where.world === 'real' ? k.where.of : null);
+  const here = useMemo(() => hereNow(k, real), [k.what, k.where, real]); // eslint-disable-line react-hooks/exhaustive-deps
+  const orbit = useRef<Orbit>(LOOK ?? viewOf(k, here));
+  // (A real world's species are known once its map is made: seen whole then.)
+  const framed = useRef(here !== null || LOOK !== null);
+  if (here && !framed.current) [framed.current, orbit.current] = [true, viewOf(k, here)];
   const box = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   useLayoutEffect(() => {
@@ -153,13 +191,16 @@ export function TreeMaker() {
   }, []);
   const change = (next: Partial<Kept>, whole = false) => {
     const to = { ...k, ...next };
-    if (whole) orbit.current = viewOf(to);
+    const there = hereNow(to, to.where.world === 'real' && real?.seed === to.where.of ? real : null);
+    if (whole && there) orbit.current = viewOf(to, there);
+    if (!there) framed.current = false;
     set(to);
   };
+  const go = (next: Partial<Where>) => change({ where: { ...k.where, ...next }, genes: {} }, !('numbers' in next || 'own' in next) || 'place' in next);
   useEffect(() => history.replaceState(null, '', address(k)), [k]);
 
   // Grown as they are asked for; a slider on the move asks once it rests.
-  const items = useMemo(() => itemsOf(k), [k.what, k.seed, k.tree, k.climate, k.show, k.age, k.genes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => itemsOf(k, here), [k.what, k.seed, k.tree, here, k.show, k.age, k.genes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [made, setMade] = useState<{ items: readonly Item[]; grown: readonly (Made | null)[] }>({ items: [], grown: [] });
   useEffect(() => {
     let gone = false;
@@ -180,6 +221,7 @@ export function TreeMaker() {
       clearTimeout(wait);
     };
   }, [items]);
+  const grass = useMemo(() => here && grassOf(here), [here]);
   const trees = useMemo(() => made.grown.map((g) => g?.tree ?? null), [made]);
   const shownItems = useDeferredValue(made.items);
   const growing = made.items !== items || made.grown.some((g) => !g);
@@ -187,7 +229,7 @@ export function TreeMaker() {
   const pick = (i: number) => {
     const it = made.items[i];
     if (!it || it.ours || k.show === 'one') return;
-    change({ show: 'one', age: it.age, tree: it.tree, seed: k.show === 'species' ? it.species.seed : k.seed, what: k.show === 'species' ? 'seed' : k.what, genes: k.show === 'species' ? {} : k.genes }, true);
+    change({ show: 'one', age: it.age, tree: it.tree, seed: it.nth, what: k.show === 'species' ? 'seed' : k.what, genes: k.show === 'species' ? {} : k.genes }, true);
   };
   const hands = useHands(box, orbit, stage, REACH, -0.02, (x, y) => {
     // The tree whose middle is nearest the click.
@@ -207,7 +249,7 @@ export function TreeMaker() {
     if (best >= 0) pick(best);
   });
 
-  const species = speciesNow(k);
+  const species = here && speciesNow(k, here);
   const choose = <T extends string | number>(label: string, value: T, all: readonly (readonly [T, string])[], on: (v: T) => void, tip?: string) => (
     <div className="maker-row">
       <label>
@@ -236,37 +278,45 @@ export function TreeMaker() {
   );
   const entries = <T extends string>(o: Record<T, string>) => Object.entries(o) as [T, string][];
   const step = (by: number) => change({ seed: Math.max(0, k.seed + by), genes: {} }, true);
+  const words = here && seasonWord(here.place, k.when), year = useMemo(() => here && yearOf(here.place), [here]);
 
   return (
     <div className="models maker">
       <div className="models-stage" ref={box} tabIndex={0} role="application" aria-label="The trees, in 3D: the arrows turn them, + and - come nearer and go back" {...hands}>
-        {stage && shownItems.length > 0 && shownItems === made.items && <Scene items={made.items} trees={trees} season={k.season} drawn={k.drawn} orbit={orbit} stage={stage} />}
-        {growing && <p className="models-growing">Growing…</p>}
+        {stage && shownItems.length > 0 && shownItems === made.items && <Scene items={made.items} trees={trees} grass={grass} when={k.when} drawn={k.drawn} orbit={orbit} stage={stage} />}
+        {growing && !real?.none && <p className="models-growing">Growing…</p>}
       </div>
       <form className="models-panel maker-panel" onSubmit={(e) => e.preventDefault()}>
         <h1>Tree maker</h1>
         {choose('What grows', k.what, entries(WHAT), (what) => change({ what, genes: {}, show: what === 'seed' ? (k.show === 'ours' ? 'one' : k.show) : k.show === 'species' ? 'ours' : k.show }, true))}
+        {k.what === 'seed' && <WorldPanel w={k.where} real={real} set={go} choose={choose} slide={slide} />}
         {k.what === 'seed' && (
           <>
             <div className="maker-seed">
               <label>
-                Its seed
+                Which of its species
                 <input type="number" min={0} value={k.seed} onChange={(e) => change({ seed: Math.max(0, Math.round(Number(e.target.value)) || 0), genes: {} }, true)} />
               </label>
-              <button type="button" onClick={() => step(k.show === 'species' ? -12 : -1)} aria-label="The seed before">
+              <button type="button" onClick={() => step(k.show === 'species' ? -12 : -1)} aria-label="The species before">
                 ‹
               </button>
-              <button type="button" onClick={() => step(k.show === 'species' ? 12 : 1)} aria-label="The next seed">
+              <button type="button" onClick={() => step(k.show === 'species' ? 12 : 1)} aria-label="The next species">
                 ›
               </button>
             </div>
-            {choose('Where it grows', k.place, [...(Object.entries(CLIMATES).map(([id, c]) => [id, c.label]) as [ClimateName, string][]), ['own', 'A climate of your own'] as const], (place) => change({ place, climate: place === 'own' ? k.climate : CLIMATES[place], genes: {} }, true), 'The climate leans every number of a species: its height, its leaves, its shape. The same seed elsewhere is another species.')}
-            {k.place === 'own' && LEANS.map(([key, label]) => <div key={key}>{slide(label, k.climate[key], [0, 1, 0.01], (v) => change({ climate: { ...k.climate, [key]: v }, genes: {} }))}</div>)}
           </>
         )}
         {choose('Shown', k.show, entries(SHOWS).filter(([id]) => (id === 'ours' ? k.what !== 'seed' : id === 'species' ? k.what === 'seed' : true)), (show) => change({ show }, true), 'On a sheet of twelve, click a tree to have it alone.')}
         {k.show !== 'ages' && choose('Age', k.age, AGES.map((a, i) => [i, a] as const), (age) => change({ age }, true))}
-        {choose('Season', k.season, SEASONS[species.calendar].map((s, i) => [i, s] as const), (season) => change({ season }))}
+        {here && species && year && (
+          <div className="maker-year">
+            {slide('Time of its year', k.when, [0, 1, 0.005], (when) => change({ when }), 'From one spring to the next. Each species opens, turns and sheds its leaves by the warmth and the water where it stands, not by a date; a few keep them all year.')}
+            <p>
+              {words}: {atPhase(year.warmth, k.when).toFixed(0)} °C, rain {atPhase(year.rain, k.when).toFixed(1)} m a year
+            </p>
+            <YearChart place={here.place} species={species} when={k.when} />
+          </div>
+        )}
         {choose('Level of detail', k.drawn, entries(DRAWN), (drawn) => change({ drawn }), 'In the game a tree is drawn in full up to 18 m away, at its middle level to 60 m, then as pictures of it. All are made from the one grown tree.')}
         {(k.show === 'one' || k.show === 'trees') && (
           <div className="maker-seed">
@@ -289,7 +339,8 @@ export function TreeMaker() {
             return (
               <li key={i} data-bad={(facts && facts.wrong.length >= facts.tries) || undefined}>
                 <button type="button" disabled={k.show === 'one' || !!it.ours} onClick={() => pick(i)}>
-                  <b>{it.label}</b> {!it.ours && `${FORM[it.species.form]}, ${shed(it.species)}`}
+                  <b>{it.name && (k.show === 'species' || k.show === 'one') ? it.name.plain : it.label}</b> {it.name && (k.show === 'species' || k.show === 'one') && <i>{it.name.latin}</i>}
+                  {!it.ours && <span>{`${FORM[it.species.form]}, ${SHED[it.species.habit]}`}</span>}
                   {t && size && (
                     <span>
                       {size.high.toFixed(1)} m high, {(2 * size.reach).toFixed(1)} across · {Math.round(t.full.length / 36).toLocaleString('en')} triangles, {Math.round(t.mid.length / 36).toLocaleString('en')} mid
@@ -302,7 +353,7 @@ export function TreeMaker() {
             );
           })}
         </ul>
-        {k.show !== 'species' && (
+        {k.show !== 'species' && species && (
           <details className="maker-genes">
             <summary>Its numbers, by hand</summary>
             {Object.keys(k.genes).length > 0 && (

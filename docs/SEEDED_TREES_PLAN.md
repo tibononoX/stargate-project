@@ -2,8 +2,8 @@
 
 The owner's request, 2026-12-16: "look into how we could make a tool that generates procedural trees, in a realistic and coherent way, to get infinite
 variations of trees through our seed system". It takes up the trees of an older wish ([backlog](backlog/03-the-3d-game.md), "Procedural flora and
-fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **A plan: nothing is built, nothing in the game has changed.** A trial
-was run outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
+fauna": "like No Man's Sky", "keep it realistic but with stuff to discover too"). **Phases 1 and 2 are built, in a tool of their own (the Tree maker, `/tools/trees`);
+nothing in the game has changed.** A trial was run first, outside the repository (below). Widened the same day, at the owner's word: what matters is that it be **realistic**, a world's air, gravity and light telling
 in its trees; each with its levels of detail and a name; colours by their planet as in the 2D game; some glowing; and the rest of the vegetation after the trees.
 
 | Part | What it holds |
@@ -84,10 +84,11 @@ One at a time, each shown before the next.
 
 1. **The maker, a tool on the hub.** The grower (`trees/growth.ts`), drawn by the game's own tree renderer, with its levels from the start, in leaf, in autumn and bare. Type a seed, choose a
    climate, or set the genes by hand; a sheet of twelve species, or twelve trees of one; age, season, level; triangles, time, its check's verdict. First the
-   broad and the column trees, our oak and poplar beside them. *Done when the owner likes a grown oak as much as ours.*
+   broad and the column trees, our oak and poplar beside them. *Done when the owner likes a grown oak as much as ours.* **Built 2026-12-16**; the owner went on to phase 2 the same day.
 2. **What a world makes of them.** The rule of part 02, its sliders in the tool (oxygen, gravity, air, CO₂, star, light, rain, warmth, wind), or a real world by its seed,
    with a line by each saying what it did ("oxygen 27 %: burns often; bark 3 cm, 18 % lower"). Colours, names and each species' year with it: a slider through the year, a place's warmth and rain drawn under it. Today's `tall` and its one tint
-   replaced. *Done when two worlds' sheets can be told apart, and why.*
+   replaced. *Done when two worlds' sheets can be told apart, and why.* **Built 2026-12-16**, to be judged by the owner: a real world by its seed offers each of its own lands where trees stand. `tall` and
+   the tint of Play in 3D are replaced with its trees, in phase 4.
 3. **Every kind of tree.** Conifers and palms by their present makers, their numbers from genes; multi-stemmed, stilted, bottle ones; young, grown and old from one growth;
    leaves whose shape is drawn from numbers (width, lobes, teeth, tip) in place of a fixed list. *Done when fifty species in a row hold no bad one.*
 4. **Into Play in 3D, role by role**: the woods first, then the savanna, the jungle, the coasts; each tree's year by its own place, from the valley to the ridge. Time to load, memory and frame compared before and after ([05](seeded-trees-plan/05-what-they-may-cost.md)): none may be worse. At its end no hand-made tree is left in the game, and their code goes.
