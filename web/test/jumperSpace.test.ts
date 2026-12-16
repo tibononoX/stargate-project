@@ -7,7 +7,7 @@ import { AIR_EDGE, SPACE_TIME, airLimit, airSpeedOf, spaceFrom, type AirSpeed } 
 import { FLIGHT, GUARD, MOVING_NEAR, closingAt, limitsAt, orbitOf, waysIn } from '../src/tuner/camera/jumperFly.ts';
 import { GM_EARTH, KEPT_OVER, MOON_REACH_LEAST, SPACE_BLEND, aloftOfFar, carriedBy, carriedV, carryOf, climbMost, closesAt, DRIVE_IN, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, SPIN_NEAR, squared, starsWay, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
-import { MATCHING_LEAST, hudOf, matchingOf } from '../src/tuner/camera/jumperHud.ts';
+import { MATCHING_LEAST, MATCHING_LOW, hudOf, matchingOf } from '../src/tuner/camera/jumperHud.ts';
 import { worldUrl } from '../src/tuner/camera/voyage.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { planetBody, seededPlanet } from '@stargate/shared';
@@ -579,6 +579,12 @@ describe('the HUD says when it matches the ground\'s turning (docs/jumper-plan/1
     expect(matchingOf([-ground, 0, 0], [toward * bear, 0, 0], [0, 0, 1e-5], R, bear)).toBeNull();
     expect(matchingOf([-toward * (MATCHING_LEAST - 1), 0, 0], [toward * bear, 0, 0], spin, r, bear)).toBeNull();
     expect(matchingOf([-ground, 0, 0], [0, 9.8, 0], spin, r, bear)).toBeNull();
+    // (Nor braking over the land, as fast as one flies there; told as low to what still comes from space. The owner's video, 2026-12-16: told 100 m up.)
+    const braking = (speed: number, high: number) => matchingOf([-toward * speed, 0, 0], [toward * bear, 0, 0], spin, r, bear, high);
+    expect(braking(560, 100)).toBeNull();
+    expect(braking(MATCHING_LOW.least + 100, 100)).not.toBeNull();
+    expect(braking(560, MATCHING_LOW.under + 1)).not.toBeNull();
+    expect(source('CameraTrial.tsx')).toContain('FLIGHT.bear * 9.80665, r - RADIUS);');
     // (Powered down: never.)
     const b = { ...body([0, 200_000, 0], [0, 0, 0]), on: false };
     expect(hudOf(b, 200_000, 0, g, { matching: { what: 'GROUND SPIN', speed: 1, seconds: 1 } }).matching).toBeNull();

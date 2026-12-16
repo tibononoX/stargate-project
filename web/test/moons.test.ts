@@ -313,7 +313,7 @@ describe('the two pages drawing each world alike at the handover (docs/real-sky-
   it('the eye carried over to another world settles to its own reading there slowly; &eye= holds it, to set two pages side by side', () => {
     const sky = read('glSky360.ts');
     expect(sky).toContain('export const SETTLE = { tau: 6, for: 20 } as const;');
-    expect(sky).toContain('const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));');
+    expect(sky).toContain('const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? (this.room.lighting && this.room.share > 0.5 ? 0.18 : 0.3) : 0.9));');
     expect(read('CameraTrial.tsx')).toContain("eyeHeld: asked.has('eye') ? number('eye', 1) : null,");
   });
 });

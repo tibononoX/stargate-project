@@ -121,7 +121,7 @@ describe('his flashlight', () => {
     expect(TORCH_GLSL).not.toContain('${');
     // (Through the place's lamps, lamps.ts lampsOn, which every lit program of the scene reads: sceneLight.test.ts holds each of them to it.)
     const lamps = source('tuner/camera/lamps.ts');
-    expect(lamps).toContain('vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) { return torchOn(rel, n, wrap) + gate; }');
+    expect(lamps).toMatch(/vec3 lampsOn\(vec3 rel, vec3 n, float wrap, vec3 gate\) \{[^}]*torchOn\(rel, n, wrap\) \+ gate/);
     expect(lamps).toContain('export const LAMPS_GLSL = `${TORCH_GLSL}');
     for (const file of ['tuner/camera/glTrial.ts', 'tuner/camera/forest.ts', 'tuner/camera/gateWorld.ts', 'tuner/ships/glShip.ts']) {
       const text = source(file);

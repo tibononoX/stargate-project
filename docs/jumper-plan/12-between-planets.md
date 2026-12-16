@@ -149,7 +149,7 @@ Each phase waits for the owner's word before the next.
      now by its world's own day: some 600 m/s at an equator, the sky turning as fast as ever. Far out it is held against the stars, against the ground
      within 3 radii (jumperSpace.ts `starsWay`, `movedBy`), its drive taking off what goes aside of its nose (`squared`, 1 s): held against the ground
      from 30 radii, it had 14 km/s to lose, two minutes at 12 g, and landed going aside (the owner, 2026-12-15). While it matches more than 150 m/s of
-     it, its drive pushing hard that way, its HUD says MATCHING GROUND SPIN, how much is left and how long (jumperHud.ts `matchingOf`, JumperHud.tsx).
+     it, its drive pushing hard that way, its HUD says MATCHING GROUND SPIN, how much is left and how long (jumperHud.ts `matchingOf`, JumperHud.tsx); under 20 km only from 1,500 m/s (`MATCHING_LOW`).
      Seen: still among the stars at 300 km, powered up, "258 m/s · 3 s", gone once matched; powered off by the gate,
      it falls back. `&still` with `&aloft=` starts it so.
 

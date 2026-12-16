@@ -185,3 +185,15 @@ In free view its right button held zooms in three times, eased, the mouse turnin
 `LOOK_ZOOM`, hand.ts `right`). On a world with no sea its ALT is from the height its land lies at about, not from its deepest ground (jumperHud.ts `datum`).
 The pilot flickered in flight ("The player character model flickers"): from 3.5 km over the ground he is drawn from the eye's own place (farOrigin.ts `HIGH_FROM`), the
 card's 32-bit steps being 2 to 4 mm at 30 km, more than lies between his uniform's layers.
+
+The owner's night flight (a video, 2026-12-16), its first group mended, tried at 22:45 in the dev app, the old code beside the new:
+- "Jumper lights turn on bright then dim right after": the eye goes by the lamps as they are asked to be (jumperHere.ts `lampsSoon`), and closes faster as they rise. Standing in the
+  cabin its wall went to 40 then 15 of 255; now to 17 and stays.
+- "turning on the power changes the eye adaptation to see outside": its cockpit goes over to flight by degrees as one sits down in a pilot's seat (`flownOn`, `dimFlown`, 1.5 s), so the
+  outside shows before the power, and its coming on changes nothing.
+- Hovering, the night darkened by some 40 %: the headlight's pool is read all over its beam, a few rays a frame, and eased by how many times (torch.ts `BeamMeter`); before, two
+  rays, one meeting the land all at once. The video's own place was not flown again.
+- Bands in the sky: the sky, the land, the trees and the jumper are dithered by half a step, a grain that stays still (globeGlsl.ts `DITHER_GLSL`).
+- "player appear in pilot seat only if zoomed in": not the zoom. His own camera, behind him in the cabin, was still asked whether it was in his head: wherever the wall held it
+  within 0.6 m he was left out (the video's debug panel: gone at 0.2 to 0.4 m, there at 0.6 and 0.7). Never asked now as the jumper is seen from outside.
+- MATCHING GROUND SPIN under 20 km only from 1,500 m/s (jumperHud.ts `MATCHING_LOW`): braking over the land is no arriving.

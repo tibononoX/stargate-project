@@ -38,7 +38,7 @@ import { HERE, HOME, RADIUS as GLOBE, follow, frameAt, gateHere, globeHeight, or
 import { HOME_DISC } from './space.ts';
 import { cellsOf, CRATERS_FOR_COVERS, FRESH, LATTICES, pointOf } from './relief.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
-import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
+import { DITHER_GLSL, GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_DEPTH, SUN_CD, Sky360, type Aloft, type SkyNow, type SkyWorld } from './glSky360.ts';
 import { AURORA_STORE, AuroraPass } from './glAurora.ts';
 import type { GalaxySeen } from './galaxies.ts';
@@ -78,7 +78,7 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
-import { TorchBlock, beamPool, torchPool, type TorchNow } from './torch.ts';
+import { BeamMeter, TORCH, TorchBlock, torchPool, type TorchNow } from './torch.ts';
 import { GATE_LAMPS_GLSL, GateBlock } from './lamps.ts';
 import { DUST_ALBEDO } from '../../lib/atmosphere.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
@@ -86,7 +86,7 @@ import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { useWorld, worldBuffer } from './worldBlock.ts';
 import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DIMMED, DOWN, cabinFor, dimmerShare, hudSeen, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
+import { DIMMED, DOWN, cabinFor, dimFlown, dimmerShare, hudSeen, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
 import { ROCK_PX, RockRenderer, type RockLight, type RockView } from './glRock.ts';
 import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
@@ -169,6 +169,9 @@ export type TrialView = {
     presses?: boolean;
     /** Flown: its cockpit's lamps lower still at night. */
     flies?: boolean;
+    /** How far its cockpit is as flown, 0 to 1 (jumperHere.ts flownOn): from when one sits down to fly it. Its lamps as they are asked to be, where they are on their way. */
+    flown?: number;
+    soon?: Pick<ShipLook, 'power' | 'panels'>;
     /** Its HUD on its dashboard, its numbers and how far it has come on or gone off (glHudPane.ts); none, off. */
     hud?: { data: Hud; show: Showing; /** Seen from outside it, its pilot flying: its picture on the screen too. */ outside: boolean } | null;
     /** Its nav on its dashboard, its list and the picked body's card: glNavPane.ts; none, off. */
@@ -522,7 +525,7 @@ uniform vec3 u_snow;
 uniform vec3 u_grass;
 uniform vec3 u_soil;
 uniform vec3 u_eyeAt;
-out vec4 o;
+${DITHER_GLSL}out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -966,7 +969,7 @@ ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
-  o = vec4(c, ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : kind === KIND.speck ? 'partly(filled_)' : '1.0'});
+  o = vec4(dithered(c), ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : kind === KIND.speck ? 'partly(filled_)' : '1.0'});
 }`;
 /** The land's program's part for its near pieces or its far ones, on a kind of world (landParts.ts). */
 const landSources = (kind: LandKind, range: 'near' | 'far'): readonly [string, string] => [TERRAIN_VS(HEAD, true), forKind(fs(KIND.far, 0, false, range), kind)];
@@ -1764,6 +1767,9 @@ export class TrialRenderer {
   private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
   private shipLevel: Level = 0;
   private shipNow: Ball | null = null;
+  /** Its headlight's pool, for the eye's meter, and when it was last read, ms. */
+  private readonly beamMeter = new BeamMeter();
+  private beamAt = 0;
   /** The small moons' renderer (glRock.ts); those drawn in the scene's own depth this beat (`all`), the land's reach holding them. */
   private rockR: RockRenderer | null = null;
   private rocksIn: RockView[] = [];
@@ -2113,9 +2119,11 @@ export class TrialRenderer {
     const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;
     const dim = lampsDim(outside);
     // (Its cockpit's lamps and console lower still while it is flown: jumperHere.ts lampsDim.)
-    const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;
+    // (From when one sits down to fly it, by degrees: jumperHere.ts flownOn.)
+    const flown = view.jumper?.flown ?? (view.jumper?.flies ? 1 : 0);
+    const cockpit = dimFlown(dim, lampsDim(outside, true), flown);
     // (Flown, its panels and strips apart from its lamps overhead: at night its only light, jumperHere.ts panelsDim.)
-    const panels = view.jumper?.flies ? panelsDim(outside) : dim;
+    const panels = dimFlown(dim, panelsDim(outside), flown);
     // (Its HUD as bright as its panels, never so dim as they: its picture drawn again as it changes.)
     this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
     // (Its holographic panels' dimmer, the third, its HUD and its nav: as it is turned down, they fade till they are gone, never darker. ships/controls.ts DIMMERS.)
@@ -2128,12 +2136,21 @@ export class TrialRenderer {
     else this.marks?.prepare(null);
     const landLit = { ...lit, ground: groundLight(lit, this.around) };
     const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
-    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit * dimmerShare(view.jumper.look.dials?.[0], DIMMED.lamps), aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels), dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels) } }, ...(shipLit ? { lit: shipLit } : {}) };
+    const dimmed = (look: ShipLook) => {
+      const desk = panels * dimmerShare(look.dials?.[1], DIMMED.panels);
+      return {
+        power: { cockpit: look.power.cockpit * cockpit * dimmerShare(look.dials?.[0], DIMMED.lamps), aft: look.power.aft * dim },
+        panels: { sides: (look.panels?.sides ?? look.power.cockpit) * desk, dash: (look.panels?.dash ?? look.power.cockpit) * desk },
+      };
+    };
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, ...dimmed(view.jumper.look) }, ...(shipLit ? { lit: shipLit } : {}) };
     const v: TrialView = { ...view, light: landLit, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), !!view.jumper?.flies) : { share: 0, lux: 0, day: 0 };
+    // (As lit as it is about to be: its lamps coming on, the eye closes with them, not after, or they dazzled and then dimmed; the owner's video, 2026-12-16.)
+    const soon = view.jumper && dimmed({ ...view.jumper.look, ...view.jumper.soon });
+    this.sky.room = jumper && soon ? { ...cabinFor(jumper.parked, soon.power, view.eye, Math.max(soon.panels.sides, soon.panels.dash), flown), lighting: soon.power.aft > jumper.look.power.aft || soon.power.cockpit > jumper.look.power.cockpit } : { share: 0, lux: 0, day: 0 };
     this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
@@ -2143,8 +2160,11 @@ export class TrialRenderer {
     this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
     const gatePool = gateHere() ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
-    // (A headlight's pool where its beam meets the land, on as much of the view as it lights: torch.ts beamPool.)
-    const pool = v.torch?.lamp && v.torch.seen > 0 ? beamPool(v.torch.lamp, v.torch.at, v.torch.to, groundAt) : torchPool(!!v.torch && v.torch.seen > 0);
+    // (A headlight's pool where its beam meets the land, on as much of the view as it lights, read all over it and eased: torch.ts BeamMeter.)
+    const beatAt = performance.now();
+    const beam = this.beamMeter.pool(!!v.torch?.lamp && v.torch.seen > 0, v.torch?.lamp ?? TORCH, v.torch?.at ?? [0, 0, 0], v.torch?.to ?? [0, 0, 1], groundAt, Math.min(0.25, (beatAt - this.beamAt) / 1000));
+    this.beamAt = beatAt;
+    const pool = v.torch?.lamp ? beam : torchPool(!!v.torch && v.torch.seen > 0);
     // (And what is molten round him: lavaLight.ts.)
     this.lavaNow = this.lava.seen(v.eye, performance.now(), moltenNear(v.eye.x, v.eye.z), moltenAt, groundAt);
     const lava = lavaPool(this.lavaNow);

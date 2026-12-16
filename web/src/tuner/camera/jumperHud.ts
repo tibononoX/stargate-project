@@ -31,21 +31,23 @@ const kept = (v: V3): V3 => {
 export const MATCHING_LEAST = 150;
 /** Told while its drive pushes it the ground's way at so much at least of what it may push (its `bear`). */
 export const MATCHING_PUSH = 0.3;
+/** Under so high, m, told from so fast alone, m/s: what one flies at and brakes from over the land is no arriving from space (the owner's video, 2026-12-16: told 100 m up). */
+export const MATCHING_LOW = { under: 20_000, least: 1500 } as const;
 /**
  * Whether it is matching the ground's turning (docs/jumper-plan/12; the owner, of coming down from space onto a planet whose short day turns its ground at
  * tens of km/s: "Make sure the HUD notifies you when that happens"): the ground under it going fast that way (`spin`, the land's turning, radians a
- * second; `r`, how far it is from the planet's middle along its frame's up), it still going against it as the land sees it (`seen`), its drive pushing
+ * second; `r`, how far it is from the planet's middle along its frame's up; `high`, how high it is), it still going against it as the land sees it (`seen`), its drive pushing
  * it the ground's way hard (`drove`, m/s², against `bear`, the most it may push, m/s²); all in its chart's ways where it is. How fast the ground still goes
  * against it, m/s, and how long matching it takes at that push, s; none when it is not.
  */
-export function matchingOf(seen: V3, drove: V3, spin: V3, r: number, bear: number): { speed: number; seconds: number } | null {
+export function matchingOf(seen: V3, drove: V3, spin: V3, r: number, bear: number, high = Infinity): { speed: number; seconds: number } | null {
   const ground: V3 = [spin[1] * 0 - spin[2] * r, spin[2] * 0 - spin[0] * 0, spin[0] * r - spin[1] * 0];
   const fast = Math.hypot(...ground);
   if (fast < MATCHING_LEAST) return null;
   const way: V3 = [ground[0] / fast, ground[1] / fast, ground[2] / fast];
   const left = -(seen[0] * way[0] + seen[1] * way[1] + seen[2] * way[2]);
   const push = drove[0] * way[0] + drove[1] * way[1] + drove[2] * way[2];
-  if (left < MATCHING_LEAST || push < MATCHING_PUSH * bear) return null;
+  if (left < (high < MATCHING_LOW.under ? MATCHING_LOW.least : MATCHING_LEAST) || push < MATCHING_PUSH * bear) return null;
   return { speed: left, seconds: left / push };
 }
 

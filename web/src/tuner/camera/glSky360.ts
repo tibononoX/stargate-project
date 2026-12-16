@@ -6,7 +6,7 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { AIR_FAR_FROM, AIR_FAR_FS, AIR_FAR_ROWS, AIR_FAR_TABLE, airReach } from './airTable.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
-import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, BODIES_LIT, DITHER_GLSL, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { BRIGHTEST, FAINTEST, MILKY as MILKY_MAP, MILKY_LOG, STAR_CELLS } from './galaxyStars.ts';
 import { SMUDGE, type GalaxySeen } from './galaxies.ts';
 import { DRY, LEVELS, NEAR, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
@@ -497,7 +497,7 @@ vec3 nearGlowPast(float rho) {
   }
   return u_nearGlow * sum * half_ / 6.0;
 }
-out vec4 o;
+${DITHER_GLSL}out vec4 o;
 ${PLANET_AIR_GLSL}
 // A way turned by a turn (neighbours.ts turned).
 vec3 planetTurned(vec4 q, vec3 v) {
@@ -966,7 +966,7 @@ void main() {
   if (u_auroraOn.y > 0.5) c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(u_globe.z * aurora));
   // The sun's glare in the eye, over all.
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare));
-  o = vec4(c, 1.0);
+  o = vec4(dithered(c), 1.0);
 }`;
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
@@ -1189,7 +1189,7 @@ export class Sky360 {
    * A room the eye is in (the puddle jumper's cabin: camera/jumperHere.ts `cabinFor`): how much of what it sees is the room (0: none, 1: all), the light
    * of its own lamps there (lux), the share of the day's light on level ground its openings let in. The eye metered by it as much: it adapts indoors.
    */
-  room = { share: 0, lux: 0, day: 0 };
+  room: { share: number; lux: number; day: number; /** Its lamps on their way up: the eye closes with them. */ lighting?: boolean } = { share: 0, lux: 0, day: 0 };
   /**
    * The lamps' light on the land before him, as a share of the Sun's light, by colour (glTrial.ts: his flashlight's pool, torch.ts torchPool; the gate's light
    * where he is, gateWorld.ts poolAt), for the eye's meter: the eye closing for them as for any light in view.
@@ -1586,7 +1586,7 @@ export class Sky360 {
 
     // (Let go once the ship is over: to its own reading slowly, as an eye settles, so that two pages metering a little differently never show it.)
     if (this.held !== null) this.settling = SETTLE.for;
-    const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));
+    const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? (this.room.lighting && this.room.share > 0.5 ? 0.18 : 0.3) : 0.9));
     if (this.held === null) this.settling = Math.max(0, this.settling - dt);
     const exposure = this.view.air?.globe.exposure;
     if (this.held !== null && exposure) this.adapt = this.held / exposure;

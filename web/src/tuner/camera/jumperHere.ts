@@ -120,12 +120,12 @@ export const DIMMER_NAMES = ['Cockpit lamps', 'Desk lights', 'Holo displays'] as
 export const dimmerShare = (set: number | undefined, least: number) => least + (1 - least) * Math.min(1, Math.max(0, set ?? 1)) ** 2;
 /** A dimmer turned by so many notches of the wheel (up, less than none, brighter): a tenth each. */
 export const dimmerTurned = (set: number, notches: number) => Math.round(Math.min(1, Math.max(0, set - notches * 0.1)) * 100) / 100;
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, flown = false): { share: number; lux: number; day: number } {
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, flown = 0): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
-  const seen = fore && flown ? CABIN.flown : 1;
+  const seen = fore ? 1 + (CABIN.flown - 1) * flown : 1;
   const glow = fore ? panels - power.cockpit : 0;
   return { share: share * seen, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
@@ -142,6 +142,8 @@ export function lampsOn(way: LampsWay, asked: Lamps, dt: number): LampsWay {
   const go = (k: keyof Lamps) => (asked[k] ? Math.min(1, way[k] + dt / LAMPS_TIME.up[k]) : Math.max(0, way[k] - dt / LAMPS_TIME.down));
   return { aft: go('aft'), cockpit: go('cockpit'), sides: go('sides'), dash: go('dash') };
 }
+/** Its lamps as they are asked to be, at the end of their way. */
+export const lampsSoon = (asked: Lamps): LampsWay => ({ aft: asked.aft ? 1 : 0, cockpit: asked.cockpit ? 1 : 0, sides: asked.sides ? 1 : 0, dash: asked.dash ? 1 : 0 });
 /** Its look's lamps (glShip.ts ShipLook): those overhead as its power, the cockpit's side lamps and dashboard as its panels. */
 export const lampsLook = (way: LampsWay): Pick<ShipLook, 'power' | 'panels'> => ({ power: { cockpit: way.cockpit, aft: way.aft }, panels: { sides: way.sides, dash: way.dash } });
 /**
@@ -163,6 +165,14 @@ glow (cabinFor).
  */
 export const lampsDim = (outside: number, flying = false): number =>
   flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, (Math.max(0, outside) / LAMPS_DIM.full) ** LAMPS_DIM.power));
+/**
+ * How far its cockpit is as flown (its lamps down, the eye for the outside), 0 to 1: from when one sits down in a pilot's seat, or its power comes on, over so long, s, and back the same. Before,
+ * all of it at once as its power came on, the night outside black till then: the owner's video, 2026-12-16 ("turning on the power changes the eye adaptation to see outside").
+ */
+export const FLOWN_TIME = 1.5;
+export const flownOn = (way: number, asked: boolean, dt: number) => (asked ? Math.min(1, way + dt / FLOWN_TIME) : Math.max(0, way - dt / FLOWN_TIME));
+/** What its light goes from, parked, to, flown, so far on its way: down ahead of the eye, which opens more slowly. */
+export const dimFlown = (parked: number, flown: number, way: number) => flown + (parked - flown) * (1 - way) ** 2;
 /**
  * Flown, its cockpit's lit panels and the strips along its walls (ShipLook panels): as its lamps are parked, by that power of the light outside, but at
  * night as low as `LAMPS_DIM.panels` (some 4 cd/m² of a panel, a lux or so of their light on what is next to them): the eye kept for their glow, the

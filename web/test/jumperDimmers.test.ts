@@ -77,8 +77,8 @@ describe('the jumper’s dimmers', () => {
 
   it('are read where the jumper is drawn and seated with the mouse out', () => {
     const trial = read('../src/tuner/camera/glTrial.ts');
-    expect(trial).toContain('power: { cockpit: view.jumper.look.power.cockpit * cockpit * dimmerShare(view.jumper.look.dials?.[0], DIMMED.lamps)');
-    expect(trial).toContain('* panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels)');
+    expect(trial).toContain('power: { cockpit: look.power.cockpit * cockpit * dimmerShare(look.dials?.[0], DIMMED.lamps)');
+    expect(trial).toContain('panels * dimmerShare(look.dials?.[1], DIMMED.panels)');
     expect(trial).toContain('this.hudSeen = hudSeen(view.jumper?.look.dials?.[2]);');
     expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');

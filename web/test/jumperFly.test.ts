@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLIGHT_DEFAULTS, FOLLOWS, ORBIT_BACK, orbitBack, bodyAt, carried, flightMode, followed, limitsAt, matrixOf, orbitOf, roundAndDown, tiltedEye, waysIn, type FollowHow, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, STANDS, aboardAt, carriedAboard, floorAt, isSquare, turnedAboard } from '../src/tuner/camera/jumperHere.ts';
-import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
+import { BeamMeter, TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
 import { AIR_SPEED, airLimit, airSpeedOf, pressureAt } from '../src/tuner/camera/airSpeed.ts';
 import { intoShip, outOfShip, parkedMatrix, turnOf } from '../src/tuner/ships/glShip.ts';
@@ -458,6 +458,29 @@ describe('the jumper, a body of its own', () => {
     expect(high).toBeLessThan(0.1);
     expect(low).toBeGreaterThan(50);
     expect(high).toBeLessThan((torchPool(true, HEADLAMP, 40)[1] * 127_000) / 100);
+    // (Never all at once as it turns: its whole beam read, not two rays of it, the land met by one and the night darkened by 40 %; the owner's video, 2026-12-16.)
+    const at = (down: number, h = 50) => beamPool(HEADLAMP, [0, h, 0], [0, -Math.sin(down), Math.cos(down)], () => 0)[1] * 127_000;
+    for (let down = -0.2; down < 0.35; down += 0.01) expect(at(down + 0.01)).toBeLessThan(at(down) * 1.2 + 0.02);
+    // (A few rays a frame, eased: there in half a second as it comes on, then slow; none as it goes off.)
+    const meter = new BeamMeter();
+    const run = (to: readonly [number, number, number], seconds: number) => {
+      let lux = 0;
+      for (let t = 0; t < seconds; t += 1 / 60) lux = meter.pool(true, HEADLAMP, [0, 50, 0], to, () => 0, 1 / 60)[1] * 127_000;
+      return lux;
+    };
+    const [shallow, steep] = [0.05, 0.25].map((d) => [0, -Math.sin(d), Math.cos(d)] as const) as [readonly [number, number, number], readonly [number, number, number]];
+    expect(run(shallow, 0.5)).toBeGreaterThan(0.6 * at(0.05));
+    const before = run(shallow, 8);
+    expect(before).toBeCloseTo(at(0.05), 2);
+    expect(run(steep, 0.25)).toBeLessThan(before + 0.3 * (at(0.25) - before));
+    expect(run(steep, 12)).toBeCloseTo(at(0.25), 2);
+    // (Taking off, from a metre to 12 over the ground: the night not held black by what lit it there.)
+    const rising = new BeamMeter();
+    for (let t = 0; t < 4; t += 1 / 60) rising.pool(true, HEADLAMP, [0, 1.5, 0], steep, () => 0, 1 / 60);
+    let after = 0;
+    for (let t = 0; t < 3; t += 1 / 60) after = rising.pool(true, HEADLAMP, [0, 12, 0], steep, () => 0, 1 / 60)[1] * 127_000;
+    expect(after).toBeLessThan(1.5 * at(0.25, 12));
+    expect(meter.pool(false, HEADLAMP, [0, 50, 0], steep, () => 0, 1 / 60)).toEqual([0, 0, 0]);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;');
     expect(page).toContain('torch: headLit && parked ? {');
