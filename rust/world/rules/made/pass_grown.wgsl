@@ -658,10 +658,3 @@ fn main_() {
 }
 
 var<private> o: vec4u;
-
-// How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
-fn ringAt(k: i32, ab: vec2f) -> vec2f {
-  let t: vec2f = ab / 32.0;
-  let r: vec4f = mix(fr.u_ring[2 * k], fr.u_ring[2 * k + 1], t.y);
-  return mix(r.xy, r.zw, t.x);
-}

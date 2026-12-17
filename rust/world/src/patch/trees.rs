@@ -4,10 +4,11 @@ use core::f64::consts::PI;
 use base::num::{V2, V3 as Three};
 use base::sums::{atan, sqrt, tan};
 
-use super::read::{LEVELS, exact_of};
+use super::held::{TileKey, under};
+use super::read::{LEVELS, RING, exact_of};
 use super::{Globe, Middle, three};
 use crate::given::{Frame, Lattices};
-use crate::map::ways::{V3, face_point, face_way, way_face};
+use crate::map::ways::{V3, aside, face_point, face_way, way_face};
 
 /// A cell's side at its widest, m; a block's and a tile's, in cells.
 pub const CELL: f64 = 5.6;
@@ -86,11 +87,26 @@ impl Lattice {
         let one = |t: i32, fine: i32| (f64::from(t) + 0.5) * f64::from(TILE) / f64::from(fine);
         [one(t.i, t.what.fine()), one(t.j, t.what.fine())]
     }
+    /// Which of the map's finest squares a tile's ground is read from, as far round it as its rule looks.
+    pub fn reads(self, t: Tile, out: &mut Vec<TileKey>) {
+        let (round, side) = (RING / (0.69 * CELL) + 16.0, f64::from(TILE) / f64::from(t.what.fine()));
+        let at = |t: i32, k: usize| f64::from(t) * side - round + k as f64 / 4.0 * (side + 2.0 * round);
+        under((0..25).map(|k| aside(self.way(t.face, at(t.i, k / 5), at(t.j, k % 5)), self.radius / 1000.0)), out);
+    }
     /// The nine places a tile's map is read exactly from.
     pub fn read_at(self, t: Tile) -> [V3; 9] {
         let [i, j] = Lattice::middle(t);
         core::array::from_fn(|k| self.way(t.face, i + (k % 3) as f64 * READ_AT - READ_AT, j + (k / 3) as f64 * READ_AT - READ_AT))
     }
+}
+
+/// The tile of trees a way of the map is in, and where in it, in cells from its middle.
+pub fn tile_at(lattice: Lattice, q: V3) -> (Tile, [f64; 2]) {
+    let (face, i, j) = lattice.cell(q);
+    let of = |v: f64| (v as i32).clamp(0, lattice.cells - 1) / TILE;
+    let t = Tile { face, i: of(i), j: of(j), what: What::Trees };
+    let [a, b] = Lattice::middle(t);
+    (t, [i - a, j - b])
 }
 
 /// A tile as the rules are given it, its cells from `round` before its first; `high`: a height near its ground's, m.

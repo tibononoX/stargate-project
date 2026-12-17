@@ -31,8 +31,10 @@ export function finest(out: Out, face: number, ti: number, tj: number, fine = 1,
       ways.push(aside([q[0] / n, q[1] / n, q[2] / n], map.radiusKm));
     }
   const keys = tilesUnder(LEVELS, ways);
-  for (const key of keys) {
+  // (One held from before may be let go for another of them: then made again.)
+  for (let n = 0; n < 3 && !lod.holdsAll(keys); n++) for (const key of keys) {
     if (lod.holdsAll([key])) continue;
+    if (n) console.log(`${key.level}-${key.face}-${key.i}-${key.j} made again`);
     const water = new Float32Array(TILE_WATER);
     const land = tileOf(plan, map, key, water);
     if (!lod.add(key, land, -Infinity, water)) throw new Error('no room for a tile');

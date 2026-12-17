@@ -177,7 +177,7 @@ fn main_() {
       if (fr.u_rings.y > 0.0 && lit > 0.0 && abs(s) > 1e-4) {
         let t: f32 = -lat / s;
         if (t > 0.0) {
-          lit *= 1.0 - ringAt(length(n + fr.u_sunway * t)).x;
+          lit *= 1.0 - ringsAt(length(n + fr.u_sunway * t)).x;
         }
       }
       // (The planet's shadow on it where the planet is before the sun from there: a dark spot crossing it, soft as the sun is wide.)
@@ -220,7 +220,7 @@ fn main_() {
       let t: f32 = dot(m, fr.u_giantAxis) / dn;
       var t2_: vec2f;
       if (t > 0.2 && t < hit) {
-        t2_ = ringAt(length(d * t - m) / r);
+        t2_ = ringsAt(length(d * t - m) / r);
       } else {
         t2_ = vec2f(0.0);
       }
@@ -371,23 +371,3 @@ fn main_() {
 }
 
 var<private> o: vec4f;
-
-// How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
-fn ringAt(rho: f32) -> vec2f {
-  if (rho < fr.u_rings.x || rho > fr.u_rings.y) {
-    return vec2f(0.0, 1.0);
-  }
-  let x: f32 = (rho - fr.u_rings.x) / max(fr.u_rings.y - fr.u_rings.x, 1e-6);
-  var o_: vec2f = vec2f(0.0, 1.0);
-  for (var i: i32 = 0; i < 10; i++) {
-    if (f32(i) >= fr.u_rings.z) {
-      break;
-    }
-    let l: vec4f = fr.u_ringlets[i];
-    let inside: f32 = smoothstep(l.x - 0.003, l.x + 0.003, x) * (1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x));
-    if (inside * l.z > o_.x) {
-      o_ = vec2f(inside * l.z, l.w);
-    }
-  }
-  return o_;
-}

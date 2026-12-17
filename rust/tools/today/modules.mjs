@@ -15,7 +15,7 @@ mkdirSync(ruled, { recursive: true });
 const frame = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
 /** Told apart from today's, though they are with the rules. */
 const SHARED = ['kit.wgsl', 'kit_airless.wgsl', 'fires.wgsl'];
-const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !SHARED.includes(f) && !/^(?:tile|cube|noise|placeLists|boundLists|places|roof|under|lies)/.test(f)).flatMap((f) => [...items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()]));
+const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !SHARED.includes(f) && !/^(?:tile|cube|noise|placeLists|boundLists|places|roof|under|lies|ground)/.test(f)).flatMap((f) => [...items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()]));
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
@@ -25,7 +25,9 @@ const PLACES = ['grown', 'roof', 'under', 'lies'];
 const passes = Object.entries(STAGES).flatMap(([name, stages]) =>
   [...stages].map((s) => {
     const stage = s === 'v' ? 'vertex' : 'fragment';
-    const text = readFileSync(name === 'air' ? airText() : PLACES.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8');
+    const text = readFileSync(name === 'air' ? airText() : PLACES.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
+      // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
+      .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt');
     return { name: `${name}${s === 'v' ? '_corners' : ''}`, stage, t: translated(text, { stage, frame: 'fr', perDraw: ['u_see'] }) };
   }),
 );
@@ -96,7 +98,7 @@ put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 // Who uses whom, by name.
 const home = new Map();
 for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
-for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|ground|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
 for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
 
 for (const d of [made, ruled]) for (const f of readdirSync(d).filter((f) => f.endsWith('.wgsl'))) rmSync(join(d, f));

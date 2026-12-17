@@ -1,6 +1,7 @@
 //! What the rules are given for a patch of the planet's ground, worked out in 64 bits from its middle, so that they go from there in small numbers: where its
 //! map lies under it, where its noises' cells begin, the volcanoes that reach it. A tile of trees is one (`trees`); so will be a piece of the land drawn.
 pub mod fires;
+pub mod held;
 pub mod read;
 pub mod trees;
 

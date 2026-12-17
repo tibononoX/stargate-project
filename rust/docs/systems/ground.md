@@ -1,0 +1,49 @@
+# The ground
+
+## Job
+
+The land at a place: how high it stands, the water on it, its climate there, what covers it. What is stood on, landed on, heard underfoot.
+**Not its job**: the land as it is drawn, piece by piece (phase 3); the relief's own forms ([relief](relief.md)).
+
+## Owns
+
+- `world/rules/ground.wgsl`
+- `world/src/patch/mod.rs`
+- `world/src/patch/read.rs`
+- `world/src/patch/fires.rs`
+- `world/src/patch/held.rs`
+- `world/tests/ground.rs`
+
+**Door**: `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+
+Door sum: `cf118bbe`
+
+## In and out
+
+In: a place as a tile of the trees' lattice and so many cells from its middle; the world's numbers, its map, the map's finest squares round it. Out: m over the tile's level (`level_`: add it in 64 bits); the water's depth (under 0: how far under the ground), its salt, its gravel; °C, m a year; the cover's number, how it slopes.
+
+## How it is built
+
+- All is told from a middle near by, in 64 bits (`Globe::land_from`), then worked out in small steps in 32: the ground holds to under a millimetre anywhere on the planet.
+- `land_from` is for any patch: a tile of trees now, a piece of the land drawn next.
+- `Reader` holds eight of the map's squares, copied beside one another, for one who reads alone: a thread of the pool, the feet. Where a cover begins is judged by the big forms, not by the bumps underfoot.
+
+## What is modular
+
+What more is asked of a place: a field of `Ground_`, filled from what the rules have worked out by then.
+
+## What must hold
+
+- The ground is today's at 48 places of each kept world: `the_ground_is_today_s`.
+
+## Why so
+
+The rule is the drawn land's own (`landAt`): no second writing of it, so the feet and the picture cannot part.
+
+## Cost
+
+2026-12-17, one thread: 15 to 24 us a place with its water, its climate and its covers, one at a time.
+
+## State
+
+Works. Over 384 places: heights under 6 mm from today's; two covers of 271 differ, both on world 161: there today's processor leaves craters out of the slope that chooses a cover, and today's card counts them. Ours is the card's, which is what is seen. Walking on the drawn land's own triangles comes with the pieces (phase 3).

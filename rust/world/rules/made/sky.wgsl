@@ -275,6 +275,13 @@ fn milkyAt(s: vec3f) -> vec3f {
   return vec3f(1.0, 0.96, 0.9) * fr.u_starLight * 5.4e-9 / 1.8e-11 * band * lanes * clumps;
 }
 
+// From there to its k-th place round it, between the four corners' (terrain.ts ringFrom).
+fn ringAt(k: i32, ab: vec2f) -> vec2f {
+  let t: vec2f = ab / 32.0;
+  let r: vec4f = mix(fr.u_ring[2 * k], fr.u_ring[2 * k + 1], t.y);
+  return mix(r.xy, r.zw, t.x);
+}
+
 // What its heights are counted from, m over the gate's ground: near its own there (u_high), so that 32 bits keep them to a fraction of a millimetre, not
 // half of one as they do some km up.
 fn level_() -> f32 {

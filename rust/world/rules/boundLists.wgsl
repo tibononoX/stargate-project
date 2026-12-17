@@ -1,7 +1,7 @@
 //! uses: made/blocks
 
 // In the place of the card's pictures (draw/shaders/bound.wgsl), lists: what the processor reads the planet's map by.
-struct Map_ { size: i32, side: i32, whereSide: i32, pad: i32 }
+struct Map_ { size: i32, side: i32, whereSide: i32, slots: i32 }
 @group(1) @binding(0) var<uniform> map_: Map_;
 // Four numbers a cell, its faces one after another: its cells, its water, its climate; its tiles one after another, `side` by `side`; which tile each place has.
 @group(1) @binding(1) var<storage, read> mapCells: array<vec4f>;
@@ -61,7 +61,8 @@ fn look_u_climate(d: vec3f, lod: f32) -> vec4f {
   let f: Four = cubeFour(d);
   return mapClimate[f.at.x] * f.by.x + mapClimate[f.at.y] * f.by.y + mapClimate[f.at.z] * f.by.z + mapClimate[f.at.w] * f.by.w;
 }
-fn fetch_u_tiles(p: vec3i, lod: i32) -> vec4f { return tiles[(p.z * map_.side + p.y) * map_.side + p.x]; }
+// (A picture holds 128 of a kind, then the next kind; a list as many as it was made for.)
+fn fetch_u_tiles(p: vec3i, lod: i32) -> vec4f { return tiles[(((p.z >> 7u) * map_.slots + (p.z & 127)) * map_.side + p.y) * map_.side + p.x]; }
 fn fetch_u_where(p: vec3i, lod: i32) -> vec4u {
   let i: u32 = u32((p.z * map_.whereSide + p.y) * map_.whereSide + p.x);
   return vec4u((whereTiles[i / 4u] >> (8u * (i % 4u))) & 255u, 0u, 0u, 1u);

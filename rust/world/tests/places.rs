@@ -74,7 +74,7 @@ fn given(seed: u32, name: &str) -> Given {
     Given { frame, lattices, tiles, slots, metric: reals(&v["metric"]) }
 }
 
-const MAP: Map_ = Map_ { size: 96, side: 66, whereSide: 384, pad: 0 };
+const MAP: Map_ = Map_ { size: 96, side: 66, whereSide: 384, slots: 128 };
 
 /// Every cell of a square, eight at a time, `f` worked out for each eight; the same again one at a time where asked, held to the same numbers.
 fn square(side: usize, mut f: impl FnMut(M8, I8, i32) -> V4<U8>) -> Vec<Cell> {

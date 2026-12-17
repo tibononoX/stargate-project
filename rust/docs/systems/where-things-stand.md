@@ -14,13 +14,13 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/boundLists.wgsl`
 - `world/rules/placeLists.wgsl`
 - `world/rules/fires.wgsl`
-- `world/src/patch/*`
+- `world/src/patch/trees.rs`
 - `world/tests/places.rs`
 - `world/tests/patch.rs`
 
 **Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it).
 
-Door sum: `cdff853b`
+Door sum: `e3044ca1`
 
 ## In and out
 

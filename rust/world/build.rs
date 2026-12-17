@@ -18,6 +18,7 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("places", &[Entry { name: "grownCell", same: &["b"] }]),
     ("roof", &[Entry { name: "roofCell", same: &["b"] }]),
     ("under", &[Entry { name: "underCell", same: &["b"] }]),
+    ("ground", &[Entry { name: "groundHere", same: &[] }, Entry { name: "heightAt", same: &["px"] }, Entry { name: "bedAt", same: &[] }]),
     ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
 ];
 /// What the card reads from pictures, the processor reads from lists.
