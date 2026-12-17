@@ -4,7 +4,7 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
-use desk::flown::Flown;
+use desk::flown::{Flown, Hands};
 use desk::open;
 use desk::start::From;
 use desk::told::By;
@@ -100,4 +100,26 @@ fn whole_worlds_are_drawn_as_today() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+/// On foot over a world's land for a minute: always as high over the ground, never a jump.
+#[test]
+fn one_walks_on_the_ground() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.walk();
+    let hands = Hands { go: [0.0, 0.0, 1.0], fast: 5.0 };
+    f.go(&hands, 0.0, 1.0 / 60.0);
+    let (first, mut most) = (f.at.up, 0f64);
+    for _ in 0..3600 {
+        let was = f.at.y;
+        f.go(&hands, 0.0, 1.0 / 60.0);
+        most = most.max((f.at.y - was).abs());
+    }
+    let gone = f.over.radius() * first.iter().zip(f.at.up).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt();
+    println!("{gone:.0} m gone, {:.1} cm up or down at most in a beat", 100.0 * most);
+    assert!((250.0..310.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
 }

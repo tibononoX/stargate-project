@@ -16,7 +16,7 @@ Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 gu
 | 0 | The trial: **done, 2026-12-17** (`rust-conversion`, 9125815e; WEBGPU_PLAN section 9) | the same picture; the land 30 to 34 % quicker from 1 to 2.5 km, 4 % at 37, the same over a moon; compiled 6 to 19 times faster; a big shader's change in 2 to 5 s, not one | guessed 3 to 5 h, took 2 |
 | **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took 1 h 50 |
 | **2. Worlds: done, 2026-12-17** (below) | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | guessed 5 to 8 h, took 1 h 30 |
-| **3. Land and sky: done, 2026-12-17** (below) | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | guessed 3 to 5 h, took TOOK |
+| **3. Land and sky: done, 2026-12-17** (below) | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | guessed 3 to 5 h, took 2 h 30 |
 | **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 3 to 5 h |
 | **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 3 to 6 h |
 | **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 2 to 4 h |
@@ -95,6 +95,16 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 **Not told apart**: the time pieces, pages and shadows take in the frames that make them.
 
 **Put off, with its reason**: squares packed to half their room (45 MB in all: not worth their reading slower); one budget for squares, pieces and trees (with the trees, phase 4).
+
+## Where it stands: paused till Sunday 20 December 2026, in the morning (the owner)
+
+Phase 3 is done and committed on `rust-conversion`; phase 4 is not begun. To take it up again:
+
+1. Phase 3's fresh reader, put off to spare usage: someone who knows nothing of it tries its seven new pages (`rust/docs/systems/`: the-lands-pieces, the-land-on-the-card, a-moment, the-lands-shadow, a-world-on-the-card, a-world-flown-over, a-sky-at-an-hour) and its recipes; their faults mended.
+2. A moon by Vulkan has 0.165 % of its pixels over 3 of 255, where the bound is 0.1 (Direct3D 12 is within): small craters, where a piece turns into its parent.
+3. Then phase 4 (its `startedAt` and steps on the status page). **It begins with a question to the owner, shown in motion: how edges are smoothed** (four samples, or smoothing over time): the woods are built once, for the one chosen.
+
+To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/today/whole.mjs all` (the views are in `rust/worlds/`, out of git, on this machine).
 
 ## Left for later, by phase
 

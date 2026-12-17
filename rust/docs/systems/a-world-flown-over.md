@@ -35,6 +35,7 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 ## What must hold
 
 - The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
+- On foot one is always as high over the ground, with no jump: `one_walks_on_the_ground`.
 - A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
 
 ## Why so
