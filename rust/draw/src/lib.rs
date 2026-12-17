@@ -1,3 +1,4 @@
+pub mod aurora;
 pub mod bound;
 pub mod data;
 pub mod dxil;
@@ -12,6 +13,7 @@ pub mod paint;
 pub mod pictures;
 pub mod programs;
 pub mod scene;
+pub mod shade;
 pub mod tables;
 pub mod times;
 

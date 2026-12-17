@@ -15,6 +15,7 @@ use rules::weather::WeatherKind;
 use crate::given::{Frame, Lattices};
 use crate::map::ways::aside;
 use crate::numbers::covers::COVERS;
+use crate::pieces::shade::{By, Shade};
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::{Opened, Read, Round};
 use crate::sky::given::{AIR_TEXELS, Seen as Opening, give_first_crowns, give_galaxy, give_light, planet_airs};
@@ -89,6 +90,11 @@ pub struct Over {
     pub back: Back,
     pub land: Land,
     pub crowns: Option<Crowns>,
+    pub shade: Shade,
+    /// Seconds told so far; the northern lights' own time and their flow, or where they are held.
+    clock: f64,
+    lights: [f64; 2],
+    pub still: Option<[f64; 2]>,
     /// The star's light through its air, by its height and the place's: what the card reads.
     pub through: Vec<V4<f32>>,
     opened: Opened,
@@ -112,6 +118,10 @@ impl Over {
             back: Back::default(),
             land,
             crowns: None,
+            shade: Shade::default(),
+            clock: 0.0,
+            lights: [0.0; 2],
+            still: None,
             through: air_mass_table(&sky.air),
             opened: Opened::default(),
             stars: 1.0,
@@ -125,6 +135,13 @@ impl Over {
     }
     pub fn radius(&self) -> f64 {
         self.place.globe.radius
+    }
+    /// The eye carried to the chart that is its own there (`Chart::follow`).
+    pub fn follow(&mut self, at: &mut At) {
+        let r = self.radius();
+        if self.chart.follow(at, r) {
+            self.shade.moved();
+        }
     }
     /// The ground under a way, over the gate's, m: none where its squares are not there yet.
     pub fn ground(&mut self, way: V3, squares: &Squares) -> Option<f64> {
@@ -158,6 +175,7 @@ impl Over {
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(at);
         let none = SkyLight { values: Vec::new(), top: 1.0 };
+        let mut sun = [0.0, 1.0, 0.0];
         let table = self.back.light.as_ref();
         // (Out in space a sun is in the eye by where that looks.)
         let look = (!v.walks && at.y > ORBIT_FROM).then(|| at.in_sky());
@@ -171,6 +189,10 @@ impl Over {
         let seen = Opening { adapt, drawn_at: adapt, stars: self.stars, sun_seen: 1.0, look };
         let f = &mut *out.frame;
         self.sky.give(&self.hour, &eye, &seen, f);
+        // (It flows up to three times as fast as it breaks up.)
+        self.lights[0] += s;
+        self.lights[1] += s.min(0.25) * (1.0 + 2.0 * self.hour.aurora.as_ref().map_or(0.0, |a| a.now.dance));
+        self.sky.give_aurora(&self.hour, &eye, self.sky.exposure * adapt, self.still.unwrap_or(self.lights), f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
@@ -180,9 +202,17 @@ impl Over {
         if let Some(t) = table.or(Some(&none)).filter(|t| !t.values.is_empty()) {
             let light = self.sky.land_light(&self.hour, &eye, t, self.under - self.place.globe.land[0], self.sky.exposure * adapt);
             give_light(&light, self.around, f);
+            sun = light.from;
         }
         self.give_land(at, v, &eye, squares, f);
-        self.land.give(&self.place, &self.seen(at, v), f, &mut out.lattices);
+        let of_eye = self.seen(at, v);
+        self.land.give(&self.place, &of_eye, f, &mut out.lattices);
+        self.clock += s;
+        let [x, z] = self.chart.flat(at.up, self.radius());
+        let (d, pixel) = (f.u_direct, eye.high * f64::from(2.0 * v.wide / v.across as f32));
+        let by = By { sun, bright: f64::from(d.x.max(d.y).max(d.z)), eye: [x, at.y, z], ground: self.under, pixel, now: self.clock };
+        let (see, shows) = self.shade.beat(&mut self.land, &self.place, &of_eye, &by);
+        (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), shows);
         *out.sky = *out.frame;
         self.sky.give_own(&self.hour, &eye, &seen, &mut out.sky);
         out.see = eye::see(&looks(at, v), v.tall);

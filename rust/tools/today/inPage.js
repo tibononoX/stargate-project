@@ -54,6 +54,8 @@
     else if (full && f.includes('fromG()')) k = 'colour';
     else if (f.includes('u_onceColor') && f.includes('RING2')) k = 'copy';
     else if (terrain && f.includes('out vec4 o') && both.includes('u_finer')) k = f.includes('finer') && f.includes('u_farAirs') ? 'far?' : 'land';
+    // (The aurora laid over the land, from over it: glAurora.ts.)
+    if (f.includes('u_toEye')) k = 'over';
     kinds.set(p, k);
     return k;
   };
@@ -255,10 +257,21 @@
     const [, f = ''] = shadersOf.get(p) ?? [];
     return !was.getParameter.call(gl, 0x8ca6) && f.includes('u_way') || (shadersOf.get(p)?.[0] ?? '').includes('u_way');
   };
+  /** A program's numbers as they are: the aurora's, drawn before the frame begins. */
+  const numbers = (gl, p) => {
+    const out = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const { name } = gl.getActiveUniform(p, i);
+      const x = gl.getUniform(p, gl.getUniformLocation(p, name));
+      out[name] = x?.length ? [...x] : [x];
+    }
+    return out;
+  };
   const onDraw = (name) =>
     over(name, function (go, ...a) {
       if (!cap.only && !cap.frame) return go(...a);
       const p = was.getParameter.call(this, this.CURRENT_PROGRAM);
+      if ((shadersOf.get(p)?.[1] ?? '').includes('uniform vec4 u_oval')) cap.aurora = numbers(this, p);
       const kind = p === depthRead.p ? null : kindOfProgram(p) ?? (isSky(this, p) ? 'sky' : null);
       const inView = !was.getParameter.call(this, this.DRAW_FRAMEBUFFER_BINDING);
       if (cap.only && inView && !kind) return;
@@ -294,6 +307,7 @@
         cap.frame = null;
         f.size = picture(gl, 'picture.rgba');
         f.url = location.href;
+        f.aurora = cap.aurora ?? null;
         put('frame.json', JSON.stringify(f));
         if (air) put('air.frag', air);
         cap.only = false;

@@ -18,7 +18,7 @@ for (const view of views) {
   const deg = (v) => (v * 180) / Math.PI;
   const [x, y, z] = of('u_eyeAt');
   const world = `${url.get('seed') ?? 3000}${url.has('body') ? `,${url.get('body')}` : ''}`;
-  const args = [`--world=${world}`, `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', `--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`, `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
+  const args = [`--world=${world}`, `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), `--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`, `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
   const done = spawnSync(join(root, 'target/release/desk.exe'), args, { cwd: root, encoding: 'utf8' });
   if (done.status !== 0) console.log(`${view}: ${(done.stderr || done.stdout).slice(0, 600)}`);
   else {

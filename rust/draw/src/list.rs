@@ -88,7 +88,10 @@ pub const FRAME: &[Pass] = &[
     drawn("colour", &["colour"], &[Res::Packed, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
     drawn("edges", &["near", "far"], &[Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     drawn("copy", &["copy"], &[Res::Colour, Res::Depth], &[(Res::Four, true)], Some((Res::FourDepth, Deep::New))),
-    Pass { into: Into::Colours { colours: &[(Res::Four, false)], depth: Some((Res::FourDepth, Deep::On)), one: Some(Res::View) }, ..drawn("sky", &["sky"], &[], &[], None) },
+    Pass {
+        into: Into::Colours { colours: &[(Res::Four, false)], depth: Some((Res::FourDepth, Deep::On)), one: Some(Res::View) },
+        ..drawn("sky", &["sky", "over"], &[], &[], None)
+    },
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];
 

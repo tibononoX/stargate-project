@@ -7,6 +7,7 @@ use base::sums::round;
 
 use super::bounds::{Bounds, LIFT};
 use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, share_for, side_of, spacing_of};
+use super::shade::{FINEST, chosen};
 use crate::given::{Frame, Lattices};
 use crate::map::ways::{V3, aside, dot, long};
 use crate::patch::held::under_at;
@@ -112,6 +113,7 @@ pub struct Land {
     ranges: (f64, Ranges),
     drawn: Vec<Drawn>,
     missing: Vec<(Node, f64)>,
+    boxed: Vec<Drawn>,
     reads: Vec<TileKey>,
     sorted: Vec<(Part, f64, Quarter, Node)>,
     /// What is drawn this beat, the near part of the land's program first, `near` of them; each part's nearest first.
@@ -121,6 +123,8 @@ pub struct Land {
     pub fine: usize,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
+    /// Goes up as a piece is made that its own shadow is drawn from.
+    pub broad: u32,
     /// What is to be made before it is drawn: pieces, then pages.
     pub making: Vec<Making>,
     pub paging: Vec<Paging>,
@@ -167,6 +171,7 @@ impl Land {
             ranges: (1.0, Ranges::new(radius, detail)),
             drawn: Vec::with_capacity(ROOM),
             missing: Vec::with_capacity(4 * ROOM),
+            boxed: Vec::with_capacity(ROOM),
             reads: Vec::with_capacity(32),
             sorted: Vec::with_capacity(4 * ROOM),
             quarters: Vec::with_capacity(4 * ROOM),
@@ -174,6 +179,7 @@ impl Land {
             fine: 0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(16),
+            broad: 0,
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
             burning: Burning { near: Vec::with_capacity(16), from: [0.0; 3], reach: 0.0, count: 0 },
@@ -182,6 +188,35 @@ impl Land {
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
         self.missing.len() + usize::from(self.pages.worth_waiting().is_some())
+    }
+    /// How many of the pieces its own shadow is drawn from wait to be made.
+    pub(super) fn broad_waiting(&self) -> usize {
+        self.missing.iter().filter(|(n, _)| usize::from(n.depth) <= FINEST && !self.held.has(*n)).count()
+    }
+    /// Its quarters in a box told from the eye, as `Seen::sides` are, whatever the eye sees of them: those that are made.
+    pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], out: &mut Vec<Quarter>) {
+        let (g, sea) = (&p.globe, p.globe.land[0]);
+        let at = eye.up.map(|v| v * (g.radius + eye.high));
+        let row = |r: usize| [0, 1, 2, 3].map(|c| see[4 * c + r]);
+        let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
+            let (w, a) = (row(3), row(axis));
+            side_in(g, &eye.axes, core::array::from_fn(|k| w[k] + sign * a[k]), at)
+        });
+        let bounds = &self.bounds;
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let held = &mut self.held;
+        let mut there = |n: Node| {
+            let there = matches!(held.get(n), Found::Own(_));
+            if there {
+                held.want(n, 0.0);
+            }
+            there
+        };
+        chosen((g.to_map(at), g.radius + sea, eye.ground - sea, &self.ranges.1), &hiding, &mut there, &mut self.boxed);
+        for d in &self.boxed {
+            let (Found::Own(piece), Some(slot)) = (self.held.get(d.node), self.held.slot(d.node)) else { continue };
+            out.extend((0..4).filter(|k| d.quarters & (1 << k) != 0).map(|k| quarter_of(p, piece, d.node, k, [at, [1.0, 0.0, slot as f64]])));
+        }
     }
     /// How its pages are.
     pub fn paged(&self) -> Told {
@@ -237,6 +272,7 @@ impl Land {
             let Some(slot) = self.held.slot(node) else { break };
             self.making.push(Making { node, slot: slot as u32 });
             self.held.made(node, Piece::new(&p.globe, node, now));
+            self.broad += u32::from(usize::from(node.depth) <= FINEST);
         }
         self.making.len() < ready.min(budget)
     }

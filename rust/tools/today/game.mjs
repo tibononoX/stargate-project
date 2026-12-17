@@ -18,6 +18,12 @@ export const VIEWS = {
   space: 'fly=3000000&tilt=70&hour=12',
   dry: 'seed=161&fly=4000&tilt=14&hour=10',
   cold: 'seed=66&fly=1000&tilt=14&hour=10',
+  // (Its own shadows, the sun low; northern lights from the ground and from over them; a giant in its sky; two suns more.)
+  late: 'fly=1500&tilt=8&hour=17.2',
+  aurora: 'seed=128&fly=2&tilt=-25&hour=0',
+  auroras: 'seed=83&fly=900000&tilt=40&hour=0',
+  giant: 'seed=82&fly=2&tilt=-20&hour=15',
+  suns: 'seed=69&fly=900&tilt=4&hour=9',
   // (To be flown in: the afternoon, seen wider than the game has it, so that there is land to turn to.)
   'fly-1km': 'fly=1000&tilt=14&hour=15&fov=150',
   'fly-5km': 'fly=5000&tilt=25&hour=15&fov=150',

@@ -218,6 +218,8 @@ impl Order {
         };
         let targets = match self.base {
             "pages" => crate::pages::targets(),
+            "aurora" => vec![Some(crate::aurora::FORMAT.into())],
+            "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             _ => targets(colours, self.screen),
@@ -233,7 +235,7 @@ impl Order {
             Some(wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &grid }),
             Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &piece }),
         ];
-        let strip = matches!(self.base, "mark" | "sky");
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -241,10 +243,21 @@ impl Order {
                 module: &of_corners,
                 entry_point: Some("corners"),
                 compilation_options: options(&a),
-                buffers: if matches!(self.base, "pack" | "coarse" | "near" | "far" | "copy" | "pages") { &buffers } else { &[] },
+                buffers: if matches!(self.base, "pack" | "coarse" | "near" | "far" | "copy" | "pages" | "shade") { &buffers } else { &[] },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-            depth_stencil: depth.map(|(r, d)| deep(self.base, r, d)),
+            depth_stencil: if self.base == "shade" {
+                let stencil = wgpu::StencilState::default();
+                Some(wgpu::DepthStencilState {
+                    format: crate::shade::FORMAT,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                    stencil,
+                    bias: crate::shade::BIAS,
+                })
+            } else {
+                depth.map(|(r, d)| deep(self.base, r, d))
+            },
             multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
             fragment: of_pixels.as_ref().map(|(module, b)| wgpu::FragmentState { module, entry_point: Some("pixels"), compilation_options: options(b), targets: &targets }),
             multiview_mask: None,
@@ -304,8 +317,15 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let edges = matches!(base, "near" | "far");
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
-        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On)),
-        depth_compare: Some(if matches!(d, Deep::New | Deep::On) || edges { C::GreaterEqual } else { C::Always }),
+        // (What lies over the land is told at no depth: it is drawn where something is nearer.)
+        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && base != "over"),
+        depth_compare: Some(if base == "over" {
+            C::Less
+        } else if matches!(d, Deep::New | Deep::On) || edges {
+            C::GreaterEqual
+        } else {
+            C::Always
+        }),
         stencil,
         // (The edges a hair nearer than the depth already there, so that its own nearest passes and nothing behind it.)
         bias: if edges { wgpu::DepthBiasState { constant: 2, slope_scale: 1.0, clamp: 0.0 } } else { Default::default() },

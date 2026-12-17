@@ -79,7 +79,8 @@ impl Chart {
         along(&self.turn, [x / off * sin(a), cos(a), z / off * sin(a)])
     }
     /// The chart for one who is there now: laid anew once far enough from its middle. An eye's yaw is told by the land's axes, so it is told anew with it.
-    pub fn follow(&mut self, at: &mut At, radius: f64) {
+    /// Whether it was.
+    pub fn follow(&mut self, at: &mut At, radius: f64) -> bool {
         let gate = Chart::default();
         let from_gate = length(gate.flat(at.up, radius));
         let next = if !self.at_gate && from_gate < HOME[0] {
@@ -87,11 +88,12 @@ impl Chart {
         } else if if self.at_gate { from_gate > HOME[1] } else { length(self.flat(at.up, radius)) > ANEW } {
             Chart { turn: self.frame(at.up), at_gate: false }
         } else {
-            return;
+            return false;
         };
         let [right, now] = [self.frame(at.up)[0], next.frame(at.up)[0]];
         at.yaw += atan2(dot3(cross3(now, right), at.up), dot3(now, right));
         *self = next;
+        true
     }
 }
 

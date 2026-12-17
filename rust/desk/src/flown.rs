@@ -144,8 +144,7 @@ impl Flown {
                 self.at.flown(&self.over.chart, [right, up, ahead], r)
             };
         }
-        let r = self.over.radius();
-        self.over.chart.follow(&mut self.at, r);
+        self.over.follow(&mut self.at);
         if let Some(w) = self.worlds.get(self.id)
             && let Some(ground) = self.over.ground(self.at.up, &w.squares)
         {
@@ -188,7 +187,7 @@ impl Flown {
             self.time += s * 1000.0 * self.pace;
         }
         self.over.at(&self.at, &view, &w.squares, self.time, s, self.forced, &mut self.moment);
-        let there = scene.told(&card.queue, encoder, &self.moment);
+        let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         self.worlds.also(self.id, &self.over.land.wanted);
         Ok(there)
     }

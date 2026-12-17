@@ -18,6 +18,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --crowns=1km      its woods' colours from afar as a view has them
+  --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
@@ -38,6 +39,7 @@ pub struct Told {
     pub live: Option<Which>,
     pub world: Option<Which>,
     pub crowns: Option<String>,
+    pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
     pub from: From,
     pub weigh: Option<String>,
@@ -84,6 +86,10 @@ impl Told {
                 "--world" => t.world = Some(which(value).ok_or_else(wrong)?),
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--lights" => {
+                    let (a, b) = value.split_once(',').ok_or_else(wrong)?;
+                    t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);
+                }
                 "--clear" => t.from.clear = true,
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),

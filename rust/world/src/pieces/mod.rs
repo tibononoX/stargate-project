@@ -3,6 +3,7 @@
 pub mod bounds;
 pub mod nodes;
 pub mod round;
+pub mod shade;
 
 pub use nodes::{Detail, Node};
 pub use round::{Land, Making, PAGES, Pages, Paging, Quarter, ROOM, Seen};

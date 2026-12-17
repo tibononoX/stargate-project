@@ -13,6 +13,7 @@ use world::sky::PLANETS;
 use world::sky::given::AIR_TEXELS;
 use world::worlds::{Placed, Squares};
 
+use crate::aurora::Aurora;
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::eye;
@@ -24,6 +25,7 @@ use crate::pages::Pages;
 use crate::paint::Paint;
 use crate::pictures::Pictures;
 use crate::programs::{Programs, Trust};
+use crate::shade::Shade;
 use crate::tables::Tables;
 
 /// What a frame's own lists take, bytes: the pieces moved, and a little.
@@ -41,6 +43,8 @@ pub struct Scene {
     /// The eye as it was last drawn from, on a window so large; whether it has climbed since the air's picture was drawn.
     eye: Option<(Eye, [u32; 2])>,
     pub(crate) climbed: bool,
+    /// Whether northern lights lie over the land, the eye over them.
+    pub(crate) northern: bool,
     /// The passes that run: with a screen to show it on, and without.
     pub(crate) runs: [Vec<bool>; 2],
     arena: Arena,
@@ -55,6 +59,8 @@ struct Whole {
     airs: wgpu::Texture,
     sky: wgpu::Buffer,
     paint: Paint,
+    shade: Shade,
+    aurora: Aurora,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -80,7 +86,8 @@ impl Scene {
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, but: None })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.see);
-        let mut s = Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, runs, arena: Arena::new(ARENA), ground: None, whole: None };
+        let mut s =
+            Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, northern: false, runs, arena: Arena::new(ARENA), ground: None, whole: None };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
         Ok(s)
@@ -123,8 +130,10 @@ impl Scene {
         });
         let tables = Tables::new(device, &self.programs, &mut self.data, o.sky.air.top)?;
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.sky.seed)?;
+        let shade = Shade::new(device, &self.programs, &mut self.data)?;
+        let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live(device, queue, &o.place)?;
-        self.whole = Some(Whole { tables, airs, sky, paint });
+        self.whole = Some(Whole { tables, airs, sky, paint, shade, aurora });
         self.sky_group(device)
     }
     /// Its stars, which come after it.
@@ -145,7 +154,7 @@ impl Scene {
         Ok(())
     }
     /// What a moment tells. False: its programs are not there yet.
-    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment) -> bool {
+    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, shade: &world::pieces::shade::Shade) -> bool {
         let Some(w) = &mut self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
             if let Some(b) = self.data.buffers.get(name) {
@@ -156,6 +165,14 @@ impl Scene {
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         self.climbed |= m.frame.u_farAir.w > 0.5;
+        if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, shade) {
+            return false;
+        }
+        let lights = m.frame.u_auroraOn;
+        self.northern = lights.x > 0.0 && lights.y > 0.0;
+        if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
+            return false;
+        }
         if let Some((none, _)) = self.groups.own.get("paint") {
             w.paint.draw(encoder, &self.programs, &self.groups.shared, none);
         }
@@ -213,6 +230,9 @@ impl Scene {
     pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
             self.pictures = Pictures::new(device, queue, size).ok_or("no pictures")?;
+            if let Some(w) = &mut self.whole {
+                w.aurora = Aurora::new(device, &mut self.data, size);
+            }
             self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: None })?;
             self.sky_group(device)?;
         }

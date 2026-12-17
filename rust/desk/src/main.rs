@@ -82,6 +82,7 @@ fn whole(t: &Told, root: &std::path::Path) -> Result<(), String> {
         let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
         flown.over.crowns = Some(Crowns(Box::new(f)));
     }
+    flown.over.still = t.lights;
     flown.settled(&card, &pool, &mut scene)?;
     if let Some(n) = t.time {
         println!("{}", bench::timed(&card, &mut scene, n)?.told());

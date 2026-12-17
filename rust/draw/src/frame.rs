@@ -123,10 +123,11 @@ impl Scene {
                     }
                 }
             }
+            "over" if !self.northern => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(if base == "classify" { 2 } else { 1 });
-                    p.draw(0..if base == "sky" { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "over") { 4 } else { 3 }, 0..1);
                 }
             }
         }

@@ -3,7 +3,7 @@ use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::{acos, cos, exp, length, log2, smooth};
 use rules::galaxy::{GALAXY_MOST, GalaxySky};
 use rules::light::air::{mist_at_eye, sun_left};
-use rules::light::{SUN_CD, V3, each};
+use rules::light::{SUN_CD, V3, each, lum};
 use rules::vec3::{dot3, sub3};
 use std::f64::consts::PI;
 
@@ -19,6 +19,9 @@ const MOONS: usize = 4;
 const SUNS: usize = 2;
 const GIANT_BANDS: usize = 12;
 const RINGLETS: usize = 10;
+/// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye.
+const AURORA_STORE: f64 = 1e9;
+const FAINT: f64 = 3e-4;
 /// The sun's glare in a camera, a share of an eye's.
 const GLARE: f64 = 0.15;
 /// How high an airless world's land is lit as its dust is: from so many of its radii to so many.
@@ -235,6 +238,25 @@ impl Sky {
         }
     }
     /// Its covers' colours in its season, and what of them the land and the planet from afar read.
+    /// The northern lights: what their picture is drawn by, `time` its own and its flow, s; nothing the eye could see as open as it is, and none is drawn.
+    pub fn give_aurora(&self, h: &Hour, eye: &Eye, open: f64, time: [f64; 2], f: &mut Frame) {
+        f.u_auroraOn = V2::new(0.0, 0.0);
+        let Some(a) = h.aurora.as_ref() else { return };
+        let (now, km) = (&a.now, self.radius / 1000.0);
+        if open * now.kr * lum(now.light.main) < FAINT {
+            return;
+        }
+        f.u_auroraOn = two(1.0 / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
+        f.u_aurora_eye = three(eye.up.map(|c| c * (km + eye.y / 1000.0)));
+        (f.u_aurora_pole, f.u_aurora_night) = (three(a.pole), three(a.night));
+        let [from, to, shift] = [now.oval.equatorward, now.oval.poleward, now.oval.shift].map(|v| v * PI / 180.0);
+        f.u_aurora_oval = fours([from, to, shift, km]);
+        f.u_aurora_heights = fours([now.heights.floor, now.heights.base, now.heights.top, now.heights.k]);
+        f.u_aurora_state = fours([now.activity, now.dance, now.kr, f64::from(now.seed % 997) * 1.37]);
+        f.u_aurora_time = two(time[0], time[1]);
+        let [main, top, low] = [now.light.main, now.light.top, now.light.low].map(|c| three(c.map(|v| v * AURORA_STORE)));
+        (f.u_aurora_main, f.u_aurora_top, f.u_aurora_low, f.u_aurora_steps) = (main, top, low, 72);
+    }
     pub fn give_seasons(&self, h: &Hour, now: &Now, f: &mut Frame) {
         for (to, tone) in f.u_tones.iter_mut().zip(now) {
             *to = Pad { v: Three::from(*tone), pad: 0.0 };
