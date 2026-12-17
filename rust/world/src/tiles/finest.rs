@@ -40,6 +40,10 @@ impl<'a> Underfoot<'a> {
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(OWN_AT, *i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
         Underfoot { plan, map, planes, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
+    /// The tiles made meanwhile.
+    pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
+        self.kept
+    }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
         let g = level_size(LEVELS);

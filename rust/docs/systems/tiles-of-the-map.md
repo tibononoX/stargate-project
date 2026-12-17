@@ -21,7 +21,7 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 
 **Door**: `Planes::new` once a world; `make` a tile, or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it.
 
-Door sum: `5eaefaec`
+Door sum: `0bf3b79c`
 
 ## In and out
 

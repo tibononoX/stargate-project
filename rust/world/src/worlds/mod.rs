@@ -1,0 +1,136 @@
+//! Worlds, several at once: each made in stages from its seed, off to the side, its map's squares made round whoever looks; kept while it is of use.
+mod ground;
+mod mapped;
+mod placed;
+mod squares;
+
+use std::sync::Arc;
+
+use base::jobs::{Asked, Need, Pool, State};
+use base::table::{Id, Table};
+
+pub use ground::{Ground, Here};
+pub use mapped::{Facts, Gate, Mapped};
+pub use placed::Placed;
+pub use squares::{Eye, Makers, Squares, Worth};
+
+use crate::map::crew::Crew;
+
+/// How far a world is made: what needs its map cannot be asked before there is one.
+pub enum Stage {
+    Facts(Arc<Facts>),
+    Mapped(Arc<Mapped>),
+    Placed(Arc<Placed>),
+    /// It could not be made: a fault of ours, said once.
+    Failed,
+}
+/// What comes next, being made.
+enum Next {
+    Mapped(Asked<Mapped>),
+    Placed(Asked<Placed>),
+    Nothing,
+}
+pub struct World {
+    pub seed: u32,
+    pub stage: Stage,
+    next: Next,
+    need: Need,
+    /// Its map's finer squares; none before it is placed.
+    pub squares: Squares,
+}
+impl World {
+    pub fn placed(&self) -> Option<&Arc<Placed>> {
+        if let Stage::Placed(p) = &self.stage { Some(p) } else { None }
+    }
+    /// Whether one may stand on it round its gate: its ground there made at its finest.
+    pub fn ready(&self) -> bool {
+        self.placed().is_some_and(|p| p.around.iter().all(|k| self.squares.get(*k).is_some()))
+    }
+    fn step(&mut self, pool: &Pool) {
+        self.next = match core::mem::replace(&mut self.next, Next::Nothing) {
+            Next::Mapped(mut a) => match a.take() {
+                State::Waiting => Next::Mapped(a),
+                State::Done(m) => {
+                    let m = Arc::new(m);
+                    self.stage = Stage::Mapped(m.clone());
+                    Next::Placed(pool.ask(self.need, move |_| Placed::new(m, Crew(None))))
+                }
+                State::Failed => self.failed(),
+            },
+            Next::Placed(mut a) => match a.take() {
+                State::Waiting => Next::Placed(a),
+                State::Done(mut p) => {
+                    p.first.drain(..).for_each(|(k, t)| self.squares.begin_with(k, t));
+                    self.stage = Stage::Placed(Arc::new(p));
+                    Next::Nothing
+                }
+                State::Failed => self.failed(),
+            },
+            Next::Nothing => Next::Nothing,
+        }
+    }
+    fn failed(&mut self) -> Next {
+        self.stage = Stage::Failed;
+        Next::Nothing
+    }
+}
+
+/// All the worlds there are now, and who makes their squares.
+pub struct Worlds {
+    table: Table<World>,
+    /// Those there are, in the order they were asked for.
+    all: Vec<Id<World>>,
+    makers: Makers,
+    /// How many squares each may keep.
+    room: usize,
+}
+impl Worlds {
+    /// `most` worlds at once, each with room for so many squares, made by so many at a time.
+    pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
+        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room }
+    }
+    /// A seed's world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more.
+    pub fn ask(&mut self, seed: u32, need: Need, pool: &Pool) -> Option<Id<World>> {
+        if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.seed == seed)) {
+            return Some(*id);
+        }
+        let facts = Arc::new(Facts::new(seed));
+        let f = facts.clone();
+        let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));
+        let id = self.table.add(World { seed, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;
+        self.all.push(id);
+        Some(id)
+    }
+    pub fn get(&self, id: Id<World>) -> Option<&World> {
+        self.table.get(id)
+    }
+    /// It goes, with all it has; what is being made for it is dropped.
+    pub fn let_go(&mut self, id: Id<World>) {
+        self.all.retain(|w| *w != id);
+        self.table.take(id);
+    }
+    pub fn ids(&self) -> impl Iterator<Item = Id<World>> + '_ {
+        self.all.iter().copied()
+    }
+    /// A beat: what was made taken in, the squares wanted round each eye asked for, the nearest of the finest first, whichever world they are of. It asks for
+    /// no memory but as a stage ends.
+    pub fn beat(&mut self, eyes: &[(Id<World>, Eye)], pool: &Pool) {
+        self.makers.take(|id, key, tile| match self.table.get_mut(id) {
+            Some(w) => w.squares.made(key, tile),
+            None => tile,
+        });
+        for id in &self.all {
+            let Some(w) = self.table.get_mut(*id) else { continue };
+            w.step(pool);
+            let Stage::Placed(p) = &w.stage else { continue };
+            w.squares.beat(p, eyes.iter().filter(|e| e.0 == *id).map(|e| &e.1));
+        }
+        while self.makers.free() {
+            let best = self.all.iter().filter_map(|id| Some((*id, self.table.get(*id)?.squares.most_wanted()?))).max_by(|a, b| a.1.total_cmp(&b.1));
+            let Some(w) = best.and_then(|b| Some((b.0, self.table.get_mut(b.0)?))) else { break };
+            let (id, World { squares, stage: Stage::Placed(p), .. }) = w else { break };
+            let Some(key) = squares.begin() else { break };
+            self.makers.ask(pool, (id, key), p, squares.old());
+        }
+    }
+}

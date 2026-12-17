@@ -85,3 +85,79 @@ fn spring_of(v: &Volcano, at: V3, seed: u32, wide_m: f64, high_at: impl Fn(V3) -
     }
     if least >= 1e6 { [0.0; 3] } else { spring }
 }
+
+/// How far past a volcano's foot anything of it lies, of its foot's width and m.
+pub const REACH: [f64; 2] = [1.35, 900.0];
+/// A volcano's flows of lava: at most one in each of so many sectors. Its springs' pools.
+pub const FLOWS: u32 = 6;
+pub const POOLS: u32 = 8;
+/// No flow: so many years ago.
+pub const NO_LAVA: f64 = 1e9;
+/// A turn in so many steps; a pool's place in steps of so many m: so that the card has the same.
+pub const TURNS: f64 = 4096.0;
+pub const POOL_STEP: f64 = 0.125;
+
+/// A flow: which way it goes from its vent (radians from east towards north), from so far out, so long, half as wide, m; how many years ago; how thick at its
+/// middle, m; its two sways' phases, in `TURNS`.
+#[derive(Clone, Copy, Debug)]
+pub struct Flow {
+    pub way: f64,
+    pub from: f64,
+    pub long: f64,
+    pub half: f64,
+    pub years: f64,
+    pub high: f64,
+    pub sways: [f64; 2],
+}
+/// What a live volcano's number draws of it: its flows, its pools (how far east and north of it, how wide, m), how far its ash goes, m, and which way.
+#[derive(Clone, Copy, Debug)]
+pub struct Drawn {
+    pub flows: [Option<Flow>; FLOWS as usize],
+    pub pools: [[f64; 3]; POOLS as usize],
+    pub ash: f64,
+    pub wind: f64,
+}
+impl Drawn {
+    /// On a planet so big, m.
+    pub fn new(v: &LiveFire, radius: f64) -> Drawn {
+        let wide = v.wide * radius;
+        let stepped = |v: f64| sums::round(v / POOL_STEP) * POOL_STEP;
+        let pool = |i: usize| {
+            let u = |k| fire_draw(v.seed, 20 + i as u32, k);
+            let ((s, c), o) = (sums::sin_cos(2.0 * PI * u(0)), v.spring[2] * 0.72 * sums::sqrt(u(1)));
+            [v.spring[0] + stepped(o * c), v.spring[1] + stepped(o * s), stepped(4.0 + 18.0 * u(2) * u(2))]
+        };
+        Drawn {
+            flows: core::array::from_fn(|i| flow_of(v, i as u32, wide, v.crater * radius)),
+            pools: core::array::from_fn(pool),
+            ash: (0.22 * wide).max(500.0).min(6000.0),
+            wind: 2.0 * PI * fire_draw(v.seed, 9, 0),
+        }
+    }
+    /// Whether its first flow runs now.
+    pub fn erupts(&self) -> bool {
+        self.flows[0].is_some_and(|f| f.years <= 0.0)
+    }
+}
+fn flow_of(v: &LiveFire, i: u32, wide: f64, crater: f64) -> Option<Flow> {
+    let u = |k| fire_draw(v.seed, i, k);
+    if u(0) > if v.active { 0.95 } else { 0.7 } {
+        return None;
+    }
+    let years = match (v.active, i) {
+        (true, 0) if u(1) < 0.06 => 0.0,
+        (true, 0) => 3.0 + 150.0 * u(1) * u(1),
+        (true, _) => 30.0 * sums::power(400.0, u(1)),
+        _ => 500.0 * sums::power(40.0, u(1)),
+    };
+    let half = (0.045 * wide * (0.6 + 0.8 * u(5))).max(90.0).min(900.0);
+    Some(Flow {
+        years,
+        half,
+        way: 2.0 * PI * (f64::from(i) + 0.15 + 0.7 * u(2)) / f64::from(FLOWS),
+        from: (1.2 * crater).max((0.08 + 0.5 * u(3) * u(3)) * wide),
+        long: ((0.35 + 0.6 * u(4)) * wide).max(1500.0).min(22_000.0),
+        high: (3.5 + 6.0 * u(0)) * (half / 300.0).max(0.5).min(1.4),
+        sways: [(TURNS * u(1)).floor(), (TURNS * u(3)).floor()],
+    })
+}

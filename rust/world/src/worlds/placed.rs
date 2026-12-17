@@ -1,0 +1,57 @@
+//! A world with its gate placed: the last of its stages.
+use std::sync::Arc;
+
+use base::bytemuck;
+use base::num::V4;
+
+use super::ground::Ground;
+use super::mapped::{Gate, Mapped};
+use crate::given::World_;
+use crate::map::crew::Crew;
+use crate::map::ways::V3;
+use crate::patch::trees::{Lattice, tile_at};
+use crate::patch::{Globe, to_map};
+use crate::tiles::{Lists, TileKey, TileNumbers};
+
+/// Its gate placed: all that its rules are given of it, which never changes.
+pub struct Placed {
+    pub mapped: Arc<Mapped>,
+    pub gate: Gate,
+    pub globe: Globe,
+    pub numbers: World_,
+    pub lattice: Lattice,
+    pub(super) cells: Vec<V4<f32>>,
+    pub(super) climate: Vec<V4<f32>>,
+    /// The finest squares its gate's own ground is read from.
+    pub around: Vec<TileKey>,
+    /// Those made to place it, till they are taken.
+    pub(super) first: Vec<(TileKey, TileNumbers)>,
+}
+impl Placed {
+    pub fn new(mapped: Arc<Mapped>, crew: Crew<'_>) -> Placed {
+        let m = &*mapped;
+        let (gate, mut first) = m.gate(&m.places(crew));
+        let globe = Globe::new(&m.map, to_map(&gate.place), 0.0);
+        let lattice = Lattice::new(globe.radius);
+        let mut around = Vec::new();
+        lattice.reads(tile_at(lattice, globe.to_map(UP)).0, &mut around);
+        let mut lists = Lists::default();
+        for key in &around {
+            if !first.iter().any(|t| t.0 == *key) {
+                let mut tile = TileNumbers::default();
+                m.tile(*key, &mut lists, &mut tile);
+                first.push((*key, tile));
+            }
+        }
+        let fours = |v: &[f32]| bytemuck::cast_slice(v).to_vec();
+        let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
+        let mut p = Placed { gate, globe, numbers: m.numbers(), lattice, cells, climate, around, first, mapped: mapped.clone() };
+        // Its sea as far under the gate as the gate's own ground is over it: the gate stands where its land is, nothing made for it.
+        let mut ground = Ground::new(p.mapped.map.size);
+        if ground.hold(&p, UP, |k| p.first.iter().find(|t| t.0 == k).map(|t| &t.1)) {
+            p.globe.land[0] = -ground.bed(&p, UP);
+        }
+        p
+    }
+}
+const UP: V3 = [0.0, 1.0, 0.0];

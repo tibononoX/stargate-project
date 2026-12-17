@@ -88,6 +88,12 @@ impl Lattice {
         let one = |t: i32, fine: i32| (f64::from(t) + 0.5) * f64::from(TILE) / f64::from(fine);
         [one(t.i, t.what.fine()), one(t.j, t.what.fine())]
     }
+    /// Where a way of the map is from a tile's middle, in cells, on its face.
+    pub fn on(self, t: Tile, q: V3) -> [f64; 2] {
+        let (_, i, j) = self.cell(q);
+        let [a, b] = Lattice::middle(t);
+        [i - a, j - b]
+    }
     /// Which of the map's finest squares a tile's ground is read from, as far round it as its rule looks.
     pub fn reads(self, t: Tile, out: &mut Vec<TileKey>) {
         let (round, side) = (RING / (0.69 * CELL) + 16.0, f64::from(TILE) / f64::from(t.what.fine()));

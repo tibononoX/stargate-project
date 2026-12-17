@@ -20,7 +20,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 
 **Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it).
 
-Door sum: `e3044ca1`
+Door sum: `77907de8`
 
 ## In and out
 

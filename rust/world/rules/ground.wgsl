@@ -20,6 +20,11 @@ fn heightAt(e: vec2f, px: f32) -> f32 {
 }
 fn bedAt(e: vec2f) -> f32 {
   let top: f32 = heightAt(e, 0.0);
+  // (A world without water has none over its low land: it is drawn no lower than its old sea's level, and stood on there.)
+  if (isDry() > 0.5) {
+    lastWater.x = -60.0;
+    return top;
+  }
   return top - max(0.0, lastWater.x);
 }
 

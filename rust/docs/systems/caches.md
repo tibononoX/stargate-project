@@ -9,17 +9,17 @@ All that is made by place and kept a while: one way for tiles, pieces, trees, pi
 
 - `base/src/cache.rs`
 
-**Door**: `Cache` (`beat`, `want`, `to_make`, `made`, `failed`, `get`, `told`), `Place`, `Found`.
+**Door**: `Cache` (`beat`, `want`, `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`), `Place`, `Found`.
 
-Door sum: `db66affa`
+Door sum: `c197e615`
 
 ## In and out
 
-Each beat: what is wanted, with its worth (`want`), then what to begin (`to_make`, the worthiest first), what came (`made`). `get`: the thing itself, or the larger one that holds its place (`Found::Above`), or nothing.
+Each beat: what is wanted, with its worth (`want`), in any order; all of it settled at once (`settle`); then what to begin (`to_make`, the worthiest first), what came (`made`). What was let go is given back for its room (`old`). `get`: the thing itself, or the larger one that holds its place (`Found::Above`), or nothing.
 
 ## How it is built
 
-So many slots from the start. A new thing takes a free one, else that of the least useful: not wanted this beat before wanted, the longest so first, then the least worth. What is being made is never taken.
+So many slots from the start. As a beat is settled, the worthiest of what is new takes a free one, else that of the least useful: not wanted this beat before wanted, the longest so first, then the least worth. What is being made is never taken. (Settled one want at a time, a square told first pushed out another told later in the same beat, and nothing was ever finished.)
 
 ## What is modular
 
@@ -36,8 +36,8 @@ Today's game has some twenty caches, each with its own rule of what goes; two fi
 
 ## Cost
 
-`want` with no free slot looks at all of them: to be timed with the first real one (phase 2, tiles), its slots in the thousands.
+A beat sorts its slots once. With 128 slots and two worlds it is lost in the beat.
 
 ## State
 
-Works, tested alone. Nothing uses it yet. The director that shares one budget among caches comes with phase 2.
+Works: the map's squares use it ([worlds](worlds.md)). The director that shares one budget among caches comes with the second of them.

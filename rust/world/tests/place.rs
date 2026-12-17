@@ -4,42 +4,24 @@
 #![allow(clippy::unwrap_used)]
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
 use base::num::{V2, V3};
-use rules::environment::{Environment, seeded_planet};
-use rules::system::{StarSystem, star_system};
 use today::{LAST_PLACES, Value, apart};
 use world::given::{Lattices, World_};
 use world::land::one::State;
 use world::map::covers::{There, biome_at, game_biome, summer_dry};
 use world::map::crew::Crew;
 use world::map::kit::{EARTHLIKE, KitNumbers};
-use world::map::lava::off_fires;
 use world::map::own::{FLAT, OWN_AT, Own};
-use world::map::place::{Finest, Placed, Places, dangers_of};
+use world::map::place::{Finest, Placed};
 use world::map::rolling::formed_by;
-use world::map::{GlobeMap, MapPlan, gate_orbit, globe_plan};
-use world::tiles::Planes;
-use world::tiles::finest::Underfoot;
+use world::worlds::{Facts, Mapped};
 
-struct World {
-    env: Environment,
-    system: StarSystem,
-    map: GlobeMap,
-    plan: MapPlan,
-}
-fn world(seed: u32, size: usize, pool: &Pool) -> World {
-    let env = seeded_planet(seed);
-    let system = star_system(&env, seed);
-    let (map, plan) = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), Some(pool));
-    World { env, system, map, plan }
-}
-impl World {
-    fn places(&self, pool: &Pool) -> Places<'_> {
-        Places::new(&self.map, &self.env, self.system.planet.gravity, &dangers_of(&self.env, &self.system), Crew(Some(pool)))
-    }
+fn world(seed: u32, size: usize, pool: &Pool) -> Mapped {
+    Mapped::sized(Arc::new(Facts::new(seed)), size, Crew(Some(pool)))
 }
 /// What differs of a place but its cells, and but what else is named.
 fn other(today: &Value, ours: &Placed, but: &str) -> Vec<String> {
@@ -60,7 +42,7 @@ fn the_gate_stands_where_today_s_does() {
         let place = today::lines(&format!("places/{seed}.jsonl")).unwrap()[0]["place"].clone();
         let w = world(seed, 96, &pool);
         let from = std::time::Instant::now();
-        let places = w.places(&pool);
+        let places = w.places(Crew(Some(&pool)));
         println!("{seed}: {:.0} ms for where it could stand", from.elapsed().as_secs_f64() * 1000.0);
         let way: [f64; 3] = serde_json::from_value(place["up"].clone()).unwrap();
         let ours = places.place_at(way, place["facing"].as_f64().unwrap());
@@ -111,12 +93,11 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
     let (mut took, mut tiles, mut elsewhere, mut wrong) = (0.0, 0, 0, Vec::new());
     for (seed, place) in &gates {
         let w = world(*seed, 96, &pool);
-        let planes = Planes::new(&w.map, &w.plan, Crew(Some(&pool)));
         let from = std::time::Instant::now();
-        let mut under = Underfoot::new(&w.plan, &w.map, &planes);
-        let ours = w.places(&pool).draw(*seed, |d| off_fires(&w.map.fires, d, w.map.radius_km * 1000.0), Some(&mut under));
+        let (gate, made) = w.gate(&w.places(Crew(Some(&pool))));
+        let ours = gate.place;
         took += from.elapsed().as_secs_f64() * 1000.0;
-        tiles += under.made();
+        tiles += made.len();
         let mut other = other(place, &ours, "flat");
         let flat = place["flat"].as_f64().unwrap();
         // (A try on a hair of 1° is taken by one and not by the other: the tile's rule is in 32 bits, today's in 64, and its heights go by tenths of a metre.)
@@ -164,7 +145,7 @@ fn a_place_is_drawn_as_today_s() {
     let pool = Pool::for_this_computer();
     for draws in lines.chunk_by(|a, b| a["world"] == b["world"]) {
         let w = world(draws[0]["world"].as_u64().unwrap() as u32, 32, &pool);
-        let places = w.places(&pool);
+        let places = w.places(Crew(Some(&pool)));
         for d in draws {
             let mut finest = MadeUp::default();
             let fine = d["fine"].as_bool().unwrap();

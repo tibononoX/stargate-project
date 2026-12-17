@@ -1,13 +1,14 @@
 //! The map's finest squares round a place, as the rules read them: a few, copied beside one another for one who reads them alone (a thread, the feet).
+use base::bytemuck;
 use base::num::V4;
 
 use crate::given::Map_;
 use crate::map::ways::{V3, way_face};
-use crate::tiles::{LEVELS, SIDE, TileKey, level_size};
+use crate::tiles::{CELLS, LEVELS, RIVERS_KEPT, SIDE, TileKey, TileNumbers, level_size};
 
 /// The numbers of a square: its land, its water, three rivers beside, four a cell each.
-const KINDS: usize = 5;
-pub const NUMBERS: usize = KINDS * SIDE * SIDE;
+const KINDS: usize = 2 + RIVERS_KEPT;
+const NUMBERS: usize = KINDS * CELLS;
 const TILE: usize = crate::tiles::TILE as usize;
 /// Squares along a face's side at the finest level.
 const ACROSS: usize = level_size(LEVELS) as usize / TILE;
@@ -53,7 +54,7 @@ impl Reader {
         *word = (*word & !(255 << by)) | (slot << by);
     }
     /// These and no others, each copied if it was not there. False: one is missing, or they are too many; it then holds what it could.
-    pub fn hold<'a>(&mut self, keys: &[TileKey], of: impl Fn(TileKey) -> Option<&'a [V4<f32>]>) -> bool {
+    pub fn hold<'a>(&mut self, keys: &[TileKey], of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
         for slot in 0..SLOTS {
             if let Some(k) = self.held[slot].filter(|k| !keys.contains(k)) {
                 self.held[slot] = None;
@@ -69,8 +70,9 @@ impl Reader {
                 all = false;
                 continue;
             };
-            for (kind, from) in from.chunks_exact(SIDE * SIDE).enumerate() {
-                self.tiles[(kind * SLOTS + slot) * SIDE * SIDE..][..SIDE * SIDE].copy_from_slice(from);
+            let kinds = from.land.chunks_exact(4 * CELLS).chain(from.water.chunks_exact(4 * CELLS));
+            for (kind, from) in kinds.take(KINDS).enumerate() {
+                bytemuck::cast_slice_mut(&mut self.tiles[(kind * SLOTS + slot) * CELLS..][..CELLS]).copy_from_slice(from);
             }
             self.held[slot] = Some(*key);
             self.tell(*key, slot as u32 + 1);

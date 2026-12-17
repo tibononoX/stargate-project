@@ -1,0 +1,200 @@
+//! A world's finer squares round whoever looks at it: which are wanted, kept in a room told once, made by a few hands that never ask for memory again.
+use std::sync::Arc;
+
+use base::cache::{Cache, Found, Place, Told};
+use base::jobs::{At, Hand, Need, Pool};
+use base::table::Id;
+
+use super::{Placed, World};
+use crate::map::ways::{V3, aside, face_way, long};
+use crate::tiles::{LEVELS, Lists, TILE, TileKey, TileNumbers, cell_km, level_size};
+
+impl Place for TileKey {
+    fn above(self) -> Option<TileKey> {
+        (self.level > 1).then(|| TileKey { level: self.level - 1, i: self.i / 4, j: self.j / 4, ..self })
+    }
+}
+
+/// How far round an eye a level is wanted, in its own cells.
+const REACH: f64 = 34.0;
+/// Higher than so many times its reach over the ground, a level is not seen.
+const SEEN: f64 = 6.0;
+
+/// Whoever looks at a world: the way to them from its middle, in radii (the map's frame), how high over its ground, m; how far each level reaches, times its own.
+#[derive(Clone, Copy, Debug)]
+pub struct Eye {
+    pub at: V3,
+    pub high: f64,
+    pub reach: f64,
+}
+/// How useful a square is: the finest by far first, then the nearest.
+pub type Worth = f32;
+
+pub struct Squares {
+    cache: Cache<TileKey, TileNumbers>,
+    /// What it lacks, the best of it.
+    best: Option<Worth>,
+}
+impl Squares {
+    pub fn new(room: usize) -> Squares {
+        Squares { cache: Cache::new("squares", room), best: None }
+    }
+    pub fn get(&self, key: TileKey) -> Option<&TileNumbers> {
+        if let Found::Own(v) = self.cache.get(key) { Some(v) } else { None }
+    }
+    /// The best there is for a square: itself, or a coarser one over the same ground.
+    pub fn best(&self, key: TileKey) -> Found<'_, TileKey, TileNumbers> {
+        self.cache.get(key)
+    }
+    pub fn told(&self) -> Told {
+        self.cache.told()
+    }
+    pub(super) fn begin_with(&mut self, key: TileKey, tile: TileNumbers) {
+        self.cache.want(key, f32::MAX);
+        self.cache.settle();
+        self.cache.made(key, tile);
+    }
+    /// A square made: kept, if it is still wanted; what is then of no use, given back for its room.
+    pub(super) fn made(&mut self, key: TileKey, tile: Option<TileNumbers>) -> Option<TileNumbers> {
+        match tile {
+            Some(t) if self.cache.has(key) => self.cache.made(key, t),
+            Some(t) => return Some(t),
+            None => self.cache.failed(key),
+        }
+        None
+    }
+    pub(super) fn old(&mut self) -> Option<TileNumbers> {
+        self.cache.old()
+    }
+    pub(super) fn most_wanted(&self) -> Option<Worth> {
+        self.best
+    }
+    pub(super) fn begin(&mut self) -> Option<TileKey> {
+        let key = self.cache.to_make();
+        self.best = self.cache.worth_waiting();
+        key
+    }
+    /// What is wanted this beat: round its gate always, so that one may come through; round each eye, level by level.
+    pub(super) fn beat<'a>(&mut self, p: &Placed, eyes: impl Iterator<Item = &'a Eye>) {
+        self.cache.beat();
+        for k in &p.around {
+            self.cache.want(*k, worth(LEVELS + 1, 0.0));
+        }
+        let radius_km = p.globe.radius / 1000.0;
+        for eye in eyes {
+            // (As its map is read: a little aside.)
+            let lift = long(eye.at).max(1e-9);
+            let at = aside(eye.at.map(|v| v / lift), radius_km).map(|v| v * lift);
+            for level in 1..=LEVELS {
+                let reach = REACH * eye.reach * cell_km(level, radius_km) / radius_km;
+                if eye.high < SEEN * reach * p.globe.radius {
+                    round(level, at, reach, |key, off| {
+                        self.cache.want(key, worth(level, off / reach));
+                    });
+                }
+            }
+        }
+        self.cache.settle();
+        self.best = self.cache.worth_waiting();
+    }
+}
+/// `off`: how far it is of its level's reach. A finer level's farthest comes after a coarser one's nearest, so that there is always land to stand in for it.
+fn worth(level: u32, off: f64) -> Worth {
+    (f64::from(2 * level) - 3.0 * off.min(1.0)) as f32
+}
+
+/// A level's squares within `reach` (radii) of a place, each with how far its nearest edge is.
+fn round(level: u32, at: V3, reach: f64, mut put: impl FnMut(TileKey, f64)) {
+    let lift = long(at).max(1e-9);
+    let way = at.map(|v| v / lift);
+    let across = f64::from(level_size(level) / TILE);
+    let off = |a: V3, b: V3| long(core::array::from_fn::<f64, 3, _>(|k| a[k] - b[k]));
+    for face in 0..6 {
+        let on = on_face(face, way);
+        // (A face turned away: nothing of it within a reach so small.)
+        let ([s, t], wide) = match on {
+            Some([s, t]) => ([s, t], reach * (1.0 + (2.0 * s - 1.0).powi(2).max((2.0 * t - 1.0).powi(2))) / 2.0 + 1.0 / across),
+            None if reach < 0.35 => continue,
+            None => ([0.5, 0.5], 1.0),
+        };
+        let span = |v: f64| (((v - wide) * across).floor().max(0.0) as u32, ((v + wide) * across).floor().min(across - 1.0));
+        let ((i0, i1), (j0, j1)) = (span(s), span(t));
+        if i1 < 0.0 || j1 < 0.0 {
+            continue;
+        }
+        for (i, j) in (i0..=i1 as u32).flat_map(|i| (j0..=j1 as u32).map(move |j| (i, j))) {
+            let corner = |a: f64, b: f64| face_way(face, (f64::from(i) + a) / across, (f64::from(j) + b) / across);
+            let middle = corner(0.5, 0.5);
+            let half = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().fold(0.0f64, |h, (a, b)| h.max(off(middle, corner(*a, *b))));
+            let near = off(middle, at) - half;
+            if near < reach {
+                put(TileKey { level, face: face as u32, i, j }, near.max(0.0));
+            }
+        }
+    }
+}
+/// Where a way lies on a face of the cube seen from its middle, beyond its edges too; none where it faces away.
+fn on_face(face: usize, [x, y, z]: V3) -> Option<[f64; 2]> {
+    let (m, s, t) = [(x, -z, -y), (-x, z, -y), (y, x, z), (-y, x, -z), (z, x, -y), (-z, -x, -y)][face];
+    (m >= 0.2).then(|| [(s / m + 1.0) / 2.0, (t / m + 1.0) / 2.0])
+}
+
+/// What a hand has before it: of which world, which square; its lists; what it fills.
+struct Making {
+    of: Option<(Id<World>, TileKey, Arc<Placed>)>,
+    lists: Lists,
+    tile: TileNumbers,
+}
+fn work(m: &mut Making, _: &base::jobs::Wanted<'_>) {
+    if let Some((_, key, p)) = &m.of {
+        p.mapped.tile(*key, &mut m.lists, &mut m.tile);
+    }
+}
+/// Those who make squares, for all the worlds.
+pub struct Makers {
+    hands: Vec<Hand<Making>>,
+    /// Which of them are at work, and on what: what a hand that failed was asked.
+    busy: Vec<Option<(Id<World>, TileKey)>>,
+    /// Rooms given back.
+    spare: Vec<TileNumbers>,
+}
+impl Makers {
+    pub fn new(many: usize) -> Makers {
+        let hand = |_| Hand::new(Making { of: None, lists: Lists::default(), tile: TileNumbers::default() }, work);
+        Makers { hands: (0..many).map(hand).collect(), busy: vec![None; many], spare: Vec::with_capacity(many) }
+    }
+    pub(super) fn free(&self) -> bool {
+        self.busy.iter().any(Option::is_none)
+    }
+    /// What is done, handed to its world; `keep` gives back what it has no use for. A square that failed is handed as none.
+    pub(super) fn take(&mut self, mut keep: impl FnMut(Id<World>, TileKey, Option<TileNumbers>) -> Option<TileNumbers>) {
+        for (hand, busy) in self.hands.iter().zip(&mut self.busy) {
+            let Some((id, key)) = *busy else { continue };
+            let tile = match hand.take(|m| {
+                m.of = None;
+                core::mem::take(&mut m.tile)
+            }) {
+                At::Working => continue,
+                At::Done(tile) => Some(tile),
+                At::Free | At::Failed => None,
+            };
+            *busy = None;
+            if let Some(back) = keep(id, key, tile)
+                && self.spare.len() < self.spare.capacity()
+            {
+                self.spare.push(back);
+            }
+        }
+    }
+    pub(super) fn ask(&mut self, pool: &Pool, (id, key): (Id<World>, TileKey), p: &Arc<Placed>, old: Option<TileNumbers>) {
+        let Some(k) = self.busy.iter().position(Option::is_none) else { return };
+        let room = old.or_else(|| self.spare.pop());
+        self.busy[k] = Some((id, key));
+        self.hands[k].ask(pool, Need::Ahead, |m| {
+            m.of = Some((id, key, p.clone()));
+            if let Some(room) = room {
+                m.tile = room;
+            }
+        });
+    }
+}

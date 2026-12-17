@@ -12,11 +12,10 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/src/patch/read.rs`
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
-- `world/tests/ground.rs`
 
 **Door**: `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `97985e10`
+Door sum: `f06a0f1f`
 
 ## In and out
 
@@ -34,7 +33,7 @@ What more is asked of a place: a field of `Ground_`, filled from what the rules 
 
 ## What must hold
 
-- The ground is today's at 48 places of each kept world: `the_ground_is_today_s`.
+- The ground is today's at 48 places of each kept world: `a_world_s_ground_is_today_s`.
 
 ## Why so
 
@@ -46,4 +45,5 @@ The rule is the drawn land's own (`landAt`): no second writing of it, so the fee
 
 ## State
 
-Works. Over 384 places: heights under 6 mm from today's; two covers of 271 differ, both on world 161: there today's processor leaves craters out of the slope that chooses a cover, and today's card counts them. Ours is the card's, which is what is seen. Walking on the drawn land's own triangles comes with the pieces (phase 3).
+Works. With today's own squares, heights under 6 mm from today's; with the Rust's, under 10 cm. Two covers of some 270 differ, both on world 161: there today's processor leaves craters out of the slope that chooses a cover, and today's card counts them. Ours is the card's, which is what is seen.
+On a world without water the land is drawn, and stood on, no lower than its old sea's level, as today. Walking on the drawn land's own triangles comes with the pieces (phase 3).

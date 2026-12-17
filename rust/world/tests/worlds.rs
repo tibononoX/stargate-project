@@ -1,0 +1,125 @@
+//! Worlds made from their seeds alone, eight at once: the ground at 48 places of each against today's (tools/today/answers/samples.ts), its height, its water,
+//! its climate, its cover; each made, kept and let go.
+#![allow(clippy::unwrap_used)]
+
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+
+use base::jobs::{Need, Pool};
+use base::table::Id;
+use today::{Value, lines};
+use world::worlds::{Eye, Ground, Stage, World, Worlds};
+
+const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
+
+fn real(v: &Value) -> f64 {
+    v.as_f64().unwrap_or(0.0)
+}
+fn way(v: &Value) -> [f64; 3] {
+    core::array::from_fn(|k| real(&v[k]))
+}
+/// Beats, till it is so; a minute at most.
+fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
+    let from = Instant::now();
+    while !so(worlds) {
+        if from.elapsed() > Duration::from_secs(5) {
+            panic!("it never came: {:?}", worlds.ids().map(|id| worlds.get(id).unwrap().squares.told()).collect::<Vec<_>>());
+        }
+        worlds.beat(eyes, pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn a_world_s_ground_is_today_s() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(8, 128, pool.threads());
+    let from = Instant::now();
+    let ids = SEEDS.map(|s| worlds.ask(s, Need::Ahead, &pool).unwrap());
+    until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
+    println!("eight worlds ready in {:.0} ms", from.elapsed().as_secs_f64() * 1000.0);
+    let mut ground = Ground::new(96);
+    for id in ids {
+        let w = worlds.get(id).unwrap();
+        ground.clear();
+        assert!(ground.hold(w.placed().unwrap(), [0.0, 1.0, 0.0], |k| w.squares.get(k)));
+        let gate = ground.bed(w.placed().unwrap(), [0.0, 1.0, 0.0]);
+        assert!(gate.abs() < 1e-6, "seed {}: the gate's ground at {gate}", w.seed);
+    }
+    if today::folder().is_none() {
+        return println!("today's answers are not here");
+    }
+    let mut apart: BTreeMap<&str, Vec<(f64, u32, usize)>> = BTreeMap::new();
+    let (mut covers, mut many, mut took) = (Vec::new(), 0u32, 0.0);
+    for (seed, id) in SEEDS.into_iter().zip(ids) {
+        let mut told = lines(&format!("places/{seed}.jsonl")).unwrap();
+        let sea = real(&told.remove(0)["sea"]);
+        ground.clear();
+        for (n, p) in told.iter().enumerate() {
+            let d = way(&p["way"]);
+            let at = worlds.get(id).unwrap().placed().unwrap().globe.to_map(d);
+            until(&mut worlds, &[(id, Eye { at, high: 0.0, reach: 0.4 })], &pool, |w| ground.hold(w.get(id).unwrap().placed().unwrap(), d, |k| w.get(id).unwrap().squares.get(k)));
+            let w = worlds.get(id).unwrap().placed().unwrap();
+            let from = Instant::now();
+            let g = ground.here(w, d);
+            took += from.elapsed().as_secs_f64();
+            many += 1;
+            let mut put = |name, today: f64, here: f64| apart.entry(name).or_default().push(((today - here).abs(), seed, n));
+            let (c, water, high) = (&p["climate"], &p["waters"], real(&p["ground"][40][0]));
+            // (Over its sea: today's answers have their gate's ground read off the whole map alone.)
+            // (A world without water is drawn no lower than its old sea's level, and walked on there: today's `groundAt`, where this is its `heightAt`.)
+            let dry = w.numbers.kit_.x > 0.5;
+            let over = if dry { (high - sea).max(0.0) } else { high - sea };
+            put("height", over, g.bed - w.globe.land[0]);
+            put("depth", if dry { -20.0 } else { real(&water["depth"]).max(-20.0) }, g.water.max(-20.0));
+            put("salt", real(&water["salt"]), f64::from(g.salt));
+            put("rain", real(&c["rain"]), f64::from(g.rain));
+            put("half", real(&c["half"]), f64::from(g.half));
+            put("summer", real(&c["summer"]) - real(&c["lapse"]) * (over + sea), f64::from(g.summer));
+            let shares = p["covers"][0]["shares"].as_array().unwrap();
+            let most = (0..32).fold(0, |m, k| if real(&shares[k]) > real(&shares[m]) { k } else { m });
+            // (Under water today tells the grass bare rock: no cover is asked there.)
+            if (dry || real(&water["depth"]) < -0.03) && most != g.cover {
+                covers.push((seed, n, most, g.cover));
+            }
+        }
+    }
+    println!("{many} places, {:.0} us each", took * 1e6 / f64::from(many));
+    for (name, v) in &mut apart {
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        println!("  {name}: {:.1e} on average, the worst {:?}", v.iter().map(|v| v.0).sum::<f64>() / v.len() as f64, &v[..4]);
+    }
+    println!("  other covers: {covers:?}");
+    assert!(covers.len() * 100 < many as usize);
+    for (name, most) in [("height", 0.08), ("depth", 0.08), ("salt", 0.01), ("rain", 0.01), ("half", 0.01), ("summer", 0.05)] {
+        assert!(apart[name][0].0 < 2.0 * most, "{name}");
+        assert!(apart[name][many as usize / 100].0 < most, "{name}");
+    }
+}
+
+#[test]
+fn worlds_come_and_go() {
+    let pool = Pool::new(4);
+    let mut worlds = Worlds::new(2, 64, 2);
+    let a = worlds.ask(3000, Need::Ahead, &pool).unwrap();
+    let b = worlds.ask(114, Need::Idle, &pool).unwrap();
+    assert_eq!(worlds.ask(3000, Need::Ahead, &pool), Some(a), "asked for twice, it is the same");
+    assert!(worlds.ask(41, Need::Ahead, &pool).is_none(), "there is room for two");
+    assert!(matches!(worlds.get(b).unwrap().stage, Stage::Facts(_)), "its facts are there at once");
+    worlds.let_go(b);
+    assert!(worlds.get(b).is_none());
+    let c = worlds.ask(6, Need::Ahead, &pool).unwrap();
+    // A low flight round the first while the other is made: each has its gate's ground, and the first no more than its room.
+    let mut t = 0.0f64;
+    let from = Instant::now();
+    while from.elapsed() < Duration::from_secs(20) && !([a, c].iter().all(|id| worlds.get(*id).unwrap().ready()) && worlds.get(a).unwrap().squares.told().let_go > 0) {
+        t += 0.02;
+        worlds.beat(&[(a, Eye { at: [t.cos(), 0.0, t.sin()], high: 500.0, reach: 1.0 })], &pool);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let (a, c) = (worlds.get(a).unwrap(), worlds.get(c).unwrap());
+    assert!(a.ready() && c.ready(), "both are there to be come to");
+    let told = a.squares.told();
+    println!("{told:?}");
+    assert!(told.let_go > 0 && told.ready <= 64);
+}

@@ -6,14 +6,15 @@ pub mod read;
 pub mod trees;
 
 use base::num::{Pad, V2, V3 as Three, V4};
+use base::sums::sin_cos;
 
 use crate::given::{Frame, Lattices};
 use crate::map::GlobeMap;
 use crate::map::craters::CRATER_CELLS;
 use crate::map::own::{OWN_AT, Own, SIZES};
-use crate::map::place::ridges_of;
+use crate::map::place::{Placed, ridges_of};
 use crate::map::rolling::mid_shift;
-use crate::map::ways::{Turns, V3, long};
+use crate::map::ways::{Turns, V3, cross, dot, long, unit};
 use fires::Fire;
 use read::{Exact, steps_from};
 
@@ -130,6 +131,20 @@ pub struct Middle<'a> {
     pub high: f64,
 }
 
+/// From the gate's directions (x right, y up, z towards who faces it) to the map's, by columns: its up its place on the map; the view it faces, so far round
+/// from the equator's way.
+pub fn to_map(place: &Placed) -> [f64; 9] {
+    let up = place.up;
+    let pole = [0.0, if place.latitude < 0.0 { -1.0 } else { 1.0 }, 0.0];
+    // (Away from the pole behind the view, along the ground.)
+    let by = dot(up, pole);
+    let equator = unit(core::array::from_fn(|k| up[k] * by - pole[k]));
+    let right = cross(equator, up);
+    let (s, c) = sin_cos(place.facing);
+    let ahead = unit(core::array::from_fn(|k| equator[k] * c + right[k] * s));
+    let r = cross(ahead, up);
+    [r[0], r[1], r[2], up[0], up[1], up[2], -ahead[0], -ahead[1], -ahead[2]]
+}
 /// The map's way for a way of the gate's land, and back.
 pub fn on_map(turn: &[f64; 9], d: V3) -> V3 {
     core::array::from_fn(|r| turn[r] * d[0] + turn[3 + r] * d[1] + turn[6 + r] * d[2])

@@ -1,16 +1,14 @@
 # Something made by place and kept
 
-Tiles, far pieces, pictures of trees. **Nothing does it yet**: tiles will be the first (phase 2). The chain, by the parts as they stand:
+Squares of the map are the first: read `world/src/worlds/squares.rs` beside this. Far pieces, pictures of trees, blocks of trees are done the same way.
 
-1. Its key: a small `Copy` type, with `Place::above`: the larger one that can stand for it. The topmost are wanted every beat, with the greatest worth, so that there is always one.
-2. Its `Cache`, its room told once, held by the system that owns the thing, beside a list of what is being made: `Vec<(Key, Asked<Thing>)>`, its room taken at the start.
-3. Each beat, in this order:
-   - `cache.beat()`;
-   - `cache.want(key, worth)` for all that is in use or coming;
-   - while the list has room, `cache.to_make()`, then `pool.ask(need, move |wanted| ...)`, the answer put in the list. Its pieces look at `wanted.still()`;
-   - each of the list: `take`: done, `cache.made(key, thing)`; failed, `cache.failed(key)`, which makes it wanted again: three times at most (counted in the list), then said.
-   - one wanted no more and not begun: drop its `Asked`, and `cache.failed(key)`: its slot is then as if never begun, and goes to another.
-4. To draw: `cache.get(key)`: its own; `Above`, the larger one, drawn over the same ground; nothing, only before the first topmost came: the place is not shown yet, its loading is.
-5. On the card: a buffer or a picture with as many rows as the cache has slots, written as a thing comes; `Cache` does not tell a slot's number yet, so the thing kept holds its row, taken from a `Table` as long as the cache ([numbers that change](a-list-each-frame.md), step 4).
-
-To settle in phase 2, when the first is built: `ask` takes memory for its job and its answer, which law 3 refuses in a frame. Either jobs of a fixed room, or the asking done off the frame's thread. This page is then put right.
+1. **Its key**: a small `Copy` type, with `Place::above`: the larger one that can stand for it. The topmost are wanted every beat with the greatest worth, so that there is always one.
+2. **Its `Cache`**, its room told once, held by what owns the thing.
+3. **Its hands**: `Hand::new(room, work)`, as many as may be made at once; the room holds what the work reads (an `Arc` of its world, its key), what it needs meanwhile, and what it fills. `ask` takes no memory: law 3 holds in a frame.
+4. **Each beat**, in this order:
+   - of each hand, `take`: done, `cache.made(key, thing)`; failed, `cache.failed(key)`, which makes it wanted again. A thing no longer wanted (`has`) goes back among the spare rooms;
+   - `cache.beat()`, `cache.want(key, worth)` for all that is in use or coming, in any order, then `cache.settle()`;
+   - while a hand is free, `cache.to_make()`, told to it with a room let go before (`cache.old()`), or one of the spare.
+5. **To draw**: `cache.get(key)`: its own; `Above`, the larger one, drawn over the same ground; nothing, only before the first topmost came: the place is not shown yet, its loading is.
+6. **On the card**: a buffer or a picture with as many rows as the cache has slots, written as a thing comes; `Cache` does not tell a slot's number yet, so the thing kept holds its row, taken from a `Table` as long as the cache ([numbers that change](a-list-each-frame.md), step 4).
+7. **Held to it**: `a_beat_of_worlds_asks_for_no_memory` (desk/tests/memory.rs) goes through a thousand beats; another thing kept is added to it, or has its like.

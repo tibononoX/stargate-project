@@ -21,7 +21,7 @@ How a world's land stands before any rain: its plates and continents, what they 
 
 **Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`.
 
-Door sum: `281db19f`
+Door sum: `2eeee78d`
 
 ## In and out
 

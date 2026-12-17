@@ -7,6 +7,7 @@ pub struct Tree {
     pub files: BTreeMap<String, String>,
 }
 
+/// Of the top folder alone: what is made, or kept, out of git.
 const LEFT_OUT: [&str; 6] = ["target", "worlds", "out", "answers", "cache", ".cargo"];
 const READ: [&str; 7] = ["rs", "wgsl", "mjs", "js", "ts", "toml", "md"];
 
@@ -23,7 +24,7 @@ impl Tree {
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             let here = if at.is_empty() { name.clone() } else { format!("{at}/{name}") };
             if path.is_dir() {
-                if !LEFT_OUT.contains(&name.as_str()) {
+                if !LEFT_OUT.contains(&here.as_str()) {
                     self.folder(&path, &here)?;
                 }
             } else if path.extension().is_some_and(|x| READ.iter().any(|r| x == *r)) {

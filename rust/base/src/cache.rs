@@ -12,6 +12,9 @@ pub enum Found<'a, K, V> {
     Nothing,
 }
 
+/// How many of those let go are held for their room.
+const OLD: usize = 8;
+
 enum State<V> {
     Wanted,
     Making,
@@ -42,12 +45,27 @@ pub struct Cache<K, V> {
     free: Vec<u32>,
     beat: u64,
     let_go: u64,
+    /// What was let go last, its room to be used again.
+    old: Vec<V>,
+    /// Wanted this beat and not there; which slots may go, the least useful first.
+    asked: Vec<(K, f32)>,
+    going: Vec<u32>,
 }
 
 impl<K: Place, V> Cache<K, V> {
     pub fn new(name: &'static str, room: usize) -> Cache<K, V> {
         // (Twice its room: what is taken out leaves marks, and it tidies itself in place.)
-        Cache { name, slots: (0..room).map(|_| None).collect(), at: HashMap::with_capacity(2 * room), free: (0..room as u32).rev().collect(), beat: 0, let_go: 0 }
+        Cache {
+            name,
+            slots: (0..room).map(|_| None).collect(),
+            at: HashMap::with_capacity(2 * room),
+            free: (0..room as u32).rev().collect(),
+            beat: 0,
+            let_go: 0,
+            old: Vec::with_capacity(OLD),
+            asked: Vec::with_capacity(2 * room),
+            going: Vec::with_capacity(room),
+        }
     }
 
     /// A new beat: what is not wanted again in it may be let go.
@@ -55,29 +73,47 @@ impl<K: Place, V> Cache<K, V> {
         self.beat += 1;
     }
 
-    /// Wanted this beat, so useful. Answers whether there is a place for it: none where all the others are wanted more.
-    pub fn want(&mut self, key: K, worth: f32) -> bool {
-        if let Some(s) = self.at.get(&key).and_then(|k| self.slots[*k as usize].as_mut()) {
-            s.worth = if s.beat == self.beat { s.worth.max(worth) } else { worth };
-            s.beat = self.beat;
-            return true;
+    /// Wanted this beat, so useful. What has no place yet gets one, or not, as the beat's wants are settled.
+    pub fn want(&mut self, key: K, worth: f32) {
+        match self.at.get(&key).and_then(|k| self.slots[*k as usize].as_mut()) {
+            Some(s) => {
+                s.worth = if s.beat == self.beat { s.worth.max(worth) } else { worth };
+                s.beat = self.beat;
+            }
+            None => self.asked.push((key, worth)),
         }
-        let Some(k) = self.free.pop().or_else(|| self.least(worth)) else { return false };
-        if let Some(old) = self.slots[k as usize].take() {
-            self.at.remove(&old.key);
-            self.let_go += 1;
-        }
-        self.at.insert(key, k);
-        self.slots[k as usize] = Some(Slot { key, state: State::Wanted, worth, beat: self.beat });
-        true
     }
 
-    /// The least useful slot, if it is less so than `worth`; none that is being made.
-    fn least(&self, worth: f32) -> Option<u32> {
-        let of = |s: &Slot<K, V>| if s.beat == self.beat { (1, s.beat, s.worth) } else { (0, s.beat, s.worth) };
-        let all = self.slots.iter().enumerate().filter_map(|(k, s)| Some((k as u32, s.as_ref()?)));
-        let (k, s) = all.filter(|(_, s)| !matches!(s.state, State::Making)).min_by(|(_, a), (_, b)| of(a).partial_cmp(&of(b)).unwrap_or(core::cmp::Ordering::Equal))?;
-        (s.beat < self.beat || s.worth < worth).then_some(k)
+    /// All this beat wants is told: the most useful of what is new takes the place of what is the least so; none that is being made, none more useful.
+    pub fn settle(&mut self) {
+        let (slots, beat) = (&self.slots, self.beat);
+        self.asked.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
+        self.going.clear();
+        self.going.extend(slots.iter().enumerate().filter(|(_, s)| s.as_ref().is_some_and(|s| !matches!(s.state, State::Making))).map(|(k, _)| k as u32));
+        let of = |k: &u32| slots[*k as usize].as_ref().map_or((0, 0.0), |s| (s.beat, s.worth));
+        self.going.sort_unstable_by(|a, b| of(a).0.cmp(&of(b).0).then(of(a).1.total_cmp(&of(b).1)));
+        let mut next = 0;
+        for n in 0..self.asked.len() {
+            let (key, worth) = self.asked[n];
+            // (Asked for twice, by two who look: it has its place already.)
+            if self.at.contains_key(&key) {
+                continue;
+            }
+            let least = |k: &u32| self.slots[*k as usize].as_ref().is_some_and(|s| s.beat < beat || s.worth < worth);
+            let Some(k) = self.free.pop().or_else(|| self.going.get(next).copied().filter(least).inspect(|_| next += 1)) else { break };
+            if let Some(old) = self.slots[k as usize].take() {
+                self.at.remove(&old.key);
+                self.let_go += 1;
+                if let State::Ready(v) = old.state
+                    && self.old.len() < OLD
+                {
+                    self.old.push(v);
+                }
+            }
+            self.at.insert(key, k);
+            self.slots[k as usize] = Some(Slot { key, state: State::Wanted, worth, beat });
+        }
+        self.asked.clear();
     }
 
     /// The most useful thing not yet begun: given once, then being made.
@@ -89,6 +125,18 @@ impl<K: Place, V> Cache<K, V> {
         Some(s.key)
     }
 
+    /// The worth of what `to_make` would give.
+    pub fn worth_waiting(&self) -> Option<f32> {
+        self.slots.iter().flatten().filter(|s| matches!(s.state, State::Wanted) && s.beat == self.beat).map(|s| s.worth).max_by(f32::total_cmp)
+    }
+    /// One that was let go, to be filled again.
+    pub fn old(&mut self) -> Option<V> {
+        self.old.pop()
+    }
+    /// Whether it is still kept for: else what was made of it goes back.
+    pub fn has(&self, key: K) -> bool {
+        self.at.contains_key(&key)
+    }
     pub fn made(&mut self, key: K, value: V) {
         if let Some(s) = self.at.get(&key).and_then(|k| self.slots[*k as usize].as_mut()) {
             s.state = State::Ready(value);
@@ -139,10 +187,16 @@ mod tests {
         }
     }
 
+    fn held(c: &Cache<Square, u32>, k: u32) -> bool {
+        matches!(c.get(Square(3, k)), Found::Own(v) if *v == k)
+    }
+
     #[test]
     fn the_best_there_is_at_once() {
         let mut c = Cache::new("squares", 4);
-        assert!(c.want(Square(0, 0), 1.0) && c.want(Square(2, 3), 9.0));
+        c.want(Square(0, 0), 1.0);
+        c.want(Square(2, 3), 9.0);
+        c.settle();
         assert_eq!(c.to_make(), Some(Square(2, 3)));
         assert_eq!(c.to_make(), Some(Square(0, 0)));
         assert_eq!(c.to_make(), None);
@@ -156,16 +210,21 @@ mod tests {
     #[test]
     fn the_least_useful_goes_first() {
         let mut c = Cache::new("squares", 2);
-        for (k, worth) in [(0, 1.0), (1, 5.0)] {
-            c.want(Square(3, k), worth);
-            c.to_make();
-            c.made(Square(3, k), k);
-        }
-        assert!(!c.want(Square(3, 2), 0.5), "less useful than both");
-        assert!(c.want(Square(3, 3), 2.0));
-        assert!(matches!((c.get(Square(3, 0)), c.get(Square(3, 1))), (Found::Nothing, Found::Own(1))));
-        c.beat();
-        assert!(c.want(Square(3, 4), 0.1), "nothing else is wanted any more");
-        assert_eq!(c.told(), Told { name: "squares", room: 2, ready: 1, waiting: 1, let_go: 2 });
+        let beat = |c: &mut Cache<Square, u32>, wants: &[(u32, f32)]| {
+            c.beat();
+            wants.iter().for_each(|(k, worth)| c.want(Square(3, *k), *worth));
+            c.settle();
+            while let Some(Square(_, k)) = c.to_make() {
+                c.made(Square(3, k), k);
+            }
+        };
+        beat(&mut c, &[(0, 1.0), (1, 5.0)]);
+        beat(&mut c, &[(2, 0.5), (0, 1.0), (1, 5.0)]);
+        assert!(held(&c, 0) && held(&c, 1), "the third is less useful than both, though it was told first");
+        beat(&mut c, &[(3, 2.0), (3, 1.0), (0, 1.0), (1, 5.0)]);
+        assert!(held(&c, 3) && held(&c, 1) && !held(&c, 0));
+        beat(&mut c, &[(4, 0.1)]);
+        assert!(held(&c, 4) && held(&c, 1), "of what is wanted no more, the least useful went");
+        assert_eq!(c.told(), Told { name: "squares", room: 2, ready: 2, waiting: 0, let_go: 2 });
     }
 }
