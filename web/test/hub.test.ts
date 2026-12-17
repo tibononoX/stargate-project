@@ -17,8 +17,8 @@ describe('the hub', () => {
     for (const t of tools) expect(t.about.length, t.name).toBeLessThanOrEqual(ABOUT);
   });
 
-  it('has "Play in 3D" next to Play', () => {
-    expect(TOOLS[0]!.tools.slice(0, 2).map((t) => t.name)).toEqual(['Play', 'Play in 3D']);
+  it('has "Stargate Galaxy" next to Play', () => {
+    expect(TOOLS[0]!.tools.slice(0, 2).map((t) => t.name)).toEqual(['Play', 'Stargate Galaxy']);
   });
 
   it('opens the tool at an address, however it is typed, and none at another', () => {

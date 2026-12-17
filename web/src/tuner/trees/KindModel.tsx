@@ -10,7 +10,7 @@ import { AGES, EVEN, FAMILIES, KIND_NAMES, KINDS, SEASONS, type KindName, type L
 import { STRIDE, TREE_NAMES, type Tree, type TreeName } from './make.ts';
 
 type V3 = [number, number, number];
-const SHOWS = { alone: 'Alone', ages: 'Its three ages', today: "Beside Play in 3D's own", family: 'Its whole family, grown', wood: 'A wood of it' } as const;
+const SHOWS = { alone: 'Alone', ages: 'Its three ages', today: "Beside Stargate Galaxy's own", family: 'Its whole family, grown', wood: 'A wood of it' } as const;
 type Shown = keyof typeof SHOWS;
 const DRAWN = { full: 'In full', mid: 'Its middle level', impostor: 'Its impostor', distance: 'By how far it is' } as const;
 export type FloraShow = { kind: KindName; age: number; season: number; show: Shown; drawn: TreeLevel | 'distance' };
@@ -207,7 +207,7 @@ export function KindModel({ orbit, stage, from, show, told }: { orbit: RefObject
       return `${label}: ${high.toFixed(1)} m high, ${(2 * reach).toFixed(1)} m wide; ${(t.full.length / 36).toLocaleString('en')} triangles in full, ${(t.mid.length / 36).toLocaleString('en')} at its middle level.`;
     };
     if (show.show === 'alone') told(line(`${show.kind} ${show.age}`, AGES[show.age]!));
-    else if (show.show === 'ages' || show.show === 'today') told([show.show === 'today' ? line(`today ${show.kind}`, "Play in 3D's today") : '', ...[0, 1, 2].map((a) => line(`${show.kind} ${a}`, AGES[a]!))].filter(Boolean).join(' '));
+    else if (show.show === 'ages' || show.show === 'today') told([show.show === 'today' ? line(`today ${show.kind}`, "Stargate Galaxy's today") : '', ...[0, 1, 2].map((a) => line(`${show.kind} ${a}`, AGES[a]!))].filter(Boolean).join(' '));
     else if (show.show === 'family') told(KIND_NAMES.filter((k) => KINDS[k].family === KINDS[show.kind].family).map((k) => line(`${k} 1`, KINDS[k].label)).join(' '));
     else told(`${woodOf(show.kind).label}: ${aWood(show.kind).length} trees on a disc of 34 m, some ${Math.round(aWood(show.kind).length / 0.363)} a hectare, of every ten 3 young, 5 grown and 2 old, each 0.75 to 1.2 times its shape's size.`);
   }, [trees, missing, show, told]);
