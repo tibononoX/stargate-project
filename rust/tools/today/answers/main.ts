@@ -10,7 +10,7 @@ import { map, WHOLE } from './maps.ts';
 import { Out } from './out.ts';
 
 /** Today's game as the Rust is held to it. Its rules changed since: nothing is written. */
-export const COMMIT = '43fd97a10c3265f38e821e103f4794f7a6f86297';
+export const COMMIT = '0f9e809b76d2ca0af1520a8f846ebdb219740b72';
 /** A world with air, one with craters. */
 const KEPT = [3000, 107];
 const RULES = ['packages/shared/src', 'web/src'];

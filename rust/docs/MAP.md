@@ -11,14 +11,16 @@ In `rust/`. Each may use only those named in its last column: checked.
 | Crate | Holds | May use |
 |---|---|---|
 | `base` | positions, streams, sums, numbers by eights, tables, arena, caches, jobs, profiler | |
+| `today` | for tests alone: today's answers read, and compared with ours name by name | `base` |
+| `rules` | what a seed is: its planet, its star system, calendar, weather, the gate's machine | `base`, `today` |
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
-| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them | `base`, `make` |
+| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map | `base`, `today`, `rules`, `make` |
 | `packet` | what the renderer is told of a frame | |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `world`, `packet` |
 | `desk` | the program: window, keys, card, files, benches | `base`, `make`, `world`, `packet`, `draw` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
-How large each is: [crates](made/crates.md). To come, when a phase needs them: `rules`, `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
+How large each is: [crates](made/crates.md). To come, when a phase needs them: `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
 
 ## A frame, from key to picture
 
@@ -73,6 +75,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | what a late frame did | [profiler](systems/profiler.md) |
 | the window, a key, an option, a file | [the window and the devices](systems/window-and-devices.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
+| a rule of today's, to be moved | [moving a rule](recipes/moving-a-rule-of-todays.md) |
 | what today's rules answer | [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
 | the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
 | these docs, a limit, a new system or library | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md) |

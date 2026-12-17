@@ -13,7 +13,7 @@ Numbers drawn by a seed, and sums in 64 bits that give the same bits on every ma
 
 **Door**: `Stream` (`new`, `share`, `between`, `pick`, `whole`), `cell`, `named`; `sums` (`sin`, `exp`, `pow` and the rest).
 
-Door sum: `8affdc71`
+Door sum: `a9ab4357`
 
 ## In and out
 
@@ -31,6 +31,7 @@ A rule takes a salt of its own. No sum of the standard library (`f64::sin`) is u
 ## What must hold
 
 - The sums give the same bits everywhere, 20,000 of them summed: `the_same_bits_everywhere`.
+- Numbers are rounded as JavaScript rounds them: `rounded_as_today`.
 - A stream is its seed's and its rule's own: `a_stream_is_its_seeds_and_its_rules_own`.
 - A stream is today's to the bit: `a_stream_is_today_s`.
 - The sums are today's to two units in the last place: `the_sums_are_today_s_to_the_last_place`.

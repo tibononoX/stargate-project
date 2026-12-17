@@ -8,10 +8,11 @@ What today's TypeScript answers, at one commit, written down as it is: what the 
 ## Owns
 
 - `tools/today/answers/*`
+- `today/src/lib.rs`
 
-**Door**: `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
+**Door**: in tests, `today::lines`, `value`, `list`, `differs`, `lists`, `Within`; to write them, `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
 
-Door sum: `4fd0bfc1`
+Door sum: `007614d9`
 
 ## In and out
 
@@ -36,12 +37,13 @@ A process a world, since today's world is the page's. Text whose numbers read ba
 
 ## What must hold
 
+- What differs is told with its way: `what_differs_is_told_with_its_way`.
 - Streams written down are the Rust's: `a_stream_is_today_s`.
 - The relief written down is the Rust's: `the_relief_is_today_s`.
 
 ## Why so
 
-Today's own test keeps sums of the maps: they say that something differs, not where. tsx was in the repository already.
+serde and serde_json (MIT or Apache): ours is told by its names and compared with theirs whole; settings and saved games will need them too. Today's own test keeps sums of the maps: they say that something differs, not where. tsx was in the repository already.
 
 ## Cost
 
@@ -49,4 +51,4 @@ Today's own test keeps sums of the maps: they say that something differs, not wh
 
 ## State
 
-Works, at 43fd97a1. When the game's rules change, its commit is put right and all is written again.
+Works, at 0f9e809b (43fd97a1, the same rules). When the game's rules change, its commit is put right and all is written again.

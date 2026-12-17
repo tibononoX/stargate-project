@@ -1,0 +1,15 @@
+[package]
+name = "rules"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base = { path = "../base" }
+serde.workspace = true
+
+[dev-dependencies]
+today = { path = "../today" }
+
+[lints]
+workspace = true
