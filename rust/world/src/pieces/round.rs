@@ -134,7 +134,7 @@ pub struct Land {
 }
 /// The fires whose ground is seen, the nearest, till the eye is far from where they were looked for.
 struct Burning {
-    near: Vec<usize>,
+    near: fires::Few,
     from: V3,
     reach: f64,
     count: u32,
@@ -182,7 +182,7 @@ impl Land {
             broad: 0,
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
-            burning: Burning { near: Vec::with_capacity(16), from: [0.0; 3], reach: 0.0, count: 0 },
+            burning: Burning { near: fires::Few::default(), from: [0.0; 3], reach: 0.0, count: 0 },
         }
     }
     /// How many pieces wait to be made.
@@ -364,7 +364,7 @@ impl Land {
             return;
         }
         (b.from, b.reach) = (q, reach);
-        fires::near(&g.fires, q, reach, &mut b.near);
+        b.near = fires::near(&g.fires, q, reach);
         b.count += 1;
     }
 

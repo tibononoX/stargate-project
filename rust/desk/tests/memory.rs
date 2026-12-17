@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use base::jobs::{Need, Pool};
 use common::{card, scene};
+use desk::flown::{Flown, From, Hands};
 use draw::times::Times;
 use packet::Packet;
 use told::{ASKED, HELD, ON, OURS};
@@ -68,4 +69,31 @@ fn a_beat_of_worlds_asks_for_no_memory() {
     }
     println!("{gone} squares let go; {} asked in all; {:.1} MB more", ASKED.replace(0), (HELD.load(Relaxed) as f64 - was as f64) / 1e6);
     assert!(gone > 100 && OURS.replace(0) == 0, "a beat of worlds asks for memory");
+}
+
+/// A whole world flown over, low and fast, then higher: a beat of it, all it is told and drawn by, asks for no memory once it has had what it needs.
+#[test]
+fn a_beat_of_a_whole_world_asks_for_no_memory() {
+    let pool = Pool::new(6);
+    let Some(card) = card(false) else { return };
+    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
+    let from = From { hour: Some(10.0), now: Some(1.797e12), ..From::default() };
+    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut s).expect("settled");
+    for k in 0..600 {
+        ON.set(k > 200 && k % 13 == 0);
+        f.go(&Hands { go: [0.3, if k < 400 { 0.0 } else { 1.0 }, 1.0], fast: 1.0 }, 2.0, 1.0 / 60.0);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let there = f.beat(&card, &pool, &mut s, &mut encoder, 1.0 / 60.0).expect("a beat");
+        if there {
+            s.draw(&mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        s.sent(&mut f.over.back);
+        ON.set(false);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
+    assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
 }

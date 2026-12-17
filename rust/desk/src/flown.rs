@@ -146,7 +146,7 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         if let Some(w) = self.worlds.get(self.id)
-            && let Some(ground) = self.over.ground(self.at.up, &w.squares)
+            && let Some(ground) = self.over.floor(self.at.up, &w.squares)
         {
             // (On foot on it; flying never in it.)
             self.at.y = if self.walks { ground + EYES } else { self.at.y.max(ground + EYES) };

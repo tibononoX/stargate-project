@@ -79,26 +79,36 @@ impl Fire {
         }
     }
 }
-/// Those that reach within `reach` m of the point q, the nearest first: their places among `all`.
-pub fn near(all: &[Fire], q: V3, reach: f64, out: &mut Vec<usize>) {
-    out.clear();
-    let mut offs: [f64; MOST] = [f64::INFINITY; MOST];
+/// A few of them: their places among all, the nearest first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Few {
+    many: usize,
+    of: [usize; MOST],
+}
+impl core::ops::Deref for Few {
+    type Target = [usize];
+    fn deref(&self) -> &[usize] {
+        &self.of[..self.many]
+    }
+}
+/// Those that reach within `reach` m of the point q.
+pub fn near(all: &[Fire], q: V3, reach: f64) -> Few {
+    let (mut out, mut offs) = (Few::default(), [f64::INFINITY; MOST]);
     for (i, v) in all.iter().enumerate() {
         if long(core::array::from_fn::<f64, 3, _>(|k| q[k] - v.c[k])) > REACH[0] * v.wide + REACH[1] + reach {
             continue;
         }
         let off = v.off(q);
-        let at = offs[..out.len()].iter().position(|n| off < *n).unwrap_or(out.len());
+        let at = offs[..out.many].iter().position(|n| off < *n).unwrap_or(out.many);
         if off >= reach || at == MOST {
             continue;
         }
-        if out.len() == MOST {
-            out.pop();
-        }
-        offs[at..=out.len()].rotate_right(1);
-        offs[at] = off;
-        out.insert(at, i);
+        out.many = (out.many + 1).min(MOST);
+        offs[at..out.many].rotate_right(1);
+        out.of[at..out.many].rotate_right(1);
+        (offs[at], out.of[at]) = (off, i);
     }
+    out
 }
 /// These told from the point q; how many.
 pub fn put(all: &[Fire], near: &[usize], q: V3, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
@@ -109,10 +119,5 @@ pub fn put(all: &[Fire], near: &[usize], q: V3, to: &mut [V4<f32>; EACH * MOST])
 }
 /// Both at once.
 pub fn give(all: &[Fire], q: V3, reach: f64, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
-    if all.is_empty() {
-        return 0;
-    }
-    let mut which = Vec::with_capacity(MOST);
-    near(all, q, reach, &mut which);
-    put(all, &which, q, to)
+    put(all, &near(all, q, reach), q, to)
 }

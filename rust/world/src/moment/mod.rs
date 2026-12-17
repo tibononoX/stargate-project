@@ -13,8 +13,9 @@ use rules::light::air::air_mass_table;
 use rules::weather::WeatherKind;
 
 use crate::given::{Frame, Lattices};
-use crate::map::ways::aside;
+use crate::map::ways::{aside, face_way, way_face};
 use crate::numbers::covers::COVERS;
+use crate::pieces::nodes::{GRID, LEAF, across};
 use crate::pieces::shade::{By, Shade};
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::{Opened, Read, Round};
@@ -22,7 +23,7 @@ use crate::sky::given::{AIR_TEXELS, Seen as Opening, give_first_crowns, give_gal
 use crate::sky::light::{SkyLight, land_around};
 use crate::sky::seasons::Now;
 use crate::sky::{Eye, Hour, ORBIT_FROM, PLANETS, Sky};
-use crate::tiles::LEVELS;
+use crate::tiles::{LEVELS, TileKey};
 use crate::worlds::{Ground, NONE, Placed, Squares, reach_of};
 
 pub use place::{At, Chart, LOOKS};
@@ -37,6 +38,9 @@ const TREES: f64 = 6500.0;
 const PARALLAX: f32 = 10.0;
 /// The planet's own drawing shows from so high over the ground, m, and wholly.
 const ALOFT: [f64; 2] = [500.0, 4500.0];
+/// So many squares may come in, each over so long, s.
+const FADES: usize = 128;
+const FADE: f64 = 0.6;
 /// Nobody stands there: under all that is.
 const NOWHERE: f32 = -9999.0;
 
@@ -93,6 +97,8 @@ pub struct Over {
     pub shade: Shade,
     /// Seconds told so far; the northern lights' own time and their flow, or where they are held.
     clock: f64,
+    /// Each slot's square, since when.
+    came: Vec<(Option<TileKey>, f64)>,
     lights: [f64; 2],
     pub still: Option<[f64; 2]>,
     /// The star's light through its air, by its height and the place's: what the card reads.
@@ -120,6 +126,7 @@ impl Over {
             crowns: None,
             shade: Shade::default(),
             clock: 0.0,
+            came: vec![(None, 0.0); FADES],
             lights: [0.0; 2],
             still: None,
             through: air_mass_table(&sky.air),
@@ -146,7 +153,31 @@ impl Over {
     /// The ground under a way, over the gate's, m: none where its squares are not there yet.
     pub fn ground(&mut self, way: V3, squares: &Squares) -> Option<f64> {
         let p = &*self.place;
-        self.ground.hold(p, way, |k| squares.get(k)).then(|| self.ground.bed(p, way).max(if self.place.mapped.map.kit.no_water > 0.5 { f64::MIN } else { p.globe.land[0] }))
+        self.ground.hold(p, way, |k| squares.get(k)).then(|| self.ground.bed(p, way).max(if self.dry() { f64::MIN } else { p.globe.land[0] }))
+    }
+    /// The ground one stands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea.
+    pub fn floor(&mut self, way: V3, squares: &Squares) -> Option<f64> {
+        let p = &*self.place;
+        if !self.ground.hold(p, way, |k| squares.get(k)) {
+            return None;
+        }
+        let whole = f64::from(GRID * across(LEAF));
+        let (face, s, t) = way_face(p.globe.to_map(way));
+        let (x, y) = (s * whole, t * whole);
+        let (i, j) = (x.floor(), y.floor());
+        let at = |a: f64, b: f64| self.ground.bed(p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
+        let (u, v, first, last) = (x - i, y - j, at(0.0, 0.0), at(1.0, 1.0));
+        let h = if u >= v {
+            let beside = at(1.0, 0.0);
+            first + (beside - first) * u + (last - beside) * v
+        } else {
+            let under = at(0.0, 1.0);
+            first + (last - under) * u + (under - first) * v
+        };
+        Some(if self.dry() { h } else { h.max(p.globe.land[0]) })
+    }
+    fn dry(&self) -> bool {
+        self.place.mapped.map.kit.no_water > 0.5
     }
     /// Where the eye is, for its sky.
     pub fn eye(&self, at: &At, walks: bool) -> Eye {
@@ -229,7 +260,7 @@ impl Over {
         self.around = land_around(&shares, f64::from(h.half), h.cover.wooded(), &self.tones, &self.sky.colors);
     }
     /// The land's numbers that are the same whatever its piece.
-    fn give_land(&self, at: &At, v: &View, eye: &Eye, squares: &Squares, f: &mut Frame) {
+    fn give_land(&mut self, at: &At, v: &View, eye: &Eye, squares: &Squares, f: &mut Frame) {
         let (g, r) = (&self.place.globe, self.radius());
         g.give(f);
         g.look_from(f, at.up);
@@ -241,13 +272,23 @@ impl Over {
         f.u_gateAt = V2::new(x, z);
         f.u_way = bytemuck::cast::<[f32; 12], [Pad; 3]>(eye::way(&looks(at, v), v.tall));
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);
-        let low = eye.high < LOW[usize::from(self.place.mapped.map.kit.no_water > 0.5)];
+        let low = eye.high < LOW[usize::from(self.dry())];
         f.u_nearTo = if low { LAID * v.across as f32 / (0.7 * 2.0 * v.wide) } else { 1.25 * NEAR_GROUND[1] };
         f.u_treesTo = if eye.aloft.is_some() && eye.high >= TREES { 0.0 } else { TREES as f32 };
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
         }
-        f.u_fade = [V4::new(1.0, 1.0, 1.0, 1.0); 32];
+        // (A finer square comes in over the coarser one, not at once.)
+        for (slot, key, _) in squares.held() {
+            if self.came[slot].0 != Some(key) {
+                self.came[slot] = (Some(key), self.clock);
+            }
+        }
+        let mut fades = [0f32; FADES];
+        for (to, (_, since)) in fades.iter_mut().zip(&self.came) {
+            *to = ((self.clock - since) / FADE).min(1.0) as f32;
+        }
+        f.u_fade = bytemuck::cast(fades);
         let km = r / 1000.0;
         let focus = aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r));
         f.u_mapFocus = three(focus);

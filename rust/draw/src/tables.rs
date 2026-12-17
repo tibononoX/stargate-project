@@ -17,9 +17,11 @@ use crate::groups::{Groups, Source};
 use crate::programs::{Made, Programs};
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
+const WIDE: u32 = 256;
+const HIGH: u32 = 128;
 /// Their programs, what each draws into, how large.
 const ALL: [(&str, &str, [u32; 2]); 3] =
-    [("many", "u_manyTimes", [32, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [256, 128])];
+    [("many", "u_manyTimes", [32, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [WIDE, HIGH])];
 /// The sky's picture is read back every so many beats.
 const READ: u32 = 6;
 
@@ -133,14 +135,17 @@ impl Tables {
     }
     /// What has come since.
     pub fn back(&mut self, to: &mut Back) {
-        if let Some(values) = self.light.take(|v| [v[0], v[1], v[2]]) {
+        if self.light.here() {
+            let mut values = Vec::with_capacity(SKY_LIGHT[0] * SKY_LIGHT[1]);
+            self.light.take(|_, v| values.push([v[0], v[1], v[2]]));
             to.light = Some(SkyLight { values, top: self.top });
         }
-        if let Some(bright) = self.sky.take(lum3) {
+        if self.sky.here() {
             // (Its first rows are the lowest.)
-            let (below, over) = bright.split_at(bright.len() / 2);
-            let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64 / self.open;
-            to.read = Some(Read { sky: mean(over), below: mean(below) });
+            let mut sums = [0.0; 2];
+            self.sky.take(|row, v| sums[usize::from(row >= HIGH / 2)] += lum([v[0], v[1], v[2]]));
+            let [below, sky] = sums.map(|s| s / f64::from(WIDE * HIGH / 2) / self.open);
+            to.read = Some(Read { sky, below });
         }
     }
 }
@@ -156,9 +161,6 @@ impl Table {
         }
         p.draw(0..3, 0..1);
     }
-}
-fn lum3(v: [f64; 4]) -> f64 {
-    lum([v[0], v[1], v[2]])
 }
 
 impl Coming {
@@ -181,18 +183,20 @@ impl Coming {
             self.state = State::Asked;
         }
     }
-    fn take<T>(&mut self, of: impl Fn([f64; 4]) -> T) -> Option<Vec<T>> {
-        if self.state != State::Asked || !self.here.load(Relaxed) {
-            return None;
-        }
+    fn here(&self) -> bool {
+        self.state == State::Asked && self.here.load(Relaxed)
+    }
+    /// Each point told with its row; then it may be copied again.
+    fn take(&mut self, mut of: impl FnMut(u32, [f64; 4])) {
         self.state = State::Idle;
-        let out = {
-            let data = self.to.slice(..).get_mapped_range().ok()?;
-            let point = |b: &[u8]| of(core::array::from_fn(|c| half(u16::from_le_bytes([b[2 * c], b[2 * c + 1]]))));
-            data.chunks_exact(self.row as usize).flat_map(|r| r[..self.from.width() as usize * 8].chunks_exact(8)).map(point).collect()
-        };
+        if let Ok(data) = self.to.slice(..).get_mapped_range() {
+            for (k, row) in data.chunks_exact(self.row as usize).enumerate() {
+                for b in row[..self.from.width() as usize * 8].chunks_exact(8) {
+                    of(k as u32, core::array::from_fn(|c| half(u16::from_le_bytes([b[2 * c], b[2 * c + 1]]))));
+                }
+            }
+        }
         self.to.unmap();
-        Some(out)
     }
 }
 /// A number kept in 16 bits.
