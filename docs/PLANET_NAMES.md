@@ -16,7 +16,7 @@ digits: X is the letter of 45 of them, 3 the digit of 40. Longer ones exist too:
 
 | Part | Means |
 |---|---|
-| P | Planet (M: a moon) |
+| P | A world of the Milky Way, planet or moon. **M is Pegasus's alone** (the owner, 2026-12-17) |
 | 4 | How far from Earth in the Milky Way, 1 to 9 |
 | X | What one finds at the gate: habitable, not habitable, space... |
 | 639 | A number given by its seed |
@@ -49,11 +49,12 @@ digits: X is the letter of 45 of them, 3 the digit of 40. Longer ones exist too:
 | N | Not habitable: air one cannot breathe, for one |
 | H, K | Deadly heat, deadly cold |
 | S | Space: no air (some 0.7 %) |
-| M, in front | A moon, in place of P: as many names again |
+
+A moon is named as a planet is, by what one finds at its gate. The show's one M in the Milky Way, M4C-862, a moon, keeps its name with the rest of the show's.
 
 ## To decide
 
 - Each landscape's letter, and which one wins where a world is more than one thing (a hot desert without air).
-- Pegasus: M in front there in the show, which moons would take here. A set of its own?
+- Pegasus, M in front: the same code there, 216,000 names of its own? And how far from what: Atlantis, in place of Earth?
 - Whether a name changes if a world's rules change during development (it should not, once given).
 - Whether players may still name a world they found, and whether a planet a player makes is offered its code.
