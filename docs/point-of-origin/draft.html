@@ -127,7 +127,8 @@ function starsOf(r) {
     } else if (kind === 'loop') {
       const n = r() < 0.55 ? 3 : 4, from = way, loop = Array.from({ length: n }, (_, i) => on([0, 0], from + ((i + between(-0.2, 0.2)) * 6.283) / n, between(22, 44)));
       lines.push({ path: loop, closed: true, ends: 0 });
-      if (r() < 0.75) { const c = Math.floor(r() * n), tail = wayOf([0, 0], loop[c]) + between(-0.7, 0.7), first = on(loop[c], tail, between(20, 36)); lines.push({ path: r() < 0.4 ? [loop[c], first, on(first, tail + one() * between(0.7, 1.5), between(18, 28))] : [loop[c], first], ends: 2 }); }
+      // (A bare triangle is one of the glyphs': always a tail.)
+      if (n === 3 || r() < 0.75) { const c = Math.floor(r() * n), tail = wayOf([0, 0], loop[c]) + between(-0.7, 0.7), first = on(loop[c], tail, between(20, 36)); lines.push({ path: r() < 0.4 ? [loop[c], first, on(first, tail + one() * between(0.7, 1.5), between(18, 28))] : [loop[c], first], ends: 2 }); }
     } else if (kind === 'broken') {
       // (A long bent line, broken at one or two of its bends.)
       const n = 3 + Math.floor(r() * 3), side = one(), whole = path([0, 0], n, (i) => side * (i % 2 ? -1 : 1) * between(0.5, 1.5)), breaks = new Set([1 + Math.floor(r() * (n - 1)), r() < 0.55 ? 1 + Math.floor(r() * (n - 1)) : -1]);
@@ -265,8 +266,8 @@ function alike(a, b) {
   for (let i = 0; i < a.length; i++) { const [x, y] = [a[i] - ma, b[i] - mb]; ab += x * y; aa += x * x; bb += y * y; }
   return ab / Math.sqrt(aa * bb || 1);
 }
-/** Too like one of the glyphs past this: the 40 are as like one another, up to 0.83. */
-const TOO_LIKE = 0.7;
+/** Too like one of the glyphs past this, as it stands (the 40 are as like one another, up to 0.83) and turned any way round, as on the ring. */
+const TOO_LIKE = { upright: 0.7, any: 0.85 };
 /**
  * A cross with its arms bent, either way round, at every lean: no gate's symbol may look like one, however it comes about. Told by its picture, and stricter than the glyphs.
  */
@@ -290,11 +291,26 @@ function firstOf(seed, tries = 0) {
   const { kind, parts } = (r() < 1 / 25 ? null : starsOf(r)) ?? partsOf(r);
   return { kind, parts, look: seen(parts) };
 }
+/** Its parts turned so far, radians, about its middle. */
+const turned = (parts, by) => { const [c, s] = [Math.cos(by), Math.sin(by)], at = (p) => [50 + (p[0] - 50) * c - (p[1] - 50) * s, 50 + (p[0] - 50) * s + (p[1] - 50) * c]; return parts.map((p) => (p.line ? { ...p, line: p.line.map(at) } : p.area ? { area: p.area.map(at) } : p.disc ? { disc: [...at(p.disc), p.disc[2]] } : { ring: [...at(p.ring), p.ring[2], p.ring[3]] })); };
+/** So many ways round it is compared with the glyphs: on the ring it is seen at any. */
+const ROUND = 24;
+/** The glyph it is most like, whichever way round, and how much: `upright`, as it stands; `any`, turned. */
+function nearest(parts, glyphs) {
+  const out = { upright: 0, any: 0, glyph: -1, by: 0 };
+  for (let i = 0; i < ROUND; i++) {
+    const by = (i * 2 * Math.PI) / ROUND, look = seen(i ? turned(parts, by) : parts);
+    glyphs.forEach((g, k) => { const v = alike(look, g); if (i === 0 && v > out.upright) out.upright = v; if (v > out.any) Object.assign(out, { any: v, glyph: k, by }); });
+  }
+  return out;
+}
 /** Its symbol: `glyphs`, the 40's own pictures (`fitted`), none of which it may look like. */
 function originOf(seed, glyphs = []) {
   for (let tries = 0; tries < 1000; tries++) {
-    const o = firstOf(seed, tries), like = Math.max(0, ...glyphs.map((g) => alike(o.look, g)));
-    if (like <= TOO_LIKE && !isBent(o.look)) return { ...o, like, tries };
+    const o = firstOf(seed, tries);
+    if (Math.max(0, ...glyphs.map((g) => alike(o.look, g))) > TOO_LIKE.upright || isBent(o.look)) continue;
+    const like = glyphs.length ? nearest(o.parts, glyphs) : { any: 0 };
+    if (like.any <= TOO_LIKE.any) return { ...o, like, tries };
   }
   throw new Error('no symbol for this seed');
 }

@@ -71,7 +71,7 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
   the ring shows the 38 glyphs and the planet's own everywhere.
 - A draft of the generator, its style still to be agreed: [draft.js](../point-of-origin/draft.js), seen by opening [draft.html](../point-of-origin/draft.html). In the glyphs'
   own style (the owner: "most of them are simple, without an accent or detached shape"; 27 of the 40 are one piece): a few stars joined up, lopsided, uneven, one in six with a small
-  piece apart, one in twenty-five a rarer picture. None like one of the 40 glyphs ([glyphs.json](../point-of-origin/glyphs.json), their pictures; 0.7 alike at most, they are up to 0.83 to one another),
+  piece apart, one in twenty-five a rarer picture. None like one of the 40 glyphs ([glyphs.json](../point-of-origin/glyphs.json), their pictures; 0.7 alike at most as it stands, they are up to 0.83 to one another, and 0.85 turned any way round, as on the ring; the owner: "Those are actually fine"). Some 65 ms each, so worked out once a gate and kept,
   nor like a cross with bent arms. To add: read at the DHD's size, on the ring. The show's, seen: https://stargate.fandom.com/wiki/Point_of_origin
 Waits on: its turn.
 
