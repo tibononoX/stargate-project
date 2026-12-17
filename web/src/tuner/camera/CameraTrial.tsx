@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon; &planet=6: six radii from the system's seventh planet, &away=900 so many, &phase=80 its sun and the eye so many degrees apart from it); docs/real-sky-plan/10 phase 8: &body=6 (the world the system's seventh planet, its gate's world's seed &seed), &land=-4.2,65 (where one comes down on it, a latitude and a longitude east of its prime meridian, degrees); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300, times real life, lets it run from there; none: live, the real moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon; &planet=6: six radii from the system's seventh planet, &away=900 so many, &phase=80 its sun and the eye so many degrees apart from it); docs/real-sky-plan/10 phase 8: &body=6 (the world the system's seventh planet, its gate's world's seed &seed), &land=-4.2,65 (where one comes down on it, a latitude and a longitude east of its prime meridian, degrees); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
 import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, starSystem, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
@@ -62,7 +62,7 @@ import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carryOf, climbMost, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, closesAt, drivenOn, driveTo, farOf, handedOver, handsAt, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, movedBy, seenCarried, spaceMost, spaceShare, squared, starsWay, sunShown, type Carry, type Far, type Meets } from './jumperSpace.ts';
 import { MIST } from './air.ts';
-import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
+import { PACES, REAL, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED } from './planet.ts';
 import { season, worldKit } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
@@ -624,7 +624,7 @@ export function CameraTrial() {
   const [debug, setDebug] = useState(KEPT?.debug ?? !asked.has('nodebug'));
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
   const [settings, setSettings] = useState<RigSettings>(KEPT?.settings ?? RIG_DEFAULTS);
-  // Its clock (dayClock.ts): live, the server's moment, the planet turning as the star map has it; held by the address (?hour=, ?day=, ?now=, the
+  // Its clock (dayClock.ts): live, the real moment, the planet turning as life goes; held by the address (?hour=, ?day=, ?now=, the
   // shots); handed through the gate. What the panel shows of it (its hour, its day from today), read again every so often as it goes.
   const [clock, setClock] = useState<DayClock>(() => openingClock(ENV, serverNow(), asked, KEPT?.clock));
   const [shown, setShown] = useState(() => hourDayOf(clock, ENV, serverNow()));
@@ -3250,15 +3250,15 @@ export function CameraTrial() {
             </label>
             <label>
               <span>
-                Time <output>{`${isLive(clock) ? 'live' : clock.speed === 0 ? 'held' : clock.speed === 1 ? 'set by hand' : 'faster'}${clock.speed > 0 ? `, a day in ${dayWords(clock.speed, dayMsOf(ENV))}` : ''}`}</output>
+                Time <output>{`${isLive(clock) ? 'live' : clock.speed === 0 ? 'held' : clock.asked === 1 ? 'real pace, set by hand' : `${clock.asked} times faster`}${clock.speed > 0 ? `, a day in ${dayWords(clock.speed, dayMsOf(ENV))}` : ''}`}</output>
                 <HelpTip label="Time">
-                  Its time runs by itself: the planet turns on its leaning axis once a day ({dayWords(1, dayMsOf(ENV))} of ours here, as the star map says) and goes round its sun in its year, so the sun, its moons and the stars rise, cross the sky and set as they would where you stand, the seasons going by. Live, its own pace from now, it is the same moment for every player, the 2D game's and the star map's. Held, it stays; faster, 10, 60 or 300 times, but a day never passes in under {DAY_LEAST / 1000} s. A world locked to its sun keeps its sun where it stands, its moons and stars still going round. An hour or a day set by hand goes on from there at the pace picked; Now goes back to the live moment. Through the gate the moment goes on: the world you come to shows its own hour then. Not kept.
+                  Its time runs by itself, as in real life: a day on Earth lasts a real day, and here {dayWords(REAL, dayMsOf(ENV))}. The planet turns on its leaning axis and goes round its sun in its year, so the sun, its moons and the stars rise, cross the sky and set as they would where you stand, the seasons going by. Live, at 1×, it is the same moment for every player, and Earth's sky is the real one right now. If it is night where you are, it stays night for hours: pick an hour, or a faster pace. Held, it stays; 10×, 60× and 300× go that many times faster than real life. The 2D game keeps its own clock, 60× real life. A world locked to its sun keeps its sun where it stands, its moons and stars still going round. An hour or a day set by hand goes on from there at the pace picked; Now goes back to the live moment, at 1×. Through the gate the moment goes on: the world you come to shows its own hour then. Not kept.
                 </HelpTip>
               </span>
               <select aria-label="Its time's pace" value={clock.asked} onChange={(e) => setClock((c) => paced(c, Number(e.target.value), dayMsOf(ENV), serverNow()))}>
                 {PACES.map((p) => (
                   <option key={p} value={p}>
-                    {p === 0 ? 'Held' : p === 1 ? 'Its own pace' : `${p} times faster`}
+                    {p === 0 ? 'Held' : p === 1 ? '1× (real)' : `${p}×`}
                   </option>
                 ))}
               </select>

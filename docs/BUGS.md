@@ -62,11 +62,9 @@ Mended; the owner has yet to see them right in the game.
 
 ## Done
 
-None confirmed yet since this list began.
+- [x] The land goes spiky and the ground is drawn wrong as the jumper takes off and starts to fly: the cockpit's lit HUD left its picture on the texture unit (30) the land's maker reads its rivers by since bf895611 (2026-12-16), and the card refused to make each beat's first piece of land, which kept another's heights (WebGL alone: the land's rules are right) · *the owner, 2026-12-17, mended the same day, seen right by the owner the same day*
 
 ## The videos
 
 1. The night flight over the rivers, world 3000, 2026-12-16: `debugRun-rivers-ground-night-16-12-26.mkv`.
 2. From space to the ground, P3W-451, 2026-12-14.
-
-- [x] The land goes spiky and the ground is drawn wrong as the jumper takes off and starts to fly: the cockpit's lit HUD left its picture on the texture unit (30) the land's maker reads its rivers by since bf895611 (2026-12-16), and the card refused to make each beat's first piece of land, which kept another's heights (WebGL alone: the land's rules are right) · *the owner, 2026-12-17, mended the same day, seen right by the owner the same day*
