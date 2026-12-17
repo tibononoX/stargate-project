@@ -60,6 +60,11 @@ No prose in the code: exact names, and a line of why where something would look 
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a square of the map, finer | [finer land](systems/finer-land.md) |
 | where a tree or a stone stands | [where things stand](systems/where-things-stand.md) |
+| a planet's map, the order it is made in | [a planet's map](systems/a-planets-map.md) |
+| its plates, its sea, its coasts, its volcanoes, its big craters | [its plates and its sea](systems/plates-and-sea.md) |
+| its warmth, its rain, its winds | [climate](systems/climate.md) |
+| its rivers, its lakes, its valleys, its old shores | [water and rivers](systems/water-and-rivers.md) |
+| where the gate stands, what biome it is there | [the gate's place](systems/the-gates-place.md) |
 | the land's colours, its passes | [land](systems/land.md), [a pass](recipes/a-pass.md) |
 | the sky, the air | [sky and air](systems/sky-and-air.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |

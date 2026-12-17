@@ -1,0 +1,65 @@
+# A planet's map
+
+## Job
+
+From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120 km each), and its plan, all that its finer levels and the gate's place are worked out from.
+**Not its job**: how its land is raised ([its plates and its sea](plates-and-sea.md)), its [climate](climate.md), its [water and rivers](water-and-rivers.md): it puts them in order; its tiles, the finer levels (next); the hills between its cells ([relief](relief.md)).
+
+## Owns
+
+- `world/src/map/mod.rs`
+- `world/src/map/making.rs`
+- `world/src/map/ways.rs`
+- `world/src/map/crew.rs`
+- `world/src/map/kit.rs`
+- `world/src/map/wet.rs`
+- `world/tests/map.rs`
+
+**Door**: `globe_plan`, `gate_orbit`, `MapOrbit`; `GlobeMap`, `MapPlan`, `small_facts`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
+
+Door sum: `97cd22f9`
+
+## In and out
+
+In: an environment, a seed, a body, its star's age (Gyr), the cells a face's side, what is read of its orbit, the pool if there is one. Out: `GlobeMap` (what is drawn and stood on) and `MapPlan`. Lists of numbers by cell: `(face * size + j) * size + i`.
+A way is from the planet's middle, its axis up, 64 bits. Any thread; nothing is kept between two maps.
+
+## How it is built
+
+In this order, each step reading only those before (`globe_plan`):
+
+1. Its cells, their neighbours (`Grid`); its plates and continents (`Crust`); its land as they, its volcanoes and its craters make it (`Raw`); the level that covers its share of sea.
+2. Its warmth by latitude (`Warmths`); its land worn to its sea, its history, its shelves, its glaciers' work (`Sea`).
+3. `Top`: its climate; its runoff, its rivers and lakes; where their rock settled; its past climates' marks; its valleys; its rivers' shapes; its loess.
+4. `Told`: its water as it is drawn, its kit, its craters' numbers, its live volcanoes.
+
+What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, over what its old high ground lies and under what its old seas' floors.
+
+## What is modular
+
+- A step: between two others in `globe_plan`, reading what those before told. What it adds for who draws is a field of `GlobeMap` or `MapPlan`, and a name more than today's: [leaving today's game](../recipes/leaving-todays-game.md).
+- A loop over cells with no order between them: `Crew::fill`.
+- Another planet of a system: `globe_plan` with its own `MapOrbit`.
+
+## What must hold
+
+- On the eight kept worlds at 32 cells, and 3000 at 96, every list is today's to the bit, every other number to its last places: `the_maps_are_today_s`.
+- The same where the answers are not: one world (107) name by name, `a_world_kept_is_today_s`; every list of all nine by its sum, `every_list_is_today_s_by_its_sum`.
+- Those sums are the answers': `the_sums_kept_are_the_answers`.
+- A map is the same whoever makes it, one thread or many: `a_map_is_the_same_whoever_makes_it`, `a_list_is_the_same_whoever_makes_it`.
+- A way is back where it was, every cell has its neighbours: `a_way_is_back_where_it_was`, `every_cell_has_its_neighbours`.
+
+## Why so
+
+- Lengths by `long`, not by `sums::hypot`: it is `Math.hypot` step by step (the largest taken out, the rest summed with what is lost). libm's differs by a last bit on four numbers in ten: which cell is beside which hangs on it.
+- Bits, not closeness, for the lists: so they came, and a choice on a hair (which way a stream runs) would hide in any tolerance. What differs by a last place is what `Math.pow` makes (a volcano's height): it tips nothing on these nine.
+- The map's numbers set by hand in today's planet viewer (its warmth, its water, its ice ages) are not moved: they come with that tool.
+
+## Cost
+
+2026-12-17, seed 3000 at 96 cells a face, 8 cores, its star system worked out with it: 155 ms with the pool (14 threads asked), 360 alone; today's, in node, 2,200 once warm, 2,800 the first time. At 32 cells: 40 to 220 ms alone, 80 with the pool for seed 3000 (today's 700).
+Alone: its climate 96 ms, its live volcanoes looked for over all its arcs some 90, its plates 63. Told by `a_map_is_the_same_whoever_makes_it` (with `--nocapture`).
+
+## State
+
+Works. Its tiles are still to be moved: `plates::finer_for`, `Shape` with its finer sizes, `lattices` and `valleys` are ready for them.
