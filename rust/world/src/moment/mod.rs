@@ -1,0 +1,201 @@
+//! A moment over a world, seen from a place: every number the shaders are given of it, the land's, the sky's, the light's.
+mod place;
+
+use std::sync::Arc;
+
+use base::bytemuck::{self, Zeroable};
+use base::num::{Pad, V2, V3 as Three, V4};
+use base::sums::smooth;
+use packet::eye;
+use rules::galaxy::GalaxySky;
+use rules::light::V3;
+use rules::weather::WeatherKind;
+
+use crate::given::{Frame, Lattices};
+use crate::numbers::covers::COVERS;
+use crate::map::ways::aside;
+use crate::pieces::{Land, Seen};
+use crate::sky::eye::{Opened, Read, Round};
+use crate::sky::given::{Seen as Opening, give_first_crowns, give_galaxy, give_light};
+use crate::sky::light::{SkyLight, land_around};
+use crate::sky::seasons::Now;
+use crate::sky::{Eye, Hour, Sky};
+use crate::tiles::LEVELS;
+use crate::worlds::{Ground, Placed, NONE, Squares, reach_of};
+
+pub use place::{At, Chart, LOOKS};
+
+/// What today's options are told as, till there are some: how near the ground's textures are read, m; its grass's and its woods' reach; its stones' depth.
+const NEAR_GROUND: [f32; 2] = [130.0, 235.0];
+const GRASS: f32 = 750.0;
+const TREES: f64 = 6500.0;
+const PARALLAX: f32 = 10.0;
+/// The planet's own drawing shows from so high over the ground, m, and wholly.
+const ALOFT: [f64; 2] = [500.0, 4500.0];
+/// Nobody stands there: under all that is.
+const NOWHERE: f32 = -9999.0;
+
+/// How one looks: on foot or flying; the tangent of half the window's width, and how many times as high as wide it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub walks: bool,
+    pub wide: f32,
+    pub tall: f32,
+}
+/// What the card has read back, as it comes: the sky's light on the land, once a world; the sky's picture's mean light, every few beats.
+#[derive(Clone, Debug, Default)]
+pub struct Back {
+    pub light: Option<SkyLight>,
+    pub read: Option<Read>,
+}
+/// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
+pub struct Moment {
+    pub frame: Box<Frame>,
+    pub sky: Box<Frame>,
+    pub lattices: Lattices,
+    /// How the window sees the pieces (packet::eye `see`).
+    pub see: [f32; 16],
+    /// By how much the sky's picture's light is told.
+    pub opened: f64,
+}
+/// A world as one is over it: what goes from a moment to the next.
+pub struct Over {
+    pub place: Arc<Placed>,
+    pub sky: Sky,
+    pub galaxy: Option<Arc<GalaxySky>>,
+    pub chart: Chart,
+    pub hour: Hour,
+    pub back: Back,
+    pub land: Land,
+    opened: Opened,
+    drawn_at: f64,
+    tones: Box<Now>,
+    ground: Ground,
+    /// The ground under the eye, over the gate's, m: as last read.
+    under: f64,
+    around: V3,
+}
+
+impl Over {
+    /// None: its system cannot say where it is. Some tenth of a second's work: aside.
+    pub fn new(place: Arc<Placed>, galaxy: Option<Arc<GalaxySky>>, land: Land) -> Option<Over> {
+        let sky = Sky::new(&place)?;
+        let size = place.mapped.map.size;
+        Some(Over {
+            sky,
+            galaxy,
+            chart: Chart::default(),
+            hour: Hour::default(),
+            back: Back::default(),
+            land,
+            opened: Opened::default(),
+            drawn_at: 1.0,
+            tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
+            ground: Ground::new(size),
+            under: 0.0,
+            around: [0.2; 3],
+            place,
+        })
+    }
+    pub fn radius(&self) -> f64 {
+        self.place.globe.radius
+    }
+    /// The ground under a way, over the gate's, m: none where its squares are not there yet.
+    pub fn ground(&mut self, way: V3, squares: &Squares) -> Option<f64> {
+        let p = &*self.place;
+        self.ground.hold(p, way, |k| squares.get(k)).then(|| self.ground.bed(p, way).max(if self.place.mapped.map.kit.no_water > 0.5 { f64::MIN } else { p.globe.land[0] }))
+    }
+    /// Where the eye is, for its sky.
+    pub fn eye(&self, at: &At, walks: bool) -> Eye {
+        let high = (at.y - self.under).max(0.0);
+        Eye { up: at.up, frame: self.chart.frame(at.up), y: at.y, high, aloft: (!walks).then(|| smooth(ALOFT[0], ALOFT[1], high)) }
+    }
+    /// What its pieces are chosen by.
+    pub fn seen(&self, at: &At, v: &View) -> Seen {
+        let axes = self.chart.frame(at.up);
+        let see = eye::see(&looks(at, v), v.tall);
+        let row = |r: usize| [0, 1, 2].map(|c| f64::from(see[4 * c + r]));
+        let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
+            let (w, a) = (row(3), row(axis));
+            [w[0] + sign * a[0], w[1] + sign * a[1], w[2] + sign * a[2], 0.0]
+        });
+        Seen { up: at.up, high: at.y, ground: self.under, axes, sides }
+    }
+
+    /// Its sky, its light and its land at a time (the server's ms), `s` seconds after the last moment told; its pieces have been chosen (`land.beat`).
+    pub fn at(&mut self, at: &At, v: &View, squares: &Squares, time: f64, s: f64, forced: Option<WeatherKind>, out: &mut Moment) {
+        if let Some(y) = self.ground(at.up, squares) {
+            self.under = y;
+        }
+        let eye = self.eye(at, v.walks);
+        self.sky.at(time, forced, &eye, &mut self.hour);
+        self.sky.tones.now(self.hour.season, &mut self.tones);
+        self.look_round(at);
+        let none = SkyLight { values: Vec::new(), top: 1.0 };
+        let table = self.back.light.as_ref();
+        if let Some(t) = table {
+            let round = Round { reflects: rules::light::lum(self.around), lamps: [0.0; 3], sun_seen: 1.0, look: None, room: None };
+            let want = self.sky.wanted(&self.hour, &eye, t, self.back.read, &round);
+            self.opened = self.opened.settled(want.open, None, s);
+        }
+        let adapt = self.opened.adapt;
+        let seen = Opening { adapt, drawn_at: self.drawn_at, stars: 1.0, sun_seen: 1.0, look: None };
+        let f = &mut *out.frame;
+        self.sky.give(&self.hour, &eye, &seen, f);
+        self.sky.give_seasons(&self.hour, &self.tones, f);
+        give_galaxy(self.galaxy.as_deref(), f);
+        give_first_crowns(f);
+        if let Some(t) = table.or(Some(&none)).filter(|t| !t.values.is_empty()) {
+            let light = self.sky.land_light(&self.hour, &eye, t, self.under - self.place.globe.land[0], self.sky.exposure * adapt);
+            give_light(&light, self.around, f);
+        }
+        self.give_land(at, v, &eye, squares, f);
+        self.land.give(&self.place, &self.seen(at, v), f, &mut out.lattices);
+        *out.sky = *out.frame;
+        self.sky.give_own(&self.hour, &eye, &seen, &mut out.sky);
+        out.see = eye::see(&looks(at, v), v.tall);
+        out.opened = self.sky.exposure * adapt;
+        self.drawn_at = adapt;
+    }
+    /// What the ground under the eye gives back of its light.
+    fn look_round(&mut self, at: &At) {
+        let h = self.ground.here(&self.place, at.up);
+        let mut shares = [0.0; 32];
+        if let Some(k) = COVERS.iter().position(|c| *c == h.cover) {
+            shares[k] = 1.0;
+        }
+        self.around = land_around(&shares, f64::from(h.half), h.cover.wooded(), &self.tones, &self.sky.colors);
+    }
+    /// The land's numbers that are the same whatever its piece.
+    fn give_land(&self, at: &At, v: &View, eye: &Eye, squares: &Squares, f: &mut Frame) {
+        let (g, r) = (&self.place.globe, self.radius());
+        g.give(f);
+        g.look_from(f, at.up);
+        let turn = self.chart.turn.map(|v| Pad { v: three(v), pad: 0.0 });
+        (f.u_chart, f.u_origin) = (turn, turn);
+        let [x, z] = self.chart.flat(at.up, r).map(|v| v as f32);
+        (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
+        let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
+        f.u_gateAt = V2::new(x, z);
+        f.u_way = bytemuck::cast::<[f32; 12], [Pad; 3]>(eye::way(&looks(at, v), v.tall));
+        (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);
+        f.u_treesTo = if eye.aloft.is_some() && eye.high >= TREES { 0.0 } else { TREES as f32 };
+        f.u_fade = [V4::new(1.0, 1.0, 1.0, 1.0); 32];
+        let km = r / 1000.0;
+        let focus = aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r));
+        f.u_mapFocus = three(focus);
+        let reach: [f32; LEVELS as usize] = core::array::from_fn(|l| (reach_of(l as u32 + 1, km) / NONE * squares.reach) as f32);
+        (f.u_levelReach, f.u_levelSeen) = (V4::from(reach), V4::new(1.0, 1.0, 1.0, 1.0));
+    }
+}
+impl Default for Moment {
+    fn default() -> Moment {
+        Moment { frame: Box::new(Frame::zeroed()), sky: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), see: [0.0; 16], opened: 1.0 }
+    }
+}
+fn looks(at: &At, v: &View) -> packet::Eye {
+    packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, at: [0.0; 3], wide: v.wide }
+}
+fn three(v: V3) -> Three<f32> {
+    Three::from(v.map(|c| c as f32))
+}

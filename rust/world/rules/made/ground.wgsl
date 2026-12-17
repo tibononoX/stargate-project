@@ -420,3 +420,16 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
   }
   return c;
 }
+
+fn mixed(v_in: vec3u) -> u32 {
+  var v = v_in;
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  v ^= v >> vec3u(16u);
+  v.x += v.y * v.z;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  return (v.x ^ v.y) ^ v.z;
+}

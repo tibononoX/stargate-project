@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/cover
+//! uses: bound, made/blocks, made/cover, made/ground, sums
 
 const G_REPEAT: array<f32, 3> = array<f32, 3>(1.7, 7.3, 31.0);
 
@@ -182,4 +182,67 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
 fn groundPlanes(n: vec3f) -> vec3f {
   let a: vec3f = pow(abs(vec3f(n.y, n.x, n.z)), vec3f(6.0));
   return a / (a.x + a.y + a.z);
+}
+
+const SIDE: f32 = 512.0;
+
+// A cell's own random, k its use: the lattice wrapped at period cells.
+fn rnd(c_in: vec2i, period: i32, k: i32) -> f32 {
+  var c = c_in;
+  c = ((c % period) + period) % period;
+  return f32(mixed(vec3u(vec2u(c), fr.u_paint_seed ^ u32(k * 7919 + fr.u_paint_variant * 104729 + fr.u_paint_material * 1299709))) & 0xffffffu) / 16777215.0;
+}
+
+// Noise over the layer, its coarsest period cells a side, four octaves.
+fn fbm(uv: vec2f, period: i32, k: i32) -> f32 {
+  var s: f32 = 0.0;
+  var a: f32 = 0.5;
+  var n: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let pe: i32 = period << u32(i);
+    s += a * vnoise(uv * f32(pe), pe, k + 11 * i);
+    n += a;
+    a *= 0.5;
+  }
+  return s / n;
+}
+
+// Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
+fn cells(uv: vec2f, period: i32, k: i32, rel: ptr<function, vec2f>) -> vec3f {
+  let p: vec2f = uv * f32(period);
+  let i: vec2i = vec2i(floor(p));
+  let t: vec2f = fract(p);
+  var d1: f32 = 9.0;
+  var d2: f32 = 9.0;
+  var id: f32 = 0.0;
+  *rel = vec2f(0.0);
+  for (var y: i32 = -1; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      let c: vec2i = i + vec2i(x, y);
+      let pt: vec2f = vec2f(f32(x), f32(y)) + 0.15 + 0.7 * vec2f(rnd(c, period, k), rnd(c, period, k + 1));
+      let d: f32 = length(pt - t);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+        id = rnd(c, period, k + 2);
+        *rel = t - pt;
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  return vec3f(d1, d2, id);
+}
+
+// A dome over a cell's point (rel, in cells), so wide: 1 at its middle, 0 at its edge.
+fn dome(rel: vec2f, wide: f32) -> f32 {
+  return sqrt(max(0.0, 1.0 - dot(rel, rel) / (wide * wide)));
+}
+
+// A stick lying in a cell, turned by its own random (id), half so long and so thick (in cells): how high it stands, rounded.
+fn stick(rel: vec2f, id: f32, half_: f32, thick: f32) -> f32 {
+  let a: f32 = 6.283 * id;
+  let r: vec2f = vec2f(rel.x * cos_(a) + rel.y * sin_(a), rel.y * cos_(a) - rel.x * sin_(a));
+  let d: f32 = length(vec2f(max(abs(r.x) - half_, 0.0), r.y));
+  return sqrt(max(0.0, 1.0 - (d * d) / (thick * thick)));
 }

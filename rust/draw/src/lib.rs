@@ -1,7 +1,7 @@
 pub mod bound;
 pub mod data;
 pub mod dxil;
-pub mod eye;
+pub use packet::eye;
 mod frame;
 pub mod given;
 pub mod ground;

@@ -19,13 +19,15 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f' };
+/** Put together by places.ts; the others are as a view was drawn with them. */
+const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** What the processor works out too: these, and all they use, go with the rules (world/rules/made). */
 const PLACES = ['grown', 'roof', 'under', 'lies'];
 const passes = Object.entries(STAGES).flatMap(([name, stages]) =>
   [...stages].map((s) => {
     const stage = s === 'v' ? 'vertex' : 'fragment';
-    const text = readFileSync(name === 'air' ? airText() : PLACES.includes(name) || name === 'maker' ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
+    const text = readFileSync(name === 'air' ? airText() : TOLD.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
       // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
       .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt');
     return { name: `${name}${s === 'v' ? '_corners' : ''}`, stage, t: translated(text, { stage, frame: 'fr', perDraw: ['u_see'] }) };

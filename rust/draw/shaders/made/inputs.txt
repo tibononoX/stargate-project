@@ -16,3 +16,8 @@ roof in
 under in 
 lies in 
 maker in 
+many in 
+skylight in 
+skyview in 
+aurora in v_at:vec2
+paint in 

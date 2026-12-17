@@ -2,7 +2,7 @@
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
-use draw::ground::MOST;
+use draw::ground::{MOST, SQUARES};
 use draw::scene::Scene;
 use world::pieces::{Detail, Land, Seen};
 use world::worlds::{Eye, Which, Worlds};
@@ -22,7 +22,7 @@ fn seen(scene: &Scene) -> Seen {
 /// The land of a view made again, wholly: how long it took is told.
 pub fn made(card: &Card, pool: &Pool, scene: &mut Scene, which: Which) -> Result<(), String> {
     let from = Instant::now();
-    let mut worlds = Worlds::new(1, 128, pool.threads());
+    let mut worlds = Worlds::new(1, SQUARES, pool.threads());
     let id = worlds.ask(which, Need::Ahead, pool).ok_or("no room for a world")?;
     while !worlds.get(id).is_some_and(|w| w.ready()) {
         worlds.beat(&[], pool);

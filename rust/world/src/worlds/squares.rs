@@ -15,8 +15,9 @@ impl Place for TileKey {
     }
 }
 
-/// How far round an eye a level is wanted, in its own cells.
-const REACH: f64 = 34.0;
+/// How far round an eye a level is wanted, in its own cells: past so much of its reach nothing of it shows.
+const REACH: f64 = 40.0 * NONE;
+pub const NONE: f64 = 0.85;
 /// Higher than so many times its reach over the ground, a level is not seen.
 const SEEN: f64 = 6.0;
 /// So much of the room is kept for what is wanted besides.
@@ -28,6 +29,10 @@ pub struct Eye {
     pub at: V3,
     pub high: f64,
     pub reach: f64,
+}
+/// How far round an eye a level reaches, in radii, times its own.
+pub fn reach_of(level: u32, radius_km: f64) -> f64 {
+    REACH * cell_km(level, radius_km) / radius_km
 }
 /// How useful a square is: the finest by far first, then the nearest.
 pub type Worth = f32;
@@ -111,7 +116,7 @@ impl Squares {
             let at = aside(eye.at.map(|v| v / lift), radius_km).map(|v| v * lift);
             self.round.clear();
             for level in 1..=LEVELS {
-                let own = REACH * cell_km(level, radius_km) / radius_km;
+                let own = reach_of(level, radius_km);
                 if eye.high < SEEN * own * p.globe.radius {
                     round(level, at, own * eye.reach, |key, off| self.round.push((off / (own * eye.reach), key)));
                 }

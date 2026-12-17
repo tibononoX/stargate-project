@@ -1,4 +1,5 @@
-use packet::Eye;
+//! An eye: its ways, how the window sees by them.
+use crate::Eye;
 
 type V = [f32; 3];
 fn dot(a: V, b: V) -> f32 {

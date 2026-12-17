@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/globe
+//! uses: bound, lattice, made/blocks, made/globe
 
 fn glareAt(d: vec3f) -> vec3f {
   let off: f32 = max(0.3, degrees(acos(clamp(dot(d, fr.u_glareWay), -1.0, 1.0))));
@@ -292,4 +292,48 @@ fn level_() -> f32 {
 fn takes(u: ptr<function, f32>, often: f32) -> bool {
   *u -= often * fr.u_area;
   return (*u) < 0.0;
+}
+
+fn hash(n: f32) -> f32 {
+  return fract(sin(n) * 43758.5453);
+}
+
+fn turb(x: f32) -> f32 {
+  return (vnoise(x) * 0.65 + vnoise(x * 2.3 + 7.7) * 0.35) * 2.0 - 1.0;
+}
+
+// How far a ribbon strays from its ring along the oval (km), as the 2D's (lib/glAurora.ts path).
+fn path(along: f32, k: f32, act: f32, t: f32, f: f32, dance: f32) -> f32 {
+  let a1: f32 = 300.0 + 250.0 * act;
+  let a2: f32 = 70.0 + 50.0 * act;
+  var m: f32 = a1 * sin(along / 1100.0 + t * 0.003 + k * 2.4 + fr.u_aurora_state.w) + a2 * sin(along / 360.0 - f * 0.004 + k * 4.1) + 10.0 * sin(along / 92.0 + f * 0.02 + k * 2.3);
+  let rough: f32 = smoothstep(0.15, 0.75, vnoise(along / 850.0 + t * 0.004 + k * 19.0)) * (0.6 + 0.6 * dance);
+  // (Each kink no taller than a fifth of its length: no marbled contour lines, the owner's no-go.)
+  m += rough * ((70.0 + 70.0 * act) * turb(along / 650.0 + f * 0.004 + k * 9.0) + (30.0 + 25.0 * act) * turb(along / 280.0 + f * 0.008 + k * 6.0) + (4.0 + 4.0 * act) * turb(along / 80.0 - f * 0.03 + k * 3.0));
+  return m;
+}
+
+// Where a way from o meets a ball about the middle: its two distances along it (none: x > y).
+fn ball(o: vec3f, d: vec3f, r: f32) -> vec2f {
+  let b: f32 = dot(o, d);
+  let disc: f32 = b * b - (dot(o, o) - r * r);
+  if (disc < 0.0) {
+    return vec2f(1.0, -1.0);
+  }
+  let q: f32 = sqrt(disc);
+  return vec2f(-b - q, -b + q);
+}
+
+// The oval's latitude at a way from the middle: its magnetic latitude, less on its day side (its night side's edges there nearer the pole); and round
+// it from midnight (radians: 0 at midnight, ±pi at noon).
+fn ovalAt(w: vec3f, east: vec3f) -> vec2f {
+  let z: f32 = dot(w, fr.u_aurora_pole);
+  let flat_: vec3f = w - fr.u_aurora_pole * z;
+  let round_: f32 = atan2(dot(flat_, east), dot(flat_, fr.u_aurora_night));
+  return vec2f(asin(min(1.0, abs(z))) - (0.5 - 0.5 * cos(round_)) * fr.u_aurora_oval.z, round_);
+}
+
+// Flat tones with a soft edge a texel or so wide (crisp, never photographic).
+fn step_(e: f32, v: f32) -> f32 {
+  return smoothstep(e - 0.02, e + 0.02, v);
 }
