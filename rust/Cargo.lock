@@ -120,6 +120,7 @@ dependencies = [
  "glam",
  "libm",
  "num_cpus",
+ "web-time",
 ]
 
 [[package]]
@@ -341,6 +342,7 @@ dependencies = [
  "pollster",
  "wgpu",
  "winit",
+ "world",
 ]
 
 [[package]]

@@ -3,6 +3,8 @@
 use core::fmt::Write;
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU64, AtomicUsize, Ordering::Relaxed};
 
+use web_time::Instant;
+
 /// What took time, where, from when, ns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Span {
@@ -30,7 +32,7 @@ struct Entry {
 /// The last so many things that took time, always kept, told when a frame is late. Off, it costs a look at one flag.
 pub struct Profiler {
     on: AtomicBool,
-    clock: fn() -> u64,
+    began: Instant,
     ring: Box<[Entry]>,
     at: AtomicUsize,
 }
@@ -44,7 +46,7 @@ pub struct Open<'a> {
 impl Drop for Open<'_> {
     fn drop(&mut self) {
         if self.from > 0 {
-            self.of.note(self.name, self.lane, self.from, (self.of.clock)().saturating_sub(self.from));
+            self.of.note(self.name, self.lane, self.from, self.of.now().saturating_sub(self.from));
         }
     }
 }
@@ -52,18 +54,18 @@ impl Drop for Open<'_> {
 const LANES: [Lane; 3] = [Lane::Frame, Lane::Job, Lane::Card];
 
 impl Profiler {
-    /// `clock`: ns, never 0.
-    pub fn new(room: usize, clock: fn() -> u64) -> Profiler {
-        Profiler { on: AtomicBool::new(true), clock, ring: (0..room).map(|_| Entry::default()).collect(), at: AtomicUsize::new(0) }
+    pub fn new(room: usize) -> Profiler {
+        Profiler { on: AtomicBool::new(true), began: Instant::now(), ring: (0..room).map(|_| Entry::default()).collect(), at: AtomicUsize::new(0) }
     }
     pub fn turn(&self, on: bool) {
         self.on.store(on, Relaxed);
     }
+    /// ns since it was made, never 0.
     pub fn now(&self) -> u64 {
-        (self.clock)()
+        self.began.elapsed().as_nanos() as u64 + 1
     }
     pub fn span(&self, lane: Lane, name: &'static &'static str) -> Open<'_> {
-        Open { of: self, name, lane, from: if self.on.load(Relaxed) { (self.clock)() } else { 0 } }
+        Open { of: self, name, lane, from: if self.on.load(Relaxed) { self.now() } else { 0 } }
     }
     pub fn note(&self, name: &'static &'static str, lane: Lane, from: u64, took: u64) {
         let e = &self.ring[self.at.fetch_add(1, Relaxed) % self.ring.len()];
@@ -106,13 +108,9 @@ impl Profiler {
 mod tests {
     use super::*;
 
-    fn clock() -> u64 {
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64)
-    }
-
     #[test]
     fn the_last_things_are_kept_and_off_costs_nothing() {
-        let p = Profiler::new(4, clock);
+        let p = Profiler::new(4);
         let from = p.now();
         for name in [&"a", &"b", &"c", &"d", &"e"] {
             drop(p.span(Lane::Frame, name));

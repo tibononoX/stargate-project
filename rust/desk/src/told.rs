@@ -1,0 +1,86 @@
+pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worlds/: 1km if none] [told]
+  --vulkan          by Vulkan, not Direct3D 12
+  --fxc             by Direct3D's old compiler
+  --by-text         Direct3D's code not kept between starts: made by wgpu from the texts
+  --unchecked       the shaders without the checks a page must have
+  --full, --free    full screen; as many frames as the card can
+  --shot=<file>     the view drawn once, its colours written there, no window
+  --time=200        so many frames timed, no window
+  --weigh=near.living   what each of its functions costs its compiler, no window
+  --lose            with --shot: the card lost on purpose after a picture, and all made again
+  --salt=7          the shaders' texts changed, so that nothing kept is used
+  --size=1280x720   the picture's size
+  --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
+
+/// What the program is told as it is started.
+#[derive(Clone, Default)]
+pub struct Told {
+    pub help: bool,
+    pub view: String,
+    pub by: By,
+    pub full: bool,
+    pub free: bool,
+    pub lose: bool,
+    pub shot: Option<String>,
+    pub time: Option<usize>,
+    pub weigh: Option<String>,
+    pub size: Option<[u32; 2]>,
+    pub eye: Option<Vec<f32>>,
+}
+/// How the card is spoken to.
+#[derive(Clone, Copy, Default)]
+pub struct By {
+    pub vulkan: bool,
+    pub fxc: bool,
+    pub text: bool,
+    pub unchecked: bool,
+    pub salt: Option<u32>,
+}
+
+impl Told {
+    pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
+        let mut t = Told { view: "1km".into(), ..Told::default() };
+        for a in args {
+            let (name, value) = a.split_once('=').unwrap_or((&a, ""));
+            let wrong = || format!("{a}?\n{HELP}");
+            match name {
+                "--help" => t.help = true,
+                "--vulkan" => t.by.vulkan = true,
+                "--fxc" => t.by.fxc = true,
+                "--by-text" => t.by.text = true,
+                "--unchecked" => t.by.unchecked = true,
+                "--full" => t.full = true,
+                "--free" => t.free = true,
+                "--lose" => t.lose = true,
+                "--shot" => t.shot = Some(value.into()),
+                "--weigh" => t.weigh = Some(value.into()),
+                "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
+                "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
+                "--size" => {
+                    let (w, h) = value.split_once('x').ok_or_else(wrong)?;
+                    t.size = Some([w.parse().map_err(|_| wrong())?, h.parse().map_err(|_| wrong())?]);
+                }
+                "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                view if !view.starts_with("--") => t.view = view.into(),
+                _ => return Err(wrong()),
+            }
+        }
+        Ok(t)
+    }
+
+    pub fn window(&self) -> bool {
+        self.shot.is_none() && self.time.is_none() && self.weigh.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_not_known_is_refused() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
+        assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
+    }
+}

@@ -1,0 +1,106 @@
+use wgpu::naga;
+use wgpu::naga::back::hlsl;
+
+use crate::bound::{Bind, What, made};
+
+/// Direct3D 12's own code kept between starts: wgpu keeps none there, and compiles each text anew. Who keeps it, and who compiles it, is the program's affair.
+pub trait Dxil: Send + Sync {
+    fn kept(&self, key: u64) -> Option<Vec<u8>>;
+    /// `stage`: `ps_6_0`.
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String>;
+}
+
+/// A text as it is given to the compiler.
+pub(crate) struct Text<'a> {
+    pub text: &'a str,
+    pub stage: naga::ShaderStage,
+    pub entry: &'a str,
+    pub constants: &'a [(&'static str, f64)],
+    /// What its vertices go on to: what it does not read is not handed over.
+    pub pixels: Option<&'a str>,
+    pub own: &'a [Bind],
+    pub unchecked: bool,
+}
+
+/// Changed with what is made below, so that nothing kept from before is taken.
+const MADE_BY: &str = "wgpu 31.0.1, 1";
+
+impl Text<'_> {
+    pub fn code(&self, of: &dyn Dxil) -> Result<Vec<u8>, String> {
+        let key = self.key();
+        if let Some(code) = of.kept(key) {
+            return Ok(code);
+        }
+        let (hlsl, entry) = self.hlsl()?;
+        let stage = match self.stage {
+            naga::ShaderStage::Vertex => "vs_6_0",
+            naga::ShaderStage::Fragment => "ps_6_0",
+            _ => "cs_6_0",
+        };
+        of.made(key, &hlsl, stage, &entry)
+    }
+
+    fn key(&self) -> u64 {
+        let more = format!("{MADE_BY} {:?} {} {:?} {:?} {:?} {}", self.stage, self.entry, self.constants, self.own, made::SHARED, self.unchecked);
+        [self.text, self.pixels.unwrap_or(""), &more].iter().flat_map(|t| t.bytes().chain([0])).fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+    }
+
+    fn hlsl(&self) -> Result<(String, String), String> {
+        let read = |t: &str| naga::front::wgsl::parse_str(t).map_err(|e| e.emit_to_string(t));
+        let module = read(self.text)?;
+        let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&module).map_err(|e| format!("{e:?}"))?;
+        let constants = self.constants.iter().map(|(n, v)| ((*n).to_string(), *v)).collect();
+        let (module, info) = naga::back::pipeline_constants::process_overrides(&module, &info, Some((self.stage, self.entry)), &constants).map_err(|e| e.to_string())?;
+        let pixels = self.pixels.map(read).transpose()?;
+        let next = pixels.as_ref().and_then(|m| hlsl::FragmentEntryPoint::new(m, "pixels"));
+        let options = registers(self.own, !self.unchecked);
+        let pipeline = hlsl::PipelineOptions { entry_point: Some((self.stage, self.entry.into())), multisampled: false };
+        let mut out = String::new();
+        let told = hlsl::Writer::new(&mut out, &options, &pipeline).write(&module, &info, next.as_ref()).map_err(|e| e.to_string())?;
+        let entry = told.entry_point_names.into_iter().next().ok_or("no entry")?.map_err(|e| e.to_string())?;
+        Ok((out, entry))
+    }
+}
+
+/// Which register each bound thing is in: as wgpu numbers them (wgpu-hal 31, dx12/device.rs `create_pipeline_layout`), which it tells nobody.
+fn registers(own: &[Bind], checks: bool) -> hlsl::Options {
+    let mut o = hlsl::Options {
+        shader_model: hlsl::ShaderModel::V6_0,
+        fake_missing_bindings: false,
+        restrict_indexing: checks,
+        force_loop_bounding: checks,
+        ..Default::default()
+    };
+    let target = |register| hlsl::BindTarget { register, ..Default::default() };
+    o.sampler_heap_target = hlsl::SamplerHeapBindTargets { standard_samplers: target(0), comparison_samplers: target(2048) };
+    let (mut blocks, mut reads, mut writes) = (0, 0, 0);
+    let next = |n: &mut u32| {
+        *n += 1;
+        target(*n - 1)
+    };
+    for (group, binds) in made::SHARED.iter().copied().chain([own]).enumerate() {
+        let group = group as u32;
+        let at = |b: &Bind| naga::ResourceBinding { group, binding: b.at };
+        for b in binds {
+            let t = match b.what {
+                What::Numbers => next(&mut blocks),
+                What::Picture(..) | What::List(false) => next(&mut reads),
+                What::List(true) => next(&mut writes),
+                What::Sampler(_) | What::Draw => continue,
+            };
+            o.binding_map.insert(at(b), t);
+        }
+        let samplers = binds.iter().filter(|b| matches!(b.what, What::Sampler(_)));
+        for (k, b) in samplers.enumerate() {
+            o.binding_map.insert(at(b), hlsl::BindTarget { space: 255, ..target(k as u32) });
+        }
+        if binds.iter().any(|b| matches!(b.what, What::Sampler(_))) {
+            o.sampler_buffer_binding_map.insert(hlsl::SamplerIndexBufferKey { group }, next(&mut reads));
+        }
+        for b in binds.iter().filter(|b| b.what == What::Draw) {
+            o.binding_map.insert(at(b), hlsl::BindTarget { restrict_indexing: true, ..next(&mut blocks) });
+        }
+    }
+    o.special_constants_binding = Some(target(blocks));
+    o
+}

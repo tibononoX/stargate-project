@@ -3,8 +3,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
+use wgpu::naga::ShaderStage;
 
-use crate::bound::{Program, made};
+use crate::bound::{Bind, Program, made};
+use crate::dxil::{self, Dxil};
 use crate::groups;
 use crate::list::{Deep, FRAME, Into, Pass, Res};
 use crate::pictures;
@@ -44,10 +46,12 @@ pub struct Programs {
 }
 
 /// How the texts are given to the compiler.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Trust {
     /// Without the checks a page must have: no index out of its list, no loop without an end, as the checked ones showed.
     pub unchecked: bool,
+    /// Where Direct3D's code is kept, if it is.
+    pub dxil: Option<Arc<dyn Dxil>>,
     /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
     pub salt: Option<u32>,
 }
@@ -56,8 +60,10 @@ struct Order {
     device: wgpu::Device,
     name: &'static str,
     base: &'static str,
+    entry: &'static str,
     texts: Texts,
     layout: wgpu::PipelineLayout,
+    own: &'static [Bind],
     tile: Option<u32>,
     screen: wgpu::TextureFormat,
     trust: Trust,
@@ -90,7 +96,7 @@ impl Programs {
     }
 
     /// Asked for again wherever its text is not the one it was made from. Answers how many.
-    pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
+    pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
         let (shared, own, screen) = (&self.shared, &self.own, self.screen);
         let mut asked = 0;
         for s in &mut self.slots {
@@ -101,7 +107,7 @@ impl Programs {
             s.texts = new.unwrap_or_else(|| s.texts.clone());
             let layouts = [Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), own.get(s.base)];
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(s.base), bind_group_layouts: &layouts, immediate_size: 0 });
-            let order = Order { device: device.clone(), name: s.program.name, base: s.base, texts: s.texts.clone(), layout, tile: s.tile, screen, trust };
+            let order = Order { device: device.clone(), name: s.program.name, base: s.base, entry: s.program.entry, texts: s.texts.clone(), layout, own: s.program.own, tile: s.tile, screen, trust: trust.clone() };
             s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| order.made()));
             asked += 1;
         }
@@ -109,7 +115,7 @@ impl Programs {
     }
 
     /// Those that came taken in. Answers their names, and what was wrong: those are drawn with as they were.
-    pub fn take(&mut self) -> (Vec<&'static str>, Vec<String>) {
+    pub fn take(&mut self) -> (Vec<&'static str>, Vec<(&'static str, String)>) {
         let (mut done, mut wrong) = (Vec::new(), Vec::new());
         for s in &mut self.slots {
             let Some(a) = &mut s.asked else { continue };
@@ -120,8 +126,8 @@ impl Programs {
                     s.took = took;
                     done.push(s.program.name);
                 }
-                State::Done(Err(e)) => wrong.push(e),
-                State::Failed => wrong.push(format!("{}: its compiler gave up", s.program.name)),
+                State::Done(Err(e)) => wrong.push((s.program.name, e)),
+                State::Failed => wrong.push((s.program.name, "its compiler gave up".into())),
             }
             s.asked = None;
         }
@@ -152,7 +158,7 @@ impl Order {
     fn made(&self) -> Result<(Made, u64), String> {
         let from = web_time::Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
-        let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
+        let made = if let Some(run) = &self.texts.run { self.runs(run)? } else { self.draws()? };
         for s in scopes.into_iter().rev() {
             if let Some(Some(e)) = now_there(s.pop()) {
                 return Err(format!("{}: {e}", self.name));
@@ -161,10 +167,16 @@ impl Order {
         Ok((made, from.elapsed().as_nanos() as u64))
     }
 
-    fn module(&self, text: &str) -> wgpu::ShaderModule {
+    /// A text and its own constants made into a module: by the code kept for it if there is some, its constants then in it.
+    fn module(&self, text: &str, stage: ShaderStage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
+        let constants = self.constants(&text);
+        if let Some(of) = &self.trust.dxil {
+            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: self.own, unchecked: self.trust.unchecked }.code(&**of)?;
+            return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
+        }
         let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };
-        if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }
+        Ok((if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }, constants))
     }
 
     fn constants(&self, text: &str) -> Vec<(&'static str, f64)> {
@@ -173,19 +185,20 @@ impl Order {
         all.into_iter().filter(|(n, _)| text.contains(&format!("override {n}"))).filter_map(|(n, v)| Some((n, v?))).collect()
     }
 
-    fn runs(&self, text: &str) -> Made {
-        let (module, constants) = (self.module(text), self.constants(text));
-        Made::Runs(self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+    fn runs(&self, text: &str) -> Result<Made, String> {
+        let entry = self.entry;
+        let (module, constants) = self.module(text, ShaderStage::Compute, entry, None)?;
+        Ok(Made::Runs(self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
             module: &module,
-            entry_point: None,
+            entry_point: Some(entry),
             compilation_options: wgpu::PipelineCompilationOptions { constants: &constants, zero_initialize_workgroup_memory: true },
             cache: None,
-        }))
+        })))
     }
 
-    fn draws(&self) -> Made {
+    fn draws(&self) -> Result<Made, String> {
         let text = |t: &Option<Arc<str>>| t.clone().unwrap_or_else(|| Arc::from(""));
         let (corners, pixels) = (text(&self.texts.corners), text(&self.texts.pixels));
         let pass = FRAME.iter().find(|p| p.programs.contains(&self.base));
@@ -195,8 +208,9 @@ impl Order {
         };
         let targets = targets(colours, self.screen);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
-        let (of_corners, of_pixels) = (self.module(&corners), (!pixels.is_empty()).then(|| self.module(&pixels)));
-        let (a, b) = (self.constants(&corners), self.constants(&pixels));
+        let next = (!pixels.is_empty()).then_some(&*pixels);
+        let (of_corners, a) = self.module(&corners, ShaderStage::Vertex, "corners", next)?;
+        let of_pixels = next.map(|t| self.module(t, ShaderStage::Fragment, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
         let grid = wgpu::vertex_attr_array![0 => Float32x2];
         let piece = wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];
@@ -205,17 +219,17 @@ impl Order {
             Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &piece }),
         ];
         let strip = matches!(self.base, "mark" | "sky");
-        Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
             vertex: wgpu::VertexState { module: &of_corners, entry_point: Some("corners"), compilation_options: options(&a), buffers: if matches!(self.base, "pack" | "near" | "far" | "copy") { &buffers } else { &[] } },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: depth.map(|(r, d)| deep(self.base, r, d)),
             multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
-            fragment: of_pixels.as_ref().map(|module| wgpu::FragmentState { module, entry_point: Some("pixels"), compilation_options: options(&b), targets: &targets }),
+            fragment: of_pixels.as_ref().map(|(module, b)| wgpu::FragmentState { module, entry_point: Some("pixels"), compilation_options: options(b), targets: &targets }),
             multiview_mask: None,
             cache: None,
-        }))
+        })))
     }
 }
 
@@ -223,6 +237,14 @@ fn salted(text: &str, salt: u32) -> String {
     let by = f64::from(salt % 1_000_000 + 7) * 1e-12;
     let other = if text.contains("-> @location(0) vec4f") { format!("  return o + {by:.12};\n}}") } else { format!("  return o + u32(at.x < -{by:.12});\n}}") };
     text.replace("  return o;\n}", &other)
+}
+
+#[allow(unsafe_code)]
+fn by_code(device: &wgpu::Device, name: &str, entry: &str, code: &[u8]) -> wgpu::ShaderModule {
+    let entries = [wgpu::PassthroughShaderEntryPoint { name: entry.into(), workgroup_size: (1, 1, 1) }];
+    let d = wgpu::ShaderModuleDescriptorPassthrough { label: Some(name), entry_points: (&entries[..]).into(), dxil: Some(code.into()), ..Default::default() };
+    // SAFETY: made from a text that was checked, for the registers its layout has (dxil.rs); tests/kept.rs holds both ways to one picture.
+    unsafe { device.create_shader_module_passthrough(d) }
 }
 
 #[allow(unsafe_code)]

@@ -14,6 +14,8 @@ pub struct Program {
     pub corners: Option<Joined>,
     pub pixels: Option<Joined>,
     pub run: Option<Joined>,
+    /// Where `run` begins.
+    pub entry: String,
 }
 
 pub struct Programs {
@@ -75,9 +77,9 @@ fn one(l: &Library, w: &[&str], name: String, swaps: &Swaps) -> Result<Program, 
     let of = |root: &str, entry: &str| if root == "-" { Ok(None) } else { l.joined_with(root, &[entry], true, swaps).map(Some).map_err(|e| format!("{name}: {e}")) };
     Ok(if w[0] == "run" {
         let (root, entry) = w[2].split_once('.').ok_or(format!("programs.txt: {}: which of {}?", w[1], w[2]))?;
-        Program { run: of(root, entry)?, corners: None, pixels: None, name: name.clone() }
+        Program { run: of(root, entry)?, corners: None, pixels: None, entry: entry.into(), name: name.clone() }
     } else {
-        Program { corners: of(w[2], "corners")?, pixels: of(w[3], "pixels")?, run: None, name: name.clone() }
+        Program { corners: of(w[2], "corners")?, pixels: of(w[3], "pixels")?, run: None, entry: String::new(), name: name.clone() }
     })
 }
 
@@ -143,7 +145,7 @@ mod tests {
     fn a_table_left_in_a_text_is_refused() {
         let p = programs().expect("read");
         let j = p.library.joined("sort", &["tiles"], false).expect("joined");
-        let left = Program { name: "sort".into(), run: Some(j), corners: None, pixels: None };
+        let left = Program { name: "sort".into(), run: Some(j), corners: None, pixels: None, entry: "tiles".into() };
         assert!(left.checked().map(drop).expect_err("refused").contains("a table read by an index"));
     }
 }

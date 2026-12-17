@@ -35,6 +35,8 @@ pub struct Program {
     pub corners: Option<&'static str>,
     pub pixels: Option<&'static str>,
     pub run: Option<&'static str>,
+    /// Where `run` begins.
+    pub entry: &'static str,
     pub own: &'static [Bind],
 }
 

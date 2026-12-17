@@ -80,11 +80,12 @@ pub fn written(p: &Programs, out: &std::path::Path) -> Result<String, String> {
         let text = |stage: &str, there: bool| if there { format!("Some(include_str!(concat!(env!(\"OUT_DIR\"), \"/{}.{stage}.wgsl\")))", program.name) } else { "None".into() };
         writeln!(
             s,
-            "Program {{ name: {:?}, corners: {}, pixels: {}, run: {}, own: &[{}] }},",
+            "Program {{ name: {:?}, corners: {}, pixels: {}, run: {}, entry: {:?}, own: &[{}] }},",
             program.name,
             text("corners", program.corners.is_some()),
             text("pixels", program.pixels.is_some()),
             text("run", program.run.is_some()),
+            program.entry,
             own.into_values().collect::<Vec<_>>().join(", ")
         )
         .ok();

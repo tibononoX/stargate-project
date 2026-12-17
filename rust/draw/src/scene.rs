@@ -49,7 +49,7 @@ impl Scene {
             return Err("its depth is in more than two parts".into());
         }
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
-        programs.ask(device, pool, trust, None);
+        programs.ask(device, pool, &trust, None);
         let data = Data::new(device, queue, &given)?;
         let pictures = Pictures::new(device, queue, given.size).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor { label: Some("draws"), size: 2 * STEP, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });

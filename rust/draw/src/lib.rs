@@ -1,5 +1,6 @@
 pub mod bound;
 pub mod data;
+pub mod dxil;
 pub mod eye;
 mod frame;
 pub mod given;
@@ -12,8 +13,8 @@ pub mod times;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable`.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE;
-/// What is made use of where it is: the card's own clock.
-pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY;
+/// What is made use of where it is: the card's own clock; its own code, kept (dxil.rs).
+pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::PASSTHROUGH_SHADERS);
 
 /// WebGPU's own limits, but for two a page may ask for too: what a pixel of the land's buffer holds (68 bytes; 32 are promised, desktop cards have 128), and
 /// how many tiles of the map lie in one picture (640; 256 are promised, they have 2,048).

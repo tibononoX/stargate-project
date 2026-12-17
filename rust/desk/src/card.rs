@@ -4,13 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use winit::window::Window;
 
 use crate::files::dxc;
-
-#[derive(Clone, Copy, Default)]
-pub struct Asked {
-    pub vulkan: bool,
-    /// Direct3D's old compiler.
-    pub fxc: bool,
-}
+use crate::told::By;
 
 pub struct Card {
     pub adapter: wgpu::Adapter,
@@ -21,18 +15,18 @@ pub struct Card {
 }
 
 impl Card {
-    pub fn new(asked: Asked) -> Result<Card, String> {
-        Ok(Card::made(asked, None)?.0)
+    pub fn new(by: By) -> Result<Card, String> {
+        Ok(Card::made(by, None)?.0)
     }
-    pub fn for_window(asked: Asked, window: Arc<Window>) -> Result<(Card, wgpu::Surface<'static>), String> {
-        let (card, surface) = Card::made(asked, Some(window))?;
+    pub fn for_window(by: By, window: Arc<Window>) -> Result<(Card, wgpu::Surface<'static>), String> {
+        let (card, surface) = Card::made(by, Some(window))?;
         Ok((card, surface.ok_or("the window takes no picture")?))
     }
 
-    fn made(asked: Asked, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
+    fn made(by: By, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
-        wanted.backends = if asked.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
-        wanted.backend_options.dx12.shader_compiler = match dxc().filter(|_| !asked.fxc) {
+        wanted.backends = if by.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
+        wanted.backend_options.dx12.shader_compiler = match dxc().filter(|_| !by.fxc) {
             Some(dxc_path) => wgpu::Dx12Compiler::DynamicDxc { dxc_path },
             None => wgpu::Dx12Compiler::Fxc,
         };

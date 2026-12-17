@@ -18,5 +18,8 @@ wgpu.workspace = true
 winit = "0.30"
 pollster = "0.4"
 
+[dev-dependencies]
+world = { path = "../world" }
+
 [lints]
 workspace = true

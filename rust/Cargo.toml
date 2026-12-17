@@ -9,6 +9,7 @@ publish = false
 
 [workspace.dependencies]
 wgpu = "31"
+web-time = "1"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

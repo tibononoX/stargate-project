@@ -22,6 +22,9 @@ pub struct Watch {
     looked: Instant,
     seen: [Option<SystemTime>; 2],
     reading: Option<Asked<Result<Programs, String>>>,
+    given: Option<Asked<Result<Given, String>>>,
+    /// As last read: which module and line is wrong is looked for in it.
+    last: Option<Programs>,
     tables: Vec<u8>,
     /// When what was asked for was saved: told once it is drawn with.
     since: Option<SystemTime>,
@@ -30,7 +33,7 @@ pub struct Watch {
 impl Watch {
     pub fn new(root: &std::path::Path, view: PathBuf) -> Watch {
         let shaders = [root.join("draw/shaders"), root.join("world/rules")];
-        let mut w = Watch { shaders, view, looked: Instant::now(), seen: [None; 2], reading: None, tables: made::TABLES.to_vec(), since: None };
+        let mut w = Watch { shaders, view, looked: Instant::now(), seen: [None; 2], reading: None, given: None, last: None, tables: made::TABLES.to_vec(), since: None };
         w.seen = w.changed();
         w
     }
@@ -47,8 +50,8 @@ impl Watch {
                 self.reading = Some(pool.ask(Need::UnderTheFeet, move |_| Programs::read(&a, &b)));
             }
             if view != self.seen[1] {
-                let given = Given::read(&Folder(self.view.clone()));
-                self.told(given.and_then(|g| scene.give(&card.device, &card.queue, g)));
+                let view = Folder(self.view.clone());
+                self.given = Some(pool.ask(Need::Ahead, move |_| Given::read(&view)));
             }
             self.seen = [shaders, view];
         }
@@ -57,23 +60,31 @@ impl Watch {
             Some(State::Failed) => self.reading = None,
             Some(State::Done(read)) => {
                 self.reading = None;
-                let taken = read.and_then(|p| self.take(card, pool, scene, &p));
-                self.told(taken);
+                let taken = read.and_then(|p| {
+                    let taken = self.take(card, pool, scene, &p);
+                    self.last = Some(p);
+                    taken
+                });
+                told(taken);
+            }
+        }
+        match self.given.as_mut().map(Asked::take) {
+            None | Some(State::Waiting) => {}
+            Some(State::Failed) => self.given = None,
+            Some(State::Done(g)) => {
+                self.given = None;
+                told(g.and_then(|g| scene.give(&card.device, &card.queue, g)));
+                println!("the view's numbers taken in again");
             }
         }
         let (done, wrong) = scene.programs.take();
-        for e in wrong {
-            self.told(Err(e));
+        for (name, e) in wrong {
+            let where_ = self.last.as_ref().and_then(|p| p.get(name)?.checked().err());
+            told(Err(where_.unwrap_or(e)));
         }
-        if let Some(since) = self.since.filter(|_| !scene.programs.waiting()) {
-            self.since = None;
-            println!("{} made again, {:.2} s after it was saved", done.join(", "), since.elapsed().unwrap_or_default().as_secs_f64());
-        }
-    }
-
-    fn told(&self, what: Result<(), String>) {
-        if let Err(e) = what {
-            eprintln!("{e}\n(drawn as before)");
+        for name in done {
+            let since = self.since.and_then(|t| t.elapsed().ok()).unwrap_or_default();
+            println!("{name} made again, {:.2} s after it was saved", since.as_secs_f64());
         }
     }
 
@@ -91,9 +102,15 @@ impl Watch {
             let text = |j: &Option<make::join::Joined>| j.as_ref().map(|j| Arc::from(j.text.as_str()));
             Some(Texts { corners: text(&of.corners), pixels: text(&of.pixels), run: text(&of.run) })
         };
-        if scene.programs.ask(&card.device, pool, scene.trust, Some(&texts)) > 0 {
+        if scene.programs.ask(&card.device, pool, &scene.trust, Some(&texts)) > 0 {
             self.since = self.seen[0];
         }
         Ok(())
+    }
+}
+
+fn told(what: Result<(), String>) {
+    if let Err(e) = what {
+        eprintln!("{e}\n(drawn as before)");
     }
 }

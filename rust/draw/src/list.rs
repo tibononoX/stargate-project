@@ -96,24 +96,22 @@ pub const FRAME: &[Pass] = &[
 ];
 
 impl Pass {
-    pub fn writes(&self) -> Vec<Res> {
+    fn parts(&self) -> (&'static [Res], &'static [(Res, bool)], Option<(Res, Deep)>, Option<Res>) {
         match self.into {
-            Into::Lists(l) => l.to_vec(),
-            Into::Colours { colours, depth, one } => {
-                let deep = depth.filter(|(_, d)| *d != Deep::Read).map(|(r, _)| r);
-                colours.iter().map(|(r, _)| *r).chain(deep).chain(one).collect()
-            }
+            Into::Lists(l) => (l, &[], None, None),
+            Into::Colours { colours, depth, one } => (&[], colours, depth, one),
         }
     }
+    pub fn writes(&self) -> impl Iterator<Item = Res> {
+        let (lists, colours, depth, one) = self.parts();
+        let deep = depth.filter(|(_, d)| *d != Deep::Read).map(|(r, _)| r);
+        lists.iter().copied().chain(colours.iter().map(|(r, _)| *r)).chain(deep).chain(one)
+    }
     /// What it goes on with, as it was left.
-    pub fn goes_on(&self) -> Vec<Res> {
-        match self.into {
-            Into::Lists(_) => Vec::new(),
-            Into::Colours { colours, depth, .. } => {
-                let deep = depth.filter(|(_, d)| *d != Deep::New).map(|(r, _)| r);
-                colours.iter().filter(|(_, new)| !new).map(|(r, _)| *r).chain(deep).collect()
-            }
-        }
+    pub fn goes_on(&self) -> impl Iterator<Item = Res> {
+        let (_, colours, depth, _) = self.parts();
+        let deep = depth.filter(|(_, d)| *d != Deep::New).map(|(r, _)| r);
+        colours.iter().filter(|(_, new)| !new).map(|(r, _)| *r).chain(deep)
     }
     /// What its programs bind of what passes make.
     pub fn bound(&self) -> Vec<Res> {
@@ -129,7 +127,7 @@ pub fn needed(list: &[Pass], wanted: &[Res]) -> Vec<bool> {
     let mut wanted = wanted.to_vec();
     let mut out = vec![false; list.len()];
     for (k, p) in list.iter().enumerate().rev() {
-        if p.writes().iter().any(|w| wanted.contains(w)) {
+        if p.writes().any(|w| wanted.contains(&w)) {
             out[k] = true;
             wanted.extend(p.reads);
             wanted.extend(p.goes_on());
@@ -140,7 +138,7 @@ pub fn needed(list: &[Pass], wanted: &[Res]) -> Vec<bool> {
 
 /// From which pass to which each thing is in use.
 pub fn life(list: &[Pass], r: Res) -> Option<(usize, usize)> {
-    let uses = |p: &Pass| p.reads.contains(&r) || p.writes().contains(&r) || p.goes_on().contains(&r);
+    let uses = |p: &Pass| p.reads.contains(&r) || p.writes().chain(p.goes_on()).any(|o| o == r);
     Some((list.iter().position(uses)?, list.iter().rposition(uses)?))
 }
 
@@ -163,10 +161,10 @@ mod tests {
     fn each_pass_says_what_its_programs_read() {
         for p in FRAME {
             for r in p.bound() {
-                assert!(p.reads.contains(&r) || p.writes().contains(&r), "{} binds {r:?} and does not say so", p.name);
+                assert!(p.reads.contains(&r) || p.writes().any(|o| o == r), "{} binds {r:?} and does not say so", p.name);
             }
             for r in p.reads {
-                assert!(p.bound().contains(r) || p.goes_on().contains(r) || *r == Res::Drawn || matches!(p.into, Into::Colours { depth: Some((d, _)), .. } if d == *r), "{} says it reads {r:?} and does not", p.name);
+                assert!(p.bound().contains(r) || p.goes_on().any(|o| o == *r) || *r == Res::Drawn || matches!(p.into, Into::Colours { depth: Some((d, _)), .. } if d == *r), "{} says it reads {r:?} and does not", p.name);
             }
         }
     }

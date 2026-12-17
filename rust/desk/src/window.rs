@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::Pool;
 use base::profile::{Lane, Profiler};
+use draw::given::Given;
 use draw::scene::Scene;
 use draw::times::Times;
 use packet::Packet;
@@ -13,9 +14,11 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
 
-use crate::card::{Asked, Card};
+use crate::card::Card;
 use crate::files::Folder;
 use crate::fly::Fly;
+use crate::open;
+use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 V: no waiting for the screen; P: what the last frames took; K: lose the card; F11; Escape.";
@@ -25,10 +28,9 @@ const TELL: Duration = Duration::from_millis(500);
 const LATE: u64 = 100_000_000;
 
 pub struct Opened {
-    pub asked: Asked,
+    pub told: Told,
     pub root: PathBuf,
     pub folder: PathBuf,
-    pub view: String,
     pub pool: Pool,
 }
 
@@ -73,15 +75,15 @@ struct Screen {
 }
 
 impl Screen {
-    fn new(asked: Asked, window: &Arc<Window>) -> Result<Screen, String> {
-        let (card, surface) = Card::for_window(asked, window.clone())?;
+    fn new(told: &Told, window: &Arc<Window>) -> Result<Screen, String> {
+        let (card, surface) = Card::for_window(told.by, window.clone())?;
         let can = surface.get_capabilities(&card.adapter);
         // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
         let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
         let inner = window.inner_size();
         let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
         config.format = format;
-        config.present_mode = if crate::has("free") { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
+        config.present_mode = if told.free { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
         surface.configure(&card.device, &config);
         let times = Times::new(&card.device, &card.queue);
         Ok(Screen { card, surface, config, times })
@@ -95,10 +97,11 @@ impl Running {
     fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
         let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate: the land in Rust").with_inner_size(size)).map_err(|e| e.to_string())?);
-        let screen = Screen::new(o.asked, &window)?;
-        let mut scene = crate::opened(&screen.card, &o.pool, &Folder(o.folder.clone()), screen.config.format)?;
+        let screen = Screen::new(&o.told, &window)?;
+        let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
+        let mut scene = open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?;
         scene.resize(&screen.card.device, &screen.card.queue, [screen.config.width, screen.config.height])?;
-        if crate::has("full") {
+        if o.told.full {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
@@ -109,7 +112,7 @@ impl Running {
             scene: Some(scene),
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
-            profiler: Profiler::new(4096, crate::clock),
+            profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
             title: String::new(),
@@ -121,7 +124,7 @@ impl Running {
     fn again(&mut self, o: &Opened) -> Result<(), String> {
         let Some(scene) = self.scene.take() else { return Err("no card could be had again".into()) };
         let from = Instant::now();
-        self.screen = Screen::new(o.asked, &self.window)?;
+        self.screen = Screen::new(&o.told, &self.window)?;
         let card = &self.screen.card;
         self.scene = Some(scene.again(&card.device, &card.queue, &o.pool, self.screen.config.format)?);
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
@@ -261,7 +264,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
             WindowEvent::RedrawRequested => {
                 done = r.beat(&self.o);
-                r.tell(&self.o.view);
+                r.tell(&self.o.told.view);
             }
             _ => {}
         }
