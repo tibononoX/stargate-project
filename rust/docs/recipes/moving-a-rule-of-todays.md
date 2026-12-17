@@ -5,7 +5,7 @@ The TypeScript at `COMMIT` (`tools/today/answers/main.ts`) is the truth. It is m
 **Where**: `packages/shared/src/<file>.ts` goes to `rules/src/<file>.rs`; `web/src/tuner/camera/<file>.ts`, the processor's 64-bit part, to `world/src/<file>.rs` (the map's in `world/src/map/`). What the card works out too is a rule in WGSL:
 [a rule of land](a-rule-of-land.md). A file over 800 lines is cut in a folder of its own name. Not moved: words for people, checks of what a form sends (zod), what only the 2D game, the site or an editor reads: look for who uses it.
 
-**Names**, so that two who work apart fit together: a function's is its own in snake_case (`gateTemperature` is `rules::environment::gate_temperature`), its arguments in their order, what is not a plain number by reference. A type keeps its name, its fields in snake_case.
+**Names**, so that two who work apart fit together: a function's is its own in snake_case (`gateTemperature` is gate_temperature, of the module environment), its arguments in their order, what is not a plain number by reference. A type keeps its name, its fields in snake_case.
 A union of words is an `enum`; what may be missing an `Option`; a long list of numbers a `Vec` of the same width (`Float32Array`: `Vec<f32>`, and what is stored in one is rounded to 32 bits at that very moment, `as f32`).
 Every type that answers tell derives `Serialize`, with `#[serde(rename_all = "camelCase")]`, its enums renamed to today's words: the tests compare by name.
 
