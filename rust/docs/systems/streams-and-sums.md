@@ -23,6 +23,7 @@ A seed and a rule's own number (its salt) in, a run of numbers out. Any thread.
 
 - `Stream` is today's `seededRandom`, to the bit; a rule's salt makes its run its own, so that a draw added to one rule moves no other.
 - `sums` are libm's, in 64 bits: the same source the JavaScript engines' own come from.
+- But two, beside libm's: `power`, the nearest number there is, as V8's is (one of 1,024 differs, 60 by `pow`; 0.39 µs against 0.05), for what is rounded at a half or goes round a million years; `length`, V8's `Math.hypot` to the bit.
 
 ## What is modular
 
