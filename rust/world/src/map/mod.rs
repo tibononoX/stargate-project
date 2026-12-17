@@ -1,6 +1,7 @@
 //! A planet's map and what it was made from, for its finer levels: worked out once from its world's own data.
 pub mod climate;
 pub mod coasts;
+pub mod covers;
 pub mod craters;
 pub mod crew;
 mod currents;
@@ -11,7 +12,10 @@ pub mod lattices;
 mod making;
 pub mod map_craters;
 pub mod marks;
+pub mod own;
+pub mod place;
 pub mod plates;
+pub mod rolling;
 mod sea;
 pub mod shapes;
 pub mod stands;
