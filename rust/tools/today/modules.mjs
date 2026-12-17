@@ -50,6 +50,8 @@ const told = (t) => t
   .replace(/fr\.u_in\[(\w+)\]/g, 'lattices.within[$1].xyz').replace(/fr\.u_cell\[(\w+)\]/g, 'lattices.cell[$1].xyz')
   .replaceAll('(fr.u_fireCount > 0 && fireMask_ != 0)', 'burns()')
   // (Our depth grows towards the eye, 0 where nothing is: piece.wgsl `placed`.)
+  // (A hair under 0 where the star is right behind the eye: a power of it has no value.)
+  .replace(/pow\(1\.0 - max\((dot\(\w+, \w+\)), 0\.0\)/g, 'pow(1.0 - clamp($1, 0.0, 1.0)')
   .replaceAll('+ 2.3842e-7', '+ 1e-6 * z_').replaceAll('own_ < 1.0', 'own_ > 0.0').replaceAll(', d < 1.0)', ', d > 0.0)')
   // (Which of a piece's three steps: pass/make.wgsl.)
   .replaceAll('fr.u_pass', 'step_')
