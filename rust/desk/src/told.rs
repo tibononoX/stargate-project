@@ -1,3 +1,5 @@
+use world::worlds::Which;
+
 pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worlds/: 1km if none] [told]
   --vulkan          by Vulkan, not Direct3D 12
   --fxc             by Direct3D's old compiler
@@ -8,7 +10,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --time=200        so many frames timed, no window
   --weigh=near.living   what each of its functions costs its compiler, no window
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
-  --live=3000       the land made by us from that seed, in the place of the view's own
+  --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --salt=7          the shaders' texts changed, so that nothing kept is used
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
@@ -24,7 +26,7 @@ pub struct Told {
     pub lose: bool,
     pub shot: Option<String>,
     pub time: Option<usize>,
-    pub live: Option<u32>,
+    pub live: Option<Which>,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
     pub eye: Option<Vec<f32>>,
@@ -37,6 +39,14 @@ pub struct By {
     pub text: bool,
     pub unchecked: bool,
     pub salt: Option<u32>,
+}
+
+/// A world, as it is named: its seed, then its body if it is not its gate's.
+fn which(named: &str) -> Option<Which> {
+    match named.split_once(',') {
+        None => Some(Which::gate(named.parse().ok()?)),
+        Some((seed, body)) => Which::named(seed.parse().ok()?, body),
+    }
 }
 
 impl Told {
@@ -57,7 +67,7 @@ impl Told {
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
-                "--live" => t.live = Some(value.parse().map_err(|_| wrong())?),
+                "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
                 "--size" => {
                     let (w, h) = value.split_once('x').ok_or_else(wrong)?;

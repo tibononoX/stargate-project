@@ -18,6 +18,7 @@ macro_rules! made {
 made!(land tile places roof under lies ground);
 pub mod map;
 pub mod numbers;
+pub mod other_world;
 pub mod patch;
 pub mod pieces;
 pub mod tiles;

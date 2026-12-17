@@ -39,8 +39,8 @@ fn run(t: Told) -> Result<(), String> {
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;
     }
-    if let Some(seed) = t.live {
-        live::made(&card, &pool, &mut scene, seed)?;
+    if let Some(which) = t.live {
+        live::made(&card, &pool, &mut scene, which)?;
     }
     if let Some(by) = &t.eye {
         let eye = turned(scene.first_eye(), by);

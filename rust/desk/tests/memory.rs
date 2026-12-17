@@ -89,7 +89,7 @@ fn a_beat_of_worlds_asks_for_no_memory() {
     let mut worlds = Worlds::new(4, 64, 4);
     let mut was = HELD.load(Relaxed);
     let ids = [3000, 114].map(|seed| {
-        let id = worlds.ask(seed, Need::Ahead, &pool).expect("room for it");
+        let id = worlds.ask(world::worlds::Which::gate(seed), Need::Ahead, &pool).expect("room for it");
         while !worlds.get(id).is_some_and(|w| w.ready()) {
             worlds.beat(&[], &pool);
             std::thread::sleep(Duration::from_millis(2));

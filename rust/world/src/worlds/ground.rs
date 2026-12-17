@@ -7,6 +7,7 @@ use crate::given::{Frame, Lattices};
 use crate::ground::one::State;
 use crate::map::ways::V3;
 use crate::numbers::covers::{COVERS, Cover};
+use crate::other_world::Which;
 use crate::patch::held::Reader;
 use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
@@ -19,8 +20,8 @@ pub struct Ground {
     frame: Box<Frame>,
     lattices: Lattices,
     /// Of which world, which tile.
-    at: Option<(u32, Tile)>,
-    of: Option<u32>,
+    at: Option<(Which, Tile)>,
+    of: Option<Which>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,8 +48,8 @@ impl Ground {
     /// read there till it is.
     pub fn hold<'a>(&mut self, p: &Placed, d: V3, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
         let (tile, _) = tile_at(p.lattice, p.globe.to_map(d));
-        let seed = p.mapped.facts.seed;
-        if self.at == Some((seed, tile)) {
+        let which = p.mapped.facts.which;
+        if self.at == Some((which, tile)) {
             return true;
         }
         self.fresh(p);
@@ -60,13 +61,13 @@ impl Ground {
         let high = p.high(d);
         p.globe.give(&mut self.frame);
         give(&p.globe, tile, 0, high, &mut self.frame, &mut self.lattices);
-        self.at = Some((seed, tile));
+        self.at = Some((which, tile));
         true
     }
     /// Another world's squares forgotten.
     fn fresh(&mut self, p: &Placed) {
-        let seed = p.mapped.facts.seed;
-        if self.of.replace(seed) != Some(seed) {
+        let which = p.mapped.facts.which;
+        if self.of.replace(which) != Some(which) {
             self.reader.clear();
         }
     }

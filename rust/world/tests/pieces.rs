@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use today::Value;
 use world::pieces::{Detail, Land, Quarter, Seen};
-use world::worlds::{Eye, Worlds};
+use world::worlds::{Eye, Which, Worlds};
 
 fn reals(v: &Value) -> Vec<f64> {
     v.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
@@ -40,7 +40,7 @@ fn the_pieces_seen_are_today_s() {
     for name in ["1km", "1500m", "2500m", "37km"] {
         let Some((told, today)) = view(name) else { continue };
         tried += 1;
-        let id = worlds.ask(3000, Need::Ahead, &pool).unwrap();
+        let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
         while !worlds.get(id).unwrap().ready() {
             worlds.beat(&[], &pool);
             std::thread::sleep(Duration::from_millis(1));

@@ -1,4 +1,5 @@
-//! Worlds, several at once: each made in stages from its seed, off to the side, its map's squares made round whoever looks; kept while it is of use.
+//! Worlds, several at once: each made in stages from what it is, off to the side, its map's squares made round whoever looks; kept while it is of use.
+mod facts;
 mod ground;
 mod mapped;
 mod placed;
@@ -9,12 +10,14 @@ use std::sync::Arc;
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::{Id, Table};
 
+pub use facts::Facts;
 pub use ground::{Ground, Here};
-pub use mapped::{Facts, Gate, Mapped};
+pub use mapped::{Gate, Mapped};
 pub use placed::Placed;
 pub use squares::{Eye, Makers, Squares, Worth};
 
 use crate::map::crew::Crew;
+pub use crate::other_world::{Body, MoonId, Which};
 use crate::tiles::TileKey;
 
 /// How far a world is made: what needs its map cannot be asked before there is one.
@@ -32,7 +35,9 @@ enum Next {
     Nothing,
 }
 pub struct World {
-    pub seed: u32,
+    pub which: Which,
+    /// Where one comes down on it, degrees; none: a place drawn as a gate's is.
+    land: Option<[f64; 2]>,
     pub stage: Stage,
     next: Next,
     need: Need,
@@ -52,9 +57,9 @@ impl World {
             Next::Mapped(mut a) => match a.take() {
                 State::Waiting => Next::Mapped(a),
                 State::Done(m) => {
-                    let m = Arc::new(m);
+                    let (m, land) = (Arc::new(m), self.land);
                     self.stage = Stage::Mapped(m.clone());
-                    Next::Placed(pool.ask(self.need, move |_| Placed::new(m, Crew(None))))
+                    Next::Placed(pool.ask(self.need, move |_| Placed::new(m, land, Crew(None))))
                 }
                 State::Failed => self.failed(),
             },
@@ -90,15 +95,20 @@ impl Worlds {
     pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
         Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room }
     }
-    /// A seed's world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more.
-    pub fn ask(&mut self, seed: u32, need: Need, pool: &Pool) -> Option<Id<World>> {
-        if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.seed == seed)) {
+    /// A world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more, or no such
+    /// world to stand on (`Facts::new`).
+    pub fn ask(&mut self, which: Which, need: Need, pool: &Pool) -> Option<Id<World>> {
+        self.ask_at(which, None, need, pool)
+    }
+    /// The same, placed where one comes down on it: latitude and longitude, degrees. One that there is already stays placed as it was.
+    pub fn ask_at(&mut self, which: Which, land: Option<[f64; 2]>, need: Need, pool: &Pool) -> Option<Id<World>> {
+        if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.which == which)) {
             return Some(*id);
         }
-        let facts = Arc::new(Facts::new(seed));
+        let facts = Arc::new(Facts::new(which)?);
         let f = facts.clone();
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));
-        let id = self.table.add(World { seed, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;
+        let id = self.table.add(World { which, land, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;
         self.all.push(id);
         Some(id)
     }

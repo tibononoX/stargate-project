@@ -18,10 +18,10 @@ use world::map::kit::{EARTHLIKE, KitNumbers};
 use world::map::own::{FLAT, OWN_AT, Own};
 use world::map::place::{Finest, Placed};
 use world::map::rolling::formed_by;
-use world::worlds::{Facts, Mapped};
+use world::worlds::{Facts, Mapped, Which};
 
 fn world(seed: u32, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts::new(seed)), size, Crew(Some(pool)))
+    Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap()), size, Crew(Some(pool)))
 }
 /// What differs of a place but its cells, and but what else is named.
 fn other(today: &Value, ours: &Placed, but: &str) -> Vec<String> {
