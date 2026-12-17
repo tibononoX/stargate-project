@@ -250,7 +250,7 @@ var<private> at_: vec2i;
 fn tryAt(o: vec2i) {
   let q: vec2i = clamp(p_ + o, vec2i(0), top_);
   let d: f32 = fetch_u_onceDepth(q, 0).x;
-  let e: f32 = select(1e9, abs(d - (z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y)), d < 1.0);
+  let e: f32 = select(1e9, abs(d - (z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y)), d > 0.0);
   if (e < best_) {
     best_ = e;
     at_ = q;

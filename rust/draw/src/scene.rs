@@ -18,8 +18,6 @@ use crate::list::{FRAME, Res, needed};
 use crate::pictures::Pictures;
 use crate::programs::{Programs, Trust};
 
-/// The smallest step from one draw's numbers to the next.
-pub(crate) const STEP: u64 = 256;
 /// What a frame's own lists take, bytes: the pieces moved, and a little.
 const ARENA: usize = 1 << 20;
 
@@ -44,33 +42,27 @@ pub struct Scene {
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
 struct Moved<'a> {
-    sees: [[f32; 16]; 2],
+    see: [f32; 16],
     pieces: Option<&'a [Piece]>,
 }
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
-        if given.halves.len() > 2 {
-            return Err("its depth is in more than two parts".into());
-        }
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         programs.ask(device, pool, &trust, None);
         let data = Data::new(device, queue, &given)?;
         let pictures = Pictures::new(device, queue, given.size).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
-            size: 2 * STEP,
+            size: size_of::<made::Draw>() as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
-        let first = eye::of(&given.halves[0].see);
+        let first = eye::of(&given.see);
         let mut s = Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, runs, arena: Arena::new(ARENA), ground: None };
-        let halves: Vec<[f32; 16]> = s.given.halves.iter().map(|h| h.see).collect();
-        for (k, see) in halves.iter().enumerate() {
-            queue.write_buffer(&s.draws, STEP * k as u64, bytemuck::bytes_of(see));
-        }
+        queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
         Ok(s)
     }
@@ -105,15 +97,13 @@ impl Scene {
             return false;
         }
         ground::quarters(queue, &self.data, land);
-        for h in &mut self.given.halves {
-            (h.near, h.all) = (land.near as u32, land.quarters.len() as u32);
-        }
+        (self.given.near, self.given.all) = (land.near as u32, land.quarters.len() as u32);
         true
     }
 
     /// Another view's numbers in the place of this one's.
     pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, given: Given) -> Result<(), String> {
-        if given.kind != self.given.kind || given.has_near() != self.given.has_near() || given.halves.len() != self.given.halves.len() {
+        if given.kind != self.given.kind || given.has_near() != self.given.has_near() {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let data = Data::new(device, queue, &given)?;
@@ -145,11 +135,11 @@ impl Scene {
         &self.given.frame
     }
     pub fn sees(&self) -> &[f32; 16] {
-        &self.given.halves[0].see
+        &self.given.see
     }
     /// The eye the view was given with.
     pub fn first_eye(&self) -> Eye {
-        eye::of(&self.given.halves[0].see)
+        eye::of(&self.given.see)
     }
     /// How high it was over its sea's level, m.
     pub fn height(&self) -> f32 {
@@ -179,9 +169,7 @@ impl Scene {
         let climbed = was != Some(p.eye.at);
         let mut frame = *self.given.frame;
         let moved = moved(&self.arena, &self.given, &p.eye, size[1] as f32 / size[0] as f32, climbed, &mut frame);
-        for (k, see) in moved.sees.iter().enumerate().take(self.given.halves.len()) {
-            queue.write_buffer(&self.draws, STEP * k as u64, bytemuck::bytes_of(see));
-        }
+        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
         }
@@ -193,13 +181,10 @@ impl Scene {
 }
 
 fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, frame: &mut made::Frame) -> Moved<'a> {
-    let mut sees = [[0.0; 16]; 2];
-    for (s, h) in sees.iter_mut().zip(&g.halves) {
-        *s = eye::see(eye, &h.see, tall);
-    }
+    let see = eye::see(eye, tall);
     frame.u_way = bytemuck::cast::<[f32; 12], [Pad; 3]>(eye::way(eye, tall));
     if eye.at == [0.0; 3] {
-        return Moved { sees, pieces: climbed.then(|| &*arena.list(g.pieces.len(), |k| g.pieces[k])) };
+        return Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), |k| g.pieces[k])) };
     }
     // (The pieces moved the other way, and back where their places on the planet are read from.)
     let f = &g.frame.u_eyeFrame;
@@ -219,7 +204,7 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
         (0..3).for_each(|i| p[12 + i] -= way[i]);
         p
     };
-    Moved { sees, pieces: climbed.then(|| &*arena.list(g.pieces.len(), one)) }
+    Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), one)) }
 }
 
 fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {

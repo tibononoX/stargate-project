@@ -300,10 +300,10 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         depth_write_enabled: Some(matches!(d, Deep::New | Deep::On)),
-        depth_compare: Some(if matches!(d, Deep::New | Deep::On) || edges { C::LessEqual } else { C::Always }),
+        depth_compare: Some(if matches!(d, Deep::New | Deep::On) || edges { C::GreaterEqual } else { C::Always }),
         stencil,
         // (The edges a hair nearer than the depth already there, so that its own nearest passes and nothing behind it.)
-        bias: if edges { wgpu::DepthBiasState { constant: -2, slope_scale: -1.0, clamp: 0.0 } } else { Default::default() },
+        bias: if edges { wgpu::DepthBiasState { constant: 2, slope_scale: 1.0, clamp: 0.0 } } else { Default::default() },
     }
 }
 

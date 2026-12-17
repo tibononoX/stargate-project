@@ -8,7 +8,7 @@ use desk::files::Folder;
 use desk::open;
 use desk::told::By;
 use draw::bound::made::{Frame, Gate_, Mounds_, Torch_};
-use draw::given::{Format, Given, Half, Picture};
+use draw::given::{Format, Given, Picture};
 use draw::scene::Scene;
 use world::given::{Lattices, World_};
 
@@ -46,7 +46,9 @@ fn plain() -> Given {
         pieces: vec![[0.0, 1.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0.0, -20.0, -100.0, 0.0]],
         grid: [[0.0f32, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]].concat().iter().flat_map(|v| v.to_le_bytes()).collect(),
         index: [0u16, 1, 2, 2, 1, 3].iter().flat_map(|v| v.to_le_bytes()).collect(),
-        halves: vec![Half { range: [0.0, 1.0], near: 1, all: 1, see }],
+        near: 1,
+        all: 1,
+        see,
     }
 }
 

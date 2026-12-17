@@ -9,15 +9,6 @@ pub trait Files {
     fn read(&self, name: &str) -> Result<Vec<u8>, String>;
 }
 
-/// The land's pieces in one part of the depth: how many from the list's start, the first `near` of them the near ones; how they are seen.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Half {
-    pub range: [f32; 2],
-    pub near: u32,
-    pub all: u32,
-    pub see: [f32; 16],
-}
-
 pub struct Picture {
     pub name: String,
     pub format: Format,
@@ -48,7 +39,10 @@ pub struct Given {
     pub pieces: Vec<Piece>,
     pub grid: Vec<u8>,
     pub index: Vec<u8>,
-    pub halves: Vec<Half>,
+    /// How many pieces are drawn, the first `near` of them by the near part of the land's program; how they are seen (a matrix's columns).
+    pub near: u32,
+    pub all: u32,
+    pub see: [f32; 16],
 }
 
 fn block<T: Pod>(files: &dyn Files, name: &str) -> Result<T, String> {
@@ -76,13 +70,15 @@ impl Given {
             pieces: files.read("pieces.bin")?.chunks_exact(size_of::<Piece>()).map(bytemuck::pod_read_unaligned).collect(),
             grid: files.read("grid.bin")?,
             index: files.read("index.bin")?,
-            halves: Vec::new(),
+            near: 0,
+            all: 0,
+            see: [0.0; 16],
         };
         let text = String::from_utf8(files.read("view.txt")?).map_err(|e| e.to_string())?;
         for line in text.lines() {
             g.line(&line.split_whitespace().collect::<Vec<_>>(), files)?;
         }
-        if g.halves.is_empty() { Err("view.txt: no pieces".into()) } else { Ok(g) }
+        if g.all == 0 { Err("view.txt: no pieces".into()) } else { Ok(g) }
     }
 
     fn line(&mut self, w: &[&str], files: &dyn Files) -> Result<(), String> {
@@ -102,11 +98,11 @@ impl Given {
                 self.pictures.push(Picture { format: format(w[2])?, size: [word(w, 3)?, word(w, 4)?, word(w, 5)?], name, levels });
             }
             Some("half") => {
-                let mut see = [0.0; 16];
-                for (k, s) in see.iter_mut().enumerate() {
+                // (Today's game draws its depth in two parts: the last has all the pieces.)
+                (self.near, self.all) = (word(w, 3)?, word(w, 4)?);
+                for (k, s) in self.see.iter_mut().enumerate() {
                     *s = word(w, 5 + k)?;
                 }
-                self.halves.push(Half { range: [word(w, 1)?, word(w, 2)?], near: word(w, 3)?, all: word(w, 4)?, see });
             }
             _ => {}
         }
@@ -115,7 +111,7 @@ impl Given {
 
     /// Whether any piece is near: from high up none is, and their program is not asked for.
     pub fn has_near(&self) -> bool {
-        self.halves.iter().any(|h| h.near > 0)
+        self.near > 0
     }
 }
 

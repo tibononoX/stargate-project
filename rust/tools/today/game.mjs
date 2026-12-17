@@ -11,12 +11,19 @@ export const VIEWS = {
   '2500m': 'fly=2500&tilt=14&hour=10',
   '37km': 'fly=37000&tilt=35&hour=12',
   moon: 'body=planet-3000-3-moon-3&fly=12000&tilt=35',
+  // (Where one stands, by night, as the sun goes down, from space; a world without water; a cold one, locked to its sun.)
+  ground: 'fly=2&tilt=4&hour=10',
+  night: 'fly=1000&tilt=14&hour=1',
+  dusk: 'fly=300&tilt=4&hour=18.2',
+  space: 'fly=3000000&tilt=70&hour=12',
+  dry: 'seed=161&fly=1000&tilt=14&hour=10',
+  cold: 'seed=66&fly=1000&tilt=14&hour=10',
   // (To be flown in: the afternoon, seen wider than the game has it, so that there is land to turn to.)
   'fly-1km': 'fly=1000&tilt=14&hour=15&fov=150',
   'fly-5km': 'fly=5000&tilt=25&hour=15&fov=150',
   'fly-37km': 'fly=37000&tilt=35&hour=15&fov=150',
 };
-export const address = (at, view) => `${at}/camera.html?seed=3000&bare&nodebug&shot&timing&now=1797292800000&day=0&weather=clear&view=middle&${VIEWS[view]}`;
+export const address = (at, view) => `${at}/camera.html?${/seed=/.test(VIEWS[view]) ? '' : 'seed=3000&'}bare&nodebug&shot&timing&now=1797292800000&day=0&weather=clear&view=middle&${VIEWS[view]}`;
 
 /** `inject`: whether inPage.js is put in the page first (it is not, to time it). */
 export async function openGame({ app = process.env.STARGATE_DEV_APP, at, who, port = 9377, size = [2560, 1440], inject = true, flags = [] }) {

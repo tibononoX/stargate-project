@@ -12,8 +12,8 @@ pub mod programs;
 pub mod scene;
 pub mod times;
 
-/// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable`.
-pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE;
+/// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.
+pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE.union(wgpu::Features::DEPTH32FLOAT_STENCIL8);
 /// What is made use of where it is: the card's own clock; its own code, kept (dxil.rs).
 pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::PASSTHROUGH_SHADERS);
 

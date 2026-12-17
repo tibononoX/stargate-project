@@ -18,20 +18,15 @@ pub fn axes(e: &Eye) -> [V; 3] {
     [[ca, 0.0, -sa], [-sa * s, c, -ca * s], [sa * c, s, ca * c]]
 }
 
-/// The pieces seen from it on a window `tall` times as high as it is wide, in the part of the depth that `was` was seen in.
-pub fn see(e: &Eye, was: &[f32; 16], tall: f32) -> [f32; 16] {
-    let old = [-was[3], -was[7], -was[11]];
-    let (a, b) = (dot([was[2], was[6], was[10]], old), was[14]);
+/// How what is round it is seen on a window `tall` times as high as it is wide (a matrix's columns): across, up, nothing, and how far ahead: the depth is told
+/// by that alone (piece.wgsl `placed`).
+pub fn see(e: &Eye, tall: f32) -> [f32; 16] {
     let [right, up, back] = axes(e);
     let (x, y) = (1.0 / e.wide, 1.0 / (e.wide * tall));
     let mut out = [0.0; 16];
     for k in 0..3 {
-        out[4 * k] = x * right[k];
-        out[4 * k + 1] = y * up[k];
-        out[4 * k + 2] = a * back[k];
-        out[4 * k + 3] = -back[k];
+        (out[4 * k], out[4 * k + 1], out[4 * k + 3]) = (x * right[k], y * up[k], -back[k]);
     }
-    out[14] = b;
     out
 }
 
@@ -68,11 +63,8 @@ pub fn air_reach(y: f32, radius: f32) -> [f32; 2] {
 mod tests {
     use super::*;
 
-    const FIRST: [f32; 16] = {
-        // (An eye turned not at all, level, its window twice as wide as high, its depth from 1 to 3.)
-        let (a, b) = (-(3.0 + 1.0) / (3.0 - 1.0), (-2.0 * 3.0 * 1.0) / (3.0 - 1.0));
-        [1.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, a, -1.0, 0.0, 0.0, b, 0.0]
-    };
+    /// An eye turned not at all, level, its window twice as wide as high.
+    const FIRST: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0];
     fn near(a: &[f32], b: &[f32]) -> bool {
         a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5)
     }
@@ -81,18 +73,18 @@ mod tests {
     fn the_eye_it_was_taken_by_sees_the_same() {
         let eye = of(&FIRST);
         assert!(near(&[eye.yaw, eye.pitch, eye.wide], &[0.0, 0.0, 1.0]));
-        assert!(near(&see(&eye, &FIRST, 0.5), &FIRST));
+        assert!(near(&see(&eye, 0.5), &FIRST));
         let turned = Eye { yaw: 0.7, pitch: 0.3, ..eye };
-        let see = see(&turned, &FIRST, 0.5);
+        let see = see(&turned, 0.5);
         let again = of(&see);
         assert!(near(&[again.yaw, again.pitch, again.wide], &[0.7, 0.3, 1.0]));
-        assert!(near(&super::see(&again, &see, 0.5), &see));
+        assert!(near(&super::see(&again, 0.5), &see));
     }
 
     #[test]
     fn what_is_ahead_is_in_the_middle() {
         let mut eye = Eye { yaw: 0.7, pitch: 0.3, ..of(&FIRST) };
-        let see = see(&eye, &FIRST, 0.5);
+        let see = see(&eye, 0.5);
         go(&mut eye, 0.0, 0.0, 2.0);
         let p = eye.at;
         let out: Vec<f32> = (0..4).map(|r| see[r] * p[0] + see[4 + r] * p[1] + see[8 + r] * p[2] + see[12 + r]).collect();

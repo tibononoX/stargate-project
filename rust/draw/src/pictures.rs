@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::list::{FRAME, Pass, Res, life};
 
-pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
+pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32FloatStencil8;
 pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Kinds of tiles, as the sorting numbers them: 1, far colours or sea in it; 2, a volcano's reach.
 pub const KINDS: u32 = 4;
@@ -24,7 +24,7 @@ pub fn made(r: Res) -> Option<Made> {
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::OneOverW | Res::Normal => one(F::R32Uint, 4),
-        Res::Depth => one(DEEP, 4),
+        Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
         Res::Four => four(COLOUR),
         Res::FourDepth => four(DEEP),

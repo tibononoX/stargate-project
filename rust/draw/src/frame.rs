@@ -1,7 +1,7 @@
 use crate::list::{Deep, FRAME, Into, Pass, Res, When, life};
 use crate::pictures::KINDS;
 use crate::programs::Made;
-use crate::scene::{STEP, Scene};
+use crate::scene::Scene;
 use crate::times::Times;
 
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
@@ -108,7 +108,7 @@ impl Scene {
             "copy" => self.pieces(p, base, 0, Pieces::All),
             "mark" | "colour" => {
                 for kind in 0..KINDS {
-                    let Some(of_tiles) = self.with(p, base, Some(kind), 0) else { continue };
+                    let Some(of_tiles) = self.with(p, base, Some(kind)) else { continue };
                     p.set_stencil_reference(1 | (kind + 1) << 2);
                     if of_tiles && base == "mark" {
                         p.draw_indirect(&self.pictures.lists[&Res::Drawn], 16 * u64::from(kind));
@@ -118,7 +118,7 @@ impl Scene {
                 }
             }
             _ => {
-                if self.with(p, base, None, 0).is_some() {
+                if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(if base == "classify" { 2 } else { 1 });
                     p.draw(0..if base == "sky" { 4 } else { 3 }, 0..1);
                 }
@@ -126,39 +126,37 @@ impl Scene {
         }
     }
 
-    /// Its program and its own group set, the draw's block from there.
-    fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>, from: u32) -> Option<bool> {
+    /// Its program and its own group set.
+    fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>) -> Option<bool> {
         let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };
         let (own, draw) = self.groups.own.get(base)?;
         p.set_pipeline(by);
-        p.set_bind_group(3, own, if *draw { core::slice::from_ref(&from) } else { &[] });
+        p.set_bind_group(3, own, if *draw { &[0] } else { &[] });
         Some(tile.is_some())
     }
 
     fn pieces(&self, p: &mut wgpu::RenderPass<'_>, base: &str, mark: u32, which: Pieces) {
         let [w, h] = self.pictures.size;
-        for (k, half) in self.given.halves.iter().enumerate() {
-            if self.with(p, base, None, (STEP * k as u64) as u32).is_none() {
-                return;
-            }
-            p.set_stencil_reference(mark);
-            p.set_viewport(0.0, 0.0, w as f32, h as f32, half.range[0], half.range[1]);
-            p.set_vertex_buffer(0, self.data.grid.slice(..));
-            p.set_vertex_buffer(1, self.data.pieces.slice(..));
-            p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
-            let these = match which {
-                Pieces::All => 0..half.all,
-                Pieces::Near => 0..half.near,
-                Pieces::Far => half.near..half.all,
-            };
-            p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
+        if self.with(p, base, None).is_none() {
+            return;
         }
+        p.set_stencil_reference(mark);
+        p.set_viewport(0.0, 0.0, w as f32, h as f32, 0.0, 1.0);
+        p.set_vertex_buffer(0, self.data.grid.slice(..));
+        p.set_vertex_buffer(1, self.data.pieces.slice(..));
+        p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
+        let these = match which {
+            Pieces::All => 0..self.given.all,
+            Pieces::Near => 0..self.given.near,
+            Pieces::Far => self.given.near..self.given.all,
+        };
+        p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
     }
 }
 
 fn depth_ops(d: Deep, store: wgpu::StoreOp) -> Option<wgpu::Operations<f32>> {
     match d {
-        Deep::New => Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store }),
+        Deep::New => Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store }),
         Deep::On => Some(wgpu::Operations { load: wgpu::LoadOp::Load, store }),
         Deep::Marks | Deep::Read => None,
     }
