@@ -16,6 +16,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/card.rs`
 - `desk/src/files.rs`
 - `desk/tests/common/mod.rs`
+- `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 

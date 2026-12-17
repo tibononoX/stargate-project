@@ -1,0 +1,199 @@
+//! A world's sky and its light: what is worked out once of it, and what it is at a moment from where an eye is.
+mod bodies;
+mod colors;
+pub mod eye;
+pub mod given;
+mod ground;
+mod hour;
+pub mod light;
+pub mod neighbours;
+pub mod seasons;
+
+pub use bodies::{Close, CloseMoon, PLANETS, SkyPlanet};
+pub use colors::Colors;
+pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
+
+use base::sums::{atan2, length, pow, sqrt};
+use rules::bodies::system_bodies;
+use rules::calendar::year_of;
+use rules::environment::{Environment, Made};
+use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
+use rules::light::air::{AirLayers, air_layers, sun_left};
+use rules::light::atmosphere::{EARTH_DAY, optics, sky_exposure, star_color};
+use rules::light::{SUN_CD, V3, each};
+use rules::moons::MoonSurface;
+use rules::system::{SpaceWeather, planet_body, star_system};
+use rules::weather::Skies;
+use std::f64::consts::PI;
+
+use crate::other_world::{Body, NO_AIR, lat_lon_on_planet};
+use crate::worlds::Placed;
+use colors::{colors_of, reflected};
+use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, neighbours_from};
+use seasons::Tones;
+
+/// A star of magnitude 0, a share of the Sun's light from Earth.
+pub fn star_light() -> f64 {
+    pow(10.0, -0.4 * 26.74)
+}
+/// The stars' light with the zodiacal and the Milky Way's on level ground: so many lux of the Sun's.
+const STARLIGHT: f64 = 5e-4 / SUN_CD;
+/// The sky's exposure, a share of the eye's by day.
+const EXPOSED: f64 = 0.55;
+
+/// An eye over a world. `up`: the way there from its middle, in the gate's land's frame, and the land's right, up and back there (`frame`); `y`: m over the
+/// gate's ground; `high`: over the ground under it; `aloft`: how much of the planet's own drawing shows, none on foot.
+#[derive(Clone, Copy, Debug)]
+pub struct Eye {
+    pub up: V3,
+    pub frame: [V3; 3],
+    pub y: f64,
+    pub high: f64,
+    pub aloft: Option<f64>,
+}
+pub const UP: V3 = [0.0, 1.0, 0.0];
+/// Nearer the gate than that, m, the sky is the gate's.
+const OWN_SKY_FROM: f64 = 5000.0;
+/// From so high up, m, every body is where it is from the eye.
+pub const ORBIT_FROM: f64 = 100_000.0;
+impl Eye {
+    /// At the gate, on foot.
+    pub const GATE: Eye = Eye { up: UP, frame: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], y: 0.0, high: 0.0, aloft: None };
+    /// Where its sky is told from.
+    fn sky_from(&self, radius: f64) -> (V3, [V3; 3]) {
+        let far = radius * atan2(length([self.up[0], self.up[2]]), self.up[1]) > OWN_SKY_FROM;
+        if far { (self.up, self.frame) } else { (UP, Eye::GATE.frame) }
+    }
+}
+/// The land's right, up and back over a place of a chart laid at the gate.
+pub fn frame_at(way: V3) -> [V3; 3] {
+    let d = |a: V3, b: V3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    Eye::GATE.frame.map(|v| {
+        let k = (d(UP, v) + d(way, v)) / (1.0 + d(UP, way)).max(1e-9);
+        let back = 2.0 * d(UP, v);
+        each(|i| v[i] - (UP[i] + way[i]) * k + way[i] * back)
+    })
+}
+
+/// What is worked out once of a world's sky, when its gate is placed.
+pub struct Sky {
+    pub system: SkySystem,
+    /// Its own seed, its environment where its gate stands, its body's scale height, km, and its radius, m.
+    pub seed: u32,
+    pub env: Environment,
+    body: rules::system::PlanetBody,
+    pub radius: f64,
+    latitude: f64,
+    facing: f64,
+    longitude: f64,
+    pub air: AirLayers,
+    /// Its air's own glow; the night's light on level ground.
+    pub glow: Glow,
+    pub night: V3,
+    /// How much its air bends light near the horizon, Earth's 1.
+    pub refract: f64,
+    /// How far the eye opens by day.
+    pub exposure: f64,
+    /// Its star's light there, by colour, the Sun's from Earth 1.
+    pub star: V3,
+    star_color: V3,
+    /// What it reflects on the whole.
+    pub reflects: V3,
+    pub neighbours: Vec<Neighbour>,
+    home: Drawn,
+    /// Every moon's, by its ground (`MoonSurface`'s order).
+    moons: [Drawn; 5],
+    /// Its dust's, for a moon seen from high up.
+    pub dust: Option<PhaseLaw>,
+    /// Its stars' winds; whether it is a giant's moon, whose field guides them.
+    winds: SpaceWeather,
+    by_giant: bool,
+    skies: Skies,
+    pub colors: Colors,
+    pub tones: Tones,
+    dry: bool,
+}
+const SURFACES: [MoonSurface; 5] = [MoonSurface::Rock, MoonSurface::Dark, MoonSurface::Ice, MoonSurface::Sulphur, MoonSurface::Haze];
+
+impl Sky {
+    /// None: its system cannot say where it is. A tenth of a second's work: aside.
+    pub fn new(p: &Placed) -> Option<Sky> {
+        let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
+        let gated = facts.which.body == Body::Gate;
+        let seed = facts.which.seed;
+        let bodies_of = |env: &Environment| system_bodies(&star_system(env, seed), env, seed);
+        // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
+        let map = bodies_of(if gated { env } else { &facts.home });
+        let home_bodies = bodies_of(&facts.home);
+        let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
+        let seat = match facts.which.body {
+            Body::Gate => Seat::Gate,
+            Body::Planet(k) => Seat::Planet(usize::from(k)),
+            Body::Moon(_) => Seat::Moon(&moon?.id),
+        };
+        let index = match facts.which.body {
+            Body::Gate => home_bodies.system.planets.iter().position(|p| p.gate).unwrap_or(0),
+            Body::Planet(k) => usize::from(k),
+            Body::Moon(id) => usize::from(id.planet),
+        };
+        let surface = moon.map(|m| m.surface.unwrap_or(MoonSurface::Rock));
+        // (Another world's own: no giant of its gate's.)
+        let mut around = map.system.clone();
+        if !gated {
+            around.giant = None;
+        }
+        let neighbours = neighbours_from(&home_bodies, moon.is_none().then_some(index));
+        let radius = facts.body.radius_km * 1000.0;
+        let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
+        let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
+        let glow = Glow { at: air.glow, ..glow_of(env, &air) };
+        let mut earthly = env.clone();
+        if env.atmosphere.pressure <= 0.0 {
+            earthly.atmosphere = EARTH_DAY;
+        }
+        Some(Sky {
+            system: SkySystem::of(map, seat)?,
+            seed: facts.seed,
+            radius,
+            latitude: place.latitude,
+            facing: place.facing,
+            longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
+            night: night_light(&air, &glow),
+            refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
+            exposure: sky_exposure(&earthly) * EXPOSED,
+            star: hue.map(|c| c * env.star.insolation),
+            star_color: hue,
+            reflects: reflected(&p.mapped.map, env, &colors, air),
+            home: home_drawn(&home_bodies, index, surface),
+            neighbours,
+            moons: SURFACES.map(|s| Drawn::moon(rules::heavens::albedo_of(s), law_of(s))),
+            dust: surface.map(law_of),
+            winds: SpaceWeather::of(&around, seed),
+            by_giant: around.giant.is_some(),
+            skies: Skies::of(env, facts.seed, planet_body(env, facts.seed).gravity),
+            tones: Tones::new(env, facts.seed),
+            dry: p.mapped.map.kit.no_water > 0.5,
+            env: Environment { year: Some(year_of(env, facts.seed)), ..env.clone() },
+            body: facts.body.clone(),
+            air,
+            glow,
+            colors,
+        })
+    }
+    /// Nothing is drawn for Earth's own system: its planets are no worlds of ours.
+    fn earth(&self) -> bool {
+        self.env.world == Some(Made::Earth)
+    }
+    fn moon_drawn(&self, surface: MoonSurface) -> &Drawn {
+        &self.moons[surface as usize]
+    }
+    fn airy(&self) -> bool {
+        self.env.atmosphere.pressure > NO_AIR
+    }
+}
+/// Its glow's, through the air under it, and the stars'.
+fn night_light(air: &AirLayers, glow: &Glow) -> V3 {
+    let up = 2.0 * PI * sqrt(PI) * glow.at[1];
+    let (through, star) = (sun_left(air, 0.0, 1.0), star_color(5000.0));
+    each(|i| glow.light[i] * up * through[i] + STARLIGHT * star[i])
+}

@@ -1,3 +1,4 @@
+mod decks;
 mod sky_at;
 mod wind;
 
@@ -9,9 +10,10 @@ use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 
 use crate::calendar::{season_turn, seasonal_temperature, tidal_heat};
-use crate::environment::{Biome, Biome::*, Environment, Season, normalized_gases, sky_clock, surface_temperature};
+use crate::environment::{Biome, Biome::*, Environment, Season, normalized_gases, sun_clock, surface_temperature};
 use crate::system::planet_body;
 use crate::{HOUR, MINUTE};
+pub use decks::decks_of;
 pub use sky_at::{Round, Skies};
 pub use wind::*;
 
@@ -222,11 +224,14 @@ fn allowed(kind: WeatherKind, env: &Environment, temperature: f64, heat: f64) ->
 
 /// How often each weather comes, its air's say had: in its season at `now`; without it, the year through.
 pub fn climate(env: &Environment, seed: Option<u32>, now: Option<f64>) -> Odds {
+    climate_of(env, seed, now, seed.map_or(0.0, |seed| tidal_heat(env, seed)))
+}
+/// `heat`: its tides'.
+fn climate_of(env: &Environment, seed: Option<u32>, now: Option<f64>, heat: f64) -> Odds {
     let temperature = seed.map_or_else(|| surface_temperature(env), |seed| seasonal_temperature(env, seed, now));
     let wetness = 1.6f64.min(env.atmosphere.clouds / 0.45);
     let dustiness = 1.0 + env.atmosphere.dust * 4.0;
     let turn = seed.zip(now).map(|(seed, now)| season_turn(env, seed, now));
-    let heat = seed.map_or(0.0, |seed| tidal_heat(env, seed));
     let fair = if matches!(env.biome, Desert | Rocky | Ice | Mediterranean) { [0.6, 0.25, 0.15] } else { [0.34, 0.33, 0.33] };
     let mut odds = Odds::default();
     let mut total = 0.0;
@@ -344,7 +349,7 @@ pub fn weather_round(env: &Environment, seed: u32, now: f64) -> Round {
 /// At the gate, °C; `mean`: its season's (none: worked out).
 pub fn local_temperature(env: &Environment, seed: u32, now: f64, mean: Option<f64>) -> f64 {
     let mean = mean.unwrap_or_else(|| seasonal_temperature(env, seed, Some(now)));
-    warmth_by_day(env, mean, sky_clock(env, seed, now).sun.altitude)
+    warmth_by_day(env, mean, sun_clock(env, seed, now).1.altitude)
 }
 fn warmth_by_day(env: &Environment, mean: f64, altitude: f64) -> f64 {
     let air = &env.atmosphere;

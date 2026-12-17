@@ -1,0 +1,65 @@
+# A sky at an hour
+
+## Job
+
+Every number the shaders are given of a world's sky, its light and its seasons, at any moment, in any weather, from any eye; how far the eye opens by what it sees.
+**Not its job**: where bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air does to light ([the air's light](the-airs-light.md)); the land's own numbers and its pieces ([land](land.md), [relief](relief.md)); drawing ([sky and air](sky-and-air.md)).
+
+## Owns
+
+- `world/src/sky/mod.rs`
+- `world/src/sky/hour.rs`
+- `world/src/sky/bodies.rs`
+- `world/src/sky/neighbours.rs`
+- `world/src/sky/light.rs`
+- `world/src/sky/eye.rs`
+- `world/src/sky/colors.rs`
+- `world/src/sky/ground.rs`
+- `world/src/sky/seasons.rs`
+- `world/src/sky/given.rs`
+- `world/tests/sky.rs`
+- `world/tests/sky_hours.rs`
+- `world/tests/common/frame.rs`
+- `desk/tests/memory_sky.rs`
+
+**Door**: `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
+
+Door sum: `5c0a7a6b`
+
+## In and out
+
+In: a world placed (`worlds::Placed`), once; then the server's ms, a weather chosen or none, an `Eye`. Out: an `Hour`, light as a share of the star's, ways in the land's frame or the sky's (right, up, ahead); then the fields of `Frame`.
+**It lives**: a `Sky` as long as its world, made aside (40 to 70 ms). An `Hour` is kept and filled again: it asks for no more memory. `Opened` alone goes from a beat to the next: it is told, and answered anew.
+In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `land_light` with the sky's light table; `give`, `give_seasons`, `give_light`, `give_galaxy`.
+
+## How it is built
+
+- `Hour` holds what moves. Each body's light is worked out from what it reflects, its phase and what hides it; the six brightest light the land and the air.
+- Within 5 km of the gate the sky is the gate's; farther, the place's under the eye; over 100 km each body is seen from the eye itself (`ORBIT_FROM`).
+- The land's light: the strongest body's comes one way and casts the shadows; the others', the sky's and the night's are the shade's.
+- The eye meters the sky, the land round it, the sun, what is under it; it opens by how much less an eye sees in the dark, not all the way.
+- A cover's colours are four, one a season; the planet's south is half a year behind its north.
+
+## What is modular
+
+A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A cover: its line in `paint_of`, or in `after` and what follows it.
+
+## What must hold
+
+- Today's eight views: 97 names of the sky's, the light's and the seasons' are today's, and three pictures (the light through the air, the planets' airs, the stars): `the_card_is_given_what_today_s_is`.
+- 224 hours of 14 worlds (a giant's moon, two suns, three, without air, other planets, moons), on foot, high, far out, by another planet, in seven weathers, the eye through three beats: `a_sky_at_any_hour_is_today_s`.
+- Once filled, it asks for no memory: `a_sky_asks_for_no_memory`.
+
+## Why so
+
+- On foot the land's passes are given no `u_globe`, and the sky's is; an eclipse dims the star for the sky's pass alone (the land has `u_sunShows`). One block cannot hold both: `give_own` goes over a copy, for the sky's pass.
+- A giant holds its moons as any planet, but is never `Close`: today gives its sky no relief, no glow.
+- `u_planetTurn` is no turn, and `u_nearClose` has no relief, till the planets' grounds are drawn; `Neighbour::grounded` takes a ground's mean light then.
+
+## Cost
+
+2026-12-17, one core, seed 114 (a giant's moon), an hour with all it gives: 48 µs at life's pace, 0.3 ms as an aurora's light is worked out again, every 2 s of its time.
+
+## State
+
+Works. Not here yet: `u_auroraOn` (the aurora's own drawing), the crowns of woods from afar (`u_crowns`, `u_crownWays`, `u_cover*`: read off the trees' pictures), the light tables a card makes (`u_manyTimes`, `u_skyLight`).

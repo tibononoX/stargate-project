@@ -3,7 +3,7 @@ use base::sums::{asin, atan2, cos, length, sin};
 use core::ops::Range;
 
 use super::{AU_M, MapMoon, SkyMoon, SkySystem, apart, covered};
-use crate::environment::{sky_clock, west_is_right};
+use crate::environment::{day_phase, west_is_right};
 use crate::light::V3;
 use crate::moons::{EARTH_SUNS, MoonSurface};
 use crate::sky::SUN_RADIUS_AU;
@@ -150,8 +150,8 @@ impl SkySystem {
         let east = unit3(cross3(axis, meridian));
         let there = There { home, to_sun, star_at, places: &places, days, axes: land_axes(axis, meridian, east, latitude, facing) };
         (out.hour, out.phase) = if self.from_gate {
-            let c = sky_clock(&map.env, map.seed, now);
-            (c.hour, c.phase)
+            let phase = day_phase(&map.env.day, now);
+            (phase * 24.0, phase)
         } else {
             let west = atan2(-dot3(to_sun, east), dot3(to_sun, meridian));
             let hour = ((12.0 + (west / TURN) * 24.0) % 24.0 + 24.0) % 24.0;

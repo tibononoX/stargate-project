@@ -5,10 +5,10 @@ use base::stream::Stream;
 use base::sums::{exp, pow, sin};
 
 use super::{
-    Front, Layers, Liquid, Odds, Weather, WeatherKind, WeatherKind::*, allowed, clamp01, climate, parts_of, smooth01, storm_power_under, swayed, system_ms, warmth_by_day,
+    Front, Layers, Liquid, Odds, Weather, WeatherKind, WeatherKind::*, allowed, clamp01, climate_of, parts_of, smooth01, storm_power_under, swayed, system_ms, warmth_by_day,
 };
-use crate::calendar::{seasonal_temperature, tidal_heat};
-use crate::environment::{Environment, normalized_gases, sky_clock};
+use crate::calendar::{seasonal_temperature, tidal_heat, year_of};
+use crate::environment::{Environment, normalized_gases, sun_clock};
 use crate::giant::Eclipses;
 
 const TAU: f64 = PI * 2.0;
@@ -187,7 +187,8 @@ impl Skies {
             rhythm: Rhythm::of(env.day.minutes),
             severity: Waves::of(seed, 64),
             overlays: OVERLAYS.map(|(_, salt)| Waves::of(seed, salt)),
-            env: env.clone(),
+            // (Its year told, so that it is not worked out again at each moment.)
+            env: Environment { year: Some(year_of(env, seed)), ..env.clone() },
         }
     }
     fn eclipse(&self, now: f64) -> f64 {
@@ -213,7 +214,7 @@ impl Skies {
     }
 
     fn context(&self, now: f64) -> Context {
-        let odds = climate(&self.env, Some(self.seed), Some(now));
+        let odds = climate_of(&self.env, Some(self.seed), Some(now), self.heat);
         let light = odds.of(Rain) + odds.of(Snow);
         let heavy = odds.of(Storm) + odds.of(Blizzard);
         let fair = 1e-6f64.max(1.0 - light - heavy);
@@ -270,9 +271,9 @@ impl Skies {
     /// `full`: its layers and its front too, its shadows' chill.
     fn sky_at(&self, now: f64, c: &Context, full: bool) -> Weather {
         let env = &self.env;
-        let clock = sky_clock(env, self.seed, now);
+        let (phase, sun) = sun_clock(env, self.seed, now);
         let t = now / c.base;
-        let course = self.course(c, t, clock.hour, full);
+        let course = self.course(c, t, phase * 24.0, full);
         let Course { e, rising, falling, onset, falls } = course;
         let [e1, e2, e3, e4, e5] = c.edges;
         let closing = [(0.0, 0.0), (e1, 0.1), (e2, 0.33), (e3, 0.62), (e4, 0.88), (e5, 1.0), (1.0, 1.0)];
@@ -287,18 +288,18 @@ impl Skies {
         };
         let sky_wind = 0.12 + 0.25 * rising.max(falling) + 0.3 * falls + 0.35 * struck;
         let chill = if full { self.eclipse_chill(now) } else { 0.0 };
-        let sunlit = 0.3 + 0.7 * smooth01((clock.sun.altitude + 4.0) / 8.0);
-        let by_day = warmth_by_day(env, c.mean, clock.sun.altitude);
+        let sunlit = 0.3 + 0.7 * smooth01((sun.altitude + 4.0) / 8.0);
+        let by_day = warmth_by_day(env, c.mean, sun.altitude);
         let open = c.mean + (by_day - c.mean) * (1.0 - 0.45 * sky_cover * sky_cover) - 7.0 * chill * sunlit;
-        let amounts = self.amounts(c, &course, t, clock.hour, chill);
+        let amounts = self.amounts(c, &course, t, phase * 24.0, chill);
         let Amounts([ash, dust, fog, mist]) = amounts;
         let temperature = open - falls * (0.1 + 0.16 * struck) * 0f64.max(open - 6.0);
         let white = if c.methane { 0.0 } else { smooth01((1.5 - temperature) / 3.0) };
         let (kind, can_fall) = self.named_sky(c, e, white, temperature, &amounts);
         let precip = if can_fall { falls } else { 0.0 };
-        let flashes = struck * ((1.0 - white * 0.9) * self.lightning_drive(clock.hour, temperature));
+        let flashes = struck * ((1.0 - white * 0.9) * self.lightning_drive(phase * 24.0, temperature));
         let lightning = clamp01(flashes);
-        let layers = if full { self.layers(c, &course, flashes, &amounts, temperature, clock.hour) } else { Layers::default() };
+        let layers = if full { self.layers(c, &course, flashes, &amounts, temperature, phase * 24.0) } else { Layers::default() };
         let stormy = clamp01(10.0 * (c.odds.of(Storm) + c.odds.of(Blizzard))) * smooth01(c.instability * 2.0);
         let anvil = if full { smooth01(1.6 * falling) * smooth01((e - e2) / 0.01f64.max(e3 - e2)) * stormy } else { 0.0 };
         let front = match () {

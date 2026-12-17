@@ -15,7 +15,7 @@ use rules::light::atmosphere::{night, night_glow, optics, overcast, sky_exposure
 use rules::light::aurora::{aurora_at, aurora_light, aurora_on_land};
 use rules::light::planet_air::{PlanetAir, spread_of};
 use rules::light::sky_light::{many_table, sky_light_at};
-use rules::light::{SUN_CD, V3, each};
+use rules::light::{V3, each};
 use rules::system::{space_weather, star_system};
 use rules::weather::{WeatherKind, weather_at};
 use serde::de::DeserializeOwned;
@@ -169,7 +169,6 @@ fn what_hides_what_is_today_s() {
     let [m, e, n] = gate_basis(40.0, 0.3);
     let d = |a: V3, b: V3| each(|k| a[k] * b[k]).iter().sum::<f64>();
     assert!(d(m, e).abs() < 1e-12 && d(m, n).abs() < 1e-12 && n[1] > 0.0);
-    assert!(SUN_CD > 1e5);
     apart.none();
 }
 

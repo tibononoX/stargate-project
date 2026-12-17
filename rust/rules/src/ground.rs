@@ -4,7 +4,7 @@ use base::sums::{exp, pow, sin};
 use serde::Serialize;
 
 use crate::calendar::{season_turn, seasonal_temperature};
-use crate::environment::{Biome, Environment, Gas, Season, normalized_gases, sky_clock};
+use crate::environment::{Biome, Environment, Gas, Season, normalized_gases, sun_clock};
 use crate::limits::vapour_held;
 use crate::weather::{Liquid, Parts, Round, Skies, Weather, WeatherKind, clamp01, lets_water_stand, parts_of, rain_rate, smooth01, spell_ms, tears_water, wind_speed};
 
@@ -182,7 +182,7 @@ pub fn ground_since(env: &Environment, seed: u32, skies: &Skies, kept: Option<Ly
     let round: Round = skies.round(now);
     let after = |g: &Ground, t: f64, dt: f64| {
         let w = round.at(t);
-        ground_after(g, env, skies.power, &w, sunlight_on(env, &w, sky_clock(env, seed, t).sun.altitude), dt)
+        ground_after(g, env, skies.power, &w, sunlight_on(env, &w, sun_clock(env, seed, t).1.altitude), dt)
     };
     let mut lying = from;
     while lying.step < last {

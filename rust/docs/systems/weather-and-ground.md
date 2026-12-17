@@ -14,7 +14,7 @@ The weather at a gate at a moment (clouds, what falls, fog, warmth), its wind an
 
 **Door**: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
-Door sum: `abd7e1f1`
+Door sum: `e5b79b39`
 
 ## In and out
 
