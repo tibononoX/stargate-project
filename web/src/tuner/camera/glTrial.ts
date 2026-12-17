@@ -2565,6 +2565,9 @@ export class TrialRenderer {
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
     this.hudPasses = [];
+    // (Coloured once only where this beat says so, below: in three thirds of the depth it never is. Kept from the beat before, the land of a ship come down under a
+    // kilometre was the last picture of it from up there, the ground gone: the owner, 2026-12-17.)
+    this.onceNow = { once: 0, smooth: false };
     if (v.close) {
       // (In three thirds of the depth, or far ranges would show through nearer ones, or fight each other, the terrain reaching the horizon:
       // docs/PLANET_TERRAIN_PLAN.md phase 3.)

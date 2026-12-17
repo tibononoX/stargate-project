@@ -147,3 +147,14 @@ describe("the land coloured once a pixel, Graphics' presets", () => {
     expect(DETAIL_RANGES.edges).toEqual([0, 1, 1]);
   });
 });
+
+describe('the beat that colours it once', () => {
+  it('is said anew each beat, before the view in three thirds of the depth, which never does: never the land of a beat before (the owner, 2026-12-17: the ground gone as the jumper came down low)', () => {
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    const off = trial.indexOf('this.onceNow = { once: 0, smooth: false };');
+    const close = trial.indexOf('if (v.close) {');
+    expect(off).toBeGreaterThan(0);
+    expect(close).toBeGreaterThan(off);
+    expect(trial.indexOf('this.onceNow = onceWay(')).toBeGreaterThan(close);
+  });
+});
