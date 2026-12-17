@@ -1,28 +1,150 @@
-// A gate's own point of origin from its seed: a main shape in flared strokes, then one or two marks where it leaves room. In a square 100 wide.
-function originSymbol(seed) {
-  let a = Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0;
+// A gate's own point of origin, drawn from its seed (a draft: docs/backlog/01-before-the-cutover.md). In a square 100 wide: a main shape in strokes with flared
+// ends, as the glyphs', then one to three marks where it leaves room; now and then a symbol of a rarer kind. Drawn again while it is too like one of the 40 glyphs.
+// Pure: the same seed, the same symbol, on the server and in the browser.
+export const WIDE = 9.5;
+/** Its parts: { line, wide, ends (1 its first end flared, 2 its last), closed }, { disc: [x, y, r] }, { ring: [x, y, r, wide] }, { area: points }. */
+function partsOf(r) {
+  const parts = [];
+  const pick = (l) => l[Math.floor(r() * l.length)], near = (v, by) => v + (r() - 0.5) * 2 * by;
+  const line = (line, ends = 3, closed = false, wide = WIDE) => parts.push({ line, ends, closed, wide });
+  const arc = (x, y, R, from, to, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [x + R * Math.cos(a), y + R * Math.sin(a)]; });
+  const moon = (x, y, s, up) => parts.push({ area: [...arc(x, y, 11 * s, up ? 180 : 0, up ? 360 : 180, 10), ...arc(x, y + (up ? 7 : -7) * s, 13 * s, up ? -32 : 32, up ? -148 : 148, 10)] });
+  const marks = {
+    sun: (x, y) => parts.push({ disc: [x, y, 9] }),
+    ring: (x, y) => parts.push({ ring: [x, y, 8, 5.5] }),
+    moon: (x, y) => moon(x, y, 1, false),
+    arch: (x, y) => moon(x, y, 1, true),
+    wedge: (x, y) => parts.push({ area: [[x - 9, y - 7], [x + 9, y - 7], [x, y + 10]] }),
+    peak: (x, y) => parts.push({ area: [[x - 9, y + 7], [x + 9, y + 7], [x, y - 10]] }),
+    gem: (x, y) => parts.push({ area: [[x, y - 10], [x + 8, y], [x, y + 10], [x - 8, y]] }),
+    block: (x, y) => parts.push({ area: [[x - 7, y - 7], [x + 7, y - 7], [x + 7, y + 7], [x - 7, y + 7]] }),
+    bar: (x, y) => parts.push({ area: [[x - 10, y - 3.5], [x + 10, y - 3.5], [x + 10, y + 3.5], [x - 10, y + 3.5]] }),
+    bars: (x, y) => [-5.5, 5.5].forEach((d) => parts.push({ area: [[x - 9, y + d - 2.8], [x + 9, y + d - 2.8], [x + 9, y + d + 2.8], [x - 9, y + d + 2.8]] })),
+    dots: (x, y) => [-8.5, 8.5].forEach((d) => parts.push({ disc: [x + d, y, 5] })),
+  };
+  const [j, k, l] = [near(0, 7), near(0, 6), near(0, 6)];
+  // Each draws its strokes and gives the places it leaves free (two together: the same mark on both sides).
+  const shapes = {
+    peak: () => (line([[18, 88], [50 + j, 36 + k], [82, 88]]), [[[50 + j, 13]], [[50, 78]]]),
+    fork: () => (line([[50, 90], [50, 52]], 1), line([[20, 22 + k], [50, 54], [80, 22 - k]]), [[[50, 20]], [[24, 74], [76, 74]]]),
+    house: () => (line([[20, 88], [26, 44], [50, 26 + k], [74, 44], [80, 88]]), [[[50, 58]], [[50, 84]]]),
+    cup: () => (line([[16, 34 + k], [32, 84], [68, 84], [84, 34 - k]]), [[[50, 56]], [[50, 26]]]),
+    gate: () => (line([[28 + j, 12], [30, 88]]), line([[72 - j, 12], [70, 88]]), line([[30, 50 + k], [70, 50 + l]], 0), [[[50, 24]], [[50, 78]]]),
+    gem: () => (line([[50, 12], [84, 50 + k], [50, 88], [16, 50 + l]], 0, true), [[[50, 50]]]),
+    bolt: () => (line([[22, 20], [62 + j, 32], [38 + j, 64], [80, 84]]), [[[82, 46]], [[18, 62]]]),
+    branch: () => (line([[26, 14], [26, 86], [82, 86]]), line([[26, 50 + k], [58, 38 + l]], 2), [[[64, 64]], [[76, 18]]]),
+    wings: () => (line([[14, 30 + k], [50, 52], [86, 30 - k]]), line([[26, 74], [50, 90], [74, 74]]), [[[50, 22]]]),
+    ladder: () => (line([[34, 12], [34 + j, 88]]), line([[34, 34 + k], [78, 26]], 2), line([[34 + j / 2, 62 + l], [78, 70]], 2), [[[66, 48]], [[14, 50]]]),
+    trident: () => (line([[50, 90], [50, 14]]), line([[18, 24 + k], [24, 58], [76, 58], [82, 24 - k]]), [[[24, 82], [76, 82]]]),
+    hook: () => (line([[24, 88], [24, 30 + k], [56, 16], [80, 42 + l], [60, 62]]), [[[52, 42]], [[66, 84]]]),
+    anvil: () => (line([[16, 20], [84, 20]]), line([[50, 20], [50, 62]], 0), line([[26, 88], [50, 60 + k], [74, 88]]), [[[24, 46], [76, 46]]]),
+    sickle: () => (line(arc(50, 50 + k / 2, 33, 130, 400, 14)), [[[50, 50 + k / 2]], [[56, 90]]]),
+    bow: () => (line(arc(50, 22, 42, 160, 20, 10)), line([[50, 64], [50, 92]], 2), [[[50, 34]], [[22, 82], [78, 82]]]),
+    tower: () => (line([[30, 88], [38, 14]]), line([[70, 88], [62, 14]]), line([[26, 14], [74, 14]]), [[[50, 42]], [[50, 76]]]),
+    cross: () => (line([[20, 18 + k], [80, 84]]), line([[80, 18 + l], [20, 84]]), [[[50, 18]], [[18, 50], [82, 50]], [[50, 86]]]),
+    steps: () => (line([[12, 84], [34, 84], [34, 58 + k / 2], [58, 58 + k / 2], [58, 32], [86, 32]]), [[[26, 32]], [[76, 70]]]),
+    kite: () => (line([[50, 12], [78, 42 + k], [50, 62], [22, 42 + k]], 0, true), line([[50, 62], [50 + j, 92]], 2), [[[50, 40 + k / 2]], [[24, 78], [76, 78]]]),
+    flag: () => (line([[28, 12], [28, 90]]), line([[28, 18], [80, 36 + k], [28, 56]], 0), [[[48, 37]], [[62, 76]]]),
+    river: () => (line([[12, 38 + k], [34, 22], [62, 42], [88, 24 + l]]), line([[12, 68 + k], [34, 52], [62, 72], [88, 54 + l]]), [[[50, 92]], [[50, 10]]]),
+    jaw: () => (line([[78, 14], [30, 26 + k], [22, 50], [30, 74 + l], [78, 86]]), [[[52, 50]], [[80, 50]]]),
+    heron: () => (line([[18, 30 + k], [44, 14], [56, 46], [42, 88]]), line([[56, 46], [86, 60 + l]], 2), [[[24, 60]], [[78, 26]]]),
+    pillars: () => (line([[22, 88], [22, 30 + k]]), line([[50, 88], [50, 14]]), line([[78, 88], [78, 30 + k]]), [[[36, 12], [64, 12]].slice(0, r() < 0.5 ? 2 : 0)].filter((p) => p.length)),
+  };
+  // The rarer: no strokes of the common kind, one symbol in eight, none quite the same twice.
+  const some = (from, to) => from + Math.floor(r() * (to - from + 1));
+  const rare = {
+    stripes: () => { const n = some(4, 7), wide = near(29, 5); for (let i = 0; i < n; i++) { const [t, b] = [i / n, (i + 0.6) / n]; const x = (v) => wide * (1 - v); parts.push({ area: [[50 - x(t), 12 + 78 * t + 3], [50 + x(t), 12 + 78 * t - 3], [50 + x(b), 12 + 78 * b - 3], [50 - x(b), 12 + 78 * b + 3]] }); } },
+    dawn: () => { const n = some(3, 6), R = some(12, 18); parts.push(r() < 0.6 ? { disc: [50, 56, R] } : { ring: [50, 56, R - 3, 7] }); for (let i = 0; i < n; i++) { const a = Math.PI * (1.1 + (0.8 * i) / (n - 1)); line([[50 + 42 * Math.cos(a), 56 + 42 * Math.sin(a)], [50 + 25 * Math.cos(a), 56 + 25 * Math.sin(a)]], r() < 0.5 ? 1 : 0, false, 7); } if (r() < 0.8) line([[14, 88], [86, 88]]); },
+    orbits: () => { parts.push({ ring: [50, 50, 35, 7] }); marks[pick(['sun', 'gem', 'wedge', 'block', 'ring'])](50, 50); const n = some(1, 4); let a = r() * 6.283; for (let i = 0; i < n; i++, a += 0.9 + r() * 1.4) parts.push({ disc: [50 + 35 * Math.cos(a), 50 + 35 * Math.sin(a), near(9, 2.5)] }); },
+    moons: () => { const n = some(2, 6), from = r() * 6.283, full = r() < 0.5; marks[pick(['sun', 'gem', 'block', 'ring', 'peak'])](50, 50); for (let i = 0; i < n; i++) { const a = from + (i * 6.283) / n, [x, y] = [50 + 33 * Math.cos(a), 50 + 33 * Math.sin(a)]; parts.push(full || (i === 0 && n > 2) ? { disc: [x, y, n > 4 ? 8 : 10] } : { ring: [x, y, n > 4 ? 6.5 : 8.5, 5] }); } },
+    pyramid: () => { const n = some(3, 5), wide = near(38, 7), top = some(5, 14), high = 72 / n; for (let i = 0; i < n; i++) { const h = top + ((wide - top) * i) / (n - 1), y = 24 + high * i; parts.push({ area: [[50 - h, y], [50 + h, y], [50 + h + 4, y + high * 0.68], [50 - h - 4, y + high * 0.68]] }); } if (r() < 0.7) marks[pick(['sun', 'ring', 'moon', 'gem'])](50, 8); },
+    eye: () => { line([[10, 50 + l], [50, 24 + k], [90, 50 - l], [50, 76 - k]], 0, true); marks[pick(['sun', 'ring', 'gem', 'block'])](50, 50); const n = some(0, 3); for (let i = 0; i < n; i++) line([[50 + (i - (n - 1) / 2) * 22, 96], [50 + (i - (n - 1) / 2) * 18, 82]], 1, false, 7); },
+    star: () => { const n = some(3, 5), from = r(); const [A, B] = [near(40, 4), near(30, 7)]; for (let i = 0; i < n; i++) { const a = from + (i * Math.PI) / n, R = i % 2 ? B : A; line([[50 - R * Math.cos(a), 50 - R * Math.sin(a)], [50 + R * Math.cos(a), 50 + R * Math.sin(a)]], 3, false, 7); } },
+    comet: () => { parts.push({ disc: [70, 28, 14] }); for (const [d, long] of [[-14, near(52, 8)], [0, near(66, 6)], [14, near(52, 8)]]) line([[62 + d * 0.7, 40 + d * 0.7], [62 + d * 0.7 - long * 0.72, 40 + d * 0.7 + long * 0.72]], 2, false, 7); },
+  };
+  let kind;
+  if (r() < 1 / 8) rare[(kind = pick(Object.keys(rare)))]();
+  else {
+    const free = shapes[(kind = pick(Object.keys(shapes)))]();
+    const many = [1, 1, 2, 2, 3][Math.floor(r() * 5)];
+    for (let i = 0; i < many && free.length; i++) {
+      const mark = pick(Object.keys(marks));
+      for (const [x, y] of free.splice(Math.floor(r() * free.length), 1)[0]) marks[mark](x, y);
+    }
+  }
+  // Turned over or leant, as a whole (never leant, those of crossing strokes: small, they read as another shape).
+  const UPRIGHT = ['trident', 'ladder', 'cross', 'steps', 'anvil', 'pyramid'];
+  const [flip, over] = [r() < 0.5, kind !== 'dawn' && r() < 0.3], lean = pick([0, 0, 0, -14, 12, 24, -24]) * (r() < 0.7 && !UPRIGHT.includes(kind) ? 1 : 0) * (Math.PI / 180);
+  const at = ([x, y]) => { const [u, v] = [(x - 50) * (flip ? -1 : 1), (y - 50) * (over ? -1 : 1)]; return [50 + u * Math.cos(lean) - v * Math.sin(lean), 50 + u * Math.sin(lean) + v * Math.cos(lean)]; };
+  return { kind, parts: parts.map((p) => (p.line ? { ...p, line: p.line.map(at) } : p.area ? { area: p.area.map(at) } : p.disc ? { disc: [...at(p.disc), p.disc[2]] } : { ring: [...at(p.ring), p.ring[2], p.ring[3]] })) };
+}
+/** A flared end: its four corners, at p, the stroke coming from q. */
+function flare(p, q, wide) {
+  const d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, u = [(p[0] - q[0]) / d, (p[1] - q[1]) / d], s = wide / WIDE;
+  const at = (k, w) => [p[0] + u[0] * k - u[1] * w, p[1] + u[1] * k + u[0] * w];
+  return [at(-12 * s, wide / 2 - 0.2), at(3 * s, 9 * s), at(3 * s, -9 * s), at(-12 * s, 0.2 - wide / 2)];
+}
+const flares = ({ line, ends, wide }) => [...(ends & 1 ? [flare(line[0], line[1], wide)] : []), ...(ends & 2 ? [flare(line.at(-1), line.at(-2), wide)] : [])];
+
+/** How it looks at `SIDE` by `SIDE`, fitted to its square, 0 to 1 a cell, softened: what two symbols are compared by. */
+export const SIDE = 20;
+export function fitted(inside, box) {
+  const out = new Float32Array(SIDE * SIDE), [x0, y0, x1, y1] = box, s = Math.max(x1 - x0, y1 - y0) / (SIDE - 4), [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) { let n = 0; for (const a of [0.25, 0.75]) for (const b of [0.25, 0.75]) if (inside(cx + (i + a - SIDE / 2) * s, cy + (j + b - SIDE / 2) * s)) n++; out[j * SIDE + i] = n / 4; }
+  const soft = (from, step) => from.map((v, i) => { const x = step === 1 ? i % SIDE : Math.floor(i / SIDE); return 0.5 * v + 0.25 * (x > 0 ? from[i - step] : 0) + 0.25 * (x < SIDE - 1 ? from[i + step] : 0); });
+  return soft(soft(soft(soft(out, 1), SIDE), 1), SIDE);
+}
+function holds(area, x, y) { let on = false; for (let i = 0, j = area.length - 1; i < area.length; j = i++) if (area[i][1] > y !== area[j][1] > y && x < ((area[j][0] - area[i][0]) * (y - area[i][1])) / (area[j][1] - area[i][1]) + area[i][0]) on = !on; return on; }
+function seen(parts) {
+  const areas = parts.flatMap((p) => (p.line ? flares(p) : p.area ? [p.area] : []));
+  const bars = parts.flatMap((p) => (p.line ? p.line.slice(p.closed ? 0 : 1).map((b, i) => [p.closed ? p.line.at(i - 1) : p.line[i], b, p.wide / 2]) : []));
+  const inside = (x, y) => areas.some((a) => holds(a, x, y)) || bars.some(([a, b, w]) => { const [u, v] = [b[0] - a[0], b[1] - a[1]]; const t = Math.min(1, Math.max(0, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - t * u, y - a[1] - t * v) < w; }) || parts.some((p) => (p.disc ? Math.hypot(x - p.disc[0], y - p.disc[1]) < p.disc[2] : p.ring ? Math.abs(Math.hypot(x - p.ring[0], y - p.ring[1]) - p.ring[2]) < p.ring[3] / 2 : false));
+  let box = [1e9, 1e9, -1e9, -1e9];
+  for (let y = -15; y <= 115; y += 1.5) for (let x = -15; x <= 115; x += 1.5) if (inside(x, y)) box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+  return fitted(inside, box);
+}
+/** How alike two are, 1 the same: their pictures' correlation. */
+export function alike(a, b) {
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length, [ma, mb] = [mean(a), mean(b)];
+  let [ab, aa, bb] = [0, 0, 0];
+  for (let i = 0; i < a.length; i++) { const [x, y] = [a[i] - ma, b[i] - mb]; ab += x * y; aa += x * x; bb += y * y; }
+  return ab / Math.sqrt(aa * bb || 1);
+}
+/** Too like one of the glyphs past this: the 40 are as like one another, up to 0.83. */
+export const TOO_LIKE = 0.7;
+/**
+ * A cross with its arms bent, either way round, at every lean: no gate's symbol may look like one, however it comes about. Told by its picture, and stricter than the glyphs.
+ */
+const NEVER = [1, -1].flatMap((way) => Array.from({ length: 9 }, (_, i) => {
+  const [c, s] = [Math.cos((i * Math.PI) / 18), Math.sin((i * Math.PI) / 18)], at = (x, y) => [50 + x * c - y * s, 50 + x * s + y * c];
+  return seen([0, 1, 2, 3].map((q) => { const t = (x, y) => [[x, y], [-y, x], [-x, -y], [y, -x]][q]; return { line: [[0, 0], [34, 0], [34, 34 * way]].map(([x, y]) => at(...t(x, y))), ends: 0, closed: false, wide: 10 }; }));
+}));
+/** Like one way round of it past this, and more so than the other by that: a star or a lattice is as like both, and is none. */
+const NEVER_LIKE = { one: 0.56, more: 0.1 };
+export function bent(look) {
+  const way = (from) => Math.max(...NEVER.slice(from, from + 9).map((n) => alike(look, n)));
+  const [left, right] = [way(0), way(9)];
+  return { like: Math.max(left, right), more: Math.abs(left - right) };
+}
+export const isBent = (look) => ((b) => b.like > NEVER_LIKE.one && b.more > NEVER_LIKE.more)(bent(look));
+
+/** Its draw so many tries on, whatever it looks like. */
+export function firstOf(seed, tries = 0) {
+  let a = Math.imul(seed ^ 0x5bd1e995 ^ Math.imul(tries, 0x27d4eb2f), 0x9e3779b1) >>> 0;
   const r = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const pick = (l) => l[Math.floor(r() * l.length)], near = (v, by) => v + (r() - 0.5) * 2 * by, n = (v) => v.toFixed(1);
-  let out = ''; const W = 9.5;
-  const flare = (p, q) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]), u = [(p[0] - q[0]) / d, (p[1] - q[1]) / d], v = [-u[1], u[0]]; const at = (k, s) => n(p[0] + u[0] * k + v[0] * s) + ' ' + n(p[1] + u[1] * k + v[1] * s); out += `<path d="M${at(-12, W / 2 - 0.2)}L${at(3, 9)}L${at(3, -9)}L${at(-12, 0.2 - W / 2)}Z"/>`; };
-  const line = (pts, ends = 3) => { out += `<path d="M${pts.map((p) => p.map(n).join(' ')).join('L')}${ends === 4 ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-width="${W}" stroke-linejoin="miter"/>`; if (ends & 1) flare(pts[0], pts[1]); if (ends & 2) flare(pts.at(-1), pts.at(-2)); };
-  const marks = { sun: (x, y) => (out += `<circle cx="${n(x)}" cy="${n(y)}" r="9"/>`), ring: (x, y) => (out += `<circle cx="${n(x)}" cy="${n(y)}" r="8" fill="none" stroke="currentColor" stroke-width="5.5"/>`), moon: (x, y) => (out += `<path d="M${n(x - 10)} ${n(y - 5)}A10.5 10.5 0 1 0 ${n(x + 10)} ${n(y - 5)}A12 12 0 0 1 ${n(x - 10)} ${n(y - 5)}Z"/>`), wedge: (x, y) => (out += `<path d="M${n(x - 9)} ${n(y - 7)}L${n(x + 9)} ${n(y - 7)}L${n(x)} ${n(y + 10)}Z"/>`), gem: (x, y) => (out += `<path d="M${n(x)} ${n(y - 10)}L${n(x + 8)} ${n(y)}L${n(x)} ${n(y + 10)}L${n(x - 8)} ${n(y)}Z"/>`) };
-  const j = near(0, 6), k = near(0, 5);
-  // Each: its strokes, then the places it leaves free (one mark in a pair's, the same both sides).
-  const shapes = [
-    () => (line([[18, 88], [50 + j, 36 + k], [82, 88]]), [[[50 + j, 13]], [[50 + j * 0.5, 76]]]),
-    () => (line([[50, 90], [50, 52]], 1), line([[20, 22 + k], [50, 54], [80, 22 - k]]), [[[50, 20]], [[24, 72], [76, 72]]]),
-    () => (line([[20, 88], [26, 44], [50, 26 + k], [74, 44], [80, 88]]), [[[50, 60]], [[50, 84]]]),
-    () => (line([[16, 34 + k], [32, 84], [68, 84], [84, 34 - k]]), [[[50, 54]], [[50, 26]]]),
-    () => (line([[30 + j, 12], [30, 88]]), line([[70 - j, 12], [70, 88]]), line([[30, 50 + k], [70, 50 - k]], 0), [[[50, 24]], [[50, 76]]]),
-    () => (line([[14, 78], [86, 78]]), [[[50, 46]], [[20, 54], [80, 54]], [[50, 18]]]),
-    () => (line([[50, 12], [84, 50 + k], [50, 88], [16, 50 - k]], 4), [[[50, 50]]]),
-    () => (line([[22, 20], [60 + j, 34], [38 + j, 62], [80, 84]]), [[[80, 46]], [[18, 62]]]),
-    () => (line([[26, 14], [26, 86], [82, 86]]), line([[26, 50 + k], [58, 38 + k]], 2), [[[66, 64]], [[74, 18]]]),
-    () => (line([[14, 30 + k], [50, 52], [86, 30 - k]]), line([[26, 74], [50, 88], [74, 74]]), [[[50, 22]]]),
-  ];
-  const free = pick(shapes)(); const many = 1 + (r() < 0.45 ? 1 : 0);
-  for (let i = 0; i < many && free.length; i++) { const kind = pick(Object.keys(marks)); for (const p of free.splice(Math.floor(r() * free.length), 1)[0]) marks[kind](p[0], p[1]); }
-  const turn = pick([0, 0, 0, 180, -12, 10]);
-  return `<g fill="currentColor" transform="rotate(${turn} 50 50)">${out}</g>`;
+  const { kind, parts } = partsOf(r);
+  return { kind, parts, look: seen(parts) };
+}
+/** Its symbol: `glyphs`, the 40's own pictures (`fitted`), none of which it may look like. */
+export function originOf(seed, glyphs = []) {
+  for (let tries = 0; tries < 1000; tries++) {
+    const o = firstOf(seed, tries), like = Math.max(0, ...glyphs.map((g) => alike(o.look, g)));
+    if (like <= TOO_LIKE && !isBent(o.look)) return { ...o, like, tries };
+  }
+  throw new Error('no symbol for this seed');
+}
+/** It as SVG, in a square 100 wide. */
+export function svgOf(parts) {
+  const n = (v) => v.toFixed(1), path = (l) => `M${l.map((p) => p.map(n).join(' ')).join('L')}`;
+  return `<g fill="currentColor">${parts.map((p) => (p.line ? `<path d="${path(p.line)}${p.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-width="${p.wide}" stroke-linejoin="miter"/>${flares(p).map((f) => `<path d="${path(f)}Z"/>`).join('')}` : p.area ? `<path d="${path(p.area)}Z"/>` : p.disc ? `<circle cx="${n(p.disc[0])}" cy="${n(p.disc[1])}" r="${p.disc[2]}"/>` : `<circle cx="${n(p.ring[0])}" cy="${n(p.ring[1])}" r="${p.ring[2]}" fill="none" stroke="currentColor" stroke-width="${p.ring[3]}"/>`)).join('')}</g>`;
 }

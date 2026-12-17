@@ -69,8 +69,9 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
   symbol was shown (Earth, Abydos, others) keep the show's.
 - **Settled** (the owner, 2026-12-17): every planet already there gets its own, but those the show gave one; the 2D game has it too. Still to settle: whether
   the ring shows the 38 glyphs and the planet's own everywhere.
-- A first draft of the generator, its style still to be agreed: [draft.js](../point-of-origin/draft.js) (a main shape in flared strokes, then one or two marks). To add: none
-  like one of the 40 (a peak under a ring is nearly Earth's), and read at the DHD's size. The show's, seen: https://stargate.fandom.com/wiki/Point_of_origin
+- A draft of the generator, its style still to be agreed: [draft.js](../point-of-origin/draft.js), seen by opening [draft.html](../point-of-origin/draft.html). 24 main shapes in flared
+  strokes, 11 marks, 8 rarer kinds. None like one of the 40 glyphs ([glyphs.json](../point-of-origin/glyphs.json), their pictures; 0.7 alike at most, they are up to 0.83 to one another),
+  nor like a cross with bent arms. To add: read at the DHD's size, on the ring. The show's, seen: https://stargate.fandom.com/wiki/Point_of_origin
 Waits on: its turn.
 
 ### The hidden worlds' clues: how their addresses are found (the owner, 2026-12-06: "don't bother ... just now")
