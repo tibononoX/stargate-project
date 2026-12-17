@@ -122,6 +122,9 @@ impl<K: Place, V> Cache<K, V> {
         Some(s.key)
     }
 
+    pub fn room(&self) -> usize {
+        self.slots.len()
+    }
     /// The worth of what `to_make` would give.
     pub fn worth_waiting(&self) -> Option<f32> {
         self.slots.iter().flatten().filter(|s| matches!(s.state, State::Wanted) && s.beat == self.beat).map(|s| s.worth).max_by(f32::total_cmp)

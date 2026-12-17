@@ -43,7 +43,7 @@ impl Fire {
         }
     }
     /// How far the point q is from anything of it, m, at the least (0 and under: it may be in it).
-    fn off(&self, q: V3) -> f64 {
+    pub fn off(&self, q: V3) -> f64 {
         let to: V3 = core::array::from_fn(|k| q[k] - self.c[k]);
         let (a, b) = (dot(to, self.east), dot(to, self.north));
         let mut near = long([a, b]) - 4.2 * self.crater.max(if self.ashy { self.drawn.ash } else { 0.0 });
@@ -79,25 +79,40 @@ impl Fire {
         }
     }
 }
-/// Those that reach within `reach` m of the point q, the nearest first, told from it; how many.
-pub fn give(all: &[Fire], q: V3, reach: f64, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
-    let mut near: [(f64, usize); MOST] = [(f64::INFINITY, 0); MOST];
-    let mut many = 0;
+/// Those that reach within `reach` m of the point q, the nearest first: their places among `all`.
+pub fn near(all: &[Fire], q: V3, reach: f64, out: &mut Vec<usize>) {
+    out.clear();
+    let mut offs: [f64; MOST] = [f64::INFINITY; MOST];
     for (i, v) in all.iter().enumerate() {
         if long(core::array::from_fn::<f64, 3, _>(|k| q[k] - v.c[k])) > REACH[0] * v.wide + REACH[1] + reach {
             continue;
         }
         let off = v.off(q);
-        if off >= reach || (many == MOST && off >= near[MOST - 1].0) {
+        let at = offs[..out.len()].iter().position(|n| off < *n).unwrap_or(out.len());
+        if off >= reach || at == MOST {
             continue;
         }
-        let at = near[..many].iter().position(|n| off < n.0).unwrap_or(many);
-        many = (many + 1).min(MOST);
-        near[at..many].rotate_right(1);
-        near[at] = (off, i);
+        if out.len() == MOST {
+            out.pop();
+        }
+        offs[at..=out.len()].rotate_right(1);
+        offs[at] = off;
+        out.insert(at, i);
     }
-    for (n, (_, i)) in near[..many].iter().enumerate() {
+}
+/// These told from the point q; how many.
+pub fn put(all: &[Fire], near: &[usize], q: V3, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
+    for (n, i) in near.iter().enumerate() {
         all[*i].put(q, &mut to[EACH * n..][..EACH]);
     }
-    many as i32
+    near.len() as i32
+}
+/// Both at once.
+pub fn give(all: &[Fire], q: V3, reach: f64, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
+    if all.is_empty() {
+        return 0;
+    }
+    let mut which = Vec::with_capacity(MOST);
+    near(all, q, reach, &mut which);
+    put(all, &which, q, to)
 }

@@ -83,10 +83,7 @@ impl Globe {
         let middle = at.on.map(|v| v / n);
         let q = self.point(middle);
         f.u_middle = three(at.on);
-        for (i, m) in self.relief.iter().enumerate() {
-            let (cell, within) = split(times(m, q));
-            (l.cell[i], l.within[i]) = (V4::new(cell[0], cell[1], cell[2], 0), V4::new(within[0], within[1], within[2], 0.0));
-        }
+        self.lattices_at(q, l);
         let mut k = self.radius / 80_000.0;
         for i in 0..WIDE {
             let cut = self.radius / 350_000.0;
@@ -111,6 +108,13 @@ impl Globe {
         }
         f.u_high = at.high.round() as f32;
         f.u_fireCount = fires::give(&self.fires, q, at.reach, &mut f.u_fires);
+    }
+    /// Where the relief's lattices begin for a point and those near it.
+    pub fn lattices_at(&self, q: V3, l: &mut Lattices) {
+        for (i, m) in self.relief.iter().enumerate() {
+            let (cell, within) = split(times(m, q));
+            (l.cell[i], l.within[i]) = (V4::new(cell[0], cell[1], cell[2], 0), V4::new(within[0], within[1], within[2], 0.0));
+        }
     }
     /// The look's noises from the same middle, so that a step from there reads them.
     pub fn look_from(&self, f: &mut Frame, on: V3) {

@@ -18,19 +18,24 @@ pub const SLOTS: usize = 8;
 /// Which squares of the finest level hold these ways (as the map is read: aside) and a cell round them.
 pub fn under(ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {
     out.clear();
+    under_at(LEVELS, ways, out);
+}
+/// The same of a level, added to the list.
+pub fn under_at(level: u32, ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {
     let mut boxes: [Option<[f64; 4]>; 6] = [None; 6];
-    let cells = f64::from(level_size(LEVELS));
+    let cells = f64::from(level_size(level));
+    let across = level_size(level) as usize / TILE;
     for q in ways {
         let (face, s, t) = way_face(q);
         let (x, y) = (s * cells - 0.5, t * cells - 0.5);
         let b = boxes[face].get_or_insert([x, x, y, y]);
         *b = [b[0].min(x), b[1].max(x), b[2].min(y), b[3].max(y)];
     }
-    let at = |v: f64| ((v / TILE as f64).floor().max(0.0) as usize).min(ACROSS - 1) as u32;
+    let at = |v: f64| ((v / TILE as f64).floor().max(0.0) as usize).min(across - 1) as u32;
     for (face, b) in boxes.into_iter().enumerate() {
         let Some([x0, x1, y0, y1]) = b else { continue };
         for i in at(x0 - 1.0)..=at(x1 + 1.0) {
-            out.extend((at(y0 - 1.0)..=at(y1 + 1.0)).map(|j| TileKey { level: LEVELS, face: face as u32, i, j }));
+            out.extend((at(y0 - 1.0)..=at(y1 + 1.0)).map(|j| TileKey { level, face: face as u32, i, j }));
         }
     }
 }

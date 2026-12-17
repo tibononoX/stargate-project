@@ -312,3 +312,62 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its lake's and its river's surface the same: whichever is there, nearWater.ts. None in a dry hollow lower than the sea.)
   return max(h, wet.y - 0.01 * max(0.0, px - 20.0));
 }
+
+// (Pass 1's rivers, a point's two: riverPixels.ts. Pass 2 lays them beside its slopes.)
+var<private> rivers_: vec4u;
+
+fn stepOf(ab: vec2f) -> vec3f {
+  return (ab.x - 16.0) * fr.u_along + (ab.y - 16.0) * fr.u_across;
+}
+
+// The sine and cosine of the angle between the ways to two of the patch's points, from their steps (terrain.ts sineBetween).
+fn between(x: vec3f, y: vec3f) -> vec2f {
+  let s: f32 = length(cross(fr.u_middle, y - x) + cross(x, y)) / (length(fr.u_middle + x) * length(fr.u_middle + y));
+  return vec2f(s, sqrt(max(0.0, 1.0 - s * s)));
+}
+
+// Where the straight line between two of the parent's points crosses this one's way (terrain.ts chordHeight).
+fn chordHeight(x: vec3f, x1: vec3f, h1: f32, x2: vec3f, h2: f32) -> f32 {
+  let a: vec2f = between(x1, x);
+  let b: vec2f = between(x, x2);
+  let sine: f32 = a.x * b.y + a.y * b.x;
+  let a1: f32 = a.x / sine;
+  let a2: f32 = b.x / sine;
+  let rest: f32 = -(a.x * (b.x * b.x / (1.0 + b.y)) + b.x * (a.x * a.x / (1.0 + a.y))) / sine;
+  let u1: f32 = h1 / world_.R_;
+  let u2: f32 = h2 / world_.R_;
+  return (world_.R_ * rest + a2 * h1 / (1.0 + u1) + a1 * h2 / (1.0 + u2)) / (a2 / (1.0 + u1) + a1 / (1.0 + u2));
+}
+
+// A point of its heights at twice its resolution, from its middle on the sphere as high as level_() (m; t: its slope point, -1 to SLOPES): as finely as can
+// be (big false) or its big forms alone (true: as a mesh BIG_FORMS m apart holds them, pass 1's second height).
+fn finePoint(t: vec2i, big: bool) -> vec3f {
+  let x: vec3f = stepOf(vec2f(t) * 0.5);
+  let h: vec2u = fetch_u_fineHeights(t + 1, 0).xy;
+  return stepTo(x) * (1.0 + level_() / world_.R_) + bitcast<f32>(select(h.x, h.y, big)) * normalize(fr.u_middle + x);
+}
+
+// Its slopes there along the slope frame's axes (terrain.ts slopeFrame), packed in 16 bits each (SLOPE_PACK_GLSL).
+fn slopeKept(s: vec2f) -> u32 {
+  let u: vec2u = vec2u(clamp(s, vec2f(-1.0), vec2f(1.0)) * 32767.0 + 32768.5);
+  return u.x | (u.y << 16u);
+}
+
+fn cratersPacked(high: f32, fresh: f32) -> u32 {
+  return (u32(clamp(high, -32000.0, 32000.0) * 256.0 + 8388608.5) << 8u) | u32(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5);
+}
+
+fn slopeAt(t: vec2i, big: bool) -> u32 {
+  var n: vec3f = cross(finePoint(t + vec2i(0, 1), big) - finePoint(t - vec2i(0, 1), big), finePoint(t + vec2i(1, 0), big) - finePoint(t - vec2i(1, 0), big));
+  let d: vec3f = normalize(fr.u_middle + stepOf(vec2f(t) * 0.5));
+  n = normalize(n) * sign(dot(n, d));
+  let e1: vec3f = normalize(fr.u_along - d * dot(d, fr.u_along));
+  return slopeKept(vec2f(dot(n, e1), dot(n, cross(d, e1))));
+}
+
+// What a point keeps besides its heights (terrain.ts KEPT): its warmth at the sea's level and its rain; a valley's floor, a ridge, a hollow's depth.
+fn keptOf(warmth: f32, rain: f32, shape: vec3f) -> vec2u {
+  let v: vec4f = vec4f((warmth - -200.0) * 2048.0, rain * 65536.0, shape.z * 64.0, (shape.x - shape.y) * 2047.0 + 2048.0);
+  let i: vec4u = vec4u(clamp(v + 0.5, vec4f(0.0), vec4f(1048575.0, 1048575.0, 4095.0, 4095.0)));
+  return vec2u(i.x | (i.z << 20u), i.y | (i.w << 20u));
+}

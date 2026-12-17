@@ -15,6 +15,7 @@ pub use placed::Placed;
 pub use squares::{Eye, Makers, Squares, Worth};
 
 use crate::map::crew::Crew;
+use crate::tiles::TileKey;
 
 /// How far a world is made: what needs its map cannot be asked before there is one.
 pub enum Stage {
@@ -100,6 +101,12 @@ impl Worlds {
         let id = self.table.add(World { seed, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;
         self.all.push(id);
         Some(id)
+    }
+    /// Squares of a world wanted besides those round its eyes, till told again: what its pieces of land wait for (`Land::wanted`).
+    pub fn also(&mut self, id: Id<World>, keys: &[TileKey]) {
+        if let Some(w) = self.table.get_mut(id) {
+            w.squares.also(keys);
+        }
     }
     pub fn get(&self, id: Id<World>) -> Option<&World> {
         self.table.get(id)

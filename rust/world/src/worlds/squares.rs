@@ -19,6 +19,8 @@ impl Place for TileKey {
 const REACH: f64 = 34.0;
 /// Higher than so many times its reach over the ground, a level is not seen.
 const SEEN: f64 = 6.0;
+/// So much of the room is kept for what is wanted besides.
+const BESIDES: usize = 24;
 
 /// Whoever looks at a world: the way to them from its middle, in radii (the map's frame), how high over its ground, m; how far each level reaches, times its own.
 #[derive(Clone, Copy, Debug)]
@@ -34,10 +36,14 @@ pub struct Squares {
     cache: Cache<TileKey, TileNumbers>,
     /// What it lacks, the best of it.
     best: Option<Worth>,
+    also: Vec<TileKey>,
+    round: Vec<(f64, TileKey)>,
+    /// How far its levels reach round the last eye, times their own: as far as was asked, or as there was room for.
+    pub reach: f64,
 }
 impl Squares {
     pub fn new(room: usize) -> Squares {
-        Squares { cache: Cache::new("squares", room), best: None }
+        Squares { cache: Cache::new("squares", room), best: None, also: Vec::with_capacity(BESIDES), round: Vec::with_capacity(8 * room), reach: 1.0 }
     }
     pub fn get(&self, key: TileKey) -> Option<&TileNumbers> {
         if let Found::Own(v) = self.cache.get(key) { Some(v) } else { None }
@@ -74,10 +80,24 @@ impl Squares {
         self.best = self.cache.worth_waiting();
         key
     }
-    /// What is wanted this beat: round its gate always, so that one may come through; round each eye, level by level.
+    /// Wanted besides, the next beat: what pieces of the land wait for, past what is round an eye.
+    pub(super) fn also(&mut self, keys: &[TileKey]) {
+        let room = self.also.capacity();
+        self.also.clear();
+        keys.iter().for_each(|k| {
+            if self.also.len() < room && !self.also.contains(k) {
+                self.also.push(*k);
+            }
+        });
+    }
+    /// What is wanted this beat: round its gate always, so that one may come through; what was asked besides; round each eye, level by level, as far as there is
+    /// room for, every level by the same share less: so each still gives way to the coarser.
     pub(super) fn beat<'a>(&mut self, p: &Placed, eyes: impl Iterator<Item = &'a Eye>) {
         self.cache.beat();
         for k in &p.around {
+            self.cache.want(*k, worth(LEVELS + 2, 0.0));
+        }
+        for k in &self.also {
             self.cache.want(*k, worth(LEVELS + 1, 0.0));
         }
         let radius_km = p.globe.radius / 1000.0;
@@ -85,13 +105,19 @@ impl Squares {
             // (As its map is read: a little aside.)
             let lift = long(eye.at).max(1e-9);
             let at = aside(eye.at.map(|v| v / lift), radius_km).map(|v| v * lift);
+            self.round.clear();
             for level in 1..=LEVELS {
-                let reach = REACH * eye.reach * cell_km(level, radius_km) / radius_km;
-                if eye.high < SEEN * reach * p.globe.radius {
-                    round(level, at, reach, |key, off| {
-                        self.cache.want(key, worth(level, off / reach));
-                    });
+                let own = REACH * cell_km(level, radius_km) / radius_km;
+                if eye.high < SEEN * own * p.globe.radius {
+                    round(level, at, own * eye.reach, |key, off| self.round.push((off / (own * eye.reach), key)));
                 }
+            }
+            self.round.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+            let room = self.cache.room().saturating_sub(BESIDES + p.around.len());
+            let share = self.round.get(room).map_or(1.0, |first| first.0 * (1.0 - 1e-9)).max(1.0 / eye.reach.max(1.0));
+            self.reach = eye.reach * share;
+            for (off, key) in self.round.iter().take_while(|r| r.0 <= share) {
+                self.cache.want(*key, worth(key.level, off / share));
             }
         }
         self.cache.settle();

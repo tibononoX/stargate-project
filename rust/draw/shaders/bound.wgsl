@@ -25,8 +25,17 @@ fn fetch_u_where(p: vec3i, lod: i32) -> vec4u {
   let i = u32((p.z * 384 + p.y) * 384 + p.x);
   return vec4u((u_where[i / 4u] >> (8u * (i % 4u))) & 255u, 0u, 0u, 1u);
 }
-fn fetch_u_slopes(p: vec2i, lod: i32) -> vec4u { return u_slopes[p.y * 2080 + p.x]; }
-fn fetch_u_atlas(p: vec2i, lod: i32) -> vec4u { return u_atlas[p.y * 1120 + p.x]; }
+// Piece after piece, each its own rows together (so that one made is copied in at once), though they are asked as 32 pieces a row, as today's pictures had them.
+const ACROSS_: i32 = 32;
+const HEIGHTS_: i32 = 35;
+const SLOPES_: i32 = 65;
+fn pieceAt_(p: vec2i, side: i32) -> i32 {
+  let at: vec2i = p / side;
+  let in_: vec2i = p - at * side;
+  return ((at.y * ACROSS_ + at.x) * side + in_.y) * side + in_.x;
+}
+fn fetch_u_slopes(p: vec2i, lod: i32) -> vec4u { return u_slopes[pieceAt_(p, SLOPES_)]; }
+fn fetch_u_atlas(p: vec2i, lod: i32) -> vec4u { return u_atlas[pieceAt_(p, HEIGHTS_)]; }
 
 // 2: the air and the light.
 @group(2) @binding(0) var u_skyView: texture_2d<f32>;
@@ -60,6 +69,14 @@ struct Draw { u_see: mat4x4f }
 @group(3) @binding(13) var u_planetGrounds: texture_2d_array<f32>;
 @group(3) @binding(14) var u_planetNear: texture_2d_array<f32>;
 @group(3) @binding(15) var u_starCells: texture_2d<f32>;
+// Pieces being made, one after another (`fr.u_making`: which, by thousands): its heights; its heights at twice its resolution and its rivers there, one more
+// all round; its slopes.
+const FINE_: i32 = 67;
+const MAKING_: i32 = 14428;
+@group(3) @binding(16) var<storage, read_write> making: array<vec4u>;
+fn makingAt_(p: vec2i, side: i32, from_: i32) -> i32 { return fr.u_making.x / 1000 * MAKING_ + from_ + p.y * side + p.x; }
+fn fetch_u_fineHeights(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, FINE_, 1225)]; }
+fn fetch_u_fineRivers(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, FINE_, 5714)]; }
 fn fetch_u_w(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_w, p, lod); }
 fn size_u_w() -> vec2i { return vec2i(textureDimensions(u_w)); }
 fn fetch_u_g(p: vec3i, lod: i32) -> vec4u { return textureLoad(u_g, p.xy, p.z, lod); }

@@ -1,0 +1,313 @@
+//! A world's pieces of land round an eye: kept as long as they are of use, each in a slot of its own, on the card too.
+use core::cmp::Ordering::Equal;
+
+use base::cache::{Cache, Found, Place};
+use base::num::{Pad, V2, V3 as Three, V4};
+use base::sums::round;
+
+use super::bounds::{Bounds, LIFT};
+use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, share_for, side_of, spacing_of};
+use crate::given::{Frame, Lattices};
+use crate::map::ways::{V3, aside, dot, long};
+use crate::patch::held::under_at;
+use crate::patch::read::exact_of;
+use crate::patch::{Globe, Middle, fires};
+use crate::tiles::{LEVELS, TileKey};
+use crate::worlds::{Placed, Squares};
+
+/// How many pieces are held, at most as many as the card's lists have room for.
+pub const ROOM: usize = 1024;
+/// How long a new piece takes to come from its parent's shape to its own, s.
+const FADE: f64 = 0.6;
+/// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
+const REACHES: f64 = 12_000.0;
+/// The finest piece whose slopes hold no more than its big forms, m: coarser ones are drawn by the far part of the land's program.
+const BIG_FORMS: f64 = 70.0;
+/// From this depth on, a piece's places on the map are worked out here, in 64 bits: what is walked on is what is drawn.
+const EXACT_FROM: usize = 13;
+/// How many pieces that wait are looked at in a beat.
+const LOOKED: usize = 24;
+/// How far from under the eye a volcano's lava is painted, m.
+const FIRES_SEEN: f64 = 600_000.0;
+
+impl Place for Node {
+    fn above(self) -> Option<Node> {
+        self.parent()
+    }
+}
+
+/// A quarter of a piece as it is drawn: its piece's middle on the cube and its depth (with its fires); a step along and which quarter; a step across and how far
+/// it has come; from the eye to its middle on the sphere, m, and its slot with its parent's.
+pub type Quarter = [f32; 16];
+
+/// A piece's own frame: its middle on the cube, a step along and across, the gate's frame.
+#[derive(Clone, Copy, Debug)]
+struct Piece {
+    middle: V3,
+    along: V3,
+    across: V3,
+    /// When it was made, s; which of the fires that are near lie on it, of which list.
+    since: f64,
+    fires: (u32, u32),
+}
+impl Piece {
+    fn new(globe: &Globe, n: Node, since: f64) -> Piece {
+        let h = f64::from(GRID / 2);
+        let middle = n.point(h, h);
+        let step = |a, b| globe.from_map(core::array::from_fn(|k| n.point(a, b)[k] - middle[k]));
+        Piece { middle: globe.from_map(middle), along: step(h + 1.0, h), across: step(h, h + 1.0), since, fires: (0, 0) }
+    }
+}
+
+/// An eye on a world: the way to it (the gate's frame), how high over the gate's ground, m, over what ground; its axes there (right, up, back), and the sides of
+/// what it sees (inside where a·x + b·y + c·z + d is not under 0, from the eye, in its axes).
+#[derive(Clone, Copy, Debug)]
+pub struct Seen {
+    pub up: V3,
+    pub high: f64,
+    pub ground: f64,
+    pub axes: [V3; 3],
+    pub sides: [[f64; 4]; 4],
+}
+/// A piece to be made, in which slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Making {
+    pub node: Node,
+    pub slot: u32,
+}
+
+pub struct Land {
+    bounds: Bounds,
+    held: Cache<Node, Piece>,
+    detail: Detail,
+    share: f64,
+    ranges: (f64, Ranges),
+    drawn: Vec<Drawn>,
+    missing: Vec<(Node, f64)>,
+    reads: Vec<TileKey>,
+    sorted: Vec<(bool, f64, Quarter)>,
+    /// What is drawn this beat, the near part of the land's program first, `near` of them; each part's nearest first.
+    pub quarters: Vec<Quarter>,
+    pub near: usize,
+    /// What is to be made before it is drawn.
+    pub making: Vec<Making>,
+    /// The map's squares the pieces that wait are made from.
+    pub wanted: Vec<TileKey>,
+    burning: Burning,
+}
+/// The fires whose ground is seen, the nearest, till the eye is far from where they were looked for.
+struct Burning {
+    near: Vec<usize>,
+    from: V3,
+    reach: f64,
+    count: u32,
+}
+
+/// What the choice of pieces asks of those held.
+struct Asked<'a> {
+    held: &'a mut Cache<Node, Piece>,
+    missing: &'a mut Vec<(Node, f64)>,
+    used: usize,
+}
+impl Held for Asked<'_> {
+    fn ready(&mut self, n: Node, near: f64) -> bool {
+        if !matches!(self.held.get(n), Found::Own(_)) {
+            self.missing.push((n, near));
+            return false;
+        }
+        self.used += 1;
+        self.held.want(n, f32::MAX);
+        true
+    }
+}
+
+impl Land {
+    pub fn new(p: &Placed, detail: Detail) -> Land {
+        let radius = p.globe.radius + p.globe.land[0];
+        Land {
+            bounds: Bounds::new(&p.mapped.map),
+            held: Cache::new("pieces of land", ROOM),
+            detail,
+            share: 1.0,
+            ranges: (1.0, Ranges::new(radius, detail)),
+            drawn: Vec::with_capacity(ROOM),
+            missing: Vec::with_capacity(4 * ROOM),
+            reads: Vec::with_capacity(32),
+            sorted: Vec::with_capacity(4 * ROOM),
+            quarters: Vec::with_capacity(4 * ROOM),
+            near: 0,
+            making: Vec::with_capacity(64),
+            wanted: Vec::with_capacity(256),
+            burning: Burning { near: Vec::with_capacity(16), from: [0.0; 3], reach: 0.0, count: 0 },
+        }
+    }
+    /// How many pieces wait to be made.
+    pub fn waiting(&self) -> usize {
+        self.missing.len()
+    }
+
+    /// A beat: the pieces an eye sees chosen, those it lacks to be made, `budget` at most, the coarsest first, then the nearest, each once its squares are there.
+    /// What is made this beat is drawn from the next. `now`: s.
+    pub fn beat(&mut self, p: &Placed, squares: &Squares, eye: &Seen, now: f64, budget: usize) {
+        let (g, sea) = (&p.globe, p.globe.land[0]);
+        let radius = g.radius + sea;
+        if self.ranges.0 != self.share {
+            self.ranges = (self.share, Ranges::new(radius, self.detail.nearer(self.share)));
+        }
+        let at = eye.up.map(|v| v * (g.radius + eye.high));
+        self.burn(p, eye);
+        let sides = eye.sides.map(|s| side_in(g, &eye.axes, s, at));
+        let bounds = &self.bounds;
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let choice = Choice { eye: g.to_map(at), radius, ground: eye.ground - sea, ranges: &self.ranges.1, finest: LEAF, hiding: Some(&hiding) };
+        self.held.beat();
+        self.missing.clear();
+        let mut asked = Asked { held: &mut self.held, missing: &mut self.missing, used: 0 };
+        choice.choose(&mut asked, &mut self.drawn);
+        let used = asked.used;
+        self.place(p, at, now);
+        let full = self.ask(p, squares, now, budget);
+        let waiting = self.missing.len() - self.making.len();
+        self.share = share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full);
+    }
+
+    /// Those that wait asked for, if their squares are there: true, if one was left out for want of room.
+    fn ask(&mut self, p: &Placed, squares: &Squares, now: f64, budget: usize) -> bool {
+        self.missing.sort_unstable_by(|a, b| a.0.depth.cmp(&b.0.depth).then(a.1.total_cmp(&b.1)));
+        self.making.clear();
+        self.wanted.clear();
+        let mut ready = 0;
+        for k in 0..self.missing.len().min(LOOKED.max(budget)) {
+            let (n, near) = self.missing[k];
+            reads_of(p, n, &mut self.reads);
+            if self.reads.iter().any(|k| squares.get(*k).is_none()) {
+                let room = self.wanted.capacity() - self.wanted.len();
+                self.wanted.extend(self.reads.iter().take(room));
+                continue;
+            }
+            ready += 1;
+            self.held.want(n, 1e6 - 1e4 * f32::from(n.depth) - (near / side_of(n.depth.into(), p.globe.radius)) as f32);
+        }
+        self.held.settle();
+        while self.making.len() < budget {
+            let Some(node) = self.held.to_make() else { break };
+            let Some(slot) = self.held.slot(node) else { break };
+            self.making.push(Making { node, slot: slot as u32 });
+            self.held.made(node, Piece::new(&p.globe, node, now));
+        }
+        self.making.len() < ready.min(budget)
+    }
+
+    /// Each quarter drawn, placed from the eye: the near part's first, then by how near it may come.
+    fn place(&mut self, p: &Placed, eye: V3, now: f64) {
+        let r = p.globe.radius;
+        let deep = (0..LEAF).take_while(|d| spacing_of(d + 1, r) > BIG_FORMS).count();
+        self.sorted.clear();
+        for d in &self.drawn {
+            let (n, depth) = (d.node, usize::from(d.node.depth));
+            let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else { continue };
+            let mask = if piece.fires.0 == self.burning.count { piece.fires.1 } else { self.burning.on(p, piece, depth) };
+            let mut piece = *piece;
+            piece.fires = (self.burning.count, mask);
+            let l = long(piece.middle);
+            let from: V3 = core::array::from_fn(|k| piece.middle[k] / l * r - eye[k]);
+            let near = long(from) - side_of(depth, r) * 0.8 - REACHES;
+            // (Its parent's slopes too, as it turns into it: gone through this beat, so it is there.)
+            let parent = n.parent().and_then(|up| self.held.slot(up)).map_or(0, |s| s + 1);
+            let fade = ((now - piece.since) / FADE).min(1.0);
+            let row = |v: V3, last: f64| [v[0] as f32, v[1] as f32, v[2] as f32, last as f32];
+            for k in (0..4u32).filter(|k| d.quarters & (1 << k) != 0) {
+                let code = k + 4 * ((n.i & 1) + 2 * (n.j & 1));
+                let rows =
+                    [row(piece.middle, f64::from(depth as u32 + 64 * mask)), row(piece.along, code.into()), row(piece.across, fade), row(from, (slot + ROOM * parent) as f64)];
+                let mut q: Quarter = [0.0; 16];
+                q.chunks_exact_mut(4).zip(rows).for_each(|(to, r)| to.copy_from_slice(&r));
+                self.sorted.push((depth <= deep, near, q));
+            }
+        }
+        // (A piece's quarters in their own order.)
+        self.sorted.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2[..3].partial_cmp(&b.2[..3]).unwrap_or(Equal)).then(a.2[7].total_cmp(&b.2[7])));
+        self.near = self.sorted.partition_point(|q| !q.0);
+        self.quarters.clear();
+        self.quarters.extend(self.sorted.iter().map(|q| q.2));
+    }
+
+    fn burn(&mut self, p: &Placed, eye: &Seen) {
+        let (g, b) = (&p.globe, &mut self.burning);
+        if g.fires.is_empty() {
+            return;
+        }
+        let q = g.point(eye.up);
+        let reach = FIRES_SEEN.min(1.15 * base::sums::sqrt(2.0 * g.radius * (eye.high - eye.ground + 400.0).max(60.0)));
+        let off = long(core::array::from_fn::<f64, 3, _>(|k| q[k] - b.from[k]));
+        if b.count > 0 && off < 0.04 * b.reach && (reach / b.reach - 1.0).abs() < 0.2 {
+            return;
+        }
+        (b.from, b.reach) = (q, reach);
+        fires::near(&g.fires, q, reach, &mut b.near);
+        b.count += 1;
+    }
+
+    /// What the land's programs are told of the eye, whatever the piece: from where its relief is read, its axes, its ranges, its fires.
+    pub fn give(&self, p: &Placed, eye: &Seen, f: &mut Frame, l: &mut Lattices) {
+        let g = &p.globe;
+        let three = |v: V3| Three::from(v.map(|v| v as f32));
+        g.lattices_at(g.point(eye.up), l);
+        f.u_eyeFrame = eye.axes.map(|v| Pad { v: three(v), pad: 0.0 });
+        f.u_lift = three(eye.up.map(|v| v * eye.high));
+        f.u_up = three(eye.up);
+        f.u_terrain = V2::new(eye.ground as f32, g.land[0] as f32);
+        let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
+        (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
+        f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
+    }
+}
+impl Burning {
+    /// Which of them lie on a piece, a bit each.
+    fn on(&self, p: &Placed, piece: &Piece, depth: usize) -> u32 {
+        let l = long(piece.middle);
+        let q = p.globe.point(piece.middle.map(|v| v / l));
+        let within = 0.9 * side_of(depth, p.globe.radius);
+        self.near.iter().enumerate().fold(0, |m, (n, f)| if p.globe.fires[*f].off(q) < within { m | (1 << n) } else { m })
+    }
+}
+
+/// What a piece's rule is given (`make.wgsl`): its middle, its steps, its spacing and its parent's, which of the map's levels they read.
+pub fn give(p: &Placed, n: Node, f: &mut Frame, l: &mut Lattices) {
+    let (g, depth) = (&p.globe, usize::from(n.depth));
+    let h = f64::from(GRID / 2);
+    let piece = Piece::new(g, n, 0.0);
+    let ways: [V3; 9] = core::array::from_fn(|k| n.way((k % 3) as f64 * h, (k / 3) as f64 * h));
+    let exact = if depth >= EXACT_FROM { exact_of(&ways, g.radius, &g.turn) } else { None };
+    let unit = long(piece.middle);
+    let high = round(p.high(piece.middle.map(|v| v / unit)));
+    g.give(f);
+    g.land_from(f, l, Middle { on: piece.middle, way: ways[4], exact: exact.as_ref(), reach: spacing_of(depth, g.radius) * f64::from(GRID), high });
+    let three = |v: V3| Three::from(v.map(|v| v as f32));
+    (f.u_along, f.u_across) = (three(piece.along), three(piece.across));
+    let up = depth.saturating_sub(1);
+    f.u_depth = V4::new(depth as i32, level_of(depth), level_of(up), 0);
+    f.u_spacing = V2::new(spacing_of(depth, g.radius) as f32, spacing_of(up, g.radius) as f32);
+    f.u_zero = 0;
+}
+/// The map's level a piece is read from: never finer than it, never finer than the map has.
+fn level_of(depth: usize) -> i32 {
+    (depth / 2).min(LEVELS as usize) as i32
+}
+/// The squares a piece is made from: of its own level's and its parent's, round its edge, its border too, and through its middle.
+pub fn reads_of(p: &Placed, n: Node, out: &mut Vec<TileKey>) {
+    const EDGE: [f64; 11] = [-1.0, 0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0, 32.0, 33.0];
+    out.clear();
+    let (own, up) = (level_of(n.depth.into()), level_of(usize::from(n.depth).saturating_sub(1)));
+    let km = p.mapped.map.radius_km;
+    for level in [own, up].into_iter().take(if own == up { 1 } else { 2 }).filter(|l| *l > 0) {
+        under_at(level as u32, (0..121).map(|k| aside(n.way(EDGE[k / 11], EDGE[k % 11]), km)), out);
+    }
+}
+/// A side of what the eye sees, from its own axes to the map's frame, from the planet's middle.
+fn side_in(g: &Globe, axes: &[V3; 3], s: [f64; 4], eye: V3) -> [f64; 4] {
+    let n: V3 = core::array::from_fn(|k| axes[0][k] * s[0] + axes[1][k] * s[1] + axes[2][k] * s[2]);
+    let l = long(n);
+    let m = g.to_map(n);
+    [m[0] / l, m[1] / l, m[2] / l, (s[3] - dot(n, eye)) / l]
+}
