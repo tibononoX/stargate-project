@@ -1,0 +1,576 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: bound, kit, lattice, made/blocks, made/globe, made/pieces, made/rivers, made/turf, world
+
+// Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
+var<private> v_way: vec3f;
+
+// From the eye's point to this one's, where the land's own relief is read (relief.ts; u_cell and u_in the eye's).
+var<private> v_q: vec3f;
+
+var<private> v_out: vec3f;
+
+var<private> v_color: vec3f;
+
+var<private> v_rel: vec3f;
+
+// Its depth, less how far turned into its parent: the debug view's tint.
+var<private> v_depth: f32;
+
+var<private> v_abk: vec3f;
+
+var<private> v_along: vec3f;
+
+// Its climate (pass 0): its warmth at the sea's level, °C, its rain, m a year; where it lies (relief.ts shapeFrom): a valley's floor, a ridge, a
+// closed hollow's depth, m (to 64).
+var<private> v_climate: vec2f;
+
+var<private> v_shape: vec3f;
+
+var<private> v_north: vec3f;
+
+// How mountainous, how cut into hills and valleys, how high over its sea its map has it.
+var<private> v_lie: vec3f;
+
+// Turned as little as takes the way a to the way b.
+fn carried(v: vec3f, a: vec3f, b: vec3f) -> vec3f {
+  return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
+}
+
+// Its water where its slopes were read last (terrain.ts WATER_KEPT_GLSL): how deep it is, m (under 0: how high the ground stands over it), what a river covers of it, its salt, its gravel.
+var<private> pieceWater_: vec4f = vec4f(-60.0, 0.0, 0.0, 0.0);
+
+// A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
+var<private> pieceCraters_: vec2f = vec2f(0.0);
+
+// Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
+var<private> riversBy_: bool = false;
+
+fn slopesAt(slot: i32, t: vec2f) -> vec4f {
+  let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
+  let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
+  let i: vec2i = min(vec2i(f), vec2i(63));
+  let w: vec2f = f - vec2f(i);
+  let a_: vec4u = fetch_u_slopes(base + i, 0);
+  let b_: vec4u = fetch_u_slopes(base + i + vec2i(1, 0), 0);
+  let c_: vec4u = fetch_u_slopes(base + i + vec2i(0, 1), 0);
+  let e_: vec4u = fetch_u_slopes(base + i + vec2i(1, 1), 0);
+  if (waterKept()) {
+    var by_: vec4u = vec4u(a_.z, b_.z, c_.z, e_.z);
+    if (any((by_ & vec4u(262144u)) != vec4u(0u))) {
+      riversBy_ = true;
+    }
+    by_ &= vec4u(~507904u);
+    pieceWater_ = mix(mix(waterFrom(by_.x), waterFrom(by_.y), w.x), mix(waterFrom(by_.z), waterFrom(by_.w), w.x), w.y);
+  } else if (cratersKept()) {
+    pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
+  }
+  let a: vec2u = a_.xy;
+  let b: vec2u = b_.xy;
+  let c: vec2u = c_.xy;
+  let e: vec2u = e_.xy;
+  return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
+}
+
+// A point's two rivers, the first at its place, the second beside it (riverPixels.ts secondAt), and its water's number, which has the rest of which they are.
+fn riversAt(slot: i32, p: vec2i) -> vec3u {
+  let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
+  let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
+  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+}
+
+fn octOf(n_in: vec3f) -> u32 {
+  var n = n_in;
+  n /= abs(n.x) + abs(n.y) + abs(n.z);
+  let e: vec2f = select((1.0 - abs(n.yx)) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
+  return pack2x16snorm(e);
+}
+
+var<private> top_: vec2i;
+
+fn wAt(p: vec2i) -> f32 {
+  if (any((p < vec2i(0))) || any((p > top_))) {
+    return 0.0;
+  }
+  return bitcast<f32>(fetch_u_w(p, 0).x);
+}
+
+// (A line of four: whether its middle step, inside the square, is a jump.)
+fn jump(a: f32, b: f32, c: f32, d: f32) -> bool {
+  if (b <= 0.0 || c <= 0.0) {
+    return true;
+  }
+  let side: f32 = max(select(0.0, abs(b - a), a > 0.0), select(0.0, abs(d - c), d > 0.0));
+  return abs(c - b) > 4.0 * side + 1e-4 * max(b, c);
+}
+
+// (Its footprint and its slopes' normal, G's.)
+var<private> g_L: f32;
+
+var<private> g_n: vec3f;
+
+// (How its map has it: how mountainous, how cut, how high over its sea.)
+var<private> g_lie: vec3f;
+
+fn octTo(u: u32) -> vec3f {
+  let e: vec2f = unpack2x16snorm(u);
+  var n: vec3f = vec3f(e, 1.0 - abs(e.x) - abs(e.y));
+  if (n.z < 0.0) {
+    let t1_: vec2f = (1.0 - abs(e.yx)) * vec2f(select(-1.0, 1.0, e.x >= 0.0), select(-1.0, 1.0, e.y >= 0.0));
+    n.x = t1_.x;
+    n.y = t1_.y;
+  }
+  return normalize(n);
+}
+
+// Each cover's share of the spot, one float each (the card keeps them as it keeps any other, not as an array): cw0_ ice to cw9_ desert, COVERS' order.
+var<private> cw0_: f32;
+
+var<private> cw1_: f32;
+
+var<private> cw2_: f32;
+
+var<private> cw3_: f32;
+
+var<private> cw4_: f32;
+
+var<private> cw5_: f32;
+
+var<private> cw6_: f32;
+
+var<private> cw7_: f32;
+
+var<private> cw8_: f32;
+
+var<private> cw9_: f32;
+
+var<private> cw10_: f32;
+
+var<private> cw11_: f32;
+
+var<private> cw12_: f32;
+
+var<private> cw13_: f32;
+
+var<private> cw14_: f32;
+
+var<private> cw15_: f32;
+
+var<private> cw16_: f32;
+
+var<private> cw17_: f32;
+
+var<private> cw18_: f32;
+
+var<private> cw19_: f32;
+
+var<private> cw20_: f32;
+
+var<private> cw21_: f32;
+
+var<private> cw22_: f32;
+
+var<private> cw23_: f32;
+
+var<private> cw24_: f32;
+
+var<private> cw25_: f32;
+
+var<private> cw26_: f32;
+
+var<private> cw27_: f32;
+
+var<private> cw28_: f32;
+
+var<private> cw29_: f32;
+
+var<private> cw30_: f32;
+
+var<private> cw31_: f32;
+
+// Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
+fn midAt(d: vec3f, px: f32, over: f32) -> f32 {
+  var sum: f32 = 0.0;
+  var k: f32 = world_.midK_;
+  var a: f32 = 700.0;
+  // (Its loops to so many + u_zero: kept loops, their bodies compiled once, lib/glProgram.ts ZERO_GLSL; copied out, the land's shader took a minute.)
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let gone: f32 = lost(px, world_.R_ / k);
+    if (gone >= 1.0) {
+      break;
+    }
+    sum += a * (same3(d * k + world_.midAt_, 60 + i) - 0.5) * (1.0 - gone);
+    k *= 2.1;
+    a *= 0.5;
+  }
+  return sum;
+}
+
+fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+  }
+  return sum;
+}
+
+fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+  }
+  return sum;
+}
+
+fn shadowAt_sunMap3(q: vec3f, texel: f32, bias: f32) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * shade_u_sunMap3(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+  }
+  return sum;
+}
+
+fn one(i: vec2i, n: i32) -> f32 {
+  return f32(mix_(i.x, i.y, n)) / 4294967296.0;
+}
+
+const RING1: array<vec2i, 8> = array<vec2i, 8>(vec2i(-1, -1), vec2i(0, -1), vec2i(1, -1), vec2i(-1, 0), vec2i(1, 0), vec2i(-1, 1), vec2i(0, 1), vec2i(1, 1));
+
+const RING2: array<vec2i, 16> = array<vec2i, 16>(vec2i(-2, -2), vec2i(-1, -2), vec2i(0, -2), vec2i(1, -2), vec2i(2, -2), vec2i(-2, -1), vec2i(2, -1), vec2i(-2, 0), vec2i(2, 0), vec2i(-2, 1), vec2i(2, 1), vec2i(-2, 2), vec2i(-1, 2), vec2i(0, 2), vec2i(1, 2), vec2i(2, 2));
+
+var<private> p_: vec2i;
+
+var<private> z_: f32;
+
+var<private> dz_: vec2f;
+
+var<private> best_: f32;
+
+var<private> at_: vec2i;
+
+fn tryAt(o: vec2i) {
+  let q: vec2i = clamp(p_ + o, vec2i(0), top_);
+  let d: f32 = fetch_u_onceDepth(q, 0).x;
+  let e: f32 = select(1e9, abs(d - (z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y)), d < 1.0);
+  if (e < best_) {
+    best_ = e;
+    at_ = q;
+  }
+}
+
+fn midHere(x: vec3f, px: f32) -> f32 {
+  var sum: f32 = 0.0;
+  var k: f32 = world_.midK_;
+  var a: f32 = 700.0;
+  // (Its loops to so many + u_zero: kept loops, their bodies compiled once, lib/glProgram.ts ZERO_GLSL; copied out, the land's shader took a minute.)
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let gone: f32 = lost(px, world_.R_ / k);
+    if (gone >= 1.0) {
+      break;
+    }
+    sum += a * (same3In(fr.u_wideCell[i], fr.u_wideIn[i] + x * (k / world_.R_), 60 + i) - 0.5) * (1.0 - gone);
+    k *= 2.1;
+    a *= 0.5;
+  }
+  return sum;
+}
+
+// None: its sea's level alone where no finer tile is, and on a world without water: its land never drawn under that.
+fn noWater() -> Water_ {
+  var w: Water_;
+  w.whose = vec4f(0.0);
+  w.a = vec4f(0.0);
+  w.calm = 1.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    w.r[k] = vec4f(0.0);
+    w.threads[k] = 0.0;
+    w.mate[k] = 0.0;
+  }
+  return w;
+}
+
+// Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers (none asked for: whether
+// there are any) smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each by its number (nearWater.ts KNOWN).
+fn waterThere(rivers: bool) -> Water_ {
+  var w: Water_ = noWater();
+  met_ = false;
+  if (read_ < 0 || isDry() > 0.5) {
+    return w;
+  }
+  let z: i32 = read_ + 128;
+  w.a = mix(mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x), mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x), readIn_.y);
+  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
+  let t: vec2f = vec2f(readAt_ - mid) + readIn_;
+  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
+  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  // (Those near, each once, up to eight, four to a vector: no array written by a number worked out as it runs, which Windows' compiler takes minutes over, 2026-12-16. Each's number; by its
+  // mouth, the one it runs into there, under 0 by its right; its sums over the cells that know of it: how many, its off, its width, its bed, how much of a river, its threads.)
+  var calm: f32 = 0.0;
+  var stem0: vec4i = vec4i(0);
+  var stem1: vec4i = vec4i(0);
+  var into0: vec4f = vec4f(0.0);
+  var into1: vec4f = vec4f(0.0);
+  var known0: vec4f = vec4f(0.0);
+  var known1: vec4f = vec4f(0.0);
+  var off0: vec4f = vec4f(0.0);
+  var off1: vec4f = vec4f(0.0);
+  var wide0: vec4f = vec4f(0.0);
+  var wide1: vec4f = vec4f(0.0);
+  var bed0: vec4f = vec4f(0.0);
+  var bed1: vec4f = vec4f(0.0);
+  var full0: vec4f = vec4f(0.0);
+  var full1: vec4f = vec4f(0.0);
+  var thread0: vec4f = vec4f(0.0);
+  var thread1: vec4f = vec4f(0.0);
+  for (var k: i32 = 0; k < 27 + fr.u_zero; k++) {
+    var b: i32 = k % 3;
+    let o: vec2i = vec2i((k / 3) % 3, k / 9);
+    let v: vec4f = fetch_u_tiles(vec3i(mid + o - 1, z + (b + 1) * 128), 0);
+    let by: f32 = wx[o.x] * wy[o.y];
+    if (b == 0) {
+      calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;
+    }
+    let told: i32 = i32(v.w);
+    let stem: i32 = told & 2047;
+    if (stem == 0) {
+      continue;
+    }
+    met_ = true;
+    if (!rivers) {
+      continue;
+    }
+    var m0: vec4f = vec4f((stem0 == vec4i(stem)));
+    var m1: vec4f = vec4f((stem1 == vec4i(stem)));
+    if (dot(m0 + m1, vec4f(1.0)) < 0.5) {
+      if (stem0.x == 0) {
+        stem0.x = stem;
+        m0.x = 1.0;
+      } else if (stem0.y == 0) {
+        stem0.y = stem;
+        m0.y = 1.0;
+      } else if (stem0.z == 0) {
+        stem0.z = stem;
+        m0.z = 1.0;
+      } else if (stem0.w == 0) {
+        stem0.w = stem;
+        m0.w = 1.0;
+      } else if (stem1.x == 0) {
+        stem1.x = stem;
+        m1.x = 1.0;
+      } else if (stem1.y == 0) {
+        stem1.y = stem;
+        m1.y = 1.0;
+      } else if (stem1.z == 0) {
+        stem1.z = stem;
+        m1.z = 1.0;
+      } else if (stem1.w == 0) {
+        stem1.w = stem;
+        m1.w = 1.0;
+      }
+    }
+    let into: f32 = f32((told >> 11u) & 1023) * select(1.0, -1.0, ((told >> 21u) & 1) == 0);
+    if (into != 0.0) {
+      into0 = mix(into0, vec4f(into), m0);
+      into1 = mix(into1, vec4f(into), m1);
+    }
+    let wide: f32 = floor(v.y / 128.0);
+    m0 *= by;
+    m1 *= by;
+    known0 += m0;
+    known1 += m1;
+    off0 += m0 * v.x;
+    off1 += m1 * v.x;
+    wide0 += m0 * 0.1 * wide;
+    wide1 += m1 * 0.1 * wide;
+    bed0 += m0 * (floor(v.z / 64.0) / 8.0 + -12000.0);
+    bed1 += m1 * (floor(v.z / 64.0) / 8.0 + -12000.0);
+    full0 += m0 * ((v.y - 128.0 * wide) / 127.0);
+    full1 += m1 * ((v.y - 128.0 * wide) / 127.0);
+    thread0 += m0 * f32((told >> 22u) - 1);
+    thread1 += m1 * f32((told >> 22u) - 1);
+  }
+  w.calm = calm;
+  if (stem0.x == 0) {
+    return w;
+  }
+  known0 = max(known0, vec4f(1e-9));
+  off0 /= known0;
+  wide0 /= known0;
+  bed0 /= known0;
+  full0 /= known0;
+  thread0 /= known0;
+  let there0: vec4f = min(vec4f(1.0), known0 / 0.5);
+  full0 *= there0 * there0 * (3.0 - 2.0 * there0);
+  var ends0: vec4f = vec4f(1.0);
+  let short0: vec4f = vec4f(stem0 & vec4i(1023));
+  known1 = max(known1, vec4f(1e-9));
+  off1 /= known1;
+  wide1 /= known1;
+  bed1 /= known1;
+  full1 /= known1;
+  thread1 /= known1;
+  let there1: vec4f = min(vec4f(1.0), known1 / 0.5);
+  full1 *= there1 * there1 * (3.0 - 2.0 * there1);
+  var ends1: vec4f = vec4f(1.0);
+  let short1: vec4f = vec4f(stem1 & vec4i(1023));
+  // (Each that runs into another here: past it, its valley no more; its water: keepOf.)
+  if (into0.x != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into0.x)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into0.x)))) * vec4f((stem1 > vec4i(0)));
+    ends0.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.x) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into0.y != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into0.y)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into0.y)))) * vec4f((stem1 > vec4i(0)));
+    ends0.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.y) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into0.z != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into0.z)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into0.z)))) * vec4f((stem1 > vec4i(0)));
+    ends0.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.z) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into0.w != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into0.w)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into0.w)))) * vec4f((stem1 > vec4i(0)));
+    ends0.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.w) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into1.x != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into1.x)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into1.x)))) * vec4f((stem1 > vec4i(0)));
+    ends1.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.x) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into1.y != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into1.y)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into1.y)))) * vec4f((stem1 > vec4i(0)));
+    ends1.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.y) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into1.z != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into1.z)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into1.z)))) * vec4f((stem1 > vec4i(0)));
+    ends1.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.z) * (dot(a, off0) + dot(b, off1)));
+  }
+  if (into1.w != 0.0) {
+    var a: vec4f = vec4f((short0 == vec4f(abs(into1.w)))) * vec4f((stem0 > vec4i(0)));
+    var b: vec4f = vec4f((short1 == vec4f(abs(into1.w)))) * vec4f((stem1 > vec4i(0)));
+    ends1.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.w) * (dot(a, off0) + dot(b, off1)));
+  }
+  full0 *= ends0;
+  full1 *= ends1;
+  // (The nearest alone, in their order; its width as much of it as it is yet. Never blended with 1e9 by mix: its 32 bits left their distances in steps of 64 m, and two as near came out as one.)
+  let has0: vec4f = vec4f((stem0 > vec4i(0)));
+  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - full0) * 3000.0) + (1.0 - has0) * 1e9;
+  let has1: vec4f = vec4f((stem1 > vec4i(0)));
+  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - full1) * 3000.0) + (1.0 - has1) * 1e9;
+  var whose: vec4f = vec4f(-1.0);
+  var runs: vec4f = vec4f(0.0);
+  {
+    let least: f32 = min(min(min(far0.x, far0.y), min(far0.z, far0.w)), min(min(far1.x, far1.y), min(far1.z, far1.w)));
+    if (least < 1e8) {
+      var a: vec4f = vec4f((far0 == vec4f(least)));
+      var b: vec4f = vec4f((far1 == vec4f(least)));
+      let one: f32 = dot(a + b, vec4f(1.0));
+      a /= one;
+      b /= one;
+      far0 += 1e9 * vec4f((a > vec4f(0.0)));
+      far1 += 1e9 * vec4f((b > vec4f(0.0)));
+      let full: f32 = dot(a, full0) + dot(b, full1);
+      w.r[0] = vec4f(dot(a, off0) + dot(b, off1), (dot(a, wide0) + dot(b, wide1)) * full, dot(a, bed0) + dot(b, bed1), full);
+      w.threads[0] = dot(a, thread0) + dot(b, thread1);
+      whose[0] = dot(a, short0) + dot(b, short1);
+      runs[0] = dot(a, into0) + dot(b, into1);
+    }
+  }
+  {
+    let least: f32 = min(min(min(far0.x, far0.y), min(far0.z, far0.w)), min(min(far1.x, far1.y), min(far1.z, far1.w)));
+    if (least < 1e8) {
+      var a: vec4f = vec4f((far0 == vec4f(least)));
+      var b: vec4f = vec4f((far1 == vec4f(least)));
+      let one: f32 = dot(a + b, vec4f(1.0));
+      a /= one;
+      b /= one;
+      far0 += 1e9 * vec4f((a > vec4f(0.0)));
+      far1 += 1e9 * vec4f((b > vec4f(0.0)));
+      let full: f32 = dot(a, full0) + dot(b, full1);
+      w.r[1] = vec4f(dot(a, off0) + dot(b, off1), (dot(a, wide0) + dot(b, wide1)) * full, dot(a, bed0) + dot(b, bed1), full);
+      w.threads[1] = dot(a, thread0) + dot(b, thread1);
+      whose[1] = dot(a, short0) + dot(b, short1);
+      runs[1] = dot(a, into0) + dot(b, into1);
+    }
+  }
+  {
+    let least: f32 = min(min(min(far0.x, far0.y), min(far0.z, far0.w)), min(min(far1.x, far1.y), min(far1.z, far1.w)));
+    if (least < 1e8) {
+      var a: vec4f = vec4f((far0 == vec4f(least)));
+      var b: vec4f = vec4f((far1 == vec4f(least)));
+      let one: f32 = dot(a + b, vec4f(1.0));
+      a /= one;
+      b /= one;
+      far0 += 1e9 * vec4f((a > vec4f(0.0)));
+      far1 += 1e9 * vec4f((b > vec4f(0.0)));
+      let full: f32 = dot(a, full0) + dot(b, full1);
+      w.r[2] = vec4f(dot(a, off0) + dot(b, off1), (dot(a, wide0) + dot(b, wide1)) * full, dot(a, bed0) + dot(b, bed1), full);
+      w.threads[2] = dot(a, thread0) + dot(b, thread1);
+      whose[2] = dot(a, short0) + dot(b, short1);
+      runs[2] = dot(a, into0) + dot(b, into1);
+    }
+  }
+  {
+    let least: f32 = min(min(min(far0.x, far0.y), min(far0.z, far0.w)), min(min(far1.x, far1.y), min(far1.z, far1.w)));
+    if (least < 1e8) {
+      var a: vec4f = vec4f((far0 == vec4f(least)));
+      var b: vec4f = vec4f((far1 == vec4f(least)));
+      let one: f32 = dot(a + b, vec4f(1.0));
+      a /= one;
+      b /= one;
+      far0 += 1e9 * vec4f((a > vec4f(0.0)));
+      far1 += 1e9 * vec4f((b > vec4f(0.0)));
+      let full: f32 = dot(a, full0) + dot(b, full1);
+      w.r[3] = vec4f(dot(a, off0) + dot(b, off1), (dot(a, wide0) + dot(b, wide1)) * full, dot(a, bed0) + dot(b, bed1), full);
+      w.threads[3] = dot(a, thread0) + dot(b, thread1);
+      whose[3] = dot(a, short0) + dot(b, short1);
+      runs[3] = dot(a, into0) + dot(b, into1);
+    }
+  }
+  // (Which of these each runs into, by which side.)
+  if (runs[0] != 0.0) {
+    w.mate[0] = sign(runs[0]) * dot(vec4f((whose == vec4f(abs(runs[0])))), vec4f(1.0, 2.0, 3.0, 4.0));
+  }
+  if (runs[1] != 0.0) {
+    w.mate[1] = sign(runs[1]) * dot(vec4f((whose == vec4f(abs(runs[1])))), vec4f(1.0, 2.0, 3.0, 4.0));
+  }
+  if (runs[2] != 0.0) {
+    w.mate[2] = sign(runs[2]) * dot(vec4f((whose == vec4f(abs(runs[2])))), vec4f(1.0, 2.0, 3.0, 4.0));
+  }
+  if (runs[3] != 0.0) {
+    w.mate[3] = sign(runs[3]) * dot(vec4f((whose == vec4f(abs(runs[3])))), vec4f(1.0, 2.0, 3.0, 4.0));
+  }
+  w.whose = max(whose, vec4f(0.0));
+  return w;
+}
+
+fn rockyOf(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.5, i == 31), 0.15, i == 30), 0.3, i == 29), 0.02, i == 28), 0.02, i == 27), 0.1, i == 26), 0.05, i == 25), 0.05, i == 24), 1.0, i == 23), 1.4, i == 22), 1.3, i == 21), 1.0, i == 20), 0.8, i == 19), 0.8, i == 18), 1.8, i == 17), 0.1, i == 16), 0.05, i == 15), 0.3, i == 14), 1.8, i == 13), 1.0, i == 12), 1.4, i == 11), 1.0, i == 10), 1.0, i == 9), 1.0, i == 8), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 3), 1.5, i == 2), 1.5, i == 1), 0.12, i == 0);
+}
+
+fn soilOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.45, i == 31), 1.0, i == 29), 1.0, i == 28), 1.0, i == 27), 1.0, i == 26), 1.0, i == 25), 1.0, i == 24), 1.0, i == 23), 1.0, i == 22), 1.0, i == 21), 1.0, i == 20), 1.0, i == 19), 1.0, i == 18), 1.0, i == 9), 1.0, i == 8), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 3), 1.0, i == 2);
+}
+
+fn woodedOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.4, i == 31), 0.6, i == 29), 1.0, i == 27), 0.12, i == 26), 0.7, i == 25), 0.5, i == 24), 1.0, i == 23), 0.02, i == 22), 0.35, i == 21), 1.0, i == 20), 0.1, i == 16), 1.0, i == 8), 0.25, i == 7), 1.0, i == 4), 1.0, i == 3);
+}
+
+fn shrubsOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(0.0, 0.3, i == 31), 0.3, i == 26), 0.2, i == 19), 0.15, i == 4), 1.0, i == 3), 0.6, i == 2);
+}
+
+fn lichenOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 0.2, i == 26), 0.3, i == 22), 0.1, i == 21), 0.1, i == 19), 0.1, i == 18), 0.6, i == 17), 1.0, i == 3), 0.5, i == 2), 0.3, i == 1);
+}
+
+fn stoneOf_(i: i32) -> f32 {
+  return select(select(0.0, 0.3, i == 17), 0.1, i == 1);
+}
+
+fn apartOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(0.0, 1.0, i == 31), 1.0, i == 30), 1.0, i == 29), 1.0, i == 26), 1.0, i == 24), 1.0, i == 22), 1.0, i == 21), 1.0, i == 19), 1.0, i == 16), 1.0, i == 9), 1.0, i == 7);
+}

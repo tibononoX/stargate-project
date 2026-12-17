@@ -14,6 +14,7 @@ Today's GLSL turned into WGSL modules, so that the land is drawn as it is now fr
 - `tools/today/kinds.mjs`
 - `tools/today/blocks.mjs`
 - `tools/today/modules.mjs`
+- `tools/today/places.ts`
 
 **Door**: `node rust/tools/today/modules.mjs`, from the views written out.
 
@@ -21,7 +22,7 @@ Door sum: `4fd0bfc1`
 
 ## In and out
 
-In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sources, for which file each function is from. Out: `draw/shaders/made/`, a module a source file, each naming those it uses.
+In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sources, for which file each function is from. Out: `draw/shaders/made/`, a module a source file, each naming those it uses; what a rule the processor runs reaches, in `world/rules/made/`.
 
 ## How it is built
 

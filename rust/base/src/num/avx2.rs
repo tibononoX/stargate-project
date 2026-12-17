@@ -104,7 +104,9 @@ get! {
     (pub) I8: lt(o: I8) -> M8 = |a: I8| M8(_mm256_castsi256_ps(_mm256_cmpgt_epi32(o.0, a.0)));
     (pub) I8: eq(o: I8) -> M8 = |a: I8| M8(_mm256_castsi256_ps(_mm256_cmpeq_epi32(a.0, o.0)));
     (pub) I8: least(o: I8) -> I8 = |a: I8| I8(_mm256_min_epi32(a.0, o.0));
+    (pub) U8: least(o: U8) -> U8 = |a: U8| U8(_mm256_min_epu32(a.0, o.0));
     (pub) I8: most(o: I8) -> I8 = |a: I8| I8(_mm256_max_epi32(a.0, o.0));
+    (pub) U8: most(o: U8) -> U8 = |a: U8| U8(_mm256_max_epu32(a.0, o.0));
     (pub) I8: to_f32() -> F8 = |a: I8| F8(_mm256_cvtepi32_ps(a.0));
     (pub) I8: to_u32() -> U8 = |a: I8| U8(a.0);
     (pub) I8: bits_f32() -> F8 = |a: I8| F8(_mm256_castsi256_ps(a.0));

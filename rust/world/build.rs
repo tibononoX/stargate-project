@@ -12,20 +12,34 @@ const ENTRIES: &[Entry] = &[
 ];
 
 /// The rules by what asks for them: each a file of its own.
-const ASKED: &[(&str, &[Entry])] = &[("land", ENTRIES), ("tile", &[Entry { name: "tileCell", same: &["b"] }])];
+const ASKED: &[(&str, &[Entry])] = &[
+    ("land", ENTRIES),
+    ("tile", &[Entry { name: "tileCell", same: &["b"] }]),
+    ("places", &[Entry { name: "grownCell", same: &["b"] }]),
+    ("roof", &[Entry { name: "roofCell", same: &["b"] }]),
+    ("under", &[Entry { name: "underCell", same: &["b"] }]),
+    ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
+];
+/// What the card reads from pictures, the processor reads from lists.
+const SWAPS: [(&str, &str); 1] = [("bound", "boundLists")];
 
 fn main() {
     println!("cargo::rerun-if-changed=rules");
     let out = std::env::var("OUT_DIR").expect("cargo tells where");
+    let mut given = std::collections::BTreeMap::new();
     for (root, entries) in ASKED {
         let made = Library::read(&[Path::new("rules")]).and_then(|l| {
             let names: Vec<&str> = entries.iter().map(|e| e.name).collect();
-            let text = l.joined(root, &names, false)?.text;
+            let text = l.joined_with(root, &names, false, &SWAPS.map(|(a, b)| (a.to_string(), b.to_string())))?.text;
             written(root, &text, entries)
         });
         match made {
-            Ok(text) => std::fs::write(Path::new(&out).join(format!("{root}.rs")), text).expect("written"),
+            Ok((blocks, text)) => {
+                given.extend(blocks);
+                std::fs::write(Path::new(&out).join(format!("{root}.rs")), text).expect("written");
+            }
             Err(e) => panic!("{e}"),
         }
     }
+    std::fs::write(Path::new(&out).join("given.rs"), given.into_values().collect::<String>()).expect("written");
 }

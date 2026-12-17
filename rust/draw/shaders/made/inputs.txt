@@ -11,3 +11,7 @@ copy in
 sky_corners in a_at:vec2
 sky in v_at:vec2
 air in 
+grown in 
+roof in 
+under in 
+lies in 

@@ -43,6 +43,6 @@ pub struct Program {
 pub mod made {
     #![allow(non_snake_case, non_camel_case_types, clippy::all)]
     use super::{Bind, Of, Program, Shape, What};
-    use base::num::{Pad, V2, V3, V4};
+    use base::num::{Pad, Part, V2, V3, V4};
     include!(concat!(env!("OUT_DIR"), "/shaders.rs"));
 }

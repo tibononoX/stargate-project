@@ -1,7 +1,7 @@
 // The game's own shaders of a view written out (writeOut.mjs), put into WGSL (toWgsl.mjs) and cut into modules: one for each of the game's files a function
 // comes from, each thing once, what differs from pass to pass in its pass's own. From rust/: node tools/today/modules.mjs [worlds/1km]
 // Writes draw/shaders/made/. What a rule of world/rules tells already is left to it.
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { blockText, laidOut } from './blocks.mjs';
 import { items } from './items.mjs';
@@ -10,16 +10,22 @@ import { translated } from './toWgsl.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const dir = resolve(process.argv[2] ?? join(root, 'worlds/1km'));
 const made = join(root, 'draw/shaders/made');
+const ruled = join(root, 'world/rules/made');
+mkdirSync(ruled, { recursive: true });
 const frame = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
-const rules = new Set(readdirSync(join(root, 'world/rules')).flatMap((f) => [...items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()]));
+/** Told apart from today's, though they are with the rules. */
+const SHARED = ['kit.wgsl', 'kit_airless.wgsl', 'fires.wgsl'];
+const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !SHARED.includes(f) && !/^(?:tile|cube|noise|placeLists|boundLists|places|roof|under|lies)/.test(f)).flatMap((f) => [...items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()]));
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f' };
+/** What the processor works out too: these, and all they use, go with the rules (world/rules/made). */
+const PLACES = ['grown', 'roof', 'under', 'lies'];
 const passes = Object.entries(STAGES).flatMap(([name, stages]) =>
   [...stages].map((s) => {
     const stage = s === 'v' ? 'vertex' : 'fragment';
-    const text = readFileSync(name === 'air' ? airText() : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8');
+    const text = readFileSync(name === 'air' ? airText() : PLACES.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8');
     return { name: `${name}${s === 'v' ? '_corners' : ''}`, stage, t: translated(text, { stage, frame: 'fr', perDraw: ['u_see'] }) };
   }),
 );
@@ -90,16 +96,41 @@ put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 // Who uses whom, by name.
 const home = new Map();
 for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
-for (const f of readdirSync(join(root, 'world/rules'))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
-for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'kit', 'fires', 'planet'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
 
-for (const f of readdirSync(made).filter((f) => f.endsWith('.wgsl'))) rmSync(join(made, f));
+for (const d of [made, ruled]) for (const f of readdirSync(d).filter((f) => f.endsWith('.wgsl'))) rmSync(join(d, f));
+const usesOf = new Map([...modules].map(([m, list]) => [m, new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`))]));
+const withRules = new Set();
+for (const todo = PLACES.map((p) => `pass/${p}`); todo.length; ) {
+  const m = todo.pop();
+  if (withRules.has(m) || !modules.has(m)) continue;
+  withRules.add(m);
+  for (const u of usesOf.get(m)) if (u.startsWith('made/')) todo.push(u.slice(5));
+}
+/** What the processor's passes reach, function by function. */
+const run = new Set();
+{
+  const texts = new Map([...modules].filter(([m]) => !m.startsWith('pass/') || PLACES.includes(m.slice(5))).flatMap(([, list]) => list.map((i) => [i.n, i.text])));
+  for (const todo = ['main_']; todo.length; ) {
+    const n = todo.pop();
+    if (run.has(n) || !texts.has(n)) continue;
+    run.add(n);
+    const all = n === 'main_' ? PLACES.map((p) => modules.get(`pass/${p}`).find((i) => i.n === n).text).join('\n') : texts.get(n);
+    todo.push(...(all.match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []));
+  }
+}
+const SUMS = /(?<![\w.])(exp2|exp|log|pow|sin|cos|sinh|asinh|tanh|atan2|acos|asin)\(/g;
 for (const [m, list] of modules) {
-  const uses = new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`));
+  const uses = usesOf.get(m);
   const missing = list.flatMap((i) => (i.text.match(/\b(?:look|lookBy|lookHere|fetch|shade|size)_u_\w+/g) ?? []).filter((w) => !home.has(w)));
   if (missing.length) throw new Error(`${m}: not in shaders/bound.wgsl: ${[...new Set(missing)]}`);
-  const text = `// Made from the game's shaders by tools/today/modules.mjs.\n${uses.size ? `//! uses: ${[...uses].sort().join(', ')}\n` : ''}\n${list.map((i) => i.notes + i.text).join('\n\n')}\n`;
-  writeFileSync(join(made, `${m.replace('/', '_')}.wgsl`), text);
+  // (What the processor runs: by the sums written out, world/rules/sums.)
+  const ours = withRules.has(m);
+  const own = (s, n) => (run.has(n) && (!m.startsWith('pass/') || PLACES.includes(m.slice(5))) ? s.replace(SUMS, '$1_(') : s);
+  if (ours && list.some((i) => own(i.text, i.n) !== i.text)) uses.add('sums');
+  const text = `// Made from the game's shaders by tools/today/modules.mjs.\n${uses.size ? `//! uses: ${[...uses].sort().join(', ')}\n` : ''}\n${list.map((i) => i.notes + own(i.text, i.n)).join('\n\n')}\n`;
+  writeFileSync(join(withRules.has(m) ? ruled : made, `${m.replace('/', '_')}.wgsl`), text);
 }
 writeFileSync(join(made, 'inputs.txt'), `${passes.map((p) => `${p.name} in ${p.t.inputs.map((i) => `${i.name}:${i.type}${i.flat ? ':flat' : ''}`).join(' ')}`).join('\n')}\n`);
 console.log([...modules].map(([m, l]) => `${m} ${l.length}, ${l.reduce((n, i) => n + i.text.split('\n').length, 0)} lines`).join('; '));

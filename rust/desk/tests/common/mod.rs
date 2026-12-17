@@ -10,7 +10,7 @@ use desk::told::By;
 use draw::bound::made::{Frame, Gate_, Mounds_, Torch_};
 use draw::given::{Format, Given, Half, Picture};
 use draw::scene::Scene;
-use world::land::{Lattices, World_};
+use world::given::{Lattices, World_};
 
 /// A view of today's game if one is written out here, else the least that can be drawn: a slope a hundred metres off, with nothing on it.
 pub fn view() -> Given {

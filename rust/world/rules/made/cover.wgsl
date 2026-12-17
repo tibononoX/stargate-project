@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, world
+//! uses: kit, made/blocks, made/fire, made/inputs, made/look, made/wetGround, sums, world
 
 // Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them; only where
 // its height is near the ones that part them (craterNear: farther, its craters change nothing of it but on a big one's rim).
@@ -84,7 +84,7 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
     cw12_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
     return;
   }
-  let lw: f32 = log(max(wets, 1e-6));
+  let lw: f32 = log_(max(wets, 1e-6));
   let W: f32 = 0.1823215567939546;
   var rest: f32 = 1.0;
   var k: f32 = side_((-1.0 - summer) / 1.5, field, s);
@@ -244,7 +244,7 @@ fn watered() -> f32 {
 fn grownIn(growing: f32, belts: f32, wets_in: f32, field: f32) -> f32 {
   var wets = wets_in;
   wets = wateredBy(wets * (1.0 + 1.5066666666666664 * cw21_), watered());
-  let m: f32 = min((growing + 1.95 * clamp(belts, 0.0, 1.0) - 6.4) / 1.5, (log(max(wets, 1e-6)) - 0.6312717768418578) / 0.1823215567939546) + field;
+  let m: f32 = min((growing + 1.95 * clamp(belts, 0.0, 1.0) - 6.4) / 1.5, (log_(max(wets, 1e-6)) - 0.6312717768418578) / 0.1823215567939546) + field;
   return smoothstep(0.0, 2.0, m);
 }
 
@@ -263,8 +263,8 @@ fn growingWarmth(mean: f32, half_: f32) -> f32 {
   if (c >= 1.0) {
     return -4.1;
   }
-  let t0: f32 = acos(c);
-  return mean + a * sin(t0) / t0;
+  let t0: f32 = acos_(c);
+  return mean + a * sin_(t0) / t0;
 }
 
 // The choosing field at q (cover.ts choiceAt; look.ts, read from the eye).

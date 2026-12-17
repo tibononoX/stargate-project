@@ -636,3 +636,7 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   through = mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
   return throughAir(behind, through, asSeen(fr.u_globe.z * light));
 }
+
+fn ruggedHere(x: vec3f, m: vec4f) -> f32 {
+  return cutBy(same3In(fr.u_wideCell[4], fr.u_wideIn[4] + x / 350000.0, 76), m);
+}

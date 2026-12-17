@@ -58,6 +58,8 @@ No prose in the code: exact names, and a line of why where something would look 
 |---|---|
 | the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
+| a square of the map, finer | [finer land](systems/finer-land.md) |
+| where a tree or a stone stands | [where things stand](systems/where-things-stand.md) |
 | the land's colours, its passes | [land](systems/land.md), [a pass](recipes/a-pass.md) |
 | the sky, the air | [sky and air](systems/sky-and-air.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |

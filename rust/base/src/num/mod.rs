@@ -11,6 +11,28 @@ pub use vectors::{M3, Pad, V2, V3, V4, cross, dot, length, length2, m3, normaliz
 
 use core::ops::{Add, BitAnd, BitOr, Div, Mul, Neg, Not, Sub};
 
+/// A part of a block, as its shader has it: `many` of `each` numbers, `step` bytes from one to the next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Part {
+    pub name: &'static str,
+    pub at: usize,
+    pub each: usize,
+    pub many: usize,
+    pub step: usize,
+    pub whole: bool,
+}
+/// Numbers put in a block by a part's name. False: it has no such part.
+pub fn told<T: bytemuck::Pod>(block: &mut T, parts: &[Part], name: &str, values: &[f64]) -> bool {
+    let Some(p) = parts.iter().find(|p| p.name == name) else { return false };
+    let bytes = bytemuck::bytes_of_mut(block);
+    for (k, v) in values.iter().take(p.each * p.many).enumerate() {
+        let at = p.at + k / p.each * p.step + k % p.each * 4;
+        let four = if p.whole { (*v as i64 as i32).to_le_bytes() } else { (*v as f32).to_le_bytes() };
+        bytes[at..at + 4].copy_from_slice(&four);
+    }
+    true
+}
+
 pub trait Mask: Copy + BitAnd<Output = Self> + BitOr<Output = Self> + Not<Output = Self> {
     fn any(self) -> bool;
 }
@@ -329,6 +351,11 @@ impl<T: Wide + Copy, const N: usize> Wide for [T; N] {
     }
 }
 
+/// An index held within its list, as the card holds it.
+#[inline(always)]
+pub fn at(i: impl Whole<I = i32>, many: usize) -> usize {
+    (i.signed().max(0) as usize).min(many - 1)
+}
 #[inline(always)]
 pub fn gather<T: Wide + Copy>(from: &[T], at: I8) -> T::W {
     let at = at.array();

@@ -13,7 +13,7 @@ const PICTURES = ['u_map', 'u_water', 'u_climate', 'u_tiles', 'u_where', 'u_slop
 
 /** The frame's block, as its shaders tell it: each number's place. */
 function places() {
-  const text = items(readFileSync(join(root, 'draw/shaders/made/blocks.wgsl'), 'utf8')).get('Frame').text;
+  const text = items(readFileSync(join(root, 'world/rules/made/blocks.wgsl'), 'utf8')).get('Frame').text;
   let at = 0;
   const out = [];
   for (const [, name, type] of text.matchAll(/^\s*(\w+): ([^\n]+?),?$/gm)) {
@@ -59,7 +59,8 @@ function written(dir) {
   put('Lattices.bin', lattices);
   for (const name of ['World_', 'Gate_', 'Torch_', 'Mounds_']) {
     const b = frame.draws.map((d) => d.blocks[name]).find((b) => b);
-    if (b) put(`${name}.bin`, readFileSync(join(dir, b.file)));
+    // (A world's trees, after the rest of its numbers: not in what its land's programs were given.)
+    if (b) put(`${name}.bin`, name === 'World_' ? Buffer.concat([readFileSync(join(dir, b.file)).subarray(0, 208), Buffer.alloc(768)]) : readFileSync(join(dir, b.file)));
   }
   for (const n of PICTURES) lines.push(picture(dir, frame, n, put));
   lines.push(...pieces(dir, frame, put));

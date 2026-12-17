@@ -80,7 +80,9 @@ get! {
     I8: lt(o: I8) -> M8 = |a: I8| M8(two(a.0, o.0, |a, b| a < b));
     I8: eq(o: I8) -> M8 = |a: I8| M8(two(a.0, o.0, |a, b| a == b));
     I8: least(o: I8) -> I8 = |a: I8| I8(two(a.0, o.0, i32::min));
+    U8: least(o: U8) -> U8 = |a: U8| U8(two(a.0, o.0, u32::min));
     I8: most(o: I8) -> I8 = |a: I8| I8(two(a.0, o.0, i32::max));
+    U8: most(o: U8) -> U8 = |a: U8| U8(two(a.0, o.0, u32::max));
     I8: to_f32() -> F8 = |a: I8| F8(a.0.map(|v| v as f32));
     I8: to_u32() -> U8 = |a: I8| U8(a.0.map(i32::cast_unsigned));
     I8: bits_f32() -> F8 = |a: I8| F8(a.0.map(|v| f32::from_bits(v.cast_unsigned())));

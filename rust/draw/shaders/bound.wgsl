@@ -18,6 +18,7 @@
 fn look_u_map(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_map, held, p, lod); }
 fn look_u_water(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_water, held, p, lod); }
 fn look_u_climate(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_climate, held, p, lod); }
+fn fetch_u_tiles(p: vec3i, lod: i32) -> vec4f { return textureLoad(u_tiles, p.xy, p.z, lod); }
 fn look_u_tiles(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_tiles, held, p.xy, i32(round(p.z)), lod); }
 // A byte each, four by four; a face 384 wide.
 fn fetch_u_where(p: vec3i, lod: i32) -> vec4u {

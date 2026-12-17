@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/ground, made/inputs
+//! uses: bound, made/blocks, made/ground, made/inputs, sums
 
 struct Four_ { u: array<vec4f, 2>, W: array<vec4f, 2>, t: array<vec4f, 2>, id: array<vec4u, 2>, runs: array<vec4u, 2>, lies: vec2f, at: vec2f }
 
@@ -84,16 +84,16 @@ fn fourAt(slot: i32, g_in: vec2f) -> Four_ {
   let p3: vec3u = riversAt(slot, i + 1);
   let a: vec4u = vec4u(p0.x, p1.x, p2.x, p3.x);
   let b: vec4u = vec4u(p0.y, p1.y, p2.y, p3.y);
-  let rest: vec4u = vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(14);
+  let rest: vec4u = vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(u32(14));
   for (var k: i32 = 0; k < 2; k++) {
     let v: vec4u = select(b, a, k == 0);
-    q.W[k] = 0.25 * exp(vec4f((v >> vec4u(11)) & vec4u(63u)) * 0.13808753568587606);
+    q.W[k] = 0.25 * exp(vec4f((v >> vec4u(u32(11))) & vec4u(63u)) * 0.13808753568587606);
     q.u[k] = sinh((vec4f(v & vec4u(2047u)) - 1024.0) * 0.008785138647396846) * q.W[k];
-    q.t[k] = (vec4f((v >> vec4u(20)) & vec4u(7u)) - 3.0) / 3.0;
-    q.id[k] = ((v >> vec4u(17)) & vec4u(7u)) | ((select(rest >> vec4u(2), rest, k == 0) & vec4u(3u)) << vec4u(3));
-    q.runs[k] = v >> vec4u(30);
+    q.t[k] = (vec4f((v >> vec4u(u32(20))) & vec4u(7u)) - 3.0) / 3.0;
+    q.id[k] = ((v >> vec4u(u32(17))) & vec4u(7u)) | ((select(rest >> vec4u(u32(2)), rest, k == 0) & vec4u(3u)) << vec4u(u32(3)));
+    q.runs[k] = v >> vec4u(u32(30));
   }
-  q.lies = vec2f(between_(vec4f((a >> vec4u(23)) & vec4u(127u)), q.at), between_(vec4f((b >> vec4u(23)) & vec4u(127u)), q.at)) / 63.0 - 1.0;
+  q.lies = vec2f(between_(vec4f((a >> vec4u(u32(23))) & vec4u(127u)), q.at), between_(vec4f((b >> vec4u(u32(23))) & vec4u(127u)), q.at)) / 63.0 - 1.0;
   return q;
 }
 
@@ -249,4 +249,145 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
   let dry: bool = was.w < -0.5;
   let g: f32 = max(select(was.w, -1.0 - was.w, dry), stones);
   pieceWater_.w = select(g, -1.0 - g, dry);
+}
+
+struct Water_ { a: vec4f, calm: f32, r: array<vec4f, 4>, threads: array<f32, 4>, mate: array<f32, 4>, whose: vec4f }
+
+fn overWater(high: f32, s: f32, calm: f32) -> f32 {
+  let own: f32 = min(high - s, abs(high));
+  return select(own, mix(high - s, own, calm), s > -1000.0 && calm < 1.0);
+}
+
+// Its map's height there (less from_) with its rivers' plains; how much of its relief is let be: its rolling land's, its hills', its finest bumps'.
+fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
+  var base = base_in;
+  var rises: vec2f = vec2f(1.0);
+  let high: f32 = base;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let r: vec4f = w.r[i];
+    let W: f32 = r.y;
+    if (W <= 0.0) {
+      continue;
+    }
+    let bank: f32 = bankOf(W) / 0.35;
+    let off: f32 = abs(r.x) - bedOf(W, w.threads[i]) - bank;
+    base = min(base, high + r.w * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(1900.0, 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
+    rises = min(rises, 1.0 - r.w * (1.0 - smoothstep(vec2f(0.0), vec2f(800.0, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
+  }
+  let own: f32 = 1.0 - smoothstep(0.0, 0.1, w.a.z);
+  return vec4f(base, w.calm, own * rises.x, w.calm * own * rises.y);
+}
+
+// Its relief as its water lets it be, and what it rises about (banks: banksAt's).
+fn hilly(relief: f32, about: f32, low: f32, banks: vec4f) -> vec2f {
+  let own: f32 = (low + (relief - low) * banks.z) * banks.y;
+  return vec2f(own, own - (relief - about) * banks.z * banks.y);
+}
+
+// How much of a river's water is there beside the one it runs into (keepOf), lies where that one's threads lie (known false: to its middle).
+fn keepOf(w: Water_, i: i32, lies: vec2f, known: bool) -> f32 {
+  let mate: f32 = w.mate[i];
+  if (mate == 0.0) {
+    return 1.0;
+  }
+  let m: i32 = i32(abs(mate)) - 1;
+  return 1.0 - w.r[m].w * (1.0 - keepBy(sign(mate), w.r[m].x, w.r[m].y, w.threads[m], lies, known, 0.0));
+}
+
+fn bankBy(w: Water_, i: i32, W: f32) -> f32 {
+  let own: f32 = bankOf(W);
+  if (w.mate[i] == 0.0) {
+    return own;
+  }
+  let m: i32 = i32(abs(w.mate[i])) - 1;
+  return mix(own, bankMet(own, w.r[m].x, w.r[m].y, w.threads[m]), w.r[m].w);
+}
+
+// How much of a place is a braided river's bare gravel (bedGravel).
+fn bedGravel(w: Water_) -> f32 {
+  var most: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let W: f32 = w.r[i].y;
+    let braids: f32 = w.threads[i];
+    if (W > 0.0 && braids > 0.0) {
+      most = max(most, keepOf(w, i, vec2f(0.0), false) * smoothstep(0.3, 0.6, braids) * (1.0 - smoothstep(-0.1 * W, bankOf(W) / 0.35, abs(w.r[i].x) - bedOf(W, braids))));
+    }
+  }
+  return most;
+}
+
+// Its ground once its rivers' beds are cut into it; its water's surface (far under where none); how deep it is there (all less from_); 1 where that is a river's.
+fn waterOn(w: Water_, h: f32, lies: vec2f, px: f32, from_: f32) -> vec4f {
+  var cut: f32 = 0.0;
+  var deep: f32 = -60.0;
+  var surface: f32 = -30000.0;
+  var river: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let r: vec4f = w.r[i];
+    let W: f32 = r.y;
+    if (W <= 0.0) {
+      continue;
+    }
+    let threads: f32 = w.threads[i];
+    let held: f32 = smoothstep(1.1, 2.8, W / max(px, 1e-3));
+    let s: f32 = abs(r.x);
+    let bank: f32 = bankBy(w, i, W);
+    let wide: f32 = bank / 0.35;
+    var z: f32 = riverBed(r.x, W, threads, lies, bank);
+    let keep: f32 = keepOf(w, i, lies, true);
+    z *= keep;
+    let d: f32 = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + deepOf(ownOf(W, threads)) + 0.5) - 0.04 * max(0.0, s - bedOf(W, threads) - wide) - 60.0 * (1.0 - keep);
+    cut = max(cut, z * held);
+    if (d > deep) {
+      deep = d;
+      surface = h - bank;
+      river = 1.0;
+    }
+  }
+  let ground: f32 = h - cut;
+  let level: f32 = w.a.x - from_;
+  if (level - ground >= deep) {
+    deep = level - ground;
+    surface = level;
+    river = 0.0;
+  }
+  deep = max(-60.0, deep);
+  return vec4f(ground, select(-30000.0, surface, deep > 0.0), deep, river);
+}
+
+// (One of 31: which it is.)
+fn whoseOf(W: f32, whose: f32) -> u32 {
+  return select(1u + u32(whose + 0.5) % 31u, 0u, W < 0.25);
+}
+
+fn slotPacked(off: f32, W: f32, whose: f32, threads: f32, lie: f32, runs: u32) -> u32 {
+  if (W < 0.25) {
+    return 0u;
+  }
+  let wide: u32 = u32(clamp(log_(W / 0.25) / 0.13808753568587606, 0.0, 63.0) + 0.5);
+  return ((((u32(clamp(asinh_(off / (0.25 * exp_(f32(wide) * 0.13808753568587606))) / 0.008785138647396846, -1023.0, 1023.0) + 1024.5) | (wide << 11u)) | ((whoseOf(W, whose) & 7u) << 17u)) | (u32(threads * 3.0 + 3.5) << 20u)) | (u32(clamp(lie, -1.0, 1.0) * 63.0 + 63.5) << 23u)) | (runs << 30u);
+}
+
+fn riversKept(w: Water_, lies: vec2f, apart: f32) -> vec3u {
+  let one: u32 = slotPacked(w.r[0].x, w.r[0].y, w.whose.x, w.threads[0], lies.x, select(0u, select(2u, 1u, w.mate[0] > 0.0), abs(w.mate[0]) == 2.0));
+  var two: u32 = slotPacked(w.r[1].x, w.r[1].y, w.whose.y, w.threads[1], lies.y, select(0u, select(2u, 1u, w.mate[1] > 0.0), abs(w.mate[1]) == 1.0));
+  // (Where its threads lie goes with them both, whether there is a second.)
+  if (one != 0u && two == 0u) {
+    two = u32(clamp(lies.y, -1.0, 1.0) * 63.0 + 63.5) << 23u;
+  }
+  var t1_: f32;
+  if (one == 0u) {
+    t1_ = 1e9;
+  } else {
+    t1_ = abs(w.r[0].x) - bedOf(w.r[0].y, w.threads[0]);
+  }
+  var t2_: f32;
+  if (w.r[1].y < 0.25) {
+    t2_ = 1e9;
+  } else {
+    t2_ = abs(w.r[1].x) - bedOf(w.r[1].y, w.threads[1]);
+  }
+  let by: f32 = min(t1_, t2_);
+  let whose: vec2u = vec2u(whoseOf(w.r[0].y, w.whose.x), whoseOf(w.r[1].y, w.whose.y)) >> vec2u(u32(3));
+  return vec3u(one, two, (select(0u, 1u, by < 220.0 + 3.0 * apart) << 18u) | ((whose.x | (whose.y << 2u)) << 14u));
 }

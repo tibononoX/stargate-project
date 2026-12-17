@@ -12,7 +12,6 @@ The land on the screen, each pixel coloured once: its pieces packed, its edges f
 - `draw/shaders/packed.wgsl`
 - `draw/shaders/landed.wgsl`
 - `draw/shaders/tiles.wgsl`
-- `draw/shaders/fires.wgsl`
 - `draw/shaders/no_fire.wgsl`
 - `draw/shaders/planet.wgsl`
 - `draw/shaders/no_planet.wgsl`
