@@ -1,0 +1,7 @@
+# Eight numbers at a time wherever a loop runs over points (docs/rust-plan/05): AVX2, which the program checks for as it starts.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-Ctarget-cpu=x86-64-v3"]
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-Ctarget-cpu=x86-64-v3"]
+[target.wasm32-unknown-unknown]
+rustflags = ["-Ctarget-feature=+simd128"]

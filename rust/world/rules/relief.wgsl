@@ -1,0 +1,245 @@
+//! uses: lattice
+
+var<private> byShore_: f32 = 1.0;
+
+var<private> foot_: f32 = 1.0;
+
+var<private> mean_: f32 = 0.0;
+
+var<private> fineRise_: f32;
+
+var<private> slopes_: f32;
+
+var<private> whole_: f32 = 0.0;
+
+var<private> slopeSeen_: vec3f;
+
+var<private> slopeHeld_: vec3f;
+
+const Q_LAT_: array<i32, 7> = array<i32, 7>(4, 7, 7, 7, 5, 13, 6);
+
+const Q_SEED_: array<i32, 7> = array<i32, 7>(11, 18, 19, 20, 12, 17, 13);
+
+const W_LAT_: array<i32, 5> = array<i32, 5>(8, 9, 10, 11, 12);
+
+const W_SEED_: array<i32, 5> = array<i32, 5>(23, 24, 14, 15, 16);
+
+fn bySea_(over: f32, whole: f32, deep: f32) -> f32 {
+  return select(smoothstep(0.0, deep, -over), min(1.0, over / whole), over > 0.0);
+}
+
+fn hilled(over: f32) -> f32 {
+  return bySea_(over, 150.0, 3000.0);
+}
+
+fn formBy(mean: f32, rain: f32, term: f32) {
+  let wets: f32 = rain / max(0.02, 0.02 * mean + term);
+  round_ = 15.0 * smoothstep(1.0, 2.0, wets) * smoothstep(-2.0, 2.0, mean);
+  foot_ = 1.0 - 0.8 * (1.0 - smoothstep(0.4, 0.9, wets));
+}
+
+fn readsQ_(q: vec3f, land: vec2f, px: f32, hills: f32, Q: ptr<function, array<vec4f, 7>>) {
+  for (var k: i32 = 0; k < 7 + lattices.zero; k++) {
+    let i: i32 = Q_LAT_[k];
+    let soft: bool = k == 0 || k == 4 || k == 6;
+    let needed: bool = soft || select(land.x > 0.0 || land.y > 0.0, land.x > 0.0, k == 5);
+    var t1_: vec4f;
+    if (needed) {
+      t1_ = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], select(px, hills, soft), k);
+    } else {
+      t1_ = vec4f(0.5, 0.0, 0.0, 0.0);
+    }
+    (*Q)[k] = t1_;
+  }
+}
+
+fn readsW_(w: vec3f, land: vec2f, px: f32, W: ptr<function, array<vec4f, 5>>) {
+  for (var k: i32 = 0; k < 5 + lattices.zero; k++) {
+    let i: i32 = W_LAT_[k];
+    var t1_: vec4f;
+    if (select(land.x > 0.0, land.y > 0.0, k < 2)) {
+      t1_ = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px, 7 + k);
+    } else {
+      t1_ = vec4f(0.5, 0.0, 0.0, 0.0);
+    }
+    (*W)[k] = t1_;
+  }
+}
+
+fn held_(sq: f32) -> f32 {
+  return 1.0 / (1.0 + 10.0 * sq);
+}
+
+fn sq_(k: f32, g: vec3f) -> f32 {
+  return k * k * dot(g, g);
+}
+
+fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
+  var Q: array<vec4f, 7>;
+  readsQ_(q, land, px, hills, &Q);
+  let hk: f32 = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  mean_ = 0.0;
+  let A: vec4f = softFrom_(Q[0], 1900.0, hills);
+  var h: f32 = hk * 400.0 * (A.x - 0.34);
+  var sq: f32 = sq_(hk * 400.0, A.yzw);
+  var r: f32 = 0.0;
+  var s: f32 = 0.0;
+  var w: vec3f = q;
+  var J: mat3x3f = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+  var C: vec4f = vec4f(0.0);
+  var S: vec4f = vec4f(0.0);
+  if (land.x > 0.0 || land.y > 0.0) {
+    let w0: vec4f = softFrom_(Q[1], 3900.0, px);
+    let w1: vec4f = softFrom_(Q[2], 3900.0, px);
+    let w2: vec4f = softFrom_(Q[3], 3900.0, px);
+    w = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
+    // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
+    J = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
+  }
+  var W: array<vec4f, 5>;
+  readsW_(w, land, px, &W);
+  if (land.x > 0.0 || land.y > 0.0) {
+    if (land.y > 0.0) {
+      let a: vec4f = crestFrom_(W[0], 9000.0, px, J);
+      let b: vec4f = crestFrom_(W[1], 3700.0, px, J);
+      mean_ = land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - 0.648);
+      h += mean_;
+      // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
+      sq += sq_(land.y * 420.0 * 0.6, transpose(J) * a.yzw) + sq_(land.y * 420.0 * 0.4, transpose(J) * b.yzw);
+    }
+    if (land.x > 0.0) {
+      C = crestFrom_(W[2], 5200.0, px, J);
+      r = C.x;
+      h += land.x * 2500.0 * (0.17 + 0.38 * r * r);
+      sq += sq_(land.x * 2500.0 * 0.76 * r, transpose(J) * C.yzw);
+      S = crestFrom_(W[3], 2100.0, px, J);
+      s = S.x;
+      var k: f32 = held_(sq);
+      let sK: f32 = 0.648 + k * (s - 0.648);
+      h += land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
+      sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, transpose(J) * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, transpose(J) * S.yzw);
+    }
+  }
+  // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
+  var B: vec4f = vec4f(0.0);
+  var k: f32 = 1.0;
+  fineRise_ = 0.0;
+  if (land.x > 0.0) {
+    B = crestFrom_(W[4], 860.0, px, J);
+    k = held_(sq);
+    let tK: f32 = 0.648 + k * (B.x - 0.648);
+    h += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * tK;
+    fineRise_ += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k * (B.x - 0.648);
+    sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, transpose(J) * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, transpose(J) * B.yzw);
+  }
+  B = softFrom_(Q[4], 620.0, hills);
+  k = held_(sq);
+  h += hk * 120.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 120.0 * k * (B.x - 0.5);
+  sq += sq_(hk * 120.0 * k, B.yzw);
+  if (land.x > 0.0) {
+    B = crestFrom_(Q[5], 340.0, px, mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0));
+    k = held_(sq);
+    h += land.x * 2500.0 * 0.06 * (0.648 + k * (B.x - 0.648));
+    fineRise_ += land.x * 2500.0 * 0.06 * k * (B.x - 0.648);
+    sq += sq_(land.x * 2500.0 * 0.06 * k, B.yzw);
+  }
+  B = softFrom_(Q[6], 210.0, hills);
+  k = held_(sq);
+  h += hk * 34.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 34.0 * k * (B.x - 0.5);
+  sq += sq_(hk * 34.0 * k, B.yzw);
+  slopes_ = sq;
+  // (What it adds to its map's height, less near its sea: shored, which needs what it rises about: reliefAbout.)
+  whole_ = h;
+  mean_ += hk * 64.0 + max(0.0, land.x) * 1444.0;
+  return h;
+}
+
+fn reliefAt(q: vec3f, land: vec2f, px: f32) -> f32 {
+  return byShore_ * reliefOf(q, land, px, 3.0 * px);
+}
+
+fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
+  var Q: array<vec4f, 7>;
+  readsQ_(q, land, min(pa, pb), min(ha, hb), &Q);
+  var w: vec3f = q;
+  var J: mat3x3f = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+  if (land.x > 0.0 || land.y > 0.0) {
+    // (Warped as its mesh is, for both: the same crests in the same places.)
+    let w0: vec4f = softFrom_(Q[1], 3900.0, max(pa, pb));
+    let w1: vec4f = softFrom_(Q[2], 3900.0, max(pa, pb));
+    let w2: vec4f = softFrom_(Q[3], 3900.0, max(pa, pb));
+    w = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
+    // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
+    J = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
+  }
+  var W: array<vec4f, 5>;
+  readsW_(w, land, min(pa, pb), &W);
+  let Jt: mat3x3f = transpose(J);
+  for (var way: i32 = 0; way < 2 + lattices.zero; way++) {
+    let px: f32 = select(pb, pa, way == 0);
+    let hills: f32 = select(hb, ha, way == 0);
+    let hk: f32 = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+    let A: vec4f = softFrom_(Q[0], 1900.0, hills);
+    var g: vec3f = hk * 400.0 * A.yzw;
+    var sq: f32 = sq_(hk * 400.0, A.yzw);
+    var r: f32 = 0.0;
+    var s: f32 = 0.0;
+    var C: vec4f = vec4f(0.0);
+    var S: vec4f = vec4f(0.0);
+    var gS: vec3f = vec3f(0.0);
+    if (land.x > 0.0 || land.y > 0.0) {
+      if (land.y > 0.0) {
+        let a: vec4f = crestFrom_(W[0], 9000.0, px, J);
+        g += land.y * 420.0 * 0.6 * crestTop_ * (Jt * a.yzw);
+        let b: vec4f = crestFrom_(W[1], 3700.0, px, J);
+        g += land.y * 420.0 * 0.4 * crestTop_ * (Jt * b.yzw);
+        // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
+        sq += sq_(land.y * 420.0 * 0.6, Jt * a.yzw) + sq_(land.y * 420.0 * 0.4, Jt * b.yzw);
+      }
+      if (land.x > 0.0) {
+        C = crestFrom_(W[2], 5200.0, px, J);
+        r = C.x;
+        let gC: vec3f = crestTop_ * (Jt * C.yzw);
+        g += land.x * 2500.0 * 0.76 * r * gC;
+        sq += sq_(land.x * 2500.0 * 0.76 * r, Jt * C.yzw);
+        S = crestFrom_(W[3], 2100.0, px, J);
+        s = S.x;
+        gS = crestTop_ * (Jt * S.yzw);
+        var k: f32 = held_(sq);
+        let sK: f32 = 0.648 + k * (s - 0.648);
+        g += land.x * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS);
+        sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, Jt * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, Jt * S.yzw);
+      }
+    }
+    // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
+    var B: vec4f = vec4f(0.0);
+    var k: f32 = 1.0;
+    if (land.x > 0.0) {
+      B = crestFrom_(W[4], 860.0, px, J);
+      k = held_(sq);
+      let tK: f32 = 0.648 + k * (B.x - 0.648);
+      g += land.x * 2500.0 * 0.14 * (0.8 * tK * gS + (0.2 + 0.8 * s) * k * crestTop_ * (Jt * B.yzw));
+      sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, Jt * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, Jt * B.yzw);
+    }
+    B = softFrom_(Q[4], 620.0, hills);
+    k = held_(sq);
+    g += hk * 120.0 * k * B.yzw;
+    sq += sq_(hk * 120.0 * k, B.yzw);
+    if (land.x > 0.0) {
+      B = crestFrom_(Q[5], 340.0, px, mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0));
+      k = held_(sq);
+      g += land.x * 2500.0 * 0.06 * k * crestTop_ * B.yzw;
+      sq += sq_(land.x * 2500.0 * 0.06 * k, B.yzw);
+    }
+    B = softFrom_(Q[6], 210.0, hills);
+    k = held_(sq);
+    g = byShore_ * (g + hk * 34.0 * k * B.yzw);
+    if (way == 0) {
+      slopeSeen_ = g;
+    } else {
+      slopeHeld_ = g;
+    }
+  }
+}

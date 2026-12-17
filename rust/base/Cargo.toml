@@ -1,0 +1,17 @@
+[package]
+name = "base"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+crossbeam-queue = "0.3"
+glam = "0.34"
+libm = { version = "=0.2.16", default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+num_cpus = "1"
+
+[lints]
+workspace = true
