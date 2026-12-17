@@ -11,7 +11,7 @@ export const SALTS = {
   choice: 2093,
   /** Each tree's place, size, kind and order (treePlaces.ts). */
   trees: 2094,
-  /** Each rock's, bush's and log's, then each fern's, flower's and stone's, the same (thingPlaces.ts). */
+  /** Each rock's, bush's and stump's, then each fern's, flower's and stone's, the same (thingPlaces.ts). */
   things: 2096,
   smalls: 2097,
 } as const;

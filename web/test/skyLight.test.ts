@@ -96,7 +96,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(forest).toContain('  v_tone = 1.0 / bright_;');
     // (The far trees' dots: the curve linear once a dot, at what their pictures reflect on the whole times their tint; the screen's encoding at each
     // pixel, colour by colour: one gain had overstated a saturated crown's strongest colour, and a dark guess at their reflectance had made them glow.)
-    expect(forest).toContain("reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf * look_.rgb, look_.a))");
+    expect(forest).toContain("reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_kindTones[kind / ${AGED}].rgb * look_.rgb, look_.a))");
     expect(forest).toContain('  float seenAs_ = bright_ * curve_;');
     expect(forest).toContain('  vec3 r_ = richer(col) + from30(v_light.z);');
     const gate = source('gateWorld.ts');

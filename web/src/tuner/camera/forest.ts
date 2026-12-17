@@ -5,22 +5,26 @@
 // baked once the trees are grown, one layer each of two texture arrays, at half their size (FAR_PX): the dots', the far shadows'; at their full size only for
 // the trees standing within an impostor's reach of the eye (NEAR_LAYERS), baked one a beat as they come near (the owner, 2026-12-13: "cut them but only the
 // very far ones").
-import { growKind } from '../trees/grow.ts';
-import { FADE_OVER, FLORA_GLSL, FLORA_SOURCES, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt, squashOf } from '../trees/glTrees.ts';
+import { GROWN, isDead, YOUNG } from '../trees/ageing.ts';
+import { byteOf, NURSE } from './treeStands.ts';
+import { growPacked } from '../trees/grow.ts';
+import { packedAttributes, unpacked, type PackedLevel, type PackedTree } from '../trees/packed.ts';
+import { FADE_OVER, FLORA_GLSL, FRAMES, GROWN_FLORA_GLSL, GROWN_SOURCES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt, setLeaf } from '../trees/glTrees.ts';
 import { LAG } from '@stargate/shared';
-import { STRIDE, VARIANTS, type Tree } from '../trees/make.ts';
+import { MAT } from '../trees/make.ts';
 import { forestLooks, impostorLooks, kindYears, YEAR_PIXEL_GLSL, type LookNow } from './treeYear.ts';
 import { ENV, SEED } from './planet.ts';
-import { worldForms } from './worldBlock.ts';
+import { worldForms, worldTrees } from './worldBlock.ts';
+import { ageMade, HAND_MADE, type WorldTrees } from './worldTrees.ts';
+import { heightAt } from './land.ts';
+import { leanOn } from '../trees/lay.ts';
 import { AIR_GLSL, DITHER_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
-import { coverCrowns, CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
+import { BARE_CROWN, coverCrowns, CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { LAND_SEEN_GLSL } from './light.ts';
 import { season, southLater, THIN, WOOD_HIDES } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { bigOf, CONIFERS, EVERGREEN, footOf, FOREST_KINDS, GROVE_BITS, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
-import { planetMade } from './globe.ts';
-import { COVERS, coverShares, offMaps } from './coverMap.ts';
+import { AGED, bigOf, drawOf, footOf, lieOn, FOREST_KINDS, GROVE_BITS, POOL, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { GATE_LAMPS_GLSL } from './lamps.ts';
@@ -67,8 +71,6 @@ export const picturesMb = (trees: number, allFull = false) => {
  */
 const GROUP_SIDE = (FRAMES * FAR_PX) / GROUPS.px;
 export const GROUP_PAGES = Math.ceil(GROUP_LAYERS / (GROUP_SIDE * GROUP_SIDE));
-/** Each of the pool's kinds a conifer (GLSL: a group's pixel's leaves a fir's). */
-const CONIFER_KIND_GLSL = `const bool CONIFER_KIND[${FOREST_KINDS.length}] = bool[](${FOREST_KINDS.map((k) => String(CONIFERS.includes(k))).join(', ')});`;
 /** A group's tree baked into its picture: a square over its sphere, its far picture the group's way read onto it, its kind told; nearer the eye, in front. */
 const groupVs = `#version 300 es
 layout(location = 0) in vec2 a_corner;
@@ -107,7 +109,7 @@ const SMALL = 3;
 const ATLAS_UNITS = [26, 27] as const;
 /**
  * Each tree drawn in full or at its middle level: where its foot is, how big (times its own size), its turn, how light, its share of the dither (from, to);
- * whose leaves it has (treePlaces.ts leavesOf), and three spare.
+ * whether it lies, a dead one fallen, which half of the planet's year it has, how its ground slopes along x and z, m a metre.
  */
 const PLANT = 12;
 /**
@@ -121,8 +123,14 @@ const SEEN_AT = 900;
  * of an impostor's cost. Millions of them reach as far as one can tell a tree (docs/land-up-close-plan/12-the-trees.md).
  */
 const DOTS = { at: 400, over: 80 } as const;
+/**
+ * How big a tree is seen at its own size: those distances are a grown tree's, some 10 m from its middle to its ends; a young one's, a third as high, as much nearer. `least` and `most` of it.
+ * GLSL: seenBig.
+ */
+const SEEN_BIG = { of: 10, least: 0.4, most: 1.1 } as const;
+const seenBig = (radius: number) => Math.min(SEEN_BIG.most, Math.max(SEEN_BIG.least, radius / SEEN_BIG.of));
 /** The smallest a tree is, of its own size (its own least, in woods at their limit: treePlaces.ts SIZES, cover.ts THIN). */
-const LEAST = SIZES[0] * THIN.smallest;
+const LEAST = SIZES[0] * THIN.smallest * SEEN_BIG.least;
 /** How far up a leaf's face is turned, on the whole: what a dot's light is worked out for. */
 const DOT_UP = '0.5';
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -169,13 +177,18 @@ vec3 litTree(vec3 col, vec3 n, float foliage, float ao, vec3 way, float open_) {
 // (Its light through the air before it, as the land's: what the air leaves of it by colour and adds of its own, before the eye's curve: glsl.ts airAt.)
 vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb); }`;
 
-/** A bare crown's colour seen from afar, as a dot's (its leaves' 0.16, 0.22, 0.1): its branches, grey-brown. */
-const BARE_CROWN = [0.17, 0.15, 0.13] as const;
+/** How much of the sun a leaf in the shade of others has still: through the gaps between them, and through them. Without it a crown in its own shadow was black. */
+const FLECKS = 'mix(open_, 1.0, 0.2 * foliage)';
+/** GLSL: each of the pool's trees, its ball in its own frame (its middle, its radius, m); its layer of the pictures bound, of the full ones (-1: none), how high it is, m, whether it lies. And how big it is seen. */
+const POOL_GLSL = `uniform vec4 u_spheres[${POOL.length}];
+uniform vec4 u_pool[${POOL.length}];
+float seenBig(float radius) { return clamp(radius / ${f(SEEN_BIG.of)}, ${f(SEEN_BIG.least)}, ${f(SEEN_BIG.most)}); }`;
 /**
  * Its kind's year (the biomes plan's phase 2): the flora's (trees/glTrees.ts FLORA_GLSL) read from its kind's look now, its north's and its south's
  * (treeYear.ts, set a draw a kind): its leaves fallen, its flowers and its fruit, its own tint against its woods'. Its shadows (`depth`) as its pass 1.
  */
-export const yearGlsl = (depth: boolean) => `
+/** (`grown`: the trees grown from a seed, their leaves and bark drawn from numbers.) */
+export const yearGlsl = (depth: boolean, grown = false) => `
 uniform vec3 u_toneAs[2]; uniform vec3 u_toneBs[2]; uniform float u_shares[2]; uniform vec4 u_blooms[2]; uniform vec4 u_fruits[2]; uniform float u_budsOf[2];
 #define u_toneA u_toneAs[v_h]
 #define u_toneB u_toneBs[v_h]
@@ -184,24 +197,20 @@ uniform vec3 u_toneAs[2]; uniform vec3 u_toneBs[2]; uniform float u_shares[2]; u
 #define u_fruit u_fruits[v_h]
 #define u_buds u_budsOf[v_h]
 #define u_pass ${depth ? 1 : 0}
-${FLORA_GLSL.replace(/^\s*uniform vec3 u_toneA;[^\n]*\n/, '\n')}`;
+${(grown ? GROWN_FLORA_GLSL : FLORA_GLSL).replace(/^\s*uniform vec3 u_toneA;[^\n]*\n/, '\n')}`;
 
 /** A tree in full or at its middle level, many at once: its corners (glTrees.ts's layout), then each one's place, how big, turn, light and share of the dither. */
-const meshVs = (depth: boolean) => `${HEAD}
+const meshVs = (depth: boolean) => unpacked(`${HEAD}
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec3 a_colour;
 layout(location = 3) in vec3 a_mat;
 layout(location = 4) in vec4 a_place;
 layout(location = 5) in vec4 a_how;
-// Whose leaves it has (PLANT): its wood's and its half of the planet's (treePlaces.ts leavesOf).
+// Whether it lies, its half of the planet, its ground's slope (PLANT).
 layout(location = 6) in vec4 a_how2;
 // Each leaf's own number (make.ts treeOf, loose: when it falls, whether it flowers or fruits: its year, treeYear.ts), its half of the planet.
 flat out float v_k; flat out int v_h;
-${depth ? '' : `// Every wood's leaves now (canopy.ts leavesNow).
-uniform vec3 u_leaves[${EVERGREEN + 1}];
-// Its leaves' tint.
-flat out vec3 v_leaf;`}
 uniform vec3 u_eyeAt;
 out vec3 v_local; out vec3 v_normal; out vec3 v_colour; flat out int v_mat; out vec2 v_uv; flat out vec4 v_how; out vec3 v_at;
 ${depth ? '' : TURF_GLSL + ROUND_GLSL + CORNER_GLSL}
@@ -210,26 +219,37 @@ void main() {
   v_local = a_at; v_normal = a_normal; v_colour = a_colour; v_mat = int(a_mat.x + 0.5); v_uv = a_mat.yz; v_how = a_how;
   v_k = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
   v_h = int(a_how2.y + 0.5);
-  vec3 at = spin(a_at, a_how.x) * a_place.w + a_place.xyz;
+  // (Its roots bent to the slope it stands on; one that lies, all along it: trees/lay.ts.)
+  vec3 at = spin(a_at, a_how.x) * a_place.w;
+  float low_ = 1.0 - smoothstep(0.0, 1.5, a_at.y * a_place.w);
+  at.y += dot(a_how2.zw, at.xz) * max(a_how2.x, low_);
+  // (A plank root's far end a little deeper: the ground dips more than its big forms do.)
+  at.y -= 0.15 * low_ * (1.0 - a_how2.x) * smoothstep(1.5, 4.5, length(at.xz));
+  at += a_place.xyz;
   v_at = at;
-${depth ? '' : '  round_(at);\n  v_leaf = u_leaves[int(a_how2.x + 0.5)];'}
+${depth ? '' : '  round_(at);'}
   gl_Position = u_see * vec4(at, 1.0);
-}`;
-/** (The plants' too, plantsGlsl.ts: their models are the flora's.) */
-export const meshFs = (depth: boolean) => `${HEAD}
+}`);
+/** (The plants' too, plantsGlsl.ts: their models are the flora's; `grown`: the trees'.) */
+export const meshFs = (depth: boolean, grown = false) => `${HEAD}
 in vec3 v_local; in vec3 v_normal; in vec3 v_colour; flat in int v_mat; in vec2 v_uv; flat in vec4 v_how; in vec3 v_at;
 flat in float v_k; flat in int v_h;
-${depth ? '' : 'flat in vec3 v_leaf;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;\nuniform bool u_early;'}
+${depth ? '' : (grown ? '' : 'flat in vec3 v_leaf;\n') + 'in vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;\nuniform bool u_early;'}
 ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${TREE_GLSL}
-${yearGlsl(depth)}
+${yearGlsl(depth, grown)}
 ${SPIN}
 ${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL + ALBEDO}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
-  if (cutFlora(v_mat, v_uv, is_)) discard;
+${
+  grown
+    ? `  // (A bare twig as much of a pixel as it covers: some of its pixels, the same in both passes.)
+  if (v_mat == ${MAT.twig} ? twigCover(v_uv) < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : cutFlora(v_mat, v_uv, is_)) discard;`
+    : '  if (cutFlora(v_mat, v_uv, is_)) discard;'
+}
 ${
   depth
     ? '  o = vec4(0.0);\n}'
@@ -242,11 +262,11 @@ ${
   vec3 n = normalize(v_normal);
   float foliage;
   vec3 col = paintedFlora(v_mat, v_uv, v_local, v_colour, spin(u_sunTo, -v_how.x), n, foliage, v_k, is_) * v_how.y;
-  col *= mix(vec3(1.0), v_leaf, foliage);
-  float ao = crownShade(v_local, foliage);
+${grown ? '' : '  col *= mix(vec3(1.0), v_leaf, foliage);\n'}  float ao = crownShade(v_local, foliage);
   vec3 world = normalize(spin(n, v_how.x));
   vec3 way = normalize(v_at - u_eyeAt);
-  float open_ = openAt(v_at, world) * v_shine.w;
+  float open_ = openAt(v_at, world)${grown ? `;
+  open_ = ${FLECKS}` : ''} * v_shine.w;
   // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   if (u_albedo > 0.5) {
@@ -262,12 +282,10 @@ const impostorVs = (depth: boolean) => `${HEAD}
 layout(location = 0) in vec2 a_corner;
 // A kept tree (treePlaces.ts Trees).
 layout(location = 4) in uvec3 a_tree;
-// Each tree's sphere in its own frame: its middle, its radius, m.
-uniform vec4 u_spheres[${POOL.length}];
-// Each of the pool's trees' layer of the pictures bound (-1: none: its world grows none, or no full pictures of it now, NEAR_LAYERS: a dot in its place).
-uniform int u_layerOf[${POOL.length}];
-// Each tree's look now, its north's and its south's (treeYear.ts impostorLooks): its tint against its woods', how many of its leaves are on it.
-uniform vec4 u_looks[${2 * POOL.length}];
+// (No layer: its world grows none, or no full pictures of it now, NEAR_LAYERS: a dot in its place.)
+${POOL_GLSL}
+// Each kind's look now, its north's and its south's (treeYear.ts impostorLooks): its leaves' tone, how many of them are on it.
+uniform vec4 u_looks[${2 * FOREST_KINDS.length}];
 flat out vec4 v_look;
 // Its kind's place by its half of the planet (YEAR_PIXEL_GLSL).
 flat out int v_year;
@@ -281,14 +299,15 @@ uniform float u_reach;
 uniform float u_toSun;
 ${TREE_OF_GLSL}${depth ? '' : TREE_SEEN_GLSL}
 out vec3 v_p; out vec3 v_centre; flat out vec4 v_how; flat out float v_radius; flat out vec3 v_toward; flat out float v_gone;
-${depth ? 'uniform vec3 u_sunTo;' : `// How high each tree is, of its own size, m; its leaves' tint, how high over it its neighbours' shade begins (canopy.ts SHADE).
-uniform float u_tops[${POOL.length}];
+// How much higher its ground is there, under one that lies, m.
+out float v_low;
+${depth ? 'uniform vec3 u_sunTo;' : `// Its leaves' tint, how high over it its neighbours' shade begins (canopy.ts SHADE).
 flat out vec4 v_own;
 ` + TURF_GLSL + ROUND_GLSL + CORNER_GLSL + SHADE_GLSL}
 ${SPIN}
 void main() {
   int kind = treeKind(a_tree);
-  int layer_ = u_layerOf[kind];
+  int layer_ = int(u_pool[kind].x);
   if (layer_ < 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 sphere = u_spheres[kind];
   vec3 own = treeTurn(a_tree);
@@ -299,29 +318,31 @@ void main() {
   vec3 side = cross(vec3(0.0, 1.0, 0.0), toward);
   vec3 right = length(side) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(side);
   vec3 up = cross(toward, right);
-  float off = length(u_eyeAt - centre);
+  float off = length(u_eyeAt - centre), big_ = size * seenBig(sphere.w);
   // Its share of the dither: as its middle level gives way, by its size on the screen; as its block came; gone where trees end, each a little its own.
-  float k = min(u_block[3].z, clamp((off * u_zoom / size - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0));
+  float k = min(u_block[3].z, clamp((off * u_zoom / big_ - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0));
   k *= 1.0 - clamp((off / u_reach - ${ENDS[0]} - ${ENDS[1]} * own.z) / ${ENDS[2]}, 0.0, 1.0);
   // (And how far it has given way to a dot: from there on, the other pixels.)
-  float gone = clamp((off * u_zoom / size - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
+  float gone = clamp((off * u_zoom / big_ - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
   if (u_toSun > 0.5) { k = 1.0; gone = 0.0; }
   v_gone = gone;
   if (k <= gone) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   v_how = vec4(own.x, own.y, float(layer_), k);
-  v_look = u_looks[kind * 2 + treeSouth(a_tree)];
-  v_year = kind / ${VARIANTS} * 2 + treeSouth(a_tree);
+  v_year = kind / ${AGED} * 2 + treeSouth(a_tree);
+  v_look = u_looks[v_year];
   v_squash = u_squashes[kind];
   v_p = (right * a_corner.x + up * a_corner.y) * r;
   v_centre = centre;
   v_radius = r;
   v_toward = toward;
-  vec3 at = centre + v_p;
-${depth ? '' : '  round_(at);\n  v_own = vec4(treeLeaves(a_tree) * v_look.rgb, centre.y + (u_tops[kind] - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z));'}
+  vec3 ground_ = treeGround(a_tree), foot_ = spin(sphere.xyz, own.x) * size + v_p;
+  v_low = -u_pool[kind].w * dot(ground_.xz / ground_.y, foot_.xz);
+  vec3 at = centre + v_p + vec3(0.0, v_low, 0.0);
+${depth ? '' : '  round_(at);\n  v_own = vec4(v_look.rgb, centre.y + (u_pool[kind].z - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z));'}
   gl_Position = u_see * vec4(at, 1.0);
 }`;
 const impostorFs = (depth: boolean) => `${HEAD}
-in vec3 v_p; in vec3 v_centre; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year; flat in vec3 v_squash;
+in vec3 v_p; in vec3 v_centre; in float v_low; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year; flat in vec3 v_squash;
 ${YEAR_PIXEL_GLSL}
 ${depth ? '' : 'flat in vec4 v_own;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;'}
 precision highp sampler2DArray;
@@ -329,7 +350,8 @@ uniform sampler2DArray u_colours;
 uniform sampler2DArray u_surfaces;
 ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
-${impostorGlsl(true)}
+float cover_ = 1.0;
+${impostorGlsl(true, true)}
 ${SPIN}
 ${depth ? '' : LIT + GATE_LAMPS_GLSL + DITHER_GLSL + ALBEDO}
 out vec4 o;
@@ -341,7 +363,9 @@ void main() {
   // (Its pictures are of the tree as it stands in its own frame: so is the eye's way, and what it shows.)
   // (Read as its pictures have it, stretched to fill them: the eye's ray stretched the same.)
   if (!impostorAt(u_colours, u_surfaces, v_how.z, v_radius, spin(v_p, -v_how.x) * v_squash, normalize(spin(v_toward, -v_how.x) * v_squash), col, n, depth, foliage, ao)) discard;
-  vec3 at = v_centre + v_p + v_toward * depth * v_radius;
+  // (Bare wood and twigs as much of a pixel as they cover: glTrees.ts TWIG_HAZE.)
+  if (cover_ < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  vec3 at = v_centre + v_p + v_toward * depth * v_radius + vec3(0.0, v_low, 0.0);
   // (Its year on its leaves, as its pictures have them in full: so many of its leaves' pixels gone, so many flowers, so many fruit, as its models have
   // them (YEAR_PIXEL_GLSL), by where they are in it, a tree's own.)
   float k_ = fract(sin(dot(floor(spin(at - v_centre, -v_how.x) / 0.35), vec3(12.9898, 78.233, 37.719)) + v_how.z * 7.13) * 43758.5453);
@@ -353,7 +377,8 @@ ${
   depth
     ? '  o = vec4(0.0);\n}'
     : `  vec3 world = normalize(spin(n, v_how.x));
-  float open_ = openAt(at, world) * v_shine.w;
+  float open_ = openAt(at, world);
+  open_ = ${FLECKS} * v_shine.w;
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 leaf_ = col * mix(vec3(1.0), v_own.rgb, foliage);
@@ -381,15 +406,13 @@ const DOT_GLSL = `
 uint in30(vec3 c) { uvec3 k = uvec3(sqrt(clamp(c * 0.25, 0.0, 1.0)) * 1023.0 + 0.5); return k.x | (k.y << 10) | (k.z << 20); }
 vec3 from30(uint v) { vec3 k = vec3(uvec3(v, v >> 10, v >> 20) & 1023u) / 1023.0; return 4.0 * k * k; }`;
 const dotVs = `${HEAD}
-// (Its crowns' mean colours, the land's too: canopy.ts.)
-uniform vec4 u_crowns[${2 * CROWN_VIEWS}];
+// (Each kind's crown's mean colour, from a little up: canopy.ts crownsOf.)
+uniform vec4 u_kindTones[${FOREST_KINDS.length}];
 layout(location = 4) in uvec3 a_tree;
-uniform vec4 u_spheres[${POOL.length}];
-// Each of the pool's trees' layer of the far pictures (-1: its world grows none); of the full ones (-1: none now, its dot drawn from where its impostor would be).
-uniform int u_layerOf[${POOL.length}];
-uniform int u_nearOf[${POOL.length}];
-// Each tree's look now (treeYear.ts impostorLooks): how many of its leaves are on it, its tint against its woods'.
-uniform vec4 u_looks[${2 * POOL.length}];
+// (No layer of the far pictures: its world grows none; of the full ones: none now, its dot drawn from where its impostor would be.)
+${POOL_GLSL}
+// Each kind's look now (treeYear.ts impostorLooks): its leaves' tone, how many of them are on it.
+uniform vec4 u_looks[${2 * FOREST_KINDS.length}];
 uniform vec3 u_eyeAt;
 ${GATE_LAMPS_GLSL}
 uniform float u_zoom;
@@ -410,7 +433,6 @@ flat out float v_rods;
 // Drawn as a group (forestGroups.ts): 1, the height of its picture (2 bits: GROUPS.views), its half of the planet; a fir's leaves now.
 flat out uvec2 v_group;
 ${GROUPS_GLSL}
-uniform float u_tops[${POOL.length}];
 ${TURF_GLSL}${ROUND_GLSL}${CORNER_GLSL}${SHADE_GLSL}
 ${AIR_GLSL}
 ${OCTAHEDRON}
@@ -424,7 +446,7 @@ void main() {
   v_light = uvec4(0u);
   v_group = uvec2(0u);
   int kind = treeKind(a_tree);
-  int layer_ = u_layerOf[kind];
+  int layer_ = int(u_pool[kind].x);
   if (layer_ < 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 sphere = u_spheres[kind];
   vec3 own = treeTurn(a_tree);
@@ -435,9 +457,9 @@ void main() {
   float off = length(toward);
   toward /= off;
   // (Gathered far off: left by its own chance, standing for its neighbours, drawn as a group of its wood's trees, or not at all: forestGroups.ts.)
-  float far_ = off * u_zoom / size;
+  float far_ = off * u_zoom / size, big_ = size * seenBig(sphere.w);
   if (!leftAt(far_, own.z)) return;
-  int group_ = far_ < ${DOTS.at}.0 ? -1 : groupOf(far_, fract(own.z * 91.7 + own.y * 13.1));
+  int group_ = off * u_zoom / big_ < ${DOTS.at}.0 ? -1 : groupOf(far_, fract(own.z * 91.7 + own.y * 13.1));
   if (group_ >= 0) {
     centre = treeSeen(a_tree) + vec3(0.0, ${GROUPS.up}.0 * size, 0.0);
     r = GROUP_REACH[group_] * size;
@@ -447,7 +469,7 @@ void main() {
   }
   // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
   // where trees end, each a little its own.
-  float from = u_nearOf[kind] < 0 ? clamp((off * u_zoom / size - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0) : clamp((off * u_zoom / size - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
+  float from = u_pool[kind].y < 0.0 ? clamp((off * u_zoom / big_ - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0) : clamp((off * u_zoom / big_ - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
   float to = u_block[3].z * (1.0 - clamp((off / u_reach - ${ENDS[0]} - ${ENDS[1]} * own.z) / ${ENDS[2]}, 0.0, 1.0));
   vec4 clip = u_see * vec4(centre, 1.0);
   float px = 2.0 * r * ${SEEN_AT}.0 / u_zoom / max(clip.w, 0.01);
@@ -471,8 +493,8 @@ void main() {
     d = vec3(h_.x * sqrt(1.0 - sinV * sinV), sinV, h_.y * sqrt(1.0 - sinV * sinV));
     right = normalize(cross(vec3(0.0, 1.0, 0.0), length(d.xz) < 1e-3 ? vec3(0.0, 0.0, 1.0) : d));
     up = cross(d, right);
-    int cover_ = GROUP_COVER[int((a_tree.z >> 24) & ${(1 << GROVE_BITS) - 1}u) * ${FOREST_KINDS.length} + kind / ${VARIANTS}];
-    int led_ = CONIFER_OF[kind] ? 1 : 0;
+    int cover_ = GROUP_COVER[int((a_tree.z >> 24) & ${(1 << GROVE_BITS) - 1}u) * ${FOREST_KINDS.length} + kind / ${AGED}];
+    int led_ = CONIFER_OF[kind / ${AGED}] ? 1 : 0;
     index_ = uint((((cover_ * 2 + led_) * ${GROUPS.sizes.length} + group_) * ${GROUPS.views} + view_) * ${GROUPS.variants} + int(fract(own.y * 7.7) * ${GROUPS.variants}.0));
   }
   vec3 side = cross(vec3(0.0, 1.0, 0.0), toward);
@@ -484,16 +506,12 @@ void main() {
   vec3 sun = group_ >= 0 ? u_sunTo : spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   // (Its leaves' colour now, its wood's and its own tint: its year, treeYear.ts.)
-  vec4 look_ = u_looks[kind * 2 + treeSouth(a_tree)];
-  vec3 leaf = treeLeaves(a_tree);
-  if (group_ >= 0) {
-    // (Its wood's leaves, a broadleaf's and a fir's: each pixel's kind tells which, and its tint, as its own dot's.)
-    int south_ = treeSouth(a_tree);
-    leaf = u_leaves[int((a_tree.z >> 24) & ${(1 << GROVE_BITS) - 1}u) + south_ * ${GROVES.length}];
-    look_ = vec4(1.0);
-    v_group = uvec2(1u | (uint(view_) << 1) | (uint(south_) << 3), in30(u_leaves[${EVERGREEN}]));
-  }
-  v_its = uvec4((group_ >= 0 ? index_ : uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8)) | (uint(small * ${f(127 / (FAR_MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf * look_.rgb));
+  vec4 look_ = u_looks[kind / ${AGED} * 2 + treeSouth(a_tree)];
+  // (The dead: none, ever.)
+  if (kind % ${AGED} >= ${AGED - 2}) look_.a = 0.0;
+  // (A group's: each pixel's kind tells its own.)
+  if (group_ >= 0) v_group = uvec2(1u | (uint(view_) << 1) | (uint(treeSouth(a_tree)) << 3), 0u);
+  v_its = uvec4((group_ >= 0 ? index_ : uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8)) | (uint(small * ${f(127 / (FAR_MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(look_.rgb));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -503,7 +521,7 @@ void main() {
   float always = dot(from_ - shade, vec3(1.0)) / max(dot(more, vec3(1.0)), 1e-5);
   // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
   shade += lampsOn(centre, centre - u_eyeAt, normalize(u_eyeAt - centre), 0.6);
-  float line = ((u_tops[kind] - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z)) / r;
+  float line = ((u_pool[kind].z - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z)) / r;
   // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
   vec3 left = v_shine.rgb;
   vec3 added = v_air.rgb;
@@ -523,7 +541,7 @@ void main() {
   // (Its pictures' mean colour, its firs' or its broadleaves' (canopy.ts crownsOf, from the eye a little up), times its leaves' tint now, as many of
   // them as are on it, its bare branches seen through the rest (its year, treeYear.ts): what it reflects on the whole. An estimate of a dark crown had
   // made every far tree glow, the curve's share over it, 2026-12-14.)
-  float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf * look_.rgb, look_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+  float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_kindTones[kind / ${AGED}].rgb * look_.rgb, look_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
   // (Its light through the air, the air's own with it: the curve's share at their mean.)
   float mean_ = bright_ * dot((shade + 0.5 * more) * left, vec3(0.2126, 0.7152, 0.0722)) + dot(added, vec3(0.2126, 0.7152, 0.0722));
   // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)
@@ -538,7 +556,7 @@ void main() {
   float cd_ = u_adapted.y > 0.0 ? mean_ * u_adapted.y : 1e9;
   v_rods = cd_ < 3.1623 ? 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)) : 0.0;
   v_light = uvec4(in30(shade * left), in30(more * left), in30(added), uint(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (uint(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8)
-    | (uint(kind / ${VARIANTS} * 2 + treeSouth(a_tree)) << 16) | (uint(look_.a * 255.0 + 0.5) << 24));
+    | (uint(kind / ${AGED} * 2 + treeSouth(a_tree)) << 16) | (uint(look_.a * 255.0 + 0.5) << 24));
 }`;
 const dotFs = `${HEAD}
 ${LAND_SEEN_GLSL}
@@ -548,10 +566,9 @@ flat in float v_tone;
 flat in float v_rods;
 flat in uvec2 v_group;
 precision highp sampler2DArray;
-// Each tree's look now (impostorLooks): a group's pixel's kind's tint and leaves. The first layer of the groups' pictures (bakeGroups).
-uniform vec4 u_looks[${2 * POOL.length}];
+// Each kind's look now (impostorLooks): a group's pixel's. The first layer of the groups' pictures (bakeGroups).
+uniform vec4 u_looks[${2 * FOREST_KINDS.length}];
 uniform int u_groupPage;
-${CONIFER_KIND_GLSL}
 // (The far pictures: FAR_PX.)
 uniform sampler2DArray u_colours;
 uniform sampler2DArray u_surfaces;
@@ -597,10 +614,10 @@ void main() {
     int k1 = int(texelFetch(u_surfaces, ivec3(clamp(at.xy, 0.0, 0.9999) * ${FRAMES * FAR_PX}.0, int(at.z)), 0).z * 255.0 + 0.5) - 1;
     if (k1 >= 0) {
       int south_ = int((v_group.x >> 3) & 1u);
-      vec4 lk = u_looks[k1 * ${VARIANTS * 2} + south_];
+      vec4 lk = u_looks[k1 * 2 + south_];
       leaves_ = lk.a;
       year_ = k1 * 2 + south_;
-      leafC = (CONIFER_KIND[k1] ? from30(v_group.y) : leafC) * lk.rgb;
+      leafC = lk.rgb;
     }
     s.z = 0.5;
   }
@@ -632,15 +649,10 @@ void main() {
   o = vec4(dithered(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3(1.0))), c.a);
 }`;
 
-/** How high a tree's corners go, m. */
-const highest = (corners: Float32Array) => {
-  let top = 0;
-  for (let i = 1; i < corners.length; i += STRIDE) top = Math.max(top, corners[i]!);
-  return top;
-};
-
 type Part = { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
-type Levels = { full: Part; mid: Part };
+/** A tree's level on the card: its index's type, where its twigs begin in it. */
+type Meshed = Part & { index: number; twigs: number };
+type Levels = { full: Meshed; mid: Meshed };
 
 export class Forest {
   private readonly gl: WebGL2RenderingContext;
@@ -652,11 +664,15 @@ export class Forest {
   private readonly baker: Made;
   /** What bakes the far trees' groups' pictures (bakeGroups). */
   private readonly grouper: Made;
-  private trees: (Tree | undefined)[] = [];
+  /** Its trees, each at its own place in the pool (`own`); their corners on the card. */
+  private trees: (PackedTree | undefined)[] = [];
   private parts: (Levels | undefined)[] = [];
-  /** Which of the pool's trees its world can grow (treePlaces.ts poolOn); each one's layer of the pictures (-1: none); how many layers. */
-  private readonly present: boolean[];
-  private readonly layerOf: Int32Array;
+  /**
+   * Which tree of the pool each is drawn as: itself, or the same species' under another kind (worldTrees.ts: two kinds may share one); -1 where its world grows none. Each one's layer of the
+   * pictures (-1: none); how many layers.
+   */
+  private readonly own = new Int32Array(POOL.length).fill(-1);
+  private readonly layerOf = new Int32Array(POOL.length).fill(-1);
   private readonly layers: number;
   /** The far pictures (FAR_PX), every tree's; the full ones (NEAR_LAYERS), made with the first near tree. */
   private atlas: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
@@ -672,8 +688,10 @@ export class Forest {
   private readonly points: WebGLVertexArrayObject;
   /** How much of a pixel a far tree's picture covers to show in it (`dotFs`). */
   private readonly cut: number;
-  /** How high each of its trees is, m. */
-  private tops: number[] | null = null;
+  /** Its trees as its shaders ask (POOL_GLSL): their balls; their layers of the far pictures, of the full ones, how high they are. */
+  private balls: Float32Array | null = null;
+  private readonly poolFar = new Float32Array(POOL.length * 4).fill(-1);
+  private readonly poolNear = new Float32Array(POOL.length * 4).fill(-1);
   /** Its crowns on the whole (canopy.ts), read off its impostors' pictures once they are painted. */
   crowns: Crowns = CROWNS_FIRST;
   /** Each wooded cover's own trees' crowns now (canopy.ts coverCrowns), for the land painted as woods: worked out again as the season or the crowns change. */
@@ -681,23 +699,25 @@ export class Forest {
   coverCrownsNow(): CoverCrowns {
     const year = this.yearNow();
     if (this.covers?.year !== year || this.covers.crowns !== this.crowns) {
-      const summer = forestLooks(0.25, worldForms().blooms.blossom);
-      this.covers = { year, crowns: this.crowns, of: coverCrowns(this.crowns, [year.north, year.south], summer, this.covers?.of) };
+      this.covers = { year, crowns: this.crowns, of: coverCrowns(this.crowns, [year.north, year.south], this.covers?.of) };
     }
     return this.covers.of;
   }
   /** Per tree and level: the places drawn this beat, the buffer they are in. */
   private lists: Record<string, WebGLBuffer> = {};
 
+  /** Its world's trees (worldTrees.ts). */
+  private readonly world: WorldTrees | null;
   /** The near trees drawn as models, and those left out as out of the view (`gather`), since whoever reads them last set them to 0. */
   counts = { models: 0, outOfView: 0 };
   constructor(gl: WebGL2RenderingContext, make: (vs: string, fs: string) => Made) {
     this.gl = gl;
     this.make = make;
-    this.main = { mesh: make(meshVs(false), meshFs(false)), impostor: make(impostorVs(false), impostorFs(false)), dot: make(dotVs, dotFs) };
-    this.depth = { mesh: make(meshVs(true), meshFs(true)), impostor: make(impostorVs(true), impostorFs(true)) };
-    // (Baked by the flora's own program, which knows all their materials: glTrees.ts FLORA_SOURCES, in full leaf.)
-    this.baker = make(...FLORA_SOURCES());
+    this.main = { mesh: make(meshVs(false), meshFs(false, true)), impostor: make(impostorVs(false), impostorFs(false)), dot: make(dotVs, dotFs) };
+    this.depth = { mesh: make(meshVs(true), meshFs(true, true)), impostor: make(impostorVs(true), impostorFs(true)) };
+    // (Baked by the grown trees' own program, which knows all their materials: glTrees.ts GROWN_SOURCES, in full leaf.)
+    const [bakeVs, bakeFs] = GROWN_SOURCES();
+    this.baker = make(unpacked(bakeVs), bakeFs);
     this.grouper = make(groupVs, groupFs);
     this.square = this.squareOf();
     // (A block's trees as points, one a vertex: `dots`.)
@@ -706,17 +726,22 @@ export class Forest {
     gl.enableVertexAttribArray(4);
     gl.bindVertexArray(null);
     this.cut = (gl.getParameter(gl.SAMPLES) as number) > 0 ? 0.12 : 0.4;
-    // (The flora's trees, each kind in its three ages at its real height: trees/kinds.ts, the biomes plan's phase 2; those of its own world alone, their
-    // pictures each a layer: treePlaces.ts poolOn.)
-    const made = planetMade();
-    // (A beach is on no map but along every coast of a world with water and plants: coverMap.ts OFF_MAPS; nor its wet ground, by the covers it lies beside.)
-    const shares = made ? Float32Array.from(coverShares(made.map)) : null;
-    if (shares && made!.map.kit.noWater < 0.5 && made!.map.kit.noPlants < 0.5) for (const c of offMaps(shares, made!.map.fires.length > 0)) shares[COVERS.indexOf(c)] = 1;
-    this.present = poolOn(shares, worldForms().bits);
+    // (Its world's own species, each in its seven ages at its real height: worldTrees.ts, the seeded trees' plan's phase 4. Those that take the longest asked first: none is left for the last.)
+    const world = worldTrees(), asked: { at: number; of: Parameters<typeof growPacked>[0]; age: number }[] = [];
+    this.world = world;
+    POOL.forEach(({ name, age }, i) => {
+      const hand = (HAND_MADE as readonly string[]).includes(name), species = world?.species[name];
+      if (hand ? !world?.shares[name] : !species) return;
+      const [of, at] = hand ? [name as (typeof HAND_MADE)[number], ageMade(age)] : [species!, age];
+      const was = asked.find((a) => a.of === of && a.age === at)?.at;
+      if (was === undefined) asked.push({ at: i, of, age: at });
+      this.own[i] = was ?? i;
+    });
     let n = 0;
-    this.layerOf = Int32Array.from(this.present, (p) => (p ? n++ : -1));
+    for (const { at } of asked) this.layerOf[at] = n++;
+    this.own.forEach((o, i) => void (o >= 0 && (this.layerOf[i] = this.layerOf[o]!)));
     this.layers = Math.max(1, n);
-    POOL.forEach(({ name, variant }, i) => this.present[i] && void growKind(name, variant).then((t) => (this.trees[i] = t)));
+    for (const { at, of, age } of [...asked].sort((a, b) => b.age - a.age)) void growPacked(of, age).then((tree) => (this.trees[at] = tree));
   }
 
   /** The programs whose uniforms the trial sets with its own. */
@@ -730,7 +755,7 @@ export class Forest {
   }
   /** All its trees grown: all it needs but the pictures of their impostors, baked the next beat. */
   get grown(): boolean {
-    return POOL.every((_, i) => !this.present[i] || this.trees[i]);
+    return this.own.every((o, i) => o !== i || this.trees[i]);
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
@@ -766,20 +791,19 @@ export class Forest {
     return { vao, buffers: [buffer], count: 6 };
   }
 
-  /** A tree's corners on the card, with room for the places of many. */
-  private meshOf(data: Float32Array): Part {
+  /** A level of a tree on the card, with room for the places of many. */
+  private meshOf({ corners, index, twigs }: PackedLevel): Meshed {
     const gl = this.gl;
     const vao = gl.createVertexArray()!;
-    const buffer = gl.createBuffer()!;
+    const [buffer, order] = [gl.createBuffer()!, gl.createBuffer()!];
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    for (let k = 0; k < 4; k++) {
-      gl.enableVertexAttribArray(k);
-      gl.vertexAttribPointer(k, 3, gl.FLOAT, false, STRIDE * 4, k * 12);
-    }
+    gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+    packedAttributes(gl);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, buffers: [buffer], count: data.length / STRIDE };
+    return { vao, buffers: [buffer, order], count: index.length, index: index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, twigs };
   }
 
   /** Places (PLANT numbers each) as a mesh's instances, in its vertex array. */
@@ -809,36 +833,32 @@ export class Forest {
     };
     return { colours: array(), surfaces: array() };
   }
-  /** A tree's impostor baked in full (glTrees.ts `bakeImpostor`), in its world's own bark (forms.ts): its colours and its surfaces, `px` a frame. */
-  private baked(i: number, px = FRAME_PX, squash?: V3) {
-    const tree = this.trees[i]!;
-    const bark = worldForms().bark;
-    return bakeImpostor(this.gl, this.baker.p, this.baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, this.parts[i]!.full, px, undefined, squash);
+  /** A tree's impostor baked (glTrees.ts `bakeImpostor`): its colours and its surfaces, `px` a frame, each pixel the mean of many. */
+  private baked(i: number, px: number, squash?: V3) {
+    return bakeImpostor(this.gl, this.baker.p, this.baker.u, this.trees[i]!, this.parts[i]!.full, px, undefined, squash);
   }
-  /** Each of the pool's trees' stretch in its full pictures (squashOf), worked out as it is first baked; none: as it is. */
+  /** Each of the pool's trees' stretch in its full pictures (squash.ts); none: as it is. */
   private readonly squashes = new Float32Array(POOL.length * 3).fill(1);
   private readonly unsquashed = new Float32Array(POOL.length * 3).fill(1);
-  /** Every tree's impostor baked, each halved into its layer of the far pictures (FAR_PX); the crowns read off them. */
+  /** Every tree's impostor baked into its layer of the far pictures (FAR_PX); the crowns read off them. */
   private *baking(): Generator<void> {
     const gl = this.gl;
-    const side = FRAMES * FRAME_PX;
-    const far = (FRAMES * FAR_PX);
+    const far = FRAMES * FAR_PX;
     const atlas = this.arrays(far, FAR_MIPS, this.layers + GROUP_PAGES);
     const [read, into_] = [gl.createFramebuffer()!, gl.createFramebuffer()!];
     for (let i = 0; i < POOL.length; i++) {
       const layer = this.layerOf[i]!;
-      if (layer < 0) continue;
+      if (this.own[i] !== i) continue;
       const tree = this.trees[i]!;
       this.parts[i] = { full: this.meshOf(tree.full), mid: this.meshOf(tree.mid) };
-      const baked = this.baked(i);
-      // (Halved as it is copied: each far pixel the mean of four.)
+      const baked = this.baked(i, FAR_PX);
       for (const [from, into] of [[baked.colour, atlas.colours], [baked.surface, atlas.surfaces]] as const) {
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
         gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, into_);
         gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, into, 0, layer);
         gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-        gl.blitFramebuffer(0, 0, side, side, 0, 0, far, far, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+        gl.blitFramebuffer(0, 0, far, far, 0, 0, far, far, gl.COLOR_BUFFER_BIT, gl.NEAREST);
         gl.deleteTexture(from);
       }
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
@@ -856,16 +876,16 @@ export class Forest {
       gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
       return Array.from({ length: this.layers }, (_, layer) => {
-        const out = new Uint8Array((side >> SMALL) ** 2 * 4);
+        const out = new Uint8Array((far >> (SMALL - 1)) ** 2 * 4);
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, SMALL - 1, layer);
-        gl.readPixels(0, 0, side >> SMALL, side >> SMALL, gl.RGBA, gl.UNSIGNED_BYTE, out);
+        gl.readPixels(0, 0, far >> (SMALL - 1), far >> (SMALL - 1), gl.RGBA, gl.UNSIGNED_BYTE, out);
         return out;
       });
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(read);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-    this.crowns = crownsOf(small[0]!, small[1]!, POOL.map((_, i) => this.trees[i]?.radius ?? 0), FRAMES, FRAME_PX >> SMALL, (i, j) => frameAt(i, j).way[1], this.layerOf);
+    this.crowns = crownsOf(small[0]!, small[1]!, POOL.map((_, i) => this.trees[this.own[i]!]?.radius ?? 0), FRAMES, FAR_PX >> (SMALL - 1), (i, j) => frameAt(i, j).way[1], this.layerOf);
     this.atlas = atlas;
   }
 
@@ -923,11 +943,8 @@ export class Forest {
     gl.depthMask(true);
     gl.colorMask(true, true, true, true);
     gl.clearColor(0, 0, 0, 0);
-    // (A kind its world grows: some shape of it has a layer.)
-    const layerOfKind = (k: ForestKind, v: number) => {
-      const at = FOREST_KINDS.indexOf(k) * VARIANTS;
-      return this.layerOf[at + v]! >= 0 ? at + v : [0, 1, 2].map((w) => at + w).find((t) => this.layerOf[t]! >= 0) ?? -1;
-    };
+    // (The tree of a kind its world grows, at an age.)
+    const treeAt = (k: ForestKind, age: number) => this.own[FOREST_KINDS.indexOf(k) * AGED + age]!;
     const F = FRAMES - 1;
     {
       gl.viewport(0, 0, side, side);
@@ -939,8 +956,8 @@ export class Forest {
         const [sinE, reach] = [view / (views - 1), groupReach(size)];
         const cosE = Math.sqrt(1 - sinE * sinE);
         const data: number[][] = [];
-        for (const tree of groupTrees(cover, led, size, variant, (k) => layerOfKind(k, 0) >= 0, VARIANTS)) {
-          const pool = layerOfKind(tree.kind, tree.variant);
+        for (const tree of groupTrees(cover, led, size, variant, (k) => treeAt(k, GROWN) >= 0)) {
+          const pool = treeAt(tree.kind, tree.age);
           if (pool < 0 || !this.trees[pool]) continue;
           const { centre: c, radius } = this.trees[pool]!;
           const [ct, st] = [Math.cos(tree.turn), Math.sin(tree.turn)];
@@ -991,10 +1008,10 @@ export class Forest {
       let trees = byFirst.get(r.first);
       if (!trees) {
         const kinds = new Set<number>();
-        for (let k = r.first; k < r.first + r.count; k++) kinds.add(treeOf(r.block.trees.words[k * WORDS + 1]!));
+        for (let k = r.first; k < r.first + r.count; k++) kinds.add(this.own[treeOf(r.block.trees.words[k * WORDS + 1]!)]!);
         byFirst.set(r.first, (trees = [...kinds]));
       }
-      for (const t of trees) if (!seen.has(t) && this.layerOf[t]! >= 0) (seen.add(t), want.push(t));
+      for (const t of trees) if (t >= 0 && !seen.has(t)) (seen.add(t), want.push(t));
       if (want.length >= NEAR_LAYERS) break;
     }
     for (const t of want.slice(0, NEAR_LAYERS)) if (this.nearOf[t]! >= 0) this.nearWanted[this.nearOf[t]!] = now;
@@ -1011,18 +1028,15 @@ export class Forest {
     if (was >= 0) this.nearOf[was] = -1;
     const side = FRAMES * NEAR_PX;
     this.near ??= this.arrays(side, NEAR_MIPS, NEAR_LAYERS);
-    // (Baked twice as fine, then halved: each pixel the mean of four, its needles' and leaves' edges smooth. Baked at its own size, what was finer than a
-    // pixel came out speckled, its outline lumpy, holes in it: the owner saw them blocky, 2026-12-14.)
-    const tree = this.trees[i]!;
-    const squash = squashOf(tree.full, tree.centre, tree.radius, STRIDE);
-    this.squashes.set(squash, i * 3);
-    const baked = this.baked(i, 2 * NEAR_PX, squash);
+    // (Drawn several times as fine, then averaged (glTrees.ts averager): its needles' and leaves' edges smooth. At its own size, what was finer than a pixel came
+    // out speckled, its outline lumpy, holes in it: the owner saw them blocky, 2026-12-14.)
+    const squash = this.trees[i]!.squash;
+    this.own.forEach((o, k) => void (o === i && this.squashes.set(squash, k * 3)));
+    const baked = this.baked(i, NEAR_PX, squash);
     const read = gl.createFramebuffer()!;
     for (const [from, into] of [[baked.colour, this.near.colours], [baked.surface, this.near.surfaces]] as const) {
-      gl.bindTexture(gl.TEXTURE_2D, from);
-      gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 1);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, into);
       gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 0, 0, side, side);
       gl.deleteTexture(from);
@@ -1046,21 +1060,25 @@ export class Forest {
    */
   private gather(woods: Woods, eye: V3, zoom: number, now: number, [beyond, within]: readonly [number, number], only?: { at: V3; reach: number }, seen?: Seen) {
     const lists: Record<string, number[]> = {};
-    const most = ((LEVEL_AT.mid + FADE_OVER.mid / 2) * (SIZES[0] + SIZES[1])) / zoom;
+    const most = ((LEVEL_AT.mid + FADE_OVER.mid / 2) * (SIZES[0] + SIZES[1]) * SEEN_BIG.most) / zoom;
     if (!only && beyond > most) return lists;
     const at = only?.at ?? eye;
     woods.near(at[0], at[2], only ? only.reach : most + 2, (x, z, k, block) => {
       const [place, kept, lies] = [block.trees.words[k]!, block.trees.words[k + 1]!, block.trees.words[k + 2]!];
       const y = footOf(block.trees, kept);
-      const tree = treeOf(kept);
-      // (Taller where its world pulls less: forms.ts, as the card's treeSize.)
-      const size = bigOf(kept) * worldForms().tall;
+      const tree = this.own[treeOf(kept)]!;
+      // (A tree its world cannot grow: none drawn.)
+      if (tree < 0) return;
+      const size = bigOf(kept);
       const [turn, light] = turnOf(place);
-      if (only) return void (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, 0, 0, 0, 0);
+      const model = this.trees[tree], lean = this.leanAt(block, place, lies, x, y, z, size, turn, model), laid = [model?.end ? 1 : 0, southOf(lies), ...lean] as const;
+      if (only) {
+        (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, ...laid);
+        return void this.nursed(tree, place, x, y, z, size, turn, laid, (t, at, big, own) => (lists[`${t} mid`] ??= []).push(...at, big, turn, light, 0, 1, ...own));
+      }
       // (From its middle, as its impostor has it.)
-      // (A tree its world cannot grow: none drawn, treePlaces.ts poolOn.)
-      if (!this.trees[tree]) return;
-      const { centre, radius } = this.trees[tree]!;
+      if (!model) return;
+      const { centre, radius } = model;
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
       const [mx, my, mz] = [x + (centre[0] * c - centre[2] * s) * size, y + centre[1] * size, z + (centre[0] * s + centre[2] * c) * size];
       const off = Math.hypot(mx - eye[0], my - eye[1], mz - eye[2]);
@@ -1068,10 +1086,37 @@ export class Forest {
       if (seen && !seen(mx, my, mz, radius * size)) return void this.counts.outOfView++;
       this.counts.models++;
       const come = Math.min(1, (now - block.since) / COMES);
-      const own = [leavesOf(kept, lies), southOf(lies), 0, 0];
-      for (const { level, shown } of levelsAt((off * zoom) / size)) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...own);
+      for (const { level, shown } of levelsAt((off * zoom) / (size * seenBig(radius)))) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...laid);
+      // (Its young one as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
+      this.nursed(tree, place, x, y, z, size, turn, laid, (t, at, big, own) => {
+        for (const { level, shown } of levelsAt(Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) * zoom)) if (level !== 'impostor' && shown[0] < come) (lists[`${t} ${level}`] ??= []).push(...at, big, turn, light, shown[0], Math.min(shown[1], come), ...own);
+      });
     });
     return lists;
+  }
+  /** How the ground slopes under a tree, m a metre along x and z: its big forms', kept with it; under one that lies, the land's own from its foot to its far end, over a hump between (trees/lay.ts). */
+  private leanAt(block: Block, place: number, lies: number, x: number, y: number, z: number, size: number, turn: number, model: PackedTree | undefined): readonly [number, number] {
+    const g = lieOn(block.fit, lies);
+    if (!model?.end) return g;
+    // (Once a tree, for its block as it is and the chart as it lies.)
+    const kept = this.leans.get(block) ?? new Map<string, readonly [number, number]>(), key = `${place} ${block.fit[2]}`;
+    this.leans.set(block, kept);
+    let lean = kept.get(key);
+    if (!lean) {
+      // (The processor's land may not be at its finest yet, just after a jump, where the card's block is: its big forms' slope till the two agree.)
+      if (Math.abs(heightAt(x, z) - y) > 0.3) return g;
+      const [c, s] = [size * Math.cos(turn), size * Math.sin(turn)], [ex, , ez] = model.end;
+      kept.set(key, (lean = leanOn(heightAt, g, x, z, [ex * c - ez * s, ex * s + ez * c])));
+    }
+    return lean;
+  }
+  private readonly leans = new WeakMap<Block, Map<string, readonly [number, number]>>();
+  /** The young tree that grows on a dead one, on so many of those broken or fallen (treeStands.ts NURSE): its own kind's, where its wood is torn or on top of it. */
+  private nursed(tree: number, place: number, x: number, y: number, z: number, size: number, turn: number, [lies, south, lx, lz]: readonly [number, number, number, number], put: (tree: number, at: [number, number, number], size: number, laid: readonly number[]) => void) {
+    const perch = this.trees[tree]?.perch, young = this.own[Math.floor(tree / AGED) * AGED + YOUNG]!, n = drawOf(place, 7);
+    if (!perch || young < 0 || !this.trees[young] || byteOf(n, 0) >= NURSE[0]) return;
+    const [c, s] = [size * Math.cos(turn), size * Math.sin(turn)], [dx, dz] = [perch[0] * c - perch[2] * s, perch[0] * s + perch[2] * c];
+    put(young, [x + dx, y + perch[1] * size + lies * (lx * dx + lz * dz), z + dz], 0.32 + 0.22 * byteOf(n, 8), [0, south, 0, 0]);
   }
 
   /** Draws the meshes of the gathered trees with `made` (its uniforms set); `again`: as they were just drawn, their places already sent. */
@@ -1089,11 +1134,13 @@ export class Forest {
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.DYNAMIC_DRAW);
       }
       this.placesIn(part.vao, buffer);
-      gl.uniform3fv(made.u.u_bark!, [0, 1, 2].map((c) => tree.bark[c]! * worldForms().bark[c]!));
+      gl.uniform4fv(made.u.u_fit!, tree.fit);
+      setLeaf(gl, made.u, tree);
+      gl.uniform3fv(made.u.u_bark!, tree.bark);
       gl.uniform3fv(made.u.u_crown!, tree.crown);
       gl.uniform3fv(made.u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
-      this.lookOf(made, POOL[Number(which)]!.name);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, part.count, list.length / PLANT);
+      this.lookOf(made, Number(which));
+      gl.drawElementsInstanced(gl.TRIANGLES, part.count, part.index, 0, list.length / PLANT);
     }
     gl.bindVertexArray(null);
   }
@@ -1105,33 +1152,42 @@ export class Forest {
     if (this.year?.at !== at || this.year.of !== ENV) {
       const south = at + southLater(ENV, SEED);
       const blossom = worldForms().blooms.blossom;
-      const [n, s] = [forestLooks(at, blossom), forestLooks(south, blossom)];
-      this.year = { at, of: ENV, north: n, south: s, impostors: impostorLooks(at, south, this.year?.impostors, blossom), kinds: kindYears(n, s, this.year?.kinds) };
+      const [n, s] = [forestLooks(at, this.world, blossom), forestLooks(south, this.world, blossom)];
+      this.year = { at, of: ENV, north: n, south: s, impostors: impostorLooks(n, s, this.year?.impostors), kinds: kindYears(n, s, this.year?.kinds) };
     }
     return this.year;
   }
-  /** A kind's look now, for its models' draw. */
-  private lookOf(made: Made, name: ForestKind) {
-    if (!made.u.u_toneAs) return;
-    const { north, south } = this.yearNow();
-    const [n, s] = [north[name], south[name]];
+  /** A tree's look now, its kind's, for its models' draw; a dead one, not a leaf. */
+  private lookOf(made: Made, tree: number) {
+    const { north, south } = this.yearNow(), { name, age } = POOL[tree]!;
+    const [n, s] = [north[name], south[name]].map((l) => (isDead(age) ? { ...l, leaves: 0, bloom: [1, 1, 1, 0], fruit: [1, 1, 1, 0] } : l)) as [LookNow, LookNow];
     const gl = this.gl;
-    gl.uniform3fv(made.u.u_toneAs, [...n.toneA, ...s.toneA]);
-    gl.uniform3fv(made.u.u_toneBs!, [...n.toneB, ...s.toneB]);
+    // (The shadows' program has no colours, but the leaves that are on: without them a wood in full leaf threw the shadows of its boughs alone.)
+    if (made.u.u_toneAs) gl.uniform3fv(made.u.u_toneAs, [...n.toneA, ...s.toneA]);
+    if (made.u.u_toneBs) gl.uniform3fv(made.u.u_toneBs, [...n.toneB, ...s.toneB]);
     gl.uniform1fv(made.u.u_shares!, [n.leaves, s.leaves]);
-    gl.uniform4fv(made.u.u_blooms!, [...n.bloom, ...s.bloom]);
-    gl.uniform4fv(made.u.u_fruits!, [...n.fruit, ...s.fruit]);
-    gl.uniform1fv(made.u.u_budsOf!, [n.buds, s.buds]);
+    if (made.u.u_blooms) gl.uniform4fv(made.u.u_blooms, [...n.bloom, ...s.bloom]);
+    if (made.u.u_fruits) gl.uniform4fv(made.u.u_fruits, [...n.fruit, ...s.fruit]);
+    if (made.u.u_budsOf) gl.uniform1fv(made.u.u_budsOf, [n.buds, s.buds]);
   }
-  /** Its spheres, looks and tops; the layers of the pictures bound (`near`: the full ones, an impostor's; else the far ones, a dot's or a far shadow's). */
+  /** Its trees' balls, looks and layers of the pictures (`near`: the full ones bound, an impostor's; else the far ones, a dot's or a far shadow's). */
   private spheres(made: Made, near: boolean) {
-    this.gl.uniform4fv(made.u.u_spheres!, POOL.flatMap((_, i) => (this.trees[i] ? [...this.trees[i]!.centre, this.trees[i]!.radius] : [0, 0, 0, 0])));
-    if (made.u.u_layerOf) this.gl.uniform1iv(made.u.u_layerOf, near ? this.nearOf : this.layerOf);
-    if (made.u.u_nearOf) this.gl.uniform1iv(made.u.u_nearOf, this.nearOf);
-    if (made.u.u_looks) this.gl.uniform4fv(made.u.u_looks, this.yearNow().impostors);
-    if (made.u.u_kindYears) this.gl.uniform4fv(made.u.u_kindYears, this.yearNow().kinds);
-    if (made.u.u_squashes) this.gl.uniform3fv(made.u.u_squashes, near ? this.squashes : this.unsquashed);
-    if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= POOL.map((_, i) => (this.trees[i] ? highest(this.trees[i]!.mid) : 0))));
+    const gl = this.gl, u = made.u, pool = near ? this.poolNear : this.poolFar;
+    this.balls ??= Float32Array.from(POOL.flatMap((_, i) => ((b) => (b ? [...b.centre, b.radius] : [0, 0, 0, 0]))(this.trees[this.own[i]!])));
+    for (let i = 0; i < POOL.length; i++) {
+      const o = this.own[i]!;
+      if (o < 0) continue;
+      pool[4 * i] = near ? this.nearOf[o]! : this.layerOf[i]!;
+      pool[4 * i + 1] = this.nearOf[o]!;
+      pool[4 * i + 2] = this.trees[o]!.top;
+      pool[4 * i + 3] = this.trees[o]!.end ? 1 : 0;
+    }
+    gl.uniform4fv(u.u_spheres!, this.balls);
+    gl.uniform4fv(u.u_pool!, pool);
+    if (u.u_looks) gl.uniform4fv(u.u_looks, this.yearNow().impostors);
+    if (u.u_kindYears) gl.uniform4fv(u.u_kindYears, this.yearNow().kinds);
+    if (u.u_squashes) gl.uniform3fv(u.u_squashes, near ? this.squashes : this.unsquashed);
+    if (u.u_kindTones) gl.uniform4fv(u.u_kindTones, FOREST_KINDS.flatMap((_, k) => [...(this.crowns.kinds ?? []).slice((k * CROWN_VIEWS + 1) * 4, (k * CROWN_VIEWS + 2) * 4)]));
   }
   /** The pictures on their units: the full ones (`near`; the far ones while there are none, none of them then named) or the far ones. */
   private bindAtlas(made: Made, near: boolean) {
@@ -1203,7 +1259,7 @@ export class Forest {
     gl.uniform1f(made.u.u_zoom!, zoom);
     gl.uniform1f(made.u.u_reach!, reach);
     // (A run of them has both where some of its trees are near enough for an impostor, some far enough for a dot. Their trees want their full pictures.)
-    const near = runs.filter((r) => r.from < ((DOTS.at + DOTS.over) * (SIZES[0] + SIZES[1])) / zoom);
+    const near = runs.filter((r) => r.from < ((DOTS.at + DOTS.over) * (SIZES[0] + SIZES[1]) * SEEN_BIG.most) / zoom);
     this.wantNear(near, performance.now());
     this.impostors(made, near, now, false, land, true);
     made = this.main.dot;
@@ -1217,7 +1273,7 @@ export class Forest {
     const smooth = this.cut < 0.4;
     if (smooth) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     // (And those near enough for an impostor with no full pictures now: their dots from there.)
-    this.impostors(made, this.wanted.length || this.nearOf.some((l, i) => l < 0 && this.layerOf[i]! >= 0) ? runs : runs.filter((r) => r.to > (DOTS.at * LEAST) / zoom), now, true, land);
+    this.impostors(made, this.wanted.length || this.nearOf.some((l, i) => l < 0 && this.own[i] === i) ? runs : runs.filter((r) => r.to > (DOTS.at * LEAST) / zoom), now, true, land);
     if (smooth) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   }
 

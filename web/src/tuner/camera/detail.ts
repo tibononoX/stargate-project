@@ -16,7 +16,7 @@ export type Detail = {
    */
   trees: number;
   /**
-   * How far its rocks, bushes and logs are drawn one by one, km (glThings.ts; docs/land-up-close-plan/13-rocks-bushes-and-flowers.md), each no farther than it is
+   * How far its rocks, bushes and stumps are drawn one by one, km (glThings.ts; docs/land-up-close-plan/13-rocks-bushes-and-flowers.md), each no farther than it is
    * about a pixel wide; what is smaller (ferns, stones, flowers) to 250 m, whatever this says.
    */
   things: number;

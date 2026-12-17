@@ -9,7 +9,7 @@ worked out, is mine.
 | Cause | What it does | Figures |
 |---|---|---|
 | **Water** | The wetter, the taller the trees | Mean height of a forest, roughly: 19.3 m + 0.077 × (rain less what the air could dry up, mm a year); the tallest level off at ~45 m, however wet [F137]: hold it there. Less in the cold |
-| **Gravity** | Caps the tallest: water can't be pulled higher | 122 to 130 m on Earth [F136]. Worked out: that limit goes as 1 / g: ~90 m at 1.4 g, ~180 m at 0.7 g |
+| **Gravity** | Caps the tallest: water can't be pulled higher | 122 to 130 m on Earth [F136]. Worked out, with the water's own friction (2026-12-16): 187 / (g + 0.5) m: ~99 m at 1.4 g, ~156 at 0.7. What the rest of a world's numbers do: [seeded trees, 02](../seeded-trees-plan/02-what-a-world-does-to-its-trees.md) |
 | | Sets how thick a trunk must be | Height goes as thickness to the power 2/3 [F142]: twice as tall, 2.8 times as thick. Worked out: thickness also goes as √g: only 18 % more at 1.4 g, 16 % less at 0.7. Or, on the same trunk, a tree 11 % lower at 1.4 g, 13 % higher at 0.7 |
 | **Cold and wind** | Shrink everything: cushions, mats, crouched trees | The mean tallest plant is 7.8 m within 15° of the equator, 0.27 m at 60 to 75° north [F138] |
 | **Heat, sun, water together** | Set the leaf's size | Big leaves where it is wet, hot and sunny; small ones where it is hot and dry, and where it is cold, far north or high [F139] |

@@ -5,6 +5,7 @@
 // as often as they stand there (canopy.ts CROWN_SHARES), each pixel told which kind it is, so that each keeps its own year (its tint, its leaves, its
 // flowers) as the dots do. Pure.
 import { seededRandom } from '@stargate/shared';
+import { GROWN, HALF, OLD } from '../trees/ageing.ts';
 import { CROWN_COVERS, CROWN_SHARES, SHADE } from './canopy.ts';
 import { CONIFERS, FOREST_KINDS, GROVES, SIZES, type ForestKind } from './treePlaces.ts';
 
@@ -29,12 +30,14 @@ export const groupLayer = (cover: number, led: number, size: number, view: numbe
 export const groupReach = (size: number) => GROUPS.apart * (SIDES[size]! / 2 + 0.6) + 16;
 
 /** A tree of a group's picture: where its foot is from the group's middle, m (across, towards the eye's side and away); which of the pool it is, its turn, its size. */
-export type GroupTree = { x: number; z: number; kind: ForestKind; variant: number; turn: number; size: number };
+export type GroupTree = { x: number; z: number; kind: ForestKind; age: number; turn: number; size: number };
+/** The ages of a group's trees, each as likely: what stands in a wood's roof, seen from afar. */
+const ITS_AGES = [HALF, GROWN, GROWN, GROWN, OLD, OLD] as const;
 /**
  * A group's trees: so many (its size's) in a square of shares GROUPS.apart wide, each anywhere in the middle of its own; each kind as often as its cover has
- * it (CROWN_SHARES) among those its world grows (`grows`: none, the cover's own all the same), each a shape of its kind, any way round, its own size.
+ * it (CROWN_SHARES) among those its world grows (`grows`: none, the cover's own all the same), each at an age of its own, any way round, its own size.
  */
-export function groupTrees(cover: number, led: number, size: number, variant: number, grows: (kind: ForestKind) => boolean, variants: number): GroupTree[] {
+export function groupTrees(cover: number, led: number, size: number, variant: number, grows: (kind: ForestKind) => boolean): GroupTree[] {
   const random = seededRandom(5161, groupLayer(cover, led, size, 0, variant));
   const all = Object.entries(CROWN_SHARES[CROWN_COVERS[cover]!]) as [ForestKind, number][];
   const shares = all.some(([k]) => grows(k)) ? all.filter(([k]) => grows(k)) : all;
@@ -49,7 +52,7 @@ export function groupTrees(cover: number, led: number, size: number, variant: nu
   for (let j = 0; j < side; j++)
     for (let i = 0; i < side; i++) {
       const kind = random() < GROUPS.led && sorts.length ? pickOf(sorts, random()) : pickOf(shares, random());
-      out.push({ x: (i + 0.15 + 0.7 * random() - side / 2) * GROUPS.apart, z: (j + 0.15 + 0.7 * random() - side / 2) * GROUPS.apart, kind, variant: Math.floor(random() * variants), turn: 2 * Math.PI * random(), size: SIZES[0] + SIZES[1] * random() });
+      out.push({ x: (i + 0.15 + 0.7 * random() - side / 2) * GROUPS.apart, z: (j + 0.15 + 0.7 * random() - side / 2) * GROUPS.apart, kind, age: ITS_AGES[Math.floor(random() * ITS_AGES.length)]!, turn: 2 * Math.PI * random(), size: SIZES[0] + SIZES[1] * random() });
     }
   return out;
 }

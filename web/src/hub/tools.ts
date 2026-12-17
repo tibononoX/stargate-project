@@ -37,6 +37,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
       { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
       { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks on real worlds, one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
       { path: '/tools/ground', name: 'Ground textures', about: "The ground's textures, painted in code for each world, laid as in 3D.", glyph: 'c', open: () => import('../tuner/ground/groundMain.tsx') },
+      { path: '/tools/trees', name: 'Tree maker', about: "Trees grown from a seed: any world's own, by its air, gravity and star.", glyph: 'b', open: () => import('../tuner/trees/treeMakerMain.tsx') },
     ],
   },
   {

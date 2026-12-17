@@ -11,7 +11,7 @@ import { CALM, RIVERS_AT, RIVERS_NEAR, threadsOf, wideOf, type WaterHere } from 
  * river at most, of its size: gentle enough together that a river bends and seldom doubles back on itself. `salt`: its noises', two each. `edge`: none at the edge of the map's
  * faces, whose ways turn there, all of it so many of its finest cells in.
  */
-export const BENDS = { of: [[11, 0.1], [12, 0.2], [13, 0.22], [0, 0.14], [1, 0.1], [2, 0.06]], salt: 2090, edge: 6 } as const;
+export const BENDS = { of: [[11, 0.1], [12, 0.2], [13, 0.22], [0, 0.14], [1, 0.1], [2, 0.06]], salt: 2130, edge: 6 } as const;
 /** The farthest they ever take one, m: well within what the land's pieces hold round them (relief.ts SHAPE.ring). */
 export const BENDS_MOST = BENDS.of.reduce((sum, [i, by]) => sum + by * LATTICES[i]! * SPREAD, 0);
 /** How far aside of the planet's point q its rivers are read, m along its map's face's two ways. GLSL bendsAt: the same. */

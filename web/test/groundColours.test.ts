@@ -77,7 +77,7 @@ describe('woods colour their ground as their trees go', () => {
         expect(drawn * (1 - painted)).toBeCloseTo(all, 9);
       }
     // (A thin wood's ground stays its own between its trees, a closed one's is its roof; seen along, any wood closes.)
-    expect(1 - woodGaps(0.3, 1, WOOD_HIDES.all) / woodGaps(0.3, 1, WOOD_HIDES.drawn)).toBeLessThan(0.15);
+    expect(1 - woodGaps(0.3, 1, WOOD_HIDES.all) / woodGaps(0.3, 1, WOOD_HIDES.drawn)).toBeLessThan(0.25);
     expect(1 - woodGaps(1, 1, WOOD_HIDES.all) / woodGaps(1, 1, WOOD_HIDES.drawn)).toBeGreaterThan(0.8);
     expect(woodGaps(0.3, 0.1, WOOD_HIDES.all)).toBeLessThan(0.1);
     for (const v of [WOOD_HIDES.drawn, WOOD_HIDES.all]) expect(CROWNS_SHOWN_GLSL).toContain(v.toFixed(2));

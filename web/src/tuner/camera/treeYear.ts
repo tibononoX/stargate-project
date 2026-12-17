@@ -1,11 +1,11 @@
-// The forest's trees through their year (the biomes plan's phase 2: "leaves in their own colour each season with the paint under them, bare branches
-// in winter"): each kind's look now (trees/kinds.ts `year`, its four moments), blended between them as its year goes, its north's and its south's. Its
-// leaves' tint is its own against the woods' (the same moment's mean of the forest's broadleaves): the covers' paint (cover.ts tonesNow, canopy.ts
-// leavesNow) keeps the woods' colour near and far, and each kind turns its own way within it. Read by the forest's models, a draw a kind, and by its
-// impostors, a tree at a time (camera/forest.ts). Pure.
+// The forest's trees through their year: each kind's look now, its species' own (worldTrees.ts; trees/species.ts `lookOf`): its leaves opening, turning and gone by the warmth and the water of
+// where it grows, in its own colours, its north's and its south's half a year apart. No longer a tint against its woods' paint (docs/seeded-trees-plan/09): the land painted as woods far off
+// takes its colour from the trees (canopy.ts coverCrowns). Read by the forest's models, a draw a kind, and by its impostors, a tree at a time (camera/forest.ts). Pure.
 import { KINDS, type Look } from '../trees/kinds.ts';
-import { VARIANTS } from '../trees/make.ts';
-import { FOREST_KINDS, LEAFLESS, OWN_TINT, TURNING, type ForestKind } from './treePlaces.ts';
+import { inWorld } from '../trees/pigment.ts';
+import { lookOf } from '../trees/species.ts';
+import { FOREST_KINDS, type ForestKind } from './treePlaces.ts';
+import type { WorldTrees } from './worldTrees.ts';
 
 type V3 = [number, number, number];
 /** A look as the shaders read it: its two tones, how many of its leaves are on it, its flowers and its fruit (colour and share), whether they are its buds. */
@@ -37,27 +37,31 @@ export function lookNow(year: readonly Look[], phase: number): LookNow {
   };
 }
 
-/** The woods' broadleaves: whose mean tint the woods' paint stands for (the blossoming trees at their edges are too few). */
-export const BROADLEAVES: readonly ForestKind[] = ['oak', 'beech', 'birch'];
 const meanTone = (l: LookNow): V3 => mix3(l.toneA, l.toneB, 0.5);
+const still = (l: Look): LookNow => lookNow([l, l, l, l], 0);
+/** How long the small blossoming trees stand in flower, of their year: their flowers before their leaves, on their buds; how many of their leaves' places are flowers at the most. */
+const FLOWERS = { middle: 0.02, wide: 0.055, share: 0.5 } as const;
+const LEAF: V3 = [0.228, 0.353, 0.173];
 
 /**
- * Each kind's look at `phase`, its tones against its woods' mean then; an evergreen's against its own (its paint, the taiga's summer, is its); the larch's
- * its own, as it is (its needles gold in autumn, then gone: its paint is the evergreens').
+ * Each kind's look at `phase` (0 its spring's equinox, a quarter its summer's middle, as warm as it gets): its species' own; a kind the world has not, nothing that is ever read; the two that are
+ * no trees (worldTrees.ts HAND_MADE), their makers' year in their world's pigment. The blossoming tree's flowers in its world's colour (forms.ts).
  */
-export function forestLooks(phase: number, blossom?: readonly [number, number, number]): Record<ForestKind, LookNow> {
-  const looks = Object.fromEntries(FOREST_KINDS.map((n) => [n, lookNow(KINDS[n].year, phase)])) as Record<ForestKind, LookNow>;
-  // (The blossoming tree's flowers in its world's colour: forms.ts.)
-  if (blossom) looks.blossom.bloom = [...blossom, looks.blossom.bloom[3]];
-  const tones = BROADLEAVES.map((n) => meanTone(looks[n]));
-  const mean = [0, 1, 2].map((c) => tones.reduce((s, t) => s + t[c]!, 0) / tones.length);
-  for (const n of FOREST_KINDS) {
-    const by = TURNING.includes(n) || LEAFLESS.includes(n) ? [1, 1, 1] : OWN_TINT.includes(n) ? meanTone(looks[n]) : mean;
-    const l = looks[n];
-    l.toneA = [0, 1, 2].map((c) => l.toneA[c]! / Math.max(0.05, by[c]!)) as V3;
-    l.toneB = [0, 1, 2].map((c) => l.toneB[c]! / Math.max(0.05, by[c]!)) as V3;
-  }
-  return looks;
+export function forestLooks(phase: number, trees: WorldTrees | null, blossom: readonly [number, number, number] = [0.93, 0.91, 0.86]): Record<ForestKind, LookNow> {
+  const tint = trees ? inWorld(LEAF, trees.world).map((v, k) => v / LEAF[k]!) : [1, 1, 1];
+  return Object.fromEntries(
+    FOREST_KINDS.map((n) => {
+      const own = trees?.species[n];
+      if (!own) {
+        const l = lookNow(KINDS[n].year, phase);
+        return [n, { ...l, toneA: l.toneA.map((v, k) => v * tint[k]!) as V3, toneB: l.toneB.map((v, k) => v * tint[k]!) as V3 }];
+      }
+      const look = still(lookOf(own, phase));
+      if (n !== 'blossom') return [n, look];
+      const off = Math.abs(((((phase - FLOWERS.middle + 0.5) % 1) + 1) % 1) - 0.5) / FLOWERS.wide, share = FLOWERS.share * Math.max(0, 1 - off * off);
+      return [n, { ...look, bloom: [...blossom, share], buds: share > 0 ? 1 : 0 }];
+    }),
+  ) as Record<ForestKind, LookNow>;
 }
 
 /**
@@ -90,18 +94,8 @@ vec3 yearMean(int at, vec3 leaf, float leaves) {
 // How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
 const float STEM_AO = 0.55;`;
 
-/**
- * The impostors' looks: for each tree of the forest's pool (treePlaces.ts POOL: its names, each in VARIANTS shapes), its north's then its south's,
- * its mean tone (against its woods') and how many of its leaves are on it. 2 × pool × 4 numbers.
- */
-export function impostorLooks(north: number, south: number, out: Float32Array = new Float32Array(FOREST_KINDS.length * VARIANTS * 8), blossom?: readonly [number, number, number]): Float32Array {
-  const [n, s] = [forestLooks(north, blossom), forestLooks(south, blossom)];
-  FOREST_KINDS.forEach((name, i) => {
-    for (let v = 0; v < VARIANTS; v++)
-      [n, s].forEach((looks, h) => {
-        const l = looks[name];
-        out.set([...meanTone(l), l.leaves], ((i * VARIANTS + v) * 2 + h) * 4);
-      });
-  });
+/** The impostors' looks: for each kind, its north's then its south's, its mean tone and how many of its leaves are on it. 2 × kinds × 4 numbers. */
+export function impostorLooks(north: Record<ForestKind, LookNow>, south: Record<ForestKind, LookNow>, out: Float32Array = new Float32Array(FOREST_KINDS.length * 8)): Float32Array {
+  FOREST_KINDS.forEach((name, i) => [north, south].forEach((looks, h) => out.set([...meanTone(looks[name]), looks[name].leaves], (i * 2 + h) * 4)));
   return out;
 }

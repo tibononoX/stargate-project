@@ -691,14 +691,14 @@ vec3 toneOf(float north, int cover, int tone) { return mix(u_tones[(${N_COVERS} 
 #endif
 `;
 
-/** GLSL: what fire laid over its covers (`fired`: the same; needs COVER_GLSL, fire.ts FIRE_GLSL, its place read by fireAt). */
 /**
- * How much of its ground a full wood hides, seen from straight above: by its trees as they are drawn; by its crowns all told, a closed
+ * How much of its ground a full wood hides, seen from straight above: by its trees as they are drawn (measured on 2026-12-17 on world 3000's own species, the share
+ * of a tile under their living crowns: 0.14 to 0.46 in full woods of every kind; the hand-made trees before them, some 0.65); by its crowns all told, a closed
  * roof's. Seen aslant, more: its gaps as many times over as the way through its crowns is longer. What is still drawn is not painted as well (docs/DETAIL_PLAN.md
  * phase 3): the ground under drawn trees is painted as what they leave out of that, a thin wood's hardly, and takes all of it on as they go. (A closed wood's painted
  * all along, as it was: far off its trees are drawn by groups, a third of them, and with its floor between them a jungle came out brown from 2.5 km up, 2026-12-16.)
  */
-export const WOOD_HIDES = { drawn: 0.65, all: 0.95 } as const;
+export const WOOD_HIDES = { drawn: 0.3, all: 0.95 } as const;
 /** How much of the ground shows through so full a wood (0 to 1), seen so steeply over it (the sine). GLSL woodGaps: the same. */
 export const woodGaps = (full: number, up: number, hides: number) => (1 - hides * Math.min(1, full)) ** (1 / Math.max(up, 0.08));
 /**
@@ -721,6 +721,7 @@ float crownsLess(float wets, float fire) {
     + cw${AT['evergreen forest']}_ * ${f(EVERGREEN_BY.sparse)} * (1.0 - smoothstep(${EVERGREEN_BY.dry.map(f).join(', ')}, wets));
 }
 float crownsGrown(float grown) { float wide = mix(${f(THIN.smallest)}, 1.0, grown); return mix(${f(THIN.fewest)}, 1.0, grown) * wide * wide; }`;
+/** GLSL: what fire laid over its covers (`fired`: the same; needs COVER_GLSL, fire.ts FIRE_GLSL, its place read by fireAt). */
 export const FIRED_GLSL = `
 float burnt_ = 0.0;
 float burntAsh_ = 0.0;

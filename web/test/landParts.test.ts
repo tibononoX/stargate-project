@@ -45,7 +45,7 @@ describe("the land's program by its kind of world", () => {
     expect(scene).toContain('${PLANTS_ON}\nvec3 nearGround(');
     expect(scene).toMatch(/vec4 turf = vec4\(0\.0\);\n {2}if \(plantsOn_\) \{\n {4}turf = turfAt\(q, p\);/);
     expect(scene).toContain('float grown = turf.x * ');
-    expect(scene).toContain('mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear)');
+    expect(scene).toContain('mix(1.0 - soil_, grown_g * (1.0 - under_g * (1.0 - gOver)), gNear)');
     // (What stands on it the same: the valleys' mist is of its air, none of it where its gas takes nothing.)
     expect(source('glsl.ts')).toContain('float low = u_hazeGas.b > 0.0 ? mist * exp(-max(0.0, at.y + 110.0) / 120.0) : 0.0;');
     const { env, body } = worldOfPlanet(3000, 1)!;

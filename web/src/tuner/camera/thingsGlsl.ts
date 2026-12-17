@@ -56,7 +56,7 @@ export const PAIRS: Record<Kind, readonly [number, number]> = {
   ...(Object.fromEntries(KINDS.filter(isPlant).map((k) => [k, [PLANT_TINT, PLANT_TINT]])) as unknown as Record<Plant, readonly [number, number]>),
 };
 /** Those that lie as their ground does; the others stand upright. */
-const LIES: readonly Kind[] = [...FORMS, 'log'];
+const LIES: readonly Kind[] = FORMS;
 /** Those the season's snow covers, as it does the grass; those that only flower while it is warm (°C). */
 const LOW: readonly Kind[] = ['fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'tussock', 'cotton', 'feather'];
 const FLOWERS: readonly Kind[] = ['yellow', 'orange', 'white', 'spike'];
@@ -263,6 +263,8 @@ uniform vec4 u_plantLooks[${2 * KINDS.length}];
 uniform float u_reach;
 uniform vec2 u_window;
 ${TREE_OF_GLSL}
+// The world's leaves against the flora's (canopy.ts leavesNow, its fir's).
+uniform vec3 u_leaves[${EVERGREEN + 1}];
 ${TREE_SEEN_GLSL}
 ${TURF_GLSL}${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}
 ${OCTAHEDRON}

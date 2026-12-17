@@ -41,11 +41,11 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Taiga, larch', mix: [['larch', 8], ['pine', 1], ['birch', 1]] },
   { label: 'The tree line', mix: [['dwarfPine', 7], ['larch', 2], ['pine', 1]] },
   { label: "A wood's edge", mix: [['blossom', 4], ['oak', 3], ['birch', 3]] },
-  { label: 'Woods, mild, their floor', mix: [['beech', 5], ['oak', 3], ['bush', 6], ['fern', 8], ['log', 2], ['stump', 2], ['mushroom', 3], ['springCarpet', 3]], count: 90, shows: ['bush', 'fern', 'log', 'stump', 'mushroom', 'springCarpet'] },
+  { label: 'Woods, mild, their floor', mix: [['beech', 5], ['oak', 3], ['bush', 6], ['fern', 8], ['stump', 2], ['mushroom', 3], ['springCarpet', 3]], count: 90, shows: ['bush', 'fern', 'stump', 'mushroom', 'springCarpet'] },
   { label: 'A meadow in flower', mix: [['flowerCup', 8], ['flowerSpike', 3], ['flowerUmbel', 4], ['flowerGlobe', 5], ['bush', 1]], count: 80, shows: ['flowerCup', 'flowerSpike', 'flowerUmbel', 'flowerGlobe'] },
   { label: 'An alpine meadow', mix: [['cushion', 8], ['flowerCup', 4, 0.5], ['flowerGlobe', 3, 0.5], ['dwarfShrub', 4], ['dwarfPine', 1]], count: 70, shows: ['cushion', 'dwarfShrub'] },
-  { label: 'Taiga, its floor', mix: [['spruce', 5], ['pine', 2], ['dwarfShrub', 6], ['palePuff', 6], ['log', 2], ['snag', 1], ['mushroom', 2]], count: 80, shows: ['palePuff'] },
-  { label: 'A burn', mix: [['snag', 6], ['flowerSpike', 10], ['log', 3], ['stump', 3], ['birch', 1, 0.5]], count: 60, shows: ['snag'] },
+  { label: 'Taiga, its floor', mix: [['spruce', 5], ['pine', 2], ['dwarfShrub', 6], ['palePuff', 6], ['snag', 1], ['mushroom', 2]], count: 80, shows: ['palePuff'] },
+  { label: 'A burn', mix: [['snag', 6], ['flowerSpike', 10], ['stump', 3], ['birch', 1, 0.5]], count: 60, shows: ['snag'] },
   { label: 'Savanna, its dry half', mix: [['acacia', 9], ['bushTree', 1], ['thornBush', 4], ['termiteMound', 1], ['savannaGrass', 14]], count: 40, shows: ['acacia', 'termiteMound', 'savannaGrass'] },
   { label: 'Savanna, its wet half', mix: [['bushTree', 7], ['acacia', 3], ['thornBush', 2], ['savannaGrass', 8]], count: 50, shows: ['bushTree'] },
   { label: 'Savanna, a baobab in it', mix: [['acacia', 8], ['baobab', 2]], count: 10, shows: ['baobab'] },
@@ -64,7 +64,7 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Mediterranean', mix: [['olive', 5], ['stonePine', 2], ['cypress', 2], ['gorse', 4], ['laurel', 1]], count: 40, shows: ['olive', 'stonePine', 'cypress'] },
   { label: 'Evergreen forest', mix: [['laurel', 6], ['gum', 3], ['flowerBush', 3], ['bracken', 3]], count: 50, shows: ['laurel', 'gum', 'flowerBush'] },
   { label: 'Heath', mix: [['heather', 12], ['gorse', 3], ['bracken', 3], ['birch', 1, 0.6]], count: 80, shows: ['heather', 'gorse', 'bracken'] },
-  { label: 'Temperate rainforest', mix: [['giantFir', 5], ['mossMaple', 3], ['fern', 6], ['log', 2]], count: 50, shows: ['giantFir', 'mossMaple'] },
+  { label: 'Temperate rainforest', mix: [['giantFir', 5], ['mossMaple', 3], ['fern', 6]], count: 50, shows: ['giantFir', 'mossMaple'] },
   { label: 'Marsh', mix: [['reed', 10], ['cattail', 6], ['iris', 3], ['willow', 1]], count: 70, shows: ['reed', 'cattail', 'iris'] },
   { label: 'Swamp forest', mix: [['swampCypress', 6], ['lilyPad', 4], ['iris', 2]], count: 40, shows: ['swampCypress', 'lilyPad'] },
   { label: 'Mangrove', mix: [['mangrove', 8], ['pencilRoots', 4]], count: 40, shows: ['mangrove', 'pencilRoots'] },
@@ -78,7 +78,7 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 
 /** A man, 1.8 m, for the trees' size: drawn as the grass is, in red. */
-function aMan(): Tree {
+export function aMan(): Tree {
   const out: number[] = [];
   const corner = (p: V3, n: V3) => out.push(...p, ...n, 0.72, 0.2, 0.16, 10, 0, 0);
   const ring = (y0: number, y1: number, r0: number, r1: number, sides = 12) => {
@@ -144,7 +144,7 @@ function plant(mix: (typeof WOODS)[number]['mix'], count: number, scale: number)
 const lookOf = (kind: KindName, season: number): Look => KINDS[kind].year[season] ?? EVEN;
 /** How high a tree is and how far its crown reaches out from its trunk, m (worked out once). */
 const sizes = new WeakMap<Tree, { high: number; reach: number }>();
-function sizeOf(t: Tree) {
+export function sizeOf(t: Tree) {
   let size = sizes.get(t);
   if (!size) {
     size = { high: 0, reach: 0 };

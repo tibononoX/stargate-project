@@ -1,0 +1,181 @@
+/* The tree maker (TreeMaker.tsx): the model viewer's stage and panel (models.css), and its own rows. */
+.maker {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+.maker-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6px;
+  align-items: start;
+}
+.maker-row output {
+  opacity: 0.75;
+}
+.maker-row[data-mine] label {
+  color: rgb(255, 160, 110);
+}
+.maker-seed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
+  gap: 6px;
+  align-items: end;
+  margin: 0 0 10px;
+}
+.maker-seed label {
+  margin: 0;
+}
+.maker-seed input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  margin-top: 4px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 2px;
+  background: rgb(58, 57, 57);
+  color: inherit;
+  font: inherit;
+}
+.maker-seed button,
+.maker-genes > button {
+  height: 32px;
+  border: 1px solid rgb(255, 122, 51);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.maker-genes > button {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.maker-facts {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.maker-facts button {
+  display: block;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-bottom: 1px solid rgb(48, 47, 47);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.maker-facts button:disabled {
+  cursor: default;
+}
+.maker-facts button:not(:disabled):hover,
+.maker-facts button:focus-visible {
+  background: rgb(44, 43, 43);
+}
+.maker-facts span {
+  display: block;
+  opacity: 0.72;
+}
+.maker-facts [data-bad] span {
+  color: rgb(255, 150, 120);
+  opacity: 1;
+}
+.maker-genes summary {
+  margin: 0 0 10px;
+  cursor: pointer;
+}
+.maker-facts i {
+  opacity: 0.85;
+}
+/* What a world's numbers did to its trees: under its slider, or a list of them. */
+.maker-said {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.maker-said li {
+  padding: 4px 0;
+}
+.maker-said span,
+.maker-did {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  opacity: 0.75;
+}
+.maker-did {
+  margin: -6px 0 10px;
+}
+.maker .maker-none {
+  margin: 0 0 10px;
+}
+.maker-stand table {
+  width: 100%;
+  margin: -2px 0 12px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.maker-stand th {
+  padding: 2px 0;
+  font-weight: inherit;
+  text-align: left;
+  opacity: 0.75;
+}
+.maker-stand td {
+  text-align: right;
+}
+/* A place's year (YearChart.tsx): its plots as wide as the slider over them, whose knob's middle keeps half its width from either end. */
+.maker-year {
+  margin: 0 0 12px;
+}
+.maker-year p {
+  margin: -4px 0 6px;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+.year-plot {
+  margin: 0 0 6px;
+}
+.year-plot span {
+  display: block;
+  font-size: 12px;
+}
+.year-plot small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.year-plot svg {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 45px);
+  margin-left: 7px;
+  height: 34px;
+  background: rgb(38, 37, 37);
+}
+.year-warmth {
+  fill: none;
+  stroke: #d95926;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.year-rain {
+  fill: #3987e5;
+}
+.year-now {
+  stroke: rgb(235, 235, 235);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+@media (max-width: 700px) {
+  .maker {
+    grid-template-columns: none;
+  }
+}
