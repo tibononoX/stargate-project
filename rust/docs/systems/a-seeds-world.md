@@ -2,41 +2,58 @@
 
 ## Job
 
-From a seed alone: its planet (air, warmth, biome, day, year), its star system, its moons, its sky and weather at a moment, its gate's address and machine.
-**Not its job**: the land ([relief](relief.md), the map); what is drawn.
+From a seed alone, or from what a hand set over it: a gate's world. Its biome, its air, its warmth, its day and its year, its rock, how its crust moves, its water, its long history, why nobody could live there.
+**Not its job**: the stars and worlds round it ([star systems](star-systems.md)); its [weather](weather-and-ground.md); its land, cell by cell ([a planet's map](a-planets-map.md)).
 
 ## Owns
 
 - `rules/src/lib.rs`
+- `rules/src/environment.rs`
+- `rules/src/environment/*`
+- `rules/src/calendar.rs`
+- `rules/src/geology.rs`
+- `rules/src/history.rs`
+- `rules/src/limits.rs`
+- `rules/tests/facts.rs`
+- `rules/tests/common/mod.rs`
 
-**Door**: none yet.
+**Door**: `environment`: `seeded_planet`, `resolve_environment`, `rock_of`, `variant_of`, `surface_temperature`, `gate_temperature`, `normalized_gases`, `sky_clock`; `calendar`: `year_of`, `season_at`, `season_turn`, `seasonal_temperature`, `tidal_heat`; `geology`: `globe_land`, `regime_of`, `water_layer`; `history`: `history_of`, `raisers_in`; `limits`: `gate_survival`, `saturation`.
 
-Door sum: `14861d2e`
+Door sum: `f5bfb68e`
 
 ## In and out
 
-A seed, a time in ms; plain values out. Any thread.
+In: a seed, or an `Environment` (what a planet is told by: what is missing in it is its seed's); for what moves, the server's ms. Out: plain values, 64 bits, each with its unit beside it. Any thread; nothing is kept.
 
 ## How it is built
 
-Being moved from `packages/shared/src`, a file for a file: [the recipe](../recipes/moving-a-rule-of-todays.md).
+`seeded_planet`, in this order: its stars; whether it is hostile round them, or an Io under its giant's tides; its biome, one that light suits; its air, its light solved to bring that air to its biome's warmth, its day, its moons; whether one face is always to its star; whether a cave of it is frozen.
+Each rule draws on a stream of its own, its draws in today's order, those thrown away too.
+
+- What today's keeps between two calls is worked out again: 20 µs. Who needs a world's system, its year or its giant many times keeps it: the modules take it where that pays (`raisers_in`, `storm_power_under`).
+- `planet_body`, and so `rock_of`, work a whole star system out.
 
 ## What is modular
 
-Nothing yet.
+- A biome: a name in `Biome`, then every `match` the compiler stops at: its looks, its rocks, its air, its suited stars, its swing, its weather, its colours; how often a gate's world is one, in `seeded.rs`.
+- Anything new drawn from a seed: a salt no rule has, or every world after it moves.
 
 ## What must hold
 
-- Streams are today's: `a_stream_is_today_s`.
+- A thousand seeds' worlds, systems, bodies, lands, tides and years are today's, name by name: `a_seeds_facts_are_today_s`.
+- At three moments of each, its clock, its season, its warmth and every body of its sky: `its_sky_is_today_s`.
+- Worlds set by hand, histories, rocks and looks, 300 seeds: `the_rest_of_a_seed_is_today_s`.
 
 ## Why so
 
-Moved as it is.
+Moved from today's TypeScript as it is, not bettered: a difference would hide a fault. A giant's, a moon's and a season's rules call one another there too.
+
+Left in today's game: words for people, what a form may send, the show's worlds (their addresses, their built places), biomes told from old colours, what only the editor asks (`worldLimits`, realism's notes).
 
 ## Cost
 
-Not timed.
+2026-12-17, one core: all the facts of a seed 0.11 ms; its world 21 µs, its star system 22, its bodies 46.
 
 ## State
 
-Begun (phase 2).
+Works. All to `LAST_PLACES` but how far a body stands from its sun: an arc whose cosine is near 1, 1e-10 of a degree.

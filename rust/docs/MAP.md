@@ -77,6 +77,12 @@ No prose in the code: exact names, and a line of why where something would look 
 | what is on the card, a lost card | [memory on the card](systems/memory-on-the-card.md) |
 | what the renderer is told | [the packet](systems/packet.md) |
 | a place, a frame, the planet's cube | [positions and frames](systems/positions-and-frames.md) |
+| what a seed is: its biome, air, year, rock, history | [a seed's world](systems/a-seeds-world.md) |
+| stars, planets, moons, where they are, an eclipse | [star systems](systems/star-systems.md) |
+| the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md) |
+| what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
+| the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
+| a number every rule of land reads, a world's trees' species | [a world's numbers](systems/a-worlds-numbers.md) |
 | what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | work beside the frame | [jobs](systems/jobs.md), [caches](systems/caches.md) |
 | a list, an id | [tables and the arena](systems/tables-and-arena.md) |

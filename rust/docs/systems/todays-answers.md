@@ -23,6 +23,9 @@ Out: `rust/answers/`, some 320 MB out of git, and a few kept in git for the test
 | `streams`, `sums/` | runs of numbers; 20 sums of JavaScript at 1,024 numbers |
 | `facts.jsonl` | 1,000 seeds and the eight kept: planet, system, bodies, gate, year, climate; sky, weather, wind at three moments |
 | `gate.jsonl` | three trips dialled: every state, cue and outcome |
+| `more.jsonl`, `earth.jsonl` | 300 seeds: rock, colours, history, where every body is and what it does next, ground, gusts, flashes, a world set by hand; Earth's system |
+| `dials.jsonl` | four gates driven at random, 1,600 events |
+| `trees.jsonl` | the plants of 66 worlds: covers of a small map, each kind's place, its species |
 | `maps/<seed>` | the eight kept worlds, 32 cells a face, and 3000 at the game's 96: every list of numbers, some ten tiles with their waters |
 | `places/<seed>` | 48 places: ground, climate, covers, waters, relief; trees and stones of eleven tiles |
 | `rules/<seed>` | relief and craters at 4,000 points, with the world's numbers |
