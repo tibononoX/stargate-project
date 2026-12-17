@@ -245,7 +245,7 @@ class Voyages {
     this.frame?.remove();
     const frame = document.createElement('iframe');
     frame.className = 'voyage-world';
-    frame.title = 'Play in 3D';
+    frame.title = 'Stargate Galaxy';
     frame.src = url;
     document.body.append(frame);
     this.frame = frame;

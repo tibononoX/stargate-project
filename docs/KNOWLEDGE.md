@@ -15,6 +15,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | Why land, air, seas, climate, plants or stars are as they are, with figures | [The science](#the-science) |
 | How other games and papers do it: terrain, rendering, sound, motion | [How others do it](#how-others-do-it) |
 | How anything drawn must look | [LOOK_RULES](LOOK_RULES.md), the owner's rules |
+| **How an interface must look**: the gate room's computer, its colours, letters, parts, the gate drawn, the red alert, a page as example | [UI_STYLE](UI_STYLE.md), [its example](ui-style/terminal.html) |
 | How a part of our game works, and why it is so | [Our game, part by part](#our-game-part-by-part) |
 | What is to do, what waits, what the owner decided | [Plans and decisions](#plans-and-decisions) |
 | Where a file is, how to measure, the old app, the data | [Code, measures, history](#code-measures-history) |

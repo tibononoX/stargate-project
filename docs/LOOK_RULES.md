@@ -50,6 +50,10 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   valleys: its far ground as clear as its near (cover.ts `unrusted`, glsl.ts `airAt`).
 - No buildings or ruins in the land: they will be a layer of their own, later ([BACKLOG](BACKLOG.md)).
 
+## The interface
+
+Menus, panels, tools and status pages: [UI_STYLE](UI_STYLE.md), the gate room's computer (the owner, 2026-12-17: "this kind of UI is now our baseline"). Not the 2D game's.
+
 ## Control hints
 
 - **What the keys do sits in the view's bottom right corner** (the owner's rule, 2026-12-13, after the star map's "Press Esc to exit", MapScreen.tsx): a row each, "Press

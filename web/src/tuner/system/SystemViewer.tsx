@@ -43,7 +43,7 @@ export function SystemViewer() {
           <button type="button" onClick={() => go(Math.floor(Math.random() * 2_000_000_000) + 1)} title="Another seed, at random">
             Another
           </button>
-          <button type="button" onClick={() => go(THE_3D_WORLD)} disabled={seed === THE_3D_WORLD} title="The world of Play in 3D">
+          <button type="button" onClick={() => go(THE_3D_WORLD)} disabled={seed === THE_3D_WORLD} title="The world of Stargate Galaxy">
             The 3D world
           </button>
         </form>

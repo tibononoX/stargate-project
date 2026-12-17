@@ -7,7 +7,7 @@ export const isFirefox = (agent: string): boolean => /\bFirefox\//.test(agent);
 export function NoFirefox() {
   return (
     <main style={{ position: 'fixed', inset: 0, boxSizing: 'border-box', padding: '36vh 24px 0', textAlign: 'center', font: "15px 'Exo 2', sans-serif", color: 'rgb(200, 196, 190)', background: 'rgb(12, 12, 14)' }}>
-      <h1 style={{ margin: '0 0 14px', font: "600 22px 'Exo 2', sans-serif", color: 'rgb(232, 228, 220)' }}>Play in 3D doesn't run in Firefox for now</h1>
+      <h1 style={{ margin: '0 0 14px', font: "600 22px 'Exo 2', sans-serif", color: 'rgb(232, 228, 220)' }}>Stargate Galaxy doesn't run in Firefox for now</h1>
       <p style={{ margin: '0 0 28px' }}>Open it in a Chromium browser: Chrome, Edge, Brave, Opera or Vivaldi.</p>
       <a href="/" style={{ color: 'rgb(150, 190, 230)' }}>
         Back to the hub

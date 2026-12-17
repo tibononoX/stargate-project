@@ -23,7 +23,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'The game',
     tools: [
       { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
-      { path: '/tools/camera', name: 'Play in 3D', about: 'Walk a whole planet, dial its gate, step through to another. A trial.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
+      { path: '/tools/camera', name: 'Stargate Galaxy', about: 'Walk a whole planet, dial its gate, step through to another. A trial.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
       { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
     ],
   },

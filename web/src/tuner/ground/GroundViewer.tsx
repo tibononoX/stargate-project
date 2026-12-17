@@ -156,7 +156,7 @@ export function GroundViewer() {
         <h1 style={{ fontSize: 18, margin: '0 0 14px' }}>
           Ground textures{' '}
           <HelpTip label="Ground textures">
-            The ground&apos;s textures in Play in 3D, painted in code by the graphics card once a world is made, from its seed: grey and shape alone,
+            The ground&apos;s textures in Stargate Galaxy, painted in code by the graphics card once a world is made, from its seed: grey and shape alone,
             each place&apos;s colours laid on them as the land is drawn. Each material is laid at three sizes ({REPEATS.join(', ')} m a repeat),
             each in small hexagons showing their own part of it, chosen at random: it never repeats, near or far. The two strongest materials
             of a place are read there ({MATERIALS.length} in all), the higher of the two showing where they meet; its heights are what its depth is seen by.
@@ -175,7 +175,7 @@ export function GroundViewer() {
             <input type="radio" checked={laid} onChange={() => setLaid(true)} /> Laid
           </label>
           <HelpTip label="Show">
-            As painted: every material, a row each, its two variants side by side. Laid: one material on the ground as Play in 3D lays it, at its three
+            As painted: every material, a row each, its two variants side by side. Laid: one material on the ground as Stargate Galaxy lays it, at its three
             sizes together, in a cover&apos;s colour, seen from above.
           </HelpTip>
         </div>

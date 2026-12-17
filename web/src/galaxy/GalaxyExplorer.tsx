@@ -479,7 +479,7 @@ export function GalaxyExplorer() {
           </div>
         </Group>
 
-        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet, and the gates on every sheet so far stay lit. Where two sheets meet is a line through space, up and down too. All six glyphs give three lines, which cross at the gate: see them from the side. In white, the wormhole’s way there from Earth: it joins the line that runs the closest to it, and follows it in. Play in 3D’s tunnel bends as it does.">
+        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet, and the gates on every sheet so far stay lit. Where two sheets meet is a line through space, up and down too. All six glyphs give three lines, which cross at the gate: see them from the side. In white, the wormhole’s way there from Earth: it joins the line that runs the closest to it, and follows it in. Stargate Galaxy’s tunnel bends as it does.">
           <div className="gx-dialled" role="img" aria-label={`Dialled: ${dialled.map((g) => DIAL[g]!.label).join(', ') || 'nothing'}`}>
             {Array.from({ length: 6 }, (_, i) => {
               const glyph = dialled[i] === undefined ? undefined : DIAL[dialled[i]];

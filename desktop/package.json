@@ -2,7 +2,7 @@
   "name": "stargate-desktop",
   "productName": "Stargate 3D",
   "version": "0.1.0",
-  "description": "Play in 3D in a window of its own: Electron showing the site's 3D game, as mobile/ does for Android",
+  "description": "Stargate Galaxy in a window of its own: Electron showing the site's 3D game, as mobile/ does for Android",
   "private": true,
   "type": "module",
   "main": "main.js",

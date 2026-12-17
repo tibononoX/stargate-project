@@ -12,6 +12,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
   file that holds it: open that one alone, and research only what isn't there. What you find goes in the docs.
 - **Before you change anything drawn**: docs/LOOK_RULES.md, its "Everything" and the part you are changing. The game as it is now is the reference: never change or
   simplify how it looks unless the owner asked.
+- **Before you make any interface** (a menu, a panel, a tool, a status page): docs/UI_STYLE.md, the gate room's computer, the baseline since 2026-12-17; the 2D game keeps its own.
 - **Which file does what**: docs/LAYOUT.md, then the part you work in. In short (npm workspaces, Node >= 22, ESM): `packages/shared/` the pure rules, no IO; `server/`
   Express 5, socket.io, SQLite; `web/` React 19 + Vite 8: the game, its WebGL scene, its sound, the hub's tools; `mobile/` the Android app; `desktop/` Play in 3D in
   Electron windows; `scripts/`; `docs/`. The old app's notes are docs/LEGACY.md.
