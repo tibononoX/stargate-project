@@ -16,6 +16,8 @@ import type { DhdButton } from '../lib/state.ts';
 import { KEY_CLASS, MENU, RED_BUTTON } from './DhdFace.tsx';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
+import { Sign } from './OwnSign.tsx';
+import { glyphName } from '../lib/state.ts';
 
 const placed = (s: Spot) => ({ left: s.left, top: s.top, width: s.width, height: s.height, clipPath: s.shape });
 
@@ -122,8 +124,8 @@ export function KeyboardFace({ glyphs, buttonOf, red, lamps, iris, shining, open
           {board.keys.map((k, i) =>
             k.glyph ? (
               <li key={k.glyph.id}>
-                <button type="button" className={KEY_CLASS[look.keys[i]!]} title={`${k.glyph.letter} - ${k.glyph.label}`} aria-label={`${k.glyph.letter} - ${k.glyph.label}`} aria-pressed={look.keys[i] === 'active'} {...touch(i, () => onPress(k.glyph!))}>
-                  {k.glyph.letter}
+                <button type="button" className={KEY_CLASS[look.keys[i]!]} title={glyphName(k.glyph)} aria-label={glyphName(k.glyph)} aria-pressed={look.keys[i] === 'active'} {...touch(i, () => onPress(k.glyph!))}>
+                  <Sign letter={k.glyph.letter} address={k.glyph.origin} />
                 </button>
               </li>
             ) : null,

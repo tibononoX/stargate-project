@@ -3,11 +3,11 @@
 // repeated glyph, or Earth's or Abydos's glyph, changed for one drawn from the world's seed; a point of origin that
 // sat in its own address moved; an address two worlds share kept by the first, the others' drawn from their seeds as a
 // player's planet's are (address.ts seededAddress), as are the addresses canon never shows. A world with no canon point
-// of origin takes the glyph that blocks the fewest routes to the others. Also what canon builds on them (kept for the
+// of origin has its own, as a player's planet has (origin.ts). Also what canon builds on them (kept for the
 // civilisation layer to come: docs/LORE_PLANETS.md), and the one world whose gate is gone. Pure.
 import { ADDRESS_LENGTH, checkAddress, seededAddress } from './address.js';
 import { seededRandom } from './environment.js';
-import { GLYPHS, glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
+import { GLYPHS, OWN_ORIGIN, glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
 import { LORE_PLANETS, type LorePlanet } from './lore.js';
 
 /** Whether the game shows a canon world: the Milky Way's (the other galaxies later), Earth aside. */
@@ -63,19 +63,10 @@ function canonAddress(world: LorePlanet, seed: number): string | null {
   return letters.join('');
 }
 
-/** How many of the canon addresses kept hold each glyph: a point of origin there makes those worlds unreachable. */
-const KEPT = LORE_WORLDS.map((w) => canonAddress(w, 0)).filter((a): a is string => a !== null);
-const blocks = (letter: string) => KEPT.filter((a) => a.includes(letter)).length;
-
-/**
- * The point of origin for a world canon gives none (or one inside its own address): of the glyphs not in its address,
- * one of those in the fewest canon addresses, the seed choosing among them.
- */
-export function quietPoo(address: string, seed: number): GlyphId {
-  const free = GLYPHS.filter((g) => !g.exclusive && !address.includes(g.letter));
-  const least = Math.min(...free.map((g) => blocks(g.letter)));
-  const quiet = free.filter((g) => blocks(g.letter) === least);
-  return quiet[Math.floor(seededRandom(seed, 172)() * quiet.length)]!.id;
+/** The point of origin of a canon world (none: a player's) with this address: the show's, where the address leaves it free, else its own. */
+export function originGlyph(world: Pick<LorePlanet, 'name' | 'poo'> | undefined, address: string): GlyphId {
+  if (!world || world.poo === null || !glyphById(world.poo)) return OWN_ORIGIN;
+  return checkAddress(address, world.poo, { allowExclusivePoo: EXCLUSIVE_POO_OK.has(world.name) }).length === 0 ? world.poo : OWN_ORIGIN;
 }
 
 /**
@@ -85,12 +76,11 @@ export function quietPoo(address: string, seed: number): GlyphId {
 export function loreAddress(world: LorePlanet, seed: number, taken: (address: string) => boolean = () => false): { address: string; poo: GlyphId; canon: boolean } {
   const address = canonAddress(world, seed);
   if (address && address.length === ADDRESS_LENGTH && !taken(address)) {
-    const canonPoo = world.poo !== null && glyphById(world.poo) ? world.poo : null;
-    const poo = canonPoo !== null && checkAddress(address, canonPoo, { allowExclusivePoo: EXCLUSIVE_POO_OK.has(world.name) }).length === 0 ? canonPoo : quietPoo(address, seed);
+    const poo = originGlyph(world, address);
     return { address, poo, canon: true };
   }
-  const seeded = seededAddress(seed, taken);
-  return { ...seeded, canon: false };
+  const { address: drawn } = seededAddress(seed, taken);
+  return { address: drawn, poo: originGlyph(world, drawn), canon: false };
 }
 
 /**

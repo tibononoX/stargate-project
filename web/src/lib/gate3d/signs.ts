@@ -1,6 +1,7 @@
 // The signs on our own gate's ring: those on the DHD's keys, redrawn by hand as the prop's ring has them (the owner's request, 2026-12-07): slim bars, all as
 // broad, straight from joint to joint, their ends spread into small feet, with a few flat plates, all of them as big as one another. (The DHD's are outlines of
 // such bars; those in the owner's pictures of the show are carved so.) Drawn upright, in a square 100 units wide, y down. Pure.
+import { OWN_ORIGIN, glyphById, originOf, ringOf, type GateSymbols } from '@stargate/shared';
 
 type P = readonly [number, number];
 /** A bar through these places (`bent`: in one curve); its ends, the first, then the last: a foot (`!`), cut straight (`-`), lost in another bar (`.`); `o`: closed on itself. */
@@ -193,5 +194,15 @@ export function signBox(letter: string): { w: number; h: number } {
   return { w, h };
 }
 
-/** The ring's letters by slot, clockwise: Earth's point of origin in the first (shared glyphs.ts `ringSlot`). */
-export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm';
+/** How much is taken off each side of a point of origin's strokes, units: they come down to about the other signs' bars. */
+const OWN_THIN = 1.7;
+/** A gate's own point of origin (shared origin.ts) as it lies on the ring: as big as the other signs. */
+export function originSign(address: string): Edge[][] {
+  const pieces = originOf(address).map(({ at, hole }): Edge[] => [{ at, hole: false }, ...(hole ? [{ at: hole, hole: true }] : [])]);
+  const { x, y, w, h } = boxOf(pieces);
+  const k = Math.min(SIZE.across / Math.hypot(w, h), SIZE.tall / h);
+  return pieces.map((edges) => edges.map((e) => grown({ ...e, at: e.at.map(([u, v]): P => [k * (u - x), k * (v - y)]) }, -OWN_THIN)));
+}
+
+/** A gate's signs by slot, clockwise from the top at rest, its point of origin the first (shared ring.ts). */
+export const ringSigns = (gate: GateSymbols): Edge[][][] => ringOf(gate).map((id) => (id === OWN_ORIGIN ? originSign(gate.address) : signOf(glyphById(id)!.letter)));

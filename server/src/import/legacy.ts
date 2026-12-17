@@ -2,8 +2,9 @@
 // Ids are kept, so users, planets and locations stay linked. Every row is checked with zod and the rules
 // of @stargate/shared; what is fixed or rejected is reported by id and reason only (never names, emails
 // or hashes), so the report can be read and shared safely.
-import { checkAddress, seededRandom } from '@stargate/shared';
+import { OWN_ORIGIN, checkAddress, seededRandom } from '@stargate/shared';
 import { z } from 'zod';
+import { BUILTIN_PLANETS } from '../db/builtins.js';
 import type { Db } from '../db/database.js';
 import { createRepositories } from '../db/repositories.js';
 import { readDump, type DumpRow } from './mysqlDump.js';
@@ -206,7 +207,8 @@ export function importLegacy(db: Db, sql: string, options: ImportOptions = {}): 
         midColor: p.midColor,
         skyColor: p.skyColor,
         gateAddress: p.gateAddress,
-        pooGlyphId: p.poo,
+        // (A point of origin of its own, but for the built-in planets: shared origin.ts.)
+        pooGlyphId: BUILTIN_PLANETS.some((b) => b.id === p.id) ? p.poo : OWN_ORIGIN,
         dialMode: p.dialMode === 'EARTH' ? 'earth' : 'dhd',
         ownerId,
         hasIris: p.id === EARTH_ID,

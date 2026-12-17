@@ -1,4 +1,4 @@
-import { GLYPHS, glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
+import { GLYPHS, OWN_ORIGIN, glyphById, glyphByLetter, type GlyphId } from './glyphs.js';
 
 /** Number of glyphs in an address, not counting the point of origin. */
 export const ADDRESS_LENGTH = 6;
@@ -29,8 +29,8 @@ export type AddressProblem =
   | 'poo_in_address';
 
 /**
- * Checks an address and its point of origin, as signup will. Built-in planets (Earth, Abydos) use an
- * exclusive point of origin, so `allowExclusivePoo` lets the importer accept them.
+ * Checks an address and its point of origin, as signup will. Earth's and Abydos's
+ * points of origin are theirs alone: `allowExclusivePoo` lets the importer accept them.
  */
 export function checkAddress(
   address: string,
@@ -51,7 +51,7 @@ export function checkAddress(
   const pooGlyph = glyphById(poo);
   if (!pooGlyph) problems.add('unknown_poo');
   else {
-    if (pooGlyph.exclusive && !options.allowExclusivePoo) problems.add('exclusive_poo');
+    if (pooGlyph.exclusive && poo !== OWN_ORIGIN && !options.allowExclusivePoo) problems.add('exclusive_poo');
     if (seen.has(pooGlyph.letter)) problems.add('poo_in_address');
   }
   return [...problems];
@@ -123,8 +123,8 @@ function letterOf(id: GlyphId): string {
 
 /**
  * A planet's gate address and point of origin, from its seed (the owner's rule, 2026-12-05: a planet's seed is
- * final, and its address with it): six glyphs and a seventh for the point of origin, all different, none of Earth's
- * or Abydos's. Seeds are unique but two could draw the same six glyphs: while `taken` says another planet has the
+ * final, and its address with it): six glyphs, all different, none of them one gate's own; its point of origin, its own (the owner,
+ * 2026-12-17), so that every gate reaches it and it reaches every gate. Seeds are unique but two could draw the same six glyphs: while `taken` says another planet has the
  * address, the seed draws again (its next draw: the same seed and the same planets give the same address).
  */
 export function seededAddress(seed: number, taken: (address: string) => boolean = () => false): { address: string; poo: GlyphId } {
@@ -140,9 +140,8 @@ export function seededAddress(seed: number, taken: (address: string) => boolean 
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const pool = [...pickable];
-    const picks = Array.from({ length: ADDRESS_LENGTH + 1 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]!);
-    const address = picks.slice(0, ADDRESS_LENGTH).map((g) => g.letter).join('');
-    if (!taken(address)) return { address, poo: picks[ADDRESS_LENGTH]!.id };
+    const address = Array.from({ length: ADDRESS_LENGTH }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]!.letter).join('');
+    if (!taken(address)) return { address, poo: OWN_ORIGIN };
   }
   throw new Error('no free gate address for this seed');
 }

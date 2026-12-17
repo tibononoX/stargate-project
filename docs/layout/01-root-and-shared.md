@@ -117,7 +117,9 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       seasonal biome's is its season's (calendar.ts `withSeason`), never stored;
                       environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
                       editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
-                      address.ts seededAddress: a planet's gate address and point of origin from its seed;
+                      address.ts seededAddress: a planet's gate address from its seed; origin.ts a gate's own point of origin,
+                      drawn from its address (docs/GATE_PLAN.md), originGlyphs.ts the 40 glyphs' pictures it must not be
+                      like; ring.ts where each symbol is on a gate's ring and its own on the DHD, for the dialling too;
                       sky.ts neighbourLook: a neighbour planet's air and colour; stars.ts holeViewOf: a black hole's
                       disc seen edge or face on;
                       tests in test/ (fake clock: Sim in test/fixtures.ts)

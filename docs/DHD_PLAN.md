@@ -21,8 +21,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   `STANDS`, `LEGS`).
 - **Round the dome** (reworked at the owner's request, from the photographs close up): a flat band with 32 small teeth pointing out, and
   under them a steep pleated skirt down to the keys, a ridge under each tooth (`mesh.ts` `BAND`, `SKIRT`).
-- **Room for each planet's own point of origin** (docs/BACKLOG.md, "A point of origin of its own for each stargate"); until that
-  work, the keys stay as they are.
+- **Each planet's own point of origin** has a key among the others, at another place on each (since 2026-12-17: docs/GATE_PLAN.md).
 - The look is the game's: flat, crisp tones, never marbled. In line with the gate since 2026-12-08 (the owner's request: "dark and a little brownish compared to the gate"; the keys'
   blue, violet and ochre patches "awful"): the gate's dark stone and grain (`gl3d.ts` `SPANGLE_GLSL`), a little browner, the keys' patches hardly apart, the unlit dome a little duller.
 
@@ -63,14 +62,12 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - Tests: `web/test/dhd.test.ts`. Looked at in Edge and Floorp without a window, from 375 × 600 to 2560 × 1440; phase 2 on sixteen worlds of
   as many kinds.
 
-### For a point of origin of its own, later
+### A point of origin of its own (since 2026-12-17: docs/GATE_PLAN.md)
 
-- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own in the point of origin's place on the prop, the
-  outer ring then having 20: today only Abydos's, whose gate is gone, so no one sees it yet. The day every planet has its own, all its DHD needs is that
-  symbol among the planet's glyphs.
-- What is drawn on a key is a `KeySymbol` (`lib/dhd/symbols.ts` `symbolOf`): a letter of the font, or an SVG path, what a generated
-  symbol would be. Nothing else of the drawing knows which. The buttons' letters, shown while the card gets ready, would need
-  that path too.
+- A symbol no other gate has (shared `glyphs.ts` `exclusive`) gets a key of its own, anywhere among the others by its gate's address (shared `ring.ts`
+  `originKey`), its ring then having 20; Earth's in the point of origin's place on the prop.
+- What is drawn on a key is a `KeySymbol` (`lib/dhd/symbols.ts` `symbolOf`): a letter of the font, or an SVG path, a gate's own
+  symbol. Nothing else of the drawing knows which. The buttons' letters, shown while the card gets ready, have it by features/OwnSign.tsx.
 
 ## Phase 2: the DHD standing by the gate (done 2026-12-07, for the owner to try)
 
@@ -93,8 +90,8 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - The owner's request: "for Earth dialing mode, replace the current dhd with a visual similar to this", with three photographs of a white
   PC keyboard of the nineties, the gate's symbols stuck on its keys. The photographs are not in the repo.
 - **Its keys** (`lib/keyboard/layout.ts` `boardOf`): a British one's, white and grey as there, the symbols where the stickers are: in the ring's
-  order from Q to the right, row after row, the last six on the grey keys beside the space bar. Earth's own symbol is on Q; on another
-  planet that dials as Earth does Q is spare (kept for a point of origin of its own). The symbols stand upright, as in the address book, so
+  order from Q to the right, row after row, the last six on the grey keys beside the space bar. The planet's own symbol is on Q;
+  where its point of origin is one of the shared glyphs, Q is spare. The symbols stand upright, as in the address book, so
   one finds them by it. Enter is the red button, it alone (the owner's: no emblem's key beside it, a
   plain one there); the last key of the last row, spare on the owner's, works the iris
   for who may, and says so.

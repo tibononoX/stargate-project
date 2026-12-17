@@ -2,6 +2,7 @@
 // light, straight-cut patches of patina on its stone (never marbled, the owner's rule), as the DHD's; its lines engraved over them; the
 // shadows its lip and its chevrons cast on it, crisp. Seen as the ground before it is (lib/gl3d.ts). Drawn again only when something of
 // it changes.
+import type { GateSymbols } from '@stargate/shared';
 import { eyeOf, type Eye, type Footing } from '../character/ground.ts';
 import { lightingNow } from '../gateLighting.ts';
 import { centreOf } from '../gateShine.ts';
@@ -16,7 +17,7 @@ import { RING_METRES } from '../mount.ts';
 import { ARM, BAND, BLADES, CHEVRONS, DEG, RADIUS, RAISED, RISE, SHUTTING, SYMBOLS, WEDGE, swingFor } from './layout.ts';
 import { Lamps, litSectors, type GateLook } from './look.ts';
 import { CORNER, LINE, LIT, MOVES, PART, bladeMesh, ringMesh, sectorMesh, type Mesh } from './mesh.ts';
-import { LETTERS } from './signs.ts';
+import { ringSigns } from './signs.ts';
 import { STONE_NAMES, textureNow } from './texture.ts';
 
 /** How much its lit chevrons give off for the bloom. */
@@ -394,9 +395,17 @@ export function lightOn([x, y, z]: readonly [number, number, number], way: 1 | -
 export type OwnLight = { spill: Pick<Spill, 'shine' | 'vortex' | 'low'>; level: number; ms: number; key: string };
 
 export type GatePiece = { faces: Buffers; lines: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number } };
-let meshes: { sector: Mesh; ring: Mesh; blade: Mesh } | null = null;
-/** The ring's signs in their slots (shared glyphs.ts: Earth's point of origin in the first). */
-export const gateMeshes = () => (meshes ??= { sector: sectorMesh(), ring: ringMesh(LETTERS), blade: bladeMesh() });
+let meshes: { sector: Mesh; blade: Mesh } | null = null;
+let ringMade: { key: string; mesh: Mesh } | null = null;
+/** Earth's ring, for a gate of no world. */
+const EARTHS: GateSymbols = { address: 'bZEjKc', poo: 1 };
+const keyOf = ({ address, poo }: GateSymbols) => `${address} ${poo}`;
+/** Its parts, its ring with this gate's signs in their slots (shared ring.ts), its own point of origin the one on top; the last gate's kept. */
+export function gateMeshes(gate: GateSymbols = EARTHS): { sector: Mesh; ring: Mesh; blade: Mesh } {
+  meshes ??= { sector: sectorMesh(), blade: bladeMesh() };
+  if (ringMade?.key !== keyOf(gate)) ringMade = { key: keyOf(gate), mesh: ringMesh(ringSigns(gate)) };
+  return { ...meshes, ring: ringMade.mesh };
+}
 
 /**
  * Its programs, asked for as the scene's canvas is made (features/GlCompositor.tsx), before the scene's own: where the browser compiles them one wave
@@ -433,6 +442,7 @@ export class GateModelRenderer {
   private blade: GatePiece;
   private round: { side: GatePiece; back: GatePiece } | null = null;
   private lamps = new Lamps();
+  private worn = keyOf(EARTHS);
   private drawn = '';
   /** It has been drawn. */
   shown = false;
@@ -451,6 +461,21 @@ export class GateModelRenderer {
     this.sector = uploadGate(this.gl, sector);
     this.ring = uploadGate(this.gl, ring);
     this.blade = uploadGate(this.gl, blade);
+  }
+
+  /** The symbols its ring has from now on: this gate's. */
+  wear(gate: GateSymbols = EARTHS) {
+    if (this.worn === keyOf(gate)) return;
+    this.worn = keyOf(gate);
+    this.free(this.ring);
+    this.ring = uploadGate(this.gl, gateMeshes(gate).ring);
+    this.drawn = '';
+  }
+
+  private free(p: GatePiece) {
+    freeMesh(this.gl, p.faces);
+    this.gl.deleteVertexArray(p.lines.vao);
+    this.gl.deleteBuffer(p.lines.buffer);
   }
 
   get failed() {
@@ -620,11 +645,7 @@ export class GateModelRenderer {
   }
 
   dispose() {
-    for (const p of [this.sector, this.ring, this.blade, ...(this.round ? [this.round.side, this.round.back] : [])]) {
-      freeMesh(this.gl, p.faces);
-      this.gl.deleteVertexArray(p.lines.vao);
-      this.gl.deleteBuffer(p.lines.buffer);
-    }
+    for (const p of [this.sector, this.ring, this.blade, ...(this.round ? [this.round.side, this.round.back] : [])]) this.free(p);
     this.samples.free();
     releaseSurface(this.surface);
   }

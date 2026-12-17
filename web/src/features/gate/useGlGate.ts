@@ -17,6 +17,7 @@ import { GateRenderer, frontBox, type GatePose, type PartName, type Tint } from 
 import { CompositorContext } from '../useGlCanvas.ts';
 import { motionAt, useGateMotion } from './useGateMoves.ts';
 import { gateParts, rasterize, type GateParts, type Part } from './gateRaster.tsx';
+import type { GateSymbols } from '@stargate/shared';
 
 /** What the gate shows, as the art's props say it (the targets its parts move to). */
 export type GateShown = {
@@ -44,6 +45,7 @@ export function useGlGate(
   onLost: () => void,
   enabled: boolean,
   onShown?: () => void,
+  symbols?: GateSymbols,
 ) {
   const context = useContext(CompositorContext);
   const compositor = enabled ? context : null;
@@ -161,7 +163,7 @@ export function useGlGate(
       setTimeout(() => {
         if (gone || call !== asked) return;
         try {
-          parts ??= gateParts();
+          parts ??= gateParts(symbols);
         } catch (e) {
           // The art could not be measured: the gate goes back to the browser's.
           console.warn('gate parts:', e);

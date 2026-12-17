@@ -6,7 +6,7 @@
 // nor worked out from it. At each start the list is put right (an address or a seed another planet has since taken) and
 // filled up.
 import { randomInt } from 'node:crypto';
-import { LORE_PLANETS, biomeColors, glyphById, seededAddress, seededPlanet } from '@stargate/shared';
+import { LORE_PLANETS, biomeColors, seededAddress, seededPlanet } from '@stargate/shared';
 import { BLUE_SKY } from './builtins.js';
 import type { Planet, Repositories } from './repositories.js';
 
@@ -27,8 +27,6 @@ export function ensureHiddenGates(repos: Repositories, total = MILKY_WAY_GATES):
       const seed = randomInt(1_000_001, 2_147_483_648);
       if (repos.planets.isSeedTaken(seed)) continue;
       const { address, poo } = seededAddress(seed, (a) => repos.planets.isAddressTaken(a));
-      // Earth can always be dialled from there: nobody gets stuck.
-      if (earth.gateAddress.includes(glyphById(poo)!.letter)) continue;
       repos.hiddenGates.add({ address, seed, poo });
       added++;
       missing--;

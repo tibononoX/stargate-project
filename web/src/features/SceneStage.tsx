@@ -13,6 +13,7 @@ import type { GateModel } from './gate/GateModel.tsx';
 import type { Played } from './gate/useGateMoves.ts';
 import { PlanetScene } from './PlanetScene.tsx';
 import { CompositorContext } from './useGlCanvas.ts';
+import type { GateSymbols } from '@stargate/shared';
 
 type Scene = Omit<ComponentProps<typeof PlanetScene>, 'gate' | 'lights' | 'onLight' | 'onCompositor' | 'time'> & {
   /** The moment shown; undefined: live. */
@@ -26,6 +27,8 @@ type Scene = Omit<ComponentProps<typeof PlanetScene>, 'gate' | 'lights' | 'onLig
   art?: boolean;
   model?: ComponentType<ComponentProps<typeof GateModel>> | undefined;
   turned?: number;
+  /** The gate whose symbols its ring has; none: Earth's. */
+  symbols?: GateSymbols | undefined;
 };
 
 /** Opened on the map: the scene is made ready behind it after this long, ms. */
@@ -46,7 +49,7 @@ export function SceneStage({ away, ...now }: Scene & { away: boolean }) {
   return <Kept {...(left.current ?? now)} away={away} />;
 }
 
-const Kept = memo(function Kept({ away, time, gate, show, played = null, art = false, model, turned = 0, ...scene }: Scene & { away: boolean }) {
+const Kept = memo(function Kept({ away, time, gate, show, played = null, art = false, model, turned = 0, symbols, ...scene }: Scene & { away: boolean }) {
   const [light, setLight] = useState<{ r: number; g: number; b: number } | null>(null);
   const [veil, setVeil] = useState<Veil | null>(null);
   const [sky, setSky] = useState<GateSky | null>(null);
@@ -83,7 +86,7 @@ const Kept = memo(function Kept({ away, time, gate, show, played = null, art = f
       />
       <div className="designer-gate" style={{ left: gate.cx - gate.size / 2, top: gate.top, width: gate.size, height: gate.size }}>
         <CompositorContext.Provider value={compositor}>
-          <Gate ours={ours} model={model} size={gate.size} light={light} veil={veil} sky={sky} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? scene.planet.environment?.mount ?? 'ramp')} turned={turned} still played={played} {...(show ? { show } : {})} onLights={setLights} onLost={() => setLost(true)} />
+          <Gate ours={ours} symbols={symbols} model={model} size={gate.size} light={light} veil={veil} sky={sky} footing={scene.planet.alarm ? 'sgc' : (scene.environment?.mount ?? scene.planet.environment?.mount ?? 'ramp')} turned={turned} still played={played} {...(show ? { show } : {})} onLights={setLights} onLost={() => setLost(true)} />
         </CompositorContext.Provider>
       </div>
     </div>

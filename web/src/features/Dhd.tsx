@@ -15,13 +15,14 @@ import { PHONE, besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
 import { boardPanel } from '../lib/keyboard/view.ts';
 import { send } from '../lib/socket.ts';
 import type { GateAlert } from '../lib/gateAlert.ts';
-import { afterPress, dhdButton, dhdGlyphs, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
+import { afterPress, dhdButton, dhdGlyphs, glyphName, planetClock, pressedSoFar, redButtonClass, untilNextPlanetMinute, type DhdButton } from '../lib/state.ts';
 import { currentPlanet, isMobile, serverNow, useMe, useStore } from '../lib/store.ts';
 import { AddressBook } from './AddressBook.tsx';
 import { DhdFace, MENU, RED_BUTTON } from './DhdFace.tsx';
 import { KeyboardFace } from './KeyboardFace.tsx';
 import { PlanetSide } from './PlanetDetails.tsx';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
+import { Sign } from './OwnSign.tsx';
 
 /** How tall the address book over a phone's DHD is, px: about a quarter of the screen, so the gate still shows. */
 const bookTall = (tall: number) => Math.round(Math.min(230, Math.max(120, tall * 0.24)));
@@ -69,8 +70,8 @@ export function useDhdLook(card: boolean) {
   const gate = useStore((s) => s.world.gate);
   const cameFrom = useStore((s) => s.world.cameFrom);
   const selected = useStore((s) => s.ui.selected);
-  const poo = card && planet?.dialMode === 'dhd' ? planet.poo : null;
-  const keys = useMemo(() => (poo === null ? null : dhdKeys(dhdGlyphs(GLYPHS, { poo }))), [poo]);
+  const [poo, address] = card && planet?.dialMode === 'dhd' ? [planet.poo, planet.address] : [null, ''];
+  const keys = useMemo(() => (poo === null ? null : dhdKeys(dhdGlyphs(GLYPHS, { poo, address }))), [poo, address]);
   const look = useMemo(() => lookOf(keys ?? [], gate, cameFrom, selected), [keys, gate, cameFrom, selected]);
   return useMemo(() => keys && { keys, look }, [keys, look]);
 }
@@ -92,8 +93,8 @@ export function Dhd({ dhd, card, link, stone, onLost, alert, onAct }: { dhd: Ret
   const keyboard = card && planet?.dialMode === 'earth';
   // Drawn by the graphics card, the one or the other.
   const face = dhd !== null || keyboard;
-  const poo = planet?.poo;
-  const glyphs = useMemo(() => (poo === undefined ? [] : dhdGlyphs(GLYPHS, { poo })), [poo]);
+  const [poo, address] = [planet?.poo, planet?.address];
+  const glyphs = useMemo(() => (poo === undefined || address === undefined ? [] : dhdGlyphs(GLYPHS, { poo, address })), [poo, address]);
   const [wide, tall] = [useViewportWidth(), useViewportHeight()];
   // Where the address book is, and the grid making room for it.
   const grid = useMemo(() => (face ? null : besideGrid(wide, tall)), [face, wide, tall]);
@@ -196,8 +197,8 @@ export function Dhd({ dhd, card, link, stone, onLost, alert, onAct }: { dhd: Ret
           <ul className="buttonList">
             {glyphs.map((glyph) => (
               <li className="buttonItem" key={glyph.id}>
-                <button type="button" className={BUTTON_CLASS[dhdButton(glyph, gate, selected)]} title={`${glyph.letter} - ${glyph.label}`} onClick={() => press(glyph)}>
-                  {glyph.letter}
+                <button type="button" className={BUTTON_CLASS[dhdButton(glyph, gate, selected)]} title={glyphName(glyph)} onClick={() => press(glyph)}>
+                  <Sign letter={glyph.letter} address={glyph.origin} />
                 </button>
               </li>
             ))}

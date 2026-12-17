@@ -1,11 +1,11 @@
 // The show's DHD (docs/DHD_PLAN.md): where its keys are, its shape, how it is seen, what is lit.
-import { GLYPHS, deriveEnvironment, glyphByLetter, type Biome, type GateState } from '@stargate/shared';
+import { GLYPHS, deriveEnvironment, glyphByLetter, originKey, originPath, seededAddress, type Biome, type GateState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
 import { domeOf, lookOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, DIAL_FOOT, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
-import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
+import { inkBox, solid, symbolOf } from '../src/lib/dhd/symbols.ts';
 import { eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
 import { atDhd, dhdBlock, dhdClear, dhdCover, dhdPlace, standingPose, toHead, toWorld } from '../src/lib/dhd/place.ts';
 import { besideGrid, domeSpot, gridKey, keySpots, panelOf, panelPose, project } from '../src/lib/dhd/view.ts';
@@ -46,6 +46,24 @@ describe("the DHD's keys", () => {
     // The others keep their order round it; none overlaps another.
     expect(ABYDOS.filter((k) => !k.own).map((k) => k.glyph.id)).toEqual(CHULAK.map((k) => k.glyph.id));
     outer.slice(1).forEach((k, i) => expect(k.angle - outer[i]!.angle).toBeCloseTo((2 * Math.PI) / 20, 9));
+  });
+
+  it("put a gate's own anywhere among the others, by its address, Earth's where the prop has it; drawn, not a letter", () => {
+    const places = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      const gate = seededAddress(i * 7919 + 3);
+      const keys = dhdKeys(dhdGlyphs(GLYPHS, gate));
+      expect(keys).toHaveLength(MAX_KEYS);
+      expect(keys.filter((k) => !k.own).map((k) => k.glyph.id)).toEqual(CHULAK.map((k) => k.glyph.id));
+      const at = keys.findIndex((k) => k.own);
+      const ring = keys.filter((k) => k.ring === keys[at]!.ring);
+      expect(ring).toHaveLength(20);
+      expect({ ring: keys[at]!.ring, before: ring.findIndex((k) => k.own) }).toEqual(originKey(gate));
+      expect(symbolOf(keys[at]!)).toEqual({ path: originPath(gate.address) });
+      places.add(`${keys[at]!.ring} ${ring.findIndex((k) => k.own)}`);
+    }
+    expect(places.size).toBeGreaterThan(30);
+    expect(dhdKeys(dhdGlyphs(GLYPHS, { address: 'bZEjKc', poo: 1 }))[5]).toMatchObject({ own: true, ring: 'outer' });
   });
 
   it('keep a gap between them', () => {

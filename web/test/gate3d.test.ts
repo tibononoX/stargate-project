@@ -1,5 +1,5 @@
 // Our own gate (docs/GATE_PLAN.md): its signs, its shape, how it fits what stands round today's, its light.
-import { GLYPHS } from '@stargate/shared';
+import { GLYPHS, OWN_ORIGIN, ringOf, seededAddress } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import type { CharacterSun } from '../src/lib/character/light.ts';
 import { HORIZON } from '../src/lib/eventHorizon.ts';
@@ -10,7 +10,7 @@ import { ARM, BAND, BLADES, COLLAR, COUNT, CUT, DEG, RADIUS, RAISED, RISE, RUNS,
 import { CHEVRON_SECTORS, Lamps, filledAt, gateLook, litSectors, skyLookOf } from '../src/lib/gate3d/look.ts';
 import { CORNER, LINE, MOVES, PART, bladeEdges, SIGN, cutAngle, type Mesh } from '../src/lib/gate3d/mesh.ts';
 import { SLAB, hides } from '../src/lib/gate3d/shade.ts';
-import { LETTERS, SIGNS, SIZE, grown, signBox, signOf } from '../src/lib/gate3d/signs.ts';
+import { SIGNS, SIZE, grown, originSign, ringSigns, signBox, signOf } from '../src/lib/gate3d/signs.ts';
 import { IRIS, LOCK } from '../src/lib/gateMotion.ts';
 import { centreOf } from '../src/lib/gateShine.ts';
 import { GROUND_LINE, RING_METRES, VIEW, cutOf } from '../src/lib/mount.ts';
@@ -38,13 +38,18 @@ const crossed = (r: readonly P[]) =>
 const cutX = (y: number) => CUT[1][0] + ((CUT[0][0] - CUT[1][0]) * (y - CUT[1][1])) / (CUT[0][1] - CUT[1][1]);
 
 describe("the gate's signs", () => {
-  const laid = LETTERS.split('').map((letter) => ({ letter, pieces: signOf(letter), box: signBox(letter) }));
+  const laid = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm'.split('').map((letter) => ({ letter, pieces: signOf(letter), box: signBox(letter) }));
 
   it('are there for every glyph, on the ring in their slots', () => {
-    for (const g of GLYPHS) expect(signOf(g.letter).length, g.label).toBeGreaterThan(0);
-    expect(Object.keys(SIGNS)).toHaveLength(GLYPHS.length);
-    expect(LETTERS).toHaveLength(SYMBOLS);
-    for (const g of GLYPHS.filter((x) => x.label !== 'Abydos')) expect(LETTERS[g.ringSlot], g.label).toBe(g.letter);
+    const drawn = GLYPHS.filter((g) => g.id !== OWN_ORIGIN);
+    for (const g of drawn) expect(signOf(g.letter).length, g.label).toBeGreaterThan(0);
+    expect(Object.keys(SIGNS)).toHaveLength(drawn.length);
+    const gate = seededAddress(4242);
+    for (const at of [{ address: 'bZEjKc', poo: 1 }, { address: 'IBWOkT', poo: 7 }, gate]) {
+      const ring = ringSigns(at);
+      expect(ring).toHaveLength(SYMBOLS);
+      ringOf(at).forEach((id, slot) => expect(ring[slot], `${at.address} ${slot}`).toEqual(id === OWN_ORIGIN ? originSign(at.address) : signOf(GLYPHS[id - 1]!.letter)));
+    }
   });
 
   it("are as big as one another (the owner's request), within their panels: clear of the ridges, the lip and the rim", () => {
@@ -70,6 +75,23 @@ describe("the gate's signs", () => {
           expect(Math.sign(turn(at)), letter).toBe(Math.sign(turn(e.at)));
           expect(crossed(at), `${letter}, ${by}`).toBe(false);
         }
+  });
+
+  it("a gate's own is cut as clean, and within its panel", () => {
+    for (let i = 0; i < 400; i++) {
+      const { address } = seededAddress(i * 7919 + 3);
+      const pieces = originSign(address);
+      const at = pieces.flat().flatMap((e) => e.at);
+      const [w, h] = [0, 1].map((k) => Math.max(...at.map((p) => p[k]!)) - Math.min(...at.map((p) => p[k]!))) as [number, number];
+      expect(Math.hypot(w, h), address).toBeLessThan(SIZE.across + 0.5);
+      expect(h, address).toBeLessThan(SIZE.tall + 0.5);
+      for (const e of pieces.flat())
+        for (const by of [-SIGN.fine, 0, SIGN.bevel, SIGN.edge]) {
+          const cut = grown(e, by);
+          expect(Math.sign(turn(cut.at)), `${address}, ${by}`).toBe(Math.sign(turn(e.at)));
+          expect(crossed(cut.at), `${address}, ${by}`).toBe(false);
+        }
+    }
   });
 });
 

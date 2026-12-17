@@ -18,6 +18,7 @@ import { navigate } from '../lib/router.ts';
 import { sessionChanged } from '../lib/session.ts';
 import { useStore } from '../lib/store.ts';
 import { AuthFrame, LegalLink } from './AuthPages.tsx';
+import { Sign } from '../features/OwnSign.tsx';
 
 const randomSeed = () => Math.floor(Math.random() * 1_000_000);
 
@@ -148,7 +149,7 @@ export function SignupPage() {
           <fieldset>
             <legend>Gate address</legend>
             <p className="sequence" aria-live="polite">
-              <span className="glyphs">{gate.address}</span> + point of origin <span className="glyphs">{glyphById(gate.poo)?.letter}</span>
+              <span className="glyphs">{gate.address}</span> + point of origin <span className="glyphs"><Sign letter={glyphById(gate.poo)?.letter} address={gate.address} /></span>
             </p>
             <p className="hint">Drawn from the seed: each roll gives another. Once the planet is made, it is its address for good.</p>
             {shownErrors['planet.seed'] && <p className="form-error">{shownErrors['planet.seed']}</p>}

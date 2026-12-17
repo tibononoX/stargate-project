@@ -5,7 +5,7 @@
 // canon world wins (the owner's choice): that planet draws its seed's next address, or gets " (renamed)" after its
 // name. A built-in canon world (Abydos, Tollan: migration 6) is given its canon seed once. Whether each canon world's
 // gate is gone follows LORE_GONE, for those already there too. Run again, it changes nothing.
-import { LORE_GONE, LORE_KEEPERS, LORE_SEEDS, LORE_WORLDS, biomeColors, loreAddress, seededAddress, seededPlanet, type LorePlanet } from '@stargate/shared';
+import { LORE_GONE, LORE_KEEPERS, LORE_SEEDS, LORE_WORLDS, biomeColors, loreAddress, originGlyph, seededAddress, seededPlanet, type LorePlanet } from '@stargate/shared';
 import { BLUE_SKY } from './builtins.js';
 import type { Repositories } from './repositories.js';
 
@@ -81,7 +81,10 @@ export function ensureLorePlanets(repos: Repositories): LoreReport {
           repos.planets.setAddress(holder.id, next.address, next.poo);
           report.readdressed.push(holder.id);
         }
-      } else gate = seededAddress(seed, (a) => repos.planets.isAddressTaken(a));
+      } else {
+        const { address } = seededAddress(seed, (a) => repos.planets.isAddressTaken(a));
+        gate = { address, poo: originGlyph(world, address) };
+      }
       // Its name: a player's planet that has it is renamed.
       const namesake = repos.planets.findByName(world.name);
       if (namesake) {

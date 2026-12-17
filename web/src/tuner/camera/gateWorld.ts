@@ -463,7 +463,7 @@ export class GateWorld {
     this.gl = gl;
     this.bloom = bloom;
     this.programs = { faces: make(FACES), cuts: make(CUTS), dhd: make(DHD), vortex: make(VORTEX), disc: make(DISC), lay: make(LAY), bubbles: make(bubbleSources(`${SEE_GLSL}\nuniform vec4 u_view;`)) };
-    const { sector, ring } = gateMeshes();
+    const { sector, ring } = gateMeshes(GATE);
     this.pieces = { sector: uploadGate(gl, sector), ring: uploadGate(gl, ring), side: uploadGate(gl, (sideOnce ??= sideMesh())), back: uploadGate(gl, (backOnce ??= backMesh())) };
     this.dhd = uploadDhd(gl, KEYS);
     void dhdSymbols(gl, KEYS, () => !this.gone).then((s) => (this.symbols = s));

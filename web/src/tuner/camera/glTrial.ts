@@ -98,6 +98,7 @@ import { BULKHEAD as CABIN_AFT, FLOOR as CABIN_FLOOR } from '../ships/cabin.ts';
 import type { NavShow } from './navPicture.ts';
 import type { Showing } from './hudPicture.ts';
 import type { Hud } from './jumperHud.ts';
+import { GATE } from './planet.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -1148,7 +1149,7 @@ function buildIt(): { mesh: Float32Array; gate: number } {
       out.push(v[3]! * c + v[4]! * s, v[4]! * c - v[3]! * s, v[5]! * flip, palette[stone]!, palette[stone + 1]!, palette[stone + 2]!);
     }
   };
-  const { sector, ring } = gateMeshes();
+  const { sector, ring } = gateMeshes(GATE);
   const [side, back] = [sideMesh(), backMesh()];
   for (let i = 0; i < CHEVRONS; i++) {
     const turn = (i * 2 * Math.PI) / CHEVRONS;

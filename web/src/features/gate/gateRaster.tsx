@@ -3,6 +3,7 @@
 // with the gradients it uses; then each part drawn by the browser itself, at the screen's resolution, in the pose it
 // rests in (the ring at its angle, the lock chevron in or out, a blade open or closed). The pictures are the art as
 // the browser draws it; the graphics card only lays them, and turns or moves those that are on their way.
+import type { GateSymbols } from '@stargate/shared';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ChevEight, ChevFive, ChevFour, ChevNine, ChevOne, ChevSeven, ChevSix, ChevThree, ChevTwo } from './art/Chevrons.tsx';
@@ -51,11 +52,12 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
 const MARGIN = 4;
 const NS = 'http://www.w3.org/2000/svg';
 
-let parts: GateParts | null = null;
+let parts: { key: string; parts: GateParts } | null = null;
 
-/** The art's parts: measured once on the page, the first time they are asked for (the art never changes). */
-export function gateParts(): GateParts {
-  if (parts) return parts;
+/** The art's parts, the ring with this gate's symbols: measured once on the page, the first time they are asked for (the art never changes), the last gate's kept. */
+export function gateParts(symbols?: GateSymbols): GateParts {
+  const key = symbols ? `${symbols.address} ${symbols.poo}` : '';
+  if (parts?.key === key) return parts.parts;
   const holder = document.createElement('div');
   holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:800px;visibility:hidden;pointer-events:none;contain:strict';
   document.body.append(holder);
@@ -75,7 +77,7 @@ export function gateParts(): GateParts {
             <GateBg />
           </g>
           <g data-part="ring">
-            <Ring angle={0} durationMs={0} />
+            <Ring angle={0} durationMs={0} symbols={symbols} />
           </g>
           <g data-part="frame">
             <GateFrame locking={false} />
@@ -91,12 +93,12 @@ export function gateParts(): GateParts {
         </svg>,
       ),
     );
-    parts = measure(holder.querySelector('svg')!);
+    parts = { key, parts: measure(holder.querySelector('svg')!) };
   } finally {
     root.unmount();
     holder.remove();
   }
-  return parts;
+  return parts.parts;
 }
 
 function measure(svg: SVGSVGElement): GateParts {
