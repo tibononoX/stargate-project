@@ -1,0 +1,254 @@
+use base::sums::round;
+use rules::environment::Environment;
+use rules::system::{PlanetBody, StarSystem};
+use serde::Serialize;
+
+use super::covers::{Cover, cell_areas, covers_of, off_maps};
+use super::kinds::{KINDS, Kind, Spot};
+use super::place::{Mark, TreePlace, TreeWorld, within};
+use super::species::{Guise, Sort, Species, Want, seed_in, species_of, unlike};
+use crate::map::GlobeMap;
+use crate::map::climate::edge_of;
+use crate::map::covers::QuickBiome as Q;
+
+/// How one is picked among some drawn: the one that bears the most shade, that comes first on open ground, that is the most unlike those taken; or the first drawn.
+#[derive(Clone, Copy, PartialEq)]
+enum Most {
+    Shade,
+    First,
+    Unlike,
+    Any,
+}
+/// What each place asks of the species that fills it, a wood's main trees first.
+const ASKS: [(Kind, Want, Most); 28] = {
+    const BROAD: Want = Want::a(Sort::Broad);
+    const SPREAD: Want = Want { flat: Some(false), ..BROAD };
+    const PLAIN: Want = Want { column: Some(false), ..SPREAD };
+    [
+        (Kind::Beech, BROAD, Most::Shade),
+        (Kind::Oak, BROAD, Most::Unlike),
+        (Kind::Birch, BROAD, Most::First),
+        (Kind::Spruce, Want::a(Sort::Spire), Most::Any),
+        (Kind::Larch, Want::a(Sort::Larch), Most::Any),
+        (Kind::Pine, Want::a(Sort::Pine), Most::Any),
+        // (A third as high, where the woods end at their cold limit.)
+        (Kind::DwarfPine, Want { tall: 0.3, ..Want::a(Sort::Pine) }, Most::Any),
+        (Kind::Blossom, Want { tall: 0.42, ..PLAIN }, Most::Any),
+        (Kind::Acacia, Want { flat: Some(true), bottle: Some(false), ..BROAD }, Most::Any),
+        (Kind::BushTree, Want { tall: 0.55, bottle: Some(false), ..SPREAD }, Most::Unlike),
+        (Kind::Baobab, Want { bottle: Some(true), ..BROAD }, Most::Any),
+        (Kind::CanopyTree, SPREAD, Most::Shade),
+        (Kind::Giant, Want { giant: true, ..PLAIN }, Most::Any),
+        (Kind::Palm, Want::a(Sort::Palm), Most::Any),
+        (Kind::TreeFern, Want::a(Sort::Fern), Most::Any),
+        (Kind::MossyTree, Want { tall: 0.55, ..PLAIN }, Most::Any),
+        (Kind::GiantRosette, Want { tall: 0.7, ..Want::a(Sort::Forked) }, Most::Any),
+        (Kind::Laurel, Want { keeps: true, ..SPREAD }, Most::Any),
+        (Kind::Gum, Want { keeps: true, ..SPREAD }, Most::Unlike),
+        (Kind::Olive, Want { tall: 0.6, keeps: true, ..SPREAD }, Most::Any),
+        (Kind::StonePine, Want::a(Sort::Pine), Most::Any),
+        (Kind::Cypress, Want::a(Sort::Cypress), Most::Any),
+        (Kind::GiantFir, Want { tall: 1.5, ..Want::a(Sort::Spire) }, Most::Any),
+        (Kind::MossMaple, PLAIN, Most::Any),
+        (Kind::Willow, PLAIN, Most::Any),
+        (Kind::Poplar, Want { column: Some(true), ..BROAD }, Most::Any),
+        (Kind::SwampCypress, Want { planks: Some(true), ..Want::a(Sort::Larch) }, Most::Any),
+        (Kind::Mangrove, Want { tall: 0.5, stilts: Some(true), keeps: true, ..PLAIN }, Most::Any),
+    ]
+};
+/// How many are drawn where one is picked, and how many more for those that won't do.
+const AMONG: usize = 6;
+const SPARE: usize = 3;
+/// A kind that is less of a world's trees may be red all year.
+const RARE: f64 = 0.01;
+/// The most species a world has.
+const MOST: usize = 20;
+/// Two no species fills yet: how far they reach, how thick they are, m.
+const BY_HAND: [(Kind, f32, f32); 2] = [(Kind::Bamboo, 3.9, 0.4), (Kind::ColumnCactus, 0.9, 0.3)];
+
+/// One kind's place in a world: how much of its trees it is, where it grows on the whole.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Role {
+    pub share: f64,
+    pub place: TreePlace,
+}
+
+/// What its places add up to: their weight, then each by it.
+#[derive(Clone, Copy, Default)]
+struct Sum([f64; 7]);
+
+/// Every so many of the map's cells asked which kinds its rule grows there, and in the covers beside it that are on no map. In the order they are met.
+pub fn roles_of(map: &GlobeMap, forms: i32) -> Vec<(Kind, Role)> {
+    let (covers, areas) = (covers_of(map), cell_areas(map.size));
+    let every = 1f64.max(round(covers.len() as f64 / 9000.0)) as usize;
+    let grows = map.kit.no_water < 0.5 && map.kit.no_plants < 0.5;
+    let beside = if grows { off_maps(&covers, !map.fires.is_empty()) } else { Vec::new() };
+    let mut sums: Vec<(Kind, Sum)> = Vec::new();
+    for (c, on) in covers.iter().enumerate().step_by(every) {
+        let Some(on) = *on else { continue };
+        let area = f64::from(areas[c % areas.len()]);
+        let cover = Cover::Map(on);
+        if cover.wooded() > 0.0 || matches!(on, Q::Desert | Q::TussockMoor) {
+            ask(map, c, cover, area, forms, &mut sums);
+        }
+        for (b, by) in &beside {
+            if if by.is_empty() { cover.wooded() > 0.0 } else { by.contains(&on) } {
+                ask(map, c, *b, 0.02 * area, forms, &mut sums);
+            }
+        }
+    }
+    let all = sums.iter().fold(0.0, |sum, (_, s)| sum + s.0[0]);
+    let all = if all == 0.0 { 1.0 } else { all };
+    let role = |(kind, Sum([w, rest @ ..])): (Kind, Sum)| {
+        let [mean, swing, rain, term, least, open] = rest.map(|v| v / w);
+        (kind, Role { share: w / all, place: place_of(mean, swing, rain, term, least, open) })
+    };
+    sums.into_iter().map(role).collect()
+}
+/// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit.
+fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &mut Vec<(Kind, Sum)>) {
+    let at = |list: &[f32], k: usize| f64::from(list[4 * c + k]);
+    let (high, mean, rain) = (at(&map.cells, 0), at(&map.cells, 1), at(&map.cells, 2));
+    let (swing, term, least) = (at(&map.climate, 0), at(&map.climate, 1), at(&map.climate, 2));
+    let firs = match cover {
+        Cover::Map(Q::Taiga) => 0.9,
+        Cover::Map(Q::Woods) | Cover::Marsh | Cover::Bog => within((9.0 - mean) / (9.0 - -3.0), 0.04, 1.0 - 0.04),
+        _ => 0.0,
+    };
+    for k in 0..10 {
+        let floor = f64::from(k % 2);
+        let spot = Spot {
+            cover,
+            firs,
+            warm: mean,
+            summer: mean + swing,
+            wets: rain / edge_of(mean, term),
+            grown: if k % 5 == 0 { 0.2 } else { 1.0 },
+            wooded: 0.8,
+            above: 5f64.max(high),
+            floor,
+            ridge: 1.0 - floor,
+            forms,
+        };
+        let giant = if cover == Cover::Map(Q::Jungle) && k == 0 { 0.0 } else { 1.0 };
+        let kind = spot.kind((f64::from(k) + 0.5) / 10.0, giant);
+        let i = sums.iter().position(|(had, _)| *had == kind).unwrap_or_else(|| {
+            sums.push((kind, Sum::default()));
+            sums.len() - 1
+        });
+        let w = weight / 10.0;
+        for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, mean, swing, rain, term, least, cover.open()]) {
+            *sum += w * v;
+        }
+    }
+}
+
+/// A place's four moments from what a map keeps of it: its year's mean and half its swing, °C; its rain, m a year; what its rain's season adds to its dry edge; its driest moment.
+pub fn place_of(mean: f64, swing: f64, rain: f64, term: f64, least: f64, open: f64) -> TreePlace {
+    let by = within((term - 0.14) / 0.14, -1.0, 1.0);
+    let dry = rain.min(0f64.max(least));
+    let wet = 0f64.max(2.0 * rain - dry);
+    let (summer, winter) = if by >= 0.0 { (rain + by * (wet - rain), rain + by * (dry - rain)) } else { (rain - by * (dry - rain), rain - by * (wet - rain)) };
+    TreePlace { warmth: [mean + swing, mean, mean - swing, mean], rain: [summer, rain, winter, rain], drying: 0.25f64.max(2.0 * edge_of(mean, term)), wind: 3.0, open }
+}
+
+/// A world's trees: the species of each kind it grows; by kind, how far the grown one's crown reaches and how thick its trunk is at its foot, m (0: none of it there), what shares of them are ancient and stand dead.
+#[derive(Clone, Debug)]
+pub struct WorldTrees {
+    pub world: TreeWorld,
+    pub species: Vec<(Kind, Species)>,
+    pub shares: Vec<(Kind, f64)>,
+    pub reach: [f32; KINDS],
+    pub foot: [f32; KINDS],
+    pub ancient: [f32; KINDS],
+    pub dead: [f32; KINDS],
+}
+
+/// None where nothing grows.
+pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
+    if map.kit.no_plants > 0.5 {
+        return None;
+    }
+    let world = TreeWorld::of(env, system, body);
+    let roles = roles_of(map, forms);
+    let role = |kind: Kind| roles.iter().find(|(k, _)| *k == kind).map(|(_, role)| role);
+    let none = [0f32; KINDS];
+    let mut t = WorldTrees { world, species: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none };
+    for (kind, want, most) in ASKS {
+        let Some(role) = role(kind) else { continue };
+        let own = picked(kind, want, most, seed, role, &t);
+        t.species.push((kind, own));
+        t.shares.push((kind, role.share));
+        let mark = Mark::of(&world, &role.place);
+        let tufted = matches!(want.sort, Sort::Palm | Sort::Fern);
+        let old = if tufted {
+            0.004
+        } else if role.place.open > 0.6 {
+            0.02
+        } else {
+            0.007
+        };
+        t.ancient[kind as usize] = (old * (1.0 + 1.5 * mark.mossy) * (1.0 - 0.85 * mark.burnt)) as f32;
+        t.dead[kind as usize] = (if tufted { 0.015 } else { 0.04 } * (1.0 + 0.5 * mark.mossy) * (1.0 - 0.75 * mark.burnt)) as f32;
+    }
+    t.fewer();
+    for (kind, s) in &t.species {
+        let swollen = if s.genes.bottle > 0.0 { 1.0 + 5.0 * s.genes.bottle } else { 1.0 };
+        t.reach[*kind as usize] = (s.genes.wide / 2.0) as f32;
+        t.foot[*kind as usize] = (s.genes.foot * swollen) as f32;
+    }
+    for (kind, reach, foot) in BY_HAND {
+        if let Some(role) = role(kind) {
+            (t.reach[kind as usize], t.foot[kind as usize]) = (reach, foot);
+            t.shares.push((kind, role.share));
+        }
+    }
+    Some(t)
+}
+/// The one of some drawn that fills its place best; never one red all year where it is many.
+fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldTrees) -> Species {
+    let among = if most == Most::Any { 1 } else { AMONG };
+    let drawn: Vec<Species> = (0..among + SPARE).map(|k| species_of(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32), &role.place, &t.world, want)).collect();
+    let green: Vec<Species> = drawn.iter().filter(|s| role.share < RARE || s.guise != Guise::Red).copied().collect();
+    let worth = |s: &Species| {
+        let own = match most {
+            Most::Shade => s.ways.shade,
+            Most::First => s.ways.first,
+            _ => 0.0,
+        };
+        let nearest = t.species.iter().fold(4f64, |least, (_, had)| least.min(unlike(s, had)));
+        own + if t.species.is_empty() { 0.0 } else { 0.25 * nearest }
+    };
+    let some = if green.is_empty() { &drawn } else { &green };
+    let mut best = some[0];
+    for s in &some[1..among.min(some.len())] {
+        if worth(s) > worth(&best) {
+            best = *s;
+        }
+    }
+    best
+}
+impl WorldTrees {
+    /// Where it has too many, those it has the fewest of take the species of the likest of their own sort.
+    fn fewer(&mut self) {
+        let sort = |kind: Kind| ASKS.iter().find(|a| a.0 == kind).map(|a| a.1.sort);
+        let mut rarest: Vec<usize> = (0..self.species.len()).collect();
+        rarest.sort_by(|a, b| self.shares[*a].1.total_cmp(&self.shares[*b].1));
+        let mut many = rarest.len();
+        for &i in &rarest {
+            if many <= MOST {
+                break;
+            }
+            let (kind, own) = self.species[i];
+            let like = rarest.iter().filter(|k| sort(self.species[**k].0) == sort(kind) && self.shares[**k].1 > self.shares[i].1);
+            let likest = like.map(|k| (unlike(&self.species[*k].1, &own), self.species[*k].1)).min_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some((_, s)) = likest {
+                self.species[i].1 = s;
+                many -= 1;
+            }
+        }
+    }
+    pub fn species(&self, kind: usize) -> Option<&Species> {
+        self.species.iter().find(|(k, _)| *k as usize == kind).map(|(_, s)| s)
+    }
+}

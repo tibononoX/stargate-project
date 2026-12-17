@@ -7,7 +7,9 @@ import { join, resolve } from 'node:path';
 import { dialled } from './dial.ts';
 import { facts, STORED, sums } from './facts.ts';
 import { map, WHOLE } from './maps.ts';
+import { more } from './more.ts';
 import { Out } from './out.ts';
+import { trees } from './trees.ts';
 
 /** Today's game as the Rust is held to it. Its rules changed since: nothing is written. */
 export const COMMIT = '0f9e809b76d2ca0af1520a8f846ebdb219740b72';
@@ -37,7 +39,10 @@ if (first === 'world') {
   sums(new Out(join(top, 'rust/base/tests/given')));
   dialled(out);
   facts(out, Number(first));
+  more(out, Math.min(300, Number(first)));
   done(`the facts of ${first} seeds`);
+  trees(out, 60);
+  done('the plants of 60 worlds and more');
   for (const s of STORED) map(out, s);
   map(out, STORED[0]!, WHOLE);
   done(`the maps of ${STORED.length} worlds`);

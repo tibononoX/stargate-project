@@ -1,0 +1,92 @@
+//! A world's numbers against today's: the block of the eight kept worlds, byte by byte (tools/today/answers/rules.ts); the plants of many more, name by name
+//! (trees.ts).
+#![allow(clippy::unwrap_used)]
+
+use std::path::Path;
+
+use base::bytemuck;
+use rules::environment::{Environment, seeded_planet};
+use rules::system::{StarSystem, star_system};
+use serde_json::{Value, json};
+use today::{LAST_PLACES, Within, apart, differs, folder, lines};
+use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
+use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of, trees, trees::roles_of};
+
+struct Made {
+    seed: u32,
+    env: Environment,
+    system: StarSystem,
+    map: GlobeMap,
+}
+impl Made {
+    fn new(seed: u32, size: usize) -> Made {
+        let env = seeded_planet(seed);
+        let system = star_system(&env, seed);
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), None).0;
+        Made { seed, env, system, map }
+    }
+    fn whose(&self) -> Whose<'_> {
+        Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet }
+    }
+}
+
+fn kept(name: &str) -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/given").join(name)
+}
+
+/// Not one differs on these eight; a number of 32 bits may by its last, where a sum of 64 that differs in its own last place is rounded.
+const LAST_BIT: f32 = 1.3e-7;
+
+#[test]
+fn the_numbers_of_a_world_are_today_s() {
+    // (Two in git, for a computer without the answers.)
+    let at = folder().map_or_else(|| kept("today/rules"), |f| f.join("rules"));
+    let mut seen = 0;
+    for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
+        let Ok(bytes) = std::fs::read(at.join(format!("{seed}/world.u8"))) else { continue };
+        seen += 1;
+        let made = Made::new(seed, FACE);
+        let ours = of(&made.whose(), &made.map);
+        let told = bytemuck::bytes_of(&ours);
+        assert_eq!(bytes.len(), told.len(), "{seed}");
+        let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate();
+        let other: Vec<String> = words
+            .filter(|(_, (a, b))| a != b)
+            .map(|(k, (a, b))| (k, f32::from_le_bytes(a.try_into().unwrap()), f32::from_le_bytes(b.try_into().unwrap())))
+            .map(|(k, a, b)| format!("{k}: {a} today, {b} here{}", if (a - b).abs() <= LAST_BIT * a.abs() { "" } else { " (!)" }))
+            .collect();
+        println!("{seed}: {} of {} numbers differ {other:?}", other.len(), bytes.len() / 4);
+        assert!(!other.iter().any(|o| o.ends_with("(!)")), "{seed}: {other:?}");
+    }
+    assert!(seen >= 2);
+}
+
+#[test]
+fn the_plants_of_a_world_are_today_s() {
+    let all = lines("trees.jsonl").unwrap_or_else(|| std::fs::read_to_string(kept("trees.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect());
+    let mut wrong: Vec<String> = Vec::new();
+    for line in &all {
+        let seed = line["seed"].as_u64().unwrap() as u32;
+        let made = Made::new(seed, line["size"].as_u64().unwrap() as usize);
+        let mut hold = |name: &str, found: Vec<String>| wrong.extend(found.into_iter().take(2).map(|f| format!("{seed}, {name}{f}")));
+        hold("covers", differs(&line["covers"], &covers_of(&made.map), LAST_PLACES));
+        let bits = forms::forms_of(seed);
+        hold("forms", differs(&line["forms"], &bits, LAST_PLACES));
+        hold("tall", differs(&line["tall"], &forms::tall_of(made.system.planet.gravity), LAST_PLACES));
+        let (bulge, look, shift) = bulges_of(seed);
+        hold("bulges", apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
+        let Some(t) = trees(&made.whose(), &made.map) else {
+            hold("trees", if line["none"] == json!(true) { vec![] } else { vec![": none here".into()] });
+            continue;
+        };
+        hold("world", differs(&line["world"], &t.world, LAST_PLACES));
+        hold("roles", differs(&line["roles"], &roles_of(&made.map, bits), LAST_PLACES));
+        hold("species", differs(&line["species"], &t.species, LAST_PLACES));
+        let shares: serde_json::Map<String, Value> = t.shares.iter().map(|(k, v)| (json!(k).as_str().unwrap().into(), json!(v))).collect();
+        hold("shares", apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
+        for (name, ours) in [("reach", t.reach), ("foot", t.foot), ("ancient", t.ancient), ("dead", t.dead)] {
+            hold(name, differs(&line[name], &ours.to_vec(), Within { share: f64::from(LAST_BIT), much: 0.0 }));
+        }
+    }
+    assert!(wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+}

@@ -3,15 +3,17 @@
 
 mod common;
 
-use common::{Apart, answers};
+use common::{Apart, Tell, answers};
+use rules::address::seeded_address;
 use rules::bodies::{GateSky, SystemBodies, SystemBody, next_eclipse, system_bodies};
 use rules::calendar::{season_at, seasonal_temperature, sun_declination, tidal_heat, year_of, year_phase};
 use rules::environment::{Environment, seeded_planet, sky_clock, surface_temperature};
 use rules::geology::globe_land;
 use rules::history::{raisers_in, raisers_of};
 use rules::system::{StarSystem, TidalLock, hold_radius, space_weather, star_system, tidal_lock};
+use rules::weather::{Skies, climate, gust_factor, local_temperature, storm_power, weather_at, wind_at};
 use serde::Serialize;
-use today::{LAST_PLACES, Value, Within};
+use today::{Value, Within};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,7 +48,7 @@ fn a_seeds_facts_are_today_s() {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let bodies = system_bodies(&system, &env, seed);
-        let mut look = |name: &str, ours: &dyn erased::Tell| ours.tell(&mut apart, seed, name, &line[name]);
+        let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &line[name]);
         look("env", &env);
         look("system", &system);
         look("land", &globe_land(&env, seed, &system.planet, system.star.age, None));
@@ -73,7 +75,7 @@ fn its_sky_is_today_s() {
         let bodies = system_bodies(&system, &env, seed);
         for moment in line["moments"].as_array().unwrap() {
             let now = moment["now"].as_f64().unwrap();
-            let mut look = |name: &str, ours: &dyn erased::Tell| ours.tell(&mut apart, seed, name, &moment[name]);
+            let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &moment[name]);
             let phase = year_phase(&env, seed, now);
             look("clock", &sky_clock(&env, seed, now));
             look("phase", &phase);
@@ -90,16 +92,34 @@ fn its_sky_is_today_s() {
     apart.none();
 }
 
-/// Anything that can be told, by one name.
-mod erased {
-    use super::{Apart, LAST_PLACES, Serialize, Value};
-
-    pub trait Tell {
-        fn tell(&self, apart: &mut Apart, seed: u32, name: &str, today: &Value);
-    }
-    impl<T: Serialize> Tell for T {
-        fn tell(&self, apart: &mut Apart, seed: u32, name: &str, today: &Value) {
-            apart.look(seed, name, today, self, LAST_PLACES);
+#[test]
+fn its_weather_is_today_s() {
+    let mut apart = Apart::default();
+    for line in answers("facts") {
+        let seed = seed_of(&line);
+        let env = seeded_planet(seed);
+        climate(&env, Some(seed), None).tell(&mut apart, seed, "climate", &line["climate"]);
+        storm_power(&env, seed).tell(&mut apart, seed, "storms", &line["storms"]);
+        let skies = Skies::of(&env, seed, star_system(&env, seed).planet.gravity);
+        for moment in line["moments"].as_array().unwrap() {
+            let now = moment["now"].as_f64().unwrap();
+            let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &moment[name]);
+            let weather = skies.at(now);
+            assert_eq!(weather, weather_at(&env, seed, now, None));
+            look("weather", &weather);
+            look("warmth", &local_temperature(&env, seed, now, None));
+            look("wind", &wind_at(&env, seed, now, &weather));
+            look("gust", &gust_factor(seed, now, 0.4));
         }
+    }
+    apart.none();
+}
+
+#[test]
+fn its_address_is_today_s() {
+    // (None of these seeds is a world of the show's: those have addresses of their own, told by tables that stay in today's game.)
+    for line in answers("facts") {
+        let (address, poo) = seeded_address(seed_of(&line), |_| false).unwrap();
+        assert!(line["gate"]["address"] == *address && line["gate"]["poo"] == poo, "{}", line["seed"]);
     }
 }

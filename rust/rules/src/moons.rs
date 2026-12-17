@@ -1,7 +1,7 @@
 use std::f64::consts::PI;
 
 use base::stream::Stream;
-use base::sums::{cbrt, log, pow, precise, round};
+use base::sums::{cbrt, log, pow, power, precise, round};
 use serde::Serialize;
 
 use crate::color::{Rgb, rgb};
@@ -21,7 +21,7 @@ const EARTH_GM: f64 = 398_600.0;
 
 /// One round so many km from one of so many Earths, days.
 pub fn round_days(km: f64, mass: f64) -> f64 {
-    (2.0 * PI * (pow(km, 3.0) / (EARTH_GM * mass)).sqrt()) / 86_400.0
+    (2.0 * PI * (power(km, 3.0) / (EARTH_GM * mass)).sqrt()) / 86_400.0
 }
 pub fn round_km(days: f64, mass: f64) -> f64 {
     cbrt(EARTH_GM * mass * pow((days * 86_400.0) / (2.0 * PI), 2.0))
