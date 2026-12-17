@@ -310,7 +310,7 @@ impl Told<'_> {
             base_rain: channel(&top.climate.cells, 3),
             summers: warmths.summers,
             sunward,
-            history: sea.history.clone(),
+            history: sea.history,
             settled: top.water.ground.clone(),
             raised: top.raised,
             surface: inlets_of(&wet, &top.cells, &grid),

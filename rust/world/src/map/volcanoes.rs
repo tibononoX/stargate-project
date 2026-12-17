@@ -272,11 +272,7 @@ impl<F: Fn(V3) -> PlateFacts> Big<F> {
         let way = unit(cross(middle, self.random.sphere()));
         let row = if giants > 1 { giants - 1 } else { 1 };
         for g in 0..giants {
-            let at = if g < row {
-                along(middle, way, (f64::from(g) - (f64::from(row) - 1.0) / 2.0) * 0.3 * bulge)
-            } else {
-                along(middle, cross(middle, way), 1.15 * bulge)
-            };
+            let at = if g < row { along(middle, way, (f64::from(g) - (f64::from(row) - 1.0) / 2.0) * 0.3 * bulge) } else { along(middle, cross(middle, way), 1.15 * bulge) };
             let high = f.shield * (0.55 + 0.45 * self.random.share());
             let wide = (high * (12.0 + 4.0 * self.random.share())) / 1000.0;
             let wide = self.rad(wide);

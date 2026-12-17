@@ -45,8 +45,7 @@ struct Gyres {
     meanders: f64,
     smooth: usize,
 }
-const GYRES: Gyres =
-    Gyres { warm: 3.0, drift: 7.0, subtropics: 8.0, subpolar: 8.0, wide: 8.0, on: 14.0, coasts: 0.5, ocean: 10_000.0, meander: 8.0, meanders: 1500.0, smooth: 6 };
+const GYRES: Gyres = Gyres { warm: 3.0, drift: 7.0, subtropics: 8.0, subpolar: 8.0, wide: 8.0, on: 14.0, coasts: 0.5, ocean: 10_000.0, meander: 8.0, meanders: 1500.0, smooth: 6 };
 
 /// What a sweep of the wind found, back the way it comes from: how far its sea is (km; past its reach if none), how much what it crosses rises over the cell's
 /// ground (m), how much its first step climbs (m), the sea's cell it met.

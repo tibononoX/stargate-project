@@ -2,7 +2,7 @@ use base::sums;
 use rules::history::{History, IceAges};
 use serde::Serialize;
 
-use super::climate::{Winds, dry, desert, rotting};
+use super::climate::{Winds, desert, dry, rotting};
 use super::water::Water;
 use super::ways::{Grid, beside, cell_of, unit};
 

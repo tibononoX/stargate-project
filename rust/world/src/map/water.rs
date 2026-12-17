@@ -272,7 +272,11 @@ impl Run<'_> {
                 }
                 done[b] = true;
                 self.filled[b] = self.filled[b].max(self.filled[c]);
-                if sea { self.w.into[b] = c as i32 } else { self.w.down[b] = c as i32 }
+                if sea {
+                    self.w.into[b] = c as i32
+                } else {
+                    self.w.down[b] = c as i32
+                }
                 push(&mut heap, self.filled[b], self.over(b), b);
             }
         }

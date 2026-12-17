@@ -432,8 +432,8 @@ impl<'a> Seasons<'a> {
         // (How dry its belts leave it all year: nothing falls again far inland under the highs. A locked world's has its own.)
         let desert = if f.sunward.is_some() { 0.0 } else { smooth(DESERT[0], DESERT[1], f64::from(self.year_belt[c])) };
         let mut m = Moments::default();
-        for k in 0..MOMENTS {
-            let r = (self.mean_rain * self.belts[c][k] * warmer[k]) / all;
+        for (k, warmer) in warmer.into_iter().enumerate() {
+            let r = (self.mean_rain * self.belts[c][k] * warmer) / all;
             m.base = (f64::from(m.base) + r / MOMENTS as f64) as f32;
             m.rains[k] = if f.land(c) { self.inland(c, k, r, desert) } else { r } as f32;
         }
