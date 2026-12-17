@@ -1,4 +1,6 @@
-# Play in 3D in Rust: the architecture and the plan
+# Stargate Galaxy in Rust: the architecture and the plan
+
+(Play in 3D, until the owner named it so on 2026-12-17: the older name stands in what was written before.)
 
 The owner, 2026-12-16 and 17: "Full rust for it, we'll use WebAssembly later for the web part"; "If we rewrite the game, it's to make it future proof, so we don't hit hard limits later on"; "we'll
 need a plan and an architecture to follow, to do it properly (the current version is based on a test, the rust conversion will need to take it more seriously and have a flawless, optimized
@@ -8,7 +10,7 @@ architecture to get the most out of the conversion)"; "Plan it for the code to b
 together is planned for, not built.
 
 **Where it stands** (branch `rust-conversion`): the trial (phase 0: [WEBGPU_PLAN](WEBGPU_PLAN.md) section 9) and the ground floor (phase 1: part 06, "Phase 1, done") are done. What is there now, system by system: `rust/docs/MAP.md`.
-Phase 2 waits for the owner's word.
+The owner, 2026-12-17: "And do all phases without asking me to continue if all goes well": from phase to phase to the end of 9, where part 06's end of each is met; what stops it is in part 06, "Going on".
 Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or a guess says so.
 
 **The index.** Read the part you work in, and part 02, which binds every part.

@@ -1,6 +1,6 @@
 # The map
 
-Play in 3D in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
+Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
 
 **Today (end of phase 1)**: the ground floor. One program opens a window and draws the land of a view taken from today's game, as today's game does. No world is made yet, nobody walks.
 

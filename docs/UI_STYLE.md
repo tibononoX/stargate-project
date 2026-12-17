@@ -1,0 +1,73 @@
+# How the interface must look: the gate room's computer
+
+The owner, 2026-12-17, of the conversion's status page: "this kind of UI is now our baseline, describe and save it for future use". Made after a picture they gave of the show's dialling computer ("stargate
+computer themed"), drawn again by us, none of its art copied.
+
+**It holds for** every new interface of Stargate Galaxy: menus, settings, the star map's panels, its tools and status pages. What is there already changes when it is redone, not before. The 2D game is a game
+apart and keeps its own. What LOOK_RULES says of hints still holds: keys in the bottom right corner, explanations behind a "?".
+
+**The example**: [ui-style/terminal.html](ui-style/terminal.html), the page itself with sample data. Open it in a browser; its CSS is the reference for what is not said here.
+
+## The idea
+
+A control room's screen, made to be read from across the room. Black glass lit blue from within, in a frame with cut corners; thin bright lines; the thing that matters large in the middle, its figures round it.
+
+1. **All on one screen**, nothing to scroll: the letters shrink a little until the columns hold (`fit`). Only on a phone or a narrow window does it become one column that scrolls.
+2. **Every figure is real.** The show's screens are full of meaningless numbers: never ours. An empty place stays empty.
+3. **One picture in the middle**, and it tells something: here the gate, a chevron a phase.
+4. **Plain words, in sentences' letters.** Capitals for headings alone, by the typeface, never for what is to be read.
+5. **Colour says a state**, the same everywhere; a word or a shape says it too.
+
+## Colours
+
+| Name | | For |
+|---|---|---|
+| Ground | `#01070d`; glass `#041421` to `#0a2c47` in its middle | behind all |
+| Frame | `#12809b` | the outer frame |
+| Line | `#2aa9cf`; faint, at a quarter | rules, borders; between rows |
+| Cyan | `#7fe9ff` | titles, bright edges, buttons |
+| Blue | `#2c7dff`; headings `#6fa8ff` | drawings, "before" in a comparison |
+| Text | `#d3f4ff`; second `#7fb6cb`; first of all `#ffffff` | |
+| Green | `#3dff8f` | done, good, the gate's signs, "now" in a comparison |
+| Lime | `#cbe83a` | live, times, the small square before a heading |
+| Amber | `#ffb02e` | in progress, looked at |
+| Orange | `#ff6a2a` | a chevron locked |
+| Red | the alert alone (below) | the player is needed |
+
+## Letters
+
+- **Michroma** for titles, headings and the great figure; **Chakra Petch** (500, 600) for all that is read. Both free (Open Font License); in the game they ship with it, and are credited with the rest.
+- Sizes follow the screen: 1 unit = the smaller of 0.86 % of its width and 1.62 % of its height (16.5 px at 1920 x 1080). Text 1 to 1.1, headings 0.82, a panel's title 1.5, the great figure by the picture's size.
+- Figures that change are of one width each (`tabular-nums`), so nothing trembles.
+
+## Parts
+
+| Part | How |
+|---|---|
+| Frame | one teal edge, corners cut at 45 degrees, a few notches along its sides; the glass inside cut the same; a grid of hair lines on it, hardly seen |
+| Heading | Michroma, small, blue, after a lime square |
+| Panel | no box: a heading, then rows parted by faint lines. Columns part by space, a side bar by one bright line |
+| Tile | a filled teal rectangle, thin border: a name, its figure under it; its own fill can be its progress; amber border when it is the one in hand, green when done |
+| Row with a state | a small square: empty, half, amber (breathing), green; then the words; then the state said, to the right |
+| Bar | cut in segments like a level meter; two, one over the other, to compare |
+| Button | cyan, dark letters, two corners cut; a lesser one is faint text that lights when pointed at |
+| Status strip | a row of tiles along the bottom: times, counts |
+
+**The gate** is drawn from our own gate's measures (`web/src/lib/gate3d/layout.ts`: `BAND`, `ARM`, `WEDGE`, `SHOULDER`) and its 39 signs (`signs.ts` `signOf`, at `mesh.ts` `SIGN`), never by eye: the owner, "Respect the gate's
+proportions". Its chevrons lock in the order 1 to 3 down the right, 4 to 6 up the left, 7 and 8 at the bottom, 9, the last, at the top. Its ring stands still: the owner, "Don't make the ring spin".
+
+## What moves
+
+Little, slowly, and for a reason: what is in hand breathes (2.2 s); a chevron comes down, locks and goes back up lit as a step is passed (2.2 s). Nothing turns or scrolls for show. All of it stops where the player asks for less motion.
+
+## Red alert
+
+When the player is needed, and only then: the same screen turned red (`.alert` sets the same names anew), a red light swelling and fading behind the words (2.4 s, never a flash), the question large in a red box with an amber edge, what to
+do said over it. No sound, unless the owner asks for one. Never for news, nor for what mends itself. A way to try it that says it is a test.
+
+| Name | In alert |
+|---|---|
+| Ground, glass | `#0d0101`; `#1c0404` to `#5a0d0d` |
+| Frame, line | `#c81e1e`, `#e0413a` |
+| Cyan, text, second | `#ffb3a6`, `#ffe3dd`, `#e0938a` |
+| Amber, lime | `#ffd23f` |

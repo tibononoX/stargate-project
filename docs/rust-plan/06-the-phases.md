@@ -9,13 +9,13 @@ without a rewrite is kept: the fixed beat, asks apart from rules, the same groun
 
 ## The order
 
-Claude's own hours. Put right after phase 1: the trial took 2 h of the 3 to 5 guessed, phase 1 some 2 of its 7 to 11. The rest, guessed then at 67 to 96 h, is cut to a little under a half: both were building anew, held by tests; moving rules until they give today's answers, and looks
+Claude's own hours. Put right after phase 1: the trial took 2 h of the 3 to 5 guessed, phase 1 under 2 of its 7 to 11. The rest, guessed then at 67 to 96 h, is cut to a little under a half: both were building anew, held by tests; moving rules until they give today's answers, and looks
 until they match, may go slower. The owner's looks and the time between sessions are not in it.
 
 | | What | Ends when | Time |
 |---|---|---|---|
 | 0 | The trial: **done, 2026-12-17** (`rust-conversion`, 9125815e; WEBGPU_PLAN section 9) | the same picture; the land 30 to 34 % quicker from 1 to 2.5 km, 4 % at 37, the same over a moon; compiled 6 to 19 times faster; a big shader's change in 2 to 5 s, not one | guessed 3 to 5 h, took 2 |
-| **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took some 2 |
+| **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took 1 h 50 |
 | **2. Worlds** | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | 5 to 8 h |
 | **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 4 to 6 h |
 | **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 4 to 6 h |
@@ -58,6 +58,16 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 | The docs' checks | a file too long, one without a page, a door changed alone: each tried on the real tree, each fails |
 
 **Not checked**: GitHub's job has not run (nothing is pushed), though its WebAssembly build was made here; a page itself; another card; a card lost by its driver. The job pool, the cache, the tables and the frames are tested alone: no phase uses them in play yet.
+
+## Going on (the owner, 2026-12-17)
+
+**By itself to the next phase, to the end of 9**, when what the table says is there, tested, its figures here, its pages and recipes made, the fresh reader's faults mended, all committed; the picture today's within its bounds, nothing slower than today's game; no bet failed
+beyond what "Risks" answers. Then the next hours put right, its part of the plan read again.
+
+**Stopped, and the owner asked**, when a law or what a phase holds would change; the look would change where it can be seen, or the choice is their eyes' or ears' (the edges as phase 4 starts; left and right of sound; the first menu, once); a phase takes over half again its
+highest hours; a permission is refused; money, another computer, or work that could be lost. 10 and 11 are not in it.
+
+**Screens** are made as `docs/UI_STYLE.md` says (the gate room's computer, the owner's baseline since 2026-12-17); the HUD and the nav on the jumper's glass stay as they are.
 
 ## Today's game meanwhile
 

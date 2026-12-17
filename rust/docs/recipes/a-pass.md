@@ -6,7 +6,7 @@
 4. What it makes, if new: a line in `Res`, its format in `pictures::made` and its place in `PICTURES` (`draw/src/pictures.rs`).
 5. Its line in `FRAME` (`draw/src/list.rs`), where it goes: its programs, what it reads, what it draws into, begun anew or gone on with, its depth, when it runs ([the list's page](../systems/frame-list.md)). If it stands between two others, the next one now reads what yours makes: its binding's name and its line too.
    No pass blends: it reads the picture before and writes another; alike, they may share memory with one long done.
-   A change to the look (darker corners, a tone) goes after `View`: what is compared with today's game stays `View`. To see it in `--shot`, the window.
+   A change to the look (darker corners, a tone) goes after `View`: what is compared with today's game stays `View`, so the pass runs `Shown`: step 8 then only says that `View` did not move; look at it in the window, where P tells its time.
 6. If it draws other than a triangle over the window: an arm in `Scene::drawn` (`draw/src/frame.rs`). If it meets the depth or the marks in a way of its own: an arm in `deep` (`draw/src/programs.rs`).
 7. `cargo test --release -p draw`: the list's tests say what it reads and does not tell, or reads too soon.
 8. Look and time, both cards: `cargo run --release -p desk -- 1km --shot=out/1km.rgba --time=200`, then with `--vulkan`. `node tools/today/compare.mjs 1km` says how far from today's game.

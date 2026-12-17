@@ -41,7 +41,7 @@ ship meets the ground by six points alone; the same grid lets it meet trees and 
 ## Screens
 
 - **In the world** (HUD, nav, marks, DHD's hints): our own painter of shapes and letters, sharp at any size, the same colours.
-- **Menus, settings, binds, star map's panels**: egui, in our colours, or our own painter: tried on the settings screen first, the owner chooses by eye. Its debug panel and tuners: egui.
+- **Menus, settings, binds, star map's panels**: as [UI_STYLE](../UI_STYLE.md) says (the owner's baseline since 2026-12-17): egui only where it can be drawn so, else our own painter. The first one made is shown to the owner. Its debug panel and tuners: egui.
 - Hints bottom right, explanations behind "?", no blocks of text: today's rules hold.
 
 ## Network

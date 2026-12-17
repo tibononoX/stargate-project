@@ -28,7 +28,7 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 
 ## What is modular
 
-A new size or form: in `relief.wgsl`, its lattice after the last one. What changes a height changes every world's land: free while the game is made, but no longer today's land: [leaving today's game](../recipes/leaving-todays-game.md). For one sort of world alone: by `World_`'s numbers (`craterRule_`: its craters' rate, 0 where air or water leaves none; `kit_`),
+A new size or form: in `relief.wgsl`, its lattice after the last one. What changes a height changes every world's land: free while the game is made, but no longer today's land: [leaving today's game](../recipes/leaving-todays-game.md). For one sort of world alone: by `World_`'s numbers (a world is airless where `craterRule_.y` is 0: the smallest crater its air lets through, km; `craterRule_.x`, its craters' rate; `kit_`: no water, no plants, ice caps, how high its life goes),
 in the rule itself. Not by `draw/shaders/kit_airless.wgsl`: that moves what is drawn and not what is stood on.
 
 ## What must hold

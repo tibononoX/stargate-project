@@ -1,4 +1,4 @@
-# Play in 3D in Rust (rust/): built, tested, its docs held to its code. Apart from the site's own checks: it runs when rust/ changes, alone.
+# Stargate Galaxy in Rust (rust/): built, tested, its docs held to its code. Apart from the site's own checks: it runs when rust/ changes, alone.
 name: Rust
 
 on:

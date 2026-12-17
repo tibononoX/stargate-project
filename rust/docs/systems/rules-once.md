@@ -45,7 +45,7 @@ A rule: [a rule of land](../recipes/a-rule-of-land.md). A sum: in `sums.wgsl` an
 ## What must hold
 
 - Eight points answer as one, to the bit, over 100,000: `eight_points_answer_as_one_to_the_bit`.
-- The card answers as the processor, over 100,000 points, by Vulkan and by Direct3D 12: `the_card_answers_as_the_processor`.
+- The card answers as the processor, over 100,000 points, by Vulkan and by Direct3D 12, on seed 3000's world and its airless moon: `the_card_answers_as_the_processor`.
 - The card's own sums are refused in a rule: `a_cards_own_sums_are_refused`.
 - What is the same for the eight is worked out once: `what_is_the_same_for_the_eight_is_worked_out_once`.
 

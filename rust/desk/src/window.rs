@@ -102,7 +102,7 @@ impl Screen {
 impl Running {
     fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate: the land in Rust").with_inner_size(size)).map_err(|e| e.to_string())?);
+        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate Galaxy").with_inner_size(size)).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window)?;
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
         let mut scene = open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?;
@@ -211,7 +211,7 @@ impl Running {
         let high = (self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]) / 1000.0;
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
         self.title = format!(
-            "{view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s",
+            "Stargate Galaxy, {view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s",
             c.width, c.height, self.screen.card.name, self.fly.speed
         );
         self.window.set_title(&self.title);

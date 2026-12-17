@@ -5,7 +5,7 @@ While the game is moved, what differs from today's is a fault. Where the owner a
 1. Say it in the system's page, "Why so": what, since when, asked by whom.
 2. **The rules**: the kept answers are the TypeScript's, and writing them again changes nothing. The test that holds the rule to them (`world/tests/today.rs`) leaves out what changed, by world or by function, and the rule gets a test of its own: what must be true of it,
    or a copy of the Rust's own answers. Both sides of the rule are still held to each other.
-3. **The picture**: `compare.mjs` then measures the change too. Compare first without it, so that nothing else moved; then keep the new picture (`out/<view>.rgba`) to compare the next with.
+3. **The picture**: `compare.mjs` then measures the change too. Compare first without it, so that nothing else moved; then draw the new one under another name (`--shot=out/<view>-new.rgba`), and compare the next ones with it: `compare.mjs <view> <file>` takes the file that is ours; theirs is `worlds/<view>/picture.rgba`, replaced by it.
 4. A change to the land moves every world: free while the game is in development (the owner's rule); the commit says what moved.
 
 Better: move first, match, then change. Two causes in one wrong pixel cannot be told apart.

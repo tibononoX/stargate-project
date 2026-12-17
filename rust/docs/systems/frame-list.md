@@ -23,7 +23,7 @@ Door sum: `9739750e`
 
 ## How it is built
 
-- When a pass runs: `Always`; `Climbing`, only when the eye's place changed; `Shown`, only with a screen. `needed` starts from `Screen` in the window, from `View` without one (`--shot`, `--time`): what a picture written out holds is `View`.
+- When a pass runs: `Always`; `Climbing`, only when the eye's place changed; `Shown`, only with a screen. `needed` starts from `Screen` in the window, from `View` without one (`--shot`, `--time`): what a picture written out holds is `View`, and only what leads to it is timed. A pass after it is seen in the window, and timed by P there; it runs `Shown`.
 - `FRAME` is a constant. `needed` goes through it from its end: a pass whose results nobody wants does not run.
 - `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
 - `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.

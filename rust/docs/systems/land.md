@@ -53,10 +53,10 @@ In: the land's pieces, its maps, the frame's numbers. Out: the land in the four 
 | Written by | Value | Read by |
 |---|---|---|
 | `pack`, which begins at 0 | 1: land | `relief` (colours where 1), `sort` |
-| `classify` | 2: its square of four crosses an edge | `edges` (2) |
+| `classify` | 2: its square of four crosses an edge | `edges` (2): `near` draws the near pieces there, `far` the others |
 | `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach | `colour`, a program a kind |
 
-`FourDepth` has none in use.
+A square at the sky's edge is marked whole; no land is drawn on its sky. `FourDepth` has none in use.
 
 ## What is modular
 
