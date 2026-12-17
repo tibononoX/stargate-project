@@ -93,6 +93,23 @@ pub(crate) fn day_phase(day: &Day, now: f64) -> f64 {
     }
 }
 
+/// The moment a world's clock shows an hour (0 to 24), so many days from the one it is at `now`.
+pub fn time_at(day: &Day, hour: f64, days: f64, now: f64) -> f64 {
+    let ms = day.minutes * MINUTE;
+    ((now / ms + day.offset).floor() + days + hour / 24.0 - day.offset) * ms
+}
+
+/// Where in its day the gate is (0.5 noon), and its sun alone.
+pub fn sun_clock(environment: &Environment, seed: u32, now: f64) -> (f64, Body) {
+    let day = &environment.day;
+    if environment.world == Some(Made::Earth) {
+        let (sun, days) = (over_earth("sun", solar_time(now)), days_at(day, now));
+        return (days - days.floor(), body_at(sun.hour, sun.declination, day.latitude));
+    }
+    let phase = day_phase(day, now);
+    let declination = if day.locked.is_some() { 0.0 } else { sun_declination(environment, seed, now) };
+    (phase, body_at((phase - 0.5) * 2.0 * std::f64::consts::PI, declination, day.latitude))
+}
 /// `now`: the server's time, ms.
 pub fn sky_clock(environment: &Environment, seed: u32, now: f64) -> SkyClock {
     let day = &environment.day;
@@ -100,7 +117,7 @@ pub fn sky_clock(environment: &Environment, seed: u32, now: f64) -> SkyClock {
         return earth_clock(day, now);
     }
     let days = days_at(day, now);
-    let phase = day_phase(day, now);
+    let (phase, sun) = sun_clock(environment, seed, now);
     let latitude = day.latitude;
     let sun_hour = (phase - 0.5) * 2.0 * std::f64::consts::PI;
     let moon = |m: MoonTraits| {
@@ -115,8 +132,8 @@ pub fn sky_clock(environment: &Environment, seed: u32, now: f64) -> SkyClock {
         }
     };
     let moons = sky_traits(seed, environment.moons).into_iter().map(moon).collect();
-    let (declination, turned) = if day.locked.is_some() { (0.0, year_phase(environment, seed, now)) } else { (sun_declination(environment, seed, now), phase) };
-    SkyClock { phase, hour: phase * 24.0, sun: body_at(sun_hour, declination, latitude), moons, star_rotation: turned * 360.0 * west_is_right(latitude) }
+    let turned = if day.locked.is_some() { year_phase(environment, seed, now) } else { phase };
+    SkyClock { phase, hour: phase * 24.0, sun, moons, star_rotation: turned * 360.0 * west_is_right(latitude) }
 }
 
 fn earth_clock(day: &Day, now: f64) -> SkyClock {

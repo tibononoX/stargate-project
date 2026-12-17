@@ -9,6 +9,7 @@ base = { path = "../base" }
 serde.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 today = { path = "../today" }
 
 [lints]

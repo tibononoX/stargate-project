@@ -14,6 +14,11 @@ import { Out } from './out.ts';
 export const COMMIT = '0f9e809b76d2ca0af1520a8f846ebdb219740b72';
 /** A world with air, one with craters. */
 const KEPT = [3000, 107];
+/** Worlds whose skies are told at hours: a giant's moon, two suns, three; without air; other planets and moons. */
+const HOURS: readonly (readonly [number, number | string])[] = [
+  [3000, '-'], [41, '-'], [66, '-'], [161, '-'], [114, '-'], [107, '-'], [4, '-'], [11, '-'], [2, '-'],
+  [3000, 'planet-3000-3-moon-3'], [161, 3], [66, 'planet-66-4-1'], [107, 'planet-107-4-4'], [5, 0],
+];
 const RULES = ['packages/shared/src', 'web/src'];
 
 const top = resolve(import.meta.dirname, '../../../..');
@@ -21,12 +26,17 @@ const [first = '1000', folder = 'rust/answers', seed, body] = process.argv.slice
 
 if (first === 'world') {
   // (A process a world: the page's world is read from its address as the modules load.)
-  const search = `?seed=${seed}${body ? `&body=${body}` : ''}`;
+  const search = `?seed=${seed}${body && body !== '-' ? `&body=${body}` : ''}&still`;
   (globalThis as { location?: unknown }).location = { search, href: `http://localhost/${search}` };
   const { samples } = await import('./samples.ts');
   const { rules } = await import('./rules.ts');
+  if (folder && process.argv[6] === 'hours') {
+    const { hours } = await import('./hours.ts');
+    hours(new Out(folder));
+    process.exit();
+  }
   // (Another body of the system: its numbers alone, its planet made first.)
-  if (body) (await import('../../../../web/src/tuner/camera/globe.ts')).planet();
+  if (body && body !== '-') (await import('../../../../web/src/tuner/camera/globe.ts')).planet();
   else samples(new Out(folder));
   rules(new Out(folder), body ? 400 : 4000);
   // (A few kept in the repository, for the tests where the rest is not: GitHub's.)
@@ -34,8 +44,8 @@ if (first === 'world') {
 } else {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', ...RULES], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the rules are not those of ${COMMIT}:\n${changed}`);
-  // (Only here: these two load the page's world, which the other way reads from its address first.)
-  const [{ bodies, LANDS, lands }, { trees }] = await Promise.all([import('./bodies.ts'), import('./trees.ts')]);
+  // (Only here: these load the page's world, which the other way reads from its address first.)
+  const [{ bodies, LANDS, lands }, { discs, nights, skies }, { trees }] = await Promise.all([import('./bodies.ts'), import('./skies.ts'), import('./trees.ts')]);
   const out = new Out(resolve(top, folder));
   const from = performance.now();
   const done = (what: string) => console.log(`${((performance.now() - from) / 1000).toFixed(0)} s: ${what}`);
@@ -49,6 +59,10 @@ if (first === 'world') {
   lands(out);
   for (const [s, which] of LANDS) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s), String(which)], { cwd: top, stdio: 'inherit' });
   done('the other worlds of 60 systems and more');
+  skies(out, 60);
+  discs(out);
+  nights(out, 1200);
+  done('the light, the bodies and the stars of 60 skies and more');
   trees(out, 60);
   done('the plants of 60 worlds and more');
   for (const s of STORED) map(out, s);
@@ -57,5 +71,7 @@ if (first === 'world') {
   if (process.argv.includes('--no-places')) process.exit();
   for (const s of STORED) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s)], { cwd: top, stdio: 'inherit' });
   done('their places');
+  for (const [s, which] of HOURS) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s), String(which), 'hours'], { cwd: top, stdio: 'inherit' });
+  done('fourteen worlds\' skies at hours');
   writeFileSync(join(out.folder, 'from.txt'), `${COMMIT}\n${process.version} ${process.arch}\n`);
 }

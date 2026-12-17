@@ -1,4 +1,4 @@
-pub use libm::{acos, asin, atan, atan2, cbrt, cos, cosh, exp, expm1, hypot, log, log1p, log2, log10, pow, sin, sinh, tan, tanh};
+pub use libm::{acos, asin, asinh, atan, atan2, cbrt, cos, cosh, exp, expm1, hypot, log, log1p, log2, log10, pow, sin, sinh, tan, tanh};
 
 pub fn sqrt(x: f64) -> f64 {
     x.sqrt()

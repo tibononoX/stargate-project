@@ -19,7 +19,7 @@ From a seed alone, or from what a hand set over it: a gate's world. Its biome, i
 
 **Door**: `environment`: `seeded_planet`, `resolve_environment`, `rock_of`, `variant_of`, `surface_temperature`, `gate_temperature`, `normalized_gases`, `sky_clock`; `calendar`: `year_of`, `season_at`, `season_turn`, `seasonal_temperature`, `tidal_heat`; `geology`: `globe_land`, `regime_of`, `water_layer`; `history`: `history_of`, `raisers_in`; `limits`: `gate_survival`, `saturation`.
 
-Door sum: `f5bfb68e`
+Door sum: `67b0fb25`
 
 ## In and out
 

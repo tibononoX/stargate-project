@@ -26,6 +26,8 @@ Out: `rust/answers/`, some 320 MB out of git, and a few kept in git for the test
 | `more.jsonl`, `earth.jsonl` | 300 seeds: rock, colours, history, where every body is and what it does next, ground, gusts, flashes, a world set by hand; Earth's system |
 | `dials.jsonl` | four gates driven at random, 1,600 events |
 | `bodies.jsonl`, `lands.jsonl` | other planets and moons as worlds: what each is, 792 of them; of six their places (their maps in `maps/<seed>-<which>`, their numbers in `rules/<own seed>`) |
+| `airs.jsonl`, `heavens.jsonl`, `discs.jsonl`, `nights.jsonl`, `nights/` | light through the airs of 64 worlds, the bodies of 708 skies, what hides what, where 1,200 gates are and three systems' night skies |
+| `hours/<own seed>.jsonl` | 14 worlds' skies at 16 hours each: what the sky's program is told, the eye, the land's light, its leaves |
 | `trees.jsonl` | the plants of 66 worlds: covers of a small map, each kind's place, its species |
 | `maps/<seed>` | the eight kept worlds, 32 cells a face, and 3000 at the game's 96: every list of numbers, some ten tiles with their waters |
 | `places/<seed>` | 48 places: ground, climate, covers, waters, relief; trees and stones of eleven tiles |

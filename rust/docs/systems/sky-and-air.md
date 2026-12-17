@@ -3,7 +3,7 @@
 ## Job
 
 The sky behind the land, and the air between the eye and the land.
-**Not its job**: who works out where stars and moons are (phase 5); the land's own light ([land](land.md)).
+**Not its job**: who works out where stars and moons are, and every number it is given ([a sky at an hour](a-sky-at-an-hour.md)); the land's own light ([land](land.md)).
 
 ## Owns
 

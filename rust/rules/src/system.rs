@@ -550,29 +550,47 @@ pub fn planet_body(env: &Environment, seed: u32) -> PlanetBody {
 /// What a storm may begin in, ms.
 const SLOT: f64 = 3.0 * HOUR;
 
-/// How stirred the planet's field is at `now`, 0 to 1.
-pub fn space_weather(system: &StarSystem, seed: u32, now: f64) -> f64 {
-    let winds = star_winds(system);
-    let strongest = winds[0];
-    let star = strongest.star;
-    let activity = if star.id == system.star.id { star.activity } else { strongest.wind * pow(1e-4f64.max(system.orbit.distance), 2.0) };
-    let giant = system.giant.is_some();
-    let cycle = 0.5 + 0.5 * sin((2.0 * PI * now) / (star.cycle_hours * HOUR) + 2.0 * PI * star.cycle_offset);
-    let (more, always) = if giant { (1.8, 0.08) } else { (1.0, 0.0) };
-    let chance = clamp(0.07 * activity * (0.35 + 1.3 * cycle) * more + always, 0.0, 0.7);
-    let tail = clamp(4.0 / (activity.sqrt() * star.violence), 1.2, 10.0);
-    let slot = (now / SLOT).floor() as i64;
-    let mut storm = 0f64;
-    for s in slot - 1..=slot + 1 {
-        let mut random = Stream::new(seed.wrapping_mul(2_654_435_761) ^ (s as u32).wrapping_mul(40503), 93);
-        if random.share() > chance {
-            continue;
-        }
-        let peak = (s as f64 + 0.2 + random.share() * 0.6) * SLOT;
-        let width = SLOT * (0.25 + random.share() * 0.3);
-        let strength = 0.35 + 0.65 * pow(random.share(), tail);
-        storm = storm.max(strength * exp(-pow((now - peak) / width, 2.0)));
+/// How stirred a planet's field is by its stars' winds: what is worked out once of it.
+#[derive(Clone, Copy, Debug)]
+pub struct SpaceWeather {
+    seed: u32,
+    giant: bool,
+    activity: f64,
+    violence: f64,
+    cycle_hours: f64,
+    cycle_offset: f64,
+}
+impl SpaceWeather {
+    /// By the strongest wind there.
+    pub fn of(system: &StarSystem, seed: u32) -> SpaceWeather {
+        let winds = star_winds(system);
+        let star = winds[0].star;
+        let activity = if star.id == system.star.id { star.activity } else { winds[0].wind * pow(1e-4f64.max(system.orbit.distance), 2.0) };
+        SpaceWeather { seed, giant: system.giant.is_some(), activity, violence: star.violence, cycle_hours: star.cycle_hours, cycle_offset: star.cycle_offset }
     }
-    let quiet = if giant { 0.32 } else { 0.18 } + 0.05 * cycle + 0.04 * sin(now / 1_700_000.0 + f64::from(seed));
-    clamp(quiet.max(storm), 0.0, 1.0)
+    /// At `now`, ms: 0 to 1.
+    pub fn at(&self, now: f64) -> f64 {
+        let cycle = 0.5 + 0.5 * sin((2.0 * PI * now) / (self.cycle_hours * HOUR) + 2.0 * PI * self.cycle_offset);
+        let (more, always) = if self.giant { (1.8, 0.08) } else { (1.0, 0.0) };
+        let chance = clamp(0.07 * self.activity * (0.35 + 1.3 * cycle) * more + always, 0.0, 0.7);
+        let tail = clamp(4.0 / (self.activity.sqrt() * self.violence), 1.2, 10.0);
+        let slot = (now / SLOT).floor() as i64;
+        let mut storm = 0f64;
+        for s in slot - 1..=slot + 1 {
+            let mut random = Stream::new(self.seed.wrapping_mul(2_654_435_761) ^ (s as u32).wrapping_mul(40503), 93);
+            if random.share() > chance {
+                continue;
+            }
+            let peak = (s as f64 + 0.2 + random.share() * 0.6) * SLOT;
+            let width = SLOT * (0.25 + random.share() * 0.3);
+            let strength = 0.35 + 0.65 * pow(random.share(), tail);
+            storm = storm.max(strength * exp(-pow((now - peak) / width, 2.0)));
+        }
+        let quiet = if self.giant { 0.32 } else { 0.18 } + 0.05 * cycle + 0.04 * sin(now / 1_700_000.0 + f64::from(self.seed));
+        clamp(quiet.max(storm), 0.0, 1.0)
+    }
+}
+/// The same, worked out anew.
+pub fn space_weather(system: &StarSystem, seed: u32, now: f64) -> f64 {
+    SpaceWeather::of(system, seed).at(now)
 }

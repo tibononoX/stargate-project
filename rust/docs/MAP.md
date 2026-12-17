@@ -80,6 +80,10 @@ No prose in the code: exact names, and a line of why where something would look 
 | what the renderer is told | [the packet](systems/packet.md) |
 | a place, a frame, the planet's cube | [positions and frames](systems/positions-and-frames.md) |
 | what a seed is: its biome, air, year, rock, history | [a seed's world](systems/a-seeds-world.md) |
+| the sky's, the light's and the seasons' numbers, how the eye opens | [a sky at an hour](systems/a-sky-at-an-hour.md) |
+| how light goes through an air, an aurora | [the air's light](systems/the-airs-light.md) |
+| where a sky's bodies are, from any world | [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
+| the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
 | another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
 | stars, planets, moons, where they are, an eclipse | [star systems](systems/star-systems.md) |
 | the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md) |

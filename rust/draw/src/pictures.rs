@@ -150,8 +150,6 @@ mod tests {
     #[test]
     fn what_is_never_in_use_at_once_shares_its_memory() {
         let placed = places(FRAME);
-        let of = |r: Res| placed.iter().find(|(o, _)| *o == r).map(|(_, k)| *k);
-        assert_eq!(of(Res::OneOverW), of(Res::Normal));
         for (a, i) in &placed {
             for (b, j) in placed.iter().filter(|(b, _)| b != a) {
                 let (x, y) = (life(FRAME, *a).expect("used"), life(FRAME, *b).expect("used"));

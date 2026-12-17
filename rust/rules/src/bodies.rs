@@ -328,13 +328,18 @@ impl SystemBodies {
     }
     /// All of them, in their order.
     pub fn places(&self, now: f64) -> Vec<Vec3> {
-        let mut out: Vec<Vec3> = Vec::with_capacity(self.bodies.len());
+        let mut out = Vec::with_capacity(self.bodies.len());
+        self.places_in(now, &mut out);
+        out
+    }
+    /// The same, in a list kept from one time to the next.
+    pub fn places_in(&self, now: f64, out: &mut Vec<Vec3>) {
+        out.clear();
         for b in &self.bodies {
             let own = b.orbit.as_ref().map_or([0.0; 3], |o| o.place(now));
             let round = b.parent.as_ref().and_then(|p| self.bodies[..out.len()].iter().position(|b| b.id == *p));
             out.push(round.map_or(own, |k| add3(out[k], own)));
         }
-        out
     }
 }
 

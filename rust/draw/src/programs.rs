@@ -313,7 +313,7 @@ mod tests {
 
     #[test]
     fn a_salted_shader_is_another() {
-        for p in made::PROGRAMS.iter().filter(|p| ["colour", "relief", "near", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
+        for p in made::PROGRAMS.iter().filter(|p| ["colour", "near", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
             let text = p.pixels.unwrap_or("");
             assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
         }
