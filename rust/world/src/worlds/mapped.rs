@@ -1,31 +1,18 @@
-//! A world's first stages: its facts, its map; where its gate stands on it.
+//! A world's second stage: its map; where its gate stands on it.
 use std::sync::Arc;
 
-use rules::environment::{Environment, seeded_planet};
-use rules::system::{StarSystem, star_system};
+use rules::environment::Environment;
 
+use super::facts::Facts;
 use crate::given::World_;
 use crate::map::crew::Crew;
 use crate::map::lava::off_fires;
-use crate::map::place::{Placed, Places, dangers_of, placed_environment};
-use crate::map::{FACE, GlobeMap, MapPlan, gate_orbit, globe_plan};
+use crate::map::place::{Placed, Places, placed_environment};
+use crate::map::{FACE, GlobeMap, MapPlan, globe_plan};
 use crate::numbers::{self, Whose};
+use crate::other_world::way_on_planet;
 use crate::tiles::finest::Underfoot;
 use crate::tiles::{Lists, Planes, TileKey, TileNumbers, make};
-
-/// What a seed is, before its planet has a map.
-pub struct Facts {
-    pub seed: u32,
-    pub env: Environment,
-    pub system: StarSystem,
-}
-impl Facts {
-    pub fn new(seed: u32) -> Facts {
-        let env = seeded_planet(seed);
-        let system = star_system(&env, seed);
-        Facts { seed, env, system }
-    }
-}
 
 /// Its planet's map, what it was made from, and what all its finer squares read.
 pub struct Mapped {
@@ -41,14 +28,14 @@ impl Mapped {
     /// Of so many cells along a face's side.
     pub fn sized(facts: Arc<Facts>, size: usize, crew: Crew<'_>) -> Mapped {
         let f = &facts;
-        let (map, plan) = globe_plan(&f.env, f.seed, &f.system.planet, f.system.star.age, size, &gate_orbit(&f.env, f.seed), crew.0);
+        let (map, plan) = globe_plan(&f.env, f.seed, &f.body, f.system.star.age, size, &f.orbit, crew.0);
         let planes = Planes::new(&map, &plan, crew);
         Mapped { facts, map, plan, planes }
     }
     /// Where its gate could stand.
     pub fn places(&self, crew: Crew<'_>) -> Places<'_> {
         let f = &self.facts;
-        Places::new(&self.map, &f.env, f.system.planet.gravity, &dangers_of(&f.env, &f.system), crew)
+        Places::new(&self.map, &f.env, f.body.gravity, &f.dangers(), crew)
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn gate(&self, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
@@ -56,16 +43,21 @@ impl Mapped {
         let place = places.draw(self.facts.seed, |d| off_fires(&self.map.fires, d, self.map.radius_km * 1000.0), Some(&mut under));
         (Gate { env: placed_environment(&self.facts.env, &place), place }, under.into_tiles())
     }
+    /// The place one comes down at: its latitude and its longitude, degrees, whatever its ground.
+    pub fn landing(&self, places: &Places<'_>, [latitude, longitude]: [f64; 2]) -> Gate {
+        let place = places.place_at(way_on_planet(self.facts.seed, latitude, longitude), 0.0);
+        Gate { env: placed_environment(&self.facts.env, &place), place }
+    }
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;
-        numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.system.planet }, &self.map)
+        numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
     }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out);
     }
 }
-/// Where its gate stands, and its environment there.
+/// Where its gate stands (on a world without one, where one comes down), and its environment there.
 pub struct Gate {
     pub place: Placed,
     pub env: Environment,

@@ -11,5 +11,5 @@ Made from the code by `tools docs`, never by hand.
 | `packet` |  |  | 1 | 15 |
 | `rules` | `base` | `today` | 38 | 9432 |
 | `today` | `base` |  | 1 | 155 |
-| `tools` | `draw`, `make` |  | 39 | 3527 |
-| `world` | `base`, `rules` | `make`, `today` | 96 | 15047 |
+| `tools` | `draw`, `make` |  | 40 | 3576 |
+| `world` | `base`, `rules` | `make`, `today` | 99 | 15618 |

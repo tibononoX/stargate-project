@@ -2,7 +2,7 @@
 
 ## Job
 
-Several worlds at once, each from its seed alone: made in stages beside the frame, its map's finer squares made round whoever looks at it, kept while they are of use; let go whole.
+Several worlds at once, each from what it is alone (a gate's seed, or another body of its system): made in stages beside the frame, its map's finer squares made round whoever looks at it, kept while they are of use; let go whole.
 **Not its job**: what a stage works out (each its own page: [MAP](../MAP.md)); which worlds are wanted (who flies, who dials); anything on the card.
 
 ## Owns
@@ -10,15 +10,15 @@ Several worlds at once, each from its seed alone: made in stages beside the fram
 - `world/src/worlds/*`
 - `world/tests/worlds.rs`
 
-**Door**: `Worlds` (`ask`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped`, `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`.
+**Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped`, `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`.
 
-Door sum: `343e024b`
+Door sum: `6b9d7856`
 
 ## In and out
 
-In: a seed and how soon; each beat, the eyes on each world (`Eye`): their way from its middle in radii, the map's frame (`Globe::to_map`), how high, m, how far its levels reach, times their own. Out: at once its facts; some 0.5 s later its map, then its gate placed (`Placed`: all its rules are given, never changed, shared by `Arc`); then its squares, as they come.
-`ask` answers none when there is no room for one more: let one go first. A stage that failed stays so (`Stage::Failed`), and the same seed asked again is that same world: let it go, then ask.
-`Ground` is one reader's own (the feet's, a job's): a place as a way in the gate's frame; heights over the gate's ground, m, in 64 bits. `hold` first, each time: false, a square is not there yet, and nothing may be read (`bed` and `here` would tell of where one was): whoever lands waits above it. It knows another world by its seed.
+In: which world (`Which`: [other worlds](other-worlds.md)), how soon, and where one comes down on it if that is told; each beat, the eyes on each world (`Eye`): their way from its middle in radii, the map's frame (`Globe::to_map`), how high, m, how far its levels reach, times their own. Out: at once its facts; some 0.5 s later its map, then its gate placed (`Placed`: all its rules are given, never changed, shared by `Arc`); then its squares, as they come.
+`ask` answers none when there is no room for one more: let one go first; and where there is no such world to stand on. A stage that failed stays so (`Stage::Failed`), and the same world asked again is that one: let it go, then ask.
+`Ground` is one reader's own (the feet's, a job's): a place as a way in the gate's frame; heights over the gate's ground, m, in 64 bits. `hold` first, each time: false, a square is not there yet, and nothing may be read (`bed` and `here` would tell of where one was): whoever lands waits above it. It knows another world by its `Which`: two bodies of one seed are two.
 
 ## How it is built
 
@@ -29,7 +29,7 @@ In: a seed and how soon; each beat, the eyes on each world (`Eye`): their way fr
 
 ## What is modular
 
-Another body of a system (a planet, a moon) than its gate's: `Facts::new` takes another environment and another body, the rest is the same (phase 5). More kept of a world by place: a `Cache` beside `squares`, filled by hands in the same way.
+More kept of a world by place: a `Cache` beside `squares`, filled by hands in the same way.
 
 ## What must hold
 

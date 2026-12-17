@@ -19,7 +19,7 @@ use world::numbers::covers::COVERS;
 use world::patch::stand::Maker;
 use world::patch::trees::{Tile, What};
 use world::tiles::{LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size};
-use world::worlds::{Eye, Facts, Ground, Mapped, Placed, Stage, World, Worlds};
+use world::worlds::{Eye, Facts, Ground, Mapped, Placed, Stage, Which, World, Worlds};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
 
@@ -46,7 +46,7 @@ fn a_world_s_ground_is_today_s() {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(8, 128, pool.threads());
     let from = Instant::now();
-    let ids = SEEDS.map(|s| worlds.ask(s, Need::Ahead, &pool).unwrap());
+    let ids = SEEDS.map(|s| worlds.ask(Which::gate(s), Need::Ahead, &pool).unwrap());
     until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
     println!("eight worlds ready in {:.0} ms", from.elapsed().as_secs_f64() * 1000.0);
     let mut ground = Ground::new(96);
@@ -54,7 +54,7 @@ fn a_world_s_ground_is_today_s() {
         let w = worlds.get(id).unwrap();
         assert!(ground.hold(w.placed().unwrap(), [0.0, 1.0, 0.0], |k| w.squares.get(k)));
         let gate = ground.bed(w.placed().unwrap(), [0.0, 1.0, 0.0]);
-        assert!(gate.abs() < 1e-6, "seed {}: the gate's ground at {gate}", w.seed);
+        assert!(gate.abs() < 1e-6, "seed {}: the gate's ground at {gate}", w.which.seed);
     }
     if today::folder().is_none() {
         return println!("today's answers are not here");
@@ -110,14 +110,14 @@ fn a_world_s_ground_is_today_s() {
 fn worlds_come_and_go() {
     let pool = Pool::new(4);
     let mut worlds = Worlds::new(2, 64, 2);
-    let a = worlds.ask(3000, Need::Ahead, &pool).unwrap();
-    let b = worlds.ask(114, Need::Idle, &pool).unwrap();
-    assert_eq!(worlds.ask(3000, Need::Ahead, &pool), Some(a), "asked for twice, it is the same");
-    assert!(worlds.ask(41, Need::Ahead, &pool).is_none(), "there is room for two");
+    let a = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
+    let b = worlds.ask(Which::gate(114), Need::Idle, &pool).unwrap();
+    assert_eq!(worlds.ask(Which::gate(3000), Need::Ahead, &pool), Some(a), "asked for twice, it is the same");
+    assert!(worlds.ask(Which::gate(41), Need::Ahead, &pool).is_none(), "there is room for two");
     assert!(matches!(worlds.get(b).unwrap().stage, Stage::Facts(_)), "its facts are there at once");
     worlds.let_go(b);
     assert!(worlds.get(b).is_none());
-    let c = worlds.ask(6, Need::Ahead, &pool).unwrap();
+    let c = worlds.ask(Which::gate(6), Need::Ahead, &pool).unwrap();
     // A low flight round the first while the other is made: each has its gate's ground, and the first no more than its room.
     let mut t = 0.0f64;
     let from = Instant::now();
@@ -142,14 +142,14 @@ fn any_seed_s_world_is_whole() {
     let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
     let (mut apart, mut gates, mut ground) = (0.0f64, 0, Ground::new(96));
     for _ in 0..10 {
-        let ids: [_; 6] = core::array::from_fn(|_| worlds.ask((random.share() * f64::from(i32::MAX)) as u32, Need::Ahead, &pool).unwrap());
+        let ids: [_; 6] = core::array::from_fn(|_| worlds.ask(Which::gate((random.share() * f64::from(i32::MAX)) as u32), Need::Ahead, &pool).unwrap());
         until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
         for id in ids {
             let w = worlds.get(id).unwrap();
             let p = w.placed().unwrap();
             assert!(ground.hold(p, [0.0, 1.0, 0.0], |k| w.squares.get(k)));
             let here = ground.here(p, [0.0, 1.0, 0.0]);
-            assert!(here.bed.abs() < 1e-6 && here.water < 0.0, "seed {}: its gate at {here:?}", w.seed);
+            assert!(here.bed.abs() < 1e-6 && here.water < 0.0, "seed {}: its gate at {here:?}", w.which.seed);
             gates += usize::from(!p.gate.place.make_do);
             for level in 1..=LEVELS {
                 let across = level_size(level) / TILE;
@@ -157,11 +157,11 @@ fn any_seed_s_world_is_whole() {
                     TileKey { level, face: (random.share() * 6.0) as u32, i: (random.share() * f64::from(across - 1)) as u32, j: (random.share() * f64::from(across)) as u32 };
                 p.mapped.tile(key, &mut lists, &mut a);
                 p.mapped.tile(TileKey { i: key.i + 1, ..key }, &mut lists, &mut b);
-                assert!(a.land.iter().chain(&a.water).all(|v| v.is_finite()), "seed {} {key:?}", w.seed);
+                assert!(a.land.iter().chain(&a.water).all(|v| v.is_finite()), "seed {} {key:?}", w.which.seed);
                 // (Its last cell and the one more: its neighbour's one before and its first.)
                 for (row, side) in (0..SIDE).flat_map(|r| [(r, 0), (r, 1)]) {
                     let (x, y) = (a.land[4 * (row * SIDE + SIDE - 2 + side)], b.land[4 * (row * SIDE + side)]);
-                    assert!((-20_000.0..60_000.0).contains(&x), "seed {} {key:?}: {x} m high", w.seed);
+                    assert!((-20_000.0..60_000.0).contains(&x), "seed {} {key:?}: {x} m high", w.which.seed);
                     apart = apart.max(f64::from((x - y).abs()));
                 }
             }
@@ -182,7 +182,7 @@ fn what_stands_by_a_seed_alone_is_today_s() {
     let (mut all, mut maker, mut made, mut ground) = (BTreeMap::<&str, Apart>::new(), Maker::default(), Vec::new(), Ground::new(96));
     let (mut lists, mut took, mut many) = (Lists::default(), 0.0, 0u32);
     for seed in SEEDS {
-        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(seed)), Crew(Some(&pool)))), Crew(Some(&pool)));
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), None, Crew(Some(&pool)));
         for k in 1..12 {
             for (what, name) in [(What::Trees, "trees"), (What::Big, "big"), (What::Small, "small")] {
                 let v = today::value(&format!("places/{seed}/{k}.{name}.numbers.json")).unwrap();

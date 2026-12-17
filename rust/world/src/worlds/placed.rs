@@ -28,9 +28,12 @@ pub struct Placed {
     pub(super) first: Vec<(TileKey, TileNumbers)>,
 }
 impl Placed {
-    pub fn new(mapped: Arc<Mapped>, crew: Crew<'_>) -> Placed {
+    /// Its gate drawn where one can stand; or, told a landing (latitude and longitude, degrees), there.
+    pub fn new(mapped: Arc<Mapped>, land: Option<[f64; 2]>, crew: Crew<'_>) -> Placed {
         let m = &*mapped;
-        let (gate, mut first) = m.gate(&m.places(crew));
+        let places = m.places(crew);
+        let (gate, mut first) = land.map_or_else(|| m.gate(&places), |at| (m.landing(&places, at), Vec::new()));
+        drop(places);
         let globe = Globe::new(&m.map, to_map(&gate.place), 0.0);
         let lattice = Lattice::new(globe.radius);
         let mut around = Vec::new();

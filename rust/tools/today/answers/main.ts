@@ -9,7 +9,6 @@ import { facts, STORED, sums } from './facts.ts';
 import { map, WHOLE } from './maps.ts';
 import { more } from './more.ts';
 import { Out } from './out.ts';
-import { trees } from './trees.ts';
 
 /** Today's game as the Rust is held to it. Its rules changed since: nothing is written. */
 export const COMMIT = '0f9e809b76d2ca0af1520a8f846ebdb219740b72';
@@ -18,20 +17,25 @@ const KEPT = [3000, 107];
 const RULES = ['packages/shared/src', 'web/src'];
 
 const top = resolve(import.meta.dirname, '../../../..');
-const [first = '1000', folder = 'rust/answers', seed] = process.argv.slice(2);
+const [first = '1000', folder = 'rust/answers', seed, body] = process.argv.slice(2);
 
 if (first === 'world') {
   // (A process a world: the page's world is read from its address as the modules load.)
-  (globalThis as { location?: unknown }).location = { search: `?seed=${seed}`, href: `http://localhost/?seed=${seed}` };
+  const search = `?seed=${seed}${body ? `&body=${body}` : ''}`;
+  (globalThis as { location?: unknown }).location = { search, href: `http://localhost/${search}` };
   const { samples } = await import('./samples.ts');
   const { rules } = await import('./rules.ts');
-  samples(new Out(folder));
-  rules(new Out(folder), 4000);
+  // (Another body of the system: its numbers alone, its planet made first.)
+  if (body) (await import('../../../../web/src/tuner/camera/globe.ts')).planet();
+  else samples(new Out(folder));
+  rules(new Out(folder), body ? 400 : 4000);
   // (A few kept in the repository, for the tests where the rest is not: GitHub's.)
-  if (KEPT.includes(Number(seed))) rules(new Out(join(top, 'rust/world/tests/given/today')), 300);
+  if (!body && KEPT.includes(Number(seed))) rules(new Out(join(top, 'rust/world/tests/given/today')), 300);
 } else {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', ...RULES], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the rules are not those of ${COMMIT}:\n${changed}`);
+  // (Only here: these two load the page's world, which the other way reads from its address first.)
+  const [{ bodies, LANDS, lands }, { trees }] = await Promise.all([import('./bodies.ts'), import('./trees.ts')]);
   const out = new Out(resolve(top, folder));
   const from = performance.now();
   const done = (what: string) => console.log(`${((performance.now() - from) / 1000).toFixed(0)} s: ${what}`);
@@ -41,6 +45,10 @@ if (first === 'world') {
   facts(out, Number(first));
   more(out, Math.min(300, Number(first)));
   done(`the facts of ${first} seeds`);
+  bodies(out, 60);
+  lands(out);
+  for (const [s, which] of LANDS) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s), String(which)], { cwd: top, stdio: 'inherit' });
+  done('the other worlds of 60 systems and more');
   trees(out, 60);
   done('the plants of 60 worlds and more');
   for (const s of STORED) map(out, s);
