@@ -21,6 +21,11 @@ enum Job {
     Own(Box<dyn FnOnce() + Send>),
     /// A share of a loop that waits for it on its own thread.
     Share(*const Loop<'static>),
+    /// A hand's, whose room is its own.
+    Hand(Arc<dyn Task>),
+}
+trait Task: Send + Sync {
+    fn run(&self);
 }
 // SAFETY: a loop outlives its shares: `each` gives none back until all are done.
 unsafe impl Send for Job {}
@@ -57,6 +62,7 @@ impl Shared {
     fn run(job: Job) {
         match job {
             Job::Own(f) => f(),
+            Job::Hand(h) => h.run(),
             Job::Share(l) => {
                 // SAFETY: as told at `Job`.
                 let l = unsafe { &*l };
@@ -107,6 +113,79 @@ pub struct Wanted<'a>(&'a AtomicBool);
 impl Wanted<'_> {
     pub fn still(&self) -> bool {
         self.0.load(Relaxed)
+    }
+}
+
+/// One who does the same work again and again, in a room of its own: asking it takes no memory, so that a frame may.
+pub struct Hand<R> {
+    of: Arc<HandOf<R>>,
+}
+struct HandOf<R> {
+    state: AtomicU8,
+    wanted: AtomicBool,
+    room: Mutex<R>,
+    work: fn(&mut R, &Wanted<'_>),
+}
+/// Where a hand is with what it was asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum At<T> {
+    /// Nothing asked, or its answer was taken.
+    Free,
+    Working,
+    Done(T),
+    Failed,
+}
+const FREE: u8 = 3;
+impl<R: Send + 'static> Hand<R> {
+    pub fn new(room: R, work: fn(&mut R, &Wanted<'_>)) -> Hand<R> {
+        Hand { of: Arc::new(HandOf { state: AtomicU8::new(FREE), wanted: AtomicBool::new(false), room: Mutex::new(room), work }) }
+    }
+    /// Its work told in its room, then asked. False: it is at work, or the pool has no room left.
+    pub fn ask(&self, pool: &Pool, need: Need, tell: impl FnOnce(&mut R)) -> bool {
+        if self.of.state.load(Acquire) == WAITING {
+            return false;
+        }
+        let Ok(mut room) = self.of.room.lock().or_else(|broken| {
+            self.of.room.clear_poison();
+            Ok::<_, ()>(broken.into_inner())
+        }) else {
+            return false;
+        };
+        tell(&mut room);
+        drop(room);
+        self.of.wanted.store(true, Relaxed);
+        self.of.state.store(WAITING, Release);
+        if pool.shared.queues[need as usize].push(Job::Hand(self.of.clone())).is_err() {
+            self.of.state.store(FREE, Release);
+            return false;
+        }
+        pool.wake(1);
+        true
+    }
+    /// What it has done, taken from its room: once, and it is free again.
+    pub fn take<T>(&self, take: impl FnOnce(&mut R) -> T) -> At<T> {
+        let out = match self.of.state.load(Acquire) {
+            FREE => return At::Free,
+            WAITING => return At::Working,
+            DONE => self.of.room.lock().map_or(At::Failed, |mut r| At::Done(take(&mut r))),
+            _ => At::Failed,
+        };
+        self.of.state.store(FREE, Release);
+        out
+    }
+    /// No longer wanted: not begun if it had not, told so if it had; it then ends as if done.
+    pub fn stop(&self) {
+        self.of.wanted.store(false, Relaxed);
+    }
+}
+impl<R: Send> Task for HandOf<R> {
+    fn run(&self) {
+        let done = catch_unwind(AssertUnwindSafe(|| {
+            if let (true, Ok(mut room)) = (self.wanted.load(Relaxed), self.room.lock()) {
+                (self.work)(&mut room, &Wanted(&self.wanted));
+            }
+        }));
+        self.state.store(if done.is_ok() { DONE } else { FAILED }, Release);
     }
 }
 
@@ -269,6 +348,28 @@ mod tests {
         assert_eq!(pool.help(10), 4);
         assert_eq!(*said.lock().expect("ours"), ["frame", "ahead", "idle"]);
         drop(kept);
+    }
+
+    #[test]
+    fn a_hand_works_again_and_again() {
+        let pool = Pool::new(2);
+        let hands: Vec<_> = (0..3u64).map(|k| Hand::new((k, 0u64), |r, _| r.1 = if r.0 == 7 { panic!("on purpose") } else { r.0 * r.0 })).collect();
+        let wait = |h: &Hand<(u64, u64)>| loop {
+            match h.take(|r| r.1) {
+                At::Working => std::thread::yield_now(),
+                at => return at,
+            }
+        };
+        assert_eq!(hands[0].take(|r| r.1), At::Free);
+        for k in [1, 5, 7, 9] {
+            for h in &hands {
+                assert!(h.ask(&pool, Need::Ahead, |r| r.0 = k));
+            }
+            for h in &hands {
+                assert_eq!(wait(h), if k == 7 { At::Failed } else { At::Done(k * k) });
+                assert_eq!(h.take(|r| r.1), At::Free);
+            }
+        }
     }
 
     #[test]
