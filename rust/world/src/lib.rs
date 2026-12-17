@@ -10,3 +10,4 @@ pub mod tile {
     include!(concat!(env!("OUT_DIR"), "/tile.rs"));
 }
 pub mod map;
+pub mod tiles;

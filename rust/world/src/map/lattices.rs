@@ -57,14 +57,14 @@ impl Lattice {
         }
     }
     /// How far apart its places are, and the widest cells that show them, km.
-    fn spacing(self) -> (f64, f64) {
+    pub fn spacing(self) -> (f64, f64) {
         match self {
             Lattice::Vents => (40.0, 10.0),
             Lattice::Seamounts => (120.0, 40.0),
             Lattice::Shields => (30.0, 3.0),
         }
     }
-    fn of(regime: Regime) -> &'static [Lattice] {
+    pub fn of(regime: Regime) -> &'static [Lattice] {
         match regime {
             Regime::Plates => &[Lattice::Vents, Lattice::Seamounts],
             Regime::Stagnant | Regime::Dead => &[Lattice::Seamounts],
@@ -72,7 +72,7 @@ impl Lattice {
             Regime::Heatpipe | Regime::Ice => &[],
         }
     }
-    fn across(self, radius_km: f64) -> i32 {
+    pub fn across(self, radius_km: f64) -> i32 {
         sums::round((PI / 2.0) * (radius_km / self.spacing().0)).max(1.0) as i32
     }
 }
@@ -180,7 +180,7 @@ impl<P: Places> SmallFacts<'_, P> {
 }
 
 /// Which of a face's `n` by `n` places may lie within `reach` radians of a way.
-fn span(face: usize, middle: V3, reach: f64, n: i32) -> Option<[i32; 4]> {
+pub fn span(face: usize, middle: V3, reach: f64, n: i32) -> Option<[i32; 4]> {
     let on = on_face(face, middle);
     if on.is_none() && reach < 0.3 {
         return None;
