@@ -402,10 +402,11 @@ const EARTHS: GateSymbols = { address: 'bZEjKc', poo: 1 };
 const keyOf = ({ address, poo }: GateSymbols) => `${address} ${poo}`;
 /** Its parts, its ring with this gate's signs in their slots (shared ring.ts), its own point of origin the one on top; the last gate's kept. */
 export function gateMeshes(gate: GateSymbols = EARTHS): { sector: Mesh; ring: Mesh; blade: Mesh } {
-  meshes ??= { sector: sectorMesh(), blade: bladeMesh() };
   if (ringMade?.key !== keyOf(gate)) ringMade = { key: keyOf(gate), mesh: ringMesh(ringSigns(gate)) };
-  return { ...meshes, ring: ringMade.mesh };
+  return { ...stillMeshes(), ring: ringMade.mesh };
 }
+/** Those every gate has the same. */
+const stillMeshes = () => (meshes ??= { sector: sectorMesh(), blade: bladeMesh() });
 
 /**
  * Its programs, asked for as the scene's canvas is made (features/GlCompositor.tsx), before the scene's own: where the browser compiles them one wave
@@ -438,11 +439,12 @@ export class GateModelRenderer {
   private lines: ProgramRef;
   private samples: Samples;
   private sector: GatePiece;
-  private ring: GatePiece;
+  /** Made once its gate is known (`wear`), or at the first drawing. */
+  private ring: GatePiece | null = null;
   private blade: GatePiece;
   private round: { side: GatePiece; back: GatePiece } | null = null;
   private lamps = new Lamps();
-  private worn = keyOf(EARTHS);
+  private worn = '';
   private drawn = '';
   /** It has been drawn. */
   shown = false;
@@ -457,9 +459,8 @@ export class GateModelRenderer {
     this.gl = surface.gl;
     this.samples = new Samples(this.gl);
     [this.faces, this.lines] = prepareOwnGate(this.gl);
-    const { sector, ring, blade } = gateMeshes();
+    const { sector, blade } = stillMeshes();
     this.sector = uploadGate(this.gl, sector);
-    this.ring = uploadGate(this.gl, ring);
     this.blade = uploadGate(this.gl, blade);
   }
 
@@ -467,7 +468,7 @@ export class GateModelRenderer {
   wear(gate: GateSymbols = EARTHS) {
     if (this.worn === keyOf(gate)) return;
     this.worn = keyOf(gate);
-    this.free(this.ring);
+    if (this.ring) this.free(this.ring);
     this.ring = uploadGate(this.gl, gateMeshes(gate).ring);
     this.drawn = '';
   }
@@ -492,6 +493,8 @@ export class GateModelRenderer {
     const gl = this.gl;
     const [faces, lines] = [this.faces.get(), this.lines.get()];
     if (!faces || !lines || gl.isContextLost()) return;
+    if (!this.ring) this.wear();
+    const ring = this.ring!;
     this.drawn = key;
     const box = round?.box ?? modelBox(size, footing);
     const eye = round?.eye ?? eyeOf({ cx: size / 2, top: 0, size, raised: RAISED }, footing);
@@ -520,7 +523,7 @@ export class GateModelRenderer {
       }
       turn(p, pose.ring * DEG);
       sector?.(-1);
-      piece(this.ring);
+      piece(ring);
     };
     const solid = (piece: GatePiece) => {
       gl.bindVertexArray(piece.faces.vao);
@@ -645,7 +648,7 @@ export class GateModelRenderer {
   }
 
   dispose() {
-    for (const p of [this.sector, this.ring, this.blade, ...(this.round ? [this.round.side, this.round.back] : [])]) this.free(p);
+    for (const p of [this.sector, ...(this.ring ? [this.ring] : []), this.blade, ...(this.round ? [this.round.side, this.round.back] : [])]) this.free(p);
     this.samples.free();
     releaseSurface(this.surface);
   }

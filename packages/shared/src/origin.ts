@@ -285,18 +285,63 @@ function holds(area: readonly P[], x: number, y: number): boolean {
   return inside;
 }
 const within = (shapes: readonly OriginShape[], x: number, y: number) => shapes.some((s) => holds(s.at, x, y) && !(s.hole && holds(s.hole, x, y)));
-function seen(shapes: readonly OriginShape[]): Float32Array {
-  const out = new Float32Array(SIDE * SIDE), [x0, y0, x1, y1] = boxOf(shapes.map((p) => p.at)), s = Math.max(x1 - x0, y1 - y0) / (SIDE - 4), [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-  for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) { let n = 0; for (const a of [0.25, 0.75]) for (const b of [0.25, 0.75]) if (within(shapes, cx + (i + a - SIDE / 2) * s, cy + (j + b - SIDE / 2) * s)) n++; out[j * SIDE + i] = n / 4; }
-  const soft = (from: Float32Array, step: number) => from.map((v, i) => { const x = step === 1 ? i % SIDE : Math.floor(i / SIDE); return 0.5 * v + 0.25 * (x > 0 ? from[i - step]! : 0) + 0.25 * (x < SIDE - 1 ? from[i + step]! : 0); });
-  return soft(soft(soft(soft(out, 1), SIDE), 1), SIDE);
+/** Samples across a picture, two a cell. */
+const FINE = 2 * SIDE;
+const [across, down, turns] = [new Float64Array(FINE), new Float64Array(FINE), new Uint8Array(FINE * (FINE + 1))];
+const [cover, hidden] = [new Uint8Array(FINE * FINE), new Uint8Array(FINE * FINE)];
+/** Which samples a line goes round (`into`, 1 there): edge by edge, only the rows each crosses, rather than sample by sample. */
+function fill(line: readonly P[], into: Uint8Array): void {
+  turns.fill(0);
+  const [x0, y0, step] = [across[0]!, down[0]!, across[1]! - across[0]!];
+  for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+    const [a, b] = [line[i]!, line[j]!], [top, foot] = a[1] < b[1] ? [a[1], b[1]] : [b[1], a[1]];
+    let row = Math.max(0, Math.floor((top - y0) / step));
+    while (row < FINE && down[row]! < top) row++;
+    for (; row < FINE && down[row]! < foot; row++) {
+      const x = ((b[0] - a[0]) * (down[row]! - a[1])) / (b[1] - a[1]) + a[0];
+      // (So many samples of the row are left of it.)
+      let n = Math.min(FINE, Math.max(0, Math.floor((x - x0) / step)));
+      while (n < FINE && across[n]! < x) n++;
+      while (n > 0 && across[n - 1]! >= x) n--;
+      turns[row * (FINE + 1) + n]! ^= 1;
+    }
+  }
+  for (let row = 0; row < FINE; row++) for (let k = FINE - 1, inside = 0; k >= 0; k--) { inside ^= turns[row * (FINE + 1) + k + 1]!; into[row * FINE + k] = inside; }
 }
-/** How alike two are, 1 the same: their pictures' correlation. */
-function alike(a: Float32Array, b: Float32Array): number {
-  const mean = (v: Float32Array) => v.reduce((s, x) => s + x, 0) / v.length, [ma, mb] = [mean(a), mean(b)];
-  let [ab, aa, bb] = [0, 0, 0];
-  for (let i = 0; i < a.length; i++) { const [x, y] = [a[i]! - ma, b[i]! - mb]; ab += x * y; aa += x * x; bb += y * y; }
-  return ab / Math.sqrt(aa * bb || 1);
+/** A picture softened one way, each cell with its two neighbours: along its rows (`step` 1) or its columns. */
+function soften(from: Float32Array, to: Float32Array, step: number): void {
+  const next = SIDE + 1 - step;
+  for (let l = 0; l < SIDE; l++) for (let k = 0, i = l * next; k < SIDE; k++, i += step) to[i] = 0.5 * from[i]! + 0.25 * (k > 0 ? from[i - step]! : 0) + 0.25 * (k < SIDE - 1 ? from[i + step]! : 0);
+}
+/** A picture about its mean, its size 1: how alike two are, 1 the same, is then the sum of their products (their correlation). */
+function evened(look: ArrayLike<number>): Float64Array {
+  let [sum, size] = [0, 0];
+  for (let i = 0; i < look.length; i++) sum += look[i]!;
+  const out = new Float64Array(look.length), mean = sum / look.length;
+  for (let i = 0; i < out.length; i++) { const v = (out[i] = look[i]! - mean); size += v * v; }
+  const by = 1 / Math.sqrt(size || 1);
+  for (let i = 0; i < out.length; i++) out[i]! *= by;
+  return out;
+}
+const [one, two] = [new Float32Array(SIDE * SIDE), new Float32Array(SIDE * SIDE)];
+function seen(shapes: readonly OriginShape[]): Float64Array {
+  const [x0, y0, x1, y1] = boxOf(shapes.map((p) => p.at)), s = Math.max(x1 - x0, y1 - y0) / (SIDE - 4), [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  for (let i = 0; i < FINE; i++) { const at = (i / 2 + 0.25 - SIDE / 2) * s; across[i] = cx + at; down[i] = cy + at; }
+  cover.fill(0);
+  for (const { at, hole } of shapes) {
+    fill(at, hidden);
+    if (hole) { const whole = hidden.slice(); fill(hole, hidden); for (let i = 0; i < cover.length; i++) cover[i]! |= whole[i]! & (hidden[i]! ^ 1); } else for (let i = 0; i < cover.length; i++) cover[i]! |= hidden[i]!;
+  }
+  for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) { const k = 2 * j * FINE + 2 * i; one[j * SIDE + i] = (cover[k]! + cover[k + 1]! + cover[k + FINE]! + cover[k + FINE + 1]!) / 4; }
+  soften(one, two, 1); soften(two, one, SIDE); soften(one, two, 1); soften(two, one, SIDE);
+  return evened(one);
+}
+/** How alike two pictures are, 1 the same. */
+function alike(a: Float64Array, b: Float64Array): number {
+  // (Four sums side by side: the processor does them at once.)
+  let [p, q, r, s] = [0, 0, 0, 0];
+  for (let i = 0; i < SIDE * SIDE; i += 4) { p += a[i]! * b[i]!; q += a[i + 1]! * b[i + 1]!; r += a[i + 2]! * b[i + 2]!; s += a[i + 3]! * b[i + 3]!; }
+  return p + q + r + s;
 }
 /** Too like one of the glyphs past this, as it stands (the 40 are as like one another, up to 0.83) and turned any way round, as on the ring. */
 export const TOO_LIKE = { upright: 0.7, any: 0.85 };
@@ -312,8 +357,16 @@ const never = () =>
   );
 /** Like one way round of it past this, and more so than the other by that: a star or a lattice is as like both, and is none. */
 const NEVER_LIKE = { one: 0.56, more: 0.1 };
-let kept: { glyphs: Float32Array[]; never: Float32Array[][] } | null = null;
-const known = () => (kept ??= { glyphs: ORIGIN_GLYPHS.map((g) => Float32Array.from(g, (c) => parseInt(c, 16) / 15)), never: never() });
+/** A picture a quarter turn round. */
+const quarter = (look: Float64Array) => look.map((_, i) => look[(SIDE - 1 - (i % SIDE)) * SIDE + Math.floor(i / SIDE)]!);
+let kept: { glyphs: Float64Array[]; quarters: Float64Array[]; never: Float64Array[][] } | null = null;
+/** The glyphs' pictures, those turned by one, two and three quarters, and the crosses': made once. */
+function known() {
+  if (kept) return kept;
+  const glyphs = ORIGIN_GLYPHS.map((g) => evened(Array.from(g, (c) => Math.fround(parseInt(c, 16) / 15))));
+  const [a, b] = [glyphs.map(quarter), glyphs.map((g) => quarter(quarter(g)))];
+  return (kept = { glyphs, quarters: [...a, ...b, ...b.map(quarter)], never: never() });
+}
 
 /** Its draw so many tries on, whatever it looks like. */
 function draw(seed: number, tries: number): { kind: string; shapes: OriginShape[] } {
@@ -326,19 +379,31 @@ export function turnedOrigin(shapes: readonly OriginShape[], by: number): Origin
   const [c, s] = [Math.cos(by), Math.sin(by)], at = (p: P): P => [50 + (p[0] - 50) * c - (p[1] - 50) * s, 50 + (p[0] - 50) * s + (p[1] - 50) * c];
   return shapes.map((p) => (p.hole ? { at: p.at.map(at), hole: p.hole.map(at) } : { at: p.at.map(at) }));
 }
-/** So many ways round it is compared with the glyphs: on the ring it is seen at any. */
-const ROUND = 24;
-/** How like one of the 40 glyphs it is, as it stands and whichever way round. */
-export function likeGlyphs(shapes: readonly OriginShape[], enough = Infinity): { upright: number; any: number } {
-  const { glyphs } = known(), most = (by: number) => { const look = seen(by ? turnedOrigin(shapes, by) : shapes); return Math.max(...glyphs.map((g) => alike(look, g))); };
-  const upright = most(0);
+/**
+ * The ways round it is compared with the glyphs, as on the ring it is seen at any: 24, but it is drawn at six alone, radians, the glyphs turned by quarters for the others.
+ * (The furthest apart first: one that is too like a glyph is found sooner.)
+ */
+const LEANS = [0, 3, 1, 5, 2, 4].map((i) => (i * Math.PI) / 12);
+const most = (look: Float64Array, others: readonly Float64Array[], enough: number) => {
+  let like = -1;
+  for (const o of others) { like = Math.max(like, alike(look, o)); if (like > enough) break; }
+  return like;
+};
+/** How like one of the 40 glyphs it is, as it stands and whichever way round; no further than `enough`, if it is past it. */
+export function likeGlyphs(shapes: readonly OriginShape[], enough = Infinity, look = seen(shapes)): { upright: number; any: number } {
+  const { glyphs, quarters } = known(), upright = most(look, glyphs, Infinity);
   let any = upright;
-  for (let i = 1; i < ROUND && any <= enough && upright <= TOO_LIKE.upright; i++) any = Math.max(any, most((i * 2 * Math.PI) / ROUND));
+  for (const lean of LEANS) {
+    if (any > enough) break;
+    const turned = lean ? seen(turnedOrigin(shapes, lean)) : look;
+    any = Math.max(any, lean ? most(turned, glyphs, enough) : any);
+    if (any <= enough) any = Math.max(any, most(turned, quarters, enough));
+  }
   return { upright, any };
 }
 /** Whether it looks like a cross with bent arms. */
-export function isBentCross(shapes: readonly OriginShape[]): boolean {
-  const look = seen(shapes), [left, right] = known().never.map((way) => Math.max(...way.map((n) => alike(look, n)))) as [number, number];
+export function isBentCross(shapes: readonly OriginShape[], look = seen(shapes)): boolean {
+  const [left, right] = known().never.map((way) => most(look, way, Infinity)) as [number, number];
   return Math.max(left, right) > NEVER_LIKE.one && Math.abs(left - right) > NEVER_LIKE.more;
 }
 
@@ -370,16 +435,16 @@ const isClean = (shapes: readonly OriginShape[]) =>
   shapes.every((s) => [s.at, ...(s.hole ? [s.hole] : [])].every((l) => CUT.every((by) => { const cut = by ? wider(l, by) : l; return turnOf(cut) * turnOf(l) > 0 && !crossed(cut); })));
 
 const drawn = new Map<string, readonly OriginShape[]>();
-/** The point of origin of the gate at this address, none but its own: its shapes, worked out once (some hundredths of a second). */
+/** The point of origin of the gate at this address, none but its own: its shapes, worked out once (some thousandths of a second). */
 export function originOf(address: string): readonly OriginShape[] {
   const had = drawn.get(address);
   if (had) return had;
   const seed = addressSeed(address);
   for (let tries = 0; tries < 1000; tries++) {
     const { shapes } = draw(seed, tries);
-    if (!isClean(shapes) || isBentCross(shapes)) continue;
-    const like = likeGlyphs(shapes, TOO_LIKE.any);
-    if (like.upright > TOO_LIKE.upright || like.any > TOO_LIKE.any) continue;
+    // (The cheapest to tell first.)
+    const look = seen(shapes);
+    if (most(look, known().glyphs, TOO_LIKE.upright) > TOO_LIKE.upright || isBentCross(shapes, look) || !isClean(shapes) || likeGlyphs(shapes, TOO_LIKE.any, look).any > TOO_LIKE.any) continue;
     drawn.set(address, shapes);
     return shapes;
   }

@@ -121,7 +121,7 @@ Later: other gate types (docs/BACKLOG.md).
 
 ## Each gate's own point of origin (done 2026-12-17, for the owner to try)
 
-- **Every gate has one of its own**, as in the show, in both games: drawn from its address (shared `origin.ts`), never stored, some 30 ms the first time. To the rules and the
+- **Every gate has one of its own**, as in the show, in both games: drawn from its address (shared `origin.ts`), never stored, under 2 ms the first time. To the rules and the
   database all are one glyph, 41 (`OWN_ORIGIN`), that no address holds: so every such gate reaches every other, both ways. Migration 8 gave it to the gates already there; no address
   changed. **Only the worlds whose the show tells keep theirs** (the owner; `lore.ts` `poo`, `originGlyph`): Earth, Abydos, Tollan, Chulak and nine more. Where that is one of
   the 38 shared glyphs, the addresses that hold it stay out of reach from there, one way back: 1.6 % of the pairs of the address book's worlds.

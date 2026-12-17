@@ -1,7 +1,7 @@
 // A gate's own point of origin: its symbol (origin.ts), its place on the ring and on the DHD (ring.ts), and the dialling turning the ring to it.
 import { describe, expect, it } from 'vitest';
 import {
-  DEGREES_PER_SLOT, EMPTY_WORLD, GLYPHS, LORE_PLANETS, OWN_ORIGIN, RING_SLOTS, TIMINGS, TOO_LIKE, isBentCross, likeGlyphs, originGlyph, originKey, originOf, originPath, restingGate,
+  DEGREES_PER_SLOT, EMPTY_WORLD, addressSeed, GLYPHS, LORE_PLANETS, OWN_ORIGIN, RING_SLOTS, TIMINGS, TOO_LIKE, isBentCross, likeGlyphs, originGlyph, originKey, originOf, originPath, restingGate,
   ringAngleOf, ringOf, ringSlotOf, seededAddress, step, type GateEvent, type GateWorld, type PlanetInfo,
 } from '../src/index.js';
 import { ABYDOS, EARTH, TOLLAN } from './fixtures.js';
@@ -13,6 +13,11 @@ describe("a gate's own symbol", () => {
     expect(originPath('MNOPQR')).toBe(originPath('MNOPQR'));
     expect(new Set(GATES.map((g) => originPath(g.address))).size).toBe(GATES.length);
   }, 30_000);
+
+  it('stays what it was: a gate players know does not change its symbol', () => {
+    // (A sum of 150 gates' paths; change it only with the symbols themselves.)
+    expect(addressSeed(GATES.map((g) => originPath(g.address)).join())).toBe(2542735493);
+  });
 
   it('is never like one of the 40 glyphs, whichever way round, nor a cross with bent arms', () => {
     for (const { address } of GATES.slice(0, 60)) {
