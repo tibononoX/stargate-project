@@ -20,9 +20,9 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/src/vec3.rs`
 - `rules/tests/more.rs`
 
-**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`.
+**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`.
 
-Door sum: `616b1240`
+Door sum: `21ac1a2f`
 
 ## In and out
 

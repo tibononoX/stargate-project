@@ -34,8 +34,8 @@ if (first === 'world') {
 } else {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', ...RULES], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the rules are not those of ${COMMIT}:\n${changed}`);
-  // (Only here: these two load the page's world, which the other way reads from its address first.)
-  const [{ bodies, LANDS, lands }, { trees }] = await Promise.all([import('./bodies.ts'), import('./trees.ts')]);
+  // (Only here: these load the page's world, which the other way reads from its address first.)
+  const [{ bodies, LANDS, lands }, { discs, nights, skies }, { trees }] = await Promise.all([import('./bodies.ts'), import('./skies.ts'), import('./trees.ts')]);
   const out = new Out(resolve(top, folder));
   const from = performance.now();
   const done = (what: string) => console.log(`${((performance.now() - from) / 1000).toFixed(0)} s: ${what}`);
@@ -49,6 +49,10 @@ if (first === 'world') {
   lands(out);
   for (const [s, which] of LANDS) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s), String(which)], { cwd: top, stdio: 'inherit' });
   done('the other worlds of 60 systems and more');
+  skies(out, 60);
+  discs(out);
+  nights(out, 1200);
+  done('the light, the bodies and the stars of 60 skies and more');
   trees(out, 60);
   done('the plants of 60 worlds and more');
   for (const s of STORED) map(out, s);
