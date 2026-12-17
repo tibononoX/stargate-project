@@ -21,6 +21,14 @@ scripts/bench/        the benches and shots run in a browser of their own; brows
                       frameProfile.mjs: where a frame of Play in 3D goes on the graphics card, program by program (a script laid into
                       the page times each span between two useProgram with the card's timer; Graphics as they are, or a list of settings,
                       each in turn at the same view; docs/FRAME_RATE_PLAN.md phase 0)
+rust/                 Play in 3D in Rust, the trial (docs/WEBGPU_PLAN.md section 9; a Cargo workspace): draw/ draws the land from 700 m up and the sky by
+                      wgpu, knowing nothing of Windows (land.rs its passes, tiles.rs its colours by sorted tiles, view.rs the data of a view, set.rs what is
+                      bound where, camera.rs the eye moved, times.rs the card's timer); desk/ the program: its window (window.rs), the card and a view timed
+                      or pictured without one (card.rs), files; shaders/ its WGSL, made from the game's GLSL, living and airless worlds' (sort.comp.wgsl
+                      by hand); tools/: game.mjs opens today's game in the Dev app and drives it, writeOut.mjs with inPage.js write out what it gives its
+                      card for a view, toWgsl.mjs the translator (toWgsl.test.mjs, `node --test`), makeShaders.mjs the shaders and data from a view,
+                      compare.mjs two pictures, png.mjs, timeGame.mjs and compileGame.mjs the game's own times. target/, worlds/ (the views, some 0.5 GB
+                      each) and out/ are git-ignored.
 logs/play3d/          Play in 3D's logs, a file a page opened with its debug panel on, written by the dev server (web/playLog.ts): its
                       errors and its flight each second; kept a week, out of the repository (.gitignore).
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),

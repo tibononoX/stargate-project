@@ -15,6 +15,7 @@ pub struct Asked {
     pub unchecked: bool,
     pub tiles: draw::land::By,
     pub salt: Option<u32>,
+    pub one_by_one: bool,
 }
 
 pub struct Card {
@@ -42,7 +43,8 @@ impl Timed {
             let all: Vec<_> = self.passes.iter().filter(|(n, _)| names(n)).collect();
             (0..all.first().map_or(0, |(_, t)| t.len())).map(|k| all.iter().map(|(_, t)| t[k]).sum()).collect()
         };
-        let mut out = format!("land {:.2} ms, sky {:.2} ms, {:.0} frames a second with nothing to wait for", median(&of(&|n| n != "sky")), median(&of(&|n| n == "sky")), self.frames);
+        let mut out =
+            format!("land {:.2} ms, sky {:.2} ms, {:.0} frames a second with nothing to wait for", median(&of(&|n| n != "sky")), median(&of(&|n| n == "sky")), self.frames);
         for (name, t) in &self.passes {
             out += &format!("\n  {name:<9} {:.2} ms", median(t));
         }
@@ -71,7 +73,12 @@ impl Card {
         }
         let instance = wgpu::Instance::new(wanted);
         let surface = window.map(|w| instance.create_surface(w)).transpose().map_err(|e| e.to_string())?;
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, compatible_surface: surface.as_ref(), ..Default::default() })).map_err(|e| e.to_string())?;
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            compatible_surface: surface.as_ref(),
+            ..Default::default()
+        }))
+        .map_err(|e| e.to_string())?;
         let of = adapter.get_info();
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("the card"),
@@ -87,7 +94,15 @@ impl Card {
     pub fn land(&self, asked: &Asked, shaders: &(dyn Files + Sync), files: &dyn Files, target: wgpu::TextureFormat) -> Result<Land, String> {
         let from = Instant::now();
         let clock = move || from.elapsed().as_secs_f64() * 1000.0;
-        Land::new(&self.device, &self.queue, shaders, files, target, Making { unchecked: asked.unchecked, salt: asked.salt, tiles: asked.tiles }, &clock)
+        Land::new(
+            &self.device,
+            &self.queue,
+            shaders,
+            files,
+            target,
+            Making { unchecked: asked.unchecked, salt: asked.salt, one_by_one: asked.one_by_one, tiles: asked.tiles },
+            &clock,
+        )
     }
 
     /// So many frames one after another, with nothing to wait for, after some to warm up.
@@ -130,7 +145,12 @@ impl Card {
     pub fn picture(&self, land: &mut Land) -> Result<Vec<u8>, String> {
         let [w, h] = land.size();
         let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: u64::from(row) * u64::from(h), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("picture"),
+            size: u64::from(row) * u64::from(h),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
         let mut encoder = self.device.create_command_encoder(&Default::default());
         land.draw(&mut encoder, None, None);
         encoder.copy_texture_to_buffer(

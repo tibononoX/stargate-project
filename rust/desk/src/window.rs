@@ -31,6 +31,9 @@ pub fn open(asked: Asked, shaders: Folder, files: Folder, view: &str) -> Result<
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
     events.run_app(&mut app).map_err(|e| e.to_string())?;
+    if let Some(r) = &app.running {
+        println!("{}", r.title);
+    }
     app.failed.map_or(Ok(()), Err)
 }
 
@@ -59,6 +62,7 @@ struct Running {
     looked: Instant,
     seen: Option<SystemTime>,
     told: Instant,
+    title: String,
     frames: u32,
 }
 
@@ -73,19 +77,42 @@ impl Running {
         let inner = window.inner_size();
         let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
         config.format = format;
-        config.present_mode = wgpu::PresentMode::AutoVsync;
+        config.present_mode = if std::env::args().any(|a| a == "--free") { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
         surface.configure(&card.device, &config);
         let mut land = card.land(asked, shaders, files, format)?;
         land.resize(&card.device, &card.queue, [config.width, config.height])?;
         // (A view written out wide, to be turned in: seen as wide as the game has it.)
         let mut first = Camera::of(&land.view.halves[0].see);
         first.wide = first.wide.min(WIDE.to_radians().tan());
+        if std::env::args().any(|a| a == "--full") {
+            window.set_fullscreen(Some(Fullscreen::Borderless(None)));
+        }
         let times = Times::new(&card.device, &card.queue);
         println!("{}; its passes: {}", card.name, land.made.iter().map(|(p, [r, c])| format!("{} {:.0} ms", p.name(), r + c)).collect::<Vec<_>>().join(", "));
-        println!("Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; V: no waiting for the screen; F11; Escape.");
+        println!(
+            "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; V: no waiting for the screen; F11; Escape."
+        );
         let now = Instant::now();
         let speed = (0.4 * land.height()).clamp(40.0, 20_000.0);
-        Ok(Running { window, surface, config, card, land, times, first, eye: first, speed, held: HashSet::new(), looking: false, last: now, looked: now, seen: shaders.changed(), told: now, frames: 0 })
+        Ok(Running {
+            window,
+            surface,
+            config,
+            card,
+            land,
+            times,
+            first,
+            eye: first,
+            speed,
+            held: HashSet::new(),
+            looking: false,
+            last: now,
+            looked: now,
+            seen: shaders.changed(),
+            told: now,
+            title: String::new(),
+            frames: 0,
+        })
     }
 
     /// The eye carried on by the keys that are held.
@@ -152,7 +179,7 @@ impl Running {
             return;
         }
         let land: f64 = self.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
-        self.window.set_title(&format!(
+        let title = format!(
             "Stargate: the land in Rust, {view}: {:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {:.1} km up, {:.0} m/s",
             f64::from(self.frames) / since.as_secs_f64(),
             self.config.width,
@@ -160,7 +187,10 @@ impl Running {
             self.card.name,
             (self.land.height() + self.eye.at[1]) / 1000.0,
             self.speed
-        ));
+        );
+        // (Told on the way out too, for a script that times the window.)
+        self.window.set_title(&title);
+        self.title = title;
         self.told = Instant::now();
         self.frames = 0;
     }

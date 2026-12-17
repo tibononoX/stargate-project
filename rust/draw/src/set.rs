@@ -13,10 +13,24 @@ pub enum What {
     /// A list of numbers.
     List(String),
     /// A texture: its name, its shape and what it holds, whether it is read between its pixels.
-    Texture { name: String, shape: wgpu::TextureViewDimension, of: wgpu::TextureSampleType },
+    Texture {
+        name: String,
+        shape: wgpu::TextureViewDimension,
+        of: wgpu::TextureSampleType,
+    },
     /// A picture a compute pass writes into.
-    Into { name: String, format: wgpu::TextureFormat },
-    Sampler { near: [wgpu::FilterMode; 2], mip: wgpu::FilterMode, round: [wgpu::AddressMode; 2], shadow: bool, smooth: bool, aniso: u16 },
+    Into {
+        name: String,
+        format: wgpu::TextureFormat,
+    },
+    Sampler {
+        near: [wgpu::FilterMode; 2],
+        mip: wgpu::FilterMode,
+        round: [wgpu::AddressMode; 2],
+        shadow: bool,
+        smooth: bool,
+        aniso: u16,
+    },
 }
 
 /// Where one of the frame's numbers lies in its block.
@@ -130,7 +144,9 @@ pub fn layout(device: &wgpu::Device, label: &str, bound: &Bound) -> wgpu::BindGr
                 What::Numbers(_) => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 What::Draw => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: true, min_binding_size: wgpu::BufferSize::new(64) },
                 What::List(_) => wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
-                What::Into { format, .. } => wgpu::BindingType::StorageTexture { access: wgpu::StorageTextureAccess::WriteOnly, format: *format, view_dimension: wgpu::TextureViewDimension::D2 },
+                What::Into { format, .. } => {
+                    wgpu::BindingType::StorageTexture { access: wgpu::StorageTextureAccess::WriteOnly, format: *format, view_dimension: wgpu::TextureViewDimension::D2 }
+                }
                 What::Texture { shape, of, .. } => wgpu::BindingType::Texture { sample_type: *of, view_dimension: *shape, multisampled: false },
                 What::Sampler { shadow: true, .. } => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
                 What::Sampler { smooth: true, .. } => wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
@@ -150,7 +166,13 @@ pub enum Given<'a> {
     View(&'a wgpu::TextureView),
 }
 
-pub fn group<'a>(device: &wgpu::Device, label: &str, layout: &wgpu::BindGroupLayout, bound: &Bound, given: &dyn Fn(&What) -> Result<Given<'a>, String>) -> Result<wgpu::BindGroup, String> {
+pub fn group<'a>(
+    device: &wgpu::Device,
+    label: &str,
+    layout: &wgpu::BindGroupLayout,
+    bound: &Bound,
+    given: &dyn Fn(&What) -> Result<Given<'a>, String>,
+) -> Result<wgpu::BindGroup, String> {
     let samplers: BTreeMap<u32, wgpu::Sampler> = bound
         .iter()
         .filter_map(|(&k, w)| match w {
@@ -198,7 +220,10 @@ mod tests {
         assert_eq!((set.bytes, set.places[0].at), (32, 16));
         assert_eq!(set.shared[0][&0], What::Numbers("frame".into()));
         assert!(matches!(&set.shared[1][&3], What::Texture { shape: wgpu::TextureViewDimension::D2Array, of: wgpu::TextureSampleType::Float { filterable: true }, .. }));
-        assert!(matches!(&set.shared[2][&20], What::Sampler { mip: wgpu::FilterMode::Linear, round: [wgpu::AddressMode::Repeat, wgpu::AddressMode::ClampToEdge], aniso: 8, shadow: false, .. }));
+        assert!(matches!(
+            &set.shared[2][&20],
+            What::Sampler { mip: wgpu::FilterMode::Linear, round: [wgpu::AddressMode::Repeat, wgpu::AddressMode::ClampToEdge], aniso: 8, shadow: false, .. }
+        ));
         assert!(matches!(&set.own["colour.frag"][&2], What::Texture { of: wgpu::TextureSampleType::Uint, .. }));
         assert!(set.own_of(&["land.vert", "far.frag"]).is_empty());
     }

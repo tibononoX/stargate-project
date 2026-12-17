@@ -107,7 +107,14 @@ impl View {
                     for (k, s) in see.iter_mut().enumerate() {
                         *s = number(&w, 7 + k)?;
                     }
-                    view.halves.push(Half { range: [number(&w, 1)?, number(&w, 2)?], pieces: lists[name].clone(), first: number(&w, 4)?, near: number(&w, 5)?, all: number(&w, 6)?, see });
+                    view.halves.push(Half {
+                        range: [number(&w, 1)?, number(&w, 2)?],
+                        pieces: lists[name].clone(),
+                        first: number(&w, 4)?,
+                        near: number(&w, 5)?,
+                        all: number(&w, 6)?,
+                        see,
+                    });
                 }
                 Some("texture") => {
                     let name = word(&w, 1)?;
@@ -158,9 +165,11 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, format: &str,
         dimension: wgpu::TextureDimension::D2,
         format,
         // (The air's picture is drawn anew as the eye climbs.)
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | if name == "u_farAirs" { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() },
+        usage: wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_DST
+            | if name == "u_farAirs" { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() },
         view_formats: &[],
-            texture_binding_view_dimension: None,
+        texture_binding_view_dimension: None,
     });
     let mut bytes = 0;
     for (level, data) in levels.iter().enumerate() {
@@ -202,7 +211,13 @@ impl Depths {
             layout: None,
             vertex: wgpu::VertexState { module: &module, entry_point: None, compilation_options: Default::default(), buffers: &[] },
             primitive: Default::default(),
-            depth_stencil: Some(wgpu::DepthStencilState { format: wgpu::TextureFormat::Depth32Float, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Always), stencil: Default::default(), bias: Default::default() }),
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState { module: &module, entry_point: None, compilation_options: Default::default(), targets: &[] }),
             multiview_mask: None,
@@ -238,7 +253,11 @@ impl Depths {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("depths"),
                 color_attachments: &[],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &view,
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
+                    stencil_ops: None,
+                }),
                 ..Default::default()
             });
             pass.set_pipeline(&self.pipeline);

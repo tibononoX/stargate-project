@@ -3,8 +3,11 @@
 //! From rust/: `cargo run --release -- 1km`. What it may be told:
 //! - a view's name (a folder of `worlds/`), 1km if none;
 //! - `--vulkan`: by Vulkan, not Direct3D 12; `--fxc`: Direct3D's old compiler, not the new one;
-//! - `--unchecked`: the shaders without the checks a page must have; `--salt=7`: their texts changed, so that nothing kept is used;
-//! - `--tiles`: the land coloured by tiles sorted by what they need, not by a triangle over the window; `--compute`: the same by compute, its relief too;
+//! - `--unchecked`: the shaders without the checks a page must have; `--salt=7`: their texts changed, so that nothing kept is used; `--one-by-one`: each
+//!   made alone, to time it;
+//! - `--whole`: the land coloured by one triangle over the window, as the game does it, not by tiles sorted by what they need; `--compute`: the tiles by
+//!   compute, its relief too;
+//! - `--full`: full screen; `--free`: as many frames as the card can, not the screen's own number;
 //! - `--shot=<file>`: the view drawn once, its colours written there, no window; `--time=200`: so many frames timed, no window;
 //! - `--size=1280x720`: the picture's size, the view's own if none; `--eye=30,10,0,200,500`: its eye turned right and down, degrees, then carried to its right,
 //!   up and ahead, m.
@@ -39,7 +42,20 @@ fn run() -> Result<(), String> {
     let from = Instant::now();
     let view = std::env::args().skip(1).find(|a| !a.starts_with("--")).unwrap_or("1km".into());
     let root = files::root()?;
-    let asked = Asked { vulkan: has("vulkan"), fxc: has("fxc"), unchecked: has("unchecked"), tiles: if has("compute") { By::Compute } else if has("tiles") { By::Tiles } else { By::Window }, salt: told("salt").and_then(|v| v.parse().ok()) };
+    let asked = Asked {
+        vulkan: has("vulkan"),
+        fxc: has("fxc"),
+        unchecked: has("unchecked"),
+        tiles: if has("compute") {
+            By::Compute
+        } else if has("whole") {
+            By::Window
+        } else {
+            By::Tiles
+        },
+        salt: told("salt").and_then(|v| v.parse().ok()),
+        one_by_one: has("one-by-one"),
+    };
     let size = told("size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])));
     let shaders = Folder(root.join("shaders"));
     let files = Folder(root.join("worlds").join(&view).join("card"));
@@ -54,7 +70,10 @@ fn run() -> Result<(), String> {
     let card = Card::new(&asked)?;
     println!("{}", card.name);
     let mut land = card.land(&asked, &shaders, &files, wgpu::TextureFormat::Rgba8Unorm)?;
-    println!("ready in {:.1} s", from.elapsed().as_secs_f64());
+    println!("ready in {:.1} s, its programs made in {:.2} s", from.elapsed().as_secs_f64(), land.took / 1000.0);
+    let first = Instant::now();
+    card.picture(&mut land)?;
+    println!("the first picture drawn and read in {:.2} s", first.elapsed().as_secs_f64());
     for (pass, [read, made]) in &land.made {
         println!("  {:<9} read {read:>6.0} ms, compiled {made:>7.0} ms", pass.name());
     }

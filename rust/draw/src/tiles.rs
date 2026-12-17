@@ -57,7 +57,14 @@ impl Tiles {
         let whole = |view_dimension| wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Uint, view_dimension, multisampled: false };
         let sort_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("sort"),
-            entries: &[entry(2, whole(wgpu::TextureViewDimension::D2Array)), entry(30, whole(wgpu::TextureViewDimension::D2)), entry(33, list), entry(34, list), entry(35, list), entry(36, list)],
+            entries: &[
+                entry(2, whole(wgpu::TextureViewDimension::D2Array)),
+                entry(30, whole(wgpu::TextureViewDimension::D2)),
+                entry(33, list),
+                entry(34, list),
+                entry(35, list),
+                entry(36, list),
+            ],
         });
         let layouts = ["relief.comp", "colour.comp", "colour.tile"].map(|name| {
             let bound = set.own_of(&[name]);
@@ -86,8 +93,18 @@ impl Tiles {
     /// Its lists for a window so large.
     pub fn fit(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], p: &Pictures<'_>) -> Result<(), String> {
         let tiles = size[0].div_ceil(8) * size[1].div_ceil(8);
-        let list = device.create_buffer(&wgpu::BufferDescriptor { label: Some("the tiles"), size: 8 * u64::from(tiles) * KINDS as u64, usage: wgpu::BufferUsages::STORAGE, mapped_at_creation: false });
-        let burning = device.create_buffer(&wgpu::BufferDescriptor { label: Some("each tile's volcanoes"), size: 4 * u64::from(tiles), usage: wgpu::BufferUsages::STORAGE, mapped_at_creation: false });
+        let list = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("the tiles"),
+            size: 8 * u64::from(tiles) * KINDS as u64,
+            usage: wgpu::BufferUsages::STORAGE,
+            mapped_at_creation: false,
+        });
+        let burning = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("each tile's volcanoes"),
+            size: 4 * u64::from(tiles),
+            usage: wgpu::BufferUsages::STORAGE,
+            mapped_at_creation: false,
+        });
         let begun: Vec<u8> = [0u32; 4].into_iter().chain((0..KINDS).flat_map(|_| [ACROSS, 0, 1])).chain((0..KINDS).flat_map(|_| [4, 0, 0, 0])).flat_map(u32::to_le_bytes).collect();
         queue.write_buffer(&self.fresh, 0, &begun);
         let view = |binding, v| wgpu::BindGroupEntry { binding, resource: wgpu::BindingResource::TextureView(v) };
@@ -117,12 +134,25 @@ impl Tiles {
             _ => Err(format!("{what:?} in a tile's group")),
         };
         let [relief, colour, squares] = &self.layouts;
-        self.lists = Some(Lists { size, sort, relief: set::group(device, "relief.comp", &relief.1, &relief.0, &given)?, colour: set::group(device, "colour.comp", &colour.1, &colour.0, &given)?, squares: set::group(device, "colour.tile", &squares.1, &squares.0, &given)? });
+        self.lists = Some(Lists {
+            size,
+            sort,
+            relief: set::group(device, "relief.comp", &relief.1, &relief.0, &given)?,
+            colour: set::group(device, "colour.comp", &colour.1, &colour.0, &given)?,
+            squares: set::group(device, "colour.tile", &squares.1, &squares.0, &given)?,
+        });
         Ok(())
     }
 
     /// Its programs whose text is not the one they were made from made again. Answers which were made, and what is wrong.
-    pub fn load(&mut self, device: &wgpu::Device, shaders: &(dyn Files + Sync), kind: &str, shared: &[wgpu::BindGroupLayout; 3], making: &Making) -> (Vec<&'static str>, Vec<String>) {
+    pub fn load(
+        &mut self,
+        device: &wgpu::Device,
+        shaders: &(dyn Files + Sync),
+        kind: &str,
+        shared: &[wgpu::BindGroupLayout; 3],
+        making: &Making,
+    ) -> (Vec<&'static str>, Vec<String>) {
         let texts = || -> Result<Vec<(&'static str, String)>, String> {
             let first = shaders.text(&format!("{kind}/land.wgsl"))?;
             let of = |name: &str| shaders.text(name).map(|t| format!("{first}\n{t}"));
@@ -138,7 +168,11 @@ impl Tiles {
         };
         let made = |name: &'static str, text: &str, own: &wgpu::BindGroupLayout, constants: &[(&str, f64)]| -> Result<wgpu::ComputePipeline, String> {
             let module = module(device, name, text, making.unchecked)?;
-            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(name), bind_group_layouts: &[Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(own)], immediate_size: 0 });
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(name),
+                bind_group_layouts: &[Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(own)],
+                immediate_size: 0,
+            });
             let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
             let inner = device.push_error_scope(wgpu::ErrorFilter::Internal);
             let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -161,32 +195,55 @@ impl Tiles {
         let square = |text: &str, k: usize| -> Result<[wgpu::RenderPipeline; 2], String> {
             let name = "colour.tile";
             let module = module(device, name, text, making.unchecked)?;
-            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(name), bind_group_layouts: &[Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(&self.layouts[2].1)], immediate_size: 0 });
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(name),
+                bind_group_layouts: &[Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(&self.layouts[2].1)],
+                immediate_size: 0,
+            });
             let constants = of_kind(k);
             let compilation_options = wgpu::PipelineCompilationOptions { constants: &constants, zero_initialize_workgroup_memory: true };
             let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
             let inner = device.push_error_scope(wgpu::ErrorFilter::Internal);
-            let made = [true, false].map(|mark| device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(name),
-                layout: Some(&layout),
-                vertex: wgpu::VertexState { module: &module, entry_point: Some(if mark { "mark" } else { "vs" }), compilation_options: compilation_options.clone(), buffers: &[] },
-                primitive: wgpu::PrimitiveState { topology: if mark { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(false),
-                    depth_compare: Some(wgpu::CompareFunction::Always),
-                    // (Its tiles' own pixels, 1 in their two lowest bits, given their kind above them: `marked`. Then all eight looked at.)
-                    stencil: {
-                        let face = wgpu::StencilFaceState { compare: wgpu::CompareFunction::Equal, pass_op: if mark { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Keep }, ..Default::default() };
-                        wgpu::StencilState { front: face, back: face, read_mask: if mark { 3 } else { 0xff }, write_mask: if mark { 0xff } else { 0 } }
+            let made = [true, false].map(|mark| {
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some(name),
+                    layout: Some(&layout),
+                    vertex: wgpu::VertexState {
+                        module: &module,
+                        entry_point: Some(if mark { "mark" } else { "vs" }),
+                        compilation_options: compilation_options.clone(),
+                        buffers: &[],
                     },
-                    bias: Default::default(),
-                }),
-                multisample: Default::default(),
-                fragment: (!mark).then(|| wgpu::FragmentState { module: &module, entry_point: Some("fs"), compilation_options: compilation_options.clone(), targets: &[Some(wgpu::ColorTargetState { format: COLOUR, blend: None, write_mask: wgpu::ColorWrites::ALL })] }),
-                multiview_mask: None,
-                cache: None,
-            }));
+                    primitive: wgpu::PrimitiveState {
+                        topology: if mark { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList },
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: DEPTH,
+                        depth_write_enabled: Some(false),
+                        depth_compare: Some(wgpu::CompareFunction::Always),
+                        // (Its tiles' own pixels, 1 in their two lowest bits, given their kind above them: `marked`. Then all eight looked at.)
+                        stencil: {
+                            let face = wgpu::StencilFaceState {
+                                compare: wgpu::CompareFunction::Equal,
+                                pass_op: if mark { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Keep },
+                                ..Default::default()
+                            };
+                            wgpu::StencilState { front: face, back: face, read_mask: if mark { 3 } else { 0xff }, write_mask: if mark { 0xff } else { 0 } }
+                        },
+                        bias: Default::default(),
+                    }),
+                    multisample: Default::default(),
+                    fragment: (!mark).then(|| wgpu::FragmentState {
+                        module: &module,
+                        entry_point: Some("fs"),
+                        compilation_options: compilation_options.clone(),
+                        targets: &[Some(wgpu::ColorTargetState { format: COLOUR, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+                    }),
+                    multiview_mask: None,
+                    cache: None,
+                })
+            });
             for e in [now(inner.pop()), now(scope.pop())] {
                 if let Some(Some(e)) = e {
                     return Err(format!("{name}: {e}"));
@@ -254,7 +311,14 @@ impl Tiles {
     }
 
     /// The colours of every pixel of the land that crosses no edge (by compute, its relief before them), `into` the land's colour where `marks` let it.
-    pub fn draw(&self, encoder: &mut wgpu::CommandEncoder, shared: &[wgpu::BindGroup; 3], into: Option<wgpu::RenderPassColorAttachment<'_>>, marks: [Option<wgpu::RenderPassDepthStencilAttachment<'_>>; 2], mut times: Option<&mut Times>) {
+    pub fn draw(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        shared: &[wgpu::BindGroup; 3],
+        into: Option<wgpu::RenderPassColorAttachment<'_>>,
+        marks: [Option<wgpu::RenderPassDepthStencilAttachment<'_>>; 2],
+        mut times: Option<&mut Times>,
+    ) {
         let (Some(lists), Some(sort)) = (&self.lists, &self.sort) else { return };
         encoder.copy_buffer_to_buffer(&self.fresh, 0, &self.counts, 0, 16);
         encoder.copy_buffer_to_buffer(&self.fresh, 16, &self.starts, 0, 12 * KINDS as u64);
@@ -279,7 +343,14 @@ impl Tiles {
             let [write, read] = marks;
             let colours = [into];
             for (step, name, into, marks) in [(0, "mark", &colours[..0], write), (1, "colour", &colours[..], read)] {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: into, depth_stencil_attachment: marks, timestamp_writes: times.as_deref_mut().map(|t| t.drawing(name)), occlusion_query_set: None, multiview_mask: None });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some(name),
+                    color_attachments: into,
+                    depth_stencil_attachment: marks,
+                    timestamp_writes: times.as_deref_mut().map(|t| t.drawing(name)),
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
                 for (k, g) in shared.iter().enumerate() {
                     pass.set_bind_group(k as u32, g, &[]);
                 }

@@ -30,6 +30,8 @@ pub struct Making {
     pub unchecked: bool,
     /// Changes the text of each, so that no compiler kept it: what a first start takes.
     pub salt: Option<u32>,
+    /// One after another, not all at once: how long each takes alone.
+    pub one_by_one: bool,
     /// How the land's colours are worked out where no edge crosses them (tiles.rs).
     pub tiles: By,
 }
@@ -137,7 +139,7 @@ impl Buffers {
                 format,
                 usage: usage | wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
-            texture_binding_view_dimension: None,
+                texture_binding_view_dimension: None,
             })
         };
         let read = wgpu::TextureUsages::TEXTURE_BINDING;
@@ -152,7 +154,14 @@ impl Buffers {
         let four_depth = texture("the view's depth", DEPTH, 1, 4, 4, wgpu::TextureUsages::empty());
         Buffers {
             size: [w, h],
-            g: std::array::from_fn(|k| g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k as u32, array_layer_count: Some(1), ..Default::default() })),
+            g: std::array::from_fn(|k| {
+                g.create_view(&wgpu::TextureViewDescriptor {
+                    dimension: Some(wgpu::TextureViewDimension::D2),
+                    base_array_layer: k as u32,
+                    array_layer_count: Some(1),
+                    ..Default::default()
+                })
+            }),
             g_all: whole(&g),
             w: whole(&w_),
             n: whole(&n),
@@ -194,6 +203,8 @@ pub struct Land {
     shown: wgpu::BindGroup,
     /// How long each pass took to make, ms: its text read and checked; compiled.
     pub made: BTreeMap<Pass, [f64; 2]>,
+    /// And all of them, as they were last made, ms.
+    pub took: f64,
 }
 
 /// What changes as the eye moves, as it was where the view was taken.
@@ -238,7 +249,9 @@ impl First {
 /// What a set's shared groups are bound to: the view's own.
 fn of_view<'a>(view: &'a View, set: &str, what: &What) -> Result<Given<'a>, String> {
     match what {
-        What::Numbers(name) => view.numbers.get(if name == "frame" { set } else { name }).or(view.numbers.get(&format!("{set}.{name}"))).map(Given::Buffer).ok_or(format!("{name} is not in the view")),
+        What::Numbers(name) => {
+            view.numbers.get(if name == "frame" { set } else { name }).or(view.numbers.get(&format!("{set}.{name}"))).map(Given::Buffer).ok_or(format!("{name} is not in the view"))
+        }
         What::List(name) => view.numbers.get(name).map(Given::Buffer).ok_or(format!("{name} is not in the view")),
         What::Texture { name, .. } => view.pictures.get(name).map(Given::View).ok_or(format!("{name} is not in the view")),
         _ => Err("a draw's own in a shared group".into()),
@@ -247,7 +260,15 @@ fn of_view<'a>(view: &'a View, set: &str, what: &What) -> Result<Given<'a>, Stri
 
 impl Land {
     /// `shaders`: the folder of every kind of world's; `files`: the view's own. `clock`: ms, the program's.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, shaders: &(dyn Files + Sync), files: &dyn Files, target: wgpu::TextureFormat, making: Making, clock: &(dyn Fn() -> f64 + Sync)) -> Result<Land, String> {
+    pub fn new(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        shaders: &(dyn Files + Sync),
+        files: &dyn Files,
+        target: wgpu::TextureFormat,
+        making: Making,
+        clock: &(dyn Fn() -> f64 + Sync),
+    ) -> Result<Land, String> {
         let view = View::new(device, queue, files)?;
         let read = |name: &str| shaders.text(&format!("{}/{name}", view.kind));
         let mut sets = vec![Set::read(&read("land.txt")?)?, Set::read(&read("sky.txt")?)?];
@@ -264,13 +285,37 @@ impl Land {
         };
         let groups = (0..sets.len()).map(|k| groups(k, SETS[k])).collect::<Result<Vec<_>, _>>()?;
         let first = First::of(&view, &sets[0])?;
-        let draws = device.create_buffer(&wgpu::BufferDescriptor { label: Some("draws"), size: STEP * view.halves.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let draws = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("draws"),
+            size: STEP * view.halves.len() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
         let buffers = Buffers::new(device, view.size);
         let show = showing(device, target);
         let shown = shown(device, &show, &buffers);
         let can = making.tiles == By::Tiles || making.tiles == By::Compute && device.features().contains(wgpu::Features::SUBGROUP);
         let tiles = can.then(|| Tiles::new(device, &sets[0], making.tiles));
-        let mut land = Land { first, eye: None, climbed: false, tiles, view, making, sets, groups, texts: HashMap::new(), pipelines: BTreeMap::new(), own_layouts: BTreeMap::new(), own: BTreeMap::new(), draws, buffers, show, shown, made: BTreeMap::new() };
+        let mut land = Land {
+            first,
+            eye: None,
+            climbed: false,
+            tiles,
+            view,
+            making,
+            sets,
+            groups,
+            texts: HashMap::new(),
+            pipelines: BTreeMap::new(),
+            own_layouts: BTreeMap::new(),
+            own: BTreeMap::new(),
+            draws,
+            buffers,
+            show,
+            shown,
+            made: BTreeMap::new(),
+            took: 0.0,
+        };
         for pass in land.passes() {
             let (v, f) = pass.shaders();
             let bound = land.sets[pass.set()].own_of(&[v.unwrap_or(""), f]);
@@ -405,6 +450,7 @@ impl Land {
     /// The passes whose text is not the one they were made from made again, each on a thread of its own; those that fail left as they were, with what is
     /// wrong. Answers which were made.
     pub fn load(&mut self, device: &wgpu::Device, shaders: &(dyn Files + Sync), clock: &(dyn Fn() -> f64 + Sync)) -> (Vec<&'static str>, Vec<String>) {
+        let began = clock();
         let mut errors = Vec::new();
         let mut todo = Vec::new();
         for pass in self.passes() {
@@ -434,10 +480,15 @@ impl Land {
             }
         }
         let this = &*self;
-        let made: Vec<_> = std::thread::scope(|s| {
-            let all: Vec<_> = todo.iter().map(|(pass, v, f)| (*pass, s.spawn(move || this.pipeline(device, *pass, v, f, clock)))).collect();
-            all.into_iter().map(|(pass, t)| (pass, t.join().unwrap_or_else(|_| Err(format!("{}: its compiler gave up", pass.name()))))).collect()
-        });
+        // (A page's WebAssembly has no threads unless it is built for them.)
+        let made: Vec<_> = if this.making.one_by_one || cfg!(target_arch = "wasm32") {
+            todo.iter().map(|(pass, v, f)| (*pass, this.pipeline(device, *pass, v, f, clock))).collect()
+        } else {
+            std::thread::scope(|s| {
+                let all: Vec<_> = todo.iter().map(|(pass, v, f)| (*pass, s.spawn(move || this.pipeline(device, *pass, v, f, clock)))).collect();
+                all.into_iter().map(|(pass, t)| (pass, t.join().unwrap_or_else(|_| Err(format!("{}: its compiler gave up", pass.name()))))).collect()
+            })
+        };
         let mut done = Vec::new();
         for (pass, result) in made {
             match result {
@@ -454,6 +505,7 @@ impl Land {
             done.extend(more);
             errors.extend(wrong);
         }
+        self.took = clock() - began;
         (done, errors)
     }
 
@@ -463,11 +515,19 @@ impl Land {
         let (v, f) = (module(device, name, vertex, self.making.unchecked)?, module(device, name, fragment, self.making.unchecked)?);
         let read = clock();
         let groups = &self.groups[pass.set()];
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(name), bind_group_layouts: &[Some(&groups.layouts[0]), Some(&groups.layouts[1]), Some(&groups.layouts[2]), Some(&self.own_layouts[&pass].1)], immediate_size: 0 });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some(name),
+            bind_group_layouts: &[Some(&groups.layouts[0]), Some(&groups.layouts[1]), Some(&groups.layouts[2]), Some(&self.own_layouts[&pass].1)],
+            immediate_size: 0,
+        });
         let pieces = matches!(pass, Pass::Pack | Pass::Near | Pass::Far | Pass::Copy);
         let buffers = [
             Some(wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &wgpu::vertex_attr_array![0 => Float32x2] }),
-            Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4] }),
+            Some(wgpu::VertexBufferLayout {
+                array_stride: 64,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes: &wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4],
+            }),
         ];
         let stencil = |compare, pass_op, write_mask| {
             let face = wgpu::StencilFaceState { compare, fail_op: wgpu::StencilOperation::Keep, depth_fail_op: wgpu::StencilOperation::Keep, pass_op };
@@ -496,8 +556,17 @@ impl Land {
             label: Some(name),
             layout: Some(&layout),
             vertex: wgpu::VertexState { module: &v, entry_point: Some("vs"), compilation_options: Default::default(), buffers: if pieces { &buffers } else { &[] } },
-            primitive: wgpu::PrimitiveState { topology: if pass == Pass::Sky { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-            depth_stencil: (pass != Pass::Air).then(|| wgpu::DepthStencilState { format: DEPTH, depth_write_enabled: Some(write), depth_compare: Some(compare), stencil, bias: wgpu::DepthBiasState { constant: bias[0], slope_scale: bias[1] as f32, clamp: 0.0 } }),
+            primitive: wgpu::PrimitiveState {
+                topology: if pass == Pass::Sky { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList },
+                ..Default::default()
+            },
+            depth_stencil: (pass != Pass::Air).then(|| wgpu::DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(write),
+                depth_compare: Some(compare),
+                stencil,
+                bias: wgpu::DepthBiasState { constant: bias[0], slope_scale: bias[1] as f32, clamp: 0.0 },
+            }),
             multisample: wgpu::MultisampleState { count: if matches!(pass, Pass::Copy | Pass::Sky) { 4 } else { 1 }, ..Default::default() },
             fragment: Some(wgpu::FragmentState { module: &f, entry_point: Some("fs"), compilation_options: Default::default(), targets: &targets }),
             multiview_mask: None,
@@ -558,7 +627,13 @@ impl Land {
             Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })
         }
         // (The land's depth read only, its stencil written or not.)
-        let marks = |write: bool| Some(wgpu::RenderPassDepthStencilAttachment { view: &b.depth, depth_ops: None, stencil_ops: write.then_some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }) });
+        let marks = |write: bool| {
+            Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &b.depth,
+                depth_ops: None,
+                stencil_ops: write.then_some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }),
+            })
+        };
         fn shared(pass: &mut wgpu::RenderPass<'_>, groups: &Groups) {
             for (k, g) in groups.bound.iter().enumerate() {
                 pass.set_bind_group(k as u32, g, &[]);
@@ -566,14 +641,25 @@ impl Land {
         }
         macro_rules! pass {
             ($name:expr, $colours:expr, $depth:expr) => {{
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some($name), color_attachments: $colours, depth_stencil_attachment: $depth, timestamp_writes: times.as_deref_mut().map(|t| t.drawing($name)), occlusion_query_set: None, multiview_mask: None });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some($name),
+                    color_attachments: $colours,
+                    depth_stencil_attachment: $depth,
+                    timestamp_writes: times.as_deref_mut().map(|t| t.drawing($name)),
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
                 shared(&mut pass, &self.groups[0]);
                 pass
             }};
         }
         {
             let into: Vec<_> = b.g.iter().chain([&b.w]).map(|v| onto(v, clear)).collect();
-            let depth = Some(wgpu::RenderPassDepthStencilAttachment { view: &b.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: keep }), stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: keep }) });
+            let depth = Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &b.depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: keep }),
+                stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: keep }),
+            });
             let mut pass = pass!("pack", &into, depth);
             pass.set_stencil_reference(1);
             self.pieces(&mut pass, Pass::Pack, None);
@@ -602,14 +688,22 @@ impl Land {
             self.pieces(&mut pass, Pass::Far, Some(false));
         }
         {
-            let depth = Some(wgpu::RenderPassDepthStencilAttachment { view: &b.four_depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: keep }), stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Discard }) });
+            let depth = Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &b.four_depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: keep }),
+                stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Discard }),
+            });
             let mut pass = pass!("copy", &[onto(&b.four, clear)], depth);
             self.pieces(&mut pass, Pass::Copy, None);
         }
         {
             let mut colour = onto(&b.four, wgpu::LoadOp::Load).unwrap();
             colour.resolve_target = Some(&b.out_view);
-            let depth = Some(wgpu::RenderPassDepthStencilAttachment { view: &b.four_depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Discard }), stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Discard }) });
+            let depth = Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &b.four_depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Discard }),
+                stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Discard }),
+            });
             let mut pass = pass!("sky", &[Some(colour)], depth);
             shared(&mut pass, &self.groups[1]);
             pass.set_pipeline(&self.pipelines[&Pass::Sky]);
@@ -658,7 +752,7 @@ pub(crate) fn salted(text: &str, salt: u32) -> String {
     let n = salt % 1_000_000 + 7;
     text.replace("  return o;\n}", &format!("  return o + {:.12};\n}}", f64::from(n) * 1e-12))
         .replace("textureStore(into, p, o);", &format!("textureStore(into, p, o + {:.12});", f64::from(n) * 1e-12))
-        .replace("return Out(o);", &format!("return Out(o + {:.12});", f64::from(n) * 1e-12))
+        .replace("return Out(o);", &if text.contains("o: vec4f") { format!("return Out(o + {:.12});", f64::from(n) * 1e-12) } else { "return Out(o);".into() })
         .replace("fn wAt(p: vec2i) -> f32 {", &format!("fn wAt(p: vec2i) -> f32 {{\n  if (p.x == -{n}) {{ return 0.5; }}"))
         .replace("fn fromG() {", &format!("fn fromG() {{\n  if (gl_FragCoord.x < -{n}.0) {{ return; }}"))
         .replace("fn slopesAt(slot: i32, t: vec2f) -> vec4f {", &format!("fn slopesAt(slot: i32, t: vec2f) -> vec4f {{\n  if (t.x < -{n}.0) {{ return vec4f(0.0); }}"))
@@ -695,7 +789,11 @@ fn showing(device: &wgpu::Device, target: wgpu::TextureFormat) -> wgpu::RenderPi
     })
 }
 fn shown(device: &wgpu::Device, show: &wgpu::RenderPipeline, b: &Buffers) -> wgpu::BindGroup {
-    device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("show"), layout: &show.get_bind_group_layout(0), entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&b.out_view) }] })
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("show"),
+        layout: &show.get_bind_group_layout(0),
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&b.out_view) }],
+    })
 }
 
 #[cfg(test)]
@@ -704,7 +802,7 @@ mod tests {
 
     #[test]
     fn a_salted_shader_is_another() {
-        let text = "fn fromG() {\n}\nreturn Out(o);";
+        let text = "var<private> o: vec4f;\nfn fromG() {\n}\nreturn Out(o);";
         assert_ne!(salted(text, 1), text);
         assert_ne!(salted(text, 1), salted(text, 2));
     }

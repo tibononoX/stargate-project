@@ -64,4 +64,11 @@ function compared(view, ours) {
   writeFileSync(join(out, `${view}-game.png`), png(w, h, A));
   writeFileSync(join(out, `${view}-rust.png`), png(w, h, B));
   writeFileSync(join(out, `${view}-apart.png`), png(w, h, D));
+  // (The game's on the left, ours on the right, each at half its size.)
+  const [hw, hh] = [w >> 1, h >> 1];
+  const side = Buffer.alloc(3 * 2 * hw * hh);
+  [A, B].forEach((from, s) => {
+    for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) for (let k = 0; k < 3; k++) side[3 * (y * 2 * hw + s * hw + x) + k] = [0, 1].reduce((n, j) => n + from[3 * ((2 * y + j) * w + 2 * x) + k] + from[3 * ((2 * y + j) * w + 2 * x + 1) + k], 0) / 4;
+  });
+  writeFileSync(join(out, `${view}-side.png`), png(2 * hw, hh, side));
 }

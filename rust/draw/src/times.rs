@@ -1,7 +1,7 @@
 //! The card's own time for each pass, by its timestamps: read back a few frames later, never waited for.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const PASSES: u32 = 16;
 /// How many frames' answers are on their way at once.
@@ -36,10 +36,20 @@ impl Times {
         let bytes = u64::from(PASSES) * 16;
         Some(Times {
             set: device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("times"), ty: wgpu::QueryType::Timestamp, count: PASSES * 2 }),
-            resolved: device.create_buffer(&wgpu::BufferDescriptor { label: Some("times"), size: bytes, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false }),
+            resolved: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("times"),
+                size: bytes,
+                usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            }),
             away: (0..AWAY)
                 .map(|_| Reading {
-                    buffer: device.create_buffer(&wgpu::BufferDescriptor { label: Some("times read"), size: bytes, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }),
+                    buffer: device.create_buffer(&wgpu::BufferDescriptor {
+                        label: Some("times read"),
+                        size: bytes,
+                        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                        mapped_at_creation: false,
+                    }),
                     names: Vec::new(),
                     there: Arc::default(),
                     busy: false,

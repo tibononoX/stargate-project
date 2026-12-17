@@ -1,7 +1,8 @@
 # Play in 3D on WebGPU: what it would take, and what it would give
 
 The owner, 2026-12-16: "tell me what it would take to convert all of our 3D game to WebGPU [...] include architecture changes if needed, the way we use textures etc, and
-what are the best efficient stuff we'd gain from webGPU as we complexify". Nothing is started, nothing is decided. Phase 0 below is made to settle it with figures.
+what are the best efficient stuff we'd gain from webGPU as we complexify". Then: "Full rust for it, we'll use WebAssembly later for the web part". **The trial (phase 0) is done: section 9**, on the
+branch `rust-conversion`. Sections 1 to 7 are as they were written before it; nothing after phase 0 is started.
 
 ## 1. What there is to convert (counted 2026-12-16, at bf895611)
 
@@ -90,7 +91,7 @@ Times are Claude's own, guessed from the lines to write and the checks; the owne
 
 | | What | Time |
 |---|---|---|
-| **0. The trial** | The land from 700 m up alone, on real worlds, behind a switch: its passes in compute, by tiles. Measured: compile time, ms, memory, the picture | 2 to 3 h |
+| **0. The trial** | **Done, 2026-12-17, in Rust (section 9)**: the land from 700 m up alone, on real worlds. Measured: compile time, ms, memory, the picture | 2 to 3 h; took 2 |
 | 1. The ground floor | Device, pipelines, groups, frame graph, WGSL's shared pieces, the two-version checker | 1 to 2 h |
 | 2. The world's data | Map tiles, patches, lattices by compute, into buffers | 2 to 3 h |
 | 3. Land, sea, sky, air, shadows | The bulk of it | 4 to 6 h |
@@ -100,12 +101,12 @@ Times are Claude's own, guessed from the lines to write and the checks; the owne
 
 **Go on after 0 only if** the picture is the same, the land takes no longer than now (better: a third less), and its programs compile at least twice as fast.
 
-**To decide, by the owner:** whether to do phase 0; then, if it passes, when the look stands still for phases 1 to 6, and whether cards without WebGPU are dropped.
+**To decide, by the owner:** when the look stands still for phases 1 to 6, and whether cards without WebGPU are dropped.
 
 ## 7. Or something stronger, standalone?
 
 The owner, 2026-12-16: "Is WebGPU the best choice or is there even better? I'm not afraid of going standalone". Claude's advice: WebGPU in the desktop app, its shaders written so that a
-standalone game can take them later. Not decided.
+standalone game can take them later. The owner chose otherwise: all in Rust (section 8).
 
 | | What it adds over WebGPU in Chromium | What it costs |
 |---|---|---|
@@ -140,8 +141,63 @@ Claude's own hours, guesses: writing is the small part (some 1 h for the drawing
 **The Rust core**: the drawing and the heavy sums written in Rust with wgpu, compiled to WebAssembly and run inside today's app and site; React's panels, the sound, the flight and the tools stay in
 TypeScript. The same Rust compiled for Windows is the standalone game's, and there wgpu has what Chromium has not. Its limits while inside Chromium are Chromium's (section 2).
 
-**Advice, given that aim:** the Rust core, its trial first (phase 0 in Rust, 3 to 5 h). It replaces section 7's advice (TypeScript first), which would have the drawing code written twice on the way to
-standalone. The trial's bounds stay phase 0's, with two more: a shader's change seen in the running game within a second or so, a Rust change within some ten.
+**Chosen by the owner, 2026-12-16: all Rust, standalone; native now, the web version by WebAssembly later.** ("Full rust for it, we'll use WebAssembly later for the web part".) Claude had advised the Rust
+core inside today's app; that way is not taken. What it asks of the code: the drawing knows nothing of Windows, and uses only what a browser's WebGPU also has, or has a way without it.
+The trial's bounds stay phase 0's, with two more: a shader's change seen in the running game within a second or so, a Rust change within some ten. The hours above are the guesses made before the
+trial; after it: section 9.
+
+## 9. The trial, done (2026-12-17)
+
+**What was made**, in `rust/` (docs/layout/01): a program drawing the land from 700 m up and the sky behind it, by wgpu 31, on Direct3D 12 and Vulkan. `draw` draws, given a device, and knows nothing of
+Windows; `desk` is its window, its keys, its files. Crates: wgpu, winit (the window), pollster (waiting for the card).
+- **The world is not made by it.** A script writes out what today's game gives its card for a view (the maps, the tiles, the pieces, every number) and the picture it makes of it. So both draw exactly the same.
+- **Its shaders are the game's own**, put into WGSL by a translator of ours (`rust/tools/toWgsl.mjs`), words and names kept. Of Play in 3D's 116 shader texts it takes 102 already; the rest use three things it was
+  not taught (points, `mat4x3`, `gl_DepthRange`). Only those of the land, the sky and the air were drawn with. It can be run again after each change of the game's.
+- **One flies over it**, but not far: the pieces, their fineness, the land's shadow and the sky's picture stay those of where the view was written out; the air is worked out anew as one climbs.
+  Flying on for good asks for the world to be made in Rust: the map's tiles, the pieces, the sky (phases 2 and 3).
+
+**Against today's game** at 8423800a, world 3000 and its Moon c (no air), 2560 x 1440, RTX 4060 Ti, no other copy open, three rounds within 0.3 ms. The land alone, ms:
+
+| From | The game (WebGL, Direct3D 11) | Rust, translated as it is: Direct3D 12, Vulkan | Rust, by sorted tiles: Direct3D 12, Vulkan |
+|---|---|---|---|
+| 1 km | 11.9 | 9.6, 8.7 | **7.9, 7.8** |
+| 1.5 km | 12.5 | 10.2, 9.1 | **8.4, 8.3** |
+| 2.5 km | 12.8 | 10.8, 9.7 | **9.0, 8.8** |
+| 37 km | 13.5 | 16.1, 13.8 | **13.0, 13.0** |
+| Moon c, 12 km | 17.3 | 17.6, 17.8 | **17.2, 17.1** |
+
+Frames a second, full screen, not held to the screen's: 97 at 1 km, 76 at 37, 59 over the moon (Vulkan 98, 78, 55). Not to be set against the game's 56, 60 and 52: it draws its trees and the rest, and is held to 60.
+
+| Bound | | |
+|---|---|---|
+| The same picture (mean 0.2 of 255, 99.9 % within 3) | **met** | worst of five views: mean 0.009, 99.9 % within 1 on Direct3D 12; 0.066 and 3 on Vulkan. The few pixels off are single ones, on rivers' banks and ridges |
+| The land no slower; better: a third less | **met**; the third less from 1 to 2.5 km alone (30 to 34 %) | 4 % less at 37 km; the same over the moon |
+| Compiling twice as fast | **met**, 6 to 19 times | the same eight programs, never compiled: the game 51 s all at once, 107 one by one; Direct3D 12 5 to 8 s, 12 to 17; Vulkan 2.7 to 3.8 s, 7 to 9. With each kind of tile's own: 9 to 17 s, 4.5 to 6.2 |
+| A shader's change shown in a second | **missed** for the biggest | the colours' 2.2 to 2.8 s (Vulkan), 3.7 to 4.8 (Direct3D 12); the relief's 0.2 to 0.3 |
+| A Rust change in ten | **met** | 1.7 s to build, some 1.6 to start and draw; but these are 2,500 lines, not a game's |
+
+- **Once kept**: Vulkan 0.05 s, the game 0.3, Direct3D 12 3 to 5: wgpu compiles its text each time. To keep what it made ourselves.
+- **Memory on the card**: 1.0 GB, of it 278 MB the view's data and 428 the frame's pictures; the game 1.06 GB with all it has. No gain: the same buffers, by design.
+
+**What was learnt**
+- **Translating gains little by itself** (the plan's guess): from high up it was even slower on Direct3D 12. Sorting the window's tiles by what they need is what gains: the colours 8.1 to 4.7 ms at 37 km, 4.1 to 2.3 at
+  1 km, not one pixel changed. Much of it: each tile asks only the volcanoes that reach it, where every pixel asked all ten. **Today's game could have part of that** without Rust.
+- **Compute is not quicker by itself**: the relief took twice as long in it (4.9 to 10 and 13 ms). Best: the tiles sorted by compute, their kind marked in the stencil, then one triangle a kind.
+- **Direct3D's new compiler** handles badly a table read by an index in a shader's text: the relief three times slower till its tables were put in a block of numbers. To hold for every shader.
+- **Lists of numbers cost no more than textures** (within 0.2 ms), and without them the near land goes over the 16 textures a shader may have.
+- WebGPU's least limits are too low for two things, which desktop cards and Chrome go over: a pixel's 68 bytes, the map's 640 tiles in one texture.
+- **The relief and the buffer before it are now the most of it** from high up (4.9 and 2.4 ms at 37 km, 8.2 and 2.4 over the moon).
+
+**Not checked**: a browser (nothing was built for WebAssembly; its compiling would have to wait for answers where this does not); other cards; anything under 700 m, trees, the gate, shadows being made; the
+pauses of a long flight; the owner's eye.
+
+**The whole, estimated again.** The trial took some 2 h, a third of it waiting for the card or the game's loads, against the 3 to 5 guessed. The shaders, a third of the drawing, mostly cross over by the translator:
+drawing 9 to 15 h in place of 16 to 24. Nothing here says more of the rules, the sound or the panels: left as they were. **In all 48 to 75 h** in place of 55 to 85, still a guess.
+
+**Advice: go on.** The picture is the same, the compiling stops being a wait, and the land has room left. Not for the frame rate alone: that comes from sorting and cutting, which Rust makes easier, not from Rust.
+
+**To see it**, from `rust/`, with the views written out: `cargo run --release -- fly-1km` (`fly-5km`, `fly-37km`, `moon`; `--vulkan`). To write them out: `tools/writeOut.mjs`, then `tools/makeShaders.mjs`; to compare, time and
+compile: `tools/compare.mjs`, `timeGame.mjs`, `compileGame.mjs`.
 
 ## Sources
 
