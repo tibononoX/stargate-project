@@ -6,6 +6,8 @@ publish.workspace = true
 
 [dependencies]
 base = { path = "../base" }
+rules = { path = "../rules" }
+serde.workspace = true
 
 [build-dependencies]
 make = { path = "../make" }
@@ -13,6 +15,8 @@ make = { path = "../make" }
 [dev-dependencies]
 make = { path = "../make" }
 pollster = "0.4"
+serde_json.workspace = true
+today = { path = "../today" }
 wgpu.workspace = true
 
 [lints]

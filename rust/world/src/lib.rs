@@ -4,3 +4,4 @@ pub mod land {
     use base::num::*;
     include!(concat!(env!("OUT_DIR"), "/land.rs"));
 }
+pub mod map;
