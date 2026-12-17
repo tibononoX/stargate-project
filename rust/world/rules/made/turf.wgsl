@@ -93,3 +93,21 @@ fn turfAt(q: vec3f, p: vec2f) -> vec4f {
   let tall: f32 = (0.45 + 0.55 * smoothstep(0.35, 0.7, lookAt_(6, LOOK6_, q, 34))) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
   return vec4f(grass, wood, tall, lookAt_(7, LOOK7_, q, 31) * 0.7 + lookAt_(8, LOOK8_, q, 35) * 0.3);
 }
+
+// How near a gap's or a wood's edge a place is where its trees stand so (land.ts edgeBy: the same): where its young grow.
+fn edgesBy(q: vec3f, m: vec3f) -> f32 {
+  var groves: f32 = 0.0;
+  if (m.x < 1.0) {
+    let t: f32 = 0.50 - 3.0 * (broadAt(q, 0.0) - 0.40);
+    groves = 1.0 - smoothstep(t, t + 0.19, lookAt_(2, LOOK2_, q, 5) * 0.75 + lookAt_(3, LOOK3_, q, 6) * 0.25);
+  }
+  var closed: f32 = 0.0;
+  if (m.x > 0.0) {
+    closed = smoothstep(m.z - 0.08, m.z, mix(0.5 * lookAt_(2, LOOK2_, q, 5) + 0.5 * lookAt_(3, LOOK3_, q, 6), 0.6 * lookAt_(3, LOOK3_, q, 6) + 0.4 * lookAt_(11, LOOK11_, q, 41), m.y));
+  }
+  return mix(groves, closed, m.x);
+}
+
+fn grassOf_(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 1.0, i == 29), 1.0, i == 28), 0.5, i == 26), 1.0, i == 24), 0.3, i == 23), 0.5, i == 22), 1.0, i == 21), 0.5, i == 20), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 2);
+}

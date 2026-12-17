@@ -20,7 +20,7 @@ fn literal(l: Literal) -> Text {
 }
 
 /// Parts made one value; a vector made of smaller ones has each one's own parts.
-fn composed(p: &Parsed, ty: Handle<naga::Type>, parts: &[(String, TypeInner)]) -> Text {
+fn composed(p: &Parsed, ty: Handle<naga::Type>, parts: &[(String, TypeInner)], wide: bool) -> Text {
     let list = || parts.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>().join(", ");
     Ok(match &p.module.types[ty].inner {
         TypeInner::Vector { size, .. } => {
@@ -35,6 +35,10 @@ fn composed(p: &Parsed, ty: Handle<naga::Type>, parts: &[(String, TypeInner)]) -
         }
         TypeInner::Matrix { .. } => format!("M3 {{ c: [{}] }}", list()),
         TypeInner::Array { .. } => format!("[{}]", list()),
+        TypeInner::Struct { members, .. } => {
+            let each = members.iter().zip(parts).map(|(m, (v, _))| format!("{}: {v}", m.name.as_deref().unwrap_or("?")));
+            format!("{} {{ {} }}", super::type_text(p, ty, wide)?, each.collect::<Vec<_>>().join(", "))
+        }
         other => return Err(format!("made of parts: {other:?}")),
     })
 }
@@ -62,7 +66,7 @@ fn constant_in(p: &Parsed, of: &naga::Arena<naga::Expression>, e: Ex) -> Result<
         }
         E::Compose { ty, components } => {
             let parts = components.iter().map(|c| constant_in(p, of, *c)).collect::<Result<Vec<_>, _>>()?;
-            (composed(p, *ty, &parts)?, inner(*ty))
+            (composed(p, *ty, &parts, false)?, inner(*ty))
         }
         E::Splat { size, value } => {
             let (v, t) = constant_in(p, of, *value)?;
@@ -122,7 +126,7 @@ impl Writer<'_> {
             E::Load { pointer } => self.read(h, *pointer)?,
             E::Compose { ty, components } => {
                 let parts = components.iter().map(|c| Ok((a(*c)?, self.inner(h, *c).clone()))).collect::<Result<Vec<_>, String>>()?;
-                composed(self.p, *ty, &parts)?
+                composed(self.p, *ty, &parts, w)?
             }
             E::Splat { size, value } => format!("V{}::all({})", *size as u8, a(*value)?),
             E::Swizzle { size, vector: v, pattern } => {
@@ -133,7 +137,7 @@ impl Writer<'_> {
             E::Access { base, index } => {
                 let list = if matches!(self.inner(h, *base), TypeInner::Matrix { .. }) { format!("{}.c", a(*base)?) } else { a(*base)? };
                 let i = self.value(h, *index)?;
-                if self.differs(h, *index) { format!("lane_of(&{list}, {i})") } else { format!("{list}[{i} as usize]") }
+                if self.differs(h, *index) { format!("lane_of(&{list}, {i})") } else { format!("{list}[at({i}, {list}.len())]") }
             }
             E::Unary { op, expr } => self.unary(h, *op, *expr, w)?,
             E::Binary { op, left, right } => self.binary(h, *op, *left, *right, w)?,
@@ -167,6 +171,32 @@ impl Writer<'_> {
         matches!(of, TypeInner::Pointer { base, .. } if matches!(self.p.module.types[*base].inner, TypeInner::Matrix { .. }))
     }
 
+    /// How many parts a place has.
+    fn many(&self, of: &TypeInner) -> Option<u32> {
+        let TypeInner::Pointer { base, .. } = of else { return None };
+        match &self.p.module.types[*base].inner {
+            TypeInner::Array { size: naga::ArraySize::Constant(n), .. } => Some(n.get()),
+            TypeInner::Vector { size, .. } => Some(*size as u32),
+            TypeInner::Matrix { columns, .. } => Some(*columns as u32),
+            _ => None,
+        }
+    }
+    /// Whether a place's parts are laid out as a block's are, each vector of three with a hole after it (`Pad`): a list of them, or a matrix, that is given.
+    fn padded(&self, h: Fun, place: Ex) -> bool {
+        let f = &self.p.module.functions[h];
+        let given = matches!(base_of(f, place), Some((super::same::Base::Global(g), _)) if matches!(self.p.module.global_variables[g].space, naga::AddressSpace::Uniform | naga::AddressSpace::Storage { .. }));
+        let three = |t: &TypeInner| matches!(t, TypeInner::Vector { size: naga::VectorSize::Tri, .. });
+        given
+            && match self.inner(h, place) {
+                TypeInner::Pointer { base, .. } => match &self.p.module.types[*base].inner {
+                    TypeInner::Array { base, .. } => three(&self.p.module.types[*base].inner),
+                    TypeInner::Matrix { rows: naga::VectorSize::Tri, .. } => true,
+                    _ => false,
+                },
+                _ => false,
+            }
+    }
+
     /// A place's text, up to the first index that differs by lane, that index, and what follows it.
     pub(super) fn place(&self, h: Fun, pointer: Ex) -> Result<(String, Option<String>, String), String> {
         Ok(match &self.p.module.functions[h].expressions[pointer] {
@@ -175,20 +205,27 @@ impl Writer<'_> {
             E::FunctionArgument(k) => (format!("(*a{k})"), None, String::new()),
             E::AccessIndex { base, index } => {
                 let (text, lane, after) = self.place(h, *base)?;
-                let part = self.part(self.inner(h, *base), *index)?;
+                let part = if self.padded(h, *base) { format!("[{index}].v") } else { self.part(self.inner(h, *base), *index)? };
                 if lane.is_some() { (text, lane, after + &part) } else { (text + &part, None, after) }
             }
             E::Access { base, index } => {
                 let (mut text, lane, mut after) = self.place(h, *base)?;
-                if self.is_matrix(self.inner(h, *base)) {
+                let hole = if self.padded(h, *base) { ".v" } else { "" };
+                if hole.is_empty() && self.is_matrix(self.inner(h, *base)) {
                     if lane.is_some() { after += ".c" } else { text += ".c" }
                 }
                 let i = self.value(h, *index)?;
                 match (self.differs(h, *index), lane) {
                     (true, Some(_)) => return Err("two indices that differ by lane in one place".into()),
-                    (true, None) => (text, Some(i), after),
-                    (false, Some(l)) => (text, Some(l), format!("{after}[{i} as usize]")),
-                    (false, None) => (format!("{text}[{i} as usize]"), None, after),
+                    (true, None) => (text, Some(i), after + hole),
+                    (false, Some(l)) => {
+                        let most = self.many(self.inner(h, *base)).ok_or("a list without an end")?;
+                        (text, Some(l), format!("{after}[at({i}, {most})]{hole}"))
+                    }
+                    (false, None) => {
+                        let most = self.many(self.inner(h, *base)).map_or(format!("{text}.len()"), |n| n.to_string());
+                        (format!("{text}[at({i}, {most})]{hole}"), None, after)
+                    }
                 }
             }
             other => return Err(format!("a place: {other:?}")),
@@ -197,7 +234,10 @@ impl Writer<'_> {
 
     fn read(&self, h: Fun, pointer: Ex) -> Text {
         let (text, lane, after) = self.place(h, pointer)?;
-        let Some(i) = lane else { return Ok(text) };
+        let Some(i) = lane else {
+            let whole = self.padded(h, pointer) && self.is_matrix(self.inner(h, pointer));
+            return Ok(if whole { format!("m3(&{text})") } else { text });
+        };
         let (base, _) = base_of(&self.p.module.functions[h], pointer).ok_or("a place of nothing")?;
         if self.d.base(h, base) {
             return Ok(format!("lane_of(&{text}, {i}){after}"));
@@ -314,6 +354,8 @@ impl Writer<'_> {
             M::SmoothStep if !many => format!("{}.smooth({}, {})", list[2], list[0], list[1]),
             M::Mix if !many => format!("{}.mixed({}, {})", list[0], list[1], list[2]),
             M::Mix if self.shape(h, args[2].ok_or("no share")?).0 == Shape::One => format!("{{ let t = {}; {}.with({}, |p, q| p.mixed(q, t)) }}", list[2], list[0], list[1]),
+            M::Mix => format!("{}.with({}, |p, q| (p, q)).with({}, |(p, q), t| p.mixed(q, t))", list[0], list[1], list[2]),
+            M::SmoothStep => format!("{}.with({}, |v, lo| (v, lo)).with({}, |(v, lo), hi| v.smooth(lo, hi))", list[2], list[0], list[1]),
             M::Dot => format!("dot({}, {})", list[0], list[1]),
             M::Cross => format!("cross({}, {})", list[0], list[1]),
             M::Length if many => format!("length({})", list[0]),
@@ -326,14 +368,22 @@ impl Writer<'_> {
 }
 
 fn whole_math(fun: M, k: K, many: bool, w: bool, list: &[String]) -> Text {
-    if k != K::Sint {
-        return Err(format!("{fun:?} of such whole numbers"));
-    }
-    let (least, most) = if w { ("I8::least", "I8::most") } else { ("i32::min", "i32::max") };
+    let (least, most) = match (k, w) {
+        (K::Sint, true) => ("I8::least", "I8::most"),
+        (K::Sint, false) => ("i32::min", "i32::max"),
+        (K::Uint, true) => ("U8::least", "U8::most"),
+        (K::Uint, false) => ("u32::min", "u32::max"),
+        _ => return Err(format!("{fun:?} of such whole numbers")),
+    };
     let two = |f: &str, a: &str, b: &str| if many { format!("{a}.with({b}, {f})") } else { format!("{f}({a}, {b})") };
     Ok(match fun {
         M::Min => two(least, &list[0], &list[1]),
         M::Max => two(most, &list[0], &list[1]),
+        // (The smallest whole number is its own opposite, as on the card.)
+        M::Abs if k == K::Sint => {
+            let of = |v: &str| if w { format!("I8::most({v}, {v}.times(I8::all(-1)))") } else { format!("({v}).wrapping_abs()") };
+            if many { format!("{}.map(|p| {})", list[0], of("p")) } else { of(&list[0]) }
+        }
         M::Clamp => two(least, &two(most, &list[0], &list[1]), &list[2]),
         _ => return Err(format!("{fun:?} of whole numbers")),
     })

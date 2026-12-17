@@ -1,5 +1,5 @@
 use base::bytemuck::{self, Pod, Zeroable};
-use world::land::{Lattices, World_};
+use world::given::{Lattices, World_};
 
 use crate::bound::made::{Frame, Gate_, Mounds_, Torch_};
 

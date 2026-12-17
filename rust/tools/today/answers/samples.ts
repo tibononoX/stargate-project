@@ -1,12 +1,14 @@
 // One world as one stands on it: its gate's place, and at a few dozen places over its planet the ground, its climate, its covers, its waters, its trees, its
 // stones. The world is the page's (`?seed=`), read as its modules load: a process a world (main.ts).
 import { seededRandom } from '@stargate/shared';
-import { chartOfLatLon, gravityHere, mapWayOf, midAt, planet, RADIUS, recentre, ruggedAt, wayTo } from '../../../../web/src/tuner/camera/globe.ts';
+import { chartOfLatLon, gravityHere, mapWayAt, mapWayOf, midAt, planet, RADIUS, recentre, ruggedAt, wayTo } from '../../../../web/src/tuner/camera/globe.ts';
+import { onMap } from '../../../../web/src/tuner/camera/globeMap.ts';
 import { climates, coversAt, farHeight, frozenAt, heightAt, watersHere, woodedAt } from '../../../../web/src/tuner/camera/land.ts';
 import { GATE, SEED } from '../../../../web/src/tuner/camera/planet.ts';
 import { pointOf, reliefAt } from '../../../../web/src/tuner/camera/relief.ts';
 import { fineOf, thingsIn, type Which } from '../../../../web/src/tuner/camera/thingPlaces.ts';
 import { latticeOf, TILE, treesIn } from '../../../../web/src/tuner/camera/treePlaces.ts';
+import { finest, given } from './grown.ts';
 import type { Out } from './out.ts';
 
 const PLACES = 48;
@@ -17,14 +19,22 @@ export function samples(out: Out): void {
   const p = planet();
   const put = out.lines(`places/${SEED}`);
   put({ seed: SEED, gate: GATE, radius: RADIUS, gravity: gravityHere(), place: p.place, turn: p.turn, sea: p.sea, axis: p.axis, ridges: p.ridges, here: p.here });
+  // (The map it is all read from, as the card has it.)
+  for (const name of ['cells', 'wet', 'climate'] as const) out.raw(`places/${SEED}/map/${name}`, p.map[name]);
   const rand = seededRandom(SEED, 17);
   for (let k = 0; k < PLACES; k++) {
     // (Spread evenly over the ball; the first where the gate stands.)
     const [latitude, longitude] = [(Math.asin(2 * rand() - 1) * 180) / Math.PI, 360 * rand() - 180];
     recentre('gate');
     if (k > 0) recentre(chartOfLatLon(latitude, longitude));
-    put(placeOf(k === 0 ? null : [latitude, longitude], k));
+    // (As one stands there: its map read at its finest, the tiles round it made and held, some 500 m round; what stands there, first.)
+    // (After `recentre` the place is the chart's own middle, the gate's or not; the map is read a little aside of it.)
+    const way = onMap(p.turn, wayTo(0, 0));
+    p.lod.follow(mapWayAt(0, 0), 0, 0);
+    const [face, i, j] = latticeOf(way);
+    finest(out, face, Math.floor(i / TILE), Math.floor(j / TILE), 1, 90);
     if (k < 12 && k > 0) things(out, latitude, longitude, k);
+    put(placeOf(k === 0 ? null : [latitude, longitude], k));
   }
 }
 
@@ -51,6 +61,7 @@ function placeOf(at: [number, number] | null, k: number) {
 
 function things(out: Out, latitude: number, longitude: number, k: number): void {
   const [face, i, j] = latticeOf(mapWayOf(latitude, longitude));
+  given(out, face, i, j, k);
   out.raw(`places/${SEED}/${k}.trees`, treesIn(face, Math.floor(i / TILE), Math.floor(j / TILE)));
   for (const which of ['big', 'small'] as Which[]) {
     const fine = fineOf(which);

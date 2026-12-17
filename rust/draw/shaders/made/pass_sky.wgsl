@@ -371,3 +371,23 @@ fn main_() {
 }
 
 var<private> o: vec4f;
+
+// How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
+fn ringAt(rho: f32) -> vec2f {
+  if (rho < fr.u_rings.x || rho > fr.u_rings.y) {
+    return vec2f(0.0, 1.0);
+  }
+  let x: f32 = (rho - fr.u_rings.x) / max(fr.u_rings.y - fr.u_rings.x, 1e-6);
+  var o_: vec2f = vec2f(0.0, 1.0);
+  for (var i: i32 = 0; i < 10; i++) {
+    if (f32(i) >= fr.u_rings.z) {
+      break;
+    }
+    let l: vec4f = fr.u_ringlets[i];
+    let inside: f32 = smoothstep(l.x - 0.003, l.x + 0.003, x) * (1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x));
+    if (inside * l.z > o_.x) {
+      o_ = vec2f(inside * l.z, l.w);
+    }
+  }
+  return o_;
+}

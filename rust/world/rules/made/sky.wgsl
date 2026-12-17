@@ -171,26 +171,6 @@ fn giantAirAt(p: vec3f, hp: f32, column: f32, d: vec3f, through_: ptr<function, 
   return fr.u_sun.xyz * sun * lit * scatter / max(takes, vec3f(1e-6)) * (1.0 - exp(-takes * column));
 }
 
-// How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
-fn ringAt(rho: f32) -> vec2f {
-  if (rho < fr.u_rings.x || rho > fr.u_rings.y) {
-    return vec2f(0.0, 1.0);
-  }
-  let x: f32 = (rho - fr.u_rings.x) / max(fr.u_rings.y - fr.u_rings.x, 1e-6);
-  var o_: vec2f = vec2f(0.0, 1.0);
-  for (var i: i32 = 0; i < 10; i++) {
-    if (f32(i) >= fr.u_rings.z) {
-      break;
-    }
-    let l: vec4f = fr.u_ringlets[i];
-    let inside: f32 = smoothstep(l.x - 0.003, l.x + 0.003, x) * (1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x));
-    if (inside * l.z > o_.x) {
-      o_ = vec2f(inside * l.z, l.w);
-    }
-  }
-  return o_;
-}
-
 fn hash_2(p_in: vec3f) -> f32 {
   var p = p_in;
   p = fract(p * 0.1031);
@@ -293,4 +273,16 @@ fn milkyAt(s: vec3f) -> vec3f {
   let lanes: f32 = 1.0 - 0.6 * smoothstep(0.45, 0.75, same3(s * 7.0, 91)) * exp(-lat * lat / 0.01);
   let clumps: f32 = 0.55 + 0.45 * same3(s * 3.0, 92) + 0.25 * same3(s * 13.0, 93);
   return vec3f(1.0, 0.96, 0.9) * fr.u_starLight * 5.4e-9 / 1.8e-11 * band * lanes * clumps;
+}
+
+// What its heights are counted from, m over the gate's ground: near its own there (u_high), so that 32 bits keep them to a fraction of a millimetre, not
+// half of one as they do some km up.
+fn level_() -> f32 {
+  return fr.u_high + fr.u_land.x;
+}
+
+// Taken off a chance as often as a kind may lie there: whether it is that one's.
+fn takes(u: ptr<function, f32>, often: f32) -> bool {
+  *u -= often * fr.u_area;
+  return (*u) < 0.0;
 }

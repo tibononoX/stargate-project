@@ -13,10 +13,10 @@ serde.workspace = true
 make = { path = "../make" }
 
 [dev-dependencies]
+today = { path = "../today" }
 make = { path = "../make" }
 pollster = "0.4"
 serde_json.workspace = true
-today = { path = "../today" }
 wgpu.workspace = true
 
 [lints]

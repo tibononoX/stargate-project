@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks
+//! uses: made/blocks, sums
 
 // Which of them reach what is drawn here, a bit each (glTerrain.ts): the rest not asked.
 var<private> fireMask_: i32 = -1;
@@ -32,7 +32,7 @@ fn fireMix(n: u32) -> u32 {
 }
 
 fn rag(p: vec2f, size: f32, s: f32) -> f32 {
-  return 0.5 * sin(p.x / size + 1.9 * sin(p.y / (1.7 * size) + s) + s) + 0.5 * sin(p.y / (0.83 * size) + 1.7 * sin(p.x / (1.3 * size) - s) + 2.1 * s);
+  return 0.5 * sin_(p.x / size + 1.9 * sin_(p.y / (1.7 * size) + s) + s) + 0.5 * sin_(p.y / (0.83 * size) + 1.7 * sin_(p.x / (1.3 * size) - s) + 2.1 * s);
 }
 
 fn fireAt(q: vec3f, px: f32) {
@@ -95,7 +95,7 @@ fn fireAt(q: vec3f, px: f32) {
       let first_: f32 = floor(F.w / 4096.0);
       let sways: vec2f = vec2f(first_, F.w - 4096.0 * first_) * 0.0015339807878856412;
       let t: f32 = clamp(along / long_, 0.0, 1.0);
-      let off: f32 = p.y * F.x - p.x * F.y - long_ * t * (0.09 * sin(along / (0.23 * long_) + sways.x) + 0.02 * sin(along / (0.071 * long_) + sways.y));
+      let off: f32 = p.y * F.x - p.x * F.y - long_ * t * (0.09 * sin_(along / (0.23 * long_) + sways.x) + 0.02 * sin_(along / (0.071 * long_) + sways.y));
       let w: f32 = half_ * (0.28 + 0.72 * smoothstep(0.0, 0.75, t)) * (1.0 + 0.5 * wide);
       let k: f32 = max(max((along - (long_ - 1.5 * w)) / (1.5 * w), -along / w), 0.0);
       let e: f32 = w * sqrt(max(0.0, 1.0 - k * k)) - abs(off) + 12.0 * fray;
@@ -162,7 +162,7 @@ fn fireShares(warm: f32, wets: f32, field: f32, noPlants: f32) -> vec3f {
   if (!lava && fireAsh_ <= 0.0) {
     return vec3f(0.0);
   }
-  let back: f32 = 150.0 * exp2(max(0.0, (24.0 - warm) / 6.0)) * (1.0 + 6.0 * (1.0 - smoothstep(0.3, 1.2, wets))) * (1.0 + 0.5 * field);
+  let back: f32 = 150.0 * exp2_(max(0.0, (24.0 - warm) / 6.0)) * (1.0 + 6.0 * (1.0 - smoothstep(0.3, 1.2, wets))) * (1.0 + 0.5 * field);
   let stage: f32 = select(fireYears_ / back, 0.0, noPlants > 0.5);
   var o: vec3f = select(vec3f(0.0), select(select(vec3f(0.0), vec3f(0.0, 1.0, 0.0), stage < 1.0), vec3f(1.0, 0.0, 0.0), stage < 0.18), lava);
   let ashes: f32 = select(fireAshYears_ / (0.5 * back), 0.0, noPlants > 0.5);
@@ -174,4 +174,12 @@ fn fireShares(warm: f32, wets: f32, field: f32, noPlants: f32) -> vec3f {
     }
   }
   return o;
+}
+
+fn levelled() -> f32 {
+  return 1.0 - smoothstep(-110.0, 10.0, fireField_);
+}
+
+fn pooled(px: f32) -> f32 {
+  return select(0.22 * smoothstep(-2.0, -0.3, firePool_) * (1.0 - smoothstep(-0.3, 0.4, firePool_)) - 0.9 * smoothstep(0.0, max(1.5, 0.6 * firePoolWide_), firePool_), 0.0, firePool_ < -2.0 || px > 8.0);
 }

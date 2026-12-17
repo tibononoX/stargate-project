@@ -17,7 +17,7 @@ use rules::system::{PlanetBody, StarSystem};
 
 use self::kinds::{CROWN, KINDS, NEVER_DEAD};
 use self::trees::{WorldTrees, trees_of};
-use crate::land::World_;
+use crate::given::World_;
 use crate::map::GlobeMap;
 use crate::map::climate::sunward_of;
 use crate::map::rolling::mid_shift;
@@ -73,7 +73,7 @@ pub fn cells_of(radius: f64) -> f64 {
 
 /// Each kind's: how far its crown stands for, m, the shade it bears, whether it comes first, how much of it stands in the roof; and two kinds to a row, how many
 /// are ancient, how many stand dead.
-pub fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
+fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
     /// The widest a crown may stand for, m; how much of it does: their last shoots interlock.
     const WIDE: f64 = 11.0;
     const CROWN_OF: f64 = 0.87;
@@ -90,6 +90,11 @@ pub fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16])
 
 /// The block of a world, its planet's map made.
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
+    with(world, map, trees(world, map).as_ref())
+}
+/// The same, its trees known.
+pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_ {
+    let (own, elders) = tree_rows(trees);
     let radius = world.body.radius_km * 1000.0;
     let cells = cells_of(radius);
     let angle = PI / 2.0 / cells;
@@ -129,6 +134,8 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
         craterSalt_: c.salt,
         craterFill_: c.fill as f32,
         pad2: [0; 1],
+        treeOwn_: own.map(four),
+        treeElders_: elders.map(four),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

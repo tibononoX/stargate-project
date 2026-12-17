@@ -1,4 +1,5 @@
 mod flow;
+mod parts;
 mod same;
 #[cfg(test)]
 mod tests;
@@ -26,11 +27,12 @@ pub(crate) struct Writer<'a> {
 }
 
 /// A rule's text as Rust, twice: `one` point at a time, and `eight`.
-pub fn written(name: &str, text: &str, entries: &[Entry]) -> Result<String, String> {
+/// What it is given comes apart, each struct by its name: several rules may share one.
+pub fn written(name: &str, text: &str, entries: &[Entry]) -> Result<(Vec<(String, String)>, String), String> {
     let p = parsed(name, text)?;
     let mut out = String::new();
     let given: Vec<&str> = p.module.global_variables.iter().filter(|(_, g)| g.space != AddressSpace::Private).filter_map(|(_, g)| p.module.types[g.ty].name.as_deref()).collect();
-    out += &crate::structs::written(&p, &given)?;
+    let blocks = crate::structs::each(&p, &given)?;
     constants(&p, &mut out)?;
     let funs = entries
         .iter()
@@ -40,12 +42,15 @@ pub fn written(name: &str, text: &str, entries: &[Entry]) -> Result<String, Stri
             Ok((h, same))
         })
         .collect::<Result<Vec<(Fun, Vec<u32>)>, String>>()?;
+    let all: Vec<Fun> = reached(&p, &funs).into_iter().collect();
+    let used = parts::used(&p, &all);
+    out += &parts::written(&p, &given, |t| used.contains(&t))?;
     for eight in [false, true] {
         let mut w = Writer { p: &p, d: if eight { Differs::of(&p.module, &funs) } else { Differs::default() }, eight, out: String::new() };
         w.module(&reached(&p, &funs)).map_err(|e| format!("{name}: {e}"))?;
         out += &w.out;
     }
-    Ok(out)
+    Ok((blocks, out))
 }
 
 fn reached(p: &Parsed, from: &[(Fun, Vec<u32>)]) -> BTreeSet<Fun> {
@@ -106,7 +111,10 @@ pub(crate) fn inner_text(p: &Parsed, t: &TypeInner, differs: bool) -> Result<Str
         TypeInner::Matrix { columns: VectorSize::Tri, rows: VectorSize::Tri, scalar } => format!("M3<{}>", kind(*scalar, differs)?),
         TypeInner::Array { base, size: naga::ArraySize::Constant(n), .. } => format!("[{}; {n}]", type_text(p, *base, differs)?),
         TypeInner::Array { base, size: naga::ArraySize::Dynamic, .. } if !differs => format!("[{}]", type_text(p, *base, false)?),
-        TypeInner::Struct { .. } if !differs => p.module.types.iter().find(|(_, x)| x.inner == *t).and_then(|(_, x)| x.name.clone()).ok_or("a struct without a name")?,
+        TypeInner::Struct { .. } => {
+            let name = p.module.types.iter().find(|(_, x)| x.inner == *t).and_then(|(_, x)| x.name.clone()).ok_or("a struct without a name")?;
+            if differs { name + "W" } else { name }
+        }
         other => return Err(format!("a rule cannot hold {other:?}")),
     })
 }
@@ -191,6 +199,10 @@ impl Writer<'_> {
             TypeInner::Vector { size, scalar } => format!("V{}::all({})", *size as u8, zero_of(*scalar, differs)?),
             TypeInner::Matrix { scalar, .. } => format!("M3 {{ c: [V3::all({}); 3] }}", zero_of(*scalar, differs)?),
             TypeInner::Array { base, size: naga::ArraySize::Constant(n), .. } => format!("[{}; {n}]", self.zero(*base, differs)?),
+            TypeInner::Struct { members, .. } => {
+                let parts = members.iter().map(|m| Ok(format!("{}: {}", m.name.as_deref().unwrap_or("?"), self.zero(m.ty, differs)?))).collect::<Result<Vec<_>, String>>()?;
+                format!("{} {{ {} }}", type_text(self.p, t, differs)?, parts.join(", "))
+            }
             other => return Err(format!("no zero of {other:?}")),
         })
     }
@@ -198,9 +210,10 @@ impl Writer<'_> {
 
 fn zero_of(s: naga::Scalar, differs: bool) -> Result<String, String> {
     let z = match s.kind {
-        naga::ScalarKind::Float => "0.0",
+        naga::ScalarKind::Float => "0.0_f32",
         naga::ScalarKind::Bool => "false",
-        _ => "0",
+        naga::ScalarKind::Uint => "0_u32",
+        _ => "0_i32",
     };
     Ok(if differs { format!("{}::all({z})", kind(s, true)?) } else { z.into() })
 }

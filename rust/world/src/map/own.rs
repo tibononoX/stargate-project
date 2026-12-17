@@ -16,7 +16,7 @@ const SPREAD: f64 = 1.16;
 const RIDGED: f64 = 0.648;
 const DAMP: f64 = 10.0;
 /// The lattices' sizes, m, and the turn the first takes.
-const SIZES: [f64; 16] = [130.0, 47.0, 13.0, 3.0, 1900.0, 620.0, 210.0, 3900.0, 9000.0, 3700.0, 5200.0, 2100.0, 860.0, 340.0, 18.0, 32.0];
+pub const SIZES: [f64; 16] = [130.0, 47.0, 13.0, 3.0, 1900.0, 620.0, 210.0, 3900.0, 9000.0, 3700.0, 5200.0, 2100.0, 860.0, 340.0, 18.0, 32.0];
 const TURN: usize = 3;
 /// How far the wide forms' ridges are led aside, m.
 const ASIDE: f64 = 2600.0;

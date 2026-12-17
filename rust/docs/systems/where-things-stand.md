@@ -1,0 +1,54 @@
+# Where things stand
+
+## Job
+
+Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flower, of what kind, how big and how old, and where its foot is.
+**Not its job**: what they look like; drawing them; which the gate keeps off.
+
+## Owns
+
+- `world/rules/places.wgsl`
+- `world/rules/roof.wgsl`
+- `world/rules/under.wgsl`
+- `world/rules/lies.wgsl`
+- `world/rules/boundLists.wgsl`
+- `world/rules/placeLists.wgsl`
+- `world/rules/fires.wgsl`
+- `world/src/patch/*`
+- `world/tests/places.rs`
+- `world/tests/patch.rs`
+
+**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it).
+
+Door sum: `cdff853b`
+
+## In and out
+
+In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its noises' cells, all told from its middle), the world's (`World_`), the map and its finest squares by place (`Map_` and four lists). Out: per cell its place in it, its foot's height (a float's bits), its size and kind, how its ground lies.
+
+## How it is built
+
+- Trees: each cell says what would grow there (`places`), eight cells more all round. Then no tree stands under one that comes before it (`roof`, three more all round), then the lower storey in its gaps (`under`).
+- Big things: what may lie there (`places`), then clear of the trees and of one another (`lies`). Small ones: `places` alone, on cells four times narrower.
+- The rules are today's shaders, put in our language by `tools/today/places.ts` and `modules.mjs`: their parts are in `world/rules/made/`. `boundLists` stands in for the card's textures: lists, so that the processor reads the same.
+
+## What is modular
+
+A kind more, or where it grows: in today's tables while today's game leads, and the modules made again ([leaving today's game](../recipes/leaving-todays-game.md)). Then here.
+
+## What must hold
+
+- The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
+- A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
+
+## Why so
+
+Everything that stands is the planet's, by its place: gone and come back to, it is the same. So it is never kept on the disk, only made again.
+
+## Cost
+
+2026-12-17, one thread, by eight: some 10 to 17 ms a square of 64 cells with its border, 360 m across. Today the card does it, and is read back some beats later.
+
+## State
+
+Works, from the Rust's own map (`world::patch::trees::give`, 10 µs a square). On eight worlds, of 14,149 trees none is missing or added and 3 are of another age; of 37,060 big things 73 stand or not where today's do not or do, of 21,277 small ones 4: each on the edge of a rule. Who makes a square, the processor or the card, is chosen by its cost with the land drawn (phase 3).

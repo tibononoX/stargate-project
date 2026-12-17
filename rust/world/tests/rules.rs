@@ -50,12 +50,12 @@ fn how_long_a_point_takes() {
     }
 }
 
-fn relief(world: &world::land::World_, lattices: &world::land::Lattices, p: &[common::Point]) -> f32 {
+fn relief(world: &world::given::World_, lattices: &world::given::Lattices, p: &[common::Point]) -> f32 {
     use common::eight;
     let mut s = world::land::eight::State::new(world, lattices);
     s.reliefHere(base::num::M8::all(true), eight(p, |p| p.q), eight(p, |p| p.land), eight(p, |p| p.over), eight(p, |p| p.climate), 2.0, 6.0).array().iter().sum()
 }
-fn craters(world: &world::land::World_, lattices: &world::land::Lattices, p: &[common::Point]) -> f32 {
+fn craters(world: &world::given::World_, lattices: &world::given::Lattices, p: &[common::Point]) -> f32 {
     use common::eight;
     let mut s = world::land::eight::State::new(world, lattices);
     s.cratersHere(base::num::M8::all(true), eight(p, |p| p.q), eight(p, |p| p.up), eight(p, |p| p.over), 2.0, 7).array().iter().sum()

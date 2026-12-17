@@ -240,7 +240,7 @@ export function translated(text, { stage, frame = 'fr', perDraw = [], computed =
       if (['<', '>', '<=', '>='].includes(op)) return r('bool', `${side(a, 5)} ${op} ${side(b, 5)}`, null, false, 3);
       if (op === '<<' || op === '>>') {
         const to = vecOf('uint', sizeOf(a.type));
-        const by = e.b.kind === 'number' && sizeOf(a.type) === 1 ? (b.s.endsWith('u') ? b.s : `${b.s}u`) : b.type === to ? wrap(b) : `${wgslType(to)}(${b.s})`;
+        const by = e.b.kind === 'number' && sizeOf(a.type) === 1 ? (b.s.endsWith('u') ? b.s : `${b.s}u`) : b.type === to ? wrap(b) : `${wgslType(to)}(${sizeOf(a.type) > 1 && sizeOf(b.type) === 1 && b.type !== 'uint' ? `u32(${b.s})` : b.s})`;
         return r(a.type, `${wrap(a)} ${op} ${by}`);
       }
       if (['&', '|', '^'].includes(op) && sizeOf(a.type) !== sizeOf(b.type)) {

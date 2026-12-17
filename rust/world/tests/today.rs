@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use base::bytemuck::{self, Pod, Zeroable};
 use base::num::{V2, V3};
-use world::land::{Lattices, World_, one::State};
+use world::given::{Lattices, World_};
+use world::land::one::State;
 
 fn read<T: Pod>(folder: &Path, name: &str) -> Vec<T> {
     std::fs::read(folder.join(name)).unwrap().chunks_exact(size_of::<T>()).map(bytemuck::pod_read_unaligned).collect()

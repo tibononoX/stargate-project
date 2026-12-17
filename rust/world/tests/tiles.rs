@@ -6,7 +6,8 @@ use std::time::Instant;
 use base::bytemuck::Zeroable;
 use base::num::{F8, I8, M8, V2, V4, Wide};
 use today::{Value, list, value};
-use world::tile::{Tile_, eight, one};
+use world::given::Tile_;
+use world::tile::{eight, one};
 
 const SIDE: usize = 66;
 const CELLS: usize = SIDE * SIDE;

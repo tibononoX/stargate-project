@@ -6,7 +6,7 @@ publish.workspace = true
 
 [dependencies]
 web-time.workspace = true
-bytemuck = { version = "1", features = ["derive"] }
+bytemuck = { version = "1", features = ["derive", "min_const_generics"] }
 crossbeam-queue = "0.3"
 glam = "0.34"
 libm = { version = "=0.2.16", default-features = false }

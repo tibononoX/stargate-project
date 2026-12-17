@@ -71,20 +71,29 @@ impl Library {
     }
     /// The same, some modules in the place of others.
     pub fn reached_with(&self, root: &str, swaps: &[(String, String)]) -> Result<Vec<&str>, String> {
+        let (got, missing) = self.walked(root, swaps);
+        missing.map_or(Ok(got), Err)
+    }
+    /// Those that are there, and the first that is not.
+    pub(crate) fn walked(&self, root: &str, swaps: &[(String, String)]) -> (Vec<&str>, Option<String>) {
+        let mut missing = None;
         let mut got: Vec<&str> = Vec::new();
         let mut todo = vec![(root, root)];
         while let Some((name, by)) = todo.pop() {
-            let (key, m) = self.modules.get_key_value(name).ok_or(format!("{by}.wgsl uses {name}, which is not there"))?;
+            let Some((key, m)) = self.modules.get_key_value(name) else {
+                missing.get_or_insert(format!("{by}.wgsl uses {name}, which is not there"));
+                continue;
+            };
             if !got.contains(&key.as_str()) {
                 got.push(key);
                 for u in &m.uses {
                     let put = swaps.iter().find(|(a, _)| a == u).map_or(u, |(_, b)| b);
-                    todo.push((self.modules.get_key_value(put).map_or(u.as_str(), |(k, _)| k.as_str()), key.as_str()));
+                    todo.push((self.modules.get_key_value(put).map_or(u, |(k, _)| k), key));
                 }
             }
         }
         got.sort_unstable();
-        Ok(got)
+        (got, missing)
     }
 
     /// What some entries need, and nothing else: each thing once, out of the modules their own uses. `lift`: tables read from their block, not from the text.

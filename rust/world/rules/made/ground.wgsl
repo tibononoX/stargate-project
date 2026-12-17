@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, world
+//! uses: fires, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -353,13 +353,13 @@ var<private> under_g: f32 = 0.0;
 fn strewn(p_in: vec2f, size: f32, narrow: f32, n: i32, px: f32) -> vec3f {
   var p = p_in;
   let t: f32 = f32(n);
-  p = vec2f(p.x * cos(t) - p.y * sin(t), p.x * sin(t) + p.y * cos(t)) / size;
+  p = vec2f(p.x * cos_(t) - p.y * sin_(t), p.x * sin_(t) + p.y * cos_(t)) / size;
   let i: vec2i = vec2i(floor(p));
   let r: vec3f = vec3f(one(i, n), one(i, n + 50), one(i, n + 90));
   var q: vec2f = fract(p) - 0.5 - 0.34 * (r.xy - 0.5);
   let a: f32 = r.z * 6.283;
-  q = vec2f(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a));
-  let w: f32 = narrow * (1.0 - pow(abs(q.x) / (0.2 + 0.12 * r.x), 1.6));
+  q = vec2f(q.x * cos_(a) + q.y * sin_(a), q.y * cos_(a) - q.x * sin_(a));
+  let w: f32 = narrow * (1.0 - pow_(abs(q.x) / (0.2 + 0.12 * r.x), 1.6));
   let e: f32 = px / size;
   return vec3f(smoothstep(-e, e, w - abs(q.y)) * (1.0 - smoothstep(narrow * 0.7, narrow * 2.4, e)), r.x * 0.5 + r.y * 0.5, step(0.0, q.y));
 }

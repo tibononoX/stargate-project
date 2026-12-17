@@ -10,9 +10,9 @@ The numbers rules are worked out in: one, or eight at once, by the same words; v
 - `base/src/lib.rs`
 - `base/src/num/*`
 
-**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`.
+**Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name.
 
-Door sum: `5f376a3d`
+Door sum: `606ac502`
 
 ## In and out
 

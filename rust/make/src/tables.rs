@@ -83,7 +83,7 @@ impl Library {
         let mut got: Vec<&str> = Vec::new();
         let mut todo = vec![name];
         let mut out = String::new();
-        let scope = self.reached(module)?;
+        let (scope, _) = self.walked(module, &[]);
         while let Some(n) = todo.pop() {
             for item in scope.iter().flat_map(|m| &self.modules[*m].items).filter(|i| i.name == n) {
                 if !got.contains(&item.name.as_str()) {

@@ -23,6 +23,45 @@ fn channel(off: f32, wide: f32, box: f32) -> f32 {
   return clamp((min(off + box / 2.0, wide) - max(off - box / 2.0, -wide)) / box, 0.0, 1.0);
 }
 
+// A river's mouth: its fingers out to sea, the land built up round each.
+fn fingered(at: i32, uv: vec2f, box: f32, R: f32, wide: f32, rag: f32, H: ptr<function, f32>, river: ptr<function, f32>) {
+  let u: f32 = uv.x;
+  let v: f32 = uv.y;
+  let dist: f32 = length(uv);
+  let cell: i32 = i32(listed(at + 3).w + 0.5);
+  let t4: vec4f = listed(at + 4);
+  let t5: vec4f = listed(at + 5);
+  let k: i32 = i32(t4.x + 0.5);
+  var land: f32 = -BIG;
+  var weight: f32 = 0.0;
+  for (var i: i32 = 0; i < k; i++) {
+    let t: f32 = select(select(select(select(t5.y, t5.x, i == 3), t4.w, i == 2), t4.z, i == 1), t4.y, i == 0);
+    let s: f32 = sin_(t);
+    let c: f32 = cos_(t);
+    let a: f32 = u * s + v * c;
+    let perp: f32 = abs(u * c - v * s);
+    let L: f32 = R * (0.7 + 0.3 * hashed(cell, 2052 + 20 + i));
+    if (a < -0.05 * R || a > L) {
+      continue;
+    }
+    let half_: f32 = (R / 14.0) * (1.0 - 0.6 * (a / L)) * (1.0 + 0.4 * rag) + 2.0 * wide;
+    let b: f32 = soft(0.15 * half_, box);
+    let w: f32 = (1.0 - smooth_(half_ - b, half_ + b, perp)) * (1.0 - smooth_(L - b, L + b, a));
+    if (w > 0.0) {
+      land = max(land, 0.5 + 1.5 * (1.0 - a / L));
+      weight = max(weight, w);
+    }
+    *river = max((*river), channel(perp, wide / sqrt(f32(k)), box) * select(0.0, 1.0, a > 0.0));
+  }
+  if (dist < 0.25 * R) {
+    land = max(land, 2.0);
+    weight = max(weight, 1.0 - smooth_(0.25 * R - soft(0.02 * R, box), 0.25 * R, dist));
+  }
+  if (land > (*H)) {
+    *H += (land - (*H)) * built((*H)) * weight;
+  }
+}
+
 fn shaped(at: i32, d: vec3f, radiusM: f32, box: f32, H: ptr<function, f32>, river: ptr<function, f32>, gravel: ptr<function, f32>, sea: ptr<function, bool>) {
   let t0: vec4f = listed(at);
   let t1: vec4f = listed(at + 1);
@@ -68,37 +107,7 @@ fn shaped(at: i32, d: vec3f, radiusM: f32, box: f32, H: ptr<function, f32>, rive
     return;
   }
   if (kind == 2) {
-    let t4: vec4f = listed(at + 4);
-    let t5: vec4f = listed(at + 5);
-    let k: i32 = i32(t4.x + 0.5);
-    var land: f32 = -BIG;
-    var weight: f32 = 0.0;
-    for (var i: i32 = 0; i < k; i++) {
-      let t: f32 = select(select(select(select(t5.y, t5.x, i == 3), t4.w, i == 2), t4.z, i == 1), t4.y, i == 0);
-      let s: f32 = sin_(t);
-      let c: f32 = cos_(t);
-      let a: f32 = u * s + v * c;
-      let perp: f32 = abs(u * c - v * s);
-      let L: f32 = R * (0.7 + 0.3 * hashed(cell, 2052 + 20 + i));
-      if (a < -0.05 * R || a > L) {
-        continue;
-      }
-      let half_: f32 = (R / 14.0) * (1.0 - 0.6 * (a / L)) * (1.0 + 0.4 * rag) + 2.0 * wide;
-      let b: f32 = soft(0.15 * half_, box);
-      let w: f32 = (1.0 - smooth_(half_ - b, half_ + b, perp)) * (1.0 - smooth_(L - b, L + b, a));
-      if (w > 0.0) {
-        land = max(land, 0.5 + 1.5 * (1.0 - a / L));
-        weight = max(weight, w);
-      }
-      *river = max((*river), channel(perp, wide / sqrt(f32(k)), box) * select(0.0, 1.0, a > 0.0));
-    }
-    if (dist < 0.25 * R) {
-      land = max(land, 2.0);
-      weight = max(weight, 1.0 - smooth_(0.25 * R - soft(0.02 * R, box), 0.25 * R, dist));
-    }
-    if (land > (*H)) {
-      *H += (land - (*H)) * built((*H)) * weight;
-    }
+    fingered(at, vec2f(u, v), box, R, wide, rag, H, river);
     return;
   }
   let tide: bool = kind == 3;

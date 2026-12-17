@@ -17,8 +17,8 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 - `draw/src/programs.rs`
 - `draw/src/dxil.rs`
 - `draw/shaders/bound.wgsl`
-- `draw/shaders/kit.wgsl`
-- `draw/shaders/kit_airless.wgsl`
+- `world/rules/kit.wgsl`
+- `world/rules/kit_airless.wgsl`
 - `desk/src/kept.rs`
 - `desk/src/watch.rs`
 - `desk/src/weigh.rs`
@@ -43,7 +43,7 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 
 ## What is modular
 
-[A module or a program](../recipes/a-shader-module.md), [a number or a table](../recipes/a-number.md). Not alone: the blocks of `draw/shaders/made/blocks.wgsl` and what is bound (`bound.wgsl`): the program must be built again.
+[A module or a program](../recipes/a-shader-module.md), [a number or a table](../recipes/a-number.md). Not alone: the blocks of `world/rules/made/blocks.wgsl` and what is bound (`bound.wgsl`): the program must be built again.
 
 ## What must hold
 

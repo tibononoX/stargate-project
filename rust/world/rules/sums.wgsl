@@ -8,6 +8,8 @@ fn exp_(x: f32) -> f32 {
   return select(v * bitcast<f32>((i32(k) + 127) << 23u), 0.0, x < -87.0);
 }
 
+fn exp2_(x: f32) -> f32 { return exp_(x * 0.693147181); }
+
 // 0 or less has none: -87.
 fn log_(x: f32) -> f32 {
   let b = bitcast<i32>(x);
@@ -62,3 +64,14 @@ fn atan2_(y: f32, x: f32) -> f32 {
 
 fn acos_(x: f32) -> f32 { return atan2_(sqrt(max(0.0, (1.0 - x) * (1.0 + x))), x); }
 fn asin_(x: f32) -> f32 { return atan2_(x, sqrt(max(0.0, (1.0 - x) * (1.0 + x)))); }
+
+fn sinh_(x: f32) -> f32 { return 0.5 * (exp_(x) - exp_(-x)); }
+fn asinh_(x: f32) -> f32 {
+  let a = abs(x);
+  let v = log_(a + sqrt(a * a + 1.0));
+  return select(v, -v, x < 0.0);
+}
+fn tanh_(x: f32) -> f32 {
+  let a = exp_(2.0 * clamp(x, -9.0, 9.0));
+  return (a - 1.0) / (a + 1.0);
+}

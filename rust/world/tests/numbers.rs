@@ -10,7 +10,7 @@ use rules::system::{StarSystem, star_system};
 use serde_json::{Value, json};
 use today::{LAST_PLACES, Within, apart, differs, folder, lines};
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
-use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of, tree_rows, trees, trees::roles_of};
+use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of, trees, trees::roles_of};
 
 struct Made {
     seed: u32,
@@ -47,11 +47,8 @@ fn the_numbers_of_a_world_are_today_s() {
         seen += 1;
         let made = Made::new(seed, FACE);
         let ours = of(&made.whose(), &made.map);
-        let (own, elders) = tree_rows(trees(&made.whose(), &made.map).as_ref());
-        let mut told = bytemuck::bytes_of(&ours).to_vec();
-        told.extend_from_slice(bytemuck::cast_slice(&own));
-        told.extend_from_slice(bytemuck::cast_slice(&elders));
-        assert!(bytes.len() == told.len() || bytes.len() == size_of_val(&ours), "{seed}: {} bytes", bytes.len());
+        let told = bytemuck::bytes_of(&ours);
+        assert_eq!(bytes.len(), told.len(), "{seed}");
         let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate();
         let other: Vec<String> = words
             .filter(|(_, (a, b))| a != b)

@@ -63,10 +63,11 @@ vector!(V2 2 x y);
 vector!(V3 3 x y z);
 vector!(V4 4 x y z w);
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+/// Three numbers as a block has them, a hole after.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
-pub struct Pad {
-    pub v: V3<f32>,
+pub struct Pad<T = f32> {
+    pub v: V3<T>,
     pub pad: f32,
 }
 macro_rules! plain {
@@ -78,9 +79,17 @@ macro_rules! plain {
     )* };
 }
 plain!(V2 V3 V4);
+// SAFETY: numbers of four bytes, one after another.
+unsafe impl bytemuck::Pod for Pad {}
+// SAFETY: the same.
+unsafe impl bytemuck::Zeroable for Pad {}
+// SAFETY: the same.
+unsafe impl bytemuck::Pod for Pad<i32> {}
+// SAFETY: the same.
+unsafe impl bytemuck::Zeroable for Pad<i32> {}
 
-impl From<V3<f32>> for Pad {
-    fn from(v: V3<f32>) -> Pad {
+impl<T> From<V3<T>> for Pad<T> {
+    fn from(v: V3<T>) -> Pad<T> {
         Pad { v, pad: 0.0 }
     }
 }

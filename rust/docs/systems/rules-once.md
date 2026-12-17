@@ -22,9 +22,9 @@ A rule of the world written once, in the card's language: the card runs it as it
 - `world/tests/rules.rs`
 - `world/tests/card.rs`
 
-**Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`, `World_`, `Lattices`. What may be asked: the functions of `world/rules/land.wgsl`.
+**Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `world/build.rs` (`ASKED`); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
 
-Door sum: `3022d7f3`
+Door sum: `77cfe5ba`
 
 ## In and out
 
@@ -35,6 +35,8 @@ In: the world's numbers (`World_`) and where its lattices begin near the eye (`L
 - naga reads the text; the generator writes Rust from what naga understood, twice. For the eight it first finds which values differ from one to another: the others are worked out once, and an `if` on them stays an `if`.
 - Where the eight part ways, each side runs under a mask; a loop goes on while any is in it.
 - The test holds the rules' answers on both sides to each other, whichever sums the card takes: that is what the land under the feet hangs on.
+- A list is read held to its length, as the card does. A struct of a rule's own has a wide twin, each part eight.
+- What is bound is the rule's `State::new`, in the order of its bindings.
 - The card's own sums (`sin`, `exp`, `pow`) are refused in a rule: each card has its own, and the processor none of them. `sums.wgsl` writes them out (`sin_`, `cos_`, `exp_`, `log_`, `pow_`, `atan2_`, `acos_`, `asin_`).
 - To draw, the card takes `sums_card.wgsl` in their place (`programs.txt`): quicker, and within the same bounds.
 
@@ -62,4 +64,4 @@ craters 0.04 mm, but for one point in 100,000 at the edge of a cell, 34 cm.
 
 ## State
 
-Works for the relief and its craters. Speed told by `how_long_a_point_takes` (with `--nocapture`). No rule with a picture read in it yet (phase 2).
+Works for the relief and its craters. Speed told by `how_long_a_point_takes` (with `--nocapture`). A picture a shader reads is a list for the processor ([where things stand](where-things-stand.md), `boundLists`).
