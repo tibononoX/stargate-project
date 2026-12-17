@@ -146,12 +146,13 @@ function starsOf(r) {
       a.push(on(a[1], way + bend, long * 0.5));
       const b = a.slice(r() < 0.5 ? 0 : 1).map((p) => on(on(p, way + 1.571, off * between(0.85, 1.15)), way, between(-5, 5)));
       const joined = r() < 0.5;
-      lines.push({ path: joined ? [...a, b.at(-1)] : a, ends: joined ? 1 : 3 }, { path: b, ends: joined ? 1 : 3 });
+      if (joined) lines.push({ path: [...a, ...[...b].reverse()], ends: 3 });
+      else lines.push({ path: a, ends: 3 }, { path: b, ends: 3 });
     } else if (kind === 'bone') {
       // (Two bowed at one another, held by bars or by what lies between.)
       const t = (x, y) => on(on([0, 0], way, x), way + 1.571, y), [w, mid] = [between(17, 24), between(7, 10)], bow = (k) => [t(-40, k * w * between(0.85, 1.1)), t(-13, k * mid), t(13, k * mid), t(40, k * w * between(0.85, 1.1))];
       const [a, b] = [bow(1), bow(-1)], held = r();
-      if (held < 0.45) lines.push({ path: a, ends: 0 }, { path: b, ends: 0 }, { path: [a[0], b[0]], ends: 0 }, { path: [a[3], b[3]], ends: 0 });
+      if (held < 0.45) lines.push({ path: [...a, ...[...b].reverse()], closed: true, ends: 0 });
       else if (held < 0.75) lines.push({ path: [...a.slice(0, 2), b[1], b[0]], ends: 3 }, { path: [a[3], a[2], b[2], b[3]], ends: 3 });
       else lines.push({ path: a, ends: 3 }, { path: b, ends: 3 });
     } else if (kind === 'body') {
@@ -165,8 +166,10 @@ function starsOf(r) {
     } else if (kind === 'glass') {
       // (Two wedges point to point.)
       const t = (x, y) => on(on([0, 0], way, x), way + 1.571, y), lean = between(-10, 10);
-      for (const k of [-1, 1]) lines.push({ full: [t(0, k * -2), t(k * between(26, 40), between(12, 24) + lean * k), t(k * between(26, 40), -between(12, 24) + lean * k)] });
-      if (r() < 0.4) lines.push({ path: [lines[0].full[1], on(lines[0].full[1], way + 1.571, between(20, 30))], ends: 2 });
+      // (One piece, narrow at its waist.)
+      const end = (k) => [1, -1].map((side) => t(k * between(26, 40), side * between(13, 24) + lean * k)), [l, m] = [end(-1), end(1)];
+      lines.push({ full: [l[0], t(0, 3.5), m[0], m[1], t(0, -3.5), l[1]] });
+      if (r() < 0.4) lines.push({ path: [l[0], on(l[0], way + between(2.2, 3), between(22, 32))], ends: 2 });
     } else {
       const base = between(26, 40), tip = on([0, 0], way, between(26, 40));
       lines.push({ full: [on([0, 0], way + 1.57, base / 2), on([0, 0], way - 1.57, base / 2), tip] });
@@ -174,6 +177,15 @@ function starsOf(r) {
       const first = on(start, start === tip ? way + between(-0.6, 0.6) : out, between(26, 46));
       lines.push({ path: r() < 0.6 ? [start, first, on(first, wayOf(start, first) + one() * between(0.6, 1.5), between(20, 36))] : [start, first], ends: 2 });
     }
+    // (A stroke out of a solid piece starts well inside it, or it would touch it by a corner alone.)
+    for (const l of lines)
+      if (l.path) for (const { full } of lines) {
+        if (!full || !full.some((p) => Math.hypot(p[0] - l.path[0][0], p[1] - l.path[0][1]) < 1e-6) && !(kind === 'wedge' && l.path[0][0] === 0 && l.path[0][1] === 0)) continue;
+        const c = [0, 1].map((k) => full.reduce((t, p) => t + p[k], 0) / full.length), q = l.path[0];
+        l.path = [[q[0] + (c[0] - q[0]) * 0.45, q[1] + (c[1] - q[1]) * 0.45], ...l.path.slice(1)];
+        l.inside = true;
+        break;
+      }
     // Set in its square, as large as it goes.
     const all = lines.flatMap((l) => l.path ?? l.full), [x0, x1, y0, y1] = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))];
     if (!['arc', 'twin', 'wedges'].includes(kind) && Math.min(x1 - x0, y1 - y0) < 0.3 * Math.max(x1 - x0, y1 - y0)) continue;
@@ -182,7 +194,7 @@ function starsOf(r) {
     // (No piece too near another it does not touch, nor too short, nor too sharp a bend: blots.)
     const bits = lines.flatMap((l) => (l.path && kind !== 'arc' ? pieces(l.closed ? [...l.path, l.path[0]] : l.path) : []));
     const touch = (a, b) => a.some((p) => b.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6));
-    const sharp = (a, b) => { const p = a.find((v) => b.some((q) => Math.hypot(v[0] - q[0], v[1] - q[1]) < 1e-6)), [c, d] = [a.find((v) => v !== p && Math.hypot(v[0] - p[0], v[1] - p[1]) > 1), b.find((v) => Math.hypot(v[0] - p[0], v[1] - p[1]) > 1)]; const w = Math.abs(wayOf(p, c) - wayOf(p, d)) % 6.283; return Math.min(w, 6.283 - w) < 0.62; };
+    const sharp = (a, b) => { const p = a.find((v) => b.some((q) => Math.hypot(v[0] - q[0], v[1] - q[1]) < 1e-6)), [c, d] = [a.find((v) => v !== p && Math.hypot(v[0] - p[0], v[1] - p[1]) > 1), b.find((v) => Math.hypot(v[0] - p[0], v[1] - p[1]) > 1)]; const w = Math.abs(wayOf(p, c) - wayOf(p, d)) % 6.283; return Math.min(w, 6.283 - w) < 0.78; };
     if (bits.some((a, i) => Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) < SHORT || bits.slice(0, i).some((b) => (touch(a, b) ? sharp(a, b) : gap(a, b) < NEAR)))) continue;
     // As thick as it is at each star, uneven; its ends flared, some cut aslant.
     const parts = [], thick = between(9, 12) * ({ twin: 0.85, bone: 0.75, ring: 0.9, broken: 0.9 }[kind] ?? 1);
@@ -193,14 +205,14 @@ function starsOf(r) {
         wide = l.path.map((_, i) => (kind === 'arc' ? w0 + ((w1_ - w0) * i) / (n - 1) : thick * between(0.78, 1.3))), at = (i) => l.path[l.closed ? (i + n) % n : Math.min(n - 1, Math.max(0, i))];
       const sides = l.path.map((p, i) => {
         const [a, b] = [at(i - 1), at(i + 1)], w1 = a === p ? wayOf(p, b) : wayOf(a, p), w2 = b === p ? wayOf(a, p) : wayOf(p, b);
-        const half = Math.atan2(Math.sin(w2 - w1), Math.cos(w2 - w1)) / 2, m = w1 + half + Math.PI / 2, long = wide[i] / 2 / Math.max(0.5, Math.cos(half));
+        const half = Math.atan2(Math.sin(w2 - w1), Math.cos(w2 - w1)) / 2, m = w1 + half + Math.PI / 2, long = wide[i] / 2 / Math.max(0.3, Math.cos(half));
         return [on(p, m, long), on(p, m, -long)];
       });
       for (let i = 0; i < (l.closed ? n : n - 1); i++) { const [a, b] = [sides[i], sides[(i + 1) % n]]; parts.push({ area: [a[0], b[0], b[1], a[1]] }); }
-      for (const [end, p, q, w] of [[1, l.path[0], l.path[1], wide[0]], [2, l.path.at(-1), l.path.at(-2), wide.at(-1)]]) {
+      for (const [end, p, q, w, v] of [[1, l.path[0], l.path[1], wide[0], wide[1]], [2, l.path.at(-1), l.path.at(-2), wide.at(-1), wide.at(-2)]]) {
         if (!(l.ends & end)) continue;
-        const out = wayOf(q, p), back = on(p, out, -9), [big, lean] = [r() < 0.8 ? Math.max(w / 2, between(8, 10.5)) : w / 2, between(-3.5, 3.5)];
-        parts.push({ area: [on(back, out + 1.57, w / 2 - 0.3), on(on(p, out, 3 + lean), out + 1.57, big), on(on(p, out, 3 - lean), out - 1.57, big), on(back, out - 1.57, w / 2 - 0.3)] });
+        const out = wayOf(q, p), back = on(p, out, -9), held = (w + ((v - w) * 9) / Math.max(9, Math.hypot(p[0] - q[0], p[1] - q[1]))) / 2 - 0.4, [big, lean] = [r() < 0.8 ? Math.max(w / 2, between(8, 10.5)) : w / 2, between(-3.5, 3.5)];
+        parts.push({ area: [on(back, out + 1.57, held), on(on(p, out, 3 + lean), out + 1.57, big), on(on(p, out, 3 - lean), out - 1.57, big), on(back, out - 1.57, held)] });
       }
     }
     // One in six: a small wedge apart, where there is room.
@@ -286,5 +298,5 @@ export function originOf(seed, glyphs = []) {
 /** It as SVG, in a square 100 wide. */
 export function svgOf(parts) {
   const n = (v) => v.toFixed(1), path = (l) => `M${l.map((p) => p.map(n).join(' ')).join('L')}`;
-  return `<g fill="currentColor">${parts.map((p) => (p.line ? `<path d="${path(p.line)}${p.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-width="${p.wide}" stroke-linejoin="miter"/>${flares(p).map((f) => `<path d="${path(f)}Z"/>`).join('')}` : p.area ? `<path d="${path(p.area)}Z" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"/>` : p.disc ? `<circle cx="${n(p.disc[0])}" cy="${n(p.disc[1])}" r="${p.disc[2]}"/>` : `<circle cx="${n(p.ring[0])}" cy="${n(p.ring[1])}" r="${p.ring[2]}" fill="none" stroke="currentColor" stroke-width="${p.ring[3]}"/>`)).join('')}</g>`;
+  return `<g fill="currentColor">${parts.map((p) => (p.line ? `<path d="${path(p.line)}${p.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-width="${p.wide}" stroke-linejoin="miter"/>${flares(p).map((f) => `<path d="${path(f)}Z"/>`).join('')}` : p.area ? `<path d="${path(p.area)}Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>` : p.disc ? `<circle cx="${n(p.disc[0])}" cy="${n(p.disc[1])}" r="${p.disc[2]}"/>` : `<circle cx="${n(p.ring[0])}" cy="${n(p.ring[1])}" r="${p.ring[2]}" fill="none" stroke="currentColor" stroke-width="${p.ring[3]}"/>`)).join('')}</g>`;
 }
