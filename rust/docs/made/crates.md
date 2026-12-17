@@ -12,4 +12,4 @@ Made from the code by `tools docs`, never by hand.
 | `rules` | `base` | `today` | 56 | 11996 |
 | `today` | `base` |  | 1 | 155 |
 | `tools` | `draw`, `make` |  | 43 | 3860 |
-| `world` | `base`, `rules` | `make`, `today` | 112 | 17934 |
+| `world` | `base`, `rules` | `make`, `today` | 112 | 17960 |

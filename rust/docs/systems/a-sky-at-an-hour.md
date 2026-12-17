@@ -22,9 +22,9 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 - `world/tests/common/frame.rs`
 - `desk/tests/memory_sky.rs`
 
-**Door**: `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
+**Door**: `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
 
-Door sum: `5c0a7a6b`
+Door sum: `be63afa5`
 
 ## In and out
 
@@ -46,7 +46,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 ## What must hold
 
-- Today's eight views: 97 names of the sky's, the light's and the seasons' are today's, and three pictures (the light through the air, the planets' airs, the stars): `the_card_is_given_what_today_s_is`.
+- Today's eight views: the 96 names of the sky's, the light's and the seasons' that their programs read are today's (`u_leaves` is held by the hours), and three pictures (the light through the air, the planets' airs, the stars): `the_card_is_given_what_today_s_is`.
 - 224 hours of 14 worlds (a giant's moon, two suns, three, without air, other planets, moons), on foot, high, far out, by another planet, in seven weathers, the eye through three beats: `a_sky_at_any_hour_is_today_s`.
 - Once filled, it asks for no memory: `a_sky_asks_for_no_memory`.
 
@@ -62,4 +62,4 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 ## State
 
-Works. Not here yet: `u_auroraOn` (the aurora's own drawing), the crowns of woods from afar (`u_crowns`, `u_crownWays`, `u_cover*`: read off the trees' pictures), the light tables a card makes (`u_manyTimes`, `u_skyLight`).
+Works. Not here yet: `u_auroraOn` (the aurora's own drawing), the crowns of woods from afar, but for a world without plants (`give_first_crowns`): `u_crowns`, `u_crownWays`, `u_cover*` are read off the trees' pictures, and turn with each species' year, whose leaves and colours are not made yet ([a world's numbers](a-worlds-numbers.md)), the light tables a card makes (`u_manyTimes`, `u_skyLight`).

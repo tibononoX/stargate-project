@@ -19,7 +19,7 @@ use rules::light::sky_light::SkyLight;
 use rules::weather::WeatherKind;
 use serde_json::Value;
 use world::given::Frame;
-use world::sky::given::{Seen, give_galaxy, give_light, planet_airs};
+use world::sky::given::{Seen, give_first_crowns, give_galaxy, give_light, planet_airs};
 use world::sky::{Eye, Hour, Sky};
 use world::worlds::{Placed, Which};
 
@@ -102,7 +102,10 @@ fn the_card_is_given_what_today_s_is() {
         let light = sky.land_light(&hour, &eye, &table, over_sea, sky.exposure * drawn_at);
         give_light(&light, core::array::from_fn(|i| around[i]), &mut f);
         let (mut held, mut untold) = (0, Vec::new());
-        for n in MINE.split_whitespace() {
+        // (A world without plants has the crowns first read; the others', their trees' own pictures'.)
+        give_first_crowns(&mut f);
+        let crowns = if name == "moon" { "u_crowns u_crownWays u_coverBlooms u_coverCrowns u_coverFirs" } else { "" };
+        for n in MINE.split_whitespace().chain(crowns.split_whitespace()) {
             let (today, each) = given(&view, n);
             if today.is_empty() {
                 untold.push(n);

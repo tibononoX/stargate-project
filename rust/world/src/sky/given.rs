@@ -254,6 +254,29 @@ pub fn give_light(l: &LandLight, around: V3, f: &mut Frame) {
     let [fog, dust] = l.off_the_mist();
     (f.u_mistFog, f.u_mistDust) = (three(fog), three(dust));
 }
+/// The woods from afar where no tree's picture has been read: their crowns as they were first read, from four heights of the eye; firs', then broad leaves'.
+pub fn give_first_crowns(f: &mut Frame) {
+    const TONES: [[f32; 4]; 8] = [
+        [0.185, 0.254, 0.128, 0.74],
+        [0.187, 0.258, 0.13, 0.74],
+        [0.19, 0.262, 0.132, 0.75],
+        [0.194, 0.268, 0.135, 0.78],
+        [0.295, 0.38, 0.223, 0.66],
+        [0.292, 0.382, 0.217, 0.7],
+        [0.284, 0.381, 0.205, 0.76],
+        [0.278, 0.379, 0.195, 0.81],
+    ];
+    const WAYS: [[f32; 2]; 8] = [[0.17, 0.985], [0.09, 0.996], [-0.105, 0.994], [-0.21, 0.978], [0.164, 0.987], [0.13, 0.991], [0.08, 0.997], [0.04, 0.999]];
+    f.u_crowns = TONES.map(V4::from);
+    f.u_crownWays = WAYS.map(|w| V4::new(w[0], w[1], 0.0, 0.0));
+    // (Each wooded cover's own, its broad leaves' first, the same: none has a flower, nor a fir of its own.)
+    for (k, to) in f.u_coverCrowns.iter_mut().enumerate() {
+        let [r, g, b, _] = TONES[(k + 4) % 8];
+        *to = V4::new(r, g, b, 0.0);
+    }
+    f.u_coverBlooms = [V4::new(1.0, 1.0, 1.0, 0.0); 20];
+    f.u_coverFirs = [V4::new(0.0, 0.0, 0.0, 0.0); 10];
+}
 /// The galaxy's turn round the system and the others it sees. None: the sky has no stars of its own.
 pub fn give_galaxy(g: Option<&GalaxySky>, f: &mut Frame) {
     (f.u_starsMapped, f.u_galaxyCount) = (f32::from(u8::from(g.is_some())), 0);
