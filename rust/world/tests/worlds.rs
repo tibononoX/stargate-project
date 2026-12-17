@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
+use base::stream::Stream;
 use base::table::Id;
 use today::{Value, lines};
+use world::tiles::{LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size};
 use world::worlds::{Eye, Ground, Stage, World, Worlds};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
@@ -122,4 +124,44 @@ fn worlds_come_and_go() {
     let told = a.squares.told();
     println!("{told:?}");
     assert!(told.let_go > 0 && told.ready <= 64);
+}
+
+/// Whatever the seed: its world is made whole, its gate on its ground; its squares meet with no hole between them; no number of them is wrong.
+#[test]
+fn any_seed_s_world_is_whole() {
+    let pool = Pool::for_this_computer();
+    let mut random = Stream::new(20_261_217, 2);
+    let mut worlds = Worlds::new(6, 64, pool.threads());
+    let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
+    let (mut apart, mut gates, mut ground) = (0.0f64, 0, Ground::new(96));
+    for _ in 0..10 {
+        let ids: [_; 6] = core::array::from_fn(|_| worlds.ask((random.share() * f64::from(i32::MAX)) as u32, Need::Ahead, &pool).unwrap());
+        until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
+        for id in ids {
+            let w = worlds.get(id).unwrap();
+            let p = w.placed().unwrap();
+            ground.clear();
+            assert!(ground.hold(p, [0.0, 1.0, 0.0], |k| w.squares.get(k)));
+            let here = ground.here(p, [0.0, 1.0, 0.0]);
+            assert!(here.bed.abs() < 1e-6 && here.water < 0.0, "seed {}: its gate at {here:?}", w.seed);
+            gates += usize::from(!p.gate.place.make_do);
+            for level in 1..=LEVELS {
+                let across = level_size(level) / TILE;
+                let key =
+                    TileKey { level, face: (random.share() * 6.0) as u32, i: (random.share() * f64::from(across - 1)) as u32, j: (random.share() * f64::from(across)) as u32 };
+                p.mapped.tile(key, &mut lists, &mut a);
+                p.mapped.tile(TileKey { i: key.i + 1, ..key }, &mut lists, &mut b);
+                assert!(a.land.iter().chain(&a.water).all(|v| v.is_finite()), "seed {} {key:?}", w.seed);
+                // (Its last cell and the one more: its neighbour's one before and its first.)
+                for (row, side) in (0..SIDE).flat_map(|r| [(r, 0), (r, 1)]) {
+                    let (x, y) = (a.land[4 * (row * SIDE + SIDE - 2 + side)], b.land[4 * (row * SIDE + side)]);
+                    assert!((-20_000.0..60_000.0).contains(&x), "seed {} {key:?}: {x} m high", w.seed);
+                    apart = apart.max(f64::from((x - y).abs()));
+                }
+            }
+            worlds.let_go(id);
+        }
+    }
+    println!("60 worlds, {gates} of their gates where a gate can stand; two squares' shared edge {apart} m apart at most");
+    assert!(apart < 0.5 && gates > 50);
 }

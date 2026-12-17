@@ -9,22 +9,21 @@ without a rewrite is kept: the fixed beat, asks apart from rules, the same groun
 
 ## The order
 
-Claude's own hours. Put right after phase 1: the trial took 2 h of the 3 to 5 guessed, phase 1 under 2 of its 7 to 11. The rest, guessed then at 67 to 96 h, is cut to a little under a half: both were building anew, held by tests; moving rules until they give today's answers, and looks
-until they match, may go slower. The owner's looks and the time between sessions are not in it.
+Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 guessed, phase 1 under 2 of 7 to 11, phase 2 an hour and a half of 5 to 8. The rest, then at 28 to 44 h, is cut by a third only: what came so far is held by numbers; looks until they match, and what is felt in the hand, may go slower. The owner's looks and the time between sessions are not in it.
 
 | | What | Ends when | Time |
 |---|---|---|---|
 | 0 | The trial: **done, 2026-12-17** (`rust-conversion`, 9125815e; WEBGPU_PLAN section 9) | the same picture; the land 30 to 34 % quicker from 1 to 2.5 km, 4 % at 37, the same over a moon; compiled 6 to 19 times faster; a big shader's change in 2 to 5 s, not one | guessed 3 to 5 h, took 2 |
 | **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took 1 h 50 |
-| **2. Worlds** | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | 5 to 8 h |
-| **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 4 to 6 h |
-| **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 4 to 6 h |
-| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 5 to 8 h |
-| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 3 to 5 h |
-| **7. Sound** | `sound`, its mixer, every sound | side by side with today's, the owner's ears | 4 to 7 h |
-| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks | everything today's menus do | 4 to 6 h |
-| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer | the owner plays it in place of today's | 4 to 6 h |
-| **In all, 2 to 9** | | | **33 to 52 h** |
+| **2. Worlds: done, 2026-12-17** (below) | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | guessed 5 to 8 h, took 1 h 30 |
+| **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 3 to 5 h |
+| **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 3 to 5 h |
+| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 3 to 6 h |
+| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 2 to 4 h |
+| **7. Sound** | `sound`, its mixer, every sound | side by side with today's, the owner's ears | 3 to 5 h |
+| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks | everything today's menus do | 3 to 4 h |
+| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer | the owner plays it in place of today's | 3 to 5 h |
+| **In all, 3 to 9** | | | **20 to 34 h** |
 | 10. Gains that move the look | One tone at the end, the same light on all, smoothing over time, more trees; each shown alone | the owner's yes on each | apart |
 | 11. The web | `site`: WebAssembly in Chromium; today's 3D code removed, its viewers on `world` | the site plays it | 4 to 6 h |
 | Later | Playing together; missions; buildings and caves; volume in clouds | plans of their own | |
@@ -58,6 +57,37 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 | The docs' checks | a file too long, one without a page, a door changed alone: each tried on the real tree, each fails |
 
 **Not checked**: GitHub's job has not run (nothing is pushed), though its WebAssembly build was made here; a page itself; another card; a card lost by its driver. The job pool, the cache, the tables and the frames are tested alone: no phase uses them in play yet.
+
+## Phase 2, done (2026-12-17)
+
+**Made**: `rules` (what a seed is: 1,000 seeds' facts, calendar, weather, the gate's run, colours), `world` (map, plan, tiles, places, ground, a world's numbers, several worlds at once), `today` (what compares), 15 more pages. Times: a Ryzen 7 5800X3D, the pool its six threads.
+
+| Asked | Came |
+|---|---|
+| Today's answers, 1,000 seeds' facts | every name, over all of them; `fromSun` to 1e-10 degrees, the rest to the last places |
+| The 8 stored worlds' maps and plans | every list to the bit; the first at the game's own 96 cells too |
+| A tile's time (the bet: 10 ms a core) | **3.7 ms**, lists and rule, where JavaScript takes 55 to 90; 1.7 mm from today's on average, 6 cells of 331,000 over 1 m. The processor makes them: the bet is won |
+| A whole map | 160 ms with the pool, 360 on one thread; today 2,200 |
+| Where the gate stands | from the seed alone 47 of 48 as today; seed 1017's elsewhere, a try being 0.999 degrees steep here and over 1 there |
+| Trees, stones, small things | eight worlds, eleven places each: of 14,149 trees none missing or added, 3 of another age; 73 of 37,060 big things and 4 of 21,277 small ones differ, each on the edge of a rule. 16 ms a square of 360 m, on one core |
+| The ground, its water, climate, cover | 384 places, from the seed alone: 2 mm on average, 9 cm at most; two covers of some 270 differ, where today's processor and today's card do not agree |
+| Several worlds | eight asked together all ready in 0.9 s; 33 MB each, and 0.35 a square. A beat asks for no memory |
+| Any seed | 60 drawn at random: whole, their squares meeting to the last number |
+
+**Not checked**: a world by its look (nothing draws one yet: phase 3); the card making tiles or places by these rules; a world without air among the eight.
+
+**Two rules are still written twice**, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
+
+## Left for later, by phase
+
+| Phase | What |
+|---|---|
+| 3 | Walking on the drawn land's own triangles; a level fading in; squares packed to half their room; the one budget shared by squares, pieces and trees |
+| 4 | A species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |
+| 5 | The worlds of a system's other planets and moons (today's `otherWorld.ts`) |
+| 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
+| 8 | The glyphs' labels; the map's numbers set by hand |
+| 9 | What today's game changes after 0f9e809b: nothing yet |
 
 ## Going on (the owner, 2026-12-17)
 

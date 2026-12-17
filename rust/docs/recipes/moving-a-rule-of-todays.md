@@ -9,7 +9,7 @@ The TypeScript at `COMMIT` (`tools/today/answers/main.ts`) is the truth. It is m
 A union of words is an `enum`; what may be missing an `Option`; a long list of numbers a `Vec` of the same width (`Float32Array`: `Vec<f32>`, and what is stored in one is rounded to 32 bits at that very moment, `as f32`).
 Every type that answers tell derives `Serialize`, with `#[serde(rename_all = "camelCase")]`, its enums renamed to today's words: the tests compare by name.
 
-**Sums**: 64 bits throughout. `base::sums` for every sine, exponential, power, `hypot`; `sums::round`, `fixed`, `precise` for `Math.round`, `toFixed`, `toPrecision`. `x ** 2` is `pow(x, 2.0)`. Never `f64::sin` nor `mul_add`. The order of sums and products is kept as written: another order is another last bit.
+**Sums**: 64 bits throughout. `base::sums` for every sine, exponential, logarithm; `sums::power` for `Math.pow` and `**`, `sums::length` for `Math.hypot` (`pow` and `hypot` there are libm's, a last place off in many: enough where nothing is rounded after); `sums::round`, `fixed`, `precise` for `Math.round`, `toFixed`, `toPrecision`. `x ** 2` is `power(x, 2.0)`. Never `f64::sin` nor `mul_add`. The order of sums and products is kept as written: another order is another last bit.
 `Math.imul`, `>>>`, `| 0`: wrapping whole numbers. `Array.sort` is stable, as `sort_by` with `total_cmp`; `Math.max` of nothing is minus infinity. Draws are taken in the same order, those thrown away too (`Stream`).
 
 **Not as today's**: no global, no cache in a module (what was kept there is an argument, or worked out by who calls); no closure handed back where a struct with a method does; no text built to be a key.
