@@ -1,0 +1,137 @@
+//! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
+mod builds;
+pub mod covers;
+pub mod forms;
+pub mod kinds;
+pub mod place;
+pub mod species;
+pub mod trees;
+mod weights;
+
+use std::f64::consts::PI;
+
+use base::num::{V3, V4};
+use base::stream::Stream;
+use rules::environment::Environment;
+use rules::system::{PlanetBody, StarSystem};
+
+use self::kinds::{CROWN, KINDS, NEVER_DEAD};
+use self::trees::{WorldTrees, trees_of};
+use crate::land::World_;
+use crate::map::GlobeMap;
+use crate::map::climate::sunward_of;
+use crate::map::rolling::mid_shift;
+use crate::map::ways::WARP;
+
+/// A world, as its numbers are worked out from it: its seed, its environment, its gate's star system, its body.
+#[derive(Clone, Copy)]
+pub struct Whose<'a> {
+    pub seed: u32,
+    pub env: &'a Environment,
+    pub system: &'a StarSystem,
+    pub body: &'a PlanetBody,
+}
+
+/// Roots a face's side has, steps a piece has, small things' cells in a tree's.
+const ROOTS: f64 = 3.0;
+const GRID: f64 = 32.0;
+const FINE: i32 = 4;
+/// A tree's cell's side at its widest, m; a block's, in cells.
+const CELL: f64 = 5.6;
+const BLOCK: f64 = 256.0;
+/// m: the widest of its rolling land; of how cut it is.
+const ROLLING: f64 = 80_000.0;
+const CUT: f64 = 350_000.0;
+/// How far past its edge a piece's points go by its bend, of a step.
+const BENT: f64 = 1.0 / 1024.0;
+
+const fn four(v: [f32; 4]) -> V4<f32> {
+    V4 { x: v[0], y: v[1], z: v[2], w: v[3] }
+}
+fn narrow<const N: usize>(v: [f64; N]) -> [f32; N] {
+    v.map(|v| v as f32)
+}
+fn three(v: [f64; 3]) -> V3<f32> {
+    let [x, y, z] = narrow(v);
+    V3 { x, y, z }
+}
+
+/// How high and how wide the ground is pushed up round the gate's legs and the dialling device's, m; how ragged, in shapes so wide, how many times narrower
+/// inside the ring, how much higher on one face; where its noise is read.
+pub fn bulges_of(seed: u32) -> ([f64; 4], [f64; 4], f64) {
+    let mut random = Stream::new(seed, 0xb01e);
+    let mut pick = |lo: f64, hi: f64| random.between(lo, hi);
+    let at = [pick(0.025, 0.07), pick(0.06, 0.13), pick(0.015, 0.045), pick(0.05, 0.1)];
+    let look = [pick(0.3, 0.7), pick(0.1, 0.25), pick(3.0, 6.0), pick(-0.35, 0.35)];
+    (at, look, (1000.0 * random.share()).floor())
+}
+
+/// How many of a tree's cells a face's side has: whole blocks, as the planet is big (m).
+pub fn cells_of(radius: f64) -> f64 {
+    (((PI / 2.0) * radius) / (CELL * BLOCK)).ceil() * BLOCK
+}
+
+/// Each kind's: how far its crown stands for, m, the shade it bears, whether it comes first, how much of it stands in the roof; and two kinds to a row, how many
+/// are ancient, how many stand dead.
+pub fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
+    /// The widest a crown may stand for, m; how much of it does: their last shoots interlock.
+    const WIDE: f64 = 11.0;
+    const CROWN_OF: f64 = 0.87;
+    let (mut own, mut elders) = ([[0f32; 4]; 32], [[0f32; 4]; 16]);
+    for k in 0..KINDS {
+        let reach = trees.map(|t| f64::from(t.reach[k])).filter(|r| *r > 0.0).map_or(CROWN[k], |r| CROWN_OF * r);
+        let ways = trees.and_then(|t| t.species(k)).map_or([0.5, 0.5, 1.0], |s| [s.ways.shade, s.ways.first, s.ways.roof]);
+        own[k] = narrow([WIDE.min(reach), ways[0], ways[1], ways[2]]);
+        let old = trees.map_or(if NEVER_DEAD.contains(&k) { [0.0, 0.0] } else { [0.007, 0.04] }, |t| [t.ancient[k], t.dead[k]]);
+        elders[k / 2][2 * (k % 2)..][..2].copy_from_slice(&old);
+    }
+    (own, elders)
+}
+
+/// The block of a world, its planet's map made.
+pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
+    let radius = world.body.radius_km * 1000.0;
+    let cells = cells_of(radius);
+    let angle = PI / 2.0 / cells;
+    let locked = world.env.day.locked.is_some();
+    let (bulge, look, shift) = bulges_of(world.seed);
+    let (kit, c) = (&map.kit, &map.craters);
+    let forms = forms::forms_of(world.seed);
+    World_ {
+        R_: radius as f32,
+        twiceR_: (2.0 * radius) as f32,
+        warpK_: (radius / WARP.size) as f32,
+        midK_: (radius / ROLLING) as f32,
+        midAt_: three(mid_shift(radius)),
+        cutK_: (radius / CUT) as f32,
+        sunward_: three(if locked { sunward_of(world.seed) } else { [0.0, 1.0, 0.0] }),
+        locked_: if locked { 1.0 } else { 0.0 },
+        globeUnder_: (-100.0 / radius) as f32,
+        bentBy_: (BENT * (((2.0 * radius) / ROOTS) / GRID)) as f32,
+        spacing_: ((2.0 * radius) / ROOTS / GRID) as f32,
+        cellAngle_: angle as f32,
+        perAngle_: (1.0 / angle) as f32,
+        cells_: cells as i32,
+        fineCells_: cells as i32 * FINE,
+        pad0: [0; 1],
+        kit_: four(narrow([kit.no_water, kit.no_plants, kit.caps, kit.high])),
+        rust_: kit.rust as f32,
+        oldSea_: kit.old_sea as f32,
+        forms_: forms,
+        tall_: forms::tall_of(world.body.gravity) as f32,
+        bulge_: four(narrow(bulge)),
+        bulgeLook_: four(narrow(look)),
+        bulgeShift_: shift as f32,
+        pad1: [0; 3],
+        craterAges_: four(narrow([c.old, c.plains, c.parts, c.sea_floor])),
+        craterRule_: four(narrow([c.rate, c.cut, c.wear, c.ice])),
+        craterComplex_: c.complex as f32,
+        craterSalt_: c.salt,
+        craterFill_: c.fill as f32,
+        pad2: [0; 1],
+    }
+}
+/// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.
+pub fn trees(world: &Whose, map: &GlobeMap) -> Option<WorldTrees> {
+    trees_of(map, forms::forms_of(world.seed), world.seed, world.env, world.system, world.body)
+}
