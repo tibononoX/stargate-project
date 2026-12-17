@@ -16,7 +16,7 @@ Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 gu
 | 0 | The trial: **done, 2026-12-17** (`rust-conversion`, 9125815e; WEBGPU_PLAN section 9) | the same picture; the land 30 to 34 % quicker from 1 to 2.5 km, 4 % at 37, the same over a moon; compiled 6 to 19 times faster; a big shader's change in 2 to 5 s, not one | guessed 3 to 5 h, took 2 |
 | **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took 1 h 50 |
 | **2. Worlds: done, 2026-12-17** (below) | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | guessed 5 to 8 h, took 1 h 30 |
-| **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 3 to 5 h |
+| **3. Land and sky: done, 2026-12-17** (below) | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | guessed 3 to 5 h, took TOOK |
 | **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 3 to 5 h |
 | **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 3 to 6 h |
 | **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 2 to 4 h |
@@ -79,16 +79,32 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Two rules are still written twice**, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
 
+## Phase 3, done (2026-12-17)
+
+**Made**: the land drawn in pieces made by the card, its finer relief kept in pages (tried first, [part 03](03-the-drawing.md)); other planets and moons as worlds; the sky, the light and the seasons at any hour; hills' shadows, northern lights, the ground's textures; one depth from 5 cm to other planets. `desk --world=<seed>`: any world whole, from its seed alone, flown over from its ground to space or walked on. Seven more pages. Figures: RTX 4060 Ti, 2560 x 1440, Direct3D 12.
+
+| Asked | Came |
+|---|---|
+| Pictures as today | eighteen views, from a seed, a place and an hour alone: 0.0007 to 0.043 of 255 from today's on average, a moon's 0.12; 99.9 % of pixels within 1, a moon's within 3 (by Vulkan 0.01 to 0.06, the moon 0.16 and within 4). Standing 2 m up, and on the giant's moon, all but the shadows of what stands there |
+| | what they show: day, dusk, night, a low sun, mist, northern lights; from 2 m to 3,000 km; worlds wooded, cold, dry, a giant's moon, three suns, a moon without air |
+| Every number told | the shaders' 96 names of the sky and 30 of the land, the ground's 22 textures at ten sizes: today's |
+| Nothing slower | the land, ms, today's game first, with nothing standing on it: standing 11.2 and 10.8; 300 m up at dusk 13.2 and 9.8; 1 km 14.4 and 7.3; 37 km 13.2 and 8.6; 3,000 km 10.9 and 10.7; a moon 17.2 and 4.7. The sky at 1 km 1.4 and 1.9, less elsewhere: one cannot tell it in a frame, 9.2 against 15.8 |
+| A beat | 1.1 ms of the processor's, 1.7 at most in a flight to space and back; it asks for no memory |
+| A world there | 0.6 s its land's facts and its gate, 1 to 1.5 s all it shows, programs kept |
+
+**Not told apart**: the time pieces, pages and shadows take in the frames that make them.
+
+**Put off, with its reason**: squares packed to half their room (45 MB in all: not worth their reading slower); one budget for squares, pieces and trees (with the trees, phase 4).
+
 ## Left for later, by phase
 
 | Phase | What |
 |---|---|
-| 3 | Walking on the drawn land's own triangles; a level fading in; squares packed to half their room; the one budget shared by squares, pieces and trees |
-| 4 | A species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |
-| 5 | The worlds of a system's other planets and moons (today's `otherWorld.ts`) |
+| 4 | The one budget shared by squares, pieces and trees; the woods' colour from afar, read off their trees' pictures (a first guess till then); trees' shadows; a species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |
+| 5 | Two worlds drawn at once, near a moon (today's `otherWorld.ts`); other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
 | 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
-| 8 | The glyphs' labels; the map's numbers set by hand |
-| 9 | What today's game changes after 0f9e809b: nothing yet |
+| 8 | The graphics options' own numbers (`world/src/moment/under.rs`); the glyphs' labels; the map's numbers set by hand |
+| 9 | What today's game changes after 0f9e809b: nothing yet. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
 
 ## Going on (the owner, 2026-12-17)
 

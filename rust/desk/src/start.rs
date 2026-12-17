@@ -1,0 +1,36 @@
+//! From where a world is come to, and when.
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rules::environment::{Day, time_at};
+use rules::weather::WeatherKind;
+
+/// From where one starts, and when.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct From {
+    /// On the gate's chart: x and z, m; how high over the gate's ground; round and down, degrees.
+    pub place: [f64; 5],
+    /// The tangent of half the window's width; none: the game's own.
+    pub wide: Option<f64>,
+    /// The hour its clock shows; none: what it is.
+    pub hour: Option<f64>,
+    /// The server's ms; none: now.
+    pub now: Option<f64>,
+    /// How many times as fast as it is time goes by.
+    pub pace: f64,
+    pub clear: bool,
+}
+impl Default for From {
+    fn default() -> From {
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false }
+    }
+}
+impl From {
+    /// The server's ms, on a world whose day is so.
+    pub fn time(&self, day: &Day) -> f64 {
+        let now = self.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0));
+        self.hour.map_or(now, |h| time_at(day, h, 0.0, now))
+    }
+    pub fn weather(&self) -> Option<WeatherKind> {
+        self.clear.then_some(WeatherKind::Clear)
+    }
+}

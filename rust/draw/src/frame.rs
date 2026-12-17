@@ -4,6 +4,9 @@ use crate::programs::Made;
 use crate::scene::Scene;
 use crate::times::Times;
 
+/// What the coarsest pieces are marked by besides.
+const COARSE: u32 = 0x80;
+
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
 #[derive(Clone, Copy, PartialEq)]
 enum Pieces {
@@ -107,8 +110,11 @@ impl Scene {
 
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
-            "pack" => self.pieces(p, base, 1, Pieces::Fine),
-            "coarse" => self.pieces(p, base, 1, Pieces::Coarse),
+            "pack" => {
+                self.pieces(p, base, 1, Pieces::Fine);
+                self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
+            }
+            "coarse" if self.given.fine == self.given.all => {}
             "near" => self.pieces(p, base, 2, Pieces::Near),
             "far" => self.pieces(p, base, 2, Pieces::Far),
             "copy" => self.pieces(p, base, 0, Pieces::All),
@@ -126,7 +132,11 @@ impl Scene {
             "over" if !self.northern => {}
             _ => {
                 if self.with(p, base, None).is_some() {
-                    p.set_stencil_reference(if base == "classify" { 2 } else { 1 });
+                    p.set_stencil_reference(match base {
+                        "classify" => 2,
+                        "coarse" => COARSE,
+                        _ => 1,
+                    });
                     p.draw(0..if matches!(base, "sky" | "over") { 4 } else { 3 }, 0..1);
                 }
             }

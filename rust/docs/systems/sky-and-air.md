@@ -20,7 +20,7 @@ Door sum: `4fd0bfc1`
 
 ## In and out
 
-In: the air's pictures that a view brings (how the sky looks, what it lets through), the frame's numbers. Out: the air's far picture, kept from frame to frame; the view whole.
+In: the air's pictures (how the sky looks, what it lets through: [a world on the card](a-world-on-the-card.md), or a view's), the frame's numbers. Out: the air's far picture, kept from frame to frame; the view whole.
 
 ## How it is built
 
@@ -36,12 +36,13 @@ A world with no air takes `no_air.wgsl` in the place of both its modules: `progr
 
 ## Why so
 
-One picture of the air for all the land, in place of the sum at each pixel: today's way, kept.
+- One picture of the air for all the land, in place of the sum at each pixel: today's way, kept.
+- `airLight`'s loops over the bodies that light the air are written out (`modules.mjs`): their shares, in lists read by an index, lay in the card's slow memory, and the sky took 3.4 ms at 1 km in place of 1.9.
 
 ## Cost
 
-2026-12-17, 2560 x 1440: the sky 2.8 ms at 1 km up, 0.6 at 37 km, 1.3 over a moon.
+2026-12-17, 2560 x 1440: the sky 1.9 ms at 1 km up (today's 1.4), 0.4 on the ground, 0.8 from space.
 
 ## State
 
-Works. The sky's own small pictures still come from today's game with the view (phase 3 makes them).
+Works, from the ground to space, by day and by night.

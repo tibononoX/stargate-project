@@ -10,7 +10,7 @@ tile 3
 # program: its vertices, its pixels, by which kinds
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
-draw coarse pass/pack_corners pass/coarse world
+draw coarse pass/window pass/coarse world
 # The tables of an air and the sky's picture: draw/src/tables.rs.
 draw many pass/window pass/many
 draw skylight pass/window pass/skylight

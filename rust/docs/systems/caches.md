@@ -11,7 +11,7 @@ All that is made by place and kept a while: one way for tiles, pieces, trees, pi
 
 **Door**: `Cache` (`beat`, `want`, `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`), `Place`, `Found`.
 
-Door sum: `5877ca7a`
+Door sum: `7ba1e18a`
 
 ## In and out
 

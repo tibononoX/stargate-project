@@ -341,6 +341,7 @@ dependencies = [
  "packet",
  "pollster",
  "rules",
+ "serde_json",
  "wgpu",
  "winit",
  "world",

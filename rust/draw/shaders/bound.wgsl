@@ -56,6 +56,8 @@ struct Draw { u_see: mat4x4f }
 @group(3) @binding(0) var<uniform> dr: Draw;
 @group(3) @binding(1) var u_w: texture_2d<u32>;
 @group(3) @binding(2) var u_g: texture_2d_array<u32>;
+// The coarsest pieces' own normal and how fresh their craters are, 0 where there is none of them.
+@group(3) @binding(3) var u_onceN: texture_2d<u32>;
 @group(3) @binding(4) var u_onceColor: texture_2d<f32>;
 @group(3) @binding(5) var u_onceDepth: texture_depth_2d;
 @group(3) @binding(6) var u_sunMap: texture_depth_2d;
@@ -102,6 +104,7 @@ fn fetch_u_w(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_w, p, lod); }
 fn size_u_w() -> vec2i { return vec2i(textureDimensions(u_w)); }
 fn fetch_u_g(p: vec3i, lod: i32) -> vec4u { return textureLoad(u_g, p.xy, p.z, lod); }
 fn fetch_u_onceColor(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_onceColor, p, lod); }
+fn fetch_u_onceN(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_onceN, p, lod); }
 fn fetch_u_onceDepth(p: vec2i, lod: i32) -> vec4f { return vec4f(textureLoad(u_onceDepth, p, lod)); }
 fn size_u_onceDepth() -> vec2i { return vec2i(textureDimensions(u_onceDepth)); }
 fn shade_u_sunMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap, shaded, p.xy, p.z); }

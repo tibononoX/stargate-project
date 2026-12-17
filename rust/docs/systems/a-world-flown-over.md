@@ -1,0 +1,50 @@
+# A world flown over
+
+## Job
+
+The program's own use of all this: a world made from its seed, flown over from its ground to space, walked on plainly, or drawn at a place and an hour to compare.
+**Not its job**: playing (phase 5 moves it to `sim`); the window ([its page](window-and-devices.md)).
+
+## Owns
+
+- `desk/src/made.rs`
+- `desk/src/flown.rs`
+- `desk/src/start.rs`
+- `desk/src/shot.rs`
+- `desk/src/tour.rs`
+- `desk/src/live.rs`
+- `desk/tests/whole.rs`
+
+**Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `since`, `settled`), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`); `start::From`; `shot::whole`; `tour::flown`; `live::made`.
+
+Door sum: `2b7e19bd`
+
+## In and out
+
+`desk --world=3000` (or `3000,planet-3000-3-moon-3`), with `--from`, `--hour`, `--now`, `--pace`, `--clear`: `--help` tells them. In the window: the keys of `Fly`, F on foot and back, PageUp and PageDown an hour later and sooner. `--tour=20`: a flight without a window, each beat timed.
+
+## How it is built
+
+One beat: squares asked for round the eye, pieces chosen, what they lack made, the moment told, the frame drawn; what came back of the last ones taken in. Flying goes by the eye's height: a share of it a second. On foot one stands 1.7 m over the triangles drawn.
+`live`: a view of today's with its land alone made here, under its own recorded light.
+
+## What is modular
+
+Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
+
+## What must hold
+
+- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
+- A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
+
+## Why so
+
+It waits for its world before it opens: a trip that shows nothing to wait for is phase 6's.
+
+## Cost
+
+[A moment](a-moment.md); [the land on the card](the-land-on-the-card.md).
+
+## State
+
+Works. One goes through water as through air, and up any slope.

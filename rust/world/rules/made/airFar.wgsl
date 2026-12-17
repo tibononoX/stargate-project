@@ -24,15 +24,47 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
   var dustPhaseM: array<vec3f, 6>;
   var hazePhaseM: array<vec3f, 6>;
   var moons: i32 = 0;
-  for (var m: i32 = 0; m < 6; m++) {
-    if (fr.u_bodyLight[m].w <= 0.0) {
-      break;
-    }
-    let cm: f32 = dot(d, fr.u_bodyAt[m]);
-    gasPhaseM[m] = vec3f(phaseR(cm));
-    dustPhaseM[m] = phaseCS(fr.u_dustG, cm);
-    hazePhaseM[m] = phaseCS(vec3f(fr.u_airs2.w), cm);
-    moons = m + 1;
+  if (moons == 0 && fr.u_bodyLight[0].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[0]);
+    gasPhaseM[0] = vec3f(phaseR(cm));
+    dustPhaseM[0] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[0] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 1;
+  }
+if (moons == 1 && fr.u_bodyLight[1].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[1]);
+    gasPhaseM[1] = vec3f(phaseR(cm));
+    dustPhaseM[1] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[1] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 2;
+  }
+if (moons == 2 && fr.u_bodyLight[2].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[2]);
+    gasPhaseM[2] = vec3f(phaseR(cm));
+    dustPhaseM[2] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[2] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 3;
+  }
+if (moons == 3 && fr.u_bodyLight[3].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[3]);
+    gasPhaseM[3] = vec3f(phaseR(cm));
+    dustPhaseM[3] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[3] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 4;
+  }
+if (moons == 4 && fr.u_bodyLight[4].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[4]);
+    gasPhaseM[4] = vec3f(phaseR(cm));
+    dustPhaseM[4] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[4] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 5;
+  }
+if (moons == 5 && fr.u_bodyLight[5].w > 0.0) {
+    let cm: f32 = dot(d, fr.u_bodyAt[5]);
+    gasPhaseM[5] = vec3f(phaseR(cm));
+    dustPhaseM[5] = phaseCS(fr.u_dustG, cm);
+    hazePhaseM[5] = phaseCS(vec3f(fr.u_airs2.w), cm);
+    moons = 6;
   }
   var thr: vec3f = vec3f(1.0);
   var sum: vec3f = vec3f(0.0);
@@ -58,12 +90,29 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
     let h0: f32 = max(high, 0.0);
     let sun: f32 = dot(at, fr.u_sunAt) / r;
     var S: vec3f = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
-    for (var m: i32 = 0; m < 6; m++) {
-      if (m >= moons) {
-        break;
-      }
-      let mu: f32 = dot(at, fr.u_bodyAt[m]) / r;
-      S += fr.u_bodyLight[m].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
+    if (0 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[0]) / r;
+      S += fr.u_bodyLight[0].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[0] + sd * dustPhaseM[0] + sh * hazePhaseM[0]) + manyTimes(h0, mu) * scatter);
+    }
+if (1 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[1]) / r;
+      S += fr.u_bodyLight[1].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[1] + sd * dustPhaseM[1] + sh * hazePhaseM[1]) + manyTimes(h0, mu) * scatter);
+    }
+if (2 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[2]) / r;
+      S += fr.u_bodyLight[2].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[2] + sd * dustPhaseM[2] + sh * hazePhaseM[2]) + manyTimes(h0, mu) * scatter);
+    }
+if (3 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[3]) / r;
+      S += fr.u_bodyLight[3].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[3] + sd * dustPhaseM[3] + sh * hazePhaseM[3]) + manyTimes(h0, mu) * scatter);
+    }
+if (4 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[4]) / r;
+      S += fr.u_bodyLight[4].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[4] + sd * dustPhaseM[4] + sh * hazePhaseM[4]) + manyTimes(h0, mu) * scatter);
+    }
+if (5 < moons) {
+      let mu: f32 = dot(at, fr.u_bodyAt[5]) / r;
+      S += fr.u_bodyLight[5].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[5] + sd * dustPhaseM[5] + sh * hazePhaseM[5]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);

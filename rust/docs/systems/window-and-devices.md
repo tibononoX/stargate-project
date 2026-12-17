@@ -22,15 +22,15 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
 
-Door sum: `dfb1474c`
+Door sum: `c8667e60`
 
 ## In and out
 
-`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time` or `--weigh` it opens its window: the keys are said as it starts.
+`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window: the keys are said as it starts.
 
 ## How it is built
 
-Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
+Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
 
 ## What is modular
 

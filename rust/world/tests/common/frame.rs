@@ -10,6 +10,7 @@ use world::sky::Sky;
 use world::worlds::{Facts, Mapped, Placed, Which};
 
 /// A world with its gate placed, and its sky.
+#[allow(dead_code)]
 pub fn world(which: Which, pool: &Pool) -> (Placed, Sky) {
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))), None, Crew(Some(pool)));
     let sky = Sky::new(&p).unwrap();

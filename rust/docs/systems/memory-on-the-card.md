@@ -2,7 +2,7 @@
 
 ## Job
 
-A view's numbers and pictures put on the card, bound by the names the shaders give them; and all of it made again from what the processor keeps.
+The numbers and pictures of what is drawn put on the card, bound by the names the shaders give them; and all of it made again from what the processor keeps.
 **Not its job**: the frame's own pictures ([the frame list](frame-list.md)); who writes a view out ([benches and pictures](benches-and-pictures.md)).
 
 ## Owns
@@ -12,13 +12,13 @@ A view's numbers and pictures put on the card, bound by the names the shaders gi
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
 
-**Door**: `Given`, `Files`; `Scene` (`new`, `again`, `give`, `look`, `resize`, `tables`, `bytes`).
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`).
 
-Door sum: `cc60cc2b`
+Door sum: `36a99b5e`
 
 ## In and out
 
-`Given::read` takes files by name (from a disk, or fetched by a page). `Scene::new` puts them on a card; `look` moves the eye: the pieces, what hangs on its place, the sky's ways. On the frame's thread, but `Given::read`.
+`Given::read` takes files by name (from a disk, or fetched by a page). `Scene::new` puts them on a card; `look` moves the eye: the pieces, what hangs on its place, the sky's ways. On the frame's thread, but `Given::read`. `Given::empty`: nothing yet, for a world told moment by moment ([a world on the card](a-world-on-the-card.md)).
 
 ## How it is built
 
@@ -41,8 +41,8 @@ Names in place of numbers: today a texture's place is a number kept by hand in e
 
 ## Cost
 
-2026-12-17: 279 MB for a view at 1 km up, 160 over a moon. `look` writes the pieces whole, some 130 KB. Again after a loss: 0.3 to 0.4 s by Vulkan, and by Direct3D 12 with its code kept.
+2026-12-17: 279 MB for a view at 1 km up, 160 over a moon; a world's own pages besides ([the land on the card](the-land-on-the-card.md)). `look` writes the pieces whole, some 130 KB. Again after a loss: 0.3 to 0.4 s by Vulkan, and by Direct3D 12 with its code kept.
 
 ## State
 
-Works. A view is what today's game wrote out: no land is made here yet (phase 3), so the eye can go some hundred metres before it shows.
+Works. A view of today's holds a few hundred metres round its eye alone; a world, all of itself.

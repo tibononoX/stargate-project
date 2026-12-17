@@ -1,0 +1,54 @@
+# The land on the card
+
+## Job
+
+A world's map and squares put on the card; its pieces made there, each into its slot; the pages of their finer relief.
+**Not its job**: which ([the land's pieces](the-lands-pieces.md)); drawing the land in the window ([land](land.md)).
+
+## Owns
+
+- `draw/src/ground.rs`
+- `draw/src/pages.rs`
+- `draw/shaders/finer.wgsl`
+- `draw/shaders/pass/make.wgsl`
+- `draw/shaders/pass/pages.wgsl`
+- `draw/shaders/pass/pages_corners.wgsl`
+
+Its maker's rule is today's: `made/pass_maker`.
+
+**Door**: `Ground` (`new`, `squares`, `make`, `pages`), `Makes`, `quarters`, `MOST`, `SQUARES`; `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
+
+Door sum: `c74ef6f8`
+
+## In and out
+
+In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the pictures and lists the land's programs bind: `u_map`, `u_water`, `u_climate`, `u_tiles`, `u_where`, `u_atlas`, `u_slopes`, `u_pages`, `u_fresh`. False where a program is still missing. Through `Scene::land`.
+
+## How it is built
+
+- Squares: each slot's layers written as its square comes, its place told in `u_where`, a byte a place.
+- A piece, three compute steps: `heights` (35 by 35, its own and its parent's), `fine` (67 by 67, and its rivers), `slopes` (65 by 65); worked out in `making`, copied into its slot. Lists lie piece after piece.
+- A page: the quarter's own grid drawn flat over it (`pages_corners`), each point the slopes its mesh does not hold (`finer_`), once a half size, as a pixel that wide would see it. 16 bits a way; on a world without air, beside it, how fresh its craters are, 8 bits.
+- `pack` reads them by a pixel's width along the chart's axes, as today measures it; from the parent's page as it turns into it.
+
+## What is modular
+
+What a page keeps: a number more in `Finer`, a texture in `pages.rs`, its reader in `bound.wgsl`.
+
+## What must hold
+
+- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
+
+## Why so
+
+- Slopes are kept, not colours: those hang on the season and on what is near; they cost little once the slopes are there.
+- The three coarsest depths, wide on the screen from space, have no page: one would be coarser than a pixel. `coarse` works their relief out where it is seen, in a pass over the window: in their own drawing, so heavy a program ran again along each small triangle's edges, 2.8 ms more; in the others' program, its mere presence slowed them all by 2.5.
+- Today's relief turns from a piece's into its parent's by the pixel; two pages mixed do not, quite: the mixing (`pow 0.7`), the pages' points a pixel (1.2) and the rays' sharpness (0.7 of a size) are those nearest today's, tried on a moon.
+
+## Cost
+
+2026-12-17, RTX 4060 Ti, 2560 x 1440, ms for the land, before pages and with them: 37 km up 13.2 and 8.3; a moon from 12 km 17.2 and 4.6; 1 km 7.9 and 7.2. Pages: 90 MB on a world with air (128 points a side), 450 without (256). A world there with all it needs, its programs kept: 1 to 1.5 s.
+
+## State
+
+Works. A moon's small craters are up to 3 of 255 from today's in 99.9 % of pixels, 4 by Vulkan.

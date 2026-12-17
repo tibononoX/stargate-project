@@ -15,7 +15,7 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 
 **Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw`; `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
 
-Door sum: `9739750e`
+Door sum: `f8b5d55c`
 
 ## In and out
 
@@ -43,13 +43,13 @@ A pass: [its recipe](../recipes/a-pass.md). What a pass makes: a line in `Res`, 
 
 ## Why so
 
-- No pass is put in order by a tool: eleven read well as they stand, and the tests hold the order.
+- No pass is put in order by a tool: ten read well as they stand, and the tests hold the order.
 - wgpu itself asks for some 260 small pieces of memory a frame (names, lists of what is bound). Not ours to mend; a pass alone can go to the card directly if a bench ever names it.
 
 ## Cost
 
-2026-12-17, 2560 x 1440, RTX 4060 Ti, ms, Direct3D 12 (Vulkan within 0.2): land 7.9 at 1 km up, 8.3 at 1.5, 8.9 at 2.5, 13.0 at 37, 17.3 over a moon; the sky 0.6 to 3.0. The frame's pictures take 415 MB there.
+2026-12-17, 2560 x 1440, RTX 4060 Ti, ms, Direct3D 12 (Vulkan within 0.2): the land 7.3 at 1 km up, 7.7 at 1.5, 8.1 at 2.5, 8.6 at 37, 10.7 from 3,000, 10.8 standing on it, 4.7 over a moon; the sky 0.3 to 2.9. Today's game at the same, nothing standing there: [part 06 of the plan](../../../docs/rust-plan/06-the-phases.md), phase 3. The frame's pictures take 430 MB there.
 
 ## State
 
-Works by both. One view at a time, no shadow drawn yet, no tone apart (phase 3, phase 10).
+Works by both. What a world draws besides, some beats or before these passes (its pieces, its pages, its shade, its tables), is not in the list: each has its own page, and is not timed pass by pass yet. No tone apart (phase 10).

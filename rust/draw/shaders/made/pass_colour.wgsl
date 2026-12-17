@@ -41,7 +41,8 @@ fn main_() {
     if (world_.craterRule_.y < 1e-3) {
       let dc_: vec3f = normalize(v_way);
       var wc_: vec4f;
-      craterFresh_ = bitcast<f32>(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y);
+      let far_: vec4u = fetch_u_onceN(vec2i(gl_FragCoord.xy), 0);
+      craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
   coversHere(q_, v_at.y, mesh, px);
@@ -236,7 +237,7 @@ fn fromG() {
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
   v_out = octTo(c.w);
-  g_n = octTo(d.x);
+  g_n = octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u));
   let zs: vec2f = unpack2x16float(d.z);
   v_north = vec3f(unpack2x16float(d.y), zs.x);
   let ld: vec2f = unpack2x16float(d.w);

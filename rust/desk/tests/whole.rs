@@ -4,9 +4,12 @@ mod common;
 use std::path::PathBuf;
 
 use base::jobs::Pool;
-use desk::flown::{Flown, From};
+use desk::flown::Flown;
 use desk::open;
+use desk::start::From;
 use desk::told::By;
+use serde_json::Value;
+use world::moment::Crowns;
 use world::worlds::Which;
 
 /// A size of a layered picture, four bytes a point.
@@ -45,4 +48,56 @@ fn the_ground_s_textures_are_today_s() {
         println!("size {size}: {:.4} % other, {:.4} % by more than 2", 100.0 * off(0), 100.0 * off(2));
         assert!(off(2) < 1e-3, "size {size}");
     }
+}
+
+/// How a view of today's was taken: its world, from where, when; the picture it made.
+fn view(name: &str) -> Option<(Which, From, Vec<u8>, [u32; 2])> {
+    let folder = PathBuf::from("../worlds").join(name);
+    let told: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("frame.json")).ok()?).ok()?;
+    let url = told["url"].as_str()?.to_string();
+    let asked = |n: &str| url.split(['?', '&']).find_map(|p| p.strip_prefix(n)?.strip_prefix('='));
+    let number = |n: &str| asked(n).and_then(|v| v.parse::<f64>().ok());
+    let seed = number("seed").unwrap_or(3000.0) as u32;
+    let of = |n: &str| -> Option<Vec<f64>> {
+        let u = told["draws"].as_array()?.iter().find_map(|d| d["uniforms"].get(n))?;
+        u["v"].as_array().map(|v| v.iter().filter_map(Value::as_f64).collect())
+    };
+    let (see, at) = (of("u_see")?, of("u_eyeAt")?);
+    let eye = packet::eye::of(&core::array::from_fn(|k| see[k] as f32));
+    let place = [at[0], at[2], at[1], f64::from(eye.yaw).to_degrees(), f64::from(eye.pitch).to_degrees()];
+    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, ..From::default() };
+    let size = told["size"].as_array()?.iter().filter_map(Value::as_f64).map(|v| v as u32).collect::<Vec<_>>();
+    let which = asked("body").map_or(Some(Which::gate(seed)), |b| Which::named(seed, b))?;
+    Some((which, from, std::fs::read(folder.join("picture.rgba")).ok()?, [size[0], size[1]]))
+}
+fn crowns(name: &str) -> Option<Crowns> {
+    let data = std::fs::read(PathBuf::from("../worlds").join(name).join("card/frame.bin")).ok()?;
+    base::bytemuck::try_pod_read_unaligned(&data).ok().map(|f| Crowns(Box::new(f)))
+}
+
+/// Within the plan's bounds: 0.2 of 255 on average, 3 for 99.9 % of the pixels. Only the woods' colours from afar are the view's (phase 4).
+#[test]
+fn whole_worlds_are_drawn_as_today() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let mut wrong = Vec::new();
+    for name in ["1km", "37km", "moon", "space", "night", "cold", "dry", "late", "suns", "dusk"] {
+        let Some((which, from, today, size)) = view(name) else { continue };
+        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+        let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
+        flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
+        flown.settled(&card, &pool, &mut scene).expect("settled");
+        let ours = desk::bench::picture(&card, &mut scene).expect("a picture");
+        let (mut sum, mut over, pixels) = (0u64, 0usize, today.len() / 4);
+        for (a, b) in ours.chunks_exact(4).zip(today.chunks_exact(4)) {
+            let apart = [0, 1, 2].map(|k| a[k].abs_diff(b[k]));
+            sum += apart.iter().map(|v| u64::from(*v)).sum::<u64>();
+            over += usize::from(apart.iter().any(|v| *v > 3));
+        }
+        let (mean, share) = (sum as f64 / (3 * pixels) as f64, over as f64 / pixels as f64);
+        println!("{name}: {mean:.4} of 255, {:.3} % over 3", 100.0 * share);
+        if mean > 0.2 || share > 1e-3 {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }

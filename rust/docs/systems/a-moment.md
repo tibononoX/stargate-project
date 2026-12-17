@@ -1,0 +1,52 @@
+# A moment
+
+## Job
+
+Where an eye is over a world, which way it looks, and every number the shaders are given then: the land's, the sky's, the light's put together.
+**Not its job**: what a sky is ([a sky at an hour](a-sky-at-an-hour.md)); moving a player (phase 5); sending it to the card ([a world on the card](a-world-on-the-card.md)).
+
+## Owns
+
+- `world/src/moment/mod.rs`
+- `world/src/moment/place.rs`
+- `world/src/moment/under.rs`
+- `world/src/moment/light.rs`
+- `world/tests/moment.rs`
+
+**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment`, `Crowns`, `LAYERS`.
+
+Door sum: `e16f7b42`
+
+## In and out
+
+In: a `Placed`, once (some 0.2 s: aside); each beat an `At`, a `View`, the world's `Squares`, a `When`, and what the card has read back (`Back`). Out: a `Moment`, kept and filled again. Its pieces are chosen before (`over.land.beat`, by `over.seen`).
+
+## How it is built
+
+- `At`: the way to the eye from the planet's middle, its height over the gate's ground, where it looks by the land's own axes there. Going on, its way ahead goes round the world with it; among the stars, from 200 km, it stays.
+- `Chart`: near land is told on a flat sheet, x and z from its middle: the gate's till 3 km from it, then laid anew each 1.5 km, its axes carried there. Nothing on the planet moves by it.
+- `Under`: the ground under the eye, the finer squares coming in over 0.6 s, what the land's programs are told whatever the piece. `Light`: the sky at the time, how far the eye has opened, the light on the land.
+- Two `Frame`s: on foot the sky's own pass is told otherwise than the land's.
+
+## What is modular
+
+A number all passes read: give it in `Under` or `Light`. An option of today's, such as how far grass goes: the constants of `under.rs`, till settings come (phase 8).
+
+## What must hold
+
+- Told as today in eight views, over 28 to 30 of the land's names: `the_card_is_told_the_land_as_today`. The sky's: [its page](a-sky-at-an-hour.md).
+- A chart laid anew moves nothing: `a_chart_laid_anew_moves_nothing`. Round the world, one is back: `round_the_world_and_back`.
+- One stands on the triangles that are drawn: `a_floor_goes_through_its_points`.
+
+## Why so
+
+- A flat sheet that is laid anew: 32-bit numbers near the eye, in shaders that are today's.
+- Low down the ground's textures are laid to where a pixel is 2.6 m wide, from 700 m up (3 km on a dry world) to 294 m only: today draws its land two ways, and both show.
+
+## Cost
+
+2026-12-17, one core, all of a beat but the card's: 1.1 ms, 99 % under 1.6 (`desk --tour`).
+
+## State
+
+Works. The woods' colour from afar is today's first guess; their trees' own pictures give it in phase 4 (`Crowns` borrows a view's, to compare). The ground round the eye reflects by its one strongest cover.

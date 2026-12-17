@@ -60,16 +60,31 @@ const told = (t) => t
   .replaceAll('fr.u_pass', 'step_')
   .replaceAll('world_.kit_.x', 'isDry()').replaceAll('world_.kit_.y', 'isBare()');
 
+/** The air's two loops over the bodies that light it, each turn of theirs told by its own number. */
+function writtenOut(t) {
+  const six = (of) => [0, 1, 2, 3, 4, 5].map(of).join('\n');
+  const turns = (text, stop, left) => {
+    const at = text.indexOf('for (var m: i32 = 0; m < 6; m++) {');
+    if (at < 0) throw new Error('airLight: no loop over its bodies');
+    let end = text.indexOf('{', at) + 1;
+    for (let deep = 1; deep > 0; end++) deep += { '{': 1, '}': -1 }[text[end]] ?? 0;
+    const body = text.slice(text.indexOf('{', at) + 1, end - 1).replace(stop, '');
+    return text.slice(0, at) + six((m) => `if (${left(m)}) {${body.replace(/\bm\b/g, String(m))}}`) + text.slice(end);
+  };
+  const first = turns(t, /\s*if \([^)]*\) \{\s*break;\s*\}/, (m) => `moons == ${m} && fr.u_bodyLight[${m}].w > 0.0`).replace(/moons = (\d) \+ 1;/g, (_, m) => `moons = ${Number(m) + 1};`);
+  return turns(first, /\s*if \([^)]*\) \{\s*break;\s*\}/, (m) => `${m} < moons`);
+}
+
 /** The far colours over the near ones, by a function of their own (shaders/planet.wgsl). */
 const parted = (n, p, t) => {
   // (The air's picture is divided by what its readers multiply it by: one number for both.)
   if (n === 'main_' && p === 'air') return t.replace('fr.u_farAir.z * light', 'light / max(fr.u_farAir.z, 1e-6)');
   // (What the relief's pass made, its pieces' pages have: pass/pack.wgsl.)
-  if (n === 'fromG' && p === 'colour') return t.replace('fetch_u_onceN(p, 0).x', 'd.x');
+  if (n === 'fromG' && p === 'colour') return t.replace('octTo(fetch_u_onceN(p, 0).x)', 'octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u))');
   if (n !== 'main_' || p !== 'colour') return t;
   const out = t.replace(/ {2}if \(planet > 0\.0\) \{[\s\S]*?\n {2}\}\n/, '  if (planet > 0.0) {\n    c = farColours(c, n, px, home, way, open_, planet);\n  }\n');
   if (out === t) throw new Error('colour: no far colours to part');
-  const fresh = out.replace(/craterFresh_ = craterFresh\([^;]*;/, 'craterFresh_ = bitcast<f32>(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y);');
+  const fresh = out.replace(/craterFresh_ = craterFresh\([^;]*;/, 'let far_: vec4u = fetch_u_onceN(vec2i(gl_FragCoord.xy), 0);\n      craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));');
   if (fresh === out) throw new Error('colour: no fresh craters');
   return fresh;
 };
@@ -93,7 +108,9 @@ const put = (m, n, notes, text) => void modules.set(m, [...(modules.get(m) ?? []
 for (const [n, { notes, texts }] of all) {
   if (rules.has(n)) continue;
   const inner = /^(?:a_|main_$|o$|g[0-4w]$|gl_)/.test(n);
-  if (texts.size === 1 && !inner) put(moduleOf(n), n, notes, [...texts.keys()][0]);
+  // (The air's: written out. In lists read by an index its bodies' shares were in the card's slow memory.)
+  const own = (t) => (n === 'airLight' ? writtenOut(t) : t);
+  if (texts.size === 1 && !inner) put(moduleOf(n), n, notes, own([...texts.keys()][0]));
   else for (const [text, who] of texts) for (const p of who) put(`pass/${p}`, n, notes, parted(n, p, text));
 }
 

@@ -1,0 +1,54 @@
+# The land's pieces
+
+## Job
+
+Which pieces of land an eye sees, each as fine as it is near; which are to be made, in which order, and what their rule is given; which pages of finer relief they read.
+**Not its job**: making and drawing them, which the card does ([the land on the card](the-land-on-the-card.md)); the land's heights ([relief](relief.md)); the squares they are made from ([worlds](worlds.md)).
+
+## Owns
+
+- `world/src/pieces/mod.rs`
+- `world/src/pieces/nodes.rs`
+- `world/src/pieces/bounds.rs`
+- `world/src/pieces/round.rs`
+- `world/tests/pieces.rs`
+
+**Door**: `Land` (`new`, `beat`, `give`, `waiting`, `paged`; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
+
+Door sum: `1e371cfd`
+
+## In and out
+
+In: a `Placed`, its `Squares`, a `Seen` (where the eye is, its axes, the sides of what it sees), the seconds, how many pieces may be made. Out: lists, kept and filled again: the quarters in the order they are drawn, what is to be made now, the squares it waits for (`Worlds::also`). On the frame's thread.
+
+## How it is built
+
+- Each face of the planet's cube is cut three by three, each piece in four where the eye is nearer than `k` times its side, down to 16 depths. Every one is the same grid, 32 steps a side, drawn by quarters of 16.
+- `Choice` goes down from the 54: past its range its parent draws it; hidden, nothing does; not made yet, its parent stands in. As it nears the end of its range a piece turns into its parent, by `start` and `range`, so no step shows.
+- Hidden: outside the eye's sides, or past the horizon of the planet's lowest ground, by each piece's lowest and highest (`Bounds`, from the map).
+- A piece is made once its squares are there, the coarsest first, then the nearest; a slot of the card is its own till it is let go (`Cache`).
+- `Part`: near pieces, far ones, then the coarsest three depths: three programs.
+- **Pages**: a quarter's finer relief is kept in a page; as it turns into its parent it reads the parent's too. Not there yet: a coarser one over the same ground (`page_for`). The coarsest have none.
+- Room short: `share_for` draws the land in detail less far at once, and back by a hundredth a beat.
+
+## What is modular
+
+How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 12 bits in `bound.wgsl`).
+
+## What must hold
+
+- In four of today's views the very same quarters, in the same order, by the same numbers: `the_pieces_seen_are_today_s`.
+- A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
+
+## Why so
+
+- Its choice is today's, so that the land comes out the same; its waits are not: today asks for each beat anew, here `Cache` holds them.
+- Pages hang on pieces, not on the window: a pixel's relief was worked out again at each frame, half the frame's time from high up.
+
+## Cost
+
+2026-12-17, one core: a beat 0.6 ms over 1,110 quarters. Pages wanted: some 570 over a wooded world, 890 over a bare moon.
+
+## State
+
+Works. What squares, pieces and pages may take of a frame is each its own number: one budget for all, with the trees' (phase 4).

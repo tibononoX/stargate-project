@@ -12,7 +12,7 @@ Several worlds at once, each from what it is alone (a gate's seed, or another bo
 
 **Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped`, `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`.
 
-Door sum: `6b9d7856`
+Door sum: `0557add1`
 
 ## In and out
 

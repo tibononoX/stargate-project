@@ -5,7 +5,10 @@ pub mod flown;
 pub mod fly;
 pub mod kept;
 pub mod live;
+pub mod made;
 pub mod open;
+pub mod shot;
+pub mod start;
 pub mod told;
 pub mod tour;
 #[cfg(feature = "watch")]

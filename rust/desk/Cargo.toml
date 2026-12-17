@@ -21,5 +21,8 @@ world = { path = "../world" }
 pollster = "0.4"
 
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

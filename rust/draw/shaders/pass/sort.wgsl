@@ -25,8 +25,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   // (One pixel of each square of four: a square is coloured whole here, or not at all.)
   let at = 2u * square;
   let p = vec2i(at.xy);
-  // (Coloured here only where it crosses no edge: those squares are marked 2, glLandOnce.ts FS_CLASSIFY.)
-  if (all(at.xy < textureDimensions(marks)) && textureLoad(marks, p, 0).x == 1u) {
+  // (Coloured here only where it crosses no edge: those squares are marked 2; the coarsest pieces 1 and 128.)
+  if (all(at.xy < textureDimensions(marks)) && (textureLoad(marks, p, 0).x & 3u) == 1u) {
     let a = textureLoad(u_g, p, 0, 0);
     let q = bitcast<vec3f>(a.xyz);
     let high = bitcast<f32>(textureLoad(u_g, p, 1, 0).x);

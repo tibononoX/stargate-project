@@ -10,6 +10,7 @@ use crate::data::Data;
 use crate::groups::Source;
 use crate::pages::{Pages, WHICH};
 use crate::programs::{Made, Programs};
+use crate::scene::{Scene, grouped};
 
 /// How many pieces may be made in a frame.
 pub const MOST: usize = 16;
@@ -164,8 +165,37 @@ pub struct Makes<'a> {
     pub own: &'a std::collections::HashMap<&'static str, (wgpu::BindGroup, bool)>,
 }
 
+impl Scene {
+    /// A world's land in the place of the view's own: its map at once, its squares and its pieces as they come (`land`).
+    pub fn live(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed) -> Result<(), String> {
+        self.given.world = p.numbers;
+        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data)?);
+        if let Some(b) = self.data.buffers.get("world_") {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
+        }
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: None })?;
+        Ok(())
+    }
+    /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
+    pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
+        let Some(g) = &mut self.ground else { return true };
+        g.squares(queue, squares);
+        let by = Makes { programs: &self.programs, shared: &self.groups.shared, own: &self.groups.own };
+        if !land.making.is_empty() && !g.make(queue, encoder, &by, p, &land.making) {
+            return false;
+        }
+        let index = (self.given.index.len() / 2) as u32;
+        if !land.paging.is_empty() && !g.pages.make(queue, encoder, (&self.programs, &self.groups, &self.data), index, &land.paging) {
+            return false;
+        }
+        quarters(queue, &self.data, land);
+        (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
+        true
+    }
+}
+
 /// The quarters drawn this beat, in their order.
-pub fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
+fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
     queue.write_buffer(&data.pieces, 0, bytemuck::cast_slice(&land.quarters));
     if let Some(b) = data.buffers.get(WHICH) {
         queue.write_buffer(b, 0, bytemuck::cast_slice(&land.pages_of));

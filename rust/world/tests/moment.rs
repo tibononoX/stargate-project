@@ -12,7 +12,7 @@ use frame::{MINE, places, told};
 use rules::environment::time_at;
 use rules::weather::WeatherKind;
 use serde_json::Value;
-use world::moment::{At, Chart, Moment, Over, View};
+use world::moment::{At, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which, Worlds};
 
@@ -55,7 +55,7 @@ fn the_card_is_told_the_land_as_today() {
         let p = worlds.get(id).unwrap().placed().unwrap().clone();
         let (eye_at, see) = (given(&view, "u_eyeAt").unwrap().0, given(&view, "u_see").unwrap().0);
         let seen = packet::eye::of(&core::array::from_fn(|k| see[k] as f32));
-        let mut over = Over::new(p.clone(), None, Land::new(&p, Detail::default())).unwrap();
+        let mut over = Over::new(p.clone(), Land::new(&p, Detail::default())).unwrap();
         let at = At::on_chart(&Chart::default(), [eye_at[0], eye_at[2]], eye_at[1], seen.yaw.into(), seen.pitch.into(), p.globe.radius);
         let on = Eye { at: p.globe.to_map(at.up).map(|v| v * (1.0 + at.y / p.globe.radius)), high: at.y, reach: 4.2353 };
         while worlds.get(id).unwrap().squares.told().waiting > 0 || worlds.get(id).unwrap().squares.told().ready < 12 {
@@ -68,7 +68,7 @@ fn the_card_is_told_the_land_as_today() {
         let squares = &worlds.get(id).unwrap().squares;
         over.land.beat(&p, squares, &over.seen(&at, &v), 0.0, 16);
         let mut m = Moment::default();
-        over.at(&at, &v, squares, time, 0.0, Some(WeatherKind::Clear), &mut m);
+        over.at(&at, &v, squares, &When { time, since: 0.0, forced: Some(WeatherKind::Clear) }, &mut m);
         let mut held = 0;
         for (n, place) in &places {
             if LATER.split_whitespace().chain(MINE.split_whitespace()).chain(OTHERWISE.split_whitespace()).any(|l| l == n) {

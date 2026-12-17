@@ -1,0 +1,135 @@
+//! What is under an eye: the ground it stands on or flies over, and the land's numbers that are the same whatever its piece.
+use std::sync::Arc;
+
+use base::bytemuck;
+use base::num::{Pad, V2, V3 as Three, V4};
+use rules::light::V3;
+
+use super::View;
+use super::place::{At, Chart};
+use crate::given::Frame;
+use crate::map::ways::{aside, face_way, way_face};
+use crate::pieces::nodes::{GRID, LEAF, across};
+use crate::tiles::{LEVELS, TileKey};
+use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
+
+/// What today's options are told as, till there are some: how near the ground's textures are read, m; its grass's and its woods' reach; its stones' depth.
+const NEAR_GROUND: [f32; 2] = [130.0, 235.0];
+const GRASS: f32 = 750.0;
+const TREES: f64 = 6500.0;
+const PARALLAX: f32 = 10.0;
+/// Under so high over the ground, m (a world without water: the second), the textures are laid wherever a pixel is under so wide there; over it, a little past
+/// their reach.
+const LOW: [f64; 2] = [700.0, 3000.0];
+const LAID: f32 = 2.58;
+/// So many squares may come in, each over so long, s.
+const FADES: usize = 128;
+const FADE: f64 = 0.6;
+/// Nobody stands there: under all that is.
+const NOWHERE: f32 = -9999.0;
+
+pub struct Under {
+    pub place: Arc<Placed>,
+    pub chart: Chart,
+    /// The ground under the eye, over the gate's, m: as last read.
+    pub high: f64,
+    reader: Ground,
+    /// Each slot's square, since when.
+    came: Vec<(Option<TileKey>, f64)>,
+}
+impl Under {
+    pub fn new(place: Arc<Placed>) -> Under {
+        let reader = Ground::new(place.mapped.map.size);
+        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES] }
+    }
+    pub fn radius(&self) -> f64 {
+        self.place.globe.radius
+    }
+    fn dry(&self) -> bool {
+        self.place.mapped.map.kit.no_water > 0.5
+    }
+    fn or_sea(&self, h: f64) -> f64 {
+        if self.dry() { h } else { h.max(self.place.globe.land[0]) }
+    }
+    /// The ground under the eye read again, if its squares are there.
+    pub fn read(&mut self, way: V3, squares: &Squares) {
+        if self.reader.hold(&self.place, way, |k| squares.get(k)) {
+            self.high = self.or_sea(self.reader.bed(&self.place, way));
+        }
+    }
+    /// What it is there, as last held.
+    pub fn here(&self, way: V3) -> Here {
+        self.reader.here(&self.place, way)
+    }
+    /// The ground one stands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea; over the gate's ground, m.
+    pub fn floor(&mut self, way: V3, squares: &Squares) -> Option<f64> {
+        let p = &*self.place;
+        if !self.reader.hold(p, way, |k| squares.get(k)) {
+            return None;
+        }
+        let whole = f64::from(GRID * across(LEAF));
+        let (face, s, t) = way_face(p.globe.to_map(way));
+        let (x, y) = (s * whole, t * whole);
+        let (i, j) = (x.floor(), y.floor());
+        let at = |a: f64, b: f64| self.reader.bed(p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
+        Some(self.or_sea(on_triangles([x - i, y - j], at)))
+    }
+
+    /// `now`: s, for what comes in by and by.
+    pub fn give(&mut self, at: &At, v: &View, aloft: Option<f64>, squares: &Squares, now: f64, f: &mut Frame) {
+        let (g, r, high) = (&self.place.globe, self.radius(), (at.y - self.high).max(0.0));
+        g.give(f);
+        g.look_from(f, at.up);
+        let turn = self.chart.turn.map(|v| Pad { v: three(v), pad: 0.0 });
+        (f.u_chart, f.u_origin) = (turn, turn);
+        let [x, z] = self.chart.flat(at.up, r).map(|v| v as f32);
+        (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
+        let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
+        f.u_gateAt = V2::new(x, z);
+        (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);
+        let low = high < LOW[usize::from(self.dry())];
+        f.u_nearTo = if low { LAID * v.across as f32 / (0.7 * 2.0 * v.wide) } else { 1.25 * NEAR_GROUND[1] };
+        f.u_treesTo = if aloft.is_some() && high >= TREES { 0.0 } else { TREES as f32 };
+        let km = r / 1000.0;
+        f.u_mapFocus = three(aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r)));
+        let reach: [f32; LEVELS as usize] = core::array::from_fn(|l| (reach_of(l as u32 + 1, km) / NONE * squares.reach) as f32);
+        (f.u_levelReach, f.u_levelSeen) = (V4::from(reach), V4::new(1.0, 1.0, 1.0, 1.0));
+        f.u_fade = bytemuck::cast(self.fades(squares, now));
+    }
+    /// How far each slot's square has come in over the coarser one.
+    fn fades(&mut self, squares: &Squares, now: f64) -> [f32; FADES] {
+        for (slot, key, _) in squares.held() {
+            if self.came[slot].0 != Some(key) {
+                self.came[slot] = (Some(key), now);
+            }
+        }
+        core::array::from_fn(|k| ((now - self.came[k].1) / FADE).min(1.0) as f32)
+    }
+}
+/// A height on a grid's two triangles a cell, as they are drawn: cut from its first corner to its last.
+fn on_triangles([u, v]: [f64; 2], at: impl Fn(f64, f64) -> f64) -> f64 {
+    let (first, last) = (at(0.0, 0.0), at(1.0, 1.0));
+    if u >= v {
+        let beside = at(1.0, 0.0);
+        first + (beside - first) * u + (last - beside) * v
+    } else {
+        let under = at(0.0, 1.0);
+        first + (last - under) * u + (under - first) * v
+    }
+}
+fn three(v: V3) -> Three<f32> {
+    Three::from(v.map(|c| c as f32))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::on_triangles;
+
+    #[test]
+    fn a_floor_goes_through_its_points() {
+        let at = |a: f64, b: f64| [[1.0, 4.0], [2.0, 9.0]][a as usize][b as usize];
+        for (p, h) in [([0.0, 0.0], 1.0), ([1.0, 0.0], 2.0), ([0.0, 1.0], 4.0), ([1.0, 1.0], 9.0), ([0.5, 0.5], 5.0), ([0.5, 0.0], 1.5), ([0.0, 0.5], 2.5)] {
+            assert_eq!(on_triangles(p, at), h, "{p:?}");
+        }
+    }
+}

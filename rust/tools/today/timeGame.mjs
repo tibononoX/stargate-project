@@ -1,12 +1,13 @@
 // Today's game timed at the trial's views, against the Rust program's `--time` (docs/WEBGPU_PLAN.md, phase 0): the card's time for the land and the sky by the
 // game's own timer, frames a second, the card's clock, the memory the game takes on it. The views gone through once first, then timed `rounds` times over.
 // No other copy of the game may be open (CLAUDE.md). From the root:
-//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/today/timeGame.mjs http://localhost:5191 [1km,37km: all] [rounds: 3] [--vulkan]
+//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/today/timeGame.mjs http://localhost:5191 [1km,37km: all] [rounds: 3] [--vulkan] [--bare: no trees, grass nor stones]
 import { execFileSync } from 'node:child_process';
 import { VIEWS, openGame, wait } from './game.mjs';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--') && a !== '--bare');
+const bare = process.argv.includes('--bare');
 const [at = 'http://localhost:5191', which = 'all', rounds = '3'] = args;
 const views = which === 'all' ? Object.keys(VIEWS) : which.split(',');
 const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
@@ -22,6 +23,7 @@ try {
         console.log(`${view}: ready ${((Date.now() - from) / 1000).toFixed(0)} s after it was opened`);
         continue;
       }
+      if (bare) await game.evaluate('landShot.detail({ trees: 0, things: 0, grass: 0 })');
       await wait(2500);
       await game.evaluate('landShot.trial(0)');
       const [beats, t] = [await game.evaluate('landShot.beats'), performance.now()];

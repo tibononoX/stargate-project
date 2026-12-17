@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use base::jobs::{Need, Pool};
 use common::{card, scene};
-use desk::flown::{Flown, From, Hands};
+use desk::flown::{Flown, Hands};
+use desk::start::From;
 use draw::times::Times;
 use packet::Packet;
 use told::{ASKED, HELD, ON, OURS};

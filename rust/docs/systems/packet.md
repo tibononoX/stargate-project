@@ -2,24 +2,25 @@
 
 ## Job
 
-All the renderer is told of a moment: plain values, copied. Today the eye alone.
-**Not its job**: who works them out (the window now, `sim` in phase 5); how they are drawn.
+An eye: how it is turned, how wide it sees, and what follows from that alone. Plain values, copied.
+**Not its job**: where it is on a world ([a moment](a-moment.md)); how anything is drawn.
 
 ## Owns
 
 - `packet/src/lib.rs`
+- `packet/src/eye.rs`
 
-**Door**: `Packet`, `Eye`.
+**Door**: `Packet`, `Eye`; `eye` (`of`, `see`, `way`, `go`, `air_reach`, `axes`).
 
-Door sum: `b19f5299`
+Door sum: `f5ef2833`
 
 ## In and out
 
-Made at the end of a beat, read by `Scene::look`. Nothing comes back.
+A view of today's: made at the end of a beat, read by `Scene::look`. A whole world: `world::moment` makes its `Moment` by `eye::see` and `eye::way`, and that is what `draw` is told.
 
 ## How it is built
 
-Types alone, no function. The eye: how it is turned, where it is from where its land was taken, how wide it sees.
+`see`: from the eye's right, up and back to the window, its depth by how far ahead alone; `way`: from the window to the sky's ways; `of`: the eye back from how it saw.
 
 ## What is modular
 
@@ -27,7 +28,7 @@ A new thing to draw: a field here, filled by who knows it, read by its pass.
 
 ## What must hold
 
-- An eye seen again from what it was seen by is the same: `the_eye_it_was_taken_by_sees_the_same`.
+- An eye seen again from what it was seen by is the same: `the_eye_it_was_taken_by_sees_the_same`. What is ahead is in the middle of the window: `what_is_ahead_is_in_the_middle`.
 
 ## Why so
 
@@ -39,4 +40,4 @@ Some tens of bytes.
 
 ## State
 
-Works. Its eye is told from where a view was taken, not yet in a frame of [positions](positions-and-frames.md) (phase 3).
+Works. `world` may use it, so that both sides see by the same sums. With things that move (phase 4 and 5) the packet holds them too, and `Moment` goes into it.

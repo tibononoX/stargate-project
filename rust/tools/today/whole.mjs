@@ -22,7 +22,7 @@ for (const view of views) {
   const done = spawnSync(join(root, 'target/release/desk.exe'), args, { cwd: root, encoding: 'utf8' });
   if (done.status !== 0) console.log(`${view}: ${(done.stderr || done.stdout).slice(0, 600)}`);
   else {
-    console.log(done.stdout.split('\n').filter((l) => /all of it|^land/.test(l)).join('; '));
+    console.log(done.stdout.split('\n').filter((l) => /all of it|^land|^  [a-z]+ .* ms/.test(l)).join('; '));
     console.log(spawnSync(process.execPath, [join(import.meta.dirname, 'compare.mjs'), view, join(root, `out/${view}-whole.rgba`)], { encoding: 'utf8' }).stdout.trim());
   }
 }

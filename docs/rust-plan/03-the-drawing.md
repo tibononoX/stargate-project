@@ -34,7 +34,7 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 | 1 | Make: land pieces, far trees' places, grass, the aurora, the sky's and air's tables | so much a frame; by compute or drawn, **each timed both ways**: the trial's relief took twice as long by compute |
 | 2 | Pick: what is in view, near enough, not hidden; its level; its draws | compute; the last frame's depth first, then the newly seen |
 | 3 | Shadows: one array, near and far kept still until something moves, moving things over them | depth alone, picked by the same compute |
-| 4 | Depth and surface: land, then solid things | one depth, 32-bit float reversed, no end: cockpit to other planets, with a stencil for the kinds. **Not tried**: the trial kept today's two halves of 24 bits, and what lays the land into the view allows for those |
+| 4 | Depth and surface: land, then solid things | one depth, 32-bit float reversed, no end: cockpit to other planets, with a stencil for the kinds. Done in phase 3: the land is drawn once for it, not twice |
 | 5 | Sort: each square of 8 pixels by what it has (ground, snow, water, lava, near, edge, nothing) | compute, then marked in the stencil |
 | 6 | Land's relief, then its colour | a small program a kind, on its squares alone: drawn through the stencil, which the trial found quicker than compute (the colours at 37 km: 8.0 to 4.7 ms on Direct3D 12, 5.9 to 4.8 on Vulkan, the same pixels). Tried with four kinds: far colours or sea, volcanoes in reach; the others not yet |
 | 7 | Things, leaves, people, ships, gate | drawn, four samples, leaves by coverage as today |
@@ -66,16 +66,14 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 
 ## The land's surface, kept
 
-**To be tried first in phase 3: the relief, then the colours.** Both are the place's alone, worked out again for every pixel of every frame though they never change as one looks. Put off on 2026-12-11 for its order with other work,
-never tried. What each takes now, sorted (the trial, 2560 x 1440): the relief 4.9 ms at 37 km and 8.2 over the moon, the biggest part there; the buffer before it 2.4; the colours 2.3 at 1 km, their light and air in it, and the squares at
-edges as much again. So from high up the relief kept is the gain, and the only one seen yet for a moon, where nothing else made it quicker.
+**Tried first in phase 3, and kept: the relief.** It is the place's alone, yet was worked out again for every pixel of every frame: 4.9 ms at 37 km up, 8.2 over a moon (2560 x 1440).
 
-- Each piece of land gets a page: its colour before light, its slope finer than its points, its roughness and wetness, as fine as the pixels it covers, made once as the piece is seen, so many a frame, its parent's page
-  standing in meanwhile. A pixel then reads, lights, adds the air and, near, the finest grain.
-- Made by the same programs a kind of ground as pass 6: kept or not is where they write, so the picture can be the same and the way back is open.
-- Snow, wet and season change slowly: their share is kept apart and laid on at reading, or pages are made again a few a frame.
-- Memory, a guess: 15 million points of 8 bytes at 2560 x 1440, some 120 MB. Gain, a guess: half the relief's time from high up; under 1 km, 1 to 2 ms.
-- What could spoil it: flying low and fast asks for more pages than can be made (the parent's shows, softer); blur at grazing angles; a change of level seen. Judged on recorded flights, not still views. Not better by a millisecond: not kept.
+- Each quarter of a piece has a page: its slopes finer than its points, once for each half size, as a pixel that wide would see them; on a world without air, how fresh its craters are. Made as the quarter comes to be seen, four a frame, a coarser page over the same ground standing in meanwhile. A pixel reads its own and, as the piece turns into its parent, the parent's.
+- **Came**, ms for the land: 37 km 13.2 to 8.3, a moon 17.2 to 4.6, 1 km 7.9 to 7.2. The pictures: 0.003 of 255 further from today's; a moon's 0.12, its smallest craters up to 3 in 99.9 % of pixels.
+- Memory: 90 MB on a world with air (128 points a side), 450 without (256).
+- **The colours are not kept**: they hang on the season and on what is near, and take 1 to 2 ms once the slopes are read.
+- Seen from space the few coarsest pieces are wide: a page would be coarser than a pixel. They work theirs out where they are seen, as today.
+- The land's true height, which says where its shores run, is still worked out at each far pixel (0.5 ms): from the piece's own points, coasts came out jagged from space.
 
 ## Trees, stones, grass
 
@@ -88,7 +86,7 @@ edges as much again. So from high up the relief kept is the gain, and the only o
 
 - A closed list, made from a table at build time; none is asked for in play that is not in it. Aim: under 60, the longest under 1 s to compile from nothing. Far from it as translated: the colours 1.7 to 2.4 s on Vulkan and 2.7 to 4.3 on
   Direct3D 12, the near land 2.3 to 3.2 and 4.1 to 6.1. Phase 1 weighed them function by function: none is the fault, the covers are a third. Cutting the edges' two by kind made them quicker to compile and the frame 0.6 ms slower: put back. What is
-  left is the covers in a pass of their own, with the land's surface kept (phase 3).
+  left is the covers in a pass of their own: not done in phase 3, the kept relief having taken the most of what was to be gained.
 - **A variant holds only its own modules.** One whole text with constants fixed runs as fast but is compiled whole each time: four kinds took all the programs from 5-8 s to 9-17 s on Direct3D 12, from 3-4 to 4.5-6 on Vulkan.
 - **A table read by an index is in a buffer, never in the shader's text**: Direct3D's new compiler made the relief three times slower for it. Held by a check of the shaders.
 - Not by cutting text at run time: modules by name, joined by our own small tool (one module once); checked by naga in the build, so a wrong shader does not build.
