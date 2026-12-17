@@ -14,11 +14,13 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/boundLists.wgsl`
 - `world/rules/placeLists.wgsl`
 - `world/rules/fires.wgsl`
+- `world/src/patch/*`
 - `world/tests/places.rs`
+- `world/tests/patch.rs`
 
-**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands.
+**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it).
 
-Door sum: `4fd0bfc1`
+Door sum: `cdff853b`
 
 ## In and out
 
@@ -37,6 +39,7 @@ A kind more, or where it grows: in today's tables while today's game leads, and 
 ## What must hold
 
 - The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
+- A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
 
 ## Why so
 
@@ -48,4 +51,4 @@ Everything that stands is the planet's, by its place: gone and come back to, it 
 
 ## State
 
-The rule works, given today's own numbers for a square (`tools/today/answers/grown.ts`). Filling them from the Rust's map comes next; then who makes it, the processor or the card, is chosen by its cost.
+Works, from the Rust's own map (`world::patch::trees::give`, 10 µs a square). On eight worlds, of 14,149 trees none is missing or added and 3 are of another age; of 37,060 big things 73 stand or not where today's do not or do, of 21,277 small ones 4: each on the edge of a rule. Who makes a square, the processor or the card, is chosen by its cost with the land drawn (phase 3).

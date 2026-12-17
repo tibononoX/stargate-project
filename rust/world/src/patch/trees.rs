@@ -1,0 +1,120 @@
+//! The lattice what stands on the planet stands on: each face of its cube in cells of equal angles, some 5.6 m; a tile of them as the rules are given it.
+use core::f64::consts::PI;
+
+use base::num::{V2, V3 as Three};
+use base::sums::{atan, sqrt, tan};
+
+use super::read::{LEVELS, exact_of};
+use super::{Globe, Middle, three};
+use crate::given::{Frame, Lattices};
+use crate::map::ways::{V3, face_point, face_way, way_face};
+
+/// A cell's side at its widest, m; a block's and a tile's, in cells.
+pub const CELL: f64 = 5.6;
+pub const BLOCK: i32 = 256;
+pub const TILE: i32 = 64;
+/// How many cells round a tile the trees' rule looks; the things' rule.
+pub const BORDER: i32 = 8;
+pub const ROUND: i32 = 2;
+/// Small things' cells are so many times narrower.
+pub const FINE: i32 = 4;
+/// A tile's map is read exactly from nine places, so many cells round its middle: its border within them.
+const READ_AT: f64 = (TILE / 2 + BORDER + 2) as f64;
+/// Squares of the finest land along a face's side: what lies on it stands on their triangles.
+const LEAVES: f64 = (32 * 3 * (1 << 16)) as f64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(i32)]
+pub enum What {
+    Trees = 0,
+    Big = 1,
+    Small = 2,
+}
+impl What {
+    pub fn fine(self) -> i32 {
+        if self == What::Small { FINE } else { 1 }
+    }
+}
+/// A tile of cells: its face, its place among its face's tiles, what of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tile {
+    pub face: usize,
+    pub i: i32,
+    pub j: i32,
+    pub what: What,
+}
+
+/// A planet's lattice, by its size.
+#[derive(Clone, Copy, Debug)]
+pub struct Lattice {
+    /// Cells along a face's side.
+    pub cells: i32,
+    radius: f64,
+}
+impl Lattice {
+    pub fn new(radius: f64) -> Lattice {
+        let blocks = (PI / 2.0 * radius / (CELL * f64::from(BLOCK))).ceil();
+        Lattice { cells: blocks as i32 * BLOCK, radius }
+    }
+    /// A cell's angle, radians.
+    pub fn angle(self) -> f64 {
+        PI / 2.0 / f64::from(self.cells)
+    }
+    /// How far along its face a place so many cells in is, from -1 to 1 (the cube's own plane).
+    fn along(self, i: f64) -> f64 {
+        tan(PI / 4.0 * (2.0 * i / f64::from(self.cells) - 1.0))
+    }
+    /// The way to a place of a face's cells, the map's frame.
+    pub fn way(self, face: usize, i: f64, j: f64) -> V3 {
+        face_way(face, (self.along(i) + 1.0) / 2.0, (self.along(j) + 1.0) / 2.0)
+    }
+    /// And back.
+    pub fn cell(self, q: V3) -> (usize, f64, f64) {
+        let (face, s, t) = way_face(q);
+        let at = |s: f64| (atan(2.0 * s - 1.0) * 4.0 / PI + 1.0) * (f64::from(self.cells) / 2.0);
+        (face, at(s), at(t))
+    }
+    /// How far apart two places so near are, by how many cells apart: √(E di² + 2F di dj + G dj²) m.
+    pub fn metric(self, i: f64, j: f64) -> [f64; 3] {
+        let (a, b) = (self.along(i), self.along(j));
+        let (p, q) = (1.0 + a * a, 1.0 + b * b);
+        let (r, s) = (self.radius * self.angle(), p + b * b);
+        let k = r * r * p * q / (s * s);
+        [k * p, -k * a * b, k * q]
+    }
+    fn middle(t: Tile) -> [f64; 2] {
+        let one = |t: i32, fine: i32| (f64::from(t) + 0.5) * f64::from(TILE) / f64::from(fine);
+        [one(t.i, t.what.fine()), one(t.j, t.what.fine())]
+    }
+    /// The nine places a tile's map is read exactly from.
+    pub fn read_at(self, t: Tile) -> [V3; 9] {
+        let [i, j] = Lattice::middle(t);
+        core::array::from_fn(|k| self.way(t.face, i + (k % 3) as f64 * READ_AT - READ_AT, j + (k / 3) as f64 * READ_AT - READ_AT))
+    }
+}
+
+/// A tile as the rules are given it, its cells from `round` before its first; `high`: a height near its ground's, m.
+pub fn give(globe: &Globe, t: Tile, round: i32, high: f64, f: &mut Frame, l: &mut Lattices) {
+    let (lattice, fine) = (Lattice::new(globe.radius), t.what.fine());
+    let [i, j] = Lattice::middle(t);
+    let at = [lattice.along(i), lattice.along(j)];
+    let on = |a: f64, b: f64| face_point(t.face, (a + 1.0) / 2.0, (b + 1.0) / 2.0);
+    let (zero, one, two) = (on(0.0, 0.0), on(1.0, 0.0), on(0.0, 1.0));
+    let less = |p: V3| three(globe.from_map(core::array::from_fn(|k| p[k] - zero[k])));
+    let middle = globe.from_map(on(at[0], at[1]));
+    let m = lattice.metric(i, j);
+    let ways = lattice.read_at(t);
+    (f.u_face, f.u_what, f.u_level, f.u_zero) = (t.face as i32, t.what as i32, LEVELS as i32, 0);
+    f.u_first = V2::new(t.i * TILE - round, t.j * TILE - round);
+    f.u_tile = V2::new(t.i * TILE + TILE / 2, t.j * TILE + TILE / 2);
+    (f.u_side, f.u_cells) = (1.0 / fine as f32, lattice.cells * fine);
+    f.u_area = (sqrt(m[0] * m[2] - m[1] * m[1]) / f64::from(fine * fine)) as f32;
+    f.u_metric = Three::from(m.map(|v| v as f32));
+    f.u_at = V2::new(at[0] as f32, at[1] as f32);
+    let in_leaf = at.map(|a| (((a + 1.0) / 2.0 * LEAVES) % 1.0) as f32);
+    f.u_inLeaf = V2::new(in_leaf[0], in_leaf[1]);
+    (f.u_a, f.u_b) = (less(one), less(two));
+    let exact = exact_of(&ways, globe.radius, &globe.turn);
+    globe.land_from(f, l, Middle { on: middle, way: ways[4], exact: exact.as_ref(), reach: 3000.0, high });
+    globe.look_from(f, middle);
+}

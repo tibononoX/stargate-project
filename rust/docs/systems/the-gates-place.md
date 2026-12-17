@@ -15,7 +15,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 
 **Door**: `place`: `Places` (`new`, `draw`, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `biome_at`, `QuickBiome`; `rolling`: `mid_of`, `mid_shift`, `rugged_of`, `shored`.
 
-Door sum: `884a63bd`
+Door sum: `31c51689`
 
 ## In and out
 
