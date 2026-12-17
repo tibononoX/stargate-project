@@ -11,6 +11,7 @@ base = { path = "../base" }
 make = { path = "../make" }
 
 [dev-dependencies]
+today = { path = "../today" }
 make = { path = "../make" }
 pollster = "0.4"
 wgpu.workspace = true

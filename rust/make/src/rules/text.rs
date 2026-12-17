@@ -9,7 +9,9 @@ const PARTS: [&str; 4] = ["x", "y", "z", "w"];
 
 fn literal(l: Literal) -> Text {
     Ok(match l {
+        Literal::F32(v) if v.is_finite() && v.is_sign_negative() => format!("({v:?}_f32)"),
         Literal::F32(v) if v.is_finite() => format!("{v:?}_f32"),
+        Literal::I32(v) if v < 0 => format!("({v}_i32)"),
         Literal::I32(v) => format!("{v}_i32"),
         Literal::U32(v) => format!("{v}_u32"),
         Literal::Bool(v) => v.to_string(),
@@ -324,14 +326,17 @@ impl Writer<'_> {
 }
 
 fn whole_math(fun: M, k: K, many: bool, w: bool, list: &[String]) -> Text {
-    let f = match (fun, w) {
-        (M::Min, true) => "I8::least",
-        (M::Max, true) => "I8::most",
-        (M::Min, false) => "i32::min",
-        (M::Max, false) => "i32::max",
+    if k != K::Sint {
+        return Err(format!("{fun:?} of such whole numbers"));
+    }
+    let (least, most) = if w { ("I8::least", "I8::most") } else { ("i32::min", "i32::max") };
+    let two = |f: &str, a: &str, b: &str| if many { format!("{a}.with({b}, {f})") } else { format!("{f}({a}, {b})") };
+    Ok(match fun {
+        M::Min => two(least, &list[0], &list[1]),
+        M::Max => two(most, &list[0], &list[1]),
+        M::Clamp => two(least, &two(most, &list[0], &list[1]), &list[2]),
         _ => return Err(format!("{fun:?} of whole numbers")),
-    };
-    if k == K::Sint && !many { Ok(format!("{f}({}, {})", list[0], list[1])) } else { Err(format!("{fun:?} of such whole numbers")) }
+    })
 }
 
 fn over(shape: Shape, v: &str, f: &str) -> String {

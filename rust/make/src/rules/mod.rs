@@ -105,6 +105,7 @@ pub(crate) fn inner_text(p: &Parsed, t: &TypeInner, differs: bool) -> Result<Str
         TypeInner::Vector { size, scalar } => format!("V{}<{}>", *size as u8, kind(*scalar, differs)?),
         TypeInner::Matrix { columns: VectorSize::Tri, rows: VectorSize::Tri, scalar } => format!("M3<{}>", kind(*scalar, differs)?),
         TypeInner::Array { base, size: naga::ArraySize::Constant(n), .. } => format!("[{}; {n}]", type_text(p, *base, differs)?),
+        TypeInner::Array { base, size: naga::ArraySize::Dynamic, .. } if !differs => format!("[{}]", type_text(p, *base, false)?),
         TypeInner::Struct { .. } if !differs => p.module.types.iter().find(|(_, x)| x.inner == *t).and_then(|(_, x)| x.name.clone()).ok_or("a struct without a name")?,
         other => return Err(format!("a rule cannot hold {other:?}")),
     })
@@ -128,7 +129,10 @@ impl Writer<'_> {
 
     fn state(&mut self) -> Result<(), String> {
         let (mut fields, mut args, mut made) = (String::new(), String::new(), String::new());
-        for (h, g) in self.p.module.global_variables.iter() {
+        // (What is given, in the order it is bound: not as the modules happen to be joined.)
+        let mut all: Vec<_> = self.p.module.global_variables.iter().collect();
+        all.sort_by_key(|(h, g)| (g.binding.map(|b| (b.group, b.binding)), h.index()));
+        for (h, g) in all {
             let name = g.name.as_deref().ok_or("a variable without a name")?;
             match g.space {
                 AddressSpace::Uniform | AddressSpace::Storage { .. } => {
