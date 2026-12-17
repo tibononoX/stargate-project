@@ -10,14 +10,15 @@ Several worlds at once, each from its seed alone: made in stages beside the fram
 - `world/src/worlds/*`
 - `world/tests/worlds.rs`
 
-**Door**: `Worlds` (`ask`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped`, `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold`, `bed`, `here`.
+**Door**: `Worlds` (`ask`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped`, `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`.
 
-Door sum: `5b645675`
+Door sum: `343e024b`
 
 ## In and out
 
-In: a seed and how soon; each beat, the eyes on each world: their way from its middle in radii, the map's frame, and how high, m. Out: at once its facts; some 0.5 s later its map, then its gate placed (`Placed`: all its rules are given, never changed, shared by `Arc`); then its squares, as they come.
-`Ground` is one reader's own (the feet's, a job's): a place as a way in the gate's frame; heights over the gate's ground, m, in 64 bits.
+In: a seed and how soon; each beat, the eyes on each world (`Eye`): their way from its middle in radii, the map's frame (`Globe::to_map`), how high, m, how far its levels reach, times their own. Out: at once its facts; some 0.5 s later its map, then its gate placed (`Placed`: all its rules are given, never changed, shared by `Arc`); then its squares, as they come.
+`ask` answers none when there is no room for one more: let one go first. A stage that failed stays so (`Stage::Failed`), and the same seed asked again is that same world: let it go, then ask.
+`Ground` is one reader's own (the feet's, a job's): a place as a way in the gate's frame; heights over the gate's ground, m, in 64 bits. `hold` first, each time: false, a square is not there yet, and nothing may be read (`bed` and `here` would tell of where one was): whoever lands waits above it. It knows another world by its seed.
 
 ## How it is built
 
@@ -33,8 +34,10 @@ Another body of a system (a planet, a moon) than its gate's: `Facts::new` takes 
 ## What must hold
 
 - The ground of eight worlds made at once from their seeds is today's, at 48 places each, and the gate stands at 0: `a_world_s_ground_is_today_s`.
+- Trees and stones are today's, from the seed alone: `what_stands_by_a_seed_alone_is_today_s`.
+- Any seed's world is whole, its gate on its ground, its squares meeting: `any_seed_s_world_is_whole`.
 - Worlds come and go, no more than there is room for, the one gone taking all its own with it: `worlds_come_and_go`.
-- A beat asks for no memory, though squares are made and let go: `a_beat_of_worlds_asks_for_no_memory`.
+- A beat asks for no memory, but as a stage ends, though squares are made and let go: `a_beat_of_worlds_asks_for_no_memory`.
 
 ## Why so
 
@@ -42,7 +45,7 @@ Today's game has one world, the page's: another is another process or a swap of 
 
 ## Cost
 
-2026-12-17, the pool's six threads: eight worlds asked together, all ready in 0.9 s; one alone some 0.5 s, on one thread beside the frame. A world holds some 33 MB, and 0.35 a square (64 to 128 squares: 22 to 45 MB). The ground at a place 14 us with all it tells.
+2026-12-17, the pool's six threads: eight worlds asked together, all ready in 0.9 s; one alone some 0.5 s, on one thread beside the frame. A world holds some 33 MB, and 0.35 a square (64 to 128 squares: 22 to 45 MB); a `Ground` 4. The ground at a place 14 us with all it tells.
 Squares kept as 32-bit numbers: packed, as the plan has it, they would take half.
 
 ## State

@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use base::bytemuck::{self, Pod, Zeroable};
-use base::num::{V2, V3};
+use base::num::{V2, V3, as_far};
 use world::given::{Lattices, World_};
 use world::land::one::State;
 
@@ -29,7 +29,7 @@ fn the_relief_is_today_s() {
     let worlds = worlds();
     assert!(!worlds.is_empty());
     for folder in worlds {
-        let world: World_ = bytemuck::pod_read_unaligned(&read::<u8>(&folder, "world.u8")[..size_of::<World_>()]);
+        let world: World_ = as_far(&read::<u8>(&folder, "world.u8"));
         let (cell, within): (Vec<[i32; 3]>, Vec<[f32; 3]>) = (read(&folder, "cell.i32"), read(&folder, "within.f32"));
         let mut lattices = Lattices::zeroed();
         for k in 0..cell.len() {

@@ -23,9 +23,7 @@ pub fn given(kind: &str) -> (World_, Lattices) {
     let bytes = std::fs::read(format!("{}/tests/given/{kind}.bin", env!("CARGO_MANIFEST_DIR"))).unwrap();
     // (Written before a world's trees were told in its block: 208 bytes of it.)
     let (w, l) = bytes.split_at(208);
-    let mut whole = vec![0; size_of::<World_>()];
-    whole[..208].copy_from_slice(w);
-    (bytemuck::pod_read_unaligned(&whole), bytemuck::pod_read_unaligned(l))
+    (as_far(w), bytemuck::pod_read_unaligned(l))
 }
 
 /// Places some 30 km round the eye, on the ball; each with a country of its own, as its seed has it.

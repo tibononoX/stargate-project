@@ -45,4 +45,4 @@ Processor: [rules once](rules-once.md). Card: 1 ms at 1 km up, 4.9 at 37 km, 8.1
 
 ## State
 
-Works. Against today's TypeScript: 0.2 mm on average, 3.2 at most; craters under 0.3 mm. The land's fine part (frost, peat, pebbles) and what the map adds come with phase 2.
+Works. Against today's TypeScript: 0.2 mm on average, 3.2 at most; craters under 0.3 mm. The land's fine part (frost, peat, its bumps) is in `world/rules/made/relief.wgsl`, what the map adds in `made/pieces.wgsl` (`landAt`), both asked by [the ground](ground.md).

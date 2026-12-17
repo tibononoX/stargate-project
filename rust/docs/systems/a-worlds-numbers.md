@@ -12,7 +12,7 @@ The one block that every rule of land reads of a world, on the card and by the p
 
 **Door**: `of`, `with`, `trees`, `Whose`; `WorldTrees`, `roles_of`, `species_of`, `unlike`; `covers_of`, `cell_areas`; `forms_of`, `bulges_of`.
 
-Door sum: `e316736f`
+Door sum: `902ff646`
 
 ## In and out
 
@@ -27,7 +27,7 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 
 ## What is modular
 
-- A number more: in `world.wgsl`, then in `with`: the compiler asks for it.
+- A number more: in `world.wgsl`, in a hole or at its end, then in `with`: the compiler asks for it. Before that, [the recipe](../recipes/a-number.md).
 - A kind of tree: in `Kind`, at its end, what it asks in `ASKS`, where it grows in `Spot::kind`; the card's own rule with it.
 
 ## What must hold

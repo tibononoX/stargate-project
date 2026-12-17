@@ -13,13 +13,13 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
 
-**Door**: `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `f06a0f1f`
+Door sum: `317d7364`
 
 ## In and out
 
-In: a place as a tile of the trees' lattice and so many cells from its middle; the world's numbers, its map, the map's finest squares round it. Out: m over the tile's level (`level_`: add it in 64 bits); the water's depth (under 0: how far under the ground), its salt, its gravel; °C, m a year; the cover's number, how it slopes.
+In: a place as a tile of the trees' lattice and so many cells from its middle; the world's numbers, its map, the map's finest squares round it. Out: m over the tile's level (`level_`: add it in 64 bits); the water's depth (under 0: how far under the ground), its salt, its gravel; °C, m a year; the cover's number (`numbers::covers::COVERS` in that order; `Here` has it by name), how it slopes.
 
 ## How it is built
 

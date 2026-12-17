@@ -2,15 +2,24 @@
 //! its climate, its cover; each made, kept and let go.
 #![allow(clippy::unwrap_used)]
 
+#[path = "common/stand.rs"]
+mod stand;
+
+use stand::{Apart, cells_of, compared};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use base::stream::Stream;
 use base::table::Id;
 use today::{Value, lines};
+use world::map::crew::Crew;
+use world::numbers::covers::COVERS;
+use world::patch::stand::Maker;
+use world::patch::trees::{Tile, What};
 use world::tiles::{LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size};
-use world::worlds::{Eye, Ground, Stage, World, Worlds};
+use world::worlds::{Eye, Facts, Ground, Mapped, Placed, Stage, World, Worlds};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
 
@@ -43,7 +52,6 @@ fn a_world_s_ground_is_today_s() {
     let mut ground = Ground::new(96);
     for id in ids {
         let w = worlds.get(id).unwrap();
-        ground.clear();
         assert!(ground.hold(w.placed().unwrap(), [0.0, 1.0, 0.0], |k| w.squares.get(k)));
         let gate = ground.bed(w.placed().unwrap(), [0.0, 1.0, 0.0]);
         assert!(gate.abs() < 1e-6, "seed {}: the gate's ground at {gate}", w.seed);
@@ -56,7 +64,6 @@ fn a_world_s_ground_is_today_s() {
     for (seed, id) in SEEDS.into_iter().zip(ids) {
         let mut told = lines(&format!("places/{seed}.jsonl")).unwrap();
         let sea = real(&told.remove(0)["sea"]);
-        ground.clear();
         for (n, p) in told.iter().enumerate() {
             let d = way(&p["way"]);
             let at = worlds.get(id).unwrap().placed().unwrap().globe.to_map(d);
@@ -81,8 +88,8 @@ fn a_world_s_ground_is_today_s() {
             let shares = p["covers"][0]["shares"].as_array().unwrap();
             let most = (0..32).fold(0, |m, k| if real(&shares[k]) > real(&shares[m]) { k } else { m });
             // (Under water today tells the grass bare rock: no cover is asked there.)
-            if (dry || real(&water["depth"]) < -0.03) && most != g.cover {
-                covers.push((seed, n, most, g.cover));
+            if (dry || real(&water["depth"]) < -0.03) && COVERS[most] != g.cover {
+                covers.push((seed, n, COVERS[most], g.cover));
             }
         }
     }
@@ -140,7 +147,6 @@ fn any_seed_s_world_is_whole() {
         for id in ids {
             let w = worlds.get(id).unwrap();
             let p = w.placed().unwrap();
-            ground.clear();
             assert!(ground.hold(p, [0.0, 1.0, 0.0], |k| w.squares.get(k)));
             let here = ground.here(p, [0.0, 1.0, 0.0]);
             assert!(here.bed.abs() < 1e-6 && here.water < 0.0, "seed {}: its gate at {here:?}", w.seed);
@@ -164,4 +170,46 @@ fn any_seed_s_world_is_whole() {
     }
     println!("60 worlds, {gates} of their gates where a gate can stand; two squares' shared edge {apart} m apart at most");
     assert!(apart < 0.5 && gates > 50);
+}
+
+/// Trees and stones from a world's seed alone: its map, its squares, what each tile is given and its rules, all made here.
+#[test]
+fn what_stands_by_a_seed_alone_is_today_s() {
+    if today::folder().is_none() {
+        return println!("today's answers are not here");
+    }
+    let pool = Pool::for_this_computer();
+    let (mut all, mut maker, mut made, mut ground) = (BTreeMap::<&str, Apart>::new(), Maker::default(), Vec::new(), Ground::new(96));
+    let (mut lists, mut took, mut many) = (Lists::default(), 0.0, 0u32);
+    for seed in SEEDS {
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(seed)), Crew(Some(&pool)))), Crew(Some(&pool)));
+        for k in 1..12 {
+            for (what, name) in [(What::Trees, "trees"), (What::Big, "big"), (What::Small, "small")] {
+                let v = today::value(&format!("places/{seed}/{k}.{name}.numbers.json")).unwrap();
+                let tile = Tile { face: real(&v["told"]["u_face"][0]) as usize, i: real(&v["ti"]) as i32, j: real(&v["tj"]) as i32, what };
+                let mut keys = Vec::new();
+                p.lattice.reads(tile, &mut keys);
+                let squares: Vec<_> = keys
+                    .iter()
+                    .map(|key| {
+                        let mut t = TileNumbers::default();
+                        p.mapped.tile(*key, &mut lists, &mut t);
+                        (*key, t)
+                    })
+                    .collect();
+                assert!(ground.hold_for(&p, tile, |k| squares.iter().find(|t| t.0 == k).map(|t| &t.1)));
+                let from = Instant::now();
+                maker.make(&p.globe, tile, real(&v["told"]["u_high"][0]), ground.read(&p), &mut made);
+                took += from.elapsed().as_secs_f64();
+                many += 1;
+                let first = [tile.i as usize * 64, tile.j as usize * 64];
+                compared(name, &cells_of(&format!("places/{seed}/{k}.{name}.u32")), &made, first, all.entry(name).or_default());
+            }
+        }
+    }
+    println!("{many} tiles, {:.1} ms each", took * 1000.0 / f64::from(many));
+    for (what, t) in &all {
+        println!("  {what}: {t:?}");
+        assert!((t.missing + t.added + t.other) * 100 < t.today, "{what}: {t:?}");
+    }
 }

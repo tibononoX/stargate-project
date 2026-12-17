@@ -21,6 +21,13 @@ pub struct Part {
     pub step: usize,
     pub whole: bool,
 }
+/// A block read from what was written of it before it grew: the rest of it 0.
+pub fn as_far<T: bytemuck::Pod>(bytes: &[u8]) -> T {
+    let mut block = T::zeroed();
+    let n = bytes.len().min(size_of::<T>());
+    bytemuck::bytes_of_mut(&mut block)[..n].copy_from_slice(&bytes[..n]);
+    block
+}
 /// Numbers put in a block by a part's name. False: it has no such part.
 pub fn told<T: bytemuck::Pod>(block: &mut T, parts: &[Part], name: &str, values: &[f64]) -> bool {
     let Some(p) = parts.iter().find(|p| p.name == name) else { return false };

@@ -12,7 +12,7 @@ The numbers rules are worked out in: one, or eight at once, by the same words; v
 
 **Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name.
 
-Door sum: `606ac502`
+Door sum: `bf9d8676`
 
 ## In and out
 

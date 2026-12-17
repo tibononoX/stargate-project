@@ -69,9 +69,10 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 | A tile's time (the bet: 10 ms a core) | **3.7 ms**, lists and rule, where JavaScript takes 55 to 90; 1.7 mm from today's on average, 6 cells of 331,000 over 1 m. The processor makes them: the bet is won |
 | A whole map | 160 ms with the pool, 360 on one thread; today 2,200 |
 | Where the gate stands | from the seed alone 47 of 48 as today; seed 1017's elsewhere, a try being 0.999 degrees steep here and over 1 there |
-| Trees, stones, small things | eight worlds, eleven places each: of 14,149 trees none missing or added, 3 of another age; 73 of 37,060 big things and 4 of 21,277 small ones differ, each on the edge of a rule. 16 ms a square of 360 m, on one core |
+| Trees, stones, small things | from the seed alone, eight worlds, eleven places each: of 14,149 trees none missing or added, 3 of another age; 75 of 37,060 big things and 4 of 21,277 small ones differ, each on the edge of a rule. 16 ms a square of 360 m, on one core |
 | The ground, its water, climate, cover | 384 places, from the seed alone: 2 mm on average, 9 cm at most; two covers of some 270 differ, where today's processor and today's card do not agree |
 | Several worlds | eight asked together all ready in 0.9 s; 33 MB each, and 0.35 a square. A beat asks for no memory |
+| The docs | a fresh reader, six questions: 14 faults, all mended, three of them in the code (a reader of the ground kept another world's; a cache lost rooms; a number added broke the kept answers) |
 | Any seed | 60 drawn at random: whole, their squares meeting to the last number |
 
 **Not checked**: a world by its look (nothing draws one yet: phase 3); the card making tiles or places by these rules; a world without air among the eight.

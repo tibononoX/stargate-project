@@ -15,12 +15,14 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/placeLists.wgsl`
 - `world/rules/fires.wgsl`
 - `world/src/patch/trees.rs`
+- `world/src/patch/stand.rs`
 - `world/tests/places.rs`
+- `world/tests/common/stand.rs`
 - `world/tests/patch.rs`
 
-**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it).
+**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`).
 
-Door sum: `77907de8`
+Door sum: `05cffda8`
 
 ## In and out
 
@@ -39,7 +41,11 @@ A kind more, or where it grows: in today's tables while today's game leads, and 
 ## What must hold
 
 - The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
+- The same from the seed alone, its map and its squares made here: `what_stands_by_a_seed_alone_is_today_s`.
 - A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
+
+**One stands where it should not?** By layers, each test with today's own below it: the rule (`trees_and_stones_stand_where_today_s_do`), what it is given (`a_tile_is_given_what_today_s_is`), the squares (`a_tile_made_here_is_today_s`), the map (`the_maps_are_today_s`). The first that fails is at fault.
+If it is the rule, ask `grown`, `storeys`, `clear` of `stand.rs` for that cell in turn. Another place or seed: add it in `tools/today/answers/samples.ts` and to the tests' `SEEDS`.
 
 ## Why so
 

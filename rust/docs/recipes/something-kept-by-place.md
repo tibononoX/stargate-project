@@ -10,5 +10,5 @@ Squares of the map are the first: read `world/src/worlds/squares.rs` beside this
    - `cache.beat()`, `cache.want(key, worth)` for all that is in use or coming, in any order, then `cache.settle()`;
    - while a hand is free, `cache.to_make()`, told to it with a room let go before (`cache.old()`), or one of the spare.
 5. **To draw**: `cache.get(key)`: its own; `Above`, the larger one, drawn over the same ground; nothing, only before the first topmost came: the place is not shown yet, its loading is.
-6. **On the card**: a buffer or a picture with as many rows as the cache has slots, written as a thing comes; `Cache` does not tell a slot's number yet, so the thing kept holds its row, taken from a `Table` as long as the cache ([numbers that change](a-list-each-frame.md), step 4).
-7. **Held to it**: `a_beat_of_worlds_asks_for_no_memory` (desk/tests/memory.rs) goes through a thousand beats; another thing kept is added to it, or has its like.
+6. **On the card**: a buffer or a picture with as many rows as the cache has slots, written as a thing comes: its row is its slot's (`cache.slot(key)`), its own until it is let go ([numbers that change](a-list-each-frame.md), step 4). What is being made has its slot already, so a row is never written for two.
+7. **Held to it**: `a_beat_of_worlds_asks_for_no_memory` (desk/tests/memory.rs) goes through a thousand beats; another thing kept is added to it, or has its like. It counts the frame's thread alone: what a hand asks for in its own room is to be looked at by hand (a room filled again, never made anew).

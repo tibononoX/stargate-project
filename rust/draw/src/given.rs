@@ -1,4 +1,5 @@
 use base::bytemuck::{self, Pod, Zeroable};
+use base::num::as_far;
 use world::given::{Lattices, World_};
 
 use crate::bound::made::{Frame, Gate_, Mounds_, Torch_};
@@ -64,7 +65,8 @@ impl Given {
             size: [1, 1],
             kind: String::new(),
             frame: Box::new(block(files, "frame.bin")?),
-            world: block(files, "World_.bin")?,
+            // (What its numbers have that the view was not given is 0.)
+            world: as_far(&files.read("World_.bin")?),
             gate: block(files, "Gate_.bin")?,
             torch: block(files, "Torch_.bin")?,
             mounds: Box::new(block(files, "Mounds_.bin").unwrap_or_else(|_| Mounds_::zeroed())),

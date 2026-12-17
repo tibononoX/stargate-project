@@ -2,7 +2,7 @@
 
 Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
 
-**Today (end of phase 1)**: the ground floor. One program opens a window and draws the land of a view taken from today's game, as today's game does. No world is made yet, nobody walks.
+**Today (end of phase 2)**: any seed's world is made, several at once, and answers for its ground, its water, its covers, its trees, as today's game does. One program opens a window and draws the land of a view still taken from today's game. The two are not joined yet, and nobody walks (phase 3).
 
 ## The crates
 
@@ -40,8 +40,8 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 
 1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check)
 2. A crate uses only those the table lets it. (the docs' check)
-3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing. (memory: `a_frame_asks_for_no_memory`; the rest: read)
-4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`)
+3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing; but as a world's stage ends, when another is asked for or comes. (memory: `a_frame_asks_for_no_memory`, `a_beat_of_worlds_asks_for_no_memory`, of the frame's own thread; the rest: read)
+4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`) Two are still twice, till today's game need not be matched: [the gate's place](systems/the-gates-place.md).
 5. What a player can touch is worked out by the processor alone: the rules as Rust, and `base`'s `sums`. (read; nobody walks yet)
 6. `draw` reads the packet and what it was given, nothing else. (law 2: it knows no other crate)
 7. All that is on the card can be made again. (`a_lost_card_is_met`)
@@ -58,8 +58,9 @@ No prose in the code: exact names, and a line of why where something would look 
 |---|---|
 | the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
+| a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |
 | a world made, kept, let go; several at once | [worlds](systems/worlds.md) |
-| the ground at a place: its height, its water, its cover | [the ground](systems/ground.md) |
+| the ground at a place: its height, its water, its cover | [worlds](systems/worlds.md) (`Ground`), [the ground](systems/ground.md) |
 | where a tree or a stone stands | [where things stand](systems/where-things-stand.md) |
 | a planet's map, the order it is made in | [a planet's map](systems/a-planets-map.md) |
 | a tile of its finer levels, its streams | [the map's tiles](systems/tiles-of-the-map.md) |
@@ -103,4 +104,4 @@ From `rust/`: `cargo run --release -p desk -- --help`. It shows views of today's
 
 Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
 
-**The phases**, named on many pages: 0 the trial, 1 this ground floor (both done), 2 worlds, 3 land and sky, 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.
+**The phases**, named on many pages: 0 the trial, 1 the ground floor, 2 worlds (all done), 3 land and sky, 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.

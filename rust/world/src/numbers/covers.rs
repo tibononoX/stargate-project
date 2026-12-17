@@ -18,6 +18,41 @@ pub enum Cover {
     FreshLava,
     OldLava,
 }
+/// All of them, each at its number in the rules of land (`cw0_` to `cw31_`, `Ground_`'s cover).
+pub const COVERS: [Cover; 32] = [
+    Cover::Map(Q::Ice),
+    Cover::Map(Q::BareRock),
+    Cover::Map(Q::Tundra),
+    Cover::Map(Q::Taiga),
+    Cover::Map(Q::Woods),
+    Cover::Map(Q::Meadows),
+    Cover::Map(Q::Steppe),
+    Cover::Map(Q::Savanna),
+    Cover::Map(Q::Jungle),
+    Cover::Map(Q::Desert),
+    Cover::Map(Q::Badlands),
+    Cover::Map(Q::HighGround),
+    Cover::Map(Q::LavaPlain),
+    Cover::Map(Q::FrostBrokenStone),
+    Cover::Map(Q::DriedSeaBed),
+    Cover::Map(Q::SandSea),
+    Cover::Map(Q::Beach),
+    Cover::Map(Q::PolarDesert),
+    Cover::Map(Q::ColdDesert),
+    Cover::Map(Q::TussockMoor),
+    Cover::Map(Q::EvergreenForest),
+    Cover::Map(Q::Mediterranean),
+    Cover::Map(Q::HeathAndMoor),
+    Cover::Map(Q::TemperateRainforest),
+    Cover::Marsh,
+    Cover::SwampForest,
+    Cover::Bog,
+    Cover::Mangrove,
+    Cover::SaltMarsh,
+    Cover::GreenRibbon,
+    Cover::FreshLava,
+    Cover::OldLava,
+];
 impl Cover {
     /// How much of a wood its trees are.
     pub fn wooded(self) -> f64 {

@@ -5,8 +5,10 @@ use base::num::V2;
 use super::Placed;
 use crate::given::{Frame, Lattices};
 use crate::ground::one::State;
-use crate::map::ways::{V3, aside, map_at};
+use crate::map::ways::V3;
+use crate::numbers::covers::{COVERS, Cover};
 use crate::patch::held::Reader;
+use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
 use crate::tiles::{TileKey, TileNumbers};
 
@@ -16,10 +18,12 @@ pub struct Ground {
     keys: Vec<TileKey>,
     frame: Box<Frame>,
     lattices: Lattices,
-    at: Option<Tile>,
+    /// Of which world, which tile.
+    at: Option<(u32, Tile)>,
+    of: Option<u32>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Here {
     pub bed: f64,
     /// How deep its water is; under 0, how far under the ground; its salt, its gravel; whether it is the sea's.
@@ -31,36 +35,52 @@ pub struct Here {
     pub rain: f32,
     pub half: f32,
     /// The cover that has the most of it; how it slopes, rise over run.
-    pub cover: usize,
+    pub cover: Cover,
     pub slope: f32,
 }
 impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
-        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None }
+        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
     }
-    /// Another world's is to be read: what it holds is forgotten.
-    pub fn clear(&mut self) {
-        self.reader.clear();
-        self.at = None;
-    }
-    /// The squares round the way d (the gate's frame) held, from where they are kept. False: one is not there yet.
+    /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
+    /// read there till it is.
     pub fn hold<'a>(&mut self, p: &Placed, d: V3, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
         let (tile, _) = tile_at(p.lattice, p.globe.to_map(d));
-        if self.at == Some(tile) {
+        let seed = p.mapped.facts.seed;
+        if self.at == Some((seed, tile)) {
             return true;
         }
+        self.fresh(p);
         p.lattice.reads(tile, &mut self.keys);
         if !self.reader.hold(&self.keys, of) {
             self.at = None;
             return false;
         }
-        let way = aside(p.globe.to_map(d), p.globe.radius / 1000.0);
-        let high = f64::from(map_at(&p.mapped.map.cells, p.mapped.map.size, way)[0]);
+        let high = p.high(d);
         p.globe.give(&mut self.frame);
         give(&p.globe, tile, 0, high, &mut self.frame, &mut self.lattices);
-        self.at = Some(tile);
+        self.at = Some((seed, tile));
         true
+    }
+    /// Another world's squares forgotten.
+    fn fresh(&mut self, p: &Placed) {
+        let seed = p.mapped.facts.seed;
+        if self.of.replace(seed) != Some(seed) {
+            self.reader.clear();
+        }
+    }
+    /// What the rules read of its world there, its squares held.
+    pub fn read<'s>(&'s self, p: &'s Placed) -> Read<'s> {
+        let r = &self.reader;
+        Read { numbers: &p.numbers, cells: &p.cells, climate: &p.climate, map: &r.map, tiles: &r.tiles, places: &r.places }
+    }
+    /// The squares a tile of things reads held, as `hold`.
+    pub fn hold_for<'a>(&mut self, p: &Placed, t: Tile, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
+        self.fresh(p);
+        self.at = None;
+        p.lattice.reads(t, &mut self.keys);
+        self.reader.hold(&self.keys, of)
     }
     fn state<'s>(&'s self, p: &'s Placed) -> State<'s> {
         let r = &self.reader;
@@ -68,7 +88,7 @@ impl Ground {
     }
     /// Where the way d is on the tile held, in cells from its middle; how high its level is over the gate's ground, m.
     fn on(&self, p: &Placed, d: V3) -> (V2<f32>, f64) {
-        let e = self.at.map_or([0.0; 2], |t| p.lattice.on(t, p.globe.to_map(d)));
+        let e = self.at.map_or([0.0; 2], |(_, t)| p.lattice.on(t, p.globe.to_map(d)));
         (V2::new(e[0] as f32, e[1] as f32), f64::from(self.frame.u_high) + p.globe.land[0])
     }
     /// The ground's height alone there, m over the gate's; its squares held (`hold`).
@@ -90,7 +110,7 @@ impl Ground {
             summer: g.climate.x,
             rain: g.climate.y,
             half: g.climate.z,
-            cover: g.cover.x as usize,
+            cover: COVERS[g.cover.x as usize & 31],
             slope: g.cover.z,
         }
     }

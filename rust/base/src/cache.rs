@@ -12,9 +12,6 @@ pub enum Found<'a, K, V> {
     Nothing,
 }
 
-/// How many of those let go are held for their room.
-const OLD: usize = 8;
-
 enum State<V> {
     Wanted,
     Making,
@@ -62,7 +59,7 @@ impl<K: Place, V> Cache<K, V> {
             free: (0..room as u32).rev().collect(),
             beat: 0,
             let_go: 0,
-            old: Vec::with_capacity(OLD),
+            old: Vec::with_capacity(room),
             asked: Vec::with_capacity(2 * room),
             going: Vec::with_capacity(room),
         }
@@ -105,7 +102,7 @@ impl<K: Place, V> Cache<K, V> {
                 self.at.remove(&old.key);
                 self.let_go += 1;
                 if let State::Ready(v) = old.state
-                    && self.old.len() < OLD
+                    && self.old.len() < self.slots.len()
                 {
                     self.old.push(v);
                 }
@@ -128,6 +125,10 @@ impl<K: Place, V> Cache<K, V> {
     /// The worth of what `to_make` would give.
     pub fn worth_waiting(&self) -> Option<f32> {
         self.slots.iter().flatten().filter(|s| matches!(s.state, State::Wanted) && s.beat == self.beat).map(|s| s.worth).max_by(f32::total_cmp)
+    }
+    /// Which of its slots a thing has, made or being made: a row on the card as long as the cache is its own till it is let go.
+    pub fn slot(&self, key: K) -> Option<usize> {
+        self.at.get(&key).map(|k| *k as usize)
     }
     /// One that was let go, to be filled again.
     pub fn old(&mut self) -> Option<V> {
@@ -225,6 +226,8 @@ mod tests {
         assert!(held(&c, 3) && held(&c, 1) && !held(&c, 0));
         beat(&mut c, &[(4, 0.1)]);
         assert!(held(&c, 4) && held(&c, 1), "of what is wanted no more, the least useful went");
+        assert!(c.slot(Square(3, 4)).is_some_and(|k| k < 2 && c.slot(Square(3, 1)) != Some(k)) && c.slot(Square(3, 0)).is_none());
+        assert_eq!([c.old(), c.old(), c.old()], [Some(3), Some(0), None], "what was let go gives its room back");
         assert_eq!(c.told(), Told { name: "squares", room: 2, ready: 2, waiting: 0, let_go: 2 });
     }
 }

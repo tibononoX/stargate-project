@@ -8,7 +8,7 @@ use super::ground::Ground;
 use super::mapped::{Gate, Mapped};
 use crate::given::World_;
 use crate::map::crew::Crew;
-use crate::map::ways::V3;
+use crate::map::ways::{V3, aside, map_at};
 use crate::patch::trees::{Lattice, tile_at};
 use crate::patch::{Globe, to_map};
 use crate::tiles::{Lists, TileKey, TileNumbers};
@@ -52,6 +52,13 @@ impl Placed {
             p.globe.land[0] = -ground.bed(&p, UP);
         }
         p
+    }
+}
+impl Placed {
+    /// A height over its sea near the ground's the way d, m: its whole map's.
+    pub fn high(&self, d: V3) -> f64 {
+        let m = &self.mapped.map;
+        f64::from(map_at(&m.cells, m.size, aside(self.globe.to_map(d), m.radius_km))[0])
     }
 }
 const UP: V3 = [0.0, 1.0, 0.0];

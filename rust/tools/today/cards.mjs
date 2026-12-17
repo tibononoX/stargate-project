@@ -59,8 +59,8 @@ function written(dir) {
   put('Lattices.bin', lattices);
   for (const name of ['World_', 'Gate_', 'Torch_', 'Mounds_']) {
     const b = frame.draws.map((d) => d.blocks[name]).find((b) => b);
-    // (A world's trees, after the rest of its numbers: not in what its land's programs were given.)
-    if (b) put(`${name}.bin`, name === 'World_' ? Buffer.concat([readFileSync(join(dir, b.file)).subarray(0, 208), Buffer.alloc(768)]) : readFileSync(join(dir, b.file)));
+    // (A world's trees, after the rest of its numbers: not in what its land's programs were given; nor what was added since: 0 there, `as_far`.)
+    if (b) put(`${name}.bin`, name === 'World_' ? readFileSync(join(dir, b.file)).subarray(0, 208) : readFileSync(join(dir, b.file)));
   }
   for (const n of PICTURES) lines.push(picture(dir, frame, n, put));
   lines.push(...pieces(dir, frame, put));
