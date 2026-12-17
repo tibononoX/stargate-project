@@ -67,7 +67,10 @@ and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
   docs/DHD_PLAN.md), the SGC's keyboard (its Q key is kept for it), the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
   planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
   symbol was shown (Earth, Abydos, others) keep the show's.
-- To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
+- **Settled** (the owner, 2026-12-17): every planet already there gets its own, but those the show gave one; the 2D game has it too. Still to settle: whether
+  the ring shows the 38 glyphs and the planet's own everywhere.
+- A first draft of the generator, its style still to be agreed: [draft.js](../point-of-origin/draft.js) (a main shape in flared strokes, then one or two marks). To add: none
+  like one of the 40 (a peak under a ring is nearly Earth's), and read at the DHD's size. The show's, seen: https://stargate.fandom.com/wiki/Point_of_origin
 Waits on: its turn.
 
 ### The hidden worlds' clues: how their addresses are found (the owner, 2026-12-06: "don't bother ... just now")
