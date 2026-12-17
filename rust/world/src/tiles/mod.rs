@@ -30,7 +30,7 @@ pub const CELLS: usize = SIDE * SIDE;
 pub const RIVERS_KEPT: usize = 3;
 
 /// Cells along a face's side at a level (0: the map's).
-pub fn level_size(level: u32) -> u32 {
+pub const fn level_size(level: u32) -> u32 {
     FACE as u32 * 4u32.pow(level)
 }
 /// About how big a level's cells are, km.

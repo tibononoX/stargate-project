@@ -11,7 +11,7 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 **Door**: `Pool` (`ask`, `each`, `help`), `Need`, `Asked`, `State`, `Wanted`.
 
-Door sum: `27027a47`
+Door sum: `cb269220`
 
 ## In and out
 

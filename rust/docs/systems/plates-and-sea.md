@@ -15,12 +15,13 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/src/map/volcanoes.rs`
 - `world/src/map/lattices.rs`
 - `world/src/map/fire.rs`
+- `world/src/map/lava.rs`
 - `world/src/map/craters.rs`
 - `world/src/map/map_craters.rs`
 
-**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`, `small_volcanoes`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`.
+**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`.
 
-Door sum: `8de7fc5f`
+Door sum: `281db19f`
 
 ## In and out
 
@@ -31,7 +32,7 @@ In: a world's regime, size, heat, age, its share of sea. Out: each cell's height
 - Plates: some seven big and as many small (the Earth's size), each turning about its own pole. A place is on the nearest, read a little aside so that no edge is straight. How two push at their edge says what is there (`Meet`): a range, a cordillera, an arc, a trench, a ridge, a rift.
 - A continent's crust is its plate's, a noise over all, thinned towards an ocean's plate; they spread until its water fills what is left. An ocean's floor sinks with its age from its ridge.
 - A world without plates: one crust, broad swells, its volcanoes by its regime.
-- Volcanoes: the big ones by one run of draws, in order; the small ones on lattices, each place its own (`SmallFacts::at`), so that a tile asks only for those near it. `kept` is the caller's: `small_volcanoes` is handed what answers a place.
+- Volcanoes: the big ones by one run of draws, in order; the small ones on lattices, each place its own (`SmallFacts::at`), so that a tile asks only for those near it.
 - Its sea: the lowest land filled to its share. Its continents' insides worn down towards it (`lowered`), its coasts filled by what its land sends down (`shelves_of`), its sea then as its history left it, higher or lower; its ranges cut near their snow line.
 - A crater as a cell too wide for it sees it: a smooth dip that holds as much (`crater_seen`).
 
@@ -56,4 +57,4 @@ Of the map's 360 ms alone: its plates 63, its land and volcanoes 33, its sea 22,
 
 ## State
 
-Works. The fires' flows, ash and springs (today's `fire.ts`, `fireAt`) are the card's too: a rule of land, to come; here only which volcanoes live and where their springs lie. Same for how bright a far disc's young craters are (`discFresh`).
+Works. Of the fires (today's `fire.ts`): which volcanoes live, where their springs lie, and whether a place is off their lava, ash and springs (`lava.rs`, for the gate's place). How thick their lava is, how old, what is painted there, is the card's too: a rule of land, to come, and `lava.rs` then goes into it. Same for how bright a far disc's young craters are (`discFresh`).

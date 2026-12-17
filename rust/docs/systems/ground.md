@@ -16,7 +16,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 **Door**: `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `cf118bbe`
+Door sum: `97985e10`
 
 ## In and out
 

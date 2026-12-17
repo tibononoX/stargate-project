@@ -7,6 +7,7 @@ use super::chords::{Chord, Cutter};
 use super::laid::{Laid, Reach};
 use super::twigs::{Memo, Spot, TRIBUTARIES, Twigs};
 use super::{Planes, SIDE, TILE, TileKey, cell_km, level_size};
+use crate::given::Tile_;
 use crate::map::climate::jet_at;
 use crate::map::plates::finer_for;
 use crate::map::shapes::MouthKind;
@@ -14,7 +15,6 @@ use crate::map::stands::cooling;
 use crate::map::volcanoes::{State, Volcano};
 use crate::map::ways::{V3, angle, face_way};
 use crate::map::{GlobeMap, MapPlan};
-use crate::given::Tile_;
 
 /// How many rectangles of cells each level's lists are looked up in, at most: its own face's, and those of the faces a tile at its face's edge reaches.
 const RECTS: usize = 3;

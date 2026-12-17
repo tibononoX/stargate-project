@@ -15,8 +15,9 @@ use world::given::{Frame, Lattices, World_};
 use world::ground::one::State;
 use world::map::{gate_orbit, globe_plan};
 use world::patch::Globe;
-use world::patch::held::{Reader, TileKey};
+use world::patch::held::Reader;
 use world::patch::trees::{Lattice, give, tile_at};
+use world::tiles::TileKey;
 
 fn reals(v: &Value) -> Vec<f64> {
     v.as_array().unwrap().iter().map(|v| v.as_f64().unwrap_or(0.0)).collect()

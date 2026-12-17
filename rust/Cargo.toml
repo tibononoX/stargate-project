@@ -9,7 +9,7 @@ publish = false
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 # (Its things may go to another thread in a page too, where there is but one: programs are asked of the pool everywhere.)
 wgpu = { version = "31", features = ["fragile-send-sync-non-atomic-wasm"] }
 web-time = "1"

@@ -5,14 +5,10 @@ use core::f64::consts::PI;
 use super::{off_map, on_map};
 use crate::map::FACE;
 use crate::map::ways::{V3, WARP, aside, long, noise3, way_face};
+use crate::tiles::LEVELS;
 
-/// How many levels finer than the first the map has, each cell a quarter of the last's side.
-pub const LEVELS: u32 = 4;
-/// Cells along a face's side at a level.
-pub const fn level_size(level: u32) -> usize {
-    FACE << (2 * level)
-}
-const FINEST: f64 = level_size(LEVELS) as f64;
+/// Cells along a face's side at the finest level.
+const FINEST: f64 = (FACE << (2 * LEVELS)) as f64;
 
 /// How far round a place its map is read to know whether it lies in a valley or on a ridge, m.
 pub const RING: f64 = 900.0;

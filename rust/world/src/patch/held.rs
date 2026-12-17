@@ -1,33 +1,24 @@
 //! The map's finest squares round a place, as the rules read them: a few, copied beside one another for one who reads them alone (a thread, the feet).
 use base::num::V4;
 
-use super::read::{LEVELS, level_size};
 use crate::given::Map_;
 use crate::map::ways::{V3, way_face};
+use crate::tiles::{LEVELS, SIDE, TileKey, level_size};
 
-/// Cells along a square's side; with one more all round; the numbers of one: its land, its water, three rivers beside, four a cell each.
-pub const TILE: usize = 64;
-pub const SIDE: usize = TILE + 2;
-pub const KINDS: usize = 5;
+/// The numbers of a square: its land, its water, three rivers beside, four a cell each.
+const KINDS: usize = 5;
 pub const NUMBERS: usize = KINDS * SIDE * SIDE;
+const TILE: usize = crate::tiles::TILE as usize;
 /// Squares along a face's side at the finest level.
-const ACROSS: usize = level_size(LEVELS) / TILE;
+const ACROSS: usize = level_size(LEVELS) as usize / TILE;
 /// How many a reader holds: a place by a corner of the cube reads six at most.
 pub const SLOTS: usize = 8;
 
-/// A square of a finer level: its level (1 on), its face, which along it and down it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct TileKey {
-    pub level: u32,
-    pub face: u32,
-    pub i: u32,
-    pub j: u32,
-}
 /// Which squares of the finest level hold these ways (as the map is read: aside) and a cell round them.
 pub fn under(ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {
     out.clear();
     let mut boxes: [Option<[f64; 4]>; 6] = [None; 6];
-    let cells = level_size(LEVELS) as f64;
+    let cells = f64::from(level_size(LEVELS));
     for q in ways {
         let (face, s, t) = way_face(q);
         let (x, y) = (s * cells - 0.5, t * cells - 0.5);

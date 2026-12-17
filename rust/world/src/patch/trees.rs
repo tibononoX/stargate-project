@@ -4,11 +4,12 @@ use core::f64::consts::PI;
 use base::num::{V2, V3 as Three};
 use base::sums::{atan, sqrt, tan};
 
-use super::held::{TileKey, under};
-use super::read::{LEVELS, RING, exact_of};
+use super::held::under;
+use super::read::{RING, exact_of};
 use super::{Globe, Middle, three};
 use crate::given::{Frame, Lattices};
 use crate::map::ways::{V3, aside, face_point, face_way, way_face};
+use crate::tiles::{LEVELS, TileKey};
 
 /// A cell's side at its widest, m; a block's and a tile's, in cells.
 pub const CELL: f64 = 5.6;
