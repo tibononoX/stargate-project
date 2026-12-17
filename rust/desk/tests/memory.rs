@@ -22,7 +22,8 @@ thread_local! {
 /// takes in a box: its own way, and the profiler's alone.)
 fn ours(trace: &str) -> bool {
     let calls = trace.lines().filter_map(|l| l.trim().split_once(": ").map(|(_, f)| f));
-    let first = calls.skip_while(|f| !f.contains("Told")).find(|f| ["draw::", "base::", "desk::", "packet::", "wgpu", "naga"].iter().any(|c| f.trim_start_matches('<').starts_with(c)));
+    let first =
+        calls.skip_while(|f| !f.contains("Told")).find(|f| ["draw::", "base::", "desk::", "packet::", "wgpu", "naga"].iter().any(|c| f.trim_start_matches('<').starts_with(c)));
     first.is_some_and(|f| !["wgpu", "naga", "Times>::sent"].iter().any(|n| f.contains(n)))
 }
 

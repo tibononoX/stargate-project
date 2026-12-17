@@ -1,5 +1,5 @@
 target
-worlds
-out
-cache
-answers
+/worlds
+/out
+/cache
+/answers

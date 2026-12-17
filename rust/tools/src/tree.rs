@@ -8,7 +8,7 @@ pub struct Tree {
 }
 
 const LEFT_OUT: [&str; 6] = ["target", "worlds", "out", "answers", "cache", ".cargo"];
-const READ: [&str; 6] = ["rs", "wgsl", "mjs", "js", "toml", "md"];
+const READ: [&str; 7] = ["rs", "wgsl", "mjs", "js", "ts", "toml", "md"];
 
 impl Tree {
     pub fn read(root: &Path) -> Result<Tree, String> {
@@ -35,7 +35,7 @@ impl Tree {
 
     /// Our own code: not what is made from something else (a folder `made`).
     pub fn sources(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.files.iter().filter(|(p, _)| !p.contains("/made/") && [".rs", ".wgsl", ".mjs", ".js"].iter().any(|e| p.ends_with(e))).map(|(p, t)| (p.as_str(), t.as_str()))
+        self.files.iter().filter(|(p, _)| !p.contains("/made/") && [".rs", ".wgsl", ".mjs", ".js", ".ts"].iter().any(|e| p.ends_with(e))).map(|(p, t)| (p.as_str(), t.as_str()))
     }
     pub fn pages(&self) -> impl Iterator<Item = (&str, &str)> {
         self.files.iter().filter(|(p, _)| p.starts_with("docs/systems/")).map(|(p, t)| (p.as_str(), t.as_str()))

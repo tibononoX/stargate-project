@@ -188,7 +188,10 @@ impl Running {
         let land: f64 = self.screen.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
         let high = (self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]) / 1000.0;
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
-        self.title = format!("{view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s", c.width, c.height, self.screen.card.name, self.fly.speed);
+        self.title = format!(
+            "{view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s",
+            c.width, c.height, self.screen.card.name, self.fly.speed
+        );
         self.window.set_title(&self.title);
         self.told = Instant::now();
         self.frames = 0;

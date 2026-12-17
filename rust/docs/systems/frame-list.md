@@ -1,0 +1,54 @@
+# The frame list
+
+## Job
+
+The passes of a frame, in their order, each saying what it reads and writes: from that alone come which passes run, what shares memory, what is kept after a pass.
+**Not its job**: what a pass draws ([land](land.md), [sky and air](sky-and-air.md)); how programs are made ([programs and shaders](programs-and-shaders.md)).
+
+## Owns
+
+- `draw/src/lib.rs`
+- `draw/src/list.rs`
+- `draw/src/frame.rs`
+- `draw/src/pictures.rs`
+- `draw/src/times.rs`
+
+**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw`; `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
+
+Door sum: `9739750e`
+
+## In and out
+
+`Scene::draw` takes an encoder, the screen's picture if there is one, and the card's clock if it is wanted; false where a program is still missing: nothing is drawn then. On the frame's thread. The list as it is now: [frame](../made/frame.md).
+
+## How it is built
+
+- `FRAME` is a constant. `needed` goes through it from its end: a pass whose results nobody wants does not run.
+- `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
+- `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.
+- `Times`: two marks a pass, read some frames later, never waited for.
+
+## What is modular
+
+A pass: [its recipe](../recipes/a-pass.md). What a pass makes: a line in `Res`, its format in `pictures::made`. The order is the list's; nothing else knows it.
+
+## What must hold
+
+- A pass reads only what an earlier one made: `each_pass_reads_what_is_already_made`.
+- A pass says all that its programs read, and no more: `each_pass_says_what_its_programs_read`.
+- A pass nobody reads does not run: `a_pass_nobody_reads_does_not_run`.
+- What shares memory is never in use at once: `what_is_never_in_use_at_once_shares_its_memory`.
+- A frame, once loaded, asks for no memory of its own: `a_frame_asks_for_no_memory`.
+
+## Why so
+
+- No pass is put in order by a tool: eleven read well as they stand, and the tests hold the order.
+- wgpu itself asks for some 260 small pieces of memory a frame (names, lists of what is bound). Not ours to mend; a pass alone can go to the card directly if a bench ever names it.
+
+## Cost
+
+2026-12-17, 2560 x 1440, RTX 4060 Ti, ms, Direct3D 12 (Vulkan within 0.2): land 7.9 at 1 km up, 8.3 at 1.5, 8.9 at 2.5, 13.0 at 37, 17.3 over a moon; the sky 0.6 to 3.0. The frame's pictures take 415 MB there.
+
+## State
+
+Works by both. One view at a time, no shadow drawn yet, no tone apart (phase 3, phase 10).

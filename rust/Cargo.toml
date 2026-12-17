@@ -8,13 +8,18 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
-wgpu = "31"
+# (Its things may go to another thread in a page too, where there is but one: programs are asked of the pool everywhere.)
+wgpu = { version = "31", features = ["fragile-send-sync-non-atomic-wasm"] }
 web-time = "1"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
 [workspace.lints.clippy]
 unwrap_used = "deny"
+chunks_exact_to_as_chunks = "allow"
+type_complexity = "allow"
+neg_cmp_op_on_partial_ord = "allow" # (What is no number is to fail too.)
+manual_clamp = "allow"
 
 [profile.dev]
 opt-level = 1

@@ -88,7 +88,12 @@ impl Given {
             Some("size") => self.size = [word(w, 1)?, word(w, 2)?],
             Some("kind") => self.kind = word(w, 1)?,
             Some("list") => self.lists.push((word(w, 1)?, files.read(&format!("{}.bin", w[1]))?)),
-            Some("none") => self.pictures.push(Picture { name: word(w, 1)?, format: Format::Colour(wgpu::TextureFormat::Rgba8Unorm, 4), size: [1, 1, if w[1] == "u_ground" { 2 } else { 1 }], levels: Vec::new() }),
+            Some("none") => self.pictures.push(Picture {
+                name: word(w, 1)?,
+                format: Format::Colour(wgpu::TextureFormat::Rgba8Unorm, 4),
+                size: [1, 1, if w[1] == "u_ground" { 2 } else { 1 }],
+                levels: Vec::new(),
+            }),
             Some("picture") => {
                 let (name, count): (String, usize) = (word(w, 1)?, word(w, 6)?);
                 let levels = (0..count).map(|l| files.read(&format!("{name}.{l}.bin"))).collect::<Result<_, _>>()?;
@@ -123,4 +128,22 @@ fn format(name: &str) -> Result<Format, String> {
         "r32float" => Format::Colour(F::R32Float, 4),
         other => return Err(format!("view.txt: a picture of {other}")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct One(Vec<u8>);
+    impl Files for One {
+        fn read(&self, _: &str) -> Result<Vec<u8>, String> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn a_block_of_another_length_is_refused() {
+        assert!(block::<World_>(&One(vec![0; size_of::<World_>()]), "World_.bin").is_ok());
+        assert!(block::<World_>(&One(vec![0; 12]), "World_.bin").is_err_and(|e| e.contains("12 bytes")));
+    }
 }

@@ -1,0 +1,47 @@
+# Relief
+
+## Job
+
+The land's height between what the map holds and the pebbles: hills, uplands, massifs, craters, each size as its country, its age and its climate make it.
+**Not its job**: the map's own heights, rivers and valleys (phase 2); colours ([land](land.md)).
+
+## Owns
+
+- `world/rules/relief.wgsl`
+- `world/rules/craters.wgsl`
+- `world/tests/today.rs`
+
+**Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefSlopes`, `cratersOf2`, `craterFresh`).
+
+Door sum: `4fd0bfc1`
+
+## In and out
+
+In: a point, a step from the eye, m; how mountainous and how cut its country is; its height over its sea; its climate; the size of what looks at it (`px`, m). Out: m over the map's height, or the slope.
+
+## How it is built
+
+- Some 23 lattices of random values, each cell's size its own, each turned its own way so that none shows. Those finer than `px` are left out.
+- Each size is held by the slope of the larger ones: steep land is not made rough twice.
+- Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean.
+- A lattice's cell and place are told from the eye in whole numbers (`Lattices`), so that the card's 32 bits hold anywhere on the planet.
+
+## What is modular
+
+A new size or form: in `relief.wgsl`, its lattice after the last one. What changes a height changes every world's land: the owner allows it while the game is made, and the kept answers are written again.
+
+## What must hold
+
+- The relief and the craters are today's, over 4,000 points on each of the eight kept worlds (300 on two, where the answers are not written out): `the_relief_is_today_s`.
+
+## Why so
+
+Moved as it is, not bettered: a difference would hide a fault. Tried first of all rules since it is the hardest (loops, pointers, tables, whole numbers).
+
+## Cost
+
+Processor: [rules once](rules-once.md). Card: 1 ms at 1 km up, 4.8 at 37 km, 8.1 over a moon, at 2560 x 1440.
+
+## State
+
+Works. Against today's TypeScript: 0.2 mm on average, 3.2 at most; craters under 0.3 mm. The land's fine part (frost, peat, pebbles) and what the map adds come with phase 2.

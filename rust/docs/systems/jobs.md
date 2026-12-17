@@ -1,0 +1,45 @@
+# Jobs
+
+## Job
+
+Work done beside the frame, on all of the computer's threads but a few, the most needed first; and a loop shared out that the caller waits for.
+**Not its job**: what is worth making ([caches](caches.md)), the card's work ([the frame list](frame-list.md)).
+
+## Owns
+
+- `base/src/jobs.rs`
+
+**Door**: `Pool` (`ask`, `each`, `help`), `Need`, `Asked`, `State`, `Wanted`.
+
+Door sum: `27027a47`
+
+## In and out
+
+`ask` takes a need and a function, gives an `Asked` to look in each frame (`take`: waiting, done, failed). `each` runs a loop on the pool and the calling thread together. Where there are no threads (a page), `help` does some jobs on the caller's.
+
+## How it is built
+
+Four lines, one a need: `ThisFrame`, `UnderTheFeet`, `Ahead`, `Idle`. A thread free takes the first of the first. An `Asked` dropped is not wanted any more: not begun, it is skipped; begun, `Wanted::still` tells it to stop.
+
+## What is modular
+
+A long job asks `still` between its pieces. A new need: a line of its own, only if one truly waits for another.
+
+## What must hold
+
+- A job answers, or says it failed; a fault in one stops no other: `jobs_answer_or_say_they_failed`.
+- The most needed goes first, the unwanted not at all: `the_most_needed_first_and_the_unwanted_not_at_all`.
+- A loop is shared out, each of its steps done once: `a_loop_is_shared_out`.
+
+## Why so
+
+Ours, some 200 lines, in place of rayon: that one has no needs and no dropping, and takes every thread. crossbeam-queue (MIT or Apache): its lines take and give without a lock. On Windows its threads go after all else on the computer, so that it stays
+usable while a world is made.
+
+## Cost
+
+Not timed. Asking for a job asks the computer for memory (its box): done as a place loads, not for each frame's own work, which goes by `each`.
+
+## State
+
+Works. Programs are made on it, files read. Not tried as a page (no threads there without its headers).

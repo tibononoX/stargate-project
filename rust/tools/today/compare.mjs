@@ -24,6 +24,23 @@ export function png(width, height, rgb) {
   return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows, { level: 4 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
+/** How far two pictures of four bytes a pixel are apart: on average, how many pixels by each figure (its greatest colour's), the most and where. */
+export function apart(a, b, w) {
+  const at = new Array(256).fill(0);
+  let [sum, most, where] = [0, -1, [0, 0]];
+  for (let p = 0; p < a.length; p += 4) {
+    let d = 0;
+    for (let k = 0; k < 3; k++) {
+      const e = Math.abs(a[p + k] - b[p + k]);
+      sum += e;
+      d = Math.max(d, e);
+    }
+    at[d]++;
+    if (d > most) [most, where] = [d, [(p / 4) % w, Math.floor(p / 4 / w)]];
+  }
+  return { mean: sum / ((3 * a.length) / 4), at, most, where };
+}
+
 if (process.argv[1] === import.meta.filename) compared(...process.argv.slice(2));
 
 function compared(view, ours) {
@@ -34,31 +51,19 @@ function compared(view, ours) {
   const b = readFileSync(ours);
   if (a.length !== b.length) throw new Error(`${a.length} bytes and ${b.length}`);
   const [A, B, D] = [0, 1, 2].map(() => Buffer.alloc(3 * w * h));
-  const counts = new Array(256).fill(0);
-  let sum = 0;
-  let most = [0, 0, 0];
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const from = 4 * ((h - 1 - y) * w + x);
-      const to = 3 * (y * w + x);
-      let d = 0;
+    for (let x = 0; x < w; x++)
       for (let k = 0; k < 3; k++) {
-        A[to + k] = a[from + k];
-        B[to + k] = b[from + k];
-        const e = Math.abs(a[from + k] - b[from + k]);
-        sum += e;
-        d = Math.max(d, e);
-        D[to + k] = Math.min(255, 16 * e);
+        const [from, to] = [4 * ((h - 1 - y) * w + x) + k, 3 * (y * w + x) + k];
+        [A[to], B[to], D[to]] = [a[from], b[from], Math.min(255, 16 * Math.abs(a[from] - b[from]))];
       }
-      counts[d]++;
-      if (d > most[0]) most = [d, x, y];
-    }
+  const { mean, at: counts, most, where } = apart(a, b, w);
   const under = (share) => {
     let n = 0;
     for (let d = 0; d < 256; d++) if ((n += counts[d]) >= share * w * h) return d;
   };
   const off = counts.reduce((n, c, d) => n + (d > 3 ? c : 0), 0);
-  console.log(`${view}: mean ${(sum / (3 * w * h)).toFixed(4)} of 255, 99 % at most ${under(0.99)}, 99.9 % at most ${under(0.999)}, most ${most[0]} at ${most[1]}, ${most[2]}; ${off} pixels over 3 (${((100 * off) / (w * h)).toFixed(3)} %)`);
+  console.log(`${view}: mean ${mean.toFixed(4)} of 255, 99 % at most ${under(0.99)}, 99.9 % at most ${under(0.999)}, most ${most} at ${where[0]}, ${h - 1 - where[1]}; ${off} pixels over 3 (${((100 * off) / (w * h)).toFixed(3)} %)`);
   const out = join(root, 'out');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, `${view}-game.png`), png(w, h, A));

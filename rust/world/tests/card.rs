@@ -43,7 +43,10 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
 fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
     let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
     wanted.backends = backends;
-    let adapter = pollster::block_on(wgpu::Instance::new(wanted).request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() })).ok()?;
+    let adapter = pollster::block_on(
+        wgpu::Instance::new(wanted).request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }),
+    )
+    .ok()?;
     println!("{} by {:?}", adapter.get_info().name, adapter.get_info().backend);
     pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
 }
@@ -51,7 +54,14 @@ fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
 fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], world: &[u8], lattices: &[u8], points: &[Point]) -> Vec<Answers> {
     let buffer = |data: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: data, usage });
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("the rules"), source: wgpu::ShaderSource::Wgsl(text.into()) });
-    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("asked"), compilation_options: Default::default(), cache: None });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: None,
+        layout: None,
+        module: &module,
+        entry_point: Some("asked"),
+        compilation_options: Default::default(),
+        cache: None,
+    });
     let uniform = wgpu::BufferUsages::UNIFORM;
     let given = [(1, buffer(world, uniform)), (5, buffer(lattices, uniform)), (10, buffer(tables, uniform))];
     let size = (points.len() * size_of::<Answers>()) as u64;
@@ -82,7 +92,8 @@ fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], 
 #[test]
 fn the_card_answers_as_the_processor() {
     let library = Library::read(&[std::path::Path::new("rules")]).expect("the rules");
-    let text = |swaps: &[(String, String)]| library.joined_with("land", &["reliefHere", "slopesHere", "cratersHere", "freshHere", "sumsHere"], true, swaps).expect("joined").text + ENTRY;
+    let text =
+        |swaps: &[(String, String)]| library.joined_with("land", &["reliefHere", "slopesHere", "cratersHere", "freshHere", "sumsHere"], true, swaps).expect("joined").text + ENTRY;
     // (By the sums written out in the rules, and by the card's own, which it draws with: shaders/programs.txt.)
     let sums = [("our sums", text(&[])), ("its own", text(&[("sums".into(), "sums_card".into())]))];
     let mut cards = 0;

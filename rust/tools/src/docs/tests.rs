@@ -78,7 +78,10 @@ fn a_name_that_is_not_there_fails() {
 
 #[test]
 fn a_crate_that_uses_one_it_may_not_fails() {
-    wrong(&[("world/Cargo.toml", "[dependencies]\nbase = { path = \"../base\" }\n"), ("docs/MAP.md", "\n## The crates\n\n| `base` | all | |\n| `world` | more | |\n")], "world uses base");
+    wrong(
+        &[("world/Cargo.toml", "[dependencies]\nbase = { path = \"../base\" }\n"), ("docs/MAP.md", "\n## The crates\n\n| `base` | all | |\n| `world` | more | |\n")],
+        "world uses base",
+    );
 }
 
 #[test]

@@ -208,7 +208,11 @@ mod tests {
         let (mut f, system) = Frames::new(Kind::System(3000));
         let body = f.add(Kind::Body(3), system, Way::Told(Carried { p: DVec3::new(1.5e11, 2e10, -3e10), v: DVec3::new(0.0, 3e4, 0.0), ..Carried::STILL }));
         let ground = f.add(Kind::Turning(3), body, Way::Turns { p: DVec3::ZERO, axis: DVec3::new(0.0, 0.6, 0.8), from: 0.3, rate: 7.3e-5 });
-        let ship = f.add(Kind::Ship(0), ground, Way::Told(Carried { p: DVec3::new(0.0, 6.4e6, 10.0), q: turn(DVec3::X, 0.4), v: DVec3::new(100.0, 0.0, 0.0), w: DVec3::new(0.0, 0.1, 0.0) }));
+        let ship = f.add(
+            Kind::Ship(0),
+            ground,
+            Way::Told(Carried { p: DVec3::new(0.0, 6.4e6, 10.0), q: turn(DVec3::X, 0.4), v: DVec3::new(100.0, 0.0, 0.0), w: DVec3::new(0.0, 0.1, 0.0) }),
+        );
         f.set_time(12_345.6);
         (f, [system, body, ground, ship])
     }
@@ -217,7 +221,9 @@ mod tests {
     fn there_and_back_is_where_one_was() {
         let (f, [system, _, ground, ship]) = world();
         let m = Motion { pos: Pos { frame: ship, p: DVec3::new(1.0, 2.0, 3.0) }, v: DVec3::new(0.5, 0.0, -1.0), q: turn(DVec3::Y, 1.0), w: DVec3::X };
-        let near = |a: Motion, b: Motion, by: f64| a.pos.frame == b.pos.frame && a.pos.p.distance(b.pos.p) < by && a.v.distance(b.v) < by && a.q.angle_between(b.q) < 1e-7 && a.w.distance(b.w) < 1e-12;
+        let near = |a: Motion, b: Motion, by: f64| {
+            a.pos.frame == b.pos.frame && a.pos.p.distance(b.pos.p) < by && a.v.distance(b.v) < by && a.q.angle_between(b.q) < 1e-7 && a.w.distance(b.w) < 1e-12
+        };
         assert!(near(f.to(f.to(m, ground), ship), m, 1e-8));
         assert!(near(f.to(f.to(m, system), ship), m, 1e-4), "a star's distance off, still a tenth of a millimetre");
     }

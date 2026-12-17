@@ -1,0 +1,49 @@
+# Today's shaders
+
+## Job
+
+Today's GLSL turned into WGSL modules, so that the land is drawn as it is now from the first day. A bridge: each module it makes goes as its own takes its place.
+**Not its job**: the modules made ([land](land.md), [sky and air](sky-and-air.md)).
+
+## Owns
+
+- `tools/today/toWgsl.mjs`
+- `tools/today/toWgsl.test.mjs`
+- `tools/today/glsl.mjs`
+- `tools/today/items.mjs`
+- `tools/today/kinds.mjs`
+- `tools/today/blocks.mjs`
+- `tools/today/modules.mjs`
+
+**Door**: `node rust/tools/today/modules.mjs`, from the views written out.
+
+Door sum: `4fd0bfc1`
+
+## In and out
+
+In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sources, for which file each function is from. Out: `draw/shaders/made/`, a module a source file, each naming those it uses.
+
+## How it is built
+
+`toWgsl.mjs` reads GLSL into its parts and writes them anew. `modules.mjs` puts side by side the same function of every program: one text for all where they agree, a program's own where they do not; what a world has or lacks, once a `#define`, is asked of its numbers.
+
+## What is modular
+
+What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes.
+
+## What must hold
+
+- Today's numbers and vectors are written as they are: `numbers, vectors and their parts`.
+- What it does not know is said: `what it does not know, said`.
+
+## Why so
+
+Ours in place of naga's own reader of GLSL: that one knows no macro of ours, and loses every name. 4,300 lines of modules stand where the trial had 20,000 of whole programs.
+
+## Cost
+
+A second for all.
+
+## State
+
+Works for the land, the sky and the air: 102 of today's 116 shader texts. It goes when phase 6 is done.

@@ -1,0 +1,78 @@
+# The map
+
+Play in 3D in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is.
+
+**Today (end of phase 1)**: the ground floor. One program opens a window and draws the land of a view taken from today's game, as today's game does. No world is made yet, nobody walks.
+
+## The crates
+
+In `rust/`. Each may use only those named in its last column: checked.
+
+| Crate | Holds | May use |
+|---|---|---|
+| `base` | positions, streams, sums, numbers by eights, tables, arena, caches, jobs, profiler | |
+| `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
+| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them | `base`, `make` |
+| `packet` | what the renderer is told of a frame | |
+| `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `world`, `packet` |
+| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `world`, `packet`, `draw` |
+| `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
+
+To come, when a phase needs them: `rules`, `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
+
+## A frame, from key to picture
+
+1. `desk`, window: the keys move the eye (`Fly`); files that changed are taken in (`Watch`); a lost card is met.
+2. The eye goes into a `Packet`: all `draw` is told.
+3. `Scene::look`: what hangs on the eye is worked out and written to the card.
+4. `Scene::draw`: the passes of [the list](made/frame.md), in order: air (if it climbed), pack, classify, relief, sort, mark, colour, edges, copy, sky, show.
+5. Sent; the card's times come back some frames later (`Times`).
+
+Beside it, on the pool: programs made, files read.
+
+When it is built: `make` joins the modules of `draw/shaders/` and `world/rules/` into [the programs](made/programs.md), checks each, writes their structs; and turns the rules of `world/rules/land.wgsl` into Rust.
+
+## The laws
+
+1. No global that changes. What a function needs comes in, what it makes goes out.
+2. A crate uses only those the table lets it.
+3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing.
+4. A rule of the world is written once, in `world/rules/`.
+5. What a player can touch is worked out by the processor alone, by `sums`.
+6. `draw` reads the packet and what it was given, nothing else.
+7. All that is on the card can be made again.
+8. Every cache is a `Cache`; every long job goes by the `Pool`.
+9. Plain values in lists; no call by a table of functions in a loop that runs per thing.
+10. `unsafe` in `base`, `draw`, `desk` alone, each with its reason.
+11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door.
+
+No prose in the code: exact names, and a line of why where something would look like a mistake.
+
+## I want to change
+
+| | Read |
+|---|---|
+| the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
+| how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
+| the land's colours, its passes | [land](systems/land.md), [a pass](recipes/a-pass.md) |
+| the sky, the air | [sky and air](systems/sky-and-air.md) |
+| a number, a table of tones | [a number](recipes/a-number.md) |
+| a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |
+| the order of passes, what they share | [the frame list](systems/frame-list.md) |
+| what is on the card, a lost card | [memory on the card](systems/memory-on-the-card.md) |
+| what the renderer is told | [the packet](systems/packet.md) |
+| a place, a frame, the planet's cube | [positions and frames](systems/positions-and-frames.md) |
+| what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
+| work beside the frame | [jobs](systems/jobs.md), [caches](systems/caches.md) |
+| a list, an id | [tables and the arena](systems/tables-and-arena.md) |
+| what a late frame did | [profiler](systems/profiler.md) |
+| the window, a key, an option, a file | [the window and the devices](systems/window-and-devices.md) |
+| a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
+| what today's rules answer | [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
+| the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
+| these docs, a limit, a new system or library | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md) |
+| a test of the card | [a test against the card](recipes/a-test-against-the-card.md) |
+
+## To run
+
+From `rust/`: `cargo test --release` (all tests), `cargo run -p tools -- docs --check`, `cargo run --release -p desk -- --help`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, the docs' check.

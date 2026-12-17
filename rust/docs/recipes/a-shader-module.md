@@ -1,0 +1,15 @@
+# A shader module, a kind, a program
+
+**A module**: a WGSL file in `draw/shaders/` (or in `world/rules/` if the processor runs it too). First line: `//! uses: a, b`, the modules it reads, by their path from there, its ending left out. Names are one space: a name told twice among what one program reaches
+stops the build. Then add it to its system's page, under "Owns".
+
+**A kind** (a world with no air, a tile with no sea): write the module that stands in the other's place, with the same functions, and say so in `draw/shaders/programs.txt`: `world airless made/airFar=no_air`. `every` is for all programs. No `if` on what a whole world has or
+lacks where the code behind is long: a kind.
+
+**A program**: a row of `programs.txt` ([a pass](a-pass.md)).
+
+**While working**: `cargo run --release -p desk -- 1km --vulkan`, and save: it is on the screen as soon as it is made; a fault is told with its module and line, and the picture stays. Not by itself: a new binding or a change to a block (build again).
+
+**Slow to compile?** `--weigh=<program>` tells what each function costs. Cut by kind, or move its work to a pass of its own. Never a table in a function (`var t = array<...>(...)` read by an index): `const`, outside, which is then read from a block.
+
+**Held by** `cargo build -p draw` (each text checked whole), `cargo test -p make`.

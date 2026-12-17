@@ -81,7 +81,7 @@ impl<K: Place, V> Cache<K, V> {
     }
 
     /// The most useful thing not yet begun: given once, then being made.
-    pub fn next(&mut self) -> Option<K> {
+    pub fn to_make(&mut self) -> Option<K> {
         let beat = self.beat;
         let wanted = self.slots.iter_mut().flatten().filter(|s| matches!(s.state, State::Wanted) && s.beat == beat);
         let s = wanted.max_by(|a, b| a.worth.total_cmp(&b.worth))?;
@@ -143,9 +143,9 @@ mod tests {
     fn the_best_there_is_at_once() {
         let mut c = Cache::new("squares", 4);
         assert!(c.want(Square(0, 0), 1.0) && c.want(Square(2, 3), 9.0));
-        assert_eq!(c.next(), Some(Square(2, 3)));
-        assert_eq!(c.next(), Some(Square(0, 0)));
-        assert_eq!(c.next(), None);
+        assert_eq!(c.to_make(), Some(Square(2, 3)));
+        assert_eq!(c.to_make(), Some(Square(0, 0)));
+        assert_eq!(c.to_make(), None);
         assert!(matches!(c.get(Square(2, 3)), Found::Nothing));
         c.made(Square(0, 0), "all");
         assert!(matches!(c.get(Square(2, 3)), Found::Above(Square(0, 0), &"all")));
@@ -158,7 +158,7 @@ mod tests {
         let mut c = Cache::new("squares", 2);
         for (k, worth) in [(0, 1.0), (1, 5.0)] {
             c.want(Square(3, k), worth);
-            c.next();
+            c.to_make();
             c.made(Square(3, k), k);
         }
         assert!(!c.want(Square(3, 2), 0.5), "less useful than both");

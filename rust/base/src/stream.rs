@@ -17,14 +17,14 @@ impl Stream {
         t ^ (t >> 14)
     }
     /// From 0 to under 1.
-    pub fn next(&mut self) -> f64 {
+    pub fn share(&mut self) -> f64 {
         f64::from(self.whole()) / 4_294_967_296.0
     }
     pub fn between(&mut self, lo: f64, hi: f64) -> f64 {
-        lo + (hi - lo) * self.next()
+        lo + (hi - lo) * self.share()
     }
     pub fn pick<'a, T>(&mut self, from: &'a [T]) -> Option<&'a T> {
-        from.get((self.next() * from.len() as f64) as usize)
+        from.get((self.share() * from.len() as f64) as usize)
     }
 }
 
@@ -58,6 +58,6 @@ mod tests {
         assert_ne!(first(3000, 1), first(3001, 1));
         let (mut a, mut b) = (Stream::new(7, 3), Stream::new(7, 3));
         assert!((0..1000).all(|_| a.whole() == b.whole()));
-        assert!((0..1000).all(|_| (0.0..1.0).contains(&a.next())));
+        assert!((0..1000).all(|_| (0.0..1.0).contains(&a.share())));
     }
 }

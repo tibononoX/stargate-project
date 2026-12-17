@@ -3,6 +3,7 @@ mod common;
 use base::jobs::Pool;
 use common::{PLAIN, card, scene};
 use desk::{bench, open};
+use draw::programs::Trust;
 use packet::Packet;
 
 /// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone.
@@ -23,4 +24,17 @@ fn a_lost_card_is_met() {
         open::waited(&mut s).expect("its programs");
         assert!(bench::picture(&b, &mut s).expect("a picture") == before, "another picture by {}", b.name);
     }
+}
+
+/// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way.
+#[test]
+fn kept_code_draws_the_same() {
+    let pool = Pool::for_this_computer();
+    let Some(card) = card(false) else { return };
+    let mut kept = scene(&card, &pool);
+    if kept.trust.dxil.is_none() {
+        return println!("no compiler here to keep code of");
+    }
+    let mut by_text = open::opened(&card, &pool, common::view(), PLAIN, Trust::default()).expect("a scene");
+    assert!(bench::picture(&card, &mut kept).expect("a picture") == bench::picture(&card, &mut by_text).expect("a picture"));
 }

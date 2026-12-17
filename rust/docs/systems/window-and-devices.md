@@ -1,0 +1,54 @@
+# The window and the devices
+
+## Job
+
+The program itself: what it is told, its window, its keys, its card, its files, a lost card met.
+**Not its job**: what is drawn (`draw`); benches ([benches and pictures](benches-and-pictures.md)).
+
+## Owns
+
+- `desk/src/lib.rs`
+- `desk/src/main.rs`
+- `desk/src/told.rs`
+- `desk/src/open.rs`
+- `desk/src/window.rs`
+- `desk/src/fly.rs`
+- `desk/src/card.rs`
+- `desk/src/files.rs`
+- `desk/tests/common/mod.rs`
+- `desk/tests/card.rs`
+- `desk/tests/memory.rs`
+
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
+
+Door sum: `dfb1474c`
+
+## In and out
+
+`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time` or `--weigh` it opens its window: the keys are said as it starts.
+
+## How it is built
+
+Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, `look`, `draw`, sent. `Screen` holds what is the card's own, and is made anew with it.
+
+## What is modular
+
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`. Another device (pads, sound): a file of its own here.
+
+## What must hold
+
+- What is told and not known is refused: `what_is_not_known_is_refused`.
+- A card lost on purpose is met: `a_lost_card_is_met`.
+
+## Why so
+
+winit (Apache) for the window; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
+the old one takes a minute where it takes six seconds.
+
+## Cost
+
+The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's.
+
+## State
+
+Works on Windows 10. Not tried: another system, two cards, a card lost by its driver and not on purpose.

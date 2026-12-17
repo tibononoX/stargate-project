@@ -1,0 +1,52 @@
+# Today's answers
+
+## Job
+
+What today's TypeScript answers, at one commit, written down as it is: what the Rust rules are held to as they are moved.
+**Not its job**: holding them: each rule's own test, with its tolerance ([relief](relief.md), [streams and sums](streams-and-sums.md)).
+
+## Owns
+
+- `tools/today/answers/*`
+
+**Door**: `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
+
+Door sum: `4fd0bfc1`
+
+## In and out
+
+Out: `rust/answers/`, some 320 MB out of git, and a few kept in git for the tests (`base/tests/given/`, `world/tests/given/today/`):
+
+| | What |
+|---|---|
+| `streams`, `sums/` | runs of numbers; 20 sums of JavaScript at 1,024 numbers |
+| `facts.jsonl` | 1,000 seeds and the eight kept: planet, system, bodies, gate, year, climate; sky, weather, wind at three moments |
+| `gate.jsonl` | three trips dialled: every state, cue and outcome |
+| `maps/<seed>` | the eight kept worlds, 32 cells a face, and 3000 at the game's 96: every list of numbers, some ten tiles with their waters |
+| `places/<seed>` | 48 places: ground, climate, covers, waters, relief; trees and stones of eleven tiles |
+| `rules/<seed>` | relief and craters at 4,000 points, with the world's numbers |
+
+## How it is built
+
+A process a world, since today's world is the page's. Text whose numbers read back to the same bits; long lists in files as the machine holds them (`.f32`, `.i32`). It refuses to run when `packages/shared/src` or `web/src` are not those of its commit (`COMMIT` in `main.ts`).
+
+## What is modular
+
+[An answer more](../recipes/an-answer-of-today.md): flight, walking, the binds are still to add, each with the phase that moves it. Thrown away once a part passes and the owner accepts it.
+
+## What must hold
+
+- Streams written down are the Rust's: `a_stream_is_today_s`.
+- The relief written down is the Rust's: `the_relief_is_today_s`.
+
+## Why so
+
+Today's own test keeps sums of the maps: they say that something differs, not where. tsx was in the repository already.
+
+## Cost
+
+2026-12-17: 3 min 16 s for all, 8 s of it the facts.
+
+## State
+
+Works, at 43fd97a1. When the game's rules change, its commit is put right and all is written again.

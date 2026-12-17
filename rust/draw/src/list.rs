@@ -164,7 +164,11 @@ mod tests {
                 assert!(p.reads.contains(&r) || p.writes().any(|o| o == r), "{} binds {r:?} and does not say so", p.name);
             }
             for r in p.reads {
-                assert!(p.bound().contains(r) || p.goes_on().any(|o| o == *r) || *r == Res::Drawn || matches!(p.into, Into::Colours { depth: Some((d, _)), .. } if d == *r), "{} says it reads {r:?} and does not", p.name);
+                assert!(
+                    p.bound().contains(r) || p.goes_on().any(|o| o == *r) || *r == Res::Drawn || matches!(p.into, Into::Colours { depth: Some((d, _)), .. } if d == *r),
+                    "{} says it reads {r:?} and does not",
+                    p.name
+                );
             }
         }
     }

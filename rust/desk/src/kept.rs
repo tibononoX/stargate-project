@@ -28,7 +28,12 @@ impl draw::dxil::Dxil for Kept {
         let (from, part, to) = (self.file(key, "hlsl"), self.file(key, "part"), self.file(key, "dxil"));
         std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
         // (HLSL 2018: what naga writes. As wgpu asks for it.)
-        let told = Command::new(&self.compiler).args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from).output().map_err(|e| e.to_string())?;
+        let told = Command::new(&self.compiler)
+            .args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"])
+            .arg(&part)
+            .arg(&from)
+            .output()
+            .map_err(|e| e.to_string())?;
         if !told.status.success() {
             return Err(String::from_utf8_lossy(&told.stderr).into_owned());
         }

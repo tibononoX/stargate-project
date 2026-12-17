@@ -52,7 +52,12 @@ impl Scene {
         programs.ask(device, pool, &trust, None);
         let data = Data::new(device, queue, &given)?;
         let pictures = Pictures::new(device, queue, given.size).ok_or("no pictures")?;
-        let draws = device.create_buffer(&wgpu::BufferDescriptor { label: Some("draws"), size: 2 * STEP, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let draws = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("draws"),
+            size: 2 * STEP,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
         let groups = grouped(device, &programs, &Source { data: &data, pictures: &pictures, draws: &draws })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.halves[0].see);
@@ -161,7 +166,8 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
     }
     // (The pieces moved the other way, and back where their places on the planet are read from.)
     let f = &g.frame.u_eyeFrame;
-    let by = |a: V3<f32>, b: V3<f32>, c: V3<f32>| [a.x, a.y, a.z].into_iter().zip([b.x, b.y, b.z]).zip([c.x, c.y, c.z]).map(|((a, b), c)| a * eye.at[0] + b * eye.at[1] + c * eye.at[2]);
+    let by =
+        |a: V3<f32>, b: V3<f32>, c: V3<f32>| [a.x, a.y, a.z].into_iter().zip([b.x, b.y, b.z]).zip([c.x, c.y, c.z]).map(|((a, b), c)| a * eye.at[0] + b * eye.at[1] + c * eye.at[2]);
     let mut way = [0.0; 3];
     for (w, v) in way.iter_mut().zip(by(f[0].v, f[1].v, f[2].v)) {
         *w = v;

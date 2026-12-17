@@ -34,7 +34,9 @@ fn told(text: &str) -> Result<Told<'_>, String> {
     let mut t = Told { every: Vec::new(), worlds: Vec::new(), tiles: Vec::new(), programs: Vec::new() };
     for l in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
         let w: Vec<&str> = l.split_whitespace().collect();
-        let swaps = |from: usize| w[from..].iter().map(|s| s.split_once('=').map(|(a, b)| (a.to_string(), b.to_string())).ok_or(format!("programs.txt: {s}?"))).collect::<Result<Swaps, _>>();
+        let swaps = |from: usize| {
+            w[from..].iter().map(|s| s.split_once('=').map(|(a, b)| (a.to_string(), b.to_string())).ok_or(format!("programs.txt: {s}?"))).collect::<Result<Swaps, _>>()
+        };
         match w[0] {
             "every" => t.every = swaps(1)?,
             "world" => t.worlds.push((w[1], swaps(2)?)),
@@ -57,7 +59,8 @@ impl Programs {
         let t = told(text)?;
         let mut list = Vec::new();
         for w in &t.programs {
-            let by = |k: &str, all: &[(&str, Swaps)]| if w.contains(&k) { all.iter().map(|(n, s)| (format!(".{n}"), s.clone())).collect() } else { vec![(String::new(), Swaps::new())] };
+            let by =
+                |k: &str, all: &[(&str, Swaps)]| if w.contains(&k) { all.iter().map(|(n, s)| (format!(".{n}"), s.clone())).collect() } else { vec![(String::new(), Swaps::new())] };
             for (world, ws) in by("world", &t.worlds) {
                 for (tile, ts) in by("tile", &t.tiles) {
                     let swaps: Swaps = t.every.iter().chain(&ws).chain(&ts).cloned().collect();

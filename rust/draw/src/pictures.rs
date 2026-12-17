@@ -92,7 +92,9 @@ impl Pictures {
             }));
         }
         let of = |r: Res| placed.iter().find(|(o, _)| *o == r).map(|(_, k)| &all[*k]);
-        let layer = |g: &wgpu::Texture, k: u32| g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() });
+        let layer = |g: &wgpu::Texture, k: u32| {
+            g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() })
+        };
         let part = |t: &wgpu::Texture, aspect| t.create_view(&wgpu::TextureViewDescriptor { aspect, ..Default::default() });
         let (packed, depth) = (of(Res::Packed)?, of(Res::Depth)?);
         let tiles = u64::from(width.div_ceil(8)) * u64::from(height.div_ceil(8));

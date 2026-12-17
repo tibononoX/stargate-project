@@ -1,0 +1,56 @@
+# Play in 3D in Rust (rust/): built, tested, its docs held to its code. Apart from the site's own checks: it runs when rust/ changes, alone.
+name: Rust
+
+on:
+  push:
+    paths: ['rust/**', '.github/workflows/rust.yml']
+  pull_request:
+    paths: ['rust/**', '.github/workflows/rust.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  windows:
+    name: Build, tests, docs' check
+    # (Windows: where it is played. Its machines have Direct3D's own card in software, which the tests of the card take if it can do what they ask.)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.98.1 --profile minimal --component clippy,rustfmt && rustup default 1.98.1
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --release --workspace
+      - run: cargo run --locked --release -p tools -- docs --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs
+
+  web:
+    name: What a page will run builds for it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown && rustup default 1.98.1
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: rust-web-${{ hashFiles('rust/Cargo.lock') }}
+      - run: cargo build --locked --release --target wasm32-unknown-unknown -p base -p world -p packet -p draw

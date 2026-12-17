@@ -1,0 +1,71 @@
+# Programs and shaders
+
+## Job
+
+Shaders joined from modules by name, checked as the crate is built, made into programs beside the frame, made again when their files change.
+**Not its job**: what a shader says ([land](land.md), [sky and air](sky-and-air.md), [relief](relief.md)); rules run by the processor ([rules once](rules-once.md)).
+
+## Owns
+
+- `make/src/lib.rs`
+- `make/src/join.rs`
+- `make/src/tables.rs`
+- `make/src/programs.rs`
+- `make/src/bound.rs`
+- `draw/build.rs`
+- `draw/src/bound.rs`
+- `draw/src/programs.rs`
+- `draw/src/dxil.rs`
+- `draw/shaders/bound.wgsl`
+- `draw/shaders/kit.wgsl`
+- `draw/shaders/kit_airless.wgsl`
+- `desk/src/kept.rs`
+- `desk/src/watch.rs`
+- `desk/src/weigh.rs`
+
+**Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`), `Trust`, `Texts`; `Dxil`; `bound::made` (the blocks' structs, what each program binds); `Watch`, `Kept`, `weighed`.
+
+Door sum: `2fabfd73`
+
+## In and out
+
+Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.txt`. The build gives each program's text, Rust's structs of the same blocks, what is bound where. The list now: [programs](../made/programs.md).
+
+## How it is built
+
+1. A module names those it uses on its first line (`//! uses: bound, relief`). `Library::joined_with` takes what a program's entry reaches, item by item, and no more.
+2. A program of a kind (a world with no air, a tile with no volcano) is the same with some modules in the place of others: told in `programs.txt`, nowhere else.
+3. A table of numbers (`const X = array<...>`) is moved to a block the card reads (`tables`): left in the text, it makes a compiler slow, and a change to it a new program.
+4. naga checks each text in the build. A fault names the module and its line.
+5. Run: `Programs::ask` makes each on the pool; the frame takes those that came. A program asked again is drawn with as it was until the new one is there.
+6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file for each text.
+7. `Watch` looks at the files 20 times a second while the window is open.
+
+## What is modular
+
+[A module or a program](../recipes/a-shader-module.md), [a number or a table](../recipes/a-number.md). Not alone: the blocks of `made/blocks.wgsl` and what is bound (`bound.wgsl`): the program must be built again.
+
+## What must hold
+
+- Only what is reached is joined: `only_what_is_reached_is_joined`.
+- A table is read from its block: `a_table_is_read_from_its_block`.
+- A text with a table left in it is refused: `a_table_left_in_a_text_is_refused`.
+- A kind holds only its own modules: `a_kind_holds_only_its_own_modules`.
+- A name told twice, or missing, is said: `a_name_told_twice_or_missing_is_said`.
+- Code kept draws the same picture as wgpu's own way: `kept_code_draws_the_same`.
+
+## Why so
+
+- Modules by name, ours, in place of naga_oil: that one asks for its own words in the text, which no other tool reads.
+- Code handed over by wgpu's `create_shader_module_passthrough`. If wgpu numbers its registers otherwise one day, that test fails; `--by-text` does without.
+- Tried and put back: the edges' two programs cut by kind as the tiles' are. They compiled quicker, but a frame took 0.6 ms more.
+- `weighed` (`--weigh=near.living`): in the biggest, no function is the fault. The covers cost a third, the far colours a fifth.
+
+## Cost
+
+2026-12-17. All 18 programs, nothing kept: 5.7 s by Direct3D 12, 3.0 by Vulkan; kept: 0.3 s both. One changed, from its file saved to the screen, Vulkan: sky 0.6 s, relief 0.25, colours 1.2 to 2.0, `near` 2.2; Direct3D 12: 1.2, 0.3, 3.8,
+4.6. A module six use: the first on the screen in 1.25 s, the last in 2.7. A table: 0.07 s, no program made.
+
+## State
+
+Works by both. Not met: one second for the biggest. It takes the covers worked out in a pass of their own, which phase 3's kept surface does. Work on shaders by Vulkan until then.

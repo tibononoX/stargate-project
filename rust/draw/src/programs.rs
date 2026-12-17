@@ -3,10 +3,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
-use wgpu::naga::ShaderStage;
 
 use crate::bound::{Bind, Program, made};
-use crate::dxil::{self, Dxil};
+use crate::dxil::{self, Dxil, Stage};
 use crate::groups;
 use crate::list::{Deep, FRAME, Into, Pass, Res};
 use crate::pictures;
@@ -107,7 +106,18 @@ impl Programs {
             s.texts = new.unwrap_or_else(|| s.texts.clone());
             let layouts = [Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), own.get(s.base)];
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(s.base), bind_group_layouts: &layouts, immediate_size: 0 });
-            let order = Order { device: device.clone(), name: s.program.name, base: s.base, entry: s.program.entry, texts: s.texts.clone(), layout, own: s.program.own, tile: s.tile, screen, trust: trust.clone() };
+            let order = Order {
+                device: device.clone(),
+                name: s.program.name,
+                base: s.base,
+                entry: s.program.entry,
+                texts: s.texts.clone(),
+                layout,
+                own: s.program.own,
+                tile: s.tile,
+                screen,
+                trust: trust.clone(),
+            };
             s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| order.made()));
             asked += 1;
         }
@@ -168,7 +178,7 @@ impl Order {
     }
 
     /// A text and its own constants made into a module: by the code kept for it if there is some, its constants then in it.
-    fn module(&self, text: &str, stage: ShaderStage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
+    fn module(&self, text: &str, stage: Stage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
         let constants = self.constants(&text);
         if let Some(of) = &self.trust.dxil {
@@ -187,7 +197,7 @@ impl Order {
 
     fn runs(&self, text: &str) -> Result<Made, String> {
         let entry = self.entry;
-        let (module, constants) = self.module(text, ShaderStage::Compute, entry, None)?;
+        let (module, constants) = self.module(text, Stage::Run, entry, None)?;
         Ok(Made::Runs(self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -209,8 +219,8 @@ impl Order {
         let targets = targets(colours, self.screen);
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
         let next = (!pixels.is_empty()).then_some(&*pixels);
-        let (of_corners, a) = self.module(&corners, ShaderStage::Vertex, "corners", next)?;
-        let of_pixels = next.map(|t| self.module(t, ShaderStage::Fragment, "pixels", None)).transpose()?;
+        let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
+        let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
         let grid = wgpu::vertex_attr_array![0 => Float32x2];
         let piece = wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];
@@ -222,7 +232,12 @@ impl Order {
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
-            vertex: wgpu::VertexState { module: &of_corners, entry_point: Some("corners"), compilation_options: options(&a), buffers: if matches!(self.base, "pack" | "near" | "far" | "copy") { &buffers } else { &[] } },
+            vertex: wgpu::VertexState {
+                module: &of_corners,
+                entry_point: Some("corners"),
+                compilation_options: options(&a),
+                buffers: if matches!(self.base, "pack" | "near" | "far" | "copy") { &buffers } else { &[] },
+            },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: depth.map(|(r, d)| deep(self.base, r, d)),
             multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
@@ -243,7 +258,7 @@ fn salted(text: &str, salt: u32) -> String {
 fn by_code(device: &wgpu::Device, name: &str, entry: &str, code: &[u8]) -> wgpu::ShaderModule {
     let entries = [wgpu::PassthroughShaderEntryPoint { name: entry.into(), workgroup_size: (1, 1, 1) }];
     let d = wgpu::ShaderModuleDescriptorPassthrough { label: Some(name), entry_points: (&entries[..]).into(), dxil: Some(code.into()), ..Default::default() };
-    // SAFETY: made from a text that was checked, for the registers its layout has (dxil.rs); tests/kept.rs holds both ways to one picture.
+    // SAFETY: made from a text that was checked, for the registers its layout has (dxil.rs); `kept_code_draws_the_same` holds both ways to one picture.
     unsafe { device.create_shader_module_passthrough(d) }
 }
 
@@ -260,7 +275,13 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
-    colours.iter().flat_map(|(r, _)| { let (format, layers) = of(*r); (0..layers).map(move |_| one(format)) }).collect()
+    colours
+        .iter()
+        .flat_map(|(r, _)| {
+            let (format, layers) = of(*r);
+            (0..layers).map(move |_| one(format))
+        })
+        .collect()
 }
 
 /// How each program meets the depth and the marks already there.
