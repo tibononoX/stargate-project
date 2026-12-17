@@ -16,21 +16,25 @@ use world::land::one::State;
 use world::map::covers::{There, biome_at, game_biome, summer_dry};
 use world::map::crew::Crew;
 use world::map::kit::{EARTHLIKE, KitNumbers};
-use world::map::own::{OWN_AT, Own};
+use world::map::lava::off_fires;
+use world::map::own::{FLAT, OWN_AT, Own};
 use world::map::place::{Finest, Placed, Places, dangers_of};
 use world::map::rolling::formed_by;
-use world::map::{GlobeMap, gate_orbit, globe_plan};
+use world::map::{GlobeMap, MapPlan, gate_orbit, globe_plan};
+use world::tiles::Planes;
+use world::tiles::finest::Underfoot;
 
 struct World {
     env: Environment,
     system: StarSystem,
     map: GlobeMap,
+    plan: MapPlan,
 }
 fn world(seed: u32, size: usize, pool: &Pool) -> World {
     let env = seeded_planet(seed);
     let system = star_system(&env, seed);
-    let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), Some(pool)).0;
-    World { env, system, map }
+    let (map, plan) = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), Some(pool));
+    World { env, system, map, plan }
 }
 impl World {
     fn places(&self, pool: &Pool) -> Places<'_> {
@@ -89,6 +93,48 @@ fn the_gate_s_relief_is_the_land_s() {
         assert!((there - h).abs() < 0.01 && (f64::from(land.mean_) - about).abs() < 0.01, "{h} m, and {there} by the land's rule, at {x}, {z}");
         assert!((f64::from(land.foot_) - form.foot).abs() < 1e-5);
     }
+}
+
+/// How far apart a gate's own ground may be judged, degrees.
+const HAIR: f64 = 0.01;
+
+/// The gate's place from a seed alone: its map, its fires, its finest level's tiles made as its ground is tried. Forty seeds, kept (`given/map/gates.jsonl`:
+/// web/src/tuner/camera/place.ts `placeGate`, at the game's 96 cells a face), and the eight of the answers where those are.
+#[test]
+fn a_gate_s_place_is_drawn_by_its_seed_alone() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/gates.jsonl")).unwrap();
+    let mut gates: Vec<(u32, Value)> = text.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).map(|v| (v["seed"].as_u64().unwrap() as u32, v["placed"].clone())).collect();
+    if today::folder().is_some() {
+        gates.extend([3000, 114, 41, 6, 86, 161, 107, 66].map(|seed| (seed, today::lines(&format!("places/{seed}.jsonl")).unwrap()[0]["place"].clone())));
+    }
+    let pool = Pool::for_this_computer();
+    let (mut took, mut tiles, mut elsewhere, mut wrong) = (0.0, 0, 0, Vec::new());
+    for (seed, place) in &gates {
+        let w = world(*seed, 96, &pool);
+        let planes = Planes::new(&w.map, &w.plan, Crew(Some(&pool)));
+        let from = std::time::Instant::now();
+        let mut under = Underfoot::new(&w.plan, &w.map, &planes);
+        let ours = w.places(&pool).draw(*seed, |d| off_fires(&w.map.fires, d, w.map.radius_km * 1000.0), Some(&mut under));
+        took += from.elapsed().as_secs_f64() * 1000.0;
+        tiles += under.made();
+        let mut other = other(place, &ours, "flat");
+        let flat = place["flat"].as_f64().unwrap();
+        // (A try on a hair of 1° is taken by one and not by the other: the tile's rule is in 32 bits, today's in 64, and its heights go by tenths of a metre.)
+        if !other.is_empty() && (FLAT - flat.max(ours.flat)).abs() < HAIR {
+            println!("seed {seed}: drawn elsewhere, on a hair: {flat}° today, {}° here", ours.flat);
+            elsewhere += 1;
+            continue;
+        }
+        if (flat - ours.flat).abs() > HAIR {
+            other.push(format!("flat: {flat} today, {} here", ours.flat));
+        }
+        if !other.is_empty() {
+            wrong.push(format!("seed {seed}: {other:#?}"));
+        }
+    }
+    println!("{} gates placed, {:.0} ms each, {tiles} tiles in all", gates.len(), took / gates.len() as f64);
+    assert!(wrong.is_empty(), "{} of them elsewhere:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(elsewhere <= 1, "{elsewhere} gates stand elsewhere than today's");
 }
 
 /// Tiles made up: each 400th of the way a side, its slope a sine of its place.

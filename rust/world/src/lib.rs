@@ -19,3 +19,4 @@ made!(land tile places roof under lies ground);
 pub mod map;
 pub mod numbers;
 pub mod patch;
+pub mod tiles;

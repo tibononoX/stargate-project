@@ -1,0 +1,125 @@
+use core::f64::consts::PI;
+
+use base::sums;
+
+use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use crate::map::own::{OWN_AT, Own};
+use crate::map::place::Finest;
+use crate::map::ways::{V3, aside, cross, long, way_face};
+use crate::map::{GlobeMap, MapPlan};
+
+/// So high over a lake by it at least, m.
+const OVER_WATER: f64 = 3.0;
+/// How far round the gate its own ground is judged, m.
+const OWN: [f64; 3] = [5.0, 10.0, 20.0];
+/// How its rivers are read aside: lattices of its relief, and how far each takes one, of its size; their noises' salt; none at a face's edge, all so many cells in.
+const BENDS: [(usize, f64); 6] = [(11, 0.1), (12, 0.2), (13, 0.22), (0, 0.14), (1, 0.1), (2, 0.06)];
+const BENDS_SALT: i32 = 2130;
+const BENDS_EDGE: f64 = 6.0;
+
+/// The finest level's land round a gate: its tiles made as they are asked for, kept till its place is drawn.
+pub struct Underfoot<'a> {
+    plan: &'a MapPlan,
+    map: &'a GlobeMap,
+    planes: &'a Planes,
+    lists: Lists,
+    kept: Vec<(TileKey, TileNumbers)>,
+    /// How far aside its rivers are read by the gate, m along its map's face's two ways.
+    bends: [f64; 2],
+}
+/// A way on its tile: where on its face, in the finest level's cells.
+#[derive(Clone, Copy)]
+struct Where {
+    tile: TileKey,
+    x: f64,
+    y: f64,
+}
+impl<'a> Underfoot<'a> {
+    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes) -> Underfoot<'a> {
+        let own = Own::default();
+        let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(OWN_AT, *i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
+        Underfoot { plan, map, planes, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
+    }
+    fn at(&self, d: V3) -> Where {
+        let (face, s, t) = way_face(aside(d, self.map.radius_km));
+        let g = level_size(LEVELS);
+        let (x, y) = (s * f64::from(g), t * f64::from(g));
+        let tile = |v: f64| ((v / f64::from(TILE)) as u32).min(g / TILE - 1);
+        Where { tile: TileKey { level: LEVELS, face: face as u32, i: tile(x), j: tile(y) }, x, y }
+    }
+    /// A tile's number there, between its cells, in this tile and its border, never the next tile's.
+    fn read(&self, w: &Where, x: f64, y: f64, values: &[f32], k: usize) -> f64 {
+        let on = |v: f64, tile: u32| (v - f64::from(tile * TILE) + 0.5).max(0.0).min(SIDE as f64 - 1.001);
+        let (u, v) = (on(x, w.tile.i), on(y, w.tile.j));
+        let (a, b) = (u as usize, v as usize);
+        let (fu, fv) = (u - a as f64, v - b as f64);
+        let h = |i: usize, j: usize| f64::from(values[(j * SIDE + i) * 4 + k]);
+        (h(a, b) * (1.0 - fu) + h(a + 1, b) * fu) * (1.0 - fv) + (h(a, b + 1) * (1.0 - fu) + h(a + 1, b + 1) * fu) * fv
+    }
+    /// Its ground there, m; none where water lies, or on another face than its tile's (too near a face's edge to be read off one tile).
+    fn ground(&self, w: &Where, made: &TileNumbers, d: V3) -> Option<f64> {
+        let (face, s, t) = way_face(aside(d, self.map.radius_km));
+        if face as u32 != w.tile.face {
+            return None;
+        }
+        let g = f64::from(level_size(LEVELS));
+        let (x, y) = (s * g, t * g);
+        let ground = self.read(w, x, y, &made.land, 0);
+        let (surface, river) = (self.read(w, x, y, &made.water, 0), self.read(w, x, y, &made.water, 1));
+        (surface <= ground - OVER_WATER && river <= 0.02).then_some(ground)
+    }
+    /// Whether it is in no river's valley, whose hills rise from it as its own ground does not: its nearest cell's rivers.
+    fn off_rivers(&self, w: &Where, made: &TileNumbers) -> bool {
+        let g = f64::from(level_size(LEVELS));
+        let cell = ((PI / 2.0) * self.map.radius_km * 1000.0) / g;
+        let t = (w.x.min(w.y).min(g - w.x).min(g - w.y) / BENDS_EDGE).max(0.0).min(1.0);
+        let bend = t * t * (3.0 - 2.0 * t) / cell;
+        let on = |v: f64, tile: u32, by: f64| sums::round(v - f64::from(tile * TILE) + bend * by + 0.5).max(1.0).min(f64::from(TILE)) as usize;
+        let (a, b) = (on(w.x, w.tile.i, self.bends[0]), on(w.y, w.tile.j, self.bends[1]));
+        (1..=RIVERS_KEPT).all(|r| {
+            let c = (r * CELLS + b * SIDE + a) * 4;
+            let [off, wide, _, river] = core::array::from_fn(|k| f64::from(made.water[c + k]));
+            let half = (wide / 128.0).floor() / 10.0 * ((wide % 128.0) / 127.0);
+            clear_of_river(off, half, (river / 4_194_304.0).floor() - 1.0)
+        })
+    }
+}
+/// Whether a place is clear of a river's valley: its off, how wide half of it is there (m), its threads (over 0 braided, under 0 several channels).
+fn clear_of_river(off: f64, half: f64, threads: f64) -> bool {
+    let bed = half * (1.0 + 1.5 * threads.max(0.0) + 1.3 * (-threads).max(0.0));
+    let bank = (0.5 * (half / 1.5).min(1.0) + 0.008 * half).min(2.5);
+    half <= 0.0 || off.abs() - bed - bank / 0.35 >= 800.0 + 2.0 * half
+}
+
+impl Finest for Underfoot<'_> {
+    fn made(&self) -> usize {
+        self.kept.len()
+    }
+    fn has(&self, d: V3) -> bool {
+        let tile = self.at(d).tile;
+        self.kept.iter().any(|k| k.0 == tile)
+    }
+    fn tilt_at(&mut self, d: V3) -> Option<f64> {
+        let w = self.at(d);
+        let k = self.kept.iter().position(|k| k.0 == w.tile).unwrap_or_else(|| {
+            let mut made = TileNumbers::default();
+            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made);
+            self.kept.push((w.tile, made));
+            self.kept.len() - 1
+        });
+        let made = &self.kept[k].1;
+        let middle = self.ground(&w, made, d).filter(|_| self.off_rivers(&w, made))?;
+        let norm = |v: V3| v.map(|c| c / long(v));
+        let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+        let n = norm(cross(d, e));
+        let radius = self.map.radius_km * 1000.0;
+        let mut most = 0.0f64;
+        for (r, k) in OWN.iter().flat_map(|r| (0..8).map(move |k| (*r, f64::from(k)))) {
+            let (s, c) = sums::sin_cos((k / 8.0) * 2.0 * PI);
+            let (c, s) = ((c * r) / radius, (s * r) / radius);
+            let h = self.ground(&w, made, norm(core::array::from_fn(|k| d[k] + e[k] * c + n[k] * s)))?;
+            most = most.max((h - middle).abs() / r);
+        }
+        Some(most)
+    }
+}

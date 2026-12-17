@@ -9,6 +9,7 @@ pub mod fire;
 pub mod kit;
 mod land;
 pub mod lattices;
+pub mod lava;
 mod making;
 pub mod map_craters;
 pub mod marks;

@@ -1,0 +1,163 @@
+//! The map's finer levels, a tile at a time: what each is worked out from, then the rule (`world/rules/tile.wgsl`), eight cells at once.
+mod chords;
+pub mod finest;
+pub mod laid;
+pub mod lists;
+mod twigs;
+
+use core::f64::consts::PI;
+
+use base::num::{F8, I8, M8, V4, Wide};
+use base::sums;
+
+pub use chords::{Chord, Cutter, NARROWEST};
+pub use lists::{Lists, set_up};
+
+use crate::map::crew::Crew;
+use crate::map::lattices::{Lattice, SmallFacts, Spot, span};
+use crate::map::volcanoes::Volcano;
+use crate::map::ways::{Grid, V3, dot};
+use crate::map::{FACE, GlobeMap, MapPlan, small_facts};
+use crate::tile::eight::State;
+
+/// How many levels finer than the first there are, each cell a quarter of the last's side.
+pub const LEVELS: u32 = 4;
+/// Cells along a tile's side; it holds one more all round, read between its cells at its edges.
+pub const TILE: u32 = 64;
+pub const SIDE: usize = TILE as usize + 2;
+pub const CELLS: usize = SIDE * SIDE;
+/// How many rivers near it a cell keeps.
+pub const RIVERS_KEPT: usize = 3;
+
+/// Cells along a face's side at a level (0: the map's).
+pub fn level_size(level: u32) -> u32 {
+    FACE as u32 * 4u32.pow(level)
+}
+/// About how big a level's cells are, km.
+pub fn cell_km(level: u32, radius_km: f64) -> f64 {
+    (1.5 * radius_km) / f64::from(level_size(level))
+}
+/// A piece of a finer level: its level (1 to `LEVELS`), its face, which along it and down it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TileKey {
+    pub level: u32,
+    pub face: u32,
+    pub i: u32,
+    pub j: u32,
+}
+
+/// A lattice's volcanoes, all its world's, in its places' order.
+struct Standing {
+    lattice: Lattice,
+    /// Places along a face's side; where each face's each row begins.
+    across: i32,
+    rows: Vec<u32>,
+    /// Which down its row each stands at.
+    down: Vec<i32>,
+    all: Vec<Volcano>,
+}
+/// What all its tiles read of a world, worked out once and never changed, so that any number of them may be made at the same time: its first level as the rule
+/// reads it (cells, waters, salts, benches, mantle, shelves, one after another), its cells, where its rivers wander through them, its small volcanoes.
+pub struct Planes {
+    pub cells: Vec<V4<f32>>,
+    pub(crate) grid: Grid,
+    pub(crate) wander: Vec<V3>,
+    /// Whether it has lake districts at all.
+    pub(crate) ponds: bool,
+    standing: Vec<Standing>,
+}
+impl Planes {
+    pub fn new(map: &GlobeMap, plan: &MapPlan, crew: Crew<'_>) -> Planes {
+        let grid = Grid::new(map.size, crew);
+        let n = grid.len();
+        let four = |v: &[f32]| -> Vec<V4<f32>> { v.chunks_exact(4).map(|v| V4::new(v[0], v[1], v[2], v[3])).collect() };
+        let mixed = |v: [&[f32]; 4]| -> Vec<V4<f32>> { (0..n).map(|c| V4::new(v[0][c], v[1][c], v[2][c], v[3][c])).collect() };
+        let district: Vec<f32> = plan.shapes.district.iter().map(|d| f32::from(*d)).collect();
+        let mut cells = four(&map.cells);
+        cells.extend(mixed([&plan.raised, &plan.settled, &plan.lakes, &plan.surface]));
+        cells.extend(mixed([&plan.salt, &plan.base_rain, &plan.shapes.lake_share, &district]));
+        [&plan.benches, &plan.mantle, &plan.shelves].into_iter().for_each(|v| cells.extend(four(v)));
+        // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
+        let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
+        let standing = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
+        Planes { cells, wander: chords::wanders(&grid, crew), grid, ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0), standing }
+    }
+    /// Its small volcanoes within `reach` radians of a way, those a level shows whose cells are so wide.
+    fn small(&self, plan: &MapPlan, middle: V3, reach: f64, cell_km: f64, mut put: impl FnMut(&Volcano)) {
+        let reach = reach + 60.0 / plan.ground.radius_km;
+        let near = sums::cos(reach.min(PI));
+        let mut put = |v: &Volcano| {
+            if dot(v.at, middle) > near {
+                put(v);
+            }
+        };
+        for lattice in Lattice::of(plan.ground.land.regime).iter().filter(|l| cell_km <= l.spacing().1) {
+            let kept = self.standing.iter().find(|s| s.lattice == *lattice);
+            let across = lattice.across(plan.ground.radius_km);
+            for (face, [i0, i1, j0, j1]) in (0..6).filter_map(|face| Some((face, span(face, middle, reach, across)?))) {
+                for i in i0..=i1 {
+                    if let Some(s) = kept {
+                        s.row(face, i).filter(|(j, _)| (j0..=j1).contains(j)).for_each(|(_, v)| put(v));
+                        continue;
+                    }
+                    let facts = small_facts(plan);
+                    (j0..=j1).filter_map(|j| facts.at(Spot { lattice: *lattice, face, i, j })).for_each(|v| put(&v));
+                }
+            }
+        }
+    }
+}
+impl Standing {
+    fn new(lattice: Lattice, facts: &SmallFacts<'_, MapPlan>, crew: Crew<'_>) -> Standing {
+        let across = lattice.across(facts.radius_km);
+        let n = across as usize;
+        let all = crew.fill(6 * n, |k| -> Vec<(i32, Volcano)> {
+            let (face, i) = (k / n, (k % n) as i32);
+            (0..across).filter_map(|j| Some((j, facts.at(Spot { lattice, face, i, j })?))).collect()
+        });
+        let rows = core::iter::once(0).chain(all.iter().scan(0, |sum, row| (*sum += row.len() as u32, Some(*sum)).1)).collect();
+        let (down, all) = all.into_iter().flatten().unzip();
+        Standing { lattice, across, rows, down, all }
+    }
+    fn row(&self, face: usize, i: i32) -> impl Iterator<Item = (i32, &Volcano)> {
+        let row = face * self.across as usize + i as usize;
+        let (from, to) = (self.rows[row] as usize, self.rows[row + 1] as usize);
+        self.down[from..to].iter().copied().zip(&self.all[from..to])
+    }
+}
+
+/// A tile: its land (height, m over the sea, warmth, °C, rain, m a year, mountains) and its water (its surface, m, how much of it a river covers, its salt, its
+/// gravel; then the three rivers beside each cell, one after another), four numbers a cell, `SIDE` by `SIDE` of them.
+#[derive(Clone, Debug, Default)]
+pub struct TileNumbers {
+    pub land: Vec<f32>,
+    pub water: Vec<f32>,
+}
+/// Makes a tile: its lists, then the rule over all its cells. Asks for no memory once `lists` and `out` have held one as large.
+pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
+    let t = set_up(plan, map, planes, key, lists);
+    out.land.resize(4 * CELLS, 0.0);
+    out.water.resize(4 * CELLS * (1 + RIVERS_KEPT), 0.0);
+    let (seen, beside) = out.water.split_at_mut(4 * CELLS);
+    let mut s = State::new(&t, &planes.cells, &lists.texels, &plan.summers);
+    for b in 0..SIDE {
+        for a in (0..SIDE).step_by(8) {
+            let lanes = (SIDE - a).min(8);
+            let along: I8 = i32::lanes(|k| (a + k.min(lanes - 1)) as i32);
+            s.tileCell(M8::of(core::array::from_fn(|k| k < lanes)), along, b as i32);
+            let c = b * SIDE + a;
+            put(&mut out.land, c, lanes, s.land_);
+            put(seen, c, lanes, s.water_);
+            for (k, v) in s.beside_.into_iter().enumerate() {
+                put(beside, k * CELLS + c, lanes, v);
+            }
+        }
+    }
+}
+fn put(out: &mut [f32], c: usize, lanes: usize, v: V4<F8>) {
+    for (n, part) in [v.x, v.y, v.z, v.w].map(F8::array).into_iter().enumerate() {
+        for k in 0..lanes {
+            out[4 * (c + k) + n] = part[k];
+        }
+    }
+}
