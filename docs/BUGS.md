@@ -39,7 +39,6 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 Mended; the owner has yet to see them right in the game.
 
 - [x] The ground gone, pale between the trees, as the jumper comes down low from space (K'Tau, -14.008, 58.507): under 1,000 m its land stayed the last picture made of it from higher up, since 4a85b2ec (2026-12-16) makes one from 700 m up · *the owner, 2026-12-17, mended the same day*
-- [x] The land goes spiky and the ground is drawn wrong as the jumper takes off and starts to fly: the cockpit's lit HUD left its picture on the texture unit (30) the land's maker reads its rivers by since bf895611 (2026-12-16), and the card refused to make each beat's first piece of land, which kept another's heights (WebGL alone: the land's rules are right) · *the owner, 2026-12-17, mended the same day*
 - [x] The jumper's lamps come on bright, then dim · *video 1, 1:01, mended 2026-12-16*
 - [x] Powering up changes how the outside is seen · *video 1, 1:11, mended 2026-12-16*
 - [x] Bands of colour in the sky · *video 1, 1:35, mended 2026-12-16*
@@ -69,3 +68,5 @@ None confirmed yet since this list began.
 
 1. The night flight over the rivers, world 3000, 2026-12-16: `debugRun-rivers-ground-night-16-12-26.mkv`.
 2. From space to the ground, P3W-451, 2026-12-14.
+
+- [x] The land goes spiky and the ground is drawn wrong as the jumper takes off and starts to fly: the cockpit's lit HUD left its picture on the texture unit (30) the land's maker reads its rivers by since bf895611 (2026-12-16), and the card refused to make each beat's first piece of land, which kept another's heights (WebGL alone: the land's rules are right) · *the owner, 2026-12-17, mended the same day, seen right by the owner the same day*
