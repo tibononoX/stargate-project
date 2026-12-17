@@ -1,0 +1,34 @@
+# Play in 3D in Rust: the architecture and the plan
+
+The owner, 2026-12-16 and 17: "Full rust for it, we'll use WebAssembly later for the web part"; "If we rewrite the game, it's to make it future proof, so we don't hit hard limits later on"; "we'll
+need a plan and an architecture to follow, to do it properly (the current version is based on a test, the rust conversion will need to take it more seriously and have a flawless, optimized
+architecture to get the most out of the conversion)"; "Plan it for the code to be optimized and robust, it doesn't need to be readable by humans, but make it as efficient as possible in the plan".
+
+**What it covers** (the owner, 2026-12-17: "It's only for Play 3D, 2D game not part of it, also multiplayer isn't a focus for now, but the architecture will need to plan for it later on"): Play in 3D alone; playing
+together is planned for, not built.
+
+**Where it stands:** the trial is done (phase 0: [WEBGPU_PLAN](WEBGPU_PLAN.md) section 9, on the branch `rust-conversion`) and its figures are in parts 03, 05 and 06. Phase 1 waits for the owner's word.
+Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or a guess says so.
+
+**The index.** Read the part you work in, and part 02, which binds every part.
+
+| Part | What it holds |
+|---|---|
+| [01-today.md](rust-plan/01-today.md) | How today's code is built, measured: what holds it back, what is kept, what is left behind |
+| [02-the-architecture.md](rust-plan/02-the-architecture.md) | The laws; the crates and who may use whom; a world as a value; one kind of position; rules written once; what must be the same for every player; threads, memory, caches |
+| [03-the-drawing.md](rust-plan/03-the-drawing.md) | The renderer: the packet it draws from, its passes, its data on the card, its light, what picks what is drawn, its programs |
+| [04-the-living-parts.md](rust-plan/04-the-living-parts.md) | The fixed beat, bodies and ships, the gate and travel, sound, screens, network, saving |
+| [05-fast-and-sound.md](rust-plan/05-fast-and-sound.md) | Budgets, what is measured by itself, how failures are met, the tests and what crosses over from today's |
+| [06-the-phases.md](rust-plan/06-the-phases.md) | The order, what each phase ends with, times, what runs side by side, risks, what the owner decides |
+| [07-the-docs.md](rust-plan/07-the-docs.md) | Every system of the game documented as our own framework: the pages, what each says, the tests that keep them true and the code from knotting, how a session works |
+
+**In short**
+1. **Nothing is global.** A world is a value one can have several of. Today it is 13 module variables that 9 modules follow by hand.
+2. **A rule is written once** and runs on the processor and the card. Today some 23 are written twice, in two languages.
+3. **One kind of position**, 64-bit, in a named frame. Today four, handed over by hand in the middle of the main loop.
+4. **The game and its drawing meet at one packet a frame.** Today one function of 1,500 lines does both.
+5. **The game goes at a fixed beat**, 120 a second, whatever the frame rate. Today physics follow each frame's length.
+6. **The card picks what is drawn**; nothing is read back from it to draw. Today trees and stones go card, page, card.
+7. **One light, one scene in linear light, one tone at the end.** Today each shader lights and tones its own.
+8. **Nothing is allocated, compiled or waited for during a frame**, and tests hold it.
+9. **Every system has its page**, read before it is touched and kept true by tests; files and functions have a length they cannot pass. Today nothing stopped two files from taking in the whole game.
