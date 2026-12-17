@@ -6,7 +6,8 @@
 //! - `--unchecked`: the shaders without the checks a page must have; `--salt=7`: their texts changed, so that nothing kept is used;
 //! - `--tiles`: the land coloured by tiles sorted by what they need, not by a triangle over the window; `--compute`: the same by compute, its relief too;
 //! - `--shot=<file>`: the view drawn once, its colours written there, no window; `--time=200`: so many frames timed, no window;
-//! - `--size=1280x720`: the picture's size, the view's own if none.
+//! - `--size=1280x720`: the picture's size, the view's own if none; `--eye=30,10,0,200,500`: its eye turned right and down, degrees, then carried to its right,
+//!   up and ahead, m.
 
 mod card;
 mod files;
@@ -50,7 +51,7 @@ fn run() -> Result<(), String> {
     if shot.is_none() && frames.is_none() {
         return window::open(asked, shaders, files, &view);
     }
-    let card = Card::new(&asked, None)?;
+    let card = Card::new(&asked)?;
     println!("{}", card.name);
     let mut land = card.land(&asked, &shaders, &files, wgpu::TextureFormat::Rgba8Unorm)?;
     println!("ready in {:.1} s", from.elapsed().as_secs_f64());
@@ -60,14 +61,24 @@ fn run() -> Result<(), String> {
     if let Some(size) = size {
         land.resize(&card.device, &card.queue, size)?;
     }
+    if let Some(eye) = told("eye") {
+        let by: Vec<f32> = eye.split(',').map(|v| v.parse().map_err(|_| format!("--eye={eye}"))).collect::<Result<_, _>>()?;
+        let by = |k: usize| by.get(k).copied().unwrap_or(0.0);
+        let mut at = draw::camera::Camera::of(&land.view.halves[0].see);
+        at.wide = at.wide.min(window::WIDE.to_radians().tan());
+        at.yaw -= by(0).to_radians();
+        at.pitch += by(1).to_radians();
+        at.go(by(2), by(3), by(4));
+        land.look(&card.queue, &at);
+    }
     let [data, pictures] = land.bytes();
     println!("on the card: the view's data {:.0} MB, the frame's pictures {:.0} MB", data as f64 / 1e6, pictures as f64 / 1e6);
     if let Some(n) = frames {
-        let t = card.timed(&land, n)?;
+        let t = card.timed(&mut land, n)?;
         println!("{}", t.told());
     }
     if let Some(to) = shot {
-        let picture = card.picture(&land)?;
+        let picture = card.picture(&mut land)?;
         std::fs::write(&to, picture).map_err(|e| format!("{to}: {e}"))?;
         println!("{to}: {} x {}", land.size()[0], land.size()[1]);
     }

@@ -13,12 +13,12 @@ fn discCover(a: f32, b: f32, apart: f32) -> f32 {
     return 0.0;
   }
   if (apart <= abs(b - a)) {
-    return select((b * b) / ((a * a)), 1.0, b >= a);
+    return select((b * b) / (a * a), 1.0, b >= a);
   }
-  let x: f32 = ((apart * apart + a * a - b * b)) / ((2.0 * apart));
+  let x: f32 = (apart * apart + a * a - b * b) / (2.0 * apart);
   let y: f32 = apart - x;
   let lens: f32 = a * a * acos(clamp(x / a, -1.0, 1.0)) - x * sqrt(max(0.0, a * a - x * x)) + b * b * acos(clamp(y / b, -1.0, 1.0)) - y * sqrt(max(0.0, b * b - y * y));
-  return clamp(lens / ((3.1415927 * a * a)), 0.0, 1.0);
+  return clamp(lens / (3.1415927 * a * a), 0.0, 1.0);
 }
 
 // Its air's glow along a way passing so far from its middle (its radii) outside it, its layer met along it: a few steps along it.
@@ -30,16 +30,16 @@ fn nearGlowPast(rho: f32) -> vec3f {
   let half_: f32 = sqrt(top * top - rho * rho);
   var sum: f32 = 0.0;
   for (var k: i32 = 0; k < 12; k++) {
-    let s: f32 = half_ * ((((f32(k) + 0.5)) / 6.0 - 1.0));
+    let s: f32 = half_ * ((f32(k) + 0.5) / 6.0 - 1.0);
     let h: f32 = sqrt(rho * rho + s * s) - 1.0 - fr.u_nearGlowAt.x;
-    sum += exp(-h * h / ((fr.u_nearGlowAt.y * fr.u_nearGlowAt.y)));
+    sum += exp(-h * h / (fr.u_nearGlowAt.y * fr.u_nearGlowAt.y));
   }
   return fr.u_nearGlow * sum * half_ / 6.0;
 }
 
 fn dithered(c: vec3f) -> vec3f {
   let n: vec3f = fract(52.9829189 * fract(gl_FragCoord.x * vec3f(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3f(0.00583715, 0.06711056, 0.07193321)));
-  return c + ((n - 0.5)) / 255.0;
+  return c + (n - 0.5) / 255.0;
 }
 
 // The way the sunlight comes to its air: how many times its air straight up it crosses (x), the share of it lit from the top down (y), where its shadow ends (z).
@@ -48,30 +48,30 @@ fn planetSunWay(a0: vec4f, e: f32) -> vec3f {
   if (e >= 0.0) {
     return vec3f(min(chap, 1.0 / max(e, 1e-3)), 1.0, 0.0);
   }
-  let high: f32 = ((inverseSqrt(max(1.0 - e * e, 1e-6)) - 1.0)) / a0.w;
-  return vec3f(chap * ((2.0 - exp(-high))), exp(-high), high);
+  let high: f32 = (inverseSqrt(max(1.0 - e * e, 1e-6)) - 1.0) / a0.w;
+  return vec3f(chap * (2.0 - exp(-high)), exp(-high), high);
 }
 
 fn planetScattered(a0: vec4f, a1: vec4f, a2: vec4f, c: f32) -> vec3f {
   let g: f32 = a1.w;
-  return ((a0.xyz * 0.0596831 * ((1.0 + c * c)) + a1.xyz * 0.0795775 * ((1.0 - g * g)) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-6), 1.5))) / max(a2.xyz, vec3f(1e-6));
+  return (a0.xyz * 0.0596831 * (1.0 + c * c) + a1.xyz * 0.0795775 * (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-6), 1.5)) / max(a2.xyz, vec3f(1e-6));
 }
 
 fn planetFaceAir(a0: vec4f, a1: vec4f, a2: vec4f, e: f32, m: f32, c: f32) -> vec3f {
   let w: vec3f = planetSunWay(a0, e);
   let t: vec3f = max(a2.xyz, vec3f(1e-6));
-  let m1: vec3f = w.x * ((a2.xyz - a1.w * a1.xyz)) / t;
-  return planetScattered(a0, a1, a2, c) * m / ((m + m1)) * ((1.0 - exp(-t * w.y * ((m + m1)))));
+  let m1: vec3f = w.x * (a2.xyz - a1.w * a1.xyz) / t;
+  return planetScattered(a0, a1, a2, c) * m / (m + m1) * (1.0 - exp(-t * w.y * (m + m1)));
 }
 
 fn planetLimbAir(a0: vec4f, a1: vec4f, a2: vec4f, e: f32, z: f32, column: f32, c: f32) -> vec3f {
   let w: vec3f = planetSunWay(a0, e);
   let lit: f32 = select(exp(-max(0.0, w.z - z)), 1.0, e >= 0.0);
-  return planetScattered(a0, a1, a2, c) * lit * exp(-(a2.xyz - a1.w * a1.xyz) * w.x * exp(-max(w.z, z))) * ((1.0 - exp(-a2.xyz * column)));
+  return planetScattered(a0, a1, a2, c) * lit * exp(-(a2.xyz - a1.w * a1.xyz) * w.x * exp(-max(w.z, z))) * (1.0 - exp(-a2.xyz * column));
 }
 
 fn planetThrough(a0: vec4f, a1: vec4f, a2: vec4f, m: f32) -> vec3f {
-  return exp(-max(a2.xyz - a0.xyz - a1.xyz, vec3f(0.0)) * m) * 2.0 / ((2.0 + ((a0.xyz + ((1.0 - a1.w)) * a1.xyz)) * m));
+  return exp(-max(a2.xyz - a0.xyz - a1.xyz, vec3f(0.0)) * m) * 2.0 / (2.0 + (a0.xyz + (1.0 - a1.w) * a1.xyz) * m);
 }
 
 fn planetFace(a0: vec4f, a1: vec4f, a2: vec4f, deck: f32, ground: vec3f, mu: f32, mu0: f32, c: f32) -> vec3f {
@@ -80,19 +80,19 @@ fn planetFace(a0: vec4f, a1: vec4f, a2: vec4f, deck: f32, ground: vec3f, mu: f32
     return ground * lit / 3.1415927;
   }
   if (a0.w == 0.0) {
-    return ground * lit / ((lit + max(mu, 1e-3))) / 12.566371;
+    return ground * lit / (lit + max(mu, 1e-3)) / 12.566371;
   }
   let chap: f32 = sqrt(1.5707963 / a0.w);
   let m: f32 = min(chap, 1.0 / max(mu, 1e-3));
-  let under: vec3f = a2.w * ((deck + ((1.0 - deck)) * ((1.0 - deck)) * ground / ((1.0 - deck * ground)))) + ((1.0 - a2.w)) * ground;
-  let scatters: vec3f = a0.xyz + ((1.0 - a1.w)) * a1.xyz;
-  let back: vec3f = scatters / ((2.0 + scatters));
-  return under * lit / 3.1415927 * planetThrough(a0, a1, a2, min(chap, 1.0 / max(lit, 1e-3))) * planetThrough(a0, a1, a2, m) / ((1.0 - back * under)) + planetFaceAir(a0, a1, a2, mu0, m, c);
+  let under: vec3f = a2.w * (deck + (1.0 - deck) * (1.0 - deck) * ground / (1.0 - deck * ground)) + (1.0 - a2.w) * ground;
+  let scatters: vec3f = a0.xyz + (1.0 - a1.w) * a1.xyz;
+  let back: vec3f = scatters / (2.0 + scatters);
+  return under * lit / 3.1415927 * planetThrough(a0, a1, a2, min(chap, 1.0 / max(lit, 1e-3))) * planetThrough(a0, a1, a2, m) / (1.0 - back * under) + planetFaceAir(a0, a1, a2, mu0, m, c);
 }
 
 fn planetLimb(a0: vec4f, a1: vec4f, a2: vec4f, q: f32, e: f32, c: f32) -> vec3f {
-  let z: f32 = ((q - 1.0)) / a0.w;
-  return planetLimbAir(a0, a1, a2, e, z, 2.0 * sqrt(1.5707963 / a0.w) * exp(-z), c) * ((1.0 - smoothstep(7.0, 9.0, z)));
+  let z: f32 = (q - 1.0) / a0.w;
+  return planetLimbAir(a0, a1, a2, e, z, 2.0 * sqrt(1.5707963 / a0.w) * exp(-z), c) * (1.0 - smoothstep(7.0, 9.0, z));
 }
 
 // A way turned by a turn (neighbours.ts turned).
@@ -118,12 +118,12 @@ fn asSeen(x_in: vec3f) -> vec3f {
   let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y, fr.u_adapted.y > 0.0);
   // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
   if (cd < 3.1623) {
-    let rods: f32 = 0.85 * ((1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945)));
+    let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
     // (What the rods see of it, blue-green the most, as a blue-grey.)
     x = mix(x, dot(x, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods);
   }
   let m: f32 = max(x.x, max(x.y, x.z));
-  let kept: vec3f = x * ((((1.0 - exp(-m))) / max(m, 1e-6)));
+  let kept: vec3f = x * ((1.0 - exp(-m)) / max(m, 1e-6));
   // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
   let t: vec3f = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
   // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within 0.007 of it: the light itself is linear, the
@@ -135,14 +135,14 @@ fn asSeen(x_in: vec3f) -> vec3f {
 
 fn glareAt(d: vec3f) -> vec3f {
   let off: f32 = max(0.3, degrees(acos(clamp(dot(d, fr.u_glareWay), -1.0, 1.0))));
-  var g: vec3f = fr.u_glare.xyz * fr.u_glare.w * ((10.0 / ((off * off * off)) + 0.6 / ((off * off))));
+  var g: vec3f = fr.u_glare.xyz * fr.u_glare.w * (10.0 / (off * off * off) + 0.6 / (off * off));
   // (Its other suns' too, each as bright as it is.)
   for (var i: i32 = 0; i < 2; i++) {
     if (i >= fr.u_sunCount) {
       break;
     }
     let o: f32 = max(0.3, degrees(acos(clamp(dot(d, fr.u_suns[i].xyz), -1.0, 1.0))));
-    g += fr.u_sunsGlare[i].xyz * ((10.0 / ((o * o * o)) + 0.6 / ((o * o))));
+    g += fr.u_sunsGlare[i].xyz * (10.0 / (o * o * o) + 0.6 / (o * o));
   }
   return g;
 }
@@ -169,17 +169,17 @@ fn mistAlong(off: f32, rise: f32) -> vec2f {
   }
   let high: vec2f = vec2f(fr.u_mist.y, fr.u_mist.w);
   let k: vec2f = clamp(rise / high, vec2f(-8.0), vec2f(30.0));
-  let thick: vec2f = mix(high * ((1.0 - exp(-k))) / max(abs(rise), 1e-3) * sign(rise), vec2f(1.0), step(abs(k), vec2f(1e-3)));
+  let thick: vec2f = mix(high * (1.0 - exp(-k)) / max(abs(rise), 1e-3) * sign(rise), vec2f(1.0), step(abs(k), vec2f(1e-3)));
   return vec2f(fr.u_mist.x, fr.u_mist.z) * thick * off;
 }
 
 // What the giant's air swallows straight up, by colour, all of it; and what its haze scatters of it.
 fn giantTakes() -> vec3f {
-  return fr.u_giantAir.y * ((fr.u_giantAir.z * vec3f(0.25, 0.5, f32(1)) + ((1.0 - fr.u_giantAir.z)) * 0.60)) + fr.u_giantAbsorb;
+  return fr.u_giantAir.y * (fr.u_giantAir.z * vec3f(0.25, 0.5, f32(1)) + (1.0 - fr.u_giantAir.z) * 0.60) + fr.u_giantAbsorb;
 }
 
 fn giantHaze() -> vec3f {
-  return fr.u_giantAir.y * ((1.0 - fr.u_giantAir.z)) * 0.60 * fr.u_giantHaze;
+  return fr.u_giantAir.y * (1.0 - fr.u_giantAir.z) * 0.60 * fr.u_giantHaze;
 }
 
 // The sunlight reaching its air at p (its radii, from its middle), hp scale heights up, through what is over it (its haze's forward-scattered light going
@@ -194,7 +194,7 @@ fn giantSunAt(p: vec3f, hp: f32, lit: ptr<function, f32>) -> vec3f {
     *lit = 1.0;
     return exp(-take * exp(-hp) * min(chap, 1.0 / max(e, 1e-3)));
   }
-  let high: f32 = ((inverseSqrt(max(1.0 - e * e, 1e-6)) - 1.0)) / h;
+  let high: f32 = (inverseSqrt(max(1.0 - e * e, 1e-6)) - 1.0) / h;
   *lit = exp(-max(0.0, high - hp));
   return exp(-take * 2.0 * chap * exp(-max(high, hp)));
 }
@@ -209,8 +209,8 @@ fn giantAirAt(p: vec3f, hp: f32, column: f32, d: vec3f, through_: ptr<function, 
   let sun: vec3f = giantSunAt(p, hp, &lit);
   let c: f32 = dot(fr.u_sunway, d);
   let g: f32 = fr.u_giantAir.w;
-  let scatter: vec3f = fr.u_giantAir.y * fr.u_giantAir.z * vec3f(0.25, 0.5, f32(1)) * 0.0596831 * ((1.0 + c * c)) + haze * 0.0795775 * ((1.0 - g * g)) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
-  return fr.u_sun.xyz * sun * lit * scatter / max(takes, vec3f(1e-6)) * ((1.0 - exp(-takes * column)));
+  let scatter: vec3f = fr.u_giantAir.y * fr.u_giantAir.z * vec3f(0.25, 0.5, f32(1)) * 0.0596831 * (1.0 + c * c) + haze * 0.0795775 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+  return fr.u_sun.xyz * sun * lit * scatter / max(takes, vec3f(1e-6)) * (1.0 - exp(-takes * column));
 }
 
 // How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
@@ -218,14 +218,14 @@ fn ringAt(rho: f32) -> vec2f {
   if (rho < fr.u_rings.x || rho > fr.u_rings.y) {
     return vec2f(0.0, 1.0);
   }
-  let x: f32 = ((rho - fr.u_rings.x)) / max(fr.u_rings.y - fr.u_rings.x, 1e-6);
+  let x: f32 = (rho - fr.u_rings.x) / max(fr.u_rings.y - fr.u_rings.x, 1e-6);
   var o_: vec2f = vec2f(0.0, 1.0);
   for (var i: i32 = 0; i < 10; i++) {
     if (f32(i) >= fr.u_rings.z) {
       break;
     }
     let l: vec4f = fr.u_ringlets[i];
-    let inside: f32 = smoothstep(l.x - 0.003, l.x + 0.003, x) * ((1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x)));
+    let inside: f32 = smoothstep(l.x - 0.003, l.x + 0.003, x) * (1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x));
     if (inside * l.z > o_.x) {
       o_ = vec2f(inside * l.z, l.w);
     }
@@ -247,7 +247,7 @@ fn takesAt(n: vec4f) -> vec3f {
 fn sunThrough(high: f32, sun: f32) -> vec3f {
   // (An airless world's top 0: every height its ground's.)
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  let t: vec4f = look_u_through(((at * vec2f(255.0, 63.0) + 0.5)) / vec2f(256.0, 64.0), 0.0);
+  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 64.0), 0.0);
   return t.w * exp(-t.xyz);
 }
 
@@ -257,21 +257,21 @@ fn manyTimes(high: f32, sun: f32) -> vec3f {
     return 0.0035 * smoothstep(-0.16, 0.25, sun) * vec3f(0.7, 0.85, 1.0);
   }
   let at: vec2f = vec2f(0.5 + 0.5 * sun, clamp(high / fr.u_airs.z, 0.0, 1.0));
-  return look_u_manyTimes(((at * 31.0 + 0.5)) / 32.0, 0.0).xyz;
+  return look_u_manyTimes((at * 31.0 + 0.5) / 32.0, 0.0).xyz;
 }
 
 fn phaseR(c: f32) -> f32 {
-  return 0.0596831 * ((1.0 + c * c));
+  return 0.0596831 * (1.0 + c * c);
 }
 
 fn phaseCS(g: vec3f, c: f32) -> vec3f {
   let g2: vec3f = g * g;
-  return 0.1193662 * ((1.0 - g2)) * ((1.0 + c * c)) / ((((2.0 + g2)) * pow(max(vec3f(1e-4), 1.0 + g2 - 2.0 * g * c), vec3f(1.5))));
+  return 0.1193662 * (1.0 - g2) * (1.0 + c * c) / ((2.0 + g2) * pow(max(vec3f(1e-4), 1.0 + g2 - 2.0 * g * c), vec3f(1.5)));
 }
 
 // (1 - exp(-x)) / x, as x goes to nothing too.
 fn within(x: vec3f) -> vec3f {
-  return mix(1.0 - 0.5 * x, ((1.0 - exp(-x))) / max(x, vec3f(1e-6)), step(vec3f(1e-3), x));
+  return mix(1.0 - 0.5 * x, (1.0 - exp(-x)) / max(x, vec3f(1e-6)), step(vec3f(1e-3), x));
 }
 
 // How long the way o + d t, from t0 to t1, is inside the ball of radius r round the planet's middle.
@@ -312,12 +312,12 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
   var before: f32 = 0.0;
   let k: f32 = abs(lean);
   for (var i: i32 = 0; i < steps + fr.u_zero; i++) {
-    let u: f32 = ((f32(i) + 1.0)) / f32(steps);
+    let u: f32 = (f32(i) + 1.0) / f32(steps);
     // (Never pow(0.0, k): Direct3D's may give NaN, which its min() turns white. The last step ends at t1 exactly.)
     let p: f32 = pow(max(select(1.0 - u, u, lean >= 0.0), 1e-6), k);
     let to: f32 = select(select(1.0 - p, p, lean >= 0.0), 1.0, i == steps - 1);
-    let dt: f32 = ((to - before)) * ((t1 - t0));
-    let at: vec3f = o + d * ((t0 + 0.5 * ((before + to)) * ((t1 - t0))));
+    let dt: f32 = (to - before) * (t1 - t0);
+    let at: vec3f = o + d * (t0 + 0.5 * (before + to) * (t1 - t0));
     before = to;
     let r: f32 = length(at);
     let high: f32 = r - 1.0;
@@ -330,13 +330,13 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
     let w: vec3f = within(ext * dt) * dt;
     let h0: f32 = max(high, 0.0);
     let sun: f32 = dot(at, fr.u_sunAt) / r;
-    var S: vec3f = sunThrough(h0, sun) * ((sg * gasPhase + sd * dustPhase + sh * hazePhase)) + manyTimes(h0, sun) * scatter;
+    var S: vec3f = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
     for (var m: i32 = 0; m < 6; m++) {
       if (m >= moons) {
         break;
       }
       let mu: f32 = dot(at, fr.u_bodyAt[m]) / r;
-      S += fr.u_bodyLight[m].xyz * ((sunThrough(h0, mu) * ((sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m])) + manyTimes(h0, mu) * scatter));
+      S += fr.u_bodyLight[m].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);
@@ -350,14 +350,14 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
 }
 
 fn throughAir(c: vec3f, through: vec3f, shines: vec3f) -> vec3f {
-  return 1.0 - ((1.0 - min(c * through, vec3f(1.0)))) * ((1.0 - shines));
+  return 1.0 - (1.0 - min(c * through, vec3f(1.0))) * (1.0 - shines);
 }
 
 // Where a way from the eye comes to a ball round the planet's middle (high: over the ground): the nearer and the farther; none: x > y.
 fn meets(up: vec3f, d: vec3f, high: f32) -> vec2f {
   let r: f32 = 1.0 + fr.u_globe.y;
   let b: f32 = r * dot(up, d);
-  let c: f32 = ((fr.u_globe.y - high)) * ((r + 1.0 + high));
+  let c: f32 = (fr.u_globe.y - high) * (r + 1.0 + high);
   var s: f32 = b * b - c;
   if (s < 0.0) {
     return vec2f(1.0, -1.0);
@@ -369,9 +369,9 @@ fn meets(up: vec3f, d: vec3f, high: f32) -> vec2f {
 }
 
 fn one3(i: vec3i, n: i32) -> f32 {
-  var h: u32 = ((((u32(i.x) * 374761393u)) ^ ((u32(i.y) * 668265263u))) ^ ((u32(i.z) * 2246822519u))) ^ ((u32(n) * 1274126177u));
-  h = ((h ^ ((h >> 13u)))) * 1103515245u;
-  return f32(h ^ ((h >> 16u))) / 4294967296.0;
+  var h: u32 = (((u32(i.x) * 374761393u) ^ (u32(i.y) * 668265263u)) ^ (u32(i.z) * 2246822519u)) ^ (u32(n) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1103515245u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
 }
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
@@ -381,7 +381,7 @@ fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
   let cell: vec3f = floor(p);
   let i: vec3i = c + vec3i(cell);
   var f: vec3f = p - cell;
-  f = f * f * ((3.0 - 2.0 * f));
+  f = f * f * (3.0 - 2.0 * f);
   var a: vec4f = vec4f(one3(i, n), one3(i + vec3i(1, 0, 0), n), one3(i + vec3i(0, 1, 0), n), one3(i + vec3i(1, 1, 0), n));
   let b: vec4f = vec4f(one3(i + vec3i(0, 0, 1), n), one3(i + vec3i(1, 0, 1), n), one3(i + vec3i(0, 1, 1), n), one3(i + vec3i(1, 1, 1), n));
   a = mix(a, b, f.z);
@@ -394,13 +394,13 @@ fn same3(p: vec3f, n: i32) -> f32 {
 
 // Turned as little as takes the way a to the way b.
 fn carried(v: vec3f, a: vec3f, b: vec3f) -> vec3f {
-  return v - ((a + b)) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
+  return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
 }
 
 // All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
 fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   let up: vec3f = fr.u_frame[1];
-  let o: vec3f = up * ((1.0 + fr.u_globe.y));
+  let o: vec3f = up * (1.0 + fr.u_globe.y);
   var air: vec2f = meets(up, d, fr.u_airs.z);
   if (air.x > air.y || air.y <= 0.0) {
     return behind;
@@ -435,7 +435,7 @@ fn hash_2(p_in: vec3f) -> f32 {
   var p = p_in;
   p = fract(p * 0.1031);
   p += dot(p, p.zyx + 31.32);
-  return fract(((p.x + p.y)) * p.z);
+  return fract((p.x + p.y) * p.z);
 }
 
 fn starsAt(s: vec3f, px: f32) -> vec3f {
@@ -452,7 +452,7 @@ fn starsAt(s: vec3f, px: f32) -> vec3f {
     f = vec3f(s.x, s.y, a.z);
     face = select(5.0, 4.0, s.z > 0.0);
   }
-  let g: vec2f = ((atan(f.xy / f.z) * 1.2732395 * 0.5 + 0.5)) * 180.0;
+  let g: vec2f = (atan(f.xy / f.z) * 1.2732395 * 0.5 + 0.5) * 180.0;
   let cell: vec2f = floor(g);
   var at: vec2f;
   var m: f32;
@@ -464,14 +464,14 @@ fn starsAt(s: vec3f, px: f32) -> vec3f {
     }
     at = cell + 0.2 + 0.6 * c.xy;
     m = -2.0 + c.z * 9.5;
-    t = ((c.w * 255.0 - 1.0)) / 254.0;
+    t = (c.w * 255.0 - 1.0) / 254.0;
   } else {
     let key: vec3f = vec3f(cell, face * 17.0 + 3.0);
     if (hash_2(key + 0.37) > 0.0916) {
       return vec3f(0.0);
     }
     at = cell + 0.2 + 0.6 * vec2f(hash_2(key + 1.7), hash_2(key + 2.9));
-    m = max(-1.5, 7.5 + log(max(hash_2(key + 4.1), 1e-7)) / ((0.42 * 2.3025851)));
+    m = max(-1.5, 7.5 + log(max(hash_2(key + 4.1), 1e-7)) / (0.42 * 2.3025851));
     t = hash_2(key + 5.3);
   }
   let r: f32 = length(g - at) * 0.0087266;
@@ -479,7 +479,7 @@ fn starsAt(s: vec3f, px: f32) -> vec3f {
   // (Their colours as faint as the eye sees them: white, a little blue or orange.)
   var hue: vec3f = mix(vec3f(0.8, 0.88, 1.0), mix(vec3f(1.0), vec3f(1.0, 0.88, 0.74), smoothstep(0.55, 1.0, t)), smoothstep(0.0, 0.45, t));
   hue /= dot(hue, vec3f(0.2126, 0.7152, 0.0722));
-  return hue * fr.u_starLight * exp2(-0.4 * 3.3219281 * m) * exp(-r * r / ((2.0 * sigma * sigma))) / ((6.2831853 * sigma * sigma));
+  return hue * fr.u_starLight * exp2(-0.4 * 3.3219281 * m) * exp(-r * r / (2.0 * sigma * sigma)) / (6.2831853 * sigma * sigma);
 }
 
 // The Milky Way: a band of the faint stars along a great circle among them, some 20.5 magnitudes a square arcsecond at its brightest, lanes of dust along it.
@@ -502,10 +502,10 @@ fn galaxiesAt(s: vec3f) -> vec3f {
     let minor: vec3f = cross(g.xyz, major);
     let q: f32 = max(abs(dot(n, g.xyz)), 0.1);
     let x: f32 = dot(o, major) / g.w;
-    let y: f32 = dot(o, minor) / ((g.w * q));
+    let y: f32 = dot(o, minor) / (g.w * q);
     let r: f32 = sqrt(x * x + y * y);
     let lumps: f32 = mix(1.0, 0.55 + 0.9 * same3(vec3f(x * 4.0, y * 4.0, f32(i) * 7.0), 94), fr.u_galaxyLight[i].w);
-    sum += fr.u_galaxyLight[i].xyz * ((exp(-r / 0.35) + fr.u_galaxyAxes[i].w * exp(-r * r / 0.0049))) * lumps;
+    sum += fr.u_galaxyLight[i].xyz * (exp(-r / 0.35) + fr.u_galaxyAxes[i].w * exp(-r * r / 0.0049)) * lumps;
   }
   return sum * fr.u_starLight;
 }
@@ -517,7 +517,7 @@ fn milkyAt(s: vec3f) -> vec3f {
     let g: vec3f = s * fr.u_galaxyTurn;
     let lon: f32 = atan2(g.y, g.x);
     let lat: f32 = asin(clamp(g.z, -1.0, 1.0));
-    let t: vec2f = vec2f(clamp(((lon / 6.2831853 + 0.5)) * 128.0, 0.5, 128.5), 180.0 + clamp(((lat / 3.1415927 + 0.5)) * 64.0, 0.5, 63.5));
+    let t: vec2f = vec2f(clamp((lon / 6.2831853 + 0.5) * 128.0, 0.5, 128.5), 180.0 + clamp((lat / 3.1415927 + 0.5) * 64.0, 0.5, 63.5));
     let c: vec4f = lookHere_u_starCells(t / vec2f(1080.0, 244.0));
     if (c.w == 0.0) {
       return vec3f(0.0);
@@ -546,7 +546,7 @@ fn main_() {
   var beyond: vec3f = vec3f(0.0);
   if (fr.u_stars > 0.0) {
     let s: vec3f = normalize(fr.u_starTurn * way);
-    beyond = fr.u_stars * ((starsAt(s, px) + milkyAt(s) + galaxiesAt(s)));
+    beyond = fr.u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));
   }
   // Its system's other planets (docs/real-sky-plan/08 phases 1 to 3), each where it is, as bright as its own world and its phase make it: a point as a star is
   // while its disc is under a pixel or two, a ball lit by its sun from where it is once bigger, its light laid over the face it shows and round its limb by
@@ -568,14 +568,14 @@ fn main_() {
     let light_: vec3f = fr.u_sun.xyz * fr.u_planetLight[i].xyz;
     // (Smaller than a pixel or two: as a star's point, all its light over the eye's spread; bigger, its disc, the same light on the whole.)
     let sigma_: f32 = 0.6 * px;
-    let point_: vec3f = light_ * exp(-off_ * off_ / ((2.0 * sigma_ * sigma_))) / ((6.2831853 * sigma_ * sigma_));
+    let point_: vec3f = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);
     let shown_: f32 = smoothstep(0.75 * px, 2.0 * px, r_);
     // (A ball as wide as it looks, its sum exact however near: a moon filling the view as round as it is, docs/real-sky-plan/11 phase 1. Its radius's
     // sine over its middle's distance, its way's off the middle's sine against it.)
     let sr_: f32 = sin(r_);
     let q_: f32 = off_ / max(sr_, 1e-9);
-    let disc_: f32 = ((1.0 - smoothstep(1.0 - 1.5 * px / max(r_, 1e-9), 1.0, q_))) * shown_;
-    let n_: vec3f = normalize(way * ((along_ - sr_ * sqrt(max(0.0, 1.0 - q_ * q_)))) - p_.xyz);
+    let disc_: f32 = (1.0 - smoothstep(1.0 - 1.5 * px / max(r_, 1e-9), 1.0, q_)) * shown_;
+    let n_: vec3f = normalize(way * (along_ - sr_ * sqrt(max(0.0, 1.0 - q_ * q_))) - p_.xyz);
     var face_: vec3f = vec3f(0.0);
     var limb_: vec3f = vec3f(0.0);
     if (shown_ > 0.0) {
@@ -586,7 +586,7 @@ fn main_() {
       let a4_: vec4f = fetch_u_planetAirs(vec2i(4, i), 0);
       let a5_: vec4f = fetch_u_planetAirs(vec2i(5, i), 0);
       // (All its light over its disc and round it as its air lays it, by its phase: its whole, a share of each place's.)
-      let whole_: vec3f = light_ / ((3.1415927 * r_ * r_ * max(a4_.xyz, vec3f(1e-12))));
+      let whole_: vec3f = light_ / (3.1415927 * r_ * r_ * max(a4_.xyz, vec3f(1e-12)));
       let s_: vec3f = fr.u_planetSun[i].xyz;
       let c_: f32 = dot(s_, way);
       if (disc_ > 0.0) {
@@ -596,9 +596,9 @@ fn main_() {
         var lit_: f32 = 1.0;
         if (a4_.w >= 0.0 || a5_.w > 0.5) {
           let at_: vec3f = cubeAt(planetTurned(fr.u_planetTurn[i], n_));
-          let lod_: f32 = log2(max(1.0, px * 128.0 / ((2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01))))));
+          let lod_: f32 = log2(max(1.0, px * 128.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
           if (a5_.w > 0.5) {
-            let fine_: f32 = log2(max(1.0, px * 512.0 / ((2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01))))));
+            let fine_: f32 = log2(max(1.0, px * 512.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
             let f_: vec4f = look_u_planetNear(at_, fine_);
             g_ = f_.xyz;
             // (Its slopes as steep as they are (never steeper from space: TERRAIN_RULES section 9), from its heights a texel apart at the pixel's own
@@ -611,7 +611,7 @@ fn main_() {
               let step_: f32 = 1.5707963 / 512.0 * exp2(max(fine_, 0.0));
               let h1_: f32 = look_u_planetNear(cubeAt(normalize(m_ + step_ * e1_)), fine_).w;
               let h2_: f32 = look_u_planetNear(cubeAt(normalize(m_ + step_ * e2_)), fine_).w;
-              let nr_: vec3f = normalize(m_ - fr.u_nearClose.x * ((((h1_ - f_.w)) * e1_ + ((h2_ - f_.w)) * e2_)) / step_);
+              let nr_: vec3f = normalize(m_ - fr.u_nearClose.x * ((h1_ - f_.w) * e1_ + (h2_ - f_.w) * e2_) / step_);
               let level_: f32 = dot(m_, sm_);
               if (level_ > 0.0) {
                 lit_ = clamp(max(0.0, dot(nr_, sm_)) / max(level_, 0.02), 0.0, 3.0);
@@ -638,7 +638,7 @@ fn main_() {
             shade_ = max(shade_, discCover(fr.u_nearClose.y, asin(min(0.9999, fr.u_nearMoons[k].w / far_)), atan2(length(v_ - s_ * t), t)));
           }
         }
-        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * ((1.0 - shade_));
+        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);
         // (And the planet's own light on it, lit from where the eye nearly is: its dark side's glow, as the moons' planetshine; its light per light on it.)
         face_ += fr.u_sun.xyz * a5_.xyz * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);
         // (Close: its moons' light on it, each from where it is (its night side lit as the Moon lights the Earth's); its air's own glow, through its layer.)
@@ -662,7 +662,7 @@ fn main_() {
         limb_ += nearGlowPast(max(1.0, off_ / sin(r_)));
       }
     }
-    beyond = beyond * ((1.0 - disc_)) + point_ * ((1.0 - shown_)) + face_ * disc_ + limb_ * ((1.0 - disc_)) * shown_;
+    beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_ + limb_ * (1.0 - disc_) * shown_;
     if (fr.u_planetSun[i].w > 0.5) {
       planetOver = max(planetOver, disc_);
     }
@@ -677,7 +677,7 @@ fn main_() {
     let m: vec3f = fr.u_giant.xyz;
     let r: f32 = fr.u_giant.w;
     let along: f32 = dot(d, m);
-    let q: f32 = length(((d - m * along)) / r);
+    let q: f32 = length((d - m * along) / r);
     var hit: f32 = 1e9;
     let airy: bool = fr.u_giantAir.y > 0.0;
     let chap: f32 = sqrt(1.5707963 / max(fr.u_giantAir.x, 1e-6));
@@ -699,8 +699,8 @@ fn main_() {
       if (fr.u_spot.z > 0.0) {
         let t1_: f32 = lon - fr.u_spot.y + 3.1415927;
         let dl: f32 = (t1_ - 6.2831853 * floor(t1_ / 6.2831853)) - 3.1415927;
-        let e: f32 = length(vec2f(dl / fr.u_spot.z, ((lat - fr.u_spot.x)) / fr.u_spot.w));
-        albedo = mix(albedo, fr.u_spotAlbedo, 0.85 * ((1.0 - smoothstep(0.75, 1.0, e))));
+        let e: f32 = length(vec2f(dl / fr.u_spot.z, (lat - fr.u_spot.x) / fr.u_spot.w));
+        albedo = mix(albedo, fr.u_spotAlbedo, 0.85 * (1.0 - smoothstep(0.75, 1.0, e)));
       }
       let facing: f32 = dot(n, fr.u_sunway);
       var lit: f32 = max(0.0, facing);
@@ -732,7 +732,7 @@ fn main_() {
           air *= smoothstep(fr.u_giantHome.w - fr.u_seen.x * tp, fr.u_giantHome.w + fr.u_seen.x * tp, length(p + fr.u_sunway * tp - fr.u_giantHome.xyz));
         }
       }
-      moons = ((fr.u_sun.xyz * albedo / 3.1415927 * lit * down * through_ + air)) * disc;
+      moons = (fr.u_sun.xyz * albedo / 3.1415927 * lit * down * through_ + air) * disc;
       cover = disc;
       let old: f32 = smoothstep(-0.03, 0.06, facing);
       moonsOld = vec4f(albedo * mix(1.0, old, fr.u_globe.x), disc * mix(old * fr.u_moonShows, 1.0, fr.u_globe.x));
@@ -742,9 +742,9 @@ fn main_() {
     if (airy && along > 0.0 && q > 1.0 - 2.0 * px / r && q < 1.0 + 9.0 * fr.u_giantAir.x) {
       let qq: f32 = max(q, 1.0);
       let p: vec3f = normalize(d * along - m) * qq;
-      let z: f32 = ((qq - 1.0)) / fr.u_giantAir.x;
+      let z: f32 = (qq - 1.0) / fr.u_giantAir.x;
       var th: vec3f;
-      moons += giantAirAt(p, z, 2.0 * chap * exp(-z), d, &th) * ((1.0 - smoothstep(7.0, 9.0, z))) * ((1.0 - disc));
+      moons += giantAirAt(p, z, 2.0 * chap * exp(-z), d, &th) * (1.0 - smoothstep(7.0, 9.0, z)) * (1.0 - disc);
     }
     // (Its rings: where the way meets its equator's plane, before it or beside it, not behind it; never near the eye: seen edge on from its equator, a line.)
     let dn: f32 = dot(d, fr.u_giantAxis);
@@ -766,8 +766,8 @@ fn main_() {
         let shade: f32 = select(1.0, smoothstep(r * 0.98, r * 1.02, length(h + fr.u_sunway * tg - m)), tg > 0.0);
         let own: vec3f = fr.u_sun.xyz * fr.u_ringAlbedo * ring.y / 3.1415927 * 2.0 * mu0 / max(mu0 + abs(dn), 1e-4) * side * shade;
         moons = mix(moons, own, ring.x);
-        cover = 1.0 - ((1.0 - cover)) * ((1.0 - ring.x));
-        moonsOld = vec4f(mix(moonsOld.xyz, fr.u_ringAlbedo * ring.y, ring.x), 1.0 - ((1.0 - moonsOld.w)) * ((1.0 - ring.x * mix(fr.u_moonShows, 1.0, fr.u_globe.x))));
+        cover = 1.0 - (1.0 - cover) * (1.0 - ring.x);
+        moonsOld = vec4f(mix(moonsOld.xyz, fr.u_ringAlbedo * ring.y, ring.x), 1.0 - (1.0 - moonsOld.w) * (1.0 - ring.x * mix(fr.u_moonShows, 1.0, fr.u_globe.x)));
       }
     }
   }
@@ -779,13 +779,13 @@ fn main_() {
     let m: vec3f = fr.u_moons[i].xyz;
     let r: f32 = fr.u_moons[i].w;
     let along: f32 = dot(d, m);
-    let off: vec3f = ((d - m * along)) / r;
+    let off: vec3f = (d - m * along) / r;
     let q: f32 = length(off);
     if (q > 1.05 || along < 0.0) {
       continue;
     }
     // (A ball, seen from as near as one likes.)
-    let n: vec3f = normalize(((d * ((along - r * sqrt(max(0.0, 1.0 - q * q)))) - m)) / r);
+    let n: vec3f = normalize((d * (along - r * sqrt(max(0.0, 1.0 - q * q))) - m) / r);
     let facing: f32 = dot(n, fr.u_sunway);
     var disc: f32 = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
     var ground: vec3f = fr.u_tints[i].xyz;
@@ -797,36 +797,36 @@ fn main_() {
       var bumps: f32 = 0.0;
       var k: f32 = 6.0;
       for (var j: i32 = 0; j < 5; j++) {
-        bumps += ((abs(2.0 * same3(face * k, 63 + j) - 1.0) - 0.5)) * ((1.0 - smoothstep(0.2, 0.7, fine * k)));
+        bumps += (abs(2.0 * same3(face * k, 63 + j) - 1.0) - 0.5) * (1.0 - smoothstep(0.2, 0.7, fine * k));
         k *= 2.4;
       }
-      ground *= mix(1.0, mix(0.72, 1.0, plains) * ((1.0 + 0.16 * bumps)), fr.u_globe.x);
+      ground *= mix(1.0, mix(0.72, 1.0, plains) * (1.0 + 0.16 * bumps), fr.u_globe.x);
     }
     // Its light: the sun's on its dust (Lommel and Seeliger's: a moon's face as bright to its rim as it is full), as much of the sun as reaches it; in its world's
     // shadow, the red of all its sunsets at once, dim (none without air).
-    var lit: f32 = max(0.0, facing) * 2.0 / ((max(0.0, facing) + max(0.05, -dot(n, d))));
+    var lit: f32 = max(0.0, facing) * 2.0 / (max(0.0, facing) + max(0.05, -dot(n, d)));
     // (Its light on the whole as the Moon's is by its phase (heavens.ts moonPhase over dustPhase): its rough dust's shadows darken it away from full, a
     // quarter to 0.09 of its full where Lommel and Seeliger's alone had 0.38. Its phase angle: between the sun from it and the eye from it.)
     let phase_: f32 = clamp(acos(clamp(-dot(fr.u_sunway, m), -1.0, 1.0)), 1e-3, 3.1405927);
     let deg_: f32 = phase_ * 57.29578;
     let dust_: f32 = 1.0 - sin(0.5 * phase_) * tan(0.5 * phase_) * log(1.0 / tan(0.25 * phase_));
-    lit *= pow(10.0, -0.4 * ((fr.u_laws[i].xy.x * deg_ + fr.u_laws[i].xy.y * deg_ * deg_ * deg_ * deg_))) / max(dust_, 1e-4);
+    lit *= pow(10.0, -0.4 * (fr.u_laws[i].xy.x * deg_ + fr.u_laws[i].xy.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
     // (And the planet's light on all the face the eye sees (planetshine: earthshine on our Moon), its dark side's glow: lit from where the eye nearly is,
     // its face as bright to its rim, at its brightest by its phase law.)
-    let own: vec3f = ground * fr.u_tints[i].w / 3.1415927 * ((fr.u_sun.xyz * ((lit * fr.u_moonLit[i] + fr.u_umbra * ((1.0 - fr.u_moonLit[i])) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3)) + fr.u_shine[i]));
+    let own: vec3f = ground * fr.u_tints[i].w / 3.1415927 * (fr.u_sun.xyz * (lit * fr.u_moonLit[i] + fr.u_umbra * (1.0 - fr.u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3) + fr.u_shine[i]);
     moons = mix(moons, own, disc);
-    cover = 1.0 - ((1.0 - cover)) * ((1.0 - disc));
+    cover = 1.0 - (1.0 - cover) * (1.0 - disc);
     // (Without the sky's light as it is (an old card): as it was drawn, its dark side the sky's by day.)
     let old: f32 = smoothstep(-0.03, 0.06, facing) * fr.u_moonLit[i];
     let there: f32 = disc * mix(old * fr.u_moonShows, 1.0, fr.u_globe.x);
-    moonsOld = vec4f(mix(moonsOld.xyz, ground * mix(1.0, old, fr.u_globe.x), there), 1.0 - ((1.0 - moonsOld.w)) * ((1.0 - there)));
+    moonsOld = vec4f(mix(moonsOld.xyz, ground * mix(1.0, old, fr.u_globe.x), there), 1.0 - (1.0 - moonsOld.w) * (1.0 - there));
   }
   beyond *= 1.0 - cover;
   // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised and flattened near the horizon by the
   // air's refraction (Bennett's, as much as the air bends light: u_refract), hidden by a moon before it.
   if (fr.u_sun.w > 0.0) {
     let e: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
-    let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / ((max(e, -1.0) + 4.4))));
+    let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4)));
     let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
     let off: f32 = acos(clamp(dot(t, fr.u_sunway), -1.0, 1.0));
     let rs: f32 = fr.u_seen.x;
@@ -841,19 +841,19 @@ fn main_() {
       let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
       let off2: f32 = acos(clamp(dot(t, fr.u_suns[i].xyz), -1.0, 1.0));
       if (off2 < rs2 + 2.0 * px) {
-        let mu2: f32 = sqrt(max(0.0, 1.0 - min(1.0, off2 / rs2) * ((off2 / rs2))));
-        let dim2: vec3f = pow(vec3f(max(mu2, 1e-3)), vec3f(0.397, 0.503, 0.652)) * ((vec3f(0.397, 0.503, 0.652) + 2.0)) * 0.5;
+        let mu2: f32 = sqrt(max(0.0, 1.0 - min(1.0, off2 / rs2) * (off2 / rs2)));
+        let dim2: vec3f = pow(vec3f(max(mu2, 1e-3)), vec3f(0.397, 0.503, 0.652)) * (vec3f(0.397, 0.503, 0.652) + 2.0) * 0.5;
         let disc2: f32 = 1.0 - smoothstep(rs2 - px, rs2 + px, off2);
-        beyond += fr.u_sun.xyz * fr.u_sunsLight[i].xyz * dim2 * disc2 * select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * ((1.0 - cover)) / ((3.1415927 * rs2 * rs2));
+        beyond += fr.u_sun.xyz * fr.u_sunsLight[i].xyz * dim2 * disc2 * select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * (1.0 - cover) / (3.1415927 * rs2 * rs2);
         if (fr.u_sunsLight[i].w < 0.5) {
           before = max(before, disc2);
         }
       }
     }
     if (off < rs + 2.0 * px) {
-      let mu: f32 = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * ((off / rs))));
-      let dim: vec3f = pow(vec3f(max(mu, 1e-3)), vec3f(0.397, 0.503, 0.652)) * ((vec3f(0.397, 0.503, 0.652) + 2.0)) * 0.5;
-      beyond += fr.u_sun.xyz * fr.u_sun.w * dim * sunDisc * ((1.0 - cover)) * ((1.0 - before)) * ((1.0 - planetOver)) / ((3.1415927 * rs * rs));
+      let mu: f32 = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
+      let dim: vec3f = pow(vec3f(max(mu, 1e-3)), vec3f(0.397, 0.503, 0.652)) * (vec3f(0.397, 0.503, 0.652) + 2.0) * 0.5;
+      beyond += fr.u_sun.xyz * fr.u_sun.w * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);
     }
   }
   // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
@@ -864,7 +864,7 @@ fn main_() {
     t3_ = vec3f(0.0);
   }
   let aurora: vec3f = t3_;
-  beyond += moons + aurora * ((1.0 - fr.u_auroraOn.y));
+  beyond += moons + aurora * (1.0 - fr.u_auroraOn.y);
   let glare: vec3f = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   var c: vec3f;
@@ -879,12 +879,12 @@ fn main_() {
   // (Through the weather's fog and dust that way, up to where they thin out, their light with them: glsl.ts airAt, as the land.)
   let mist_: vec2f = mistAlong(1.0, 0.0) * vec2f(fr.u_mist.y, fr.u_mist.w) / max(d.y, 0.004);
   let veiled_: f32 = exp(-mist_.x - mist_.y);
-  let mistLight_: vec3f = ((fr.u_mistFog * mist_.x + fr.u_mistDust * mist_.y)) / max(mist_.x + mist_.y, 1e-7) * ((1.0 - veiled_));
+  let mistLight_: vec3f = (fr.u_mistFog * mist_.x + fr.u_mistDust * mist_.y) / max(mist_.x + mist_.y, 1e-7) * (1.0 - veiled_);
   if (fr.u_skyHdr.x > 0.5) {
-    c = asSeen(((fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz + fr.u_globe.z * through * beyond)) * veiled_ + mistLight_);
+    c = asSeen((fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz + fr.u_globe.z * through * beyond) * veiled_ + mistLight_);
   } else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
-    var body: vec4f = vec4f(asSeen(fr.u_globe.z * ((beyond - moons))), 0.0);
+    var body: vec4f = vec4f(asSeen(fr.u_globe.z * (beyond - moons)), 0.0);
     body = vec4f(mix(body.xyz, moonsOld.xyz, moonsOld.w), moonsOld.w);
     c = throughAir(body.xyz, mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
     c = mix(c, asSeen(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_);
@@ -895,10 +895,10 @@ fn main_() {
     c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
   }
   if (fr.u_auroraOn.y > 0.5) {
-    c = 1.0 - ((1.0 - min(c, vec3f(1.0)))) * ((1.0 - asSeen(fr.u_globe.z * aurora)));
+    c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - asSeen(fr.u_globe.z * aurora));
   }
   // The sun's glare in the eye, over all.
-  c = 1.0 - ((1.0 - min(c, vec3f(1.0)))) * ((1.0 - asSeen(glare)));
+  c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - asSeen(glare));
   o = vec4f(dithered(c), 1.0);
 }
 

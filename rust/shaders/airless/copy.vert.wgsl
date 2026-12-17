@@ -58,7 +58,7 @@ fn climateKept(k: vec2u) -> vec2f {
 }
 
 fn shapeKept(k: vec2u) -> vec3f {
-  let lie: f32 = ((f32(k.y >> 20u) - 2048.0)) / 2047.0;
+  let lie: f32 = (f32(k.y >> 20u) - 2048.0) / 2047.0;
   return vec3f(max(lie, 0.0), max(-lie, 0.0), f32(k.x >> 20u) / 64.0);
 }
 
@@ -69,9 +69,9 @@ fn atanOf(t_in: f32) -> f32 {
     t = 1.0 / t;
   }
   let c: f32 = floor(t * 4.0 + 0.5) * 0.25;
-  let u: f32 = ((t - c)) / ((1.0 + t * c));
+  let u: f32 = (t - c) / (1.0 + t * c);
   let u2: f32 = u * u;
-  var a: f32 = u * ((1.0 - u2 * ((1.0 / 3.0 - u2 * ((0.2 - u2 * ((1.0 / 7.0 - u2 / 9.0))))))));
+  var a: f32 = u * (1.0 - u2 * (1.0 / 3.0 - u2 * (0.2 - u2 * (1.0 / 7.0 - u2 / 9.0))));
   a += select(select(select(select(0.7853981633974483, 0.6435011087932844, c < 0.875), 0.4636476090008061, c < 0.625), 0.24497866312686414, c < 0.375), 0.0, c < 0.125);
   return select(a, 1.5707963267948966 - a, big);
 }
@@ -96,10 +96,10 @@ fn angleOf(r: f32, y: f32) -> f32 {
 // Its way, and how far that is from its middle's (terrain.ts wayOf).
 fn offOf(ab: vec2f, d: ptr<function, vec3f>) -> vec3f {
   let m: vec3f = a_middle.xyz;
-  let x: vec3f = ((ab.x - 16.0)) * a_along.xyz + ((ab.y - 16.0)) * a_across.xyz;
+  let x: vec3f = (ab.x - 16.0) * a_along.xyz + (ab.y - 16.0) * a_across.xyz;
   let L: f32 = length(m);
   let Lq: f32 = length(m + x);
-  let off: vec3f = x / Lq - m * ((2.0 * dot(m, x) + dot(x, x))) / ((((L + Lq)) * L * Lq));
+  let off: vec3f = x / Lq - m * (2.0 * dot(m, x) + dot(x, x)) / ((L + Lq) * L * Lq);
   *d = m / L + off;
   return off;
 }
@@ -116,7 +116,7 @@ fn main_() {
   var ab: vec2f = a_grid + vec2f(f32(quarter & 1), f32(quarter >> 1u)) * 16.0;
   let slots: i32 = i32(a_from.w);
   let slot: i32 = slots % 1024;
-  v_slots = vec4i(slot, slots / 1024 - 1, ((code >> 2u)) & 1, ((code >> 3u)) & 1);
+  v_slots = vec4i(slot, slots / 1024 - 1, (code >> 2u) & 1, (code >> 3u) & 1);
   v_along = a_along.xyz;
   let at: vec2i = vec2i(slot % 32, slot / 32) * 35 + 1 + vec2i(ab);
   var d: vec3f;
@@ -128,7 +128,7 @@ fn main_() {
   if (depth > 0) {
     let r: f32 = fr.u_range[depth].x;
     let from_: f32 = fr.u_start[depth].x * r;
-    k = clamp(((length(a_from.xyz + world_.R_ * off + fr.u_terrain.x * d) - from_)) / ((r - from_)), 0.0, 1.0);
+    k = clamp((length(a_from.xyz + world_.R_ * off + fr.u_terrain.x * d) - from_) / (r - from_), 0.0, 1.0);
   }
   k = max(k, 1.0 - a_across.w);
   v_depth = f32(depth) - k;
@@ -139,9 +139,9 @@ fn main_() {
   var past: vec2f = step(vec2f(15.5), a_grid) - step(a_grid, vec2f(0.5));
   let bend: vec2f = abs(vec2f(near.x + near.y, near.z + near.w) - 2.0 * h);
   past *= min(0.03125, world_.bentBy_ * exp2(-f32(depth)) / max(bend.x + bend.y, 1e-6));
-  h += abs(past.x) * ((select(near.y, near.x, past.x > 0.0) - h)) + abs(past.y) * ((select(near.w, near.z, past.y > 0.0) - h));
+  h += abs(past.x) * (select(near.y, near.x, past.x > 0.0) - h) + abs(past.y) * (select(near.w, near.z, past.y > 0.0) - h);
   ab += past;
-  var by: vec3f = ((past.x * a_along.xyz + past.y * a_across.xyz)) / length(a_middle.xyz);
+  var by: vec3f = (past.x * a_along.xyz + past.y * a_across.xyz) / length(a_middle.xyz);
   by -= d * dot(d, by);
   off += by;
   d += by;

@@ -32,7 +32,7 @@ var<private> at_: vec2i;
 fn tryAt(o: vec2i) {
   let q: vec2i = clamp(p_ + o, vec2i(0), top_);
   let d: f32 = fetch_u_onceDepth(q, 0).x;
-  let e: f32 = select(1e9, abs(d - ((z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y))), d < 1.0);
+  let e: f32 = select(1e9, abs(d - (z_ + f32(o.x) * dz_.x + f32(o.y) * dz_.y)), d < 1.0);
   if (e < best_) {
     best_ = e;
     at_ = q;
@@ -44,7 +44,7 @@ fn main_() {
   top_ = size_u_onceDepth() - 1;
   z_ = gl_FragCoord.z;
   dz_ = vec2f(dpdx(z_), dpdy(z_));
-  let tol: f32 = 0.5 * ((abs(dz_.x) + abs(dz_.y))) + 2.3842e-7;
+  let tol: f32 = 0.5 * (abs(dz_.x) + abs(dz_.y)) + 2.3842e-7;
   at_ = p_;
   // (Land only: at the horizon its depth changes so much from one pixel to the next that the empty depth, 1, is on its plane too.)
   let own_: f32 = fetch_u_onceDepth(p_, 0).x;

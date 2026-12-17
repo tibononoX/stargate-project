@@ -1,6 +1,7 @@
 //! Play in 3D's drawing, given a device and a picture to draw into: no window, no files, no clock of its own, so that the same code goes into a page as
 //! WebAssembly. The trial of docs/WEBGPU_PLAN.md (phase 0): the land from 700 m up and the sky behind it, from what today's game gives its card for a view.
 
+pub mod camera;
 pub mod land;
 pub mod set;
 pub mod tiles;

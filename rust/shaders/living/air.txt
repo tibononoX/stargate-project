@@ -1,0 +1,28 @@
+block 496
+at u_airglow vec3 1 0
+at u_airs vec4 1 16
+at u_airs2 vec4 1 32
+at u_bodyAt vec3 6 48
+at u_bodyLight vec4 6 144
+at u_dustG vec3 1 240
+at u_dustScatters vec3 1 256
+at u_dustTakes vec3 1 272
+at u_farAir vec4 1 288
+at u_frame mat3 1 304
+at u_gasScatters vec3 1 352
+at u_gasTakes vec3 1 368
+at u_globe vec4 1 384
+at u_glowAt vec2 1 400
+at u_hazeScatters vec3 1 416
+at u_hazeTakes vec3 1 432
+at u_manyOn float 1 444
+at u_ozoneTakes vec3 1 448
+at u_star vec3 1 464
+at u_sunAt vec3 1 480
+at u_zero int 1 492
+bind 0 0 uniform frame
+bind 0 1 uniform World_
+bind 1 0 texture u_through 2d f32 smooth
+bind 1 1 texture u_manyTimes 2d f32 smooth
+bind 1 20 sampler smooth linear linear clamp clamp plain 1
+pass air.frag

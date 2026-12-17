@@ -18,7 +18,6 @@ pub struct Asked {
 }
 
 pub struct Card {
-    pub instance: wgpu::Instance,
     pub adapter: wgpu::Adapter,
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
@@ -52,7 +51,14 @@ impl Timed {
 }
 
 impl Card {
-    pub fn new(asked: &Asked, window: Option<std::sync::Arc<winit::window::Window>>) -> Result<Card, String> {
+    pub fn new(asked: &Asked) -> Result<Card, String> {
+        Ok(Card::made(asked, None)?.0)
+    }
+    pub fn for_window(asked: &Asked, window: std::sync::Arc<winit::window::Window>) -> Result<(Card, wgpu::Surface<'static>), String> {
+        let (card, surface) = Card::made(asked, Some(window))?;
+        Ok((card, surface.ok_or("no surface")?))
+    }
+    fn made(asked: &Asked, window: Option<std::sync::Arc<winit::window::Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
         wanted.backends = if asked.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
         if !asked.fxc {
@@ -75,7 +81,7 @@ impl Card {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
-        Ok(Card { name: format!("{}, {:?}", of.name, of.backend), instance, adapter, device, queue })
+        Ok((Card { name: format!("{}, {:?}", of.name, of.backend), adapter, device, queue }, surface))
     }
 
     pub fn land(&self, asked: &Asked, shaders: &(dyn Files + Sync), files: &dyn Files, target: wgpu::TextureFormat) -> Result<Land, String> {
@@ -85,7 +91,7 @@ impl Card {
     }
 
     /// So many frames one after another, with nothing to wait for, after some to warm up.
-    pub fn timed(&self, land: &Land, n: usize) -> Result<Timed, String> {
+    pub fn timed(&self, land: &mut Land, n: usize) -> Result<Timed, String> {
         let mut times = Times::new(&self.device, &self.queue).ok_or("this card tells no time")?;
         let mut passes: Vec<(&'static str, Vec<f64>)> = Vec::new();
         let mut started = Instant::now();
@@ -121,7 +127,7 @@ impl Card {
     }
 
     /// The view drawn once and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
-    pub fn picture(&self, land: &Land) -> Result<Vec<u8>, String> {
+    pub fn picture(&self, land: &mut Land) -> Result<Vec<u8>, String> {
         let [w, h] = land.size();
         let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: u64::from(row) * u64::from(h), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });

@@ -31,6 +31,8 @@ pub struct View {
     pub corners: u32,
     pub halves: Vec<Half>,
     pub skies: u32,
+    /// Its world's, m.
+    pub radius: f32,
     /// What all of it takes on the card, bytes.
     pub bytes: u64,
 }
@@ -63,6 +65,7 @@ impl View {
             corners: 0,
             halves: Vec::new(),
             skies: 0,
+            radius: 1.0,
             bytes: 0,
         };
         let mut depths = None;
@@ -78,6 +81,9 @@ impl View {
                     let usage = wgpu::BufferUsages::COPY_DST | if name.starts_with("u_") { wgpu::BufferUsages::STORAGE } else { wgpu::BufferUsages::UNIFORM };
                     let made = buffer(name, &data, usage);
                     view.bytes += made.size();
+                    if name == "World_" {
+                        view.radius = data.first_chunk().map_or(1.0, |b| f32::from_le_bytes(*b));
+                    }
                     view.numbers.insert(name.into(), made);
                     if of == "frame" {
                         view.frames.insert(name.into(), data);
@@ -151,7 +157,8 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, format: &str,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        // (The air's picture is drawn anew as the eye climbs.)
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | if name == "u_farAirs" { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() },
         view_formats: &[],
             texture_binding_view_dimension: None,
     });

@@ -488,7 +488,7 @@ fn cratersKept() -> bool {
 }
 
 fn cratersFrom(v: u32) -> vec2f {
-  return vec2f(((f32(v >> 8u) - 8388608.0)) / 256.0, f32(v & 255u) / 255.0);
+  return vec2f((f32(v >> 8u) - 8388608.0) / 256.0, f32(v & 255u) / 255.0);
 }
 
 fn waterKept() -> bool {
@@ -506,7 +506,7 @@ fn sealess(w: f32) -> f32 {
 
 fn waterFrom(v: u32) -> vec4f {
   let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
-  return vec4f(root * abs(root), f32(((v >> 12u)) & 127u) / 127.0, ((f32(((v >> 5u)) & 127u) - 63.0)) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, ((v & 16u)) != 0u));
+  return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
 }
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
@@ -539,7 +539,7 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
 fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
-  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * ((p.y % 32)) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
 }
 
 fn bankOf(W: f32) -> f32 {
@@ -551,15 +551,15 @@ fn deepOf(W: f32) -> f32 {
 }
 
 fn bedOf(W: f32, threads: f32) -> f32 {
-  return W * ((1.0 + 1.5 * max(0.0, threads) + 1.3 * max(0.0, -threads)));
+  return W * (1.0 + 1.5 * max(0.0, threads) + 1.3 * max(0.0, -threads));
 }
 
 fn ownOf(W: f32, threads: f32) -> f32 {
-  return W * ((1.0 - 0.58 * max(0.0, threads) - 0.6 * max(0.0, -threads)));
+  return W * (1.0 - 0.58 * max(0.0, threads) - 0.6 * max(0.0, -threads));
 }
 
 fn barOf(off: f32, a: f32, wide: f32) -> f32 {
-  return select(max(-0.7, -0.06 * max(0.0, min(off, a - wide))), 1.0 * ((1.0 - (a / wide) * ((a / wide)))), a < wide);
+  return select(max(-0.7, -0.06 * max(0.0, min(off, a - wide))), 1.0 * (1.0 - (a / wide) * (a / wide)), a < wide);
 }
 
 fn riverBed(off: f32, W: f32, threads: f32, lies: vec2f, bank: f32) -> f32 {
@@ -571,13 +571,13 @@ fn riverBed(off: f32, W: f32, threads: f32, lies: vec2f, bank: f32) -> f32 {
   let wide: f32 = bank / 0.35;
   var t1_: f32;
   if (a < own) {
-    t1_ = bank + deepOf(own) * ((1.0 - (a / own) * ((a / own))));
+    t1_ = bank + deepOf(own) * (1.0 - (a / own) * (a / own));
   } else {
-    t1_ = max(0.0, bank * ((1.0 - ((a - own)) / wide)));
+    t1_ = max(0.0, bank * (1.0 - (a - own) / wide));
   }
   var z: f32 = t1_;
   if (braids > 0.0) {
-    z = max(z, ((bank + barOf(a - own, abs(off - ((0.45 * braids * lies.x + 1.7 * lies.y)) * W), 0.3 * W) * braids)) * clamp(1.0 - ((s - bedOf(W, braids))) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
+    z = max(z, (bank + barOf(a - own, abs(off - (0.45 * braids * lies.x + 1.7 * lies.y) * W), 0.3 * W) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
   }
   return z;
 }
@@ -591,8 +591,8 @@ fn keepBy(side: f32, off: f32, W: f32, threads: f32, lies: vec2f, known: bool, f
   let branches: f32 = select(0.0, max(0.0, -threads), known);
   let main_: f32 = 0.45 * braids * lies.x;
   let two: vec2f = side * 1.3 * branches * lies;
-  let first: f32 = select(max(side * main_, side * ((main_ + select(0.0, 1.7 * lies.y, braids > 0.0)))), max(0.0, max(two.x, two.y)), branches > 0.0);
-  return 1.0 - smoothstep(0.0, W * ((1.0 - 0.58 * braids - 0.6 * branches)) + foot, first * W - side * off);
+  let first: f32 = select(max(side * main_, side * (main_ + select(0.0, 1.7 * lies.y, braids > 0.0))), max(0.0, max(two.x, two.y)), branches > 0.0);
+  return 1.0 - smoothstep(0.0, W * (1.0 - 0.58 * braids - 0.6 * branches) + foot, first * W - side * off);
 }
 
 fn bankMet(own: f32, off: f32, W: f32, threads: f32) -> f32 {
@@ -624,24 +624,24 @@ fn fourAt(slot: i32, g_in: vec2f) -> Four_ {
   let rest: vec4u = vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(14);
   for (var k: i32 = 0; k < 2; k++) {
     let v: vec4u = select(b, a, k == 0);
-    q.W[k] = 0.25 * exp(vec4f(((v >> vec4u(11))) & vec4u(63u)) * 0.13808753568587606);
-    q.u[k] = sinh(((vec4f(v & vec4u(2047u)) - 1024.0)) * 0.008785138647396846) * q.W[k];
-    q.t[k] = ((vec4f(((v >> vec4u(20))) & vec4u(7u)) - 3.0)) / 3.0;
-    q.id[k] = ((((v >> vec4u(17))) & vec4u(7u))) | (((select(rest >> vec4u(2), rest, k == 0) & vec4u(3u)) << vec4u(3)));
+    q.W[k] = 0.25 * exp(vec4f((v >> vec4u(11)) & vec4u(63u)) * 0.13808753568587606);
+    q.u[k] = sinh((vec4f(v & vec4u(2047u)) - 1024.0) * 0.008785138647396846) * q.W[k];
+    q.t[k] = (vec4f((v >> vec4u(20)) & vec4u(7u)) - 3.0) / 3.0;
+    q.id[k] = ((v >> vec4u(17)) & vec4u(7u)) | ((select(rest >> vec4u(2), rest, k == 0) & vec4u(3u)) << vec4u(3));
     q.runs[k] = v >> vec4u(30);
   }
-  q.lies = vec2f(between_(vec4f(((a >> vec4u(23))) & vec4u(127u)), q.at), between_(vec4f(((b >> vec4u(23))) & vec4u(127u)), q.at)) / 63.0 - 1.0;
+  q.lies = vec2f(between_(vec4f((a >> vec4u(23)) & vec4u(127u)), q.at), between_(vec4f((b >> vec4u(23)) & vec4u(127u)), q.at)) / 63.0 - 1.0;
   return q;
 }
 
 fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
   let a: vec4f = vec4f((q.id[0] == vec4u(id)));
-  let b: vec4f = vec4f((q.id[1] == vec4u(id))) * ((1.0 - a));
+  let b: vec4f = vec4f((q.id[1] == vec4u(id))) * (1.0 - a);
   var u: vec4f = a * q.u[0] + b * q.u[1];
   var W: vec4f = a * q.W[0] + b * q.W[1];
   var t: vec4f = a * q.t[0] + b * q.t[1];
   let from_: vec4f = apart * select(select(select(select(vec4f(1.4143, 1.0, 1.0, 0.0), vec4f(1.0, 1.4143, 0.0, 1.0), j == 2), vec4f(1.0, 0.0, 1.4143, 1.0), j == 1), vec4f(0.0, 1.0, 1.0, 1.4143), j == 0), vec4f(1.4143), j < 0);
-  let k: vec4f = ((a + b)) * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
+  let k: vec4f = (a + b) * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
   let n: f32 = dot(k, vec4f(1.0));
   if (id == 0u || n < 0.5) {
     return River_(vec4f(1e7, 0.0, 0.0, 0.0), 0.0, 0.0);
@@ -663,11 +663,11 @@ fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
 
 fn hides_(deep: f32) -> f32 {
   let d: f32 = 1.6 * deep;
-  return 1.0 - 1.0 / ((1.0 + 0.67 * d + 0.14 * d * d));
+  return 1.0 - 1.0 / (1.0 + 0.67 * d + 0.14 * d * d);
 }
 
 fn over_(x: f32, w: f32, c: f32, h: f32) -> f32 {
-  return clamp(((min(x + 0.5 * w, c + h) - max(x - 0.5 * w, c - h))) / w, 0.0, 1.0);
+  return clamp((min(x + 0.5 * w, c + h) - max(x - 0.5 * w, c - h)) / w, 0.0, 1.0);
 }
 
 fn thread_(x: f32, w: f32, c: f32, h: f32, deep: f32) -> f32 {
@@ -675,7 +675,7 @@ fn thread_(x: f32, w: f32, c: f32, h: f32, deep: f32) -> f32 {
   if (share <= 0.0) {
     return 0.0;
   }
-  let t: f32 = ((0.5 * ((max(x - 0.5 * w, c - h) + min(x + 0.5 * w, c + h))) - c)) / h;
+  let t: f32 = (0.5 * (max(x - 0.5 * w, c - h) + min(x + 0.5 * w, c + h)) - c) / h;
   return share * mix(1.0 - exp(-1.6 * deep * max(0.0, 1.0 - t * t)), hides_(deep), smoothstep(0.3, 1.5, w / h));
 }
 
@@ -687,10 +687,10 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
   let bed: f32 = bedOf(W, threads);
   let deep: f32 = deepOf(own);
   let far: f32 = abs(off) - bed;
-  var depth: f32 = riverBed(off, W, threads, lies, bank) * keep - bank - 0.04 * max(0.0, far - bank / 0.35) - 60.0 * ((1.0 - keep));
+  var depth: f32 = riverBed(off, W, threads, lies, bank) * keep - bank - 0.04 * max(0.0, far - bank / 0.35) - 60.0 * (1.0 - keep);
   let c: f32 = 0.45 * braids * lies.x * W;
   var share: vec2f = vec2f(thread_(off, w, c, own, deep), over_(off, w, c, own));
-  let parted: f32 = braids * 1.0 - bank * ((1.0 - braids));
+  let parted: f32 = braids * 1.0 - bank * (1.0 - braids);
   let half_: f32 = select(0.0, 0.3 * W * sqrt(parted / max(1e-3, braids * 1.0)), parted > 0.0);
   if (half_ > 0.0) {
     let at: f32 = c + 1.7 * lies.y * W;
@@ -703,10 +703,10 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
     }
   }
   if (threads != 0.0) {
-    let lapped: f32 = select(((1.0 + 2.0 * branches)) * ((1.0 - 0.2 * branches)), 1.0 - 0.14 * braids, braids > 0.0);
+    let lapped: f32 = select((1.0 + 2.0 * branches) * (1.0 - 0.2 * branches), 1.0 - 0.14 * braids, braids > 0.0);
     share = mix(share, vec2f(own * hides_(deep) + half_ * hides_(max(0.0, parted)), own + half_) * lapped / bed * over_(off, w, 0.0, bed), smoothstep(0.3, 1.0, w / W));
   }
-  let bare: f32 = mix(1.0 - smoothstep(-0.1 * W, bank / 0.35, far), over_(off, w, 0.0, bed + 0.5 * ((bank / 0.35 - 0.1 * W))), smoothstep(0.1, 0.4, w / bed));
+  let bare: f32 = mix(1.0 - smoothstep(-0.1 * W, bank / 0.35, far), over_(off, w, 0.0, bed + 0.5 * (bank / 0.35 - 0.1 * W)), smoothstep(0.1, 0.4, w / bed));
   share *= keep;
   if (share.y >= 0.85) {
     depth = -log(max(1e-4, 1.0 - share.x)) / 1.6;
@@ -766,7 +766,7 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
     let x: f32 = select(off.y, off.x, i == 0);
     let w: f32 = select(foot.y, foot.x, i == 0);
     var look: vec3f = riverLook(x, w, W, t, lies, bank, keep);
-    look.x -= 3.0 * ((1.0 - known));
+    look.x -= 3.0 * (1.0 - known);
     let t1_: vec2f = vec2f(known);
     look.y *= t1_.x;
     look.z *= t1_.y;
@@ -784,9 +784,9 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
   // (None of it in a lake's water, over it.)
   let lake: f32 = select(0.0, smoothstep(0.0, 0.3, was.x - max(depth, 0.0)), was.y <= 0.0);
   pieceWater_.x = mix(max(was.x, depth), was.x, held);
-  pieceWater_.y = 0.023622 * select(min(1.0, was.y / 0.023622), 1.0, depth >= was.x) + 0.976378 * share * ((1.0 - held)) * ((1.0 - lake));
+  pieceWater_.y = 0.023622 * select(min(1.0, was.y / 0.023622), 1.0, depth >= was.x) + 0.976378 * share * (1.0 - held) * (1.0 - lake);
   // (Its bare bed as its gravel is painted, by how much of the pixel it takes: nearWaterPaint.ts gravelK_.)
-  let stones: f32 = select(0.0, mix(bare, 0.2 + 0.3 * ((0.5 - sin(asin(1.0 - 2.0 * min(1.0, bare)) / 3.0))), smoothstep(0.1, 0.4, wide)), bare > 0.0);
+  let stones: f32 = select(0.0, mix(bare, 0.2 + 0.3 * (0.5 - sin(asin(1.0 - 2.0 * min(1.0, bare)) / 3.0)), smoothstep(0.1, 0.4, wide)), bare > 0.0);
   let dry: bool = was.w < -0.5;
   let g: f32 = max(select(was.w, -1.0 - was.w, dry), stones);
   pieceWater_.w = select(g, -1.0 - g, dry);
@@ -795,7 +795,7 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
 fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + ((vec2f(f32(i & 1), f32(i >> 1u)) - 0.5)) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
   }
   return sum;
 }
@@ -803,7 +803,7 @@ fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
 fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + ((vec2f(f32(i & 1), f32(i >> 1u)) - 0.5)) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
   }
   return sum;
 }
@@ -811,7 +811,7 @@ fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
 fn shadowAt_sunMap3(q: vec3f, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap3(vec3f(q.xy + ((vec2f(f32(i & 1), f32(i >> 1u)) - 0.5)) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap3(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
   }
   return sum;
 }
@@ -854,7 +854,7 @@ fn landOpen(rel: vec3f, n: vec3f) -> f32 {
   }
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_landMap(vec3f(q.xy + ((vec2f(f32(i & 1), f32(i >> 1u)) - 0.5)) / 2048.0, q.z - 0.0002));
+    sum += 0.25 * shade_u_landMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, q.z - 0.0002));
   }
   return mix(1.0, sum, inside * fr.u_landShaded);
 }
@@ -915,19 +915,19 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   // it indexes as it runs in its registers). Where two meet, the higher shapes over the lower.)
   if (sharp.x >= 0.02) {
     let tx: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(up, up), s, m), f32(layer)), gx, gy);
-    let kx: f32 = sharp.x * ((0.5 + tx.y));
+    let kx: f32 = sharp.x * (0.5 + tx.y);
     sum += kx * vec3f(tx.x, tx.zw);
     total += kx;
   }
   if (sharp.y >= 0.02) {
     let ty: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(up, 1 - up), s, m), f32(layer)), gx, gy);
-    let ky: f32 = sharp.y * ((0.5 + ty.y));
+    let ky: f32 = sharp.y * (0.5 + ty.y);
     sum += ky * vec3f(ty.x, ty.zw);
     total += ky;
   }
   if (sharp.z >= 0.02) {
     let tz: vec4f = lookBy_u_ground(vec3f(uv + gPart(base + vec2i(1 - up, up), s, m), f32(layer)), gx, gy);
-    let kz: f32 = sharp.z * ((0.5 + tz.y));
+    let kz: f32 = sharp.z * (0.5 + tz.y);
     sum += kz * vec3f(tz.x, tz.zw);
     total += kz;
   }
@@ -935,8 +935,8 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   let mean: vec4f = fr.u_groundMeans[layer];
   // (Its bumps faded where its texels are magnified, each spanning many pixels: BUMP_MAGNIFIED.)
   let texel: f32 = tables.G_REPEAT[s].x / 512.0 / max(length(dx), 1e-5);
-  let bump: f32 = tables.G_BUMP[m * 3 + s].x * ((1.0 - smoothstep(4.0, 16.0, texel)));
-  return vec3f(tables.G_TONE[m * 3 + s].x * ((sum.x / max(mean.x, 0.05) - 1.0)), bump * 2.0 * ((transpose(r) * ((sum.yz - mean.zw)))));
+  let bump: f32 = tables.G_BUMP[m * 3 + s].x * (1.0 - smoothstep(4.0, 16.0, texel));
+  return vec3f(tables.G_TONE[m * 3 + s].x * (sum.x / max(mean.x, 0.05) - 1.0), bump * 2.0 * (transpose(r) * (sum.yz - mean.zw)));
 }
 
 fn groundHeight(m: i32, p: vec2f, px: f32) -> f32 {
@@ -960,19 +960,19 @@ fn groundHeight(m: i32, p: vec2f, px: f32) -> f32 {
   var total: f32 = 0.0;
   if (sharp.x >= 0.02) {
     let hx: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(up, up), s, m), f32(layer)), lod).y;
-    let kx: f32 = sharp.x * ((0.5 + hx));
+    let kx: f32 = sharp.x * (0.5 + hx);
     sum += kx * hx;
     total += kx;
   }
   if (sharp.y >= 0.02) {
     let hy: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(up, 1 - up), s, m), f32(layer)), lod).y;
-    let ky: f32 = sharp.y * ((0.5 + hy));
+    let ky: f32 = sharp.y * (0.5 + hy);
     sum += ky * hy;
     total += ky;
   }
   if (sharp.z >= 0.02) {
     let hz: f32 = look_u_ground(vec3f(uv + gPart(base + vec2i(1 - up, up), s, m), f32(layer)), lod).y;
-    let kz: f32 = sharp.z * ((0.5 + hz));
+    let kz: f32 = sharp.z * (0.5 + hz);
     sum += kz * hz;
     total += kz;
   }
@@ -1017,26 +1017,26 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
     tone *= 1.0 + keep * g;
   }
   let all_: f32 = shares.x + shares.y + untextured;
-  return vec4f(((tone.x * shares.x + tone.y * shares.y + untextured)) / all_, ((tiltA * shares.x + tiltB * shares.y)) / all_);
+  return vec4f((tone.x * shares.x + tone.y * shares.y + untextured) / all_, (tiltA * shares.x + tiltB * shares.y) / all_);
 }
 
 // The planes' shares by the land's normal n: the ground's (its own up), the walls' where it is steep, sharply (seldom more than one read).
 fn groundPlanes(n: vec3f) -> vec3f {
   let a: vec3f = pow(abs(vec3f(n.y, n.x, n.z)), vec3f(6.0));
-  return a / ((a.x + a.y + a.z));
+  return a / (a.x + a.y + a.z);
 }
 
 fn bulgeOne(i: i32, j: i32) -> f32 {
-  var h: u32 = (((u32(i) * 374761393u)) ^ ((u32(j) * 668265263u))) ^ 0x2545f491u;
-  h = ((h ^ ((h >> 13u)))) * 1274126177u;
-  return f32(h ^ ((h >> 16u))) / 4294967296.0;
+  var h: u32 = ((u32(i) * 374761393u) ^ (u32(j) * 668265263u)) ^ 0x2545f491u;
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
 }
 
 fn bulgeSmooth(p: vec2f, size: f32) -> f32 {
   let u: vec2f = p / size + world_.bulgeShift_;
   let i: vec2f = floor(u);
   var fr: vec2f = u - i;
-  fr = fr * fr * ((3.0 - 2.0 * fr));
+  fr = fr * fr * (3.0 - 2.0 * fr);
   let k: vec2i = vec2i(i);
   let a: f32 = mix(bulgeOne(k.x, k.y), bulgeOne(k.x + 1, k.y), fr.x);
   let b: f32 = mix(bulgeOne(k.x, k.y + 1), bulgeOne(k.x + 1, k.y + 1), fr.x);
@@ -1044,7 +1044,7 @@ fn bulgeSmooth(p: vec2f, size: f32) -> f32 {
 }
 
 fn bulgeBump(d: f32, wide: f32) -> f32 {
-  return select(exp(-(d / wide) * ((d / wide))), 0.0, d > 3.0 * wide);
+  return select(exp(-(d / wide) * (d / wide)), 0.0, d > 3.0 * wide);
 }
 
 fn offFeet(p: vec2f) -> f32 {
@@ -1052,11 +1052,11 @@ fn offFeet(p: vec2f) -> f32 {
   var inside: bool = true;
   for (var i: i32 = 0; i < 12; i++) {
     let a: vec2f = tables.DHD_FEET[i].xy;
-    let e: vec2f = tables.DHD_FEET[((i + 1)) % 12].xy - a;
+    let e: vec2f = tables.DHD_FEET[(i + 1) % 12].xy - a;
     let w: vec2f = p - a;
     let t: f32 = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
     d = min(d, length(w - e * t));
-    if (((e.x * w.y - e.y * w.x)) * 1.0 < 0.0) {
+    if ((e.x * w.y - e.y * w.x) * 1.0 < 0.0) {
       inside = false;
     }
   }
@@ -1080,13 +1080,13 @@ fn bulgeAt(p: vec2f) -> f32 {
   if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
     return 0.0;
   }
-  let ragged: f32 = 1.0 + world_.bulgeLook_.x * ((bulgeSmooth(p, world_.bulgeLook_.y) - 0.5));
+  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
   let dz: f32 = max(0.0, abs(p.y) - 0.23595);
   let lean: f32 = 1.0 + world_.bulgeLook_.w * sign(p.y);
   var most: f32 = 0.0;
   for (var s: i32 = 0; s < 2; s++) {
     let side: f32 = select(1.0, -1.0, s == 0);
-    let dx: f32 = max(0.0, max(world_.bulgeLook_.z * ((1.431474 - side * p.x)), side * p.x - 2.516072));
+    let dx: f32 = max(0.0, max(world_.bulgeLook_.z * (1.431474 - side * p.x), side * p.x - 2.516072));
     most = max(most, world_.bulge_.x * lean * bulgeBump(length(vec2f(dx, dz)), world_.bulge_.y));
   }
   most = max(most, world_.bulge_.z * bulgeBump(offFeet(p), world_.bulge_.w));
@@ -1094,7 +1094,7 @@ fn bulgeAt(p: vec2f) -> f32 {
 }
 
 fn moundsNear(p: vec2f) -> vec4i {
-  let g: vec2f = ((p - mounds_.moundsAt_.xy)) / mounds_.moundsAt_.z;
+  let g: vec2f = (p - mounds_.moundsAt_.xy) / mounds_.moundsAt_.z;
   if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 16.0 || g.y >= 16.0) {
     return vec4i(0);
   }
@@ -1109,7 +1109,7 @@ fn moundOne(k: i32, p: vec2f) -> f32 {
   let m: vec4f = mounds_.mound_[k - 1];
   let w: f32 = 0.5625 * m.z + 0.03;
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
-  return select(m.w * exp(-(d / w) * ((d / w))), 0.0, d > 3.0 * w);
+  return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
 }
 
 fn moundAt(p: vec2f, near: vec4i) -> f32 {
@@ -1118,13 +1118,13 @@ fn moundAt(p: vec2f, near: vec4i) -> f32 {
 
 fn dithered(c: vec3f) -> vec3f {
   let n: vec3f = fract(52.9829189 * fract(gl_FragCoord.x * vec3f(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3f(0.00583715, 0.06711056, 0.07193321)));
-  return c + ((n - 0.5)) / 255.0;
+  return c + (n - 0.5) / 255.0;
 }
 
 fn lookHash_(i: vec3i, n: i32) -> f32 {
-  var h: u32 = ((((u32(i.x) * 374761393u)) ^ ((u32(i.y) * 668265263u))) ^ ((u32(i.z) * 2246822519u))) ^ ((u32(n) * 1274126177u));
-  h = ((h ^ ((h >> 13u)))) * 1103515245u;
-  return f32(h ^ ((h >> 16u))) / 4294967296.0;
+  var h: u32 = (((u32(i.x) * 374761393u) ^ (u32(i.y) * 668265263u)) ^ (u32(i.z) * 2246822519u)) ^ (u32(n) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1103515245u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
 }
 
 fn lookAt_(i: i32, m: mat3x3f, q: vec3f, n: i32) -> f32 {
@@ -1132,17 +1132,17 @@ fn lookAt_(i: i32, m: mat3x3f, q: vec3f, n: i32) -> f32 {
   let cell: vec3f = floor(p);
   let c: vec3i = fr.u_lookCell[i] + vec3i(cell);
   var f: vec3f = p - cell;
-  f = f * f * ((3.0 - 2.0 * f));
+  f = f * f * (3.0 - 2.0 * f);
   var a: vec4f = vec4f(lookHash_(c, n), lookHash_(c + vec3i(1, 0, 0), n), lookHash_(c + vec3i(0, 1, 0), n), lookHash_(c + vec3i(1, 1, 0), n));
   let b: vec4f = vec4f(lookHash_(c + vec3i(0, 0, 1), n), lookHash_(c + vec3i(1, 0, 1), n), lookHash_(c + vec3i(0, 1, 1), n), lookHash_(c + vec3i(1, 1, 1), n));
   a = mix(a, b, f.z);
-  return 0.5 + 1.16 * ((mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5));
+  return 0.5 + 1.16 * (mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5);
 }
 
 fn mix_(x: i32, y: i32, n: i32) -> u32 {
-  var h: u32 = (((u32(x) * 374761393u)) ^ ((u32(y) * 668265263u))) ^ ((u32(n) * 1274126177u));
-  h = ((h ^ ((h >> 13u)))) * 1103515245u;
-  return h ^ ((h >> 16u));
+  var h: u32 = ((u32(x) * 374761393u) ^ (u32(y) * 668265263u)) ^ (u32(n) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1103515245u;
+  return h ^ (h >> 16u);
 }
 
 fn one(i: vec2i, n: i32) -> f32 {
@@ -1154,7 +1154,7 @@ fn same(p: vec2f, n: i32) -> f32 {
   let cell: vec2f = floor(p);
   let i: vec2i = vec2i(cell);
   var f: vec2f = p - cell;
-  f = f * f * ((3.0 - 2.0 * f));
+  f = f * f * (3.0 - 2.0 * f);
   return mix(mix(one(i, n), one(i + vec2i(1, 0), n), f.x), mix(one(i + vec2i(0, 1), n), one(i + vec2i(1, 1), n), f.x), f.y);
 }
 
@@ -1177,7 +1177,7 @@ fn broadAt(q: vec3f, px: f32) -> f32 {
 fn woodsBy(q: vec3f, px: f32, soft: f32, m: vec3f) -> f32 {
   var groves: f32 = 0.0;
   if (m.x < 1.0) {
-    let t: f32 = 0.50 - 3.0 * ((broadAt(q, px) - 0.40));
+    let t: f32 = 0.50 - 3.0 * (broadAt(q, px) - 0.40);
     let close: f32 = lookAt_(2, LOOK2_, q, 5) * 0.75 + mix(lookAt_(3, LOOK3_, q, 6), 0.5, fades(px, 15.0)) * 0.25;
     let share: f32 = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(0.14, 0.86, t), fades(px, 38.0));
     // (Its country lost too, from very high: the share of all of it.)
@@ -1208,10 +1208,10 @@ fn turfAt(q: vec3f, p: vec2f) -> vec4f {
   // (Worn by those who came through, out of the gate and to the DHD.)
   var way: f32 = length(vec2f(g.x + 0.6 * sin(g.y * 0.35), g.y - clamp(g.y, 0.5, 15.0)));
   way = min(way, 0.6 + length(g - vec2f(-3.6, 5.9)));
-  let worn: f32 = 1.0 - smoothstep(0.5, 2.3, way + 1.5 * ((ragged - 0.5)));
+  let worn: f32 = 1.0 - smoothstep(0.5, 2.3, way + 1.5 * (ragged - 0.5));
   let bare: f32 = smoothstep(0.66, 0.84, lookAt_(5, LOOK5_, q, 32) * 0.62 + ragged * 0.38);
-  let grass: f32 = ((1.0 - max(worn * 0.85, bare * 0.8))) * ((1.0 - 0.8 * wood));
-  let tall: f32 = ((0.45 + 0.55 * smoothstep(0.35, 0.7, lookAt_(6, LOOK6_, q, 34)))) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * ((0.55 + 0.45 * grass));
+  let grass: f32 = (1.0 - max(worn * 0.85, bare * 0.8)) * (1.0 - 0.8 * wood);
+  let tall: f32 = (0.45 + 0.55 * smoothstep(0.35, 0.7, lookAt_(6, LOOK6_, q, 34))) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
   return vec4f(grass, wood, tall, lookAt_(7, LOOK7_, q, 31) * 0.7 + lookAt_(8, LOOK8_, q, 35) * 0.3);
 }
 
@@ -1225,12 +1225,12 @@ fn asSeen(x_in: vec3f) -> vec3f {
   let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y, fr.u_adapted.y > 0.0);
   // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
   if (cd < 3.1623) {
-    let rods: f32 = 0.85 * ((1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945)));
+    let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
     // (What the rods see of it, blue-green the most, as a blue-grey.)
     x = mix(x, dot(x, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods);
   }
   let m: f32 = max(x.x, max(x.y, x.z));
-  let kept: vec3f = x * ((((1.0 - exp(-m))) / max(m, 1e-6)));
+  let kept: vec3f = x * ((1.0 - exp(-m)) / max(m, 1e-6));
   // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
   let t: vec3f = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
   // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within 0.007 of it: the light itself is linear, the
@@ -1242,14 +1242,14 @@ fn asSeen(x_in: vec3f) -> vec3f {
 
 fn glareAt(d: vec3f) -> vec3f {
   let off: f32 = max(0.3, degrees(acos(clamp(dot(d, fr.u_glareWay), -1.0, 1.0))));
-  var g: vec3f = fr.u_glare.xyz * fr.u_glare.w * ((10.0 / ((off * off * off)) + 0.6 / ((off * off))));
+  var g: vec3f = fr.u_glare.xyz * fr.u_glare.w * (10.0 / (off * off * off) + 0.6 / (off * off));
   // (Its other suns' too, each as bright as it is.)
   for (var i: i32 = 0; i < 2; i++) {
     if (i >= fr.u_sunCount) {
       break;
     }
     let o: f32 = max(0.3, degrees(acos(clamp(dot(d, fr.u_suns[i].xyz), -1.0, 1.0))));
-    g += fr.u_sunsGlare[i].xyz * ((10.0 / ((o * o * o)) + 0.6 / ((o * o))));
+    g += fr.u_sunsGlare[i].xyz * (10.0 / (o * o * o) + 0.6 / (o * o));
   }
   return g;
 }
@@ -1265,7 +1265,7 @@ fn mistAlong(off: f32, rise: f32) -> vec2f {
   }
   let high: vec2f = vec2f(fr.u_mist.y, fr.u_mist.w);
   let k: vec2f = clamp(rise / high, vec2f(-8.0), vec2f(30.0));
-  let thick: vec2f = mix(high * ((1.0 - exp(-k))) / max(abs(rise), 1e-3) * sign(rise), vec2f(1.0), step(abs(k), vec2f(1e-3)));
+  let thick: vec2f = mix(high * (1.0 - exp(-k)) / max(abs(rise), 1e-3) * sign(rise), vec2f(1.0), step(abs(k), vec2f(1e-3)));
   return vec2f(fr.u_mist.x, fr.u_mist.z) * thick * off;
 }
 
@@ -1276,10 +1276,10 @@ fn mistVeil(high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3
   let hh: vec2f = vec2f(fr.u_mist.y, fr.u_mist.w);
   let tau: vec2f = vec2f(fr.u_mist.x, fr.u_mist.z) * hh * exp(clamp(-(high - fr.u_mistEye) / hh, vec2f(-30.0), vec2f(8.0))) / max(sine, 0.05);
   let lost: vec2f = 1.0 - exp(-tau);
-  let down: vec2f = 1.0 - tau * vec2f(0.15, 0.3) / ((2.0 + tau * vec2f(0.15, 0.3)));
+  let down: vec2f = 1.0 - tau * vec2f(0.15, 0.3) / (2.0 + tau * vec2f(0.15, 0.3));
   let gone: vec3f = (*direct) * max(sine, 0.0);
-  *direct *= ((1.0 - lost.x)) * ((1.0 - lost.y));
-  *ambient += gone * ((lost.x * down.x + ((1.0 - lost.x)) * lost.y * down.y * vec3f(0.97, 0.85, 0.6)));
+  *direct *= (1.0 - lost.x) * (1.0 - lost.y);
+  *ambient += gone * (lost.x * down.x + (1.0 - lost.x) * lost.y * down.y * vec3f(0.97, 0.85, 0.6));
 }
 
 // The sky's light along a way as it is, before the eye's curve: its picture's (SKY_GLSL skyAlong); on a card that draws in no floats, its curve undone
@@ -1306,14 +1306,14 @@ fn airAt(at: vec3f, way: vec3f, off: f32, mist: f32, through: ptr<function, vec3
   let h0: f32 = max(-2000.0, fr.u_hazeEye);
   let h1: f32 = max(-2000.0, at.y + off * off / world_.twiceR_);
   let e0: vec3f = exp(-h0 / fr.u_hazeHigh);
-  let thick: vec3f = select(fr.u_hazeHigh * ((e0 - exp(-h1 / fr.u_hazeHigh))) / ((h1 - h0)), e0, abs(h1 - h0) < 1.0);
+  let thick: vec3f = select(fr.u_hazeHigh * (e0 - exp(-h1 / fr.u_hazeHigh)) / (h1 - h0), e0, abs(h1 - h0) < 1.0);
   let low: f32 = select(0.0, mist * exp(-max(0.0, at.y + 110.0) / 120.0), fr.u_hazeGas.z > 0.0);
-  let clear: vec3f = ((fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z)) * off + max(0.0, off - 220.0) * low / 4200.0;
+  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + max(0.0, off - 220.0) * low / 4200.0;
   let weather: vec2f = mistAlong(off, h1 - h0);
   let all_: vec3f = clear + weather.x + weather.y;
   *through = exp(-all_);
-  let own: vec3f = ((behind * clear + fr.u_mistFog * weather.x + fr.u_mistDust * weather.y)) / max(all_, vec3f(1e-7));
-  return vec4f(own * ((1.0 - (*through))) + glareAt(vec3f(way.x, way.y, -way.z)), 1.0 - dot((*through), vec3f(0.2126, 0.7152, 0.0722)));
+  let own: vec3f = (behind * clear + fr.u_mistFog * weather.x + fr.u_mistDust * weather.y) / max(all_, vec3f(1e-7));
+  return vec4f(own * (1.0 - (*through)) + glareAt(vec3f(way.x, way.y, -way.z)), 1.0 - dot((*through), vec3f(0.2126, 0.7152, 0.0722)));
 }
 
 // How thick the gas, the dust, the haze and the ozone are so high up (radii; under the gate's ground, thicker).
@@ -1330,7 +1330,7 @@ fn takesAt(n: vec4f) -> vec3f {
 fn sunThrough(high: f32, sun: f32) -> vec3f {
   // (An airless world's top 0: every height its ground's.)
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  let t: vec4f = look_u_through(((at * vec2f(255.0, 63.0) + 0.5)) / vec2f(256.0, 64.0), 0.0);
+  let t: vec4f = look_u_through((at * vec2f(255.0, 63.0) + 0.5) / vec2f(256.0, 64.0), 0.0);
   return t.w * exp(-t.xyz);
 }
 
@@ -1340,21 +1340,21 @@ fn manyTimes(high: f32, sun: f32) -> vec3f {
     return 0.0035 * smoothstep(-0.16, 0.25, sun) * vec3f(0.7, 0.85, 1.0);
   }
   let at: vec2f = vec2f(0.5 + 0.5 * sun, clamp(high / fr.u_airs.z, 0.0, 1.0));
-  return look_u_manyTimes(((at * 31.0 + 0.5)) / 32.0, 0.0).xyz;
+  return look_u_manyTimes((at * 31.0 + 0.5) / 32.0, 0.0).xyz;
 }
 
 fn phaseR(c: f32) -> f32 {
-  return 0.0596831 * ((1.0 + c * c));
+  return 0.0596831 * (1.0 + c * c);
 }
 
 fn phaseCS(g: vec3f, c: f32) -> vec3f {
   let g2: vec3f = g * g;
-  return 0.1193662 * ((1.0 - g2)) * ((1.0 + c * c)) / ((((2.0 + g2)) * pow(max(vec3f(1e-4), 1.0 + g2 - 2.0 * g * c), vec3f(1.5))));
+  return 0.1193662 * (1.0 - g2) * (1.0 + c * c) / ((2.0 + g2) * pow(max(vec3f(1e-4), 1.0 + g2 - 2.0 * g * c), vec3f(1.5)));
 }
 
 // (1 - exp(-x)) / x, as x goes to nothing too.
 fn within(x: vec3f) -> vec3f {
-  return mix(1.0 - 0.5 * x, ((1.0 - exp(-x))) / max(x, vec3f(1e-6)), step(vec3f(1e-3), x));
+  return mix(1.0 - 0.5 * x, (1.0 - exp(-x)) / max(x, vec3f(1e-6)), step(vec3f(1e-3), x));
 }
 
 // How long the way o + d t, from t0 to t1, is inside the ball of radius r round the planet's middle.
@@ -1395,12 +1395,12 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
   var before: f32 = 0.0;
   let k: f32 = abs(lean);
   for (var i: i32 = 0; i < steps + fr.u_zero; i++) {
-    let u: f32 = ((f32(i) + 1.0)) / f32(steps);
+    let u: f32 = (f32(i) + 1.0) / f32(steps);
     // (Never pow(0.0, k): Direct3D's may give NaN, which its min() turns white. The last step ends at t1 exactly.)
     let p: f32 = pow(max(select(1.0 - u, u, lean >= 0.0), 1e-6), k);
     let to: f32 = select(select(1.0 - p, p, lean >= 0.0), 1.0, i == steps - 1);
-    let dt: f32 = ((to - before)) * ((t1 - t0));
-    let at: vec3f = o + d * ((t0 + 0.5 * ((before + to)) * ((t1 - t0))));
+    let dt: f32 = (to - before) * (t1 - t0);
+    let at: vec3f = o + d * (t0 + 0.5 * (before + to) * (t1 - t0));
     before = to;
     let r: f32 = length(at);
     let high: f32 = r - 1.0;
@@ -1413,13 +1413,13 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
     let w: vec3f = within(ext * dt) * dt;
     let h0: f32 = max(high, 0.0);
     let sun: f32 = dot(at, fr.u_sunAt) / r;
-    var S: vec3f = sunThrough(h0, sun) * ((sg * gasPhase + sd * dustPhase + sh * hazePhase)) + manyTimes(h0, sun) * scatter;
+    var S: vec3f = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
     for (var m: i32 = 0; m < 6; m++) {
       if (m >= moons) {
         break;
       }
       let mu: f32 = dot(at, fr.u_bodyAt[m]) / r;
-      S += fr.u_bodyLight[m].xyz * ((sunThrough(h0, mu) * ((sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m])) + manyTimes(h0, mu) * scatter));
+      S += fr.u_bodyLight[m].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);
@@ -1436,7 +1436,7 @@ fn airLight(o: vec3f, d: vec3f, t0: f32, t1: f32, steps: i32, lean: f32, through
 fn meets(up: vec3f, d: vec3f, high: f32) -> vec2f {
   let r: f32 = 1.0 + fr.u_globe.y;
   let b: f32 = r * dot(up, d);
-  let c: f32 = ((fr.u_globe.y - high)) * ((r + 1.0 + high));
+  let c: f32 = (fr.u_globe.y - high) * (r + 1.0 + high);
   var s: f32 = b * b - c;
   if (s < 0.0) {
     return vec2f(1.0, -1.0);
@@ -1455,30 +1455,30 @@ fn dustLit(mu0: f32, mu: f32, a_in: f32) -> f32 {
   a = clamp(a, 1e-3, 3.1405927);
   let deg_: f32 = degrees(a);
   let dust_: f32 = 1.0 - sin(0.5 * a) * tan(0.5 * a) * log(1.0 / tan(0.25 * a));
-  return 2.0 * max(mu0, 0.0) / ((max(mu0, 0.0) + max(mu, 1e-3))) * pow(10.0, -0.4 * ((fr.u_dust.x * deg_ + fr.u_dust.y * deg_ * deg_ * deg_ * deg_))) / max(dust_, 1e-4);
+  return 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + max(mu, 1e-3)) * pow(10.0, -0.4 * (fr.u_dust.x * deg_ + fr.u_dust.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
 }
 
 fn skyLightAt(high: f32, sun: f32) -> vec3f {
   let at: vec2f = vec2f(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(fr.u_airs.z, 1e-9), 0.0, 1.0)));
-  return look_u_skyLight(((at * vec2f(63.0, 15.0) + 0.5)) / vec2f(64.0, 16.0), 0.0).xyz;
+  return look_u_skyLight((at * vec2f(63.0, 15.0) + 0.5) / vec2f(64.0, 16.0), 0.0).xyz;
 }
 
 fn reflects(c_in: vec3f) -> vec3f {
   var c = c_in;
   c = clamp(c, vec3f(0.0), vec3f(1.0));
-  return c * ((c * ((c * 0.305306011 + 0.682171111)) + 0.012522878));
+  return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
 }
 
 // How far past bare rock's slope a slope is whose up is ny, so high over the gate's ground (relief.ts STEEP_ROCK: by its height over the sea, the
 // planet viewer's too, system/surface.ts).
 fn steepOver(ny: f32, high: f32) -> f32 {
-  return 0.81 - ny + 0.00003 * ((high - fr.u_sea - 1000.0));
+  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0);
 }
 
 fn one3(i: vec3i, n: i32) -> f32 {
-  var h: u32 = ((((u32(i.x) * 374761393u)) ^ ((u32(i.y) * 668265263u))) ^ ((u32(i.z) * 2246822519u))) ^ ((u32(n) * 1274126177u));
-  h = ((h ^ ((h >> 13u)))) * 1103515245u;
-  return f32(h ^ ((h >> 16u))) / 4294967296.0;
+  var h: u32 = (((u32(i.x) * 374761393u) ^ (u32(i.y) * 668265263u)) ^ (u32(i.z) * 2246822519u)) ^ (u32(n) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1103515245u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
 }
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
@@ -1488,7 +1488,7 @@ fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
   let cell: vec3f = floor(p);
   let i: vec3i = c + vec3i(cell);
   var f: vec3f = p - cell;
-  f = f * f * ((3.0 - 2.0 * f));
+  f = f * f * (3.0 - 2.0 * f);
   var a: vec4f = vec4f(one3(i, n), one3(i + vec3i(1, 0, 0), n), one3(i + vec3i(0, 1, 0), n), one3(i + vec3i(1, 1, 0), n));
   let b: vec4f = vec4f(one3(i + vec3i(0, 0, 1), n), one3(i + vec3i(1, 0, 1), n), one3(i + vec3i(0, 1, 1), n), one3(i + vec3i(1, 1, 1), n));
   a = mix(a, b, f.z);
@@ -1508,7 +1508,7 @@ fn asideOf(q: vec3f) -> vec3f {
 
 // Turned as little as takes the way a to the way b.
 fn carried(v: vec3f, a: vec3f, b: vec3f) -> vec3f {
-  return v - ((a + b)) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
+  return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
 }
 
 // The flat land's place (m) the way d, and back.
@@ -1519,9 +1519,9 @@ fn atanOf(t_in: f32) -> f32 {
     t = 1.0 / t;
   }
   let c: f32 = floor(t * 4.0 + 0.5) * 0.25;
-  let u: f32 = ((t - c)) / ((1.0 + t * c));
+  let u: f32 = (t - c) / (1.0 + t * c);
   let u2: f32 = u * u;
-  var a: f32 = u * ((1.0 - u2 * ((1.0 / 3.0 - u2 * ((0.2 - u2 * ((1.0 / 7.0 - u2 / 9.0))))))));
+  var a: f32 = u * (1.0 - u2 * (1.0 / 3.0 - u2 * (0.2 - u2 * (1.0 / 7.0 - u2 / 9.0))));
   a += select(select(select(select(0.7853981633974483, 0.6435011087932844, c < 0.875), 0.4636476090008061, c < 0.625), 0.24497866312686414, c < 0.375), 0.0, c < 0.125);
   return select(a, 1.5707963267948966 - a, big);
 }
@@ -1570,9 +1570,9 @@ fn shored(over: f32, mid: f32, relief: f32, mean: f32) -> f32 {
   let off: f32 = 0.04 * max(0.0, 1.0 - abs(over) / select(12.0, 40.0, over > 0.0)) * own;
   let o: f32 = over + off;
   let x: f32 = rolled(o) * mid + hilled(o) * select(own, relief, o > 0.0);
-  let adds: f32 = off + select(x, -o - o * o / ((4.0 * x)), o > 0.0 && x < -0.5 * o);
+  let adds: f32 = off + select(x, -o - o * o / (4.0 * x), o > 0.0 && x < -0.5 * o);
   let h: f32 = over + adds;
-  return adds + select((4.0 * h) / ((1.0 - h)), 0.8 * min(1.0, h / 0.06) * max(0.0, 1.0 - h / 40.0), h > 0.0);
+  return adds + select((4.0 * h) / (1.0 - h), 0.8 * min(1.0, h / 0.06) * max(0.0, 1.0 - h / 40.0), h > 0.0);
 }
 
 // Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
@@ -1586,7 +1586,7 @@ fn midAt(d: vec3f, px: f32, over: f32) -> f32 {
     if (gone >= 1.0) {
       break;
     }
-    sum += a * ((same3(d * k + world_.midAt_, 60 + i) - 0.5)) * ((1.0 - gone));
+    sum += a * (same3(d * k + world_.midAt_, 60 + i) - 0.5) * (1.0 - gone);
     k *= 2.1;
     a *= 0.5;
   }
@@ -1610,8 +1610,8 @@ fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {
   let cell: vec3f = floor(p);
   let c: vec3i = fr.u_cell[i] + vec3i(cell);
   let f: vec3f = p - cell;
-  let u: vec3f = f * f * ((3.0 - 2.0 * f));
-  let du: vec3f = 6.0 * f * ((1.0 - f));
+  let u: vec3f = f * f * (3.0 - 2.0 * f);
+  let du: vec3f = 6.0 * f * (1.0 - f);
   let low_: vec4f = vec4f(one3(c, n), one3(c + vec3i(1, 0, 0), n), one3(c + vec3i(0, 1, 0), n), one3(c + vec3i(1, 1, 0), n));
   let high_: vec4f = vec4f(one3(c + vec3i(0, 0, 1), n), one3(c + vec3i(1, 0, 1), n), one3(c + vec3i(0, 1, 1), n), one3(c + vec3i(1, 1, 1), n));
   let a: f32 = low_.x;
@@ -1640,12 +1640,12 @@ fn softFrom_(r: vec4f, size: f32, px: f32) -> vec4f {
   if (k >= 1.0) {
     return vec4f(0.5, 0.0, 0.0, 0.0);
   }
-  let s: f32 = 1.16 * ((1.0 - k));
-  return vec4f(0.5 + s * ((r.x - 0.5)), s * r.yzw);
+  let s: f32 = 1.16 * (1.0 - k);
+  return vec4f(0.5 + s * (r.x - 0.5), s * r.yzw);
 }
 
 fn roundedAbs(a: f32, e: f32) -> f32 {
-  return select(((a * a + e * e)) / ((2.0 * e)), a, a >= e);
+  return select((a * a + e * e) / (2.0 * e), a, a >= e);
 }
 
 // (J: the warp the point was read through, its slope taken back by J^T; none, mat3(1.0).)
@@ -1654,13 +1654,13 @@ fn crestFrom_(r: vec4f, size: f32, px: f32, J: mat3x3f) -> vec4f {
   if (k >= 1.0) {
     return vec4f(0.648, 0.0, 0.0, 0.0);
   }
-  let v: f32 = 0.5 + 1.16 * ((r.x - 0.5));
+  let v: f32 = 0.5 + 1.16 * (r.x - 0.5);
   // (Rounded over px, as CREASE has it, along its slope at the point itself; its slope the sharp crest's.)
   let a0_: f32 = abs(2.0 * v - 1.0);
   let e_: f32 = max(round_, min(3.0 * px, 0.1 * size)) * 2.32 * length(transpose(J) * r.yzw);
   let a: f32 = roundedAbs(a0_, e_);
   crestTop_ = select(a0_ / e_, 1.0, a0_ >= e_);
-  return vec4f(1.0 - a + ((0.648 - 1.0 + a)) * k, -2.0 * select(1.0, -1.0, 2.0 * v - 1.0 < 0.0) * 1.16 * ((1.0 - k)) * r.yzw);
+  return vec4f(1.0 - a + (0.648 - 1.0 + a) * k, -2.0 * select(1.0, -1.0, 2.0 * v - 1.0 < 0.0) * 1.16 * (1.0 - k) * r.yzw);
 }
 
 // (Read only where px sees it at all.)
@@ -1703,7 +1703,7 @@ fn readsW_(w: vec3f, land: vec2f, px: f32, W: ptr<function, array<vec4f, 5>>) {
 }
 
 fn held_(sq: f32) -> f32 {
-  return 1.0 / ((1.0 + 10.0 * sq));
+  return 1.0 / (1.0 + 10.0 * sq);
 }
 
 // (A part's own slope², so much of it.)
@@ -1717,7 +1717,7 @@ fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
   let hk: f32 = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
   mean_ = 0.0;
   let A: vec4f = softFrom_(Q[0], 1900.0, hills);
-  var h: f32 = hk * 400.0 * ((A.x - 0.34));
+  var h: f32 = hk * 400.0 * (A.x - 0.34);
   var sq: f32 = sq_(hk * 400.0, A.yzw);
   var r: f32 = 0.0;
   var s: f32 = 0.0;
@@ -1729,7 +1729,7 @@ fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
     let w0: vec4f = softFrom_(Q[1], 3900.0, px);
     let w1: vec4f = softFrom_(Q[2], 3900.0, px);
     let w2: vec4f = softFrom_(Q[3], 3900.0, px);
-    w = q + 2600.0 * ((vec3f(w0.x, w1.x, w2.x) - 0.5));
+    w = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
     // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
     J = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
   }
@@ -1739,7 +1739,7 @@ fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
     if (land.y > 0.0) {
       let a: vec4f = crestFrom_(W[0], 9000.0, px, J);
       let b: vec4f = crestFrom_(W[1], 3700.0, px, J);
-      mean_ = land.y * 420.0 * ((0.6 * a.x + 0.4 * b.x - 0.648));
+      mean_ = land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - 0.648);
       h += mean_;
       // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
       sq += sq_(land.y * 420.0 * 0.6, transpose(J) * a.yzw) + sq_(land.y * 420.0 * 0.4, transpose(J) * b.yzw);
@@ -1747,14 +1747,14 @@ fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
     if (land.x > 0.0) {
       C = crestFrom_(W[2], 5200.0, px, J);
       r = C.x;
-      h += land.x * 2500.0 * ((0.17 + 0.38 * r * r));
+      h += land.x * 2500.0 * (0.17 + 0.38 * r * r);
       sq += sq_(land.x * 2500.0 * 0.76 * r, transpose(J) * C.yzw);
       S = crestFrom_(W[3], 2100.0, px, J);
       s = S.x;
       var k: f32 = held_(sq);
-      let sK: f32 = 0.648 + k * ((s - 0.648));
-      h += land.x * 2500.0 * 0.25 * ((0.3 + 0.7 * r)) * sK;
-      sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, transpose(J) * C.yzw) + sq_(land.x * 2500.0 * 0.25 * ((0.3 + 0.7 * r)) * k, transpose(J) * S.yzw);
+      let sK: f32 = 0.648 + k * (s - 0.648);
+      h += land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
+      sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, transpose(J) * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, transpose(J) * S.yzw);
     }
   }
   // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
@@ -1764,27 +1764,27 @@ fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
   if (land.x > 0.0) {
     B = crestFrom_(W[4], 860.0, px, J);
     k = held_(sq);
-    let tK: f32 = 0.648 + k * ((B.x - 0.648));
-    h += land.x * 2500.0 * 0.14 * ((0.2 + 0.8 * s)) * tK;
-    fineRise_ += land.x * 2500.0 * 0.14 * ((0.2 + 0.8 * s)) * k * ((B.x - 0.648));
-    sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, transpose(J) * S.yzw) + sq_(land.x * 2500.0 * 0.14 * ((0.2 + 0.8 * s)) * k, transpose(J) * B.yzw);
+    let tK: f32 = 0.648 + k * (B.x - 0.648);
+    h += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * tK;
+    fineRise_ += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k * (B.x - 0.648);
+    sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, transpose(J) * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, transpose(J) * B.yzw);
   }
   B = softFrom_(Q[4], 620.0, hills);
   k = held_(sq);
-  h += hk * 120.0 * k * ((B.x - 0.5));
-  fineRise_ += hk * 120.0 * k * ((B.x - 0.5));
+  h += hk * 120.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 120.0 * k * (B.x - 0.5);
   sq += sq_(hk * 120.0 * k, B.yzw);
   if (land.x > 0.0) {
     B = crestFrom_(Q[5], 340.0, px, mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0));
     k = held_(sq);
-    h += land.x * 2500.0 * 0.06 * ((0.648 + k * ((B.x - 0.648))));
-    fineRise_ += land.x * 2500.0 * 0.06 * k * ((B.x - 0.648));
+    h += land.x * 2500.0 * 0.06 * (0.648 + k * (B.x - 0.648));
+    fineRise_ += land.x * 2500.0 * 0.06 * k * (B.x - 0.648);
     sq += sq_(land.x * 2500.0 * 0.06 * k, B.yzw);
   }
   B = softFrom_(Q[6], 210.0, hills);
   k = held_(sq);
-  h += hk * 34.0 * k * ((B.x - 0.5));
-  fineRise_ += hk * 34.0 * k * ((B.x - 0.5));
+  h += hk * 34.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 34.0 * k * (B.x - 0.5);
   sq += sq_(hk * 34.0 * k, B.yzw);
   slopes_ = sq;
   // (What it adds to its map's height, less near its sea: shored, which needs what it rises about: reliefAbout.)
@@ -1825,7 +1825,7 @@ fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
   st = st * 0.5 + 0.5;
   for (var l: i32 = 0; l < 4; l++) {
     let r: f32 = fr.u_levelReach[l];
-    let w_: f32 = select(0.0, ((1.0 - smoothstep(0.55 * r, 0.85 * r, off))) * fr.u_levelSeen[l], r > 0.0);
+    let w_: f32 = select(0.0, (1.0 - smoothstep(0.55 * r, 0.85 * r, off)) * fr.u_levelSeen[l], r > 0.0);
     if (w_ <= 0.0) {
       break;
     }
@@ -1838,7 +1838,7 @@ fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
       continue;
     }
     let at: vec2f = x - vec2f(tile) * 64.0 + 1.0;
-    let st3: vec3f = vec3f(((at + 0.5)) / 66.0, f32(slot - 1u));
+    let st3: vec3f = vec3f((at + 0.5) / 66.0, f32(slot - 1u));
     let s_: i32 = i32(slot) - 1;
     let k: f32 = w_ * fr.u_fade[s_ >> 2u][s_ & 3];
     m = mix(m, look_u_tiles(st3, 0.0), k);
@@ -1857,7 +1857,7 @@ fn overAt(d: vec3f, p: vec2f, m: vec4f, px: f32) -> f32 {
 fn seaAt(over: f32) -> vec3f {
   let down: f32 = max(0.0, -over);
   let water: vec3f = mix(vec3f(0.025, 0.085, 0.17), vec3f(0.05, 0.19, 0.28), 1.0 - smoothstep(40.0, 260.0, down));
-  return mix(water, vec3f(0.62, 0.66, 0.52), exp(-vec3f(0.32, 0.068, 0.059) * ((down + 1.5))));
+  return mix(water, vec3f(0.62, 0.66, 0.52), exp(-vec3f(0.32, 0.068, 0.059) * (down + 1.5)));
 }
 
 fn side_(m: f32, field: f32, s: f32) -> f32 {
@@ -1877,7 +1877,7 @@ fn wateredBy(wets: f32, share: f32) -> f32 {
 }
 
 fn poolOf(groves: f32, tops: f32, tan_: f32) -> f32 {
-  return smoothstep(0.658, 0.678, mix(tops, groves, 0.6)) * ((1.0 - smoothstep(0.05, 0.08, tan_)));
+  return smoothstep(0.658, 0.678, mix(tops, groves, 0.6)) * (1.0 - smoothstep(0.05, 0.08, tan_));
 }
 
 // (So high over its sea, m, for its covers; sealess: 1 where that does not reach, cover.ts inland.)
@@ -1929,107 +1929,107 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   s = max(s, 1e-6);
   // (A world without water's, by its caps, its old seas' floors and its high ground alone, at once: nothing of what follows is of one. The same as above.)
   if (world_.kit_.x > 0.5) {
-    let caps: f32 = side_(((world_.kit_.z - summer)) / 1.5, field, s);
-    let sea: f32 = side_(((world_.oldSea_ - ((above - craterUnder_)))) / 150.0, field, s);
-    let high: f32 = side_(((above - craterUnder_ - world_.kit_.w)) / 150.0, field, s);
+    let caps: f32 = side_((world_.kit_.z - summer) / 1.5, field, s);
+    let sea: f32 = side_((world_.oldSea_ - (above - craterUnder_)) / 150.0, field, s);
+    let high: f32 = side_((above - craterUnder_ - world_.kit_.w) / 150.0, field, s);
     cw0_ = caps;
-    cw14_ = ((1.0 - caps)) * sea;
-    cw11_ = ((1.0 - caps)) * ((1.0 - sea)) * high;
-    cw12_ = ((1.0 - caps)) * ((1.0 - sea)) * ((1.0 - high));
+    cw14_ = (1.0 - caps) * sea;
+    cw11_ = (1.0 - caps) * (1.0 - sea) * high;
+    cw12_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
     return;
   }
   let lw: f32 = log(max(wets, 1e-6));
   let W: f32 = 0.1823215567939546;
   var rest: f32 = 1.0;
-  var k: f32 = side_(((-1.0 - summer)) / 1.5, field, s);
+  var k: f32 = side_((-1.0 - summer) / 1.5, field, s);
   cw0_ = k;
   rest *= 1.0 - k;
-  k = side_(((3.0 - summer)) / 1.5, field, s);
-  let polar_: f32 = side_(((1100.0 - above)) / 300.0, field, s);
+  k = side_((3.0 - summer) / 1.5, field, s);
+  let polar_: f32 = side_((1100.0 - above) / 300.0, field, s);
   cw17_ = rest * k * polar_;
-  cw1_ = rest * k * ((1.0 - polar_));
+  cw1_ = rest * k * (1.0 - polar_);
   rest *= 1.0 - k;
   let wetE_: f32 = max(0.06, wetSoft_);
   if (wetTide_ > 0.0) {
-    k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * ((1.0 - smoothstep(0.03, 0.06, wetTan_))) * ((1.0 - side_(((-0.6931471805599453 - lw)) / W, field, s)));
-    let hot_: f32 = side_(((winter - 18.0)) / 1.5, field, s);
+    k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * (1.0 - smoothstep(0.03, 0.06, wetTan_)) * (1.0 - side_((-0.6931471805599453 - lw) / W, field, s));
+    let hot_: f32 = side_((winter - 18.0) / 1.5, field, s);
     cw27_ = rest * k * hot_;
-    cw28_ = rest * k * ((1.0 - hot_));
+    cw28_ = rest * k * (1.0 - hot_);
     rest *= 1.0 - k;
   }
   k = smoothstep(-0.4, 0.4, 1.0 - above);
   cw16_ = rest * k;
   rest *= 1.0 - k;
   // (Nothing of it on a slope, nor on dry ground far from its water.)
-  if (wetTan_ < 0.2 && ((wetLow_ < 10.2 || wets > 1.5))) {
+  if (wetTan_ < 0.2 && (wetLow_ < 10.2 || wets > 1.5)) {
     let ribbon_: f32 = side_(-lw / W, field, s);
-    let boggy_: f32 = side_(((3.0 - warm)) / 1.5, field, s);
-    let trees_: f32 = side_(((lw - 0.6312717768418578)) / W, field, s);
-    let swamp_: f32 = ((1.0 - boggy_)) * side_(((warm - 14.0)) / 1.5, field, s) * trees_ * ((1.0 - wetRun_));
+    let boggy_: f32 = side_((3.0 - warm) / 1.5, field, s);
+    let trees_: f32 = side_((lw - 0.6312717768418578) / W, field, s);
+    let swamp_: f32 = (1.0 - boggy_) * side_((warm - 14.0) / 1.5, field, s) * trees_ * (1.0 - wetRun_);
     let top_: f32 = mix(mix(1.25 + 0.95 * field, 0.3 + 0.25 * field, wetRun_) + 0.8 * swamp_, 6.0 + 2.2 * field, ribbon_);
     let deep_: f32 = mix(mix(mix(-2.0, -0.2, boggy_), -0.25, wetRun_), -0.3, ribbon_);
-    k = smoothstep(-wetE_, wetE_, top_ - wetLow_) * smoothstep(-wetE_, wetE_, wetLow_ - deep_) * ((1.0 - smoothstep(0.12, 0.2, wetTan_))) * mix(1.0, side_(((growing - 6.4)) / 1.5, field, s), ribbon_);
+    k = smoothstep(-wetE_, wetE_, top_ - wetLow_) * smoothstep(-wetE_, wetE_, wetLow_ - deep_) * (1.0 - smoothstep(0.12, 0.2, wetTan_)) * mix(1.0, side_((growing - 6.4) / 1.5, field, s), ribbon_);
     cw29_ = rest * k * ribbon_;
     // (A river's none: RUNS.)
-    let bogged_: f32 = boggy_ * ((1.0 - wetRun_));
-    cw26_ = rest * k * ((1.0 - ribbon_)) * bogged_;
-    cw25_ = rest * k * ((1.0 - ribbon_)) * swamp_;
-    cw24_ = rest * k * ((1.0 - ribbon_)) * ((1.0 - bogged_ - swamp_));
+    let bogged_: f32 = boggy_ * (1.0 - wetRun_);
+    cw26_ = rest * k * (1.0 - ribbon_) * bogged_;
+    cw25_ = rest * k * (1.0 - ribbon_) * swamp_;
+    cw24_ = rest * k * (1.0 - ribbon_) * (1.0 - bogged_ - swamp_);
     rest *= 1.0 - k;
     let rainy_: f32 = wets * max(0.02, 0.02 * warm + term);
-    let raised_: f32 = boggy_ * side_(((wetFloor_ - 0.85)) / 0.1 - 0.3, field, s) * ((1.0 - smoothstep(0.04, 0.08, wetTan_)));
-    let blanket_: f32 = side_(((rainy_ - 1.2)) / 0.15, field, s) * side_(((15.0 - summer)) / 1.5, field, s) * side_(((12.0 - warm)) / 1.5, field, s) * side_(((warm - 3.0)) / 1.5, field, s) * ((1.0 - smoothstep(0.1, 0.18, wetTan_)));
-    k = trees_ * ((1.0 - ((1.0 - raised_)) * ((1.0 - blanket_)))) * side_(((summer - 5.0)) / 1.5, field, s);
+    let raised_: f32 = boggy_ * side_((wetFloor_ - 0.85) / 0.1 - 0.3, field, s) * (1.0 - smoothstep(0.04, 0.08, wetTan_));
+    let blanket_: f32 = side_((rainy_ - 1.2) / 0.15, field, s) * side_((15.0 - summer) / 1.5, field, s) * side_((12.0 - warm) / 1.5, field, s) * side_((warm - 3.0) / 1.5, field, s) * (1.0 - smoothstep(0.1, 0.18, wetTan_));
+    k = trees_ * (1.0 - (1.0 - raised_) * (1.0 - blanket_)) * side_((summer - 5.0) / 1.5, field, s);
     cw26_ += rest * k;
     rest *= 1.0 - k;
   }
-  k = side_(((-0.6931471805599453 - lw)) / W, field, s);
-  let sand_: f32 = side_(((-2.4651040224918206 - lw)) / W, 0.0, 3.0 * s);
+  k = side_((-0.6931471805599453 - lw) / W, field, s);
+  let sand_: f32 = side_((-2.4651040224918206 - lw) / W, 0.0, 3.0 * s);
   cw15_ = rest * k * sand_;
-  let cold_: f32 = side_(((12.0 - warm)) / 1.5, field, s);
-  cw18_ = rest * k * ((1.0 - sand_)) * cold_;
-  cw9_ = rest * k * ((1.0 - sand_)) * ((1.0 - cold_));
+  let cold_: f32 = side_((12.0 - warm) / 1.5, field, s);
+  cw18_ = rest * k * (1.0 - sand_) * cold_;
+  cw9_ = rest * k * (1.0 - sand_) * (1.0 - cold_);
   rest *= 1.0 - k;
   let mass: f32 = 1.95 * clamp(belts, 0.0, 1.0);
-  let forest: f32 = side_(min(((growing + mass - 6.4)) / 1.5, ((lw - 0.6312717768418578)) / W), field, s);
+  let forest: f32 = side_(min((growing + mass - 6.4) / 1.5, (lw - 0.6312717768418578) / W), field, s);
   let rain_: f32 = wets * max(0.02, 0.02 * warm + term);
-  let drySummer_: f32 = side_(((0.07 - term)) / 0.02, field, s);
-  let rainDry_: f32 = drySummer_ * side_(((warm - 3.0)) / 1.5, field, s) * side_(((13.0 - warm)) / 1.5, field, s) * side_(((rain_ - 0.8)) / 0.15, field, s);
-  let rainWet_: f32 = side_(((rain_ - 1.5)) / 0.15, field, s) * side_(((23.0 - summer)) / 1.5, field, s) * side_(((11.0 - ((summer - warm)))) / 1.5, field, s);
-  k = drySummer_ * side_(((winter - -3.0)) / 1.5, field, s) * side_(((18.0 - winter)) / 1.5, field, s) * side_(((summer - 17.0)) / 1.5, field, s) * side_(((lw - -0.2876820724517809)) / W, field, s) * ((1.0 - forest * rainDry_));
+  let drySummer_: f32 = side_((0.07 - term) / 0.02, field, s);
+  let rainDry_: f32 = drySummer_ * side_((warm - 3.0) / 1.5, field, s) * side_((13.0 - warm) / 1.5, field, s) * side_((rain_ - 0.8) / 0.15, field, s);
+  let rainWet_: f32 = side_((rain_ - 1.5) / 0.15, field, s) * side_((23.0 - summer) / 1.5, field, s) * side_((11.0 - (summer - warm)) / 1.5, field, s);
+  k = drySummer_ * side_((winter - -3.0) / 1.5, field, s) * side_((18.0 - winter) / 1.5, field, s) * side_((summer - 17.0) / 1.5, field, s) * side_((lw - -0.2876820724517809) / W, field, s) * (1.0 - forest * rainDry_);
   cw21_ += rest * k;
   rest *= 1.0 - k;
   if (forest > 0.0) {
     let r: f32 = rest * forest;
-    let taiga: f32 = side_(((-1.0 - warm)) / 1.5, field, s);
-    let tropical: f32 = side_(((winter - 18.0)) / 1.5, field, s);
+    let taiga: f32 = side_((-1.0 - warm) / 1.5, field, s);
+    let tropical: f32 = side_((winter - 18.0) / 1.5, field, s);
     let jungle: f32 = side_(-dry / 10.0, field, s);
-    let evergreen_: f32 = side_(((winter - 4.0)) / 1.5, field, s);
-    let heath_: f32 = side_(((9.0 - ((summer - warm)))) / 1.5, field, s) * side_(((16.5 - summer)) / 1.5, field, s) * side_(((warm - 3.0)) / 1.5, field, s) * side_(((rain_ - 0.9)) / 0.15, field, s) * side_(0.001, field, s);
-    var mild_: f32 = r * ((1.0 - taiga)) * ((1.0 - tropical));
+    let evergreen_: f32 = side_((winter - 4.0) / 1.5, field, s);
+    let heath_: f32 = side_((9.0 - (summer - warm)) / 1.5, field, s) * side_((16.5 - summer) / 1.5, field, s) * side_((warm - 3.0) / 1.5, field, s) * side_((rain_ - 0.9) / 0.15, field, s) * side_(0.001, field, s);
+    var mild_: f32 = r * (1.0 - taiga) * (1.0 - tropical);
     cw3_ += r * taiga;
-    cw8_ += r * ((1.0 - taiga)) * tropical * jungle;
-    cw7_ += r * ((1.0 - taiga)) * tropical * ((1.0 - jungle));
-    let rainforest_: f32 = 1.0 - ((1.0 - rainWet_)) * ((1.0 - rainDry_));
-    let cloud_: f32 = side_(((2.5 - ((summer - warm)))) / 1.5, field, s) * side_(((warm - 9.0)) / 1.5, field, s) * side_(((above - 900.0)) / 300.0, field, s);
+    cw8_ += r * (1.0 - taiga) * tropical * jungle;
+    cw7_ += r * (1.0 - taiga) * tropical * (1.0 - jungle);
+    let rainforest_: f32 = 1.0 - (1.0 - rainWet_) * (1.0 - rainDry_);
+    let cloud_: f32 = side_((2.5 - (summer - warm)) / 1.5, field, s) * side_((warm - 9.0) / 1.5, field, s) * side_((above - 900.0) / 300.0, field, s);
     cw4_ += mild_ * cloud_;
     mild_ *= 1.0 - cloud_;
     cw22_ += mild_ * heath_;
-    cw23_ += mild_ * ((1.0 - heath_)) * rainforest_;
-    cw20_ += mild_ * ((1.0 - heath_)) * ((1.0 - rainforest_)) * evergreen_;
-    cw4_ += mild_ * ((1.0 - heath_)) * ((1.0 - rainforest_)) * ((1.0 - evergreen_));
+    cw23_ += mild_ * (1.0 - heath_) * rainforest_;
+    cw20_ += mild_ * (1.0 - heath_) * (1.0 - rainforest_) * evergreen_;
+    cw4_ += mild_ * (1.0 - heath_) * (1.0 - rainforest_) * (1.0 - evergreen_);
     rest *= 1.0 - forest;
   }
-  k = side_(((8.0 - summer)) / 1.5, field, s);
-  let moor_: f32 = side_(((6.0 - ((summer - warm)))) / 1.0, field, s) * side_(lw / W, field, s);
+  k = side_((8.0 - summer) / 1.5, field, s);
+  let moor_: f32 = side_((6.0 - (summer - warm)) / 1.0, field, s) * side_(lw / W, field, s);
   cw19_ += rest * k * moor_;
-  cw2_ += rest * k * ((1.0 - moor_));
+  cw2_ += rest * k * (1.0 - moor_);
   rest *= 1.0 - k;
-  let dry_: f32 = side_(max(-lw / W, ((winter - 18.0)) / 1.5), field, s);
-  let hot: f32 = side_(((warm - 18.0)) / 1.5, field, s);
+  let dry_: f32 = side_(max(-lw / W, (winter - 18.0) / 1.5), field, s);
+  let hot: f32 = side_((warm - 18.0) / 1.5, field, s);
   cw7_ += rest * dry_ * hot;
-  cw6_ += rest * dry_ * ((1.0 - hot));
-  cw5_ += rest * ((1.0 - dry_));
+  cw6_ += rest * dry_ * (1.0 - hot);
+  cw5_ += rest * (1.0 - dry_);
   // (What the world can have, kit.ts, worldGlsl.ts kit_ and oldSea_: no plants, their place badlands, frost-broken stone where cold; no water, no ice
   // but its caps, its ground by its past.)
   if (world_.kit_.y > 0.5) {
@@ -2076,12 +2076,12 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
 
 // A spot's summer warmth and rain, shifted by where it lies and how sunny its slope is (cover.ts shiftedBy).
 fn shiftedBy(summer: f32, rain: f32, floor_: f32, ridge: f32, hollow: f32, sunny: f32) -> vec2f {
-  return vec2f(summer - 2.0 * min(1.0, hollow / 30.0) + 3.0 * sunny, rain * ((1.0 + 0.35 * floor_ - 0.25 * ridge)) * ((1.0 - 0.4 * sunny)));
+  return vec2f(summer - 2.0 * min(1.0, hollow / 30.0) + 3.0 * sunny, rain * (1.0 + 0.35 * floor_ - 0.25 * ridge) * (1.0 - 0.4 * sunny));
 }
 
 // How the trees stand there (cover.ts standOf): how closed their roof, how fine its gaps, what they open over, moved by where it lies and how sunny.
 fn standHere(floor_: f32, ridge: f32, sunny: f32) -> vec3f {
-  return vec3f(1.0 * cw3_ + 1.0 * cw4_ + 1.0 * cw7_ + 1.0 * cw8_ + 1.0 * cw20_ + 1.0 * cw21_ + 1.0 * cw22_ + 1.0 * cw23_ + 1.0 * cw25_ + 1.0 * cw26_ + 1.0 * cw27_ + 1.0 * cw29_, 1.0 * cw8_, cw0_ * 1.0 + cw1_ * 1.0 + cw2_ * 1.0 + cw3_ * ((0.78 - 0.1 * ((ridge - floor_)) - -0.15 * sunny)) + cw4_ * ((0.74 - 0.12 * ((ridge - floor_)) - 0.2 * sunny)) + cw5_ * 1.0 + cw6_ * 1.0 + cw7_ * 2.0 + cw8_ * ((0.76 - 0.06 * ((ridge - floor_)) - 0.05 * sunny)) + cw9_ * 1.0 + cw10_ * 1.0 + cw11_ * 1.0 + cw12_ * 1.0 + cw13_ * 1.0 + cw14_ * 1.0 + cw15_ * 1.0 + cw16_ * 1.0 + cw17_ * 1.0 + cw18_ * 1.0 + cw19_ * 1.0 + cw20_ * ((0.74 - 0.12 * ((ridge - floor_)) - 0.2 * sunny)) + cw21_ * ((0.7 - 0.3 * ((ridge - floor_)) - 0.3 * sunny)) + cw22_ * ((0.5 - 0.6 * ((ridge - floor_)))) + cw23_ * ((0.78 - 0.1 * ((ridge - floor_)))) + cw24_ * 1.0 + cw25_ * 0.72 + cw26_ * 0.6 + cw27_ * 0.8 + cw28_ * 1.0 + cw29_ * 0.62 + cw30_ * 1.0 + cw31_ * 1.0);
+  return vec3f(1.0 * cw3_ + 1.0 * cw4_ + 1.0 * cw7_ + 1.0 * cw8_ + 1.0 * cw20_ + 1.0 * cw21_ + 1.0 * cw22_ + 1.0 * cw23_ + 1.0 * cw25_ + 1.0 * cw26_ + 1.0 * cw27_ + 1.0 * cw29_, 1.0 * cw8_, cw0_ * 1.0 + cw1_ * 1.0 + cw2_ * 1.0 + cw3_ * (0.78 - 0.1 * (ridge - floor_) - -0.15 * sunny) + cw4_ * (0.74 - 0.12 * (ridge - floor_) - 0.2 * sunny) + cw5_ * 1.0 + cw6_ * 1.0 + cw7_ * 2.0 + cw8_ * (0.76 - 0.06 * (ridge - floor_) - 0.05 * sunny) + cw9_ * 1.0 + cw10_ * 1.0 + cw11_ * 1.0 + cw12_ * 1.0 + cw13_ * 1.0 + cw14_ * 1.0 + cw15_ * 1.0 + cw16_ * 1.0 + cw17_ * 1.0 + cw18_ * 1.0 + cw19_ * 1.0 + cw20_ * (0.74 - 0.12 * (ridge - floor_) - 0.2 * sunny) + cw21_ * (0.7 - 0.3 * (ridge - floor_) - 0.3 * sunny) + cw22_ * (0.5 - 0.6 * (ridge - floor_)) + cw23_ * (0.78 - 0.1 * (ridge - floor_)) + cw24_ * 1.0 + cw25_ * 0.72 + cw26_ * 0.6 + cw27_ * 0.8 + cw28_ * 1.0 + cw29_ * 0.62 + cw30_ * 1.0 + cw31_ * 1.0);
 }
 
 // How much of it is wet ground (wetGround.ts WET_COVERS).
@@ -2097,20 +2097,20 @@ fn watered() -> f32 {
 // How far within its woods' limits (cover.ts forestMargin), wholly grown from THIN.within: 0 to 1.
 fn grownIn(growing: f32, belts: f32, wets_in: f32, field: f32) -> f32 {
   var wets = wets_in;
-  wets = wateredBy(wets * ((1.0 + 1.5066666666666664 * cw21_)), watered());
-  let m: f32 = min(((growing + 1.95 * clamp(belts, 0.0, 1.0) - 6.4)) / 1.5, ((log(max(wets, 1e-6)) - 0.6312717768418578)) / 0.1823215567939546) + field;
+  wets = wateredBy(wets * (1.0 + 1.5066666666666664 * cw21_), watered());
+  let m: f32 = min((growing + 1.95 * clamp(belts, 0.0, 1.0) - 6.4) / 1.5, (log(max(wets, 1e-6)) - 0.6312717768418578) / 0.1823215567939546) + field;
   return smoothstep(0.0, 2.0, m);
 }
 
 // How many of its woods' trees are firs, before their groves (cover.ts firShare).
 fn firShare(warm: f32, field: f32) -> f32 {
-  return ((9.0 - warm)) / 12.0 + 0.35 * field;
+  return (9.0 - warm) / 12.0 + 0.35 * field;
 }
 
 // The growing season's warmth (cover.ts growingWarmth).
 fn growingWarmth(mean: f32, half_: f32) -> f32 {
   let a: f32 = max(0.01, abs(half_));
-  let c: f32 = ((0.9 - mean)) / a;
+  let c: f32 = (0.9 - mean) / a;
   if (c <= -1.0) {
     return mean;
   }
@@ -2132,7 +2132,7 @@ fn choiceAt(q: vec3f, px: f32) -> f32 {
     t1_ = 0.5;
   }
   let fine: f32 = t1_;
-  return clamp(2.4 * ((0.55 * lookAt_(23, LOOK23_, q, 2093) + 0.3 * lookAt_(24, LOOK24_, q, 2093) + 0.15 * fine - 0.5)), -1.0, 1.0);
+  return clamp(2.4 * (0.55 * lookAt_(23, LOOK23_, q, 2093) + 0.3 * lookAt_(24, LOOK24_, q, 2093) + 0.15 * fine - 0.5), -1.0, 1.0);
 }
 
 // What the driest moment lacks of being wet enough, mm (cover.ts coverClimate; climate.ts wetEnough).
@@ -2144,11 +2144,11 @@ fn dryOf(rain: f32, driest: f32) -> f32 {
 // Its north's and its south's by how far north it is (north: 1; near the equator between them: no line along it).
 // Every cover's tone t (0 its plants, 1 its canopy, 2 its soil) summed by its share, the hemisphere h's (0 the north's, N_COVERS the south's).
 fn tonesOf(h: i32, t: i32) -> vec3f {
-  return cw0_ * fr.u_tones[((h + 0)) * 3 + t] + cw1_ * fr.u_tones[((h + 1)) * 3 + t] + cw2_ * fr.u_tones[((h + 2)) * 3 + t] + cw3_ * fr.u_tones[((h + 3)) * 3 + t] + cw4_ * fr.u_tones[((h + 4)) * 3 + t] + cw5_ * fr.u_tones[((h + 5)) * 3 + t] + cw6_ * fr.u_tones[((h + 6)) * 3 + t] + cw7_ * fr.u_tones[((h + 7)) * 3 + t] + cw8_ * fr.u_tones[((h + 8)) * 3 + t] + cw9_ * fr.u_tones[((h + 9)) * 3 + t] + cw10_ * fr.u_tones[((h + 10)) * 3 + t] + cw11_ * fr.u_tones[((h + 11)) * 3 + t] + cw12_ * fr.u_tones[((h + 12)) * 3 + t] + cw13_ * fr.u_tones[((h + 13)) * 3 + t] + cw14_ * fr.u_tones[((h + 14)) * 3 + t] + cw15_ * fr.u_tones[((h + 15)) * 3 + t] + cw16_ * fr.u_tones[((h + 16)) * 3 + t] + cw17_ * fr.u_tones[((h + 17)) * 3 + t] + cw18_ * fr.u_tones[((h + 18)) * 3 + t] + cw19_ * fr.u_tones[((h + 19)) * 3 + t] + cw20_ * fr.u_tones[((h + 20)) * 3 + t] + cw21_ * fr.u_tones[((h + 21)) * 3 + t] + cw22_ * fr.u_tones[((h + 22)) * 3 + t] + cw23_ * fr.u_tones[((h + 23)) * 3 + t] + cw24_ * fr.u_tones[((h + 24)) * 3 + t] + cw25_ * fr.u_tones[((h + 25)) * 3 + t] + cw26_ * fr.u_tones[((h + 26)) * 3 + t] + cw27_ * fr.u_tones[((h + 27)) * 3 + t] + cw28_ * fr.u_tones[((h + 28)) * 3 + t] + cw29_ * fr.u_tones[((h + 29)) * 3 + t] + cw30_ * fr.u_tones[((h + 30)) * 3 + t] + cw31_ * fr.u_tones[((h + 31)) * 3 + t];
+  return cw0_ * fr.u_tones[(h + 0) * 3 + t] + cw1_ * fr.u_tones[(h + 1) * 3 + t] + cw2_ * fr.u_tones[(h + 2) * 3 + t] + cw3_ * fr.u_tones[(h + 3) * 3 + t] + cw4_ * fr.u_tones[(h + 4) * 3 + t] + cw5_ * fr.u_tones[(h + 5) * 3 + t] + cw6_ * fr.u_tones[(h + 6) * 3 + t] + cw7_ * fr.u_tones[(h + 7) * 3 + t] + cw8_ * fr.u_tones[(h + 8) * 3 + t] + cw9_ * fr.u_tones[(h + 9) * 3 + t] + cw10_ * fr.u_tones[(h + 10) * 3 + t] + cw11_ * fr.u_tones[(h + 11) * 3 + t] + cw12_ * fr.u_tones[(h + 12) * 3 + t] + cw13_ * fr.u_tones[(h + 13) * 3 + t] + cw14_ * fr.u_tones[(h + 14) * 3 + t] + cw15_ * fr.u_tones[(h + 15) * 3 + t] + cw16_ * fr.u_tones[(h + 16) * 3 + t] + cw17_ * fr.u_tones[(h + 17) * 3 + t] + cw18_ * fr.u_tones[(h + 18) * 3 + t] + cw19_ * fr.u_tones[(h + 19) * 3 + t] + cw20_ * fr.u_tones[(h + 20) * 3 + t] + cw21_ * fr.u_tones[(h + 21) * 3 + t] + cw22_ * fr.u_tones[(h + 22) * 3 + t] + cw23_ * fr.u_tones[(h + 23) * 3 + t] + cw24_ * fr.u_tones[(h + 24) * 3 + t] + cw25_ * fr.u_tones[(h + 25) * 3 + t] + cw26_ * fr.u_tones[(h + 26) * 3 + t] + cw27_ * fr.u_tones[(h + 27) * 3 + t] + cw28_ * fr.u_tones[(h + 28) * 3 + t] + cw29_ * fr.u_tones[(h + 29) * 3 + t] + cw30_ * fr.u_tones[(h + 30) * 3 + t] + cw31_ * fr.u_tones[(h + 31) * 3 + t];
 }
 
 fn toneOf(north: f32, cover: i32, tone: i32) -> vec3f {
-  return mix(fr.u_tones[((32 + cover)) * 3 + tone], fr.u_tones[cover * 3 + tone], north);
+  return mix(fr.u_tones[(32 + cover) * 3 + tone], fr.u_tones[cover * 3 + tone], north);
 }
 
 // The sun's light on the land so high over its sea (radii), as much as the air leaves; on a world without water setting at the land's own horizon (air.ts
@@ -2161,7 +2161,7 @@ fn sunOnLand(up: f32, sun: f32) -> vec3f {
 fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3f>, from_: ptr<function, vec3f>) {
   let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;
-  let star: vec3f = fr.u_star * ((fr.u_eye / 3.1415927));
+  let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
   let sunDirect: vec3f = star * fr.u_sunShows * sunOnLand(up, sun.y);
   *ambient = star * fr.u_sunShows * skyLightAt(up, sun.y);
   *direct = sunDirect;
@@ -2197,7 +2197,7 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
   mistVeil(high, direct, ambient, (*from_).y);
   // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
-  *ambient += fr.u_night * ((fr.u_eye / 3.1415927));
+  *ambient += fr.u_night * (fr.u_eye / 3.1415927);
 }
 
 // (The light the land's functions read: the eye's, but in a program that lights pixel by pixel (glTrial.ts's terrain: its own LIGHT_DIRECT, LIGHT_AMBIENT).)
@@ -2209,13 +2209,13 @@ fn edge(v: f32, w: f32) -> f32 {
 fn stone(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
   let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
   let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
-  let shade: f32 = clamp(1.04 + 0.95 * ((dot(n, sky) - 0.6)), 0.45, 1.35);
-  let sun: f32 = clamp(1.0 + 1.0 * ((dot(n, fr.u_sunTo) - 0.62)), 0.55, 1.4);
+  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
+  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
   // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
   // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
   // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
-  let shaded: vec3f = landAmbient_ * shade * sky_ + landGround_ * ((0.5 - 0.5 * n.y));
-  return c * ((shaded + landDirect_ * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02)));
+  let shaded: vec3f = landAmbient_ * shade * sky_ + landGround_ * (0.5 - 0.5 * n.y);
+  return c * (shaded + landDirect_ * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
 }
 
 // How much of the event horizon whoever walks hides from there: its light is broad, their shadow softer and fainter the farther it falls.
@@ -2229,16 +2229,16 @@ fn hidden(at: vec3f) -> f32 {
   let off: f32 = length(far - to.xz * k);
   let soft: f32 = 0.05 + length(to.xz) * k * 2.6 / max(length(fr.u_stands.xz), 2.0);
   let high: f32 = at.y + to.y * k - fr.u_stands.y;
-  return min(0.85, 0.3 / ((0.2 + soft))) * ((1.0 - smoothstep(0.24 - soft, 0.24 + soft, off))) * ((1.0 - smoothstep(1.75 - soft, 1.75 + soft, high))) * step(-0.5, high);
+  return min(0.85, 0.3 / (0.2 + soft)) * (1.0 - smoothstep(0.24 - soft, 0.24 + soft, off)) * (1.0 - smoothstep(1.75 - soft, 1.75 + soft, high)) * step(-0.5, high);
 }
 
 // The event horizon's waves, thrown from it, broader the farther: about 1 (as the 2D game's, lib/glSpill.ts).
 fn shimmer(p: vec3f) -> f32 {
   let wide: f32 = 1.0 + abs(p.z) / 3.0;
-  var q: vec2f = vec2f(p.x, p.y - gate_.gateOn_.w) / ((2.600 * wide));
-  let by: f32 = gate_.gateOn_.y * 0.72 * min(1.0, abs(p.z) / 1.6) / ((1.0 + abs(p.z) / 22.0)) * ((1.0 - smoothstep(0.7, 2.1, length(q))));
+  var q: vec2f = vec2f(p.x, p.y - gate_.gateOn_.w) / (2.600 * wide);
+  let by: f32 = gate_.gateOn_.y * 0.72 * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
   q.y += 0.721 * log(wide);
-  return 1.0 + by * ((2.0 * look_u_gateWaves(q / 4.0 + 0.5, 0.0).x - 1.0));
+  return 1.0 + by * (2.0 * look_u_gateWaves(q / 4.0 + 0.5, 0.0).x - 1.0);
 }
 
 fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
@@ -2252,23 +2252,23 @@ fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function,
   // is to the way between them, over the square of their distance. At most as much as a sky of it would give.)
   var e: f32 = 0.0;
   for (var i: i32 = 0; i < 12; i++) {
-    let r: f32 = sqrt(((f32(i) + 0.5)) / 12.0) * gate_.gateDisc_.w;
+    let r: f32 = sqrt((f32(i) + 0.5) / 12.0) * gate_.gateDisc_.w;
     let a: f32 = f32(i) * 2.39996;
     var v: vec3f = vec3f(cos(a) * r, gate_.gateOn_.w + sin(a) * r, 0.0);
     let shows: f32 = step(gate_.gateOn_.z, v.y);
     v -= at;
     let d2: f32 = dot(v, v) + 0.5;
-    e += shows * max(0.0, dot(n, v)) * abs(v.z) / ((d2 * d2));
+    e += shows * max(0.0, dot(n, v)) * abs(v.z) / (d2 * d2);
   }
   *blue = gate_.gateDisc_.xyz * min(3.1415927, e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0);
   // (The kawoosh: a big soft ball of the same light, a little round what faces away; the ring and its disc hide half of it from behind them.)
   if (gate_.gatePlume_.y > 0.0) {
     var v: vec3f = vec3f(0.0, gate_.gateOn_.w, gate_.gatePlume_.x) - at;
     let d2: f32 = dot(v, v);
-    let faces: f32 = max(0.0, ((dot(n, v) / sqrt(d2 + 0.01) + 0.25)) / 1.25);
-    *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / ((gate_.gatePlume_.y * gate_.gatePlume_.y + d2)) * select(1.0, 0.5, at.z < 0.0);
+    let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
+    *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / (gate_.gatePlume_.y * gate_.gatePlume_.y + d2) * select(1.0, 0.5, at.z < 0.0);
   }
-  *blue *= ((1.0 - hidden(at))) * ((1.0 - smoothstep(60.0, 100.0, off)));
+  *blue *= (1.0 - hidden(at)) * (1.0 - smoothstep(60.0, 100.0, off));
   // (Each lit chevron: a small lamp, its candela over the square of the distance.)
   for (var i: i32 = 0; i < 9; i++) {
     if (f32(i) >= gate_.gateChevrons_.w) {
@@ -2276,7 +2276,7 @@ fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function,
     }
     var v: vec3f = gate_.gateLamps_[i].xyz - at;
     let d2: f32 = dot(v, v);
-    *orange += gate_.gateChevrons_.xyz * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / ((d2 + 0.05));
+    *orange += gate_.gateChevrons_.xyz * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / (d2 + 0.05);
   }
 }
 
@@ -2292,9 +2292,9 @@ fn torchOn(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   let d: f32 = sqrt(d2);
   let l: vec3f = v / max(d, 1e-4);
   let a: f32 = dot(l, torch_.torchTo_.xyz);
-  let cone: f32 = torch_.torchMore_.x * smoothstep(torch_.torchCone_.x, torch_.torchCone_.y, a) + ((1.0 - torch_.torchMore_.x)) * smoothstep(torch_.torchCone_.z, torch_.torchCone_.w, a);
-  let faces: f32 = clamp(((wrap - dot(n, l))) / ((1.0 + wrap)), 0.0, 1.0);
-  let lit: vec3f = torch_.torchLight_.xyz * ((cone * faces * ((1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d))) * smoothstep(0.15, 0.4, d) / ((d2 + torch_.torchAt_.w))));
+  let cone: f32 = torch_.torchMore_.x * smoothstep(torch_.torchCone_.x, torch_.torchCone_.y, a) + (1.0 - torch_.torchMore_.x) * smoothstep(torch_.torchCone_.z, torch_.torchCone_.w, a);
+  let faces: f32 = clamp((wrap - dot(n, l)) / (1.0 + wrap), 0.0, 1.0);
+  let lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
   return lit;
 }
 
@@ -2327,13 +2327,13 @@ fn ownClimate() {
 }
 
 fn fireMix(n: u32) -> u32 {
-  var h: u32 = ((n ^ ((n >> 15u)))) * 0x2c1b3c6du;
-  h = ((h ^ ((h >> 12u)))) * 0x297a2d39u;
-  return h ^ ((h >> 15u));
+  var h: u32 = (n ^ (n >> 15u)) * 0x2c1b3c6du;
+  h = (h ^ (h >> 12u)) * 0x297a2d39u;
+  return h ^ (h >> 15u);
 }
 
 fn rag(p: vec2f, size: f32, s: f32) -> f32 {
-  return 0.5 * sin(p.x / size + 1.9 * sin(p.y / ((1.7 * size)) + s) + s) + 0.5 * sin(p.y / ((0.83 * size)) + 1.7 * sin(p.x / ((1.3 * size)) - s) + 2.1 * s);
+  return 0.5 * sin(p.x / size + 1.9 * sin(p.y / (1.7 * size) + s) + s) + 0.5 * sin(p.y / (0.83 * size) + 1.7 * sin(p.x / (1.3 * size) - s) + 2.1 * s);
 }
 
 fn fireAt(q: vec3f, px: f32) {
@@ -2347,7 +2347,7 @@ fn fireAt(q: vec3f, px: f32) {
   fireAshYears_ = 1000000000.0;
   var nearest_: f32 = 1e30;
   for (var n: i32 = 0; n < fr.u_fireCount; n++) {
-    if (((fireMask_ & ((1 << u32(n))))) == 0) {
+    if ((fireMask_ & (1 << u32(n))) == 0) {
       continue;
     }
     let o: i32 = 21 * n;
@@ -2358,7 +2358,7 @@ fn fireAt(q: vec3f, px: f32) {
     let C: vec4f = fr.u_fires[o + 2];
     let p: vec2f = vec2f(dot(to, B.xyz), dot(to, C.xyz));
     let r: f32 = length(p);
-    if (r > 1.35 * foot + 900.0 || ((r > 1000.0 && dot(to, to) > 1.1 * r * r))) {
+    if (r > 1.35 * foot + 900.0 || (r > 1000.0 && dot(to, to) > 1.1 * r * r)) {
       continue;
     }
     let live_: bool = A.w > 0.0;
@@ -2396,9 +2396,9 @@ fn fireAt(q: vec3f, px: f32) {
       let first_: f32 = floor(F.w / 4096.0);
       let sways: vec2f = vec2f(first_, F.w - 4096.0 * first_) * 0.0015339807878856412;
       let t: f32 = clamp(along / long_, 0.0, 1.0);
-      let off: f32 = p.y * F.x - p.x * F.y - long_ * t * ((0.09 * sin(along / ((0.23 * long_)) + sways.x) + 0.02 * sin(along / ((0.071 * long_)) + sways.y)));
-      let w: f32 = half_ * ((0.28 + 0.72 * smoothstep(0.0, 0.75, t))) * ((1.0 + 0.5 * wide));
-      let k: f32 = max(max(((along - ((long_ - 1.5 * w)))) / ((1.5 * w)), -along / w), 0.0);
+      let off: f32 = p.y * F.x - p.x * F.y - long_ * t * (0.09 * sin(along / (0.23 * long_) + sways.x) + 0.02 * sin(along / (0.071 * long_) + sways.y));
+      let w: f32 = half_ * (0.28 + 0.72 * smoothstep(0.0, 0.75, t)) * (1.0 + 0.5 * wide);
+      let k: f32 = max(max((along - (long_ - 1.5 * w)) / (1.5 * w), -along / w), 0.0);
       let e: f32 = w * sqrt(max(0.0, 1.0 - k * k)) - abs(off) + 12.0 * fray;
       if (years == 0.0) {
         fireMolten_ = max(fireMolten_, e);
@@ -2407,14 +2407,14 @@ fn fireAt(q: vec3f, px: f32) {
         continue;
       }
       let high: f32 = F.z * smoothstep(0.0, max(22.0, 2.0 * px), e);
-      fireThick_ = max(fireThick_, high + 0.45 * smoothstep(0.0, 10.0, e) * ((1.0 - smoothstep(1.5, 5.0, px))) * ((0.6 * rag(p, 3.1, sways.x) + 0.4 * rag(p, 1.3, sways.x + 4.0))));
+      fireThick_ = max(fireThick_, high + 0.45 * smoothstep(0.0, 10.0, e) * (1.0 - smoothstep(1.5, 5.0, px)) * (0.6 * rag(p, 3.1, sways.x) + 0.4 * rag(p, 1.3, sways.x + 4.0)));
       if (years < fireYears_) {
         fireYears_ = years;
         fireEdge_ = e;
       }
     }
     if (live_ && ash_.w == 0.0 && crater > 0.0) {
-      let e: f32 = 0.45 * crater * ((1.0 + 0.12 * wide)) - r;
+      let e: f32 = 0.45 * crater * (1.0 + 0.12 * wide) - r;
       fireMolten_ = max(fireMolten_, e);
       if (e > 0.0) {
         fireYears_ = 0.0;
@@ -2422,10 +2422,10 @@ fn fireAt(q: vec3f, px: f32) {
       }
     }
     if (live_ && C.w > 0.0) {
-      let far: f32 = ash_.x * ((1.0 + 0.25 * wide));
+      let far: f32 = ash_.x * (1.0 + 0.25 * wide);
       let to2: vec2f = ash_.yz;
       let down: f32 = dot(p, to2);
-      let plume: f32 = length(vec3f(max(0.0, down) / 2.6, ((p.y * to2.x - p.x * to2.y)) / 0.5, min(0.0, down) * 3.0)) / far;
+      let plume: f32 = length(vec3f(max(0.0, down) / 2.6, (p.y * to2.x - p.x * to2.y) / 0.5, min(0.0, down) * 3.0)) / far;
       let ash: f32 = 1.0 - smoothstep(0.75, 1.0, min(r / far, plume) + 0.06 * fray);
       if (ash > fireAsh_) {
         fireAsh_ = ash;
@@ -2434,19 +2434,19 @@ fn fireAt(q: vec3f, px: f32) {
     }
     if (D.z > 0.0) {
       let s: vec2f = p - D.xy;
-      let e: f32 = D.z * ((1.0 + 0.14 * rag(p, 37.0, at))) - length(s);
+      let e: f32 = D.z * (1.0 + 0.14 * rag(p, 37.0, at)) - length(s);
       if (e > fireField_) {
         fireField_ = e;
         for (var i: i32 = 0; e > -30.0 && i < 8; i++) {
-          let two_: vec4f = fr.u_fires[o + 17 + ((i >> 1u))];
-          let one_: vec2f = select(two_.zw, two_.xy, ((i & 1)) == 0);
+          let two_: vec4f = fr.u_fires[o + 17 + (i >> 1u)];
+          let one_: vec2f = select(two_.zw, two_.xy, (i & 1) == 0);
           let w: f32 = one_.y;
           let east_: f32 = floor(one_.x / 4096.0);
-          let off: f32 = length(s - ((vec2f(east_, one_.x - 4096.0 * east_) - 2048.0)) * 0.125);
+          let off: f32 = length(s - (vec2f(east_, one_.x - 4096.0 * east_) - 2048.0) * 0.125);
           if (w * 1.14 - off < firePool_) {
             continue;
           }
-          let in_: f32 = w * ((1.0 + 0.13 * rag(s, 0.55 * w, f32(i)))) - off;
+          let in_: f32 = w * (1.0 + 0.13 * rag(s, 0.55 * w, f32(i))) - off;
           if (in_ > firePool_) {
             firePool_ = in_;
             firePoolWide_ = w;
@@ -2463,10 +2463,10 @@ fn fireShares(warm: f32, wets: f32, field: f32, noPlants: f32) -> vec3f {
   if (!lava && fireAsh_ <= 0.0) {
     return vec3f(0.0);
   }
-  let back: f32 = 150.0 * exp2(max(0.0, ((24.0 - warm)) / 6.0)) * ((1.0 + 6.0 * ((1.0 - smoothstep(0.3, 1.2, wets))))) * ((1.0 + 0.5 * field));
+  let back: f32 = 150.0 * exp2(max(0.0, (24.0 - warm) / 6.0)) * (1.0 + 6.0 * (1.0 - smoothstep(0.3, 1.2, wets))) * (1.0 + 0.5 * field);
   let stage: f32 = select(fireYears_ / back, 0.0, noPlants > 0.5);
   var o: vec3f = select(vec3f(0.0), select(select(vec3f(0.0), vec3f(0.0, 1.0, 0.0), stage < 1.0), vec3f(1.0, 0.0, 0.0), stage < 0.18), lava);
-  let ashes: f32 = select(fireAshYears_ / ((0.5 * back)), 0.0, noPlants > 0.5);
+  let ashes: f32 = select(fireAshYears_ / (0.5 * back), 0.0, noPlants > 0.5);
   if (fireAsh_ > 0.5 && !(lava && fireYears_ <= fireAshYears_)) {
     if (ashes < 0.18) {
       o = vec3f(0.0, 0.0, 1.0);
@@ -2522,13 +2522,13 @@ fn fired(warm: f32, wets: f32, field: f32, above: f32) {
   cw29_ *= 1.0 - burnt_;
   cw30_ *= 1.0 - burnt_;
   cw31_ *= 1.0 - burnt_;
-  cw30_ += k * ((laid.x + laid.z));
+  cw30_ += k * (laid.x + laid.z);
   burntAsh_ = k * laid.z;
   cw31_ += k * laid.y;
 }
 
 fn crownsLess(wets: f32, fire: f32) -> f32 {
-  return cw7_ * 0.2125 * ((1.0 - smoothstep(0.38, 0.62, fire))) + cw20_ * 0.5 * ((1.0 - smoothstep(2.2, 3.2, wets)));
+  return cw7_ * 0.2125 * (1.0 - smoothstep(0.38, 0.62, fire)) + cw20_ * 0.5 * (1.0 - smoothstep(2.2, 3.2, wets));
 }
 
 fn crownsGrown(grown: f32) -> f32 {
@@ -2551,11 +2551,11 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {
   let wets: f32 = rainHere / max(0.02, 0.02 * warm + own_.z);
   let field: f32 = choiceAt(q, px);
   // (Its borders a pixel wide: how much its margins change across one.)
-  let s: f32 = 0.6 * ((fwidth(field) + fwidth(summer) / 1.5)) + 0.002;
+  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
   let growing: f32 = growingWarmth(warm, half_);
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
-  wetLow_ = select(-pieceWater_.x, 1000.0, !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > 0.05 || gravelOf(pieceWater_.w) > 0.45 || ((pieceWater_.y < 0.0118 && seasOwn(-pieceWater_.x, high - fr.u_land.x))));
+  wetLow_ = select(-pieceWater_.x, 1000.0, !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > 0.05 || gravelOf(pieceWater_.w) > 0.45 || (pieceWater_.y < 0.0118 && seasOwn(-pieceWater_.x, high - fr.u_land.x)));
   wetSoft_ = 0.6 * fwidth(pieceWater_.x);
   wetRun_ = step(0.0118, pieceWater_.y);
   // (n as the chart's origin has it, its up y: sunnyOf.)
@@ -2724,7 +2724,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {
   woodedC_ = 1.00 * cw3_ + 1.00 * cw4_ + 0.25 * cw7_ + 1.00 * cw8_ + 0.10 * cw16_ + 1.00 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.00 * cw23_ + 0.50 * cw24_ + 0.70 * cw25_ + 0.12 * cw26_ + 1.00 * cw27_ + 0.60 * cw29_ + 0.40 * cw31_;
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
   // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)
-  woodedC_ -= 0.50 * cw24_ * ((1.0 - smoothstep(0.75, 0.95, wetLow_)));
+  woodedC_ -= 0.50 * cw24_ * (1.0 - smoothstep(0.75, 0.95, wetLow_));
   let grown_: f32 = grownIn(growing, 0.0, wets, field);
   crownsC_ = max(0.0, woodedC_ - crownsLess(wets, mix(lookAt_(35, LOOK35_, q, 2091), 0.5, fades(px, 700.0)))) * crownsGrown(grown_);
   woodedC_ *= 0.20 + 0.80 * grown_;
@@ -2737,7 +2737,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {
   snowNow_ = tone(mix(-1.0, world_.kit_.z, world_.kit_.x) - seasonC_, 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if ((fr.u_fireCount > 0 && fireMask_ != 0)) {
-    snowNow_ *= ((1.0 - smoothstep(-28.0, -6.0, fireField_))) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
+    snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
   }
 }
 
@@ -2748,36 +2748,36 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   let stones: f32 = gravelOf(w.w);
   let wet_: f32 = wetGround();
   // (A bog's pools of brown water, their share alone where a pixel is too wide to see them; none under its snow.)
-  let bog_: f32 = cw26_ * ((1.0 - snowNow_));
+  let bog_: f32 = cw26_ * (1.0 - snowNow_);
   if (bog_ > 0.01) {
-    poolK_ = bog_ * mix(poolOf(lookAt_(13, LOOK13_, q, 43), lookAt_(11, LOOK11_, q, 41), wetTan_), 0.15 * ((1.0 - smoothstep(0.05, 0.08, wetTan_))), smoothstep(6.0, 30.0, px));
+    poolK_ = bog_ * mix(poolOf(lookAt_(13, LOOK13_, q, 43), lookAt_(11, LOOK11_, q, 41), wetTan_), 0.15 * (1.0 - smoothstep(0.05, 0.08, wetTan_)), smoothstep(6.0, 30.0, px));
     filmK_ = 0.8 * poolK_;
   }
   if (w.x <= -59.0 && w.y <= 0.0 && w.z == 0.0 && stones <= 0.0) {
     return;
   }
   let n: f32 = mix(0.6 * lookAt_(11, LOOK11_, q, 41) + 0.4 * lookAt_(13, LOOK13_, q, 43), 0.5, smoothstep(8.0, 60.0, px)) - 0.5;
-  saltK_ = smoothstep(0.18, 0.48, w.z * ((1.0 + 1.2 * n))) * smoothstep(0.91, 0.97, ny);
+  saltK_ = smoothstep(0.18, 0.48, w.z * (1.0 + 1.2 * n)) * smoothstep(0.91, 0.97, ny);
   // (Its wet season's film of still water: nearWater.ts FILM.)
   if (saltK_ > 0.0) {
     let turn: f32 = mix(-fr.u_season, fr.u_season, north_);
-    filmK_ = max(filmK_, smoothstep(0.35, 0.6, w.z) * smoothstep(0.6, 0.8, 0.5 + 0.5 * turn * clamp(((own_.z - 0.14)) / 0.14, -1.0, 1.0) + 0.3 * n));
+    filmK_ = max(filmK_, smoothstep(0.35, 0.6, w.z) * smoothstep(0.6, 0.8, 0.5 + 0.5 * turn * clamp((own_.z - 0.14) / 0.14, -1.0, 1.0) + 0.3 * n));
   }
   // (What grows out of wet ground's water stands in black mud, where a bare bank has its gravel: wetGround.ts.)
-  gravelK_ = ((1.0 - wet_)) * 0.9 * smoothstep(0.2, 0.5, stones + 0.3 * n * step(0.04, stones));
+  gravelK_ = (1.0 - wet_) * 0.9 * smoothstep(0.2, 0.5, stones + 0.3 * n * step(0.04, stones));
   // (Its shore's as wide as a pixel sees it.)
   let soft: f32 = 0.5 * dD;
-  var shore: f32 = ((1.0 - wet_)) * smoothstep(-1.3 - soft, -0.15 + soft, w.x + 1.6 * n);
+  var shore: f32 = (1.0 - wet_) * smoothstep(-1.3 - soft, -0.15 + soft, w.x + 1.6 * n);
   dampK_ = smoothstep(-0.3 - soft, -0.02 + soft, w.x + 0.15 * n);
   mudK_ = wet_ * smoothstep(-0.4 - soft, -0.04 + soft, w.x + 0.5 * n);
   riverK_ = smoothstep(0.3, 0.7, w.y / 0.023622047244094488);
-  shareK_ = clamp(((w.y - 0.023622047244094488)) / 0.9763779527559056, 0.0, 1.0);
+  shareK_ = clamp((w.y - 0.023622047244094488) / 0.9763779527559056, 0.0, 1.0);
   // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
   shore = max(shore, min(1.0, 1.7 * shareK_));
   dampK_ = max(dampK_, min(1.0, mix(1.7, 2.9, gravelK_) * shareK_));
   waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
-  filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * ((1.0 - smoothstep(0.7, 1.9, w.x))) * ((1.0 - smoothstep(0.3, 0.7, snowNow_))));
+  filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
   bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
   let gravel: vec3f = mix(vec3f(0.600, 0.570, 0.500), soilC_, 0.35);
   soilC_ = mix(soilC_, gravel, max(gravelK_, 0.7 * shore));
@@ -2796,7 +2796,7 @@ fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
   let w: vec4f = pieceWater_;
   let deep: f32 = max(0.0, w.x);
   let salt: f32 = clamp(w.z, 0.0, 1.0);
-  c *= mix(vec3f(1.0), vec3f(0.62, 0.62, 0.66), dampK_ * ((1.0 - 0.5 * saltK_))) * ((1.0 - 0.18 * filmK_));
+  c *= mix(vec3f(1.0), vec3f(0.62, 0.62, 0.66), dampK_ * (1.0 - 0.5 * saltK_)) * (1.0 - 0.18 * filmK_);
   c = mix(c, vec3f(0.085, 0.060, 0.040), 0.92 * poolK_);
   if (waterK_ <= 0.0) {
     return c;
@@ -2806,10 +2806,10 @@ fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
   var own: vec3f = mix(still, vec3f(0.060, 0.160, 0.240), riverK_);
   // (Black in a swamp, brown in a bog, over the peat and the leaves that stain it: docs/biomes-plan/04.)
   // (Not a river's where most of its pixel is its bank: near one its water runs clear between its reeds.)
-  own = mix(own, vec3f(0.100, 0.100, 0.070), ((1.0 - riverK_ * step(w.x, 0.0))) * ((1.0 - smoothstep(0.7, 1.9, deep))) * clamp(0.9 * ((cw25_ + cw26_)) + 0.5 * cw24_, 0.0, 1.0));
+  own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
   own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
-  let ice: f32 = max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, ((-1.0 - ((seasonC_ - 1.5 * fieldC_)) + sooner)) / 0.3));
+  let ice: f32 = max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3));
   iceK_ = waterK_ * ice;
   if (ice > 0.0) {
     let blown: f32 = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));
@@ -2831,7 +2831,7 @@ fn platesAt(p: vec2f) -> vec2f {
   for (var k: i32 = 0; k < 9 + fr.u_zero; k++) {
     let o: vec2f = c + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
     let h: f32 = fireHash(o);
-    let d: f32 = length(o + vec2f(h, fireHash(o + 57.0)) - p) * ((0.75 + 0.5 * fireHash(o + 113.0)));
+    let d: f32 = length(o + vec2f(h, fireHash(o + 57.0)) - p) * (0.75 + 0.5 * fireHash(o + 113.0));
     if (d < a) {
       b = a;
       a = d;
@@ -2873,7 +2873,7 @@ fn fireFar(c_in: vec3f, laid: vec3f) -> vec3f {
   c = mix(c, rock * mix(1.0, clamp(dot(c, vec3f(0.3, 0.5, 0.2)) / 0.3, 0.6, 1.5), 0.35), laid.x);
   c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), laid.y * 0.75 * 0.4);
   c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * laid.z);
-  return mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * ((1.0 - burnt_)) * smoothstep(0.1, 0.5, fireAsh_) * ((1.0 - smoothstep(15.0, 120.0, fireAshYears_))));
+  return mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)));
 }
 
 fn fireOver(c_in: vec3f, px: f32) -> vec3f {
@@ -2881,11 +2881,11 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
   let p: vec2f = firePlace_;
   if (sinterK_ > 0.0) {
     let life: f32 = 1.0 - world_.kit_.y;
-    let out_: f32 = -firePool_ * mix(2.0, 1.0, life) * ((1.0 + 0.45 * rag(p, 1.9, 3.0) + 0.3 * rag(p, 0.7, 5.0))) * 9.0 / ((4.0 + firePoolWide_));
+    let out_: f32 = -firePool_ * mix(2.0, 1.0, life) * (1.0 + 0.45 * rag(p, 1.9, 3.0) + 0.3 * rag(p, 0.7, 5.0)) * 9.0 / (4.0 + firePoolWide_);
     let by: f32 = 0.35 + 0.5 * px;
     var ring: vec3f = mix(mix(vec3f(0.860, 0.820, 0.550), vec3f(0.820, 0.740, 0.260), life), mix(vec3f(0.760, 0.700, 0.550), vec3f(0.800, 0.470, 0.160), life), smoothstep(0.7 - by, 0.7 + by, out_));
     ring = mix(ring, mix(vec3f(0.680, 0.640, 0.580), vec3f(0.500, 0.300, 0.180), life), smoothstep(1.9 - by, 1.9 + by, out_));
-    c = mix(c, ring * ((0.96 + 0.08 * rag(p, 0.45, 2.0))), sinterK_ * 0.9 * ((1.0 - smoothstep(3.8, 6.0, out_))));
+    c = mix(c, ring * (0.96 + 0.08 * rag(p, 0.45, 2.0)), sinterK_ * 0.9 * (1.0 - smoothstep(3.8, 6.0, out_)));
     let water: vec3f = mix(vec3f(0.360, 0.680, 0.660), vec3f(0.060, 0.340, 0.520), smoothstep(0.15, 0.6, firePool_ / firePoolWide_));
     c = mix(c, water, springK_);
   }
@@ -2909,35 +2909,35 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
     let wide: vec2f = t2_;
     let seenNear: f32 = 1.0 - smoothstep(0.3, 0.9, px);
     let seenWide: f32 = 1.0 - smoothstep(1.6, 5.0, px);
-    let cracks: f32 = max(seenNear * ((1.0 - smoothstep(0.02, 0.04 + 0.08 * near.y + 0.5 * px, near.x))), seenWide * ((1.0 - smoothstep(0.01, 0.02 + 0.06 * wide.y + 0.1 * px, wide.x))));
+    let cracks: f32 = max(seenNear * (1.0 - smoothstep(0.02, 0.04 + 0.08 * near.y + 0.5 * px, near.x)), seenWide * (1.0 - smoothstep(0.01, 0.02 + 0.06 * wide.y + 0.1 * px, wide.x)));
     var rock: vec3f = mix(vec3f(0.170, 0.165, 0.170), vec3f(0.300, 0.285, 0.280), smoothstep(10.0, 1200.0, fireYears_));
-    rock *= ((0.86 + 0.28 * mix(0.5, wide.y, seenWide))) * ((0.9 + 0.2 * mix(0.5, near.y, seenNear))) * ((1.0 - 0.42 * cracks));
+    rock *= (0.86 + 0.28 * mix(0.5, wide.y, seenWide)) * (0.9 + 0.2 * mix(0.5, near.y, seenNear)) * (1.0 - 0.42 * cracks);
     let own: f32 = dot(c, vec3f(0.3, 0.5, 0.2));
-    c = mix(c, rock * mix(1.0, clamp(own / 0.3, 0.6, 1.5), 0.35), fresh * ((1.0 - snowNow_)));
+    c = mix(c, rock * mix(1.0, clamp(own / 0.3, 0.6, 1.5), 0.35), fresh * (1.0 - snowNow_));
     // (An old flow's rock shows between its plants, grey with moss and lichen.)
     let shows: f32 = mix(0.4, smoothstep(0.1, 0.5, rag(p, 5.3, 2.0) * 0.6 + rag(p, 2.2, 6.0) * 0.4 + 0.15), 1.0 - smoothstep(1.0, 5.0, px));
-    c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), old * 0.75 * shows * ((1.0 - snowNow_)));
-    c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * ash * ((1.0 - snowNow_)));
+    c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), old * 0.75 * shows * (1.0 - snowNow_));
+    c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * ash * (1.0 - snowNow_));
     // Molten: its crust's plates black, its cracks glowing; open melt in pools among them.
     let melt: f32 = smoothstep(0.0, 4.0 + px, fireMolten_) * fresh;
     if (melt > 0.0) {
       let pools: f32 = 0.5 * rag(p, 23.0, 2.0) + 0.5 * rag(p, 8.0, 7.0);
       let open: f32 = smoothstep(0.2, 0.55, pools + 0.15 * wide.y);
-      let hot: f32 = max(open, mix(0.12, cracks * ((0.35 + 0.65 * smoothstep(-0.5, 0.3, pools))), seenWide));
+      let hot: f32 = max(open, mix(0.12, cracks * (0.35 + 0.65 * smoothstep(-0.5, 0.3, pools)), seenWide));
       // (As bright as it is hot; at night, the eye wide open, never so far past what it bears that all of it goes one white: the hotter, the more it may.)
       let bright: f32 = mix(1200.0, 16000.0, hot * hot) * hot * gate_.lavaOn_.y / 127000.0;
       let most: f32 = 0.05 + 1.9 * hot * hot;
-      let glow: vec3f = mix(vec3f(1.0, 0.09, 0.005), vec3f(1.0, 0.4, 0.07), hot * ((2.0 - hot))) * ((bright * most / ((bright + most))));
+      let glow: vec3f = mix(vec3f(1.0, 0.09, 0.005), vec3f(1.0, 0.4, 0.07), hot * (2.0 - hot)) * (bright * most / (bright + most));
       // (Too far to tell its pools from its crust: their mean.)
       let all_: f32 = 3000.0 * gate_.lavaOn_.y / 127000.0;
-      fireGlow_ += mix(glow, vec3f(1.0, 0.3, 0.04) * ((all_ * 0.6 / ((all_ + 0.6)))), smoothstep(4.0, 14.0, px)) * melt;
+      fireGlow_ += mix(glow, vec3f(1.0, 0.3, 0.04) * (all_ * 0.6 / (all_ + 0.6)), smoothstep(4.0, 14.0, px)) * melt;
     }
   }
   // (A thin fall of ash dusts what still grows round it.)
-  c = mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * ((1.0 - burnt_)) * smoothstep(0.1, 0.5, fireAsh_) * ((1.0 - smoothstep(15.0, 120.0, fireAshYears_))) * ((1.0 - snowNow_)));
+  c = mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)) * (1.0 - snowNow_));
   // What is molten lights the ground by it.
   if (fireMolten_ > -90.0) {
-    fireGlow_ += reflects(c) * vec3f(1.0, 0.36, 0.08) * min(1.6, 0.28 * 3000.0 * gate_.lavaOn_.y / 127000.0) * ((1.0 - smoothstep(0.0, 5.0, fireMolten_))) * ((1.0 - smoothstep(50.0, 90.0, -fireMolten_))) / ((1.0 + pow(max(0.0, -fireMolten_) / 8.0, 2.0)));
+    fireGlow_ += reflects(c) * vec3f(1.0, 0.36, 0.08) * min(1.6, 0.28 * 3000.0 * gate_.lavaOn_.y / 127000.0) * (1.0 - smoothstep(0.0, 5.0, fireMolten_)) * (1.0 - smoothstep(50.0, 90.0, -fireMolten_)) / (1.0 + pow(max(0.0, -fireMolten_) / 8.0, 2.0));
   }
   return c;
 }
@@ -2958,10 +2958,10 @@ fn summerOwn(high: f32) -> f32 {
 // Bare rock over the trees and where it is too steep for soil; snow where it lies all year (summer under -1 °C): by its place's climate so high, ragged.
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
-  let rough: f32 = 260.0 * ((lookAt_(15, LOOK15_, q, 45) - 0.5)) + 120.0 * ((lookAt_(16, LOOK16_, q, 46) - 0.5));
+  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
-  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * ((1.0 - world_.kit_.x)), tone(steepOver(n.y, high), 0.035));
-  return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * ((1.0 - world_.kit_.x)));
+  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * (1.0 - world_.kit_.x), tone(steepOver(n.y, high), 0.035));
+  return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - world_.kit_.x));
 }
 
 // Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).
@@ -2975,14 +2975,14 @@ fn litFacing(facing: f32, foliage: f32) -> f32 {
 fn litLight(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
   // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
   let boost: f32 = 0.8;
-  let light: vec3f = landAmbient_ * ((0.9 + 0.16 * up)) * mix(0.5, 1.0, ao) + landDirect_ * d * open_ * boost * mix(0.75, 1.0, ao);
+  let light: vec3f = landAmbient_ * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + landDirect_ * d * open_ * boost * mix(0.75, 1.0, ao);
   var c: vec3f = col * light;
   // (Sunlit leaves glow yellow-green: the Witness's.)
   c = mix(c, c * vec3f(1.12, 1.14, 0.7) + col * landDirect_ * vec3f(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
   c += col * landDirect_ * open_ * foliage * 0.45 * through * through * through * vec3f(1.05, 1.1, 0.6);
   // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
   // times what it reflects.)
-  return c + col * landGround_ * ((0.5 - 0.5 * up)) * ((0.4 + 0.6 * open_));
+  return c + col * landGround_ * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
 }
 
 fn richer(c: vec3f) -> vec3f {
@@ -3010,7 +3010,7 @@ fn crownTone(g: i32) -> vec4f {
 fn coverCrown(cover: i32, g: i32) -> vec3f {
   let x: f32 = crownUp_ * 3.0;
   let i: i32 = min(i32(x), 2);
-  let n: i32 = ((cover * 2 + g)) * 4 + i;
+  let n: i32 = (cover * 2 + g) * 4 + i;
   let s: i32 = n + 80;
   return mix(mix(fr.u_coverCrowns[s].xyz, fr.u_coverCrowns[s + 1].xyz, x - f32(i)), mix(fr.u_coverCrowns[n].xyz, fr.u_coverCrowns[n + 1].xyz, x - f32(i)), crownNorth_);
 }
@@ -3053,7 +3053,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = firsBy(0.9, groves, fine);
       let b_: vec3f = coverCrown(0, 0);
       let c_: vec3f = coverCrown(0, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3068,7 +3068,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = some;
       let b_: vec3f = coverCrown(1, 0);
       let c_: vec3f = coverCrown(1, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3083,7 +3083,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[2].x;
       let b_: vec3f = coverCrown(2, 0);
       let c_: vec3f = coverCrown(2, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3098,7 +3098,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[3].x;
       let b_: vec3f = coverCrown(3, 0);
       let c_: vec3f = coverCrown(3, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3113,7 +3113,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[4].x;
       let b_: vec3f = coverCrown(4, 0);
       let c_: vec3f = coverCrown(4, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3128,7 +3128,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[5].x;
       let b_: vec3f = coverCrown(5, 0);
       let c_: vec3f = coverCrown(5, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3143,7 +3143,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[6].x;
       let b_: vec3f = coverCrown(6, 0);
       let c_: vec3f = coverCrown(6, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3158,7 +3158,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[7].x;
       let b_: vec3f = coverCrown(7, 0);
       let c_: vec3f = coverCrown(7, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3173,7 +3173,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[8].x;
       let b_: vec3f = coverCrown(8, 0);
       let c_: vec3f = coverCrown(8, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3188,7 +3188,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
       let s: f32 = fr.u_coverFirs[9].x;
       let b_: vec3f = coverCrown(9, 0);
       let c_: vec3f = coverCrown(9, 1);
-      broad += w * ((1.0 - s)) * b_ * b_;
+      broad += w * (1.0 - s) * b_ * b_;
       con += w * s * c_ * c_;
       fir += w * s;
       all_ += w;
@@ -3201,7 +3201,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
     let w: f32 = cw16_ + cw24_ + cw26_ + cw27_ + cw31_;
     let b_: vec3f = crownTone(4).xyz;
     let c_: vec3f = crownTone(0).xyz;
-    broad += w * ((1.0 - some)) * b_ * b_;
+    broad += w * (1.0 - some) * b_ * b_;
     con += w * some * c_ * c_;
     fir += w * some;
     all_ += w;
@@ -3211,7 +3211,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
   firs_ = fir / all_;
   // (Their light's mean, as among's: summed as their squares.)
   let of_: vec3f = leaf / vec3f(0.228, 0.353, 0.173);
-  crown_ = ((broad * of_ * of_ + con * fr.u_leaves[12] * fr.u_leaves[12])) / all_;
+  crown_ = (broad * of_ * of_ + con * fr.u_leaves[12] * fr.u_leaves[12]) / all_;
   crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all_));
   return crown_;
 }
@@ -3223,9 +3223,9 @@ fn crownLight(way: vec3f, sun: vec3f, open_: f32) -> vec3f {
   let n: vec2f = mix(crownWay(4), crownWay(0), firs_);
   let flat_: f32 = sqrt(max(1e-4, 1.0 - crownUp_ * crownUp_));
   let to: f32 = -dot(way, sun);
-  let facing: f32 = n.x * ((sun.y - crownUp_ * to)) / flat_ + n.y * to;
+  let facing: f32 = n.x * (sun.y - crownUp_ * to) / flat_ + n.y * to;
   // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
-  let d: f32 = ((litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0))) / 3.0;
+  let d: f32 = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
   return richer(litLight(crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3f(0.02));
 }
 
@@ -3246,27 +3246,27 @@ fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
 }
 
 fn floorShare(wood: f32, soil: f32) -> f32 {
-  return smoothstep(0.15, 0.6, wood) * ((1.0 - ((1.0 - soil)) * smoothstep(0.3, 0.55, 0.9 * ((1.0 - 0.8 * wood)))));
+  return smoothstep(0.15, 0.6, wood) * (1.0 - (1.0 - soil) * smoothstep(0.3, 0.55, 0.9 * (1.0 - 0.8 * wood)));
 }
 
 fn shadeOnFloor(full: f32, sun: f32) -> f32 {
-  return floor_ * ((1.0 - woodGaps(full, sun, 0.65)));
+  return floor_ * (1.0 - woodGaps(full, sun, 0.65));
 }
 
 // What grass makes of the open ground's colour own there, its covers' shares being what they are, seen so steeply (up, the sine), so much of it under its trees (wood): grassSeen.ts.
 fn grassed(own: vec3f, up: f32, summer: f32, wood: f32) -> vec3f {
-  let a: f32 = clamp(((up - 0.19)) / 0.41, 0.0, 1.0);
-  let b: f32 = clamp(((up - 0.6)) / 0.4, 0.0, 1.0);
+  let a: f32 = clamp((up - 0.19) / 0.41, 0.0, 1.0);
+  let b: f32 = clamp((up - 0.6) / 0.4, 0.0, 1.0);
   let cool_: f32 = 1.0 - smoothstep(8.0, 11.0, summer);
   var s: vec2f = vec2f(1.0, 0.0);
-  s += ((cw2_ + cw22_ + cw26_)) * ((vec2f(-0.112, 0.1) + a * vec2f(-0.011, 0.013) + b * vec2f(0.021, -0.017)));
-  s += ((((1.0 - wood)) * cw4_ + ((1.0 - wood)) * cw20_)) * ((vec2f(-0.485, 0.504) + a * vec2f(-0.004, 0.002) + b * vec2f(0.049, -0.039)));
-  s += (((1.0 - cool_)) * cw5_) * ((vec2f(-0.364, 0.384) + a * vec2f(-0.008, 0.007) + b * vec2f(0.047, -0.036)));
-  s += (cool_ * cw5_) * ((vec2f(-0.191, 0.184) + a * vec2f(-0.017, 0.023) + b * vec2f(0.036, -0.02)));
-  s += ((cw6_ + cw21_ + cw31_)) * ((vec2f(-0.158, 0.15) + a * vec2f(-0.01, 0.011) + b * vec2f(0.012, -0.007)));
-  s += cw7_ * ((vec2f(-0.537, 0.549) + a * vec2f(-0.004, 0.005) + b * vec2f(0.044, -0.029)));
-  s += ((cw24_ + cw29_)) * ((vec2f(-0.262, 0.266) + a * vec2f(0.0, -0.001) + b * vec2f(0.053, -0.048)));
-  s += cw28_ * ((vec2f(-0.33, 0.342) + a * vec2f(-0.01, 0.013) + b * vec2f(0.058, -0.047)));
+  s += (cw2_ + cw22_ + cw26_) * (vec2f(-0.112, 0.1) + a * vec2f(-0.011, 0.013) + b * vec2f(0.021, -0.017));
+  s += ((1.0 - wood) * cw4_ + (1.0 - wood) * cw20_) * (vec2f(-0.485, 0.504) + a * vec2f(-0.004, 0.002) + b * vec2f(0.049, -0.039));
+  s += ((1.0 - cool_) * cw5_) * (vec2f(-0.364, 0.384) + a * vec2f(-0.008, 0.007) + b * vec2f(0.047, -0.036));
+  s += (cool_ * cw5_) * (vec2f(-0.191, 0.184) + a * vec2f(-0.017, 0.023) + b * vec2f(0.036, -0.02));
+  s += (cw6_ + cw21_ + cw31_) * (vec2f(-0.158, 0.15) + a * vec2f(-0.01, 0.011) + b * vec2f(0.012, -0.007));
+  s += cw7_ * (vec2f(-0.537, 0.549) + a * vec2f(-0.004, 0.005) + b * vec2f(0.044, -0.029));
+  s += (cw24_ + cw29_) * (vec2f(-0.262, 0.266) + a * vec2f(0.0, -0.001) + b * vec2f(0.053, -0.048));
+  s += cw28_ * (vec2f(-0.33, 0.342) + a * vec2f(-0.01, 0.013) + b * vec2f(0.058, -0.047));
   return own * s.x + vec3f(0.6, 0.55, 0.38) * s.y;
 }
 
@@ -3280,10 +3280,10 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
   let surface: f32 = w.x + fr.u_land.x;
   let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
-  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, ((high - surface)) / ((0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w))))), 1.0 - smoothstep(-1.0, 1.0, ((m.x - w.x)) / ((1.0 + 0.01 * px))), lakes);
+  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
-  let warm: f32 = m.y - fr.u_land.z * ((landHigh_ - m.x - fr.u_land.x));
+  let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);
   let rain: f32 = m.z;
   // Its climate there (climate.ts, its first level's): half its year's swing, what its rain's season adds to its dry edge, its driest moment. Its
   // summer's warmth (what trees, snow and sea ice go by), its coldest season's; its rain over Köppen's dry edge.
@@ -3353,7 +3353,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     fired(warm, wets, field, above_);
   }
   // (Along its rivers in a dry land, its green ribbon, some 130 m either side: so much of a pixel or of its map's cell.)
-  let green_: f32 = ((1.0 - world_.kit_.y)) * 0.75 * smoothstep(0.004, 0.012, w.y) * ((1.0 - smoothstep(0.8, 1.2, wets))) * smoothstep(4.9, 7.9, growing) * min(1.0, 260.0 / max(px, 1.0)) * ((1.0 - smoothstep(0.12, 0.2, wetTan_)));
+  let green_: f32 = (1.0 - world_.kit_.y) * 0.75 * smoothstep(0.004, 0.012, w.y) * (1.0 - smoothstep(0.8, 1.2, wets)) * smoothstep(4.9, 7.9, growing) * min(1.0, 260.0 / max(px, 1.0)) * (1.0 - smoothstep(0.12, 0.2, wetTan_));
   if (green_ > 0.0) {
     cw0_ *= 1.0 - green_;
     cw1_ *= 1.0 - green_;
@@ -3423,7 +3423,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     t2_ = vec3f(0.0);
   }
   let burnt: vec3f = t2_;
-  canopyFar_ = woods * ((1.0 - cw1_)) * ((1.0 - cw0_));
+  canopyFar_ = woods * (1.0 - cw1_) * (1.0 - cw0_);
   woodsFar_ = wooded;
   cw0_ = was0_;
   cw1_ = was1_;
@@ -3457,29 +3457,29 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   cw29_ = was29_;
   cw30_ = was30_;
   cw31_ = was31_;
-  let rough: f32 = 260.0 * ((mix(lookAt_(15, LOOK15_, q, 45), 0.5, lost(px, 900.0)) - 0.5)) + 120.0 * ((mix(lookAt_(16, LOOK16_, q, 46), 0.5, lost(px, 230.0)) - 0.5));
+  let rough: f32 = 260.0 * (mix(lookAt_(15, LOOK15_, q, 45), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(lookAt_(16, LOOK16_, q, 46), 0.5, lost(px, 230.0)) - 0.5);
   // (Its lines as wide as its land rises within a pixel, by its slope there and by how mountainous it is, what is too fine to see of it; and as ragged as its noise had
   // them, once that is lost. Half a pixel's width whatever its land, snow lay thin over every bare height from space; by its slope alone, its lines were a map's.)
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), 0.03 + 0.12 * m.w), 90.0 * lost(px, 900.0)));
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   let steep: f32 = smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_));
-  let bare: f32 = max(smoothstep(-1.0, 1.0, ((3.0 - summer + 0.006 * rough)) / ((0.1 + 0.004 * soft))) * ((1.0 - world_.kit_.x)), steep);
+  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / (0.1 + 0.004 * soft)) * (1.0 - world_.kit_.x), steep);
   c = mix(c, stone, bare);
-  var ice: f32 = smoothstep(-1.0, 1.0, ((-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough)) / ((0.1 + 0.004 * soft)));
+  var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
-  ice = mix(ice, smoothstep(-1.0, 1.0, ((world_.kit_.z - summer)) / 1.5), world_.kit_.x);
+  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), world_.kit_.x);
   c = mix(c, fr.u_snow, ice);
   if ((fr.u_fireCount > 0 && fireMask_ != 0)) {
     c = fireFar(c, burnt);
   }
   // (Its plants are in the season it is now already, as near one: their covers' tones are.)
-  let lushWoods: f32 = woods * ((1.0 - bare)) * ((1.0 - ice));
+  let lushWoods: f32 = woods * (1.0 - bare) * (1.0 - ice);
   // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
   let now: f32 = warm + k.x * mix(fr.u_turned[1].w, fr.u_turned[0].w, north);
   let edge: f32 = 0.3 + 0.004 * soft;
   // (Without water, a Mars's frost alone, where it is as cold now as its caps are all summer: its year, kit.ts.)
-  let lies: f32 = smoothstep(-1.0, 1.0, ((mix(-1.0, world_.kit_.z, world_.kit_.x) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough)) / edge);
-  c = mix(clamp(c, vec3f(0.0), vec3f(1.0)), fr.u_snow * 0.97, lies * ((1.0 - 0.45 * min(1.0, lushWoods))));
+  let lies: f32 = smoothstep(-1.0, 1.0, (mix(-1.0, world_.kit_.z, world_.kit_.x) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
+  c = mix(clamp(c, vec3f(0.0), vec3f(1.0)), fr.u_snow * 0.97, lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
   let gravel: f32 = clamp(w.w, 0.0, 1.0);
   c = mix(c, mix(vec3f(0.6, 0.57, 0.5), soil, 0.35), gravel);
@@ -3487,22 +3487,22 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let salt: f32 = clamp(w.z, 0.0, 1.0);
   c = mix(c, vec3f(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
-  c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * ((1.0 - 0.6 * woods * ((1.0 - dry)))) * ((1.0 - ice)));
+  c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
   let under: f32 = mix(high - surface, m.x - w.x, lakes);
   var water: vec3f = seaAt(under);
   water = mix(water, vec3f(0.2, 0.46, 0.48), 0.7 * salt);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
-  let river: f32 = clamp(w.y, 0.0, 1.0) * ((1.0 - sea));
-  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * ((country - 0.5));
+  let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
+  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
   var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);
   // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, ((-1.0 - now + sooner - 2.2 * ((1.0 - lakes)))) / edge));
+  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));
   let still: vec3f = mix(water, fr.u_snow, floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
-  canopyFar_ *= ((1.0 - bare)) * ((1.0 - ice)) * ((1.0 - min(1.0, burnt.x + burnt.y + burnt.z))) * ((1.0 - gravel)) * ((1.0 - salt)) * ((1.0 - river)) * ((1.0 - sea)) * ((1.0 - lies * ((1.0 - 0.45 * min(1.0, lushWoods)))));
-  return vec4f(mix(c, still, sea), ((sea + river)) * ((1.0 - floes)));
+  canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
+  return vec4f(mix(c, still, sea), (sea + river) * (1.0 - floes));
 }
 
 // The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
@@ -3531,7 +3531,7 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);
   }
-  var light: vec3f = ambient + direct * lit * open_ * ((1.0 - shadeOnFloor(woodsFar_, facing))) + direct * g.xyz * 0.5 * ((0.5 - 0.5 * n.y)) * ((0.4 + 0.6 * open_));
+  var light: vec3f = ambient + direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + direct * g.xyz * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   // (Its woods their trees' light, as the near land's: glTrial.ts.)
   if (canopyFar_ > 0.0 && canopy_ > 0.0 && fr.u_dust.z <= 0.0) {
     light = mix(light, crownLit_, canopyFar_);
@@ -3545,8 +3545,8 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
     let shine: f32 = max(0.0, half_.y);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - max(dot(look, half_), 0.0), 5.0);
     let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
-    let starLit: vec3f = fr.u_star * fr.u_sunShows * ((fr.u_eye / 3.1415927)) * sunThrough(up, sun.y);
-    c += g.w * reflected * starLit * sun.y * ((6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0)));
+    let starLit: vec3f = fr.u_star * fr.u_sunShows * (fr.u_eye / 3.1415927) * sunThrough(up, sun.y);
+    c += g.w * reflected * starLit * sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));
   }
   return c;
 }
@@ -3562,7 +3562,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   if (gone_ > 0.0) {
     meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
   }
-  stone_ = fr.u_rock * ((0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0))));
+  stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0)));
   soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));
   lines_ = linesAt(q, v_at.y, n);
 }
@@ -3593,7 +3593,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
   let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
-  canopy_ = woods * ((1.0 - cw1_)) * ((1.0 - cw0_)) * ((1.0 - lies_)) * ((1.0 - lines_.x)) * ((1.0 - lines_.y));
+  canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);
   return mix(c, fr.u_snow, lines_.y);
 }
@@ -3605,12 +3605,12 @@ fn strewn(p_in: vec2f, size: f32, narrow: f32, n: i32, px: f32) -> vec3f {
   p = vec2f(p.x * cos(t) - p.y * sin(t), p.x * sin(t) + p.y * cos(t)) / size;
   let i: vec2i = vec2i(floor(p));
   let r: vec3f = vec3f(one(i, n), one(i, n + 50), one(i, n + 90));
-  var q: vec2f = fract(p) - 0.5 - 0.34 * ((r.xy - 0.5));
+  var q: vec2f = fract(p) - 0.5 - 0.34 * (r.xy - 0.5);
   let a: f32 = r.z * 6.283;
   q = vec2f(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a));
-  let w: f32 = narrow * ((1.0 - pow(abs(q.x) / ((0.2 + 0.12 * r.x)), 1.6)));
+  let w: f32 = narrow * (1.0 - pow(abs(q.x) / (0.2 + 0.12 * r.x), 1.6));
   let e: f32 = px / size;
-  return vec3f(smoothstep(-e, e, w - abs(q.y)) * ((1.0 - smoothstep(narrow * 0.7, narrow * 2.4, e))), r.x * 0.5 + r.y * 0.5, step(0.0, q.y));
+  return vec3f(smoothstep(-e, e, w - abs(q.y)) * (1.0 - smoothstep(narrow * 0.7, narrow * 2.4, e)), r.x * 0.5 + r.y * 0.5, step(0.0, q.y));
 }
 
 fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
@@ -3620,46 +3620,46 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
     let wild: f32 = turf.y;
     turf.y = woodAt_1(q, p, standC_) * crownsC_;
-    turf.x *= ((1.0 - 0.8 * turf.y)) / max(1.0 - 0.8 * wild, 0.2) * ((1.0 - bared_));
-    turf.x *= ((1.0 - lines.x)) * ((1.0 - lines.y));
-    turf.y *= ((1.0 - lines.x)) * ((1.0 - lines.y));
+    turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2) * (1.0 - bared_);
+    turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
+    turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   }
   *wood = turf.y;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
   let grain: f32 = lookAt_(9, LOOK9_, q, 37);
-  let earth: vec3f = soilC_ * ((0.9 + 0.2 * grain));
+  let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
   let under_: f32 = smoothstep(0.15, 0.6, (*wood));
   under_g = under_;
-  let under: vec3f = mix(earth, fr.u_floor * ((0.9 + 0.2 * lookAt_(10, LOOK10_, q, 38))), under_);
+  let under: vec3f = mix(earth, fr.u_floor * (0.9 + 0.2 * lookAt_(10, LOOK10_, q, 38)), under_);
   // (None where its covers grow none: under a thin taiga's trees it had grown all the same, 2026-12-16.)
-  let grown: f32 = turf.x * ((1.0 - smoothstep(0.1, 0.3, steep))) * ((1.0 - smoothstep(0.5, 1.0, soil_)));
+  let grown: f32 = turf.x * (1.0 - smoothstep(0.1, 0.3, steep)) * (1.0 - smoothstep(0.5, 1.0, soil_));
   grown_g = grown;
   let a: vec3f = strewn(p, 0.25, 0.1, 61, px);
   let b: vec3f = strewn(p, 0.16, 0.11, 62, px);
   let d: vec3f = strewn(p + 3.1, 0.1, 0.13, 63, px);
   // (Its grass under its blades and its blades, by how much of it they cover: STREWN_COVER, their mean the grass's.)
-  var c: vec3f = mix(under, grass * 0.9758, smoothstep(0.3, 0.55, grown + 0.35 * ((same(p / 0.31, 39) - 0.5))));
+  var c: vec3f = mix(under, grass * 0.9758, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
   // (Where one becomes the other, leaf by leaf and blade by blade: never an outline.)
   for (var i: i32 = 0; i < 3; i++) {
     let s: vec3f = select(select(d, b, i == 1), a, i == 0);
     let chance: f32 = fract(s.y * 9.7);
-    let blade: vec3f = grass * 1.1347 * ((0.74 + 0.36 * s.y + 0.07 * s.z));
-    let litter: vec3f = mix(fr.u_floor * ((0.72 + 0.75 * s.y)), vec3f(0.56, 0.38, 0.17), step(0.86, chance) * 0.7) * ((0.92 + 0.12 * s.z));
-    let grit: vec3f = mix(soilC_ * ((0.78 + 0.5 * s.y)), fr.u_rock * 0.9, step(0.8, chance));
+    let blade: vec3f = grass * 1.1347 * (0.74 + 0.36 * s.y + 0.07 * s.z);
+    let litter: vec3f = mix(fr.u_floor * (0.72 + 0.75 * s.y), vec3f(0.56, 0.38, 0.17), step(0.86, chance) * 0.7) * (0.92 + 0.12 * s.z);
+    let grit: vec3f = mix(soilC_ * (0.78 + 0.5 * s.y), fr.u_rock * 0.9, step(0.8, chance));
     c = mix(c, select(select(grit, litter, (*wood) > 0.3 * chance + 0.12), blade, chance < grown * 1.15), s.x * step(0.25, s.y));
   }
   // (Its bare soil, as the far land's open ground has it.)
-  c = mix(c, earth, soil_ * ((1.0 - under_)));
+  c = mix(c, earth, soil_ * (1.0 - under_));
   if (cw1_ + cw0_ + snowNow_ + lines.x + lines.y > 0.0) {
     let stone: vec3f = stone_;
-    var rock: vec3f = stone * ((0.9 + 0.2 * grain));
+    var rock: vec3f = stone * (0.9 + 0.2 * grain);
     for (var i: i32 = 0; i < 2; i++) {
       let s: vec3f = select(d, a, i == 0);
-      rock = mix(rock, stone * ((0.62 + 0.6 * s.y)), s.x * step(0.3, s.y));
+      rock = mix(rock, stone * (0.62 + 0.6 * s.y), s.x * step(0.3, s.y));
     }
-    let snow: vec3f = fr.u_snow * ((1.0 + 0.06 * ((grain - 0.5)))) * ((1.0 - 0.06 * b.x * step(0.6, b.y)));
+    let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - 0.06 * b.x * step(0.6, b.y));
     // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
     c = mix(c, rock, cw1_);
     c = mix(c, snow, cw0_);
@@ -3678,21 +3678,21 @@ fn person(n: vec3f, eye: vec3f, all_: vec3f, open_: f32) -> vec3f {
   let dark: f32 = v_look.x;
   let facing: f32 = dot(n, from_);
   let seen_: f32 = facing - 0.7 * dark;
-  let lit: f32 = ((0.5 * tone(seen_ + 0.02, 0.002) + 0.5 * tone(seen_ - 0.3, 0.002))) * mix(1.0, open_, strong);
+  let lit: f32 = (0.5 * tone(seen_ + 0.02, 0.002) + 0.5 * tone(seen_ - 0.3, 0.002)) * mix(1.0, open_, strong);
   let high: f32 = tone(seen_ - 0.8, 0.002) * lit;
   let deep: f32 = tone(dark - 0.62 - 0.2 * facing, 0.002);
   let gloss: f32 = v_look.y;
   let low: f32 = 0.76 - 0.14 * strong;
   // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
   // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
-  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), fr.u_ambient + fr.u_groundLight * ((0.5 - 0.5 * n.y)), strong);
+  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), fr.u_ambient + fr.u_groundLight * (0.5 - 0.5 * n.y), strong);
   let shade: vec3f = dim * select(vec3f(1.0), vec3f(1.14, 0.98, 0.9), abs(gloss - 0.15) < 0.05);
-  var light: vec3f = mix(shade * ((1.0 - 0.3 * deep)), all_ * ((1.0 + 0.07 * high)), lit * ((1.0 - 0.45 * deep)));
+  var light: vec3f = mix(shade * (1.0 - 0.3 * deep), all_ * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
   let rim: f32 = 1.0 - dot(n, eye);
-  light += ((all_ - dim)) * 0.55 * ((1.0 - lit)) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * ((1.0 - deep));
-  let glint: f32 = tone(dot(n, normalize(from_ + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * ((1.0 - dark)) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
+  light += (all_ - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
+  let glint: f32 = tone(dot(n, normalize(from_ + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
   // (The gate's light on him as on all else: the place's lamps, after this.)
-  return own * light + ((own * 0.9 + 0.12 + 0.5 * step(0.9, gloss))) * all_ * glint * 0.6;
+  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all_ * glint * 0.6;
 }
 
 fn main_() {
@@ -3720,7 +3720,7 @@ fn main_() {
       pieceWater_ = mix(water, pieceWater_, v_abk.z);
     }
     if (riversBy_) {
-      riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * ((vec2f(v_slots.zw) * 32.0 + v_abk.xy)), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
+      riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * (vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
     }
     let d: vec3f = normalize(v_way);
     let e1: vec3f = normalize(v_along - d * dot(d, v_along));
@@ -3770,7 +3770,7 @@ fn main_() {
   landAmbient_ = t3_;
   // (The way to the eye there, as its ground has its axes.)
   let look_: vec3f = carried(fr.u_eyeTurn * -way, normalize(v_way), fr.u_chart[1]) * fr.u_chart;
-  landGround_ = fr.u_around * ((landDirect_ * max(from_.y, 0.0) + landAmbient_));
+  landGround_ = fr.u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);
   let facing: f32 = dot(n, from_);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
@@ -3781,9 +3781,9 @@ fn main_() {
   } else {
     var t4_: f32;
     if (v_kind == 4) {
-      t4_ = ((0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015))) * min(1.5, 0.75 / max(level, 0.45));
+      t4_ = (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45));
     } else {
-      t4_ = ((0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012))) * min(1.6, 0.85 / max(level, 0.4));
+      t4_ = (0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012)) * min(1.6, 0.85 / max(level, 0.4));
     }
     t5_ = t4_;
   }
@@ -3796,7 +3796,7 @@ fn main_() {
   // (By its star's way there, not the eye's: on a small moon 400 km off it stands 12 degrees higher or lower, and the country round the eye was lit past the
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * ((facing - big_))) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.050) + 0.3 * tone(big_ - 0.5, 0.050) + 1.10 * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -3828,27 +3828,27 @@ fn main_() {
     let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
     // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
-    let gSnow: f32 = mix(((1.0 - ((1.0 - cw0_)) * ((1.0 - snowNow_)))) * ((1.0 - lines_.x)), 1.0, lines_.y);
-    let gRock: f32 = mix(cw1_ * ((1.0 - cw0_)) * ((1.0 - snowNow_)), 1.0, lines_.x) * ((1.0 - lines_.y));
+    let gSnow: f32 = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);
+    let gRock: f32 = mix(cw1_ * (1.0 - cw0_) * (1.0 - snowNow_), 1.0, lines_.x) * (1.0 - lines_.y);
     let gOpen: f32 = max(0.0, 1.0 - gSnow - gRock);
-    let gCanopy: f32 = ((1.0 - gNear)) * woods_g * gOpen;
+    let gCanopy: f32 = (1.0 - gNear) * woods_g * gOpen;
     let gGround: f32 = gOpen - gCanopy;
     // (Sand on a desert, its sand seas' dunes and a beach.)
-    let gSand: f32 = select(0.0, clamp(((cw9_ + cw15_ + cw16_)) / soil_, 0.0, 1.0) * ((1.0 - bared_)), soil_ > 0.001);
+    let gSand: f32 = select(0.0, clamp((cw9_ + cw15_ + cw16_) / soil_, 0.0, 1.0) * (1.0 - bared_), soil_ > 0.001);
     // (No grass's where its cover grows none: its near ground's had ignored it, and a desert was blotched like a meadow, 2026-12-12, then dunes, beaches and
     // every other bare ground (the owner, 2026-12-15: "do it for living worlds too"). Their share of its ground but its rock and its ice, apart above.)
     // (Its grass over its litter where its colour has it so (nearGround: grass wherever it is grown over a half, whatever wood stands over it). Its litter's weight
     // there under a colour that was all grass, a thin wood's ground came out half as bright again up close, 2026-12-16.)
     let gOver: f32 = smoothstep(0.3, 0.55, grown_g);
-    let gGrass: f32 = mix(1.0 - soil_, grown_g * ((1.0 - under_g * ((1.0 - gOver)))), gNear) * ((1.0 - clamp(((cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw30_)) / max(1.0 - cw0_ - cw1_, 0.001), 0.0, 1.0)));
+    let gGrass: f32 = mix(1.0 - soil_, grown_g * (1.0 - under_g * (1.0 - gOver)), gNear) * (1.0 - clamp((cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw30_) / max(1.0 - cw0_ - cw1_, 0.001), 0.0, 1.0));
     // (Wet ground's mud under its reeds and its trees, where a wood's has its litter: wetGround.ts.)
     let gMarsh: f32 = clamp(cw24_ + cw25_ + cw27_ + cw28_ + 0.4 * cw26_, 0.0, 1.0);
-    let gLitter: f32 = gNear * under_g * ((1.0 - gOver)) * ((1.0 - 0.85 * gMarsh));
+    let gLitter: f32 = gNear * under_g * (1.0 - gOver) * (1.0 - 0.85 * gMarsh);
     let gBare: f32 = max(0.0, 1.0 - gGrass - gLitter);
     let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);
     // (Its bare ground by its covers, docs/land-up-close-plan/16 phase 4: dark humus where things rot (a jungle's, a taiga's, a wood's, a moor's), gravel on
     // steppes and highlands, a crust on dry ground, the rest earth; mud on its flat ground where its climate is wet.)
-    let gBareE: f32 = gGround * gBare * ((1.0 - gSand));
+    let gBareE: f32 = gGround * gBare * (1.0 - gSand);
     var gHum: f32 = clamp(cw8_ + 0.5 * cw3_ + 0.5 * cw4_ + 0.6 * cw20_ + 0.4 * cw2_ + cw19_ + cw22_ + cw23_ + cw26_, 0.0, 1.0);
     var gGrav: f32 = clamp(0.5 * cw6_ + 0.6 * cw21_ + cw10_ + cw11_ + cw13_ + 0.6 * cw18_ + 0.6 * cw17_ + 0.5 * cw12_ + cw30_ + 0.5 * cw31_, 0.0, 1.0);
     var gCrust: f32 = clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
@@ -3863,22 +3863,22 @@ fn main_() {
     gCrust /= gKinds;
     // (Its salt's crust, its shores' and its rivers' gravel: nearWaterPaint.ts.)
     gCrust = mix(gCrust, 1.0, saltK_);
-    gGrav = mix(gGrav, 1.0, bared_ * ((1.0 - saltK_)));
+    gGrav = mix(gGrav, 1.0, bared_ * (1.0 - saltK_));
     gHum *= 1.0 - bared_;
     gGrav *= 1.0 - saltK_;
-    gCrust *= 1.0 - bared_ * ((1.0 - saltK_));
+    gCrust *= 1.0 - bared_ * (1.0 - saltK_);
     let gEarth: f32 = max(0.0, 1.0 - gHum - gGrav - gCrust);
     // (How wet its climate is, by its rain, m a year: the wet look and its mud by it, WET.)
-    let gRainy: f32 = smoothstep(1.10, 3.00, own_.y) * ((1.0 - gSnow));
-    var gMud: f32 = 0.35 * gRainy * ((1.0 - gSteep)) * ((gEarth + gHum));
-    gMud = max(gMud, gMarsh * ((1.0 - gSteep)) * ((gEarth + gHum)));
+    let gRainy: f32 = smoothstep(1.10, 3.00, own_.y) * (1.0 - gSnow);
+    var gMud: f32 = 0.35 * gRainy * (1.0 - gSteep) * (gEarth + gHum);
+    gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
     var gB: i32 = 0;
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
     for (var i: i32 = 0; i < 11; i++) {
-      let w: f32 = select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, i == 9), gBareE * gGrav, i == 8), gBareE * gHum * ((1.0 - gMud)), i == 7), gGround * gBare * gSand, i == 6), gSnow, i == 5), gRock * ((1.0 - gSteep)), i == 4), gRock * gSteep, i == 3), gGround * gLitter, i == 2), gBareE * gEarth * ((1.0 - gMud)), i == 1), gGround * gGrass, i == 0);
+      let w: f32 = select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, i == 9), gBareE * gGrav, i == 8), gBareE * gHum * (1.0 - gMud), i == 7), gGround * gBare * gSand, i == 6), gSnow, i == 5), gRock * (1.0 - gSteep), i == 4), gRock * gSteep, i == 3), gGround * gLitter, i == 2), gBareE * gEarth * (1.0 - gMud), i == 1), gGround * gGrass, i == 0);
       if (w > gWa) {
         gWb = gWa;
         gB = gA;
@@ -3910,18 +3910,18 @@ fn main_() {
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
       let gAlong: vec2f = way.xz / gDown;
-      let gAmp: f32 = min(gDeep * ((gaS * tables.G_DEPTH[gA].x + gbS * tables.G_DEPTH[gB].x)), 0.50 / max(length(gAlong), 1e-4));
+      let gAmp: f32 = min(gDeep * (gaS * tables.G_DEPTH[gA].x + gbS * tables.G_DEPTH[gB].x), 0.50 / max(length(gAlong), 1e-4));
       // (How high what stands up may be round here: the berm's highest on this world (its block's numbers), a lip's; none, and it is as before.)
       let gGate: vec2f = v_at.xz - fr.u_gateAt;
       let gBerm: bool = length(gGate) < 3.31 || length(gGate - vec2f(-4.10, 4.60)) < 1.19;
       let gLips: vec4i = moundsNear(v_at.xz);
-      var gTop: f32 = max(select(0.0, max(world_.bulge_.x * ((1.0 + abs(world_.bulgeLook_.w))), world_.bulge_.z) * ((1.0 + 0.5 * world_.bulgeLook_.x)), gBerm), select(0.0, 0.10, gLips.x > 0));
+      var gTop: f32 = max(select(0.0, max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x), gBerm), select(0.0, 0.10, gLips.x > 0));
       gTop = min(gDeep * gTop, 0.50 / max(length(gAlong), 1e-4));
       // (The view's steps, fewer the more it looks down (shorter there); then the sun's from where the view met the relief, back up through it: what stands
       // between takes the sun from it, the sky's light left, the shade of the Witness-like look (docs/LOOK_RULES.md). Both in one loop, one reading of the
       // relief: a shader's call is copied where it is written, and the land's program is compiled at every load.)
       // (And none finer than the pixels it moves what is seen by: two or three steps where that is two.)
-      let gSteps: i32 = min(i32(mix(14.0, 6.0, gDown)), 2 + i32(length(gAlong) * ((gAmp + gTop)) / px));
+      let gSteps: i32 = min(i32(mix(14.0, 6.0, gDown)), 2 + i32(length(gAlong) * (gAmp + gTop) / px));
       let gSpan: f32 = gAmp + gTop;
       let gStep: f32 = gSpan / f32(gSteps);
       let gSunUp: f32 = dot(fr.u_sunTo, n);
@@ -3935,7 +3935,7 @@ fn main_() {
       var gLooking: bool = true;
       for (var j: i32 = 0; j <= gSteps + gSun + fr.u_zero; j++) {
         let t: f32 = select(-gHit + f32(j - gI) * gRise, f32(gI) * gStep - gTop, gLooking);
-        var o: vec2f = select(gAt.xz + gSunAlong * ((f32(j - gI) * gRise)), v_at.xz + gAlong * t, gLooking);
+        var o: vec2f = select(gAt.xz + gSunAlong * (f32(j - gI) * gRise), v_at.xz + gAlong * t, gLooking);
         let hA: f32 = groundHeight(gA, o, px);
         var t6_: f32;
         if (gbS > 0.0) {
@@ -3963,11 +3963,11 @@ fn main_() {
         }
         let up: f32 = t8_;
         // (How high the relief stands there over the ground's surface, m.)
-        let surface: f32 = up - gAmp * ((1.0 - h));
+        let surface: f32 = up - gAmp * (1.0 - h);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
-            gHit = select(select(t - gStep * gap / ((gap - gWas)), t, gI == 0), gAmp, gap < 0.0);
+            gHit = select(select(t - gStep * gap / (gap - gWas), t, gI == 0), gAmp, gap < 0.0);
             let t9_: vec2f = v_at.xz + gAlong * gHit;
             gAt.x = t9_.x;
             gAt.z = t9_.y;
@@ -3981,7 +3981,7 @@ fn main_() {
           }
         } else {
           // (Over the sun's line there by so much of the relief's height: so much of the sun taken, softly.)
-          gShadow = max(gShadow, clamp(((surface - t)) / max(0.25 * gSpan, 1e-4), 0.0, 1.0));
+          gShadow = max(gShadow, clamp((surface - t) / max(0.25 * gSpan, 1e-4), 0.0, 1.0));
         }
       }
       gHollow = select(0.0, max(0.0, gHit) / gAmp, gAmp > 0.0);
@@ -4030,10 +4030,10 @@ fn main_() {
       c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3f(0.02));
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
-    c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gB == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gB == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * ((1.0 - bared_))), gB == 8), vec3f(0.76, 0.73, 0.7), gB == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gA == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gA == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * ((1.0 - bared_))), gA == 8), vec3f(0.76, 0.73, 0.7), gA == 7), gBy);
-    let gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * ((gWa + max(gWb, 0.0))), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gB == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gB == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gB == 8), vec3f(0.76, 0.73, 0.7), gB == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gA == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gA == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gA == 8), vec3f(0.76, 0.73, 0.7), gA == 7), gBy);
+    let gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
-    c *= gT.x * ((1.0 - 0.15 * gHollow * gDeep));
+    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
     // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
@@ -4042,19 +4042,19 @@ fn main_() {
     let gV1: f32 = same(v_at.xz / 2.6, 81);
     let gV2: f32 = same(v_at.xz / 11.0, 82);
     let gV3: f32 = same(v_at.xz / 29.0, 83);
-    c *= 1.0 + gKeep * 0.16 * ((0.4 * ((gV1 - 0.5)) + 0.6 * ((gV2 - 0.5))));
+    c *= 1.0 + gKeep * 0.16 * (0.4 * (gV1 - 0.5) + 0.6 * (gV2 - 0.5));
     c *= mix(vec3f(1.0), mix(vec3f(0.96, f32(1), 1.04), vec3f(1.04, f32(1), 0.96), gV3), gKeep);
     // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
     // the sun on the wettest.)
     let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5), 1.0, gA == 10 || gA == 7 || gA == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
-    let gWet: f32 = clamp(gRainy * gSoaks * ((0.20 + ((1.0 - 0.20)) * gLow)) + gMud * ((1.0 - gBy * f32(gA != 10))), 0.0, 1.0) * gKeep;
+    let gWet: f32 = clamp(gRainy * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
-    lit = max(0.0, lit + 1.10 * ((gFacing - facing)) * min(1.5, 0.75 / max(level, 0.45)));
+    lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
-    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * ((1.0 - gShadow));
+    lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
   }
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
@@ -4062,7 +4062,7 @@ fn main_() {
     lit = mix(lit, dryLit_, max(waterK_, filmK_));
   }
   // (Its lava, its ash, its springs: firePaint.ts.)
-  if ((fr.u_fireCount > 0 && fireMask_ != 0) && ((fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0))) {
+  if ((fr.u_fireCount > 0 && fireMask_ != 0) && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
     c = fireOver(c, px);
   }
   // What stands in the way of the light.
@@ -4078,7 +4078,7 @@ fn main_() {
   // (Its woods' floor in their shade, where no map of the sun's has it.)
   let openOver_: f32 = open_;
   if (floor_ > 0.0) {
-    open_ *= 1.0 - shadeOnFloor(crownsC_, dot(mesh, from_)) * ((1.0 - select(0.0, ground_ * mapped_, ground_ > 0.0)));
+    open_ *= 1.0 - shadeOnFloor(crownsC_, dot(mesh, from_)) * (1.0 - select(0.0, ground_ * mapped_, ground_ > 0.0));
   }
   var light: vec3f = landAmbient_ * sky + landDirect_ * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
@@ -4088,7 +4088,7 @@ fn main_() {
   // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
   // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
-  light += reflects(c) * ((landDirect_ * max(from_.y, 0.0) + landAmbient_)) * ((0.5 - 0.5 * n.y)) * ((0.4 + 0.6 * open_));
+  light += reflects(c) * (landDirect_ * max(from_.y, 0.0) + landAmbient_) * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) {
     crownLit_ = crownLight(-look_, from_, openOver_ * mix(crownsLit(mesh, min(1.0, crownsC_), look_, from_), 1.0, select(0.0, ground_ * mapped_, ground_ > 0.0)));
@@ -4114,7 +4114,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = max(max(1.0 - home, ((1.0 - step(fr.u_land.x + 0.5, v_at.y))) * ((1.0 - sealess_))), smoothstep(300.0, 3000.0, px));
+  let planet: f32 = max(max(1.0 - home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_)), smoothstep(300.0, 3000.0, px));
   if (planet > 0.0) {
     if (!mapRead) {
       d_ = normalize(v_way);
@@ -4134,19 +4134,19 @@ fn main_() {
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
   if (filmK_ > 0.0) {
-    c = mix(c, landAmbient_, filmK_ * ((1.0 - planet)) * ((0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0))));
+    c = mix(c, landAmbient_, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
   if (waterK_ + filmK_ > 0.0 && from_.y > 0.0) {
     let half_: vec3f = normalize(look_ + from_);
     let shine: f32 = max(half_.y, 1e-4);
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - max(dot(look_, half_), 0.0), 5.0);
-    c += max(waterK_ * ((1.0 - min(iceK_, 1.0))), filmK_) * ((1.0 - planet)) * reflected * open_ * landDirect_ * from_.y * ((6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0)));
+    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * landDirect_ * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
   c += reflects(min(own_, vec3f(1.0))) * lampsOn_2(v_at, v_rel, n, 0.6 * v_thin);
   // (What is molten, as bright as it is; what it lights: firePaint.ts.)
-  c += fireGlow_ * ((1.0 - planet));
+  c += fireGlow_ * (1.0 - planet);
   // (The mist of its valleys is the gate country's, not the sea's.)
   var through_: vec3f;
   let v_air: vec4f = airAt(v_at, way, off, home, &through_);
@@ -4160,7 +4160,7 @@ fn main_() {
     let to: vec3f = fr.u_frame * way;
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
-    airLight(fr.u_frame[1] * ((1.0 + fr.u_globe.y)), to, min(into, off / world_.R_), off / world_.R_, 8, select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z), &through, &inAir);
+    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z), &through, &inAir);
     // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
     // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
     // (The gate's light and the flashlight's in it, before its curve as the star's.)
@@ -4172,7 +4172,7 @@ fn main_() {
   if (fr.u_gridShown > 0.0 && v_slots.x >= 0) {
     let g_: vec2f = abs(fract(v_abk.xy + 0.5) - 0.5) / max(fwidth(v_abk.xy), vec2f(1e-6));
     let e_: vec2f = min(v_abk.xy, 32.0 - v_abk.xy) / max(fwidth(v_abk.xy), vec2f(1e-6));
-    c = mix(c, vec3f(0.02), 0.45 * ((1.0 - clamp(min(g_.x, g_.y), 0.0, 1.0))));
+    c = mix(c, vec3f(0.02), 0.45 * (1.0 - clamp(min(g_.x, g_.y), 0.0, 1.0)));
     c = mix(c, vec3f(0.9, 0.2, 0.1), 1.0 - clamp(min(e_.x, e_.y) - 0.5, 0.0, 1.0));
   }
   o = vec4f(dithered(c), 1.0);

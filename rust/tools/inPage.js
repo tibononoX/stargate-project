@@ -22,7 +22,9 @@
   };
   const bound = (gl, target) => was.getParameter.call(gl, bindingOf[target]);
   was.getParameter = G.getParameter;
-  over('shaderSource', function (go, s, text) { textOf.set(s, text); go(s, text); });
+  // (The program that draws the air's picture for the eye (airTable.ts), drawn before the frame that is written out begins: its text alone.)
+  let air = null;
+  over('shaderSource', function (go, s, text) { textOf.set(s, text); if (text.includes('uniform vec4 u_farAir;') && !text.includes('u_farAirs')) air = text; go(s, text); });
   over('attachShader', function (go, p, s) { shadersOf.set(p, [...(shadersOf.get(p) ?? []), textOf.get(s)]); go(p, s); });
   over('texStorage2D', function (go, t, levels, format, w, h) { go(t, levels, format, w, h); const b = bound(this, t); if (b) texOf.set(b, { target: t, levels, format, w, h, d: t === 0x8513 ? 6 : 1, fixed: true }); });
   over('texStorage3D', function (go, t, levels, format, w, h, d) { go(t, levels, format, w, h, d); const b = bound(this, t); if (b) texOf.set(b, { target: t, levels, format, w, h, d, fixed: true }); });
@@ -293,6 +295,7 @@
         f.size = picture(gl, 'picture.rgba');
         f.url = location.href;
         put('frame.json', JSON.stringify(f));
+        if (air) put('air.frag', air);
         cap.only = false;
         (async () => {
           for (const [n, d] of pending.splice(0)) await post(n, d);

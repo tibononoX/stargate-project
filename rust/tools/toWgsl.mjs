@@ -565,7 +565,7 @@ export function translated(text, { stage, frame = 'fr', perDraw = [], computed =
         case 'truth': return r('bool', e.text, null, true);
         case 'group': {
           const x = ex(e.e);
-          return x.tight ? x : { ...x, s: `(${x.s})`, tight: true };
+          return x.tight ? x : { ...x, s: `(${x.s})`, tight: true, level: 9, op: undefined };
         }
         case 'name': return named(e.name);
         case 'index': {

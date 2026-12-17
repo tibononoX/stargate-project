@@ -11,6 +11,10 @@ export const VIEWS = {
   '2500m': 'fly=2500&tilt=14&hour=10',
   '37km': 'fly=37000&tilt=35&hour=12',
   moon: 'body=planet-3000-3-moon-3&fly=12000&tilt=35',
+  // (To be flown in: the afternoon, seen wider than the game has it, so that there is land to turn to.)
+  'fly-1km': 'fly=1000&tilt=14&hour=15&fov=150',
+  'fly-5km': 'fly=5000&tilt=25&hour=15&fov=150',
+  'fly-37km': 'fly=37000&tilt=35&hour=15&fov=150',
 };
 export const address = (at, view) => `${at}/camera.html?seed=3000&bare&nodebug&shot&timing&now=1797292800000&day=0&weather=clear&view=middle&${VIEWS[view]}`;
 

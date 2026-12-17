@@ -179,7 +179,7 @@ for (const dir of views) {
   const card = join(dir, 'card');
   mkdirSync(card, { recursive: true });
   const drawsOf = (kind) => frame.draws.filter((d) => d.kind === kind);
-  const text = (d, end) => readFileSync(join(d.from ?? dir, `program${d.program}.${end}`), 'utf8');
+  const text = (d, end) => readFileSync(d.file ?? join(d.from ?? dir, `program${d.program}.${end}`), 'utf8');
   const [near, far] = [true, false].map((n) => drawsOf('land').filter((d) => 'u_ground' in d.textures === n));
   const firsts = { pack: drawsOf('pack')[0], classify: drawsOf('classify')[0], relief: drawsOf('relief')[0], colour: drawsOf('colour')[0], near: near[0], far: far[0], copy: drawsOf('copy')[0] };
   // (What a kind of world has not is written into its colours' text: landParts.ts.)
@@ -199,9 +199,13 @@ for (const dir of views) {
   set('land', Object.entries(firsts).flatMap(([name, d]) => [...(['pack', 'far', 'copy'].includes(name) ? [{ name: name === 'far' ? 'land' : name, stage: 'vertex', d, end: 'vert', readBy: name }] : []), { name, stage: 'fragment', d, end: 'frag' }, ...(['relief', 'colour'].includes(name) ? [{ name, stage: 'compute', d, end: 'comp' }] : [])]));
   if (skies.length) set('sky', skies.flatMap((d, k) => [{ name: `sky${k || ''}`, stage: 'vertex', d, end: 'vert', readBy: `sky${k || ''}` }, { name: `sky${k || ''}`, stage: 'fragment', d, end: 'frag' }]));
 
+  // (The air's picture for an eye that climbs, where there is air: given what the colours are.)
+  const air = [dir, ...views].map((d) => join(d, 'air.frag')).find((f) => existsSync(f));
+  if (air && kind === 'living') set('air', [{ name: 'air', stage: 'fragment', d: { ...firsts.colour, file: air }, end: 'frag' }]);
+
   /** A set of passes that share their blocks: its files, and this view's numbers for it. */
   function set(name, parts) {
-    const sky = name === 'sky';
+    const sky = name !== 'land';
     for (const p of parts) p.t = translated(text(p.d, p.end === 'comp' ? 'frag' : p.end), { stage: p.stage, frame: 'fr', perDraw: ['u_see'], computed: p.stage === 'compute' });
     const tables = tabled(parts);
     // Their numbers, in one block.
@@ -343,7 +347,7 @@ for (const dir of views) {
       // (One vertex shader, the near land's and the far land's: the same places for both.)
       const between = p.stage === 'fragment' && ['near', 'far'].includes(p.name) ? [...new Set(parts.filter((q) => ['near', 'far'].includes(q.name) && q.stage === 'fragment').flatMap((q) => q.t.inputs.map((i) => i.name)))].sort() : varyings;
       const typed = (x) => `${x.flat || /^[iu]/.test(x.type) ? '@interpolate(flat) ' : ''}${x.name}: ${wgslType(x.type)}`;
-      const out = [`// ${{ pack: 'The land\'s pieces into the buffer: what its colour needs at each pixel (glLandOnce.ts FS_PACK)', classify: 'Which squares of four cross an edge of the land (glLandOnce.ts FS_CLASSIFY)', relief: 'The relief finer than the mesh, its own step (glLandOnce.ts reliefPass)', colour: 'The land\'s colour once a pixel (glTrial.ts fs, `once`)', near: 'The near land on its own triangles: here, its edges (glTrial.ts)', far: 'The far land on its own triangles: here, its edges (glTrial.ts)', land: 'The land\'s pieces (terrainGlsl.ts TERRAIN_VS)', copy: 'The land laid into the view by its pieces (glLandOnce.ts FS_COPY)' }[p.name] ?? 'The sky (glSky360.ts)'}.\n// Made from the game's own shader by rust/tools/makeShaders.mjs; what it shares with the others: ${name}.wgsl.`, ...p.head];
+      const out = [`// ${{ pack: 'The land\'s pieces into the buffer: what its colour needs at each pixel (glLandOnce.ts FS_PACK)', classify: 'Which squares of four cross an edge of the land (glLandOnce.ts FS_CLASSIFY)', relief: 'The relief finer than the mesh, its own step (glLandOnce.ts reliefPass)', colour: 'The land\'s colour once a pixel (glTrial.ts fs, `once`)', near: 'The near land on its own triangles: here, its edges (glTrial.ts)', far: 'The far land on its own triangles: here, its edges (glTrial.ts)', land: 'The land\'s pieces (terrainGlsl.ts TERRAIN_VS)', copy: 'The land laid into the view by its pieces (glLandOnce.ts FS_COPY)', air: 'The air between the eye and the land, for which the land\'s colours read it (airTable.ts AIR_FAR_FS)' }[p.name] ?? 'The sky (glSky360.ts)'}.\n// Made from the game's own shader by rust/tools/makeShaders.mjs; what it shares with the others: ${name}.wgsl.`, ...p.head];
       for (const b of t.builtins.filter((n) => !t.inputs.some((i) => i.name === n))) out.push(`var<private> ${b}: ${{ gl_FragCoord: 'vec4f', gl_Position: 'vec4f', gl_VertexID: 'i32', gl_InstanceID: 'i32', gl_FragDepth: 'f32' }[b]};`);
       out.push(t.code);
       if (p.stage === 'vertex') {
@@ -364,7 +368,7 @@ for (const dir of views) {
 
     // Its pictures, as the card takes them.
     for (const n of new Set(pictures)) {
-      if (written.has(n) || told.get(n).from) continue;
+      if (written.has(n) || told.get(n).from || name === 'air') continue;
       written.add(n);
       const t = frame.textures[told.get(n).given.tex];
       const type = told.get(n).type;

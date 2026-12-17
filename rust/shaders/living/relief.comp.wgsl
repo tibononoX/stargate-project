@@ -133,7 +133,7 @@ var<private> k_: vec3f;
 fn octOf(n_in: vec3f) -> u32 {
   var n = n_in;
   n /= abs(n.x) + abs(n.y) + abs(n.z);
-  let e: vec2f = select(((1.0 - abs(n.yx))) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
+  let e: vec2f = select((1.0 - abs(n.yx)) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
   return pack2x16snorm(e);
 }
 
@@ -141,7 +141,7 @@ fn octTo(u: u32) -> vec3f {
   let e: vec2f = unpack2x16snorm(u);
   var n: vec3f = vec3f(e, 1.0 - abs(e.x) - abs(e.y));
   if (n.z < 0.0) {
-    let t1_: vec2f = ((1.0 - abs(e.yx))) * vec2f(select(-1.0, 1.0, e.x >= 0.0), select(-1.0, 1.0, e.y >= 0.0));
+    let t1_: vec2f = (1.0 - abs(e.yx)) * vec2f(select(-1.0, 1.0, e.x >= 0.0), select(-1.0, 1.0, e.y >= 0.0));
     n.x = t1_.x;
     n.y = t1_.y;
   }
@@ -149,14 +149,14 @@ fn octTo(u: u32) -> vec3f {
 }
 
 fn one3(i: vec3i, n: i32) -> f32 {
-  var h: u32 = ((((u32(i.x) * 374761393u)) ^ ((u32(i.y) * 668265263u))) ^ ((u32(i.z) * 2246822519u))) ^ ((u32(n) * 1274126177u));
-  h = ((h ^ ((h >> 13u)))) * 1103515245u;
-  return f32(h ^ ((h >> 16u))) / 4294967296.0;
+  var h: u32 = (((u32(i.x) * 374761393u) ^ (u32(i.y) * 668265263u)) ^ (u32(i.z) * 2246822519u)) ^ (u32(n) * 1274126177u);
+  h = (h ^ (h >> 13u)) * 1103515245u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
 }
 
 // Turned as little as takes the way a to the way b.
 fn carried(v: vec3f, a: vec3f, b: vec3f) -> vec3f {
-  return v - ((a + b)) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
+  return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
 }
 
 // The flat land's place (m) the way d, and back.
@@ -167,9 +167,9 @@ fn atanOf(t_in: f32) -> f32 {
     t = 1.0 / t;
   }
   let c: f32 = floor(t * 4.0 + 0.5) * 0.25;
-  let u: f32 = ((t - c)) / ((1.0 + t * c));
+  let u: f32 = (t - c) / (1.0 + t * c);
   let u2: f32 = u * u;
-  var a: f32 = u * ((1.0 - u2 * ((1.0 / 3.0 - u2 * ((0.2 - u2 * ((1.0 / 7.0 - u2 / 9.0))))))));
+  var a: f32 = u * (1.0 - u2 * (1.0 / 3.0 - u2 * (0.2 - u2 * (1.0 / 7.0 - u2 / 9.0))));
   a += select(select(select(select(0.7853981633974483, 0.6435011087932844, c < 0.875), 0.4636476090008061, c < 0.625), 0.24497866312686414, c < 0.375), 0.0, c < 0.125);
   return select(a, 1.5707963267948966 - a, big);
 }
@@ -209,19 +209,19 @@ fn crater_(s: f32, deep: f32, rim: f32, complex: bool) -> f32 {
     return 0.0;
   }
   if (s >= 1.0) {
-    return rim * exp(-9.0 * ((s - 1.0)) * ((s - 1.0)));
+    return rim * exp(-9.0 * (s - 1.0) * (s - 1.0));
   }
   if (!complex) {
-    return deep * ((s * s - 1.0)) + rim * pow(s, 6.0);
+    return deep * (s * s - 1.0) + rim * pow(s, 6.0);
   }
-  let t: f32 = clamp(((s - 0.55)) / 0.45, 0.0, 1.0);
-  return -deep + ((deep + rim)) * t * t * ((3.0 - 2.0 * t)) + 0.3 * deep * exp(-(s / 0.12) * ((s / 0.12)));
+  let t: f32 = clamp((s - 0.55) / 0.45, 0.0, 1.0);
+  return -deep + (deep + rim) * t * t * (3.0 - 2.0 * t) + 0.3 * deep * exp(-(s / 0.12) * (s / 0.12));
 }
 
 fn craterSeen_(s: f32, deep: f32, rim: f32, complex: bool, gone: f32) -> f32 {
   let v: vec2f = select(vec2f(-1.5707965, 2.9904889), vec2f(-1.9051561, 3.4279560), complex);
-  let b: f32 = select(((1.0 - s * s / 4.0)) * ((1.0 - s * s / 4.0)), 0.0, s >= 2.0);
-  let held: f32 = ((deep * v.x + rim * v.y)) / 4.1887902 * b;
+  let b: f32 = select((1.0 - s * s / 4.0) * (1.0 - s * s / 4.0), 0.0, s >= 2.0);
+  let held: f32 = (deep * v.x + rim * v.y) / 4.1887902 * b;
   var t1_: f32;
   if (gone <= 0.0) {
     t1_ = crater_(s, deep, rim, complex);
@@ -232,12 +232,12 @@ fn craterSeen_(s: f32, deep: f32, rim: f32, complex: bool, gone: f32) -> f32 {
 }
 
 fn craters1km_(age: f32) -> f32 {
-  return 5.44e-14 * ((exp(6.93 * age) - 1.0)) + 8.38e-4 * age;
+  return 5.44e-14 * (exp(6.93 * age) - 1.0) + 8.38e-4 * age;
 }
 
 fn cratersOver_(d: f32, age: f32, rate: f32) -> f32 {
   let n: f32 = craters1km_(age) * rate;
-  return min(0.08 / ((d * d)), select(n / ((d * d * d)), n / ((d * d)), d >= 1.0));
+  return min(0.08 / (d * d), select(n / (d * d * d), n / (d * d), d >= 1.0));
 }
 
 fn effAge_(d: f32, age: f32) -> f32 {
@@ -245,8 +245,8 @@ fn effAge_(d: f32, age: f32) -> f32 {
 }
 
 fn airLets_(d: f32) -> f32 {
-  let t: f32 = clamp(((d - 0.5 * world_.craterRule_.y)) / ((1.5 * world_.craterRule_.y)), 0.0, 1.0);
-  return t * t * ((3.0 - 2.0 * t));
+  let t: f32 = clamp((d - 0.5 * world_.craterRule_.y) / (1.5 * world_.craterRule_.y), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
 }
 
 fn seenOver_(d: f32, age: f32) -> f32 {
@@ -264,7 +264,7 @@ fn seenYoung_(d: f32, age: f32) -> f32 {
     return 0.0;
   }
   let a: f32 = effAge_(d, age);
-  let young: f32 = 8.38e-4 * min(1.0, a) * world_.craterRule_.x * select(1.0 / ((d * d * d)), 1.0 / ((d * d)), d >= 1.0);
+  let young: f32 = 8.38e-4 * min(1.0, a) * world_.craterRule_.x * select(1.0 / (d * d * d), 1.0 / (d * d), d >= 1.0);
   return min(1.0, young / max(1e-30, cratersOver_(d, a, world_.craterRule_.x)));
 }
 
@@ -284,11 +284,11 @@ fn cellsHold_(cellKm: f32, age: f32) -> vec2f {
 
 fn widthOf_(cellKm: f32, slope: f32, u: f32) -> f32 {
   let k: f32 = max(0.3, slope);
-  return 0.20 * cellKm * pow(1.0 - u * ((1.0 - pow(4.0, -k))), -1.0 / k);
+  return 0.20 * cellKm * pow(1.0 - u * (1.0 - pow(4.0, -k)), -1.0 / k);
 }
 
 fn wornOf_(u: f32) -> f32 {
-  return 0.3 + 0.7 * ((1.0 - u)) * ((1.0 - u));
+  return 0.3 + 0.7 * (1.0 - u) * (1.0 - u);
 }
 
 fn levelWhole_(cellKm: f32, px: f32) -> bool {
@@ -303,9 +303,9 @@ fn levelGone_(cellKm: f32, px: f32) -> bool {
 fn depthsOf_(widthKm: f32, worn: f32) -> vec3f {
   let c: f32 = world_.craterComplex_;
   let k: f32 = 1000.0 * widthKm * worn * select(1.0, 0.70, world_.craterRule_.w > 0.5) * select(1.0, pow(c / widthKm, 0.70), widthKm > c);
-  let old: f32 = clamp(((1.0 - worn)) / 0.7, 0.0, 1.0);
+  let old: f32 = clamp((1.0 - worn) / 0.7, 0.0, 1.0);
   let ghost: f32 = select(0.0, old * smoothstep(10.0, 100.0, widthKm), world_.craterRule_.w > 0.5);
-  return vec3f(0.200 * k * ((1.0 - world_.craterFill_ * old)) * ((1.0 - 0.90 * ghost)), 0.036 * k * ((1.0 - 0.70 * ghost)), select(0.0, 1.0, widthKm > c));
+  return vec3f(0.200 * k * (1.0 - world_.craterFill_ * old) * (1.0 - 0.90 * ghost), 0.036 * k * (1.0 - 0.70 * ghost), select(0.0, 1.0, widthKm > c));
 }
 
 fn levelMean_(cellKm: f32, hold: vec2f, age: f32) -> f32 {
@@ -316,17 +316,17 @@ fn levelMean_(cellKm: f32, hold: vec2f, age: f32) -> f32 {
   for (var i: i32 = 0; i < 5; i++) {
     let width: f32 = widthOf_(cellKm, hold.y, 0.1 + 0.2 * f32(i));
     let young: f32 = seenYoung_(width, age);
-    let d: vec3f = depthsOf_(width, young + ((1.0 - young)) * 0.53333333);
+    let d: vec3f = depthsOf_(width, young + (1.0 - young) * 0.53333333);
     let vol: vec2f = select(vec2f(-1.5707965, 2.9904889), vec2f(-1.9051561, 3.4279560), d.z > 0.5);
-    v += ((d.x * vol.x + d.y * vol.y)) * ((500.0 * width)) * ((500.0 * width));
+    v += (d.x * vol.x + d.y * vol.y) * (500.0 * width) * (500.0 * width);
   }
-  return hold.x / ((cellKm * cellKm * 1e6)) * v / 5.0;
+  return hold.x / (cellKm * cellKm * 1e6) * v / 5.0;
 }
 
 fn formBy(mean: f32, rain: f32, term: f32) {
   let wets: f32 = rain / max(0.02, 0.02 * mean + term);
   round_ = 15.0 * smoothstep(1.0, 2.0, wets) * smoothstep(-2.0, 2.0, mean);
-  foot_ = 1.0 - 0.8 * ((1.0 - smoothstep(0.4, 0.9, wets)));
+  foot_ = 1.0 - 0.8 * (1.0 - smoothstep(0.4, 0.9, wets));
 }
 
 // The same with its slope per m (relief.ts noiseD, softD, crestD): its value, then its slope in the point's frame. (slot: its own in what is kept.)
@@ -335,8 +335,8 @@ fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {
   let cell: vec3f = floor(p);
   let c: vec3i = fr.u_cell[i] + vec3i(cell);
   let f: vec3f = p - cell;
-  let u: vec3f = f * f * ((3.0 - 2.0 * f));
-  let du: vec3f = 6.0 * f * ((1.0 - f));
+  let u: vec3f = f * f * (3.0 - 2.0 * f);
+  let du: vec3f = 6.0 * f * (1.0 - f);
   let low_: vec4f = vec4f(one3(c, n), one3(c + vec3i(1, 0, 0), n), one3(c + vec3i(0, 1, 0), n), one3(c + vec3i(1, 1, 0), n));
   let high_: vec4f = vec4f(one3(c + vec3i(0, 0, 1), n), one3(c + vec3i(1, 0, 1), n), one3(c + vec3i(0, 1, 1), n), one3(c + vec3i(1, 1, 1), n));
   let a: f32 = low_.x;
@@ -365,12 +365,12 @@ fn softFrom_(r: vec4f, size: f32, px: f32) -> vec4f {
   if (k >= 1.0) {
     return vec4f(0.5, 0.0, 0.0, 0.0);
   }
-  let s: f32 = 1.16 * ((1.0 - k));
-  return vec4f(0.5 + s * ((r.x - 0.5)), s * r.yzw);
+  let s: f32 = 1.16 * (1.0 - k);
+  return vec4f(0.5 + s * (r.x - 0.5), s * r.yzw);
 }
 
 fn roundedAbs(a: f32, e: f32) -> f32 {
-  return select(((a * a + e * e)) / ((2.0 * e)), a, a >= e);
+  return select((a * a + e * e) / (2.0 * e), a, a >= e);
 }
 
 // (J: the warp the point was read through, its slope taken back by J^T; none, mat3(1.0).)
@@ -379,13 +379,13 @@ fn crestFrom_(r: vec4f, size: f32, px: f32, J: mat3x3f) -> vec4f {
   if (k >= 1.0) {
     return vec4f(0.648, 0.0, 0.0, 0.0);
   }
-  let v: f32 = 0.5 + 1.16 * ((r.x - 0.5));
+  let v: f32 = 0.5 + 1.16 * (r.x - 0.5);
   // (Rounded over px, as CREASE has it, along its slope at the point itself; its slope the sharp crest's.)
   let a0_: f32 = abs(2.0 * v - 1.0);
   let e_: f32 = max(round_, min(3.0 * px, 0.1 * size)) * 2.32 * length(transpose(J) * r.yzw);
   let a: f32 = roundedAbs(a0_, e_);
   crestTop_ = select(a0_ / e_, 1.0, a0_ >= e_);
-  return vec4f(1.0 - a + ((0.648 - 1.0 + a)) * k, -2.0 * select(1.0, -1.0, 2.0 * v - 1.0 < 0.0) * 1.16 * ((1.0 - k)) * r.yzw);
+  return vec4f(1.0 - a + (0.648 - 1.0 + a) * k, -2.0 * select(1.0, -1.0, 2.0 * v - 1.0 < 0.0) * 1.16 * (1.0 - k) * r.yzw);
 }
 
 // (Read only where px sees it at all.)
@@ -428,7 +428,7 @@ fn readsW_(w: vec3f, land: vec2f, px: f32, W: ptr<function, array<vec4f, 5>>) {
 }
 
 fn held_(sq: f32) -> f32 {
-  return 1.0 / ((1.0 + 10.0 * sq));
+  return 1.0 / (1.0 + 10.0 * sq);
 }
 
 // (A part's own slope², so much of it.)
@@ -446,7 +446,7 @@ fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
     let w0: vec4f = softFrom_(Q[1], 3900.0, max(pa, pb));
     let w1: vec4f = softFrom_(Q[2], 3900.0, max(pa, pb));
     let w2: vec4f = softFrom_(Q[3], 3900.0, max(pa, pb));
-    w = q + 2600.0 * ((vec3f(w0.x, w1.x, w2.x) - 0.5));
+    w = q + 2600.0 * (vec3f(w0.x, w1.x, w2.x) - 0.5);
     // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
     J = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0) + 2600.0 * transpose(mat3x3f(w0.yzw, w1.yzw, w2.yzw));
   }
@@ -468,25 +468,25 @@ fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
     if (land.x > 0.0 || land.y > 0.0) {
       if (land.y > 0.0) {
         let a: vec4f = crestFrom_(W[0], 9000.0, px, J);
-        g += land.y * 420.0 * 0.6 * crestTop_ * ((Jt * a.yzw));
+        g += land.y * 420.0 * 0.6 * crestTop_ * (Jt * a.yzw);
         let b: vec4f = crestFrom_(W[1], 3700.0, px, J);
-        g += land.y * 420.0 * 0.4 * crestTop_ * ((Jt * b.yzw));
+        g += land.y * 420.0 * 0.4 * crestTop_ * (Jt * b.yzw);
         // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
         sq += sq_(land.y * 420.0 * 0.6, Jt * a.yzw) + sq_(land.y * 420.0 * 0.4, Jt * b.yzw);
       }
       if (land.x > 0.0) {
         C = crestFrom_(W[2], 5200.0, px, J);
         r = C.x;
-        let gC: vec3f = crestTop_ * ((Jt * C.yzw));
+        let gC: vec3f = crestTop_ * (Jt * C.yzw);
         g += land.x * 2500.0 * 0.76 * r * gC;
         sq += sq_(land.x * 2500.0 * 0.76 * r, Jt * C.yzw);
         S = crestFrom_(W[3], 2100.0, px, J);
         s = S.x;
-        gS = crestTop_ * ((Jt * S.yzw));
+        gS = crestTop_ * (Jt * S.yzw);
         var k: f32 = held_(sq);
-        let sK: f32 = 0.648 + k * ((s - 0.648));
-        g += land.x * 2500.0 * 0.25 * ((0.7 * sK * gC + ((0.3 + 0.7 * r)) * k * gS));
-        sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, Jt * C.yzw) + sq_(land.x * 2500.0 * 0.25 * ((0.3 + 0.7 * r)) * k, Jt * S.yzw);
+        let sK: f32 = 0.648 + k * (s - 0.648);
+        g += land.x * 2500.0 * 0.25 * (0.7 * sK * gC + (0.3 + 0.7 * r) * k * gS);
+        sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, Jt * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, Jt * S.yzw);
       }
     }
     // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
@@ -495,9 +495,9 @@ fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
     if (land.x > 0.0) {
       B = crestFrom_(W[4], 860.0, px, J);
       k = held_(sq);
-      let tK: f32 = 0.648 + k * ((B.x - 0.648));
-      g += land.x * 2500.0 * 0.14 * ((0.8 * tK * gS + ((0.2 + 0.8 * s)) * k * crestTop_ * ((Jt * B.yzw))));
-      sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, Jt * S.yzw) + sq_(land.x * 2500.0 * 0.14 * ((0.2 + 0.8 * s)) * k, Jt * B.yzw);
+      let tK: f32 = 0.648 + k * (B.x - 0.648);
+      g += land.x * 2500.0 * 0.14 * (0.8 * tK * gS + (0.2 + 0.8 * s) * k * crestTop_ * (Jt * B.yzw));
+      sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, Jt * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, Jt * B.yzw);
     }
     B = softFrom_(Q[4], 620.0, hills);
     k = held_(sq);
@@ -511,7 +511,7 @@ fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
     }
     B = softFrom_(Q[6], 210.0, hills);
     k = held_(sq);
-    g = byShore_ * ((g + hk * 34.0 * k * B.yzw));
+    g = byShore_ * (g + hk * 34.0 * k * B.yzw);
     if (way == 0) {
       slopeSeen_ = g;
     } else {
@@ -536,7 +536,7 @@ fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: 
     let cellKm: f32 = tables.SIZE_ALL_[i].x / 1000.0;
     let goneA: bool = levelGone_(cellKm, px);
     let goneB: bool = levelGone_(cellKm, px2);
-    if (((goneA && goneB)) || ((levelWhole_(cellKm, px) && levelWhole_(cellKm, px2)))) {
+    if ((goneA && goneB) || (levelWhole_(cellKm, px) && levelWhole_(cellKm, px2))) {
       continue;
     }
     let hold: vec2f = cellsHold_(cellKm, age);
@@ -590,7 +590,7 @@ fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: 
           if (abs(v) >= 0.5) {
             continue;
           }
-          let s: f32 = length(off - v * u) / ((width / cellKm / 2.0));
+          let s: f32 = length(off - v * u) / (width / cellKm / 2.0);
           if (s >= 2.0) {
             continue;
           }
@@ -627,7 +627,7 @@ fn waterKept() -> bool {
 
 fn waterFrom(v: u32) -> vec4f {
   let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
-  return vec4f(root * abs(root), f32(((v >> 12u)) & 127u) / 127.0, ((f32(((v >> 5u)) & 127u) - 63.0)) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, ((v & 16u)) != 0u));
+  return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
 }
 
 fn fromG() {
@@ -667,10 +667,10 @@ fn fromG() {
   v_at = vec3f(p_.x, h, p_.y);
   // (From the eye to the ground itself: its sea's surface, not how far under it a coarse piece's points lie (terrainGlsl.ts DIPS); and on the sphere, not on
   // its triangle, which sags under it between its points, by some hundreds of metres from space: their grid showed in the air before the sea.)
-  let bent: f32 = ((2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_)) / world_.R_;
+  let bent: f32 = (2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_) / world_.R_;
   let long_: f32 = sqrt(1.0 + bent);
   let dips_: f32 = 0.01 * max(0.0, 2.0 * world_.spacing_ / exp2(v_depth) - 20.0);
-  v_rel = ((v_q - fr.u_lift + ((select(max(h, fr.u_land.x), h, h < fr.u_land.x - dips_ - 0.01) - world_.R_ * bent / ((long_ * ((1.0 + long_)))))) * v_way)) * fr.u_eyeFrame;
+  v_rel = (v_q - fr.u_lift + (select(max(h, fr.u_land.x), h, h < fr.u_land.x - dips_ - 0.01) - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
   v_color = vec3f(0.0);
 }
 
@@ -719,7 +719,7 @@ fn main_() {
       seen += vec2f(h0.x - hx.x, h0.x - hz.x) / e;
       held += vec2f(h0.y - hx.y, h0.y - hz.y) / e;
       // (Kept as smooth as its land on a valley's floor: relief.ts floored, docs/LAND_UP_CLOSE_PLAN.md phase 2.)
-      n = normalize(n + vec3f(seen.x - held.x, 0.0, seen.y - held.y) * fade * ((1.0 - 0.850 * v_shape.x)));
+      n = normalize(n + vec3f(seen.x - held.x, 0.0, seen.y - held.y) * fade * (1.0 - 0.850 * v_shape.x));
     }
   }
   o = octOf(n);

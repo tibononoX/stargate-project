@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 
 use crate::Files;
+use crate::camera::{Camera, air_reach};
 use crate::set::{self, Bound, Given, Set, What};
 use crate::tiles::{Pictures, Tiles};
 use crate::times::Times;
@@ -53,8 +54,9 @@ pub enum Pass {
     Far,
     Copy,
     Sky,
+    Air,
 }
-pub const PASSES: [Pass; 8] = [Pass::Pack, Pass::Classify, Pass::Relief, Pass::Colour, Pass::Near, Pass::Far, Pass::Copy, Pass::Sky];
+pub const PASSES: [Pass; 9] = [Pass::Air, Pass::Pack, Pass::Classify, Pass::Relief, Pass::Colour, Pass::Near, Pass::Far, Pass::Copy, Pass::Sky];
 
 impl Pass {
     pub fn name(self) -> &'static str {
@@ -67,6 +69,7 @@ impl Pass {
             Pass::Far => "far",
             Pass::Copy => "copy",
             Pass::Sky => "sky",
+            Pass::Air => "air",
         }
     }
     /// Its two shaders' files; its vertices' none: a triangle over the window.
@@ -80,12 +83,20 @@ impl Pass {
             Pass::Far => (Some("land.vert"), "far.frag"),
             Pass::Copy => (Some("copy.vert"), "copy.frag"),
             Pass::Sky => (Some("sky.vert"), "sky.frag"),
+            Pass::Air => (None, "air.frag"),
         }
     }
     fn set(self) -> usize {
-        usize::from(self == Pass::Sky)
+        match self {
+            Pass::Sky => 1,
+            Pass::Air => 2,
+            _ => 0,
+        }
     }
 }
+
+/// The sets of passes that share their groups: the air's on a world that has some.
+const SETS: [&str; 3] = ["land", "sky", "air"];
 
 const FULL: &str = "
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
@@ -166,19 +177,34 @@ struct Groups {
 pub struct Land {
     pub view: View,
     making: Making,
-    pub sets: [Set; 2],
-    groups: [Groups; 2],
+    pub sets: Vec<Set>,
+    groups: Vec<Groups>,
     texts: HashMap<String, String>,
     pipelines: BTreeMap<Pass, wgpu::RenderPipeline>,
     own_layouts: BTreeMap<Pass, (Bound, wgpu::BindGroupLayout)>,
     own: BTreeMap<Pass, wgpu::BindGroup>,
     draws: wgpu::Buffer,
     buffers: Buffers,
+    /// The eye the view was taken by, the eye now; whether the air's picture is another's.
+    first: First,
+    eye: Option<(Camera, [u32; 2])>,
+    climbed: bool,
     tiles: Option<Tiles>,
     show: wgpu::RenderPipeline,
     shown: wgpu::BindGroup,
     /// How long each pass took to make, ms: its text read and checked; compiled.
     pub made: BTreeMap<Pass, [f64; 2]>,
+}
+
+/// What changes as the eye moves, as it was where the view was taken.
+struct First {
+    see: Vec<[f32; 16]>,
+    lift: [f32; 3],
+    /// Its axes on the planet (`u_eyeFrame`), a column each.
+    frame: [[f32; 3]; 3],
+    globe: [f32; 4],
+    air: [f32; 4],
+    radius: f32,
 }
 
 /// A future that is there at once, as the card's answers are outside a page.
@@ -187,6 +213,25 @@ pub(crate) fn now<F: Future>(f: F) -> Option<F::Output> {
     match f.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
         std::task::Poll::Ready(v) => Some(v),
         std::task::Poll::Pending => None,
+    }
+}
+
+impl First {
+    fn of(view: &View, set: &Set) -> Result<First, String> {
+        let get = |name: &str, n: usize| -> Result<Vec<f32>, String> {
+            let place = set.places.iter().find(|p| p.name == name).ok_or(format!("{name} is not in the frame"))?;
+            Ok(view.frames["land"][place.at..place.at + 4 * n].chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect())
+        };
+        let four = |v: Vec<f32>| [v[0], v[1], v[2], v[3]];
+        let (lift, frame) = (get("u_lift", 3)?, get("u_eyeFrame", 12)?);
+        Ok(First {
+            see: view.halves.iter().map(|h| h.see).collect(),
+            lift: [lift[0], lift[1], lift[2]],
+            frame: std::array::from_fn(|c| [frame[4 * c], frame[4 * c + 1], frame[4 * c + 2]]),
+            globe: four(get("u_globe", 4)?),
+            air: get("u_farAir", 4).map_or([0.0, 1.0, 1.0, 0.0], four),
+            radius: view.radius,
+        })
     }
 }
 
@@ -205,7 +250,10 @@ impl Land {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, shaders: &(dyn Files + Sync), files: &dyn Files, target: wgpu::TextureFormat, making: Making, clock: &(dyn Fn() -> f64 + Sync)) -> Result<Land, String> {
         let view = View::new(device, queue, files)?;
         let read = |name: &str| shaders.text(&format!("{}/{name}", view.kind));
-        let sets = [Set::read(&read("land.txt")?)?, Set::read(&read("sky.txt")?)?];
+        let mut sets = vec![Set::read(&read("land.txt")?)?, Set::read(&read("sky.txt")?)?];
+        if view.frames.contains_key("air") {
+            sets.push(Set::read(&read("air.txt")?)?);
+        }
         let groups = |k: usize, name: &str| -> Result<Groups, String> {
             let layouts: [wgpu::BindGroupLayout; 3] = std::array::from_fn(|g| set::layout(device, name, &sets[k].shared[g]));
             let mut bound = Vec::new();
@@ -214,14 +262,15 @@ impl Land {
             }
             Ok(Groups { layouts, bound: bound.try_into().map_err(|_| "three groups")? })
         };
-        let groups = [groups(0, "land")?, groups(1, "sky")?];
+        let groups = (0..sets.len()).map(|k| groups(k, SETS[k])).collect::<Result<Vec<_>, _>>()?;
+        let first = First::of(&view, &sets[0])?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor { label: Some("draws"), size: STEP * view.halves.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let buffers = Buffers::new(device, view.size);
         let show = showing(device, target);
         let shown = shown(device, &show, &buffers);
         let can = making.tiles == By::Tiles || making.tiles == By::Compute && device.features().contains(wgpu::Features::SUBGROUP);
         let tiles = can.then(|| Tiles::new(device, &sets[0], making.tiles));
-        let mut land = Land { tiles, view, making, sets, groups, texts: HashMap::new(), pipelines: BTreeMap::new(), own_layouts: BTreeMap::new(), own: BTreeMap::new(), draws, buffers, show, shown, made: BTreeMap::new() };
+        let mut land = Land { first, eye: None, climbed: false, tiles, view, making, sets, groups, texts: HashMap::new(), pipelines: BTreeMap::new(), own_layouts: BTreeMap::new(), own: BTreeMap::new(), draws, buffers, show, shown, made: BTreeMap::new() };
         for pass in land.passes() {
             let (v, f) = pass.shaders();
             let bound = land.sets[pass.set()].own_of(&[v.unwrap_or(""), f]);
@@ -239,7 +288,18 @@ impl Land {
         self.view.halves.iter().any(|h| h.near > 0)
     }
     fn passes(&self) -> Vec<Pass> {
-        PASSES.into_iter().filter(|p| *p != Pass::Near || self.has_near()).collect()
+        // (Coloured by tiles, not by the triangle over the window too.)
+        let tiled = self.tiles.is_some();
+        PASSES
+            .into_iter()
+            .filter(|p| match p {
+                Pass::Near => self.has_near(),
+                Pass::Air => self.sets.len() > 2,
+                Pass::Colour => !tiled,
+                Pass::Relief => !tiled || self.making.tiles != By::Compute,
+                _ => true,
+            })
+            .collect()
     }
 
     /// What the passes of a frame read of one another.
@@ -264,6 +324,54 @@ impl Land {
             t.fit(device, queue, b.size, &Pictures { g: &b.g_all, marks: &b.marks, normal: &b.n, colour: &b.a })?;
         }
         Ok(())
+    }
+
+    /// One of the frame's numbers given to the card.
+    fn tell(&self, queue: &wgpu::Queue, set: usize, name: &str, values: &[f32]) {
+        if let (Some(place), Some(block)) = (self.sets.get(set).and_then(|s| s.places.iter().find(|p| p.name == name)), self.view.numbers.get(SETS[set])) {
+            let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+            queue.write_buffer(block, place.at as u64, &bytes);
+        }
+    }
+
+    /// How high the eye was over its sea's level where the view was taken, m.
+    pub fn height(&self) -> f32 {
+        self.first.globe[1] * self.first.radius
+    }
+
+    /// Seen from there on: the pieces, what they are lit and coloured by as the eye's place changes it, the sky's ways (camera.rs: what is not).
+    pub fn look(&mut self, queue: &wgpu::Queue, eye: &Camera) {
+        let size = self.buffers.size;
+        if self.eye == Some((*eye, size)) {
+            return;
+        }
+        let was = self.eye.map(|(e, _)| e.at).unwrap_or_default();
+        self.eye = Some((*eye, size));
+        let tall = size[1] as f32 / size[0] as f32;
+        for (half, see) in self.view.halves.iter_mut().zip(&self.first.see) {
+            half.see = eye.see(see, tall);
+        }
+        self.seen(queue);
+        self.tell(queue, 1, "u_way", &eye.way(tall));
+        if eye.at == was {
+            return;
+        }
+        // (The pieces moved the other way, and back where their places on the planet are read from.)
+        let f = &self.first;
+        let by: [f32; 3] = std::array::from_fn(|r| (0..3).map(|c| f.frame[c][r] * eye.at[c]).sum());
+        let pieces: Vec<u8> = self.view.pieces.iter().enumerate().flat_map(|(k, v)| if (12..15).contains(&(k % 16)) { v - by[k % 16 - 12] } else { *v }.to_le_bytes()).collect();
+        for half in &self.view.halves {
+            queue.write_buffer(&half.pieces, 0, &pieces[..pieces.len().min(half.pieces.size() as usize)]);
+        }
+        self.tell(queue, 0, "u_lift", &std::array::from_fn::<f32, 3, _>(|k| f.lift[k] + by[k]));
+        let globe = [f.globe[0], f.globe[1] + eye.at[1] / f.radius, f.globe[2], f.globe[3]];
+        let [near, far] = air_reach(globe[1] * f.radius, f.radius);
+        for set in 0..self.sets.len() {
+            self.tell(queue, set, "u_globe", &globe);
+        }
+        self.tell(queue, 0, "u_farAir", &[near, far, f.air[2], f.air[3]]);
+        self.tell(queue, 2, "u_farAir", &[near, far, 1.0 / f.air[2].max(1e-6), 1.0]);
+        self.climbed = self.sets.len() > 2;
     }
 
     /// How each part of the depth is seen, given to the card.
@@ -303,7 +411,7 @@ impl Land {
             let (v, f) = pass.shaders();
             let all = || -> Result<(String, String), String> {
                 let read = |name: &str| shaders.text(&format!("{}/{name}.wgsl", self.view.kind));
-                let shared = read(["land", "sky"][pass.set()])?;
+                let shared = read(SETS[pass.set()])?;
                 let vertex = match v {
                     Some(v) => format!("{shared}\n{}", read(v)?),
                     None => FULL.to_string(),
@@ -372,13 +480,14 @@ impl Land {
             Pass::Classify => (false, C::Always, stencil(C::Always, S::Replace, 0xff), [0, 0]),
             Pass::Relief | Pass::Colour => (false, C::Always, stencil(C::Equal, S::Keep, 0), [0, 0]),
             Pass::Near | Pass::Far => (false, C::LessEqual, stencil(C::Equal, S::Keep, 0), [-2, -1]),
-            Pass::Copy | Pass::Sky => (true, C::LessEqual, wgpu::StencilState::default(), [0, 0]),
+            Pass::Copy | Pass::Sky | Pass::Air => (true, C::LessEqual, wgpu::StencilState::default(), [0, 0]),
         };
         let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
         let targets: Vec<Option<wgpu::ColorTargetState>> = match pass {
             Pass::Pack => [wgpu::TextureFormat::Rgba32Uint; 4].into_iter().chain([wgpu::TextureFormat::R32Uint]).map(one).collect(),
             Pass::Classify => vec![],
             Pass::Relief => vec![one(wgpu::TextureFormat::R32Uint)],
+            Pass::Air => vec![one(wgpu::TextureFormat::Rgba16Float)],
             _ => vec![one(COLOUR)],
         };
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -388,7 +497,7 @@ impl Land {
             layout: Some(&layout),
             vertex: wgpu::VertexState { module: &v, entry_point: Some("vs"), compilation_options: Default::default(), buffers: if pieces { &buffers } else { &[] } },
             primitive: wgpu::PrimitiveState { topology: if pass == Pass::Sky { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-            depth_stencil: Some(wgpu::DepthStencilState { format: DEPTH, depth_write_enabled: Some(write), depth_compare: Some(compare), stencil, bias: wgpu::DepthBiasState { constant: bias[0], slope_scale: bias[1] as f32, clamp: 0.0 } }),
+            depth_stencil: (pass != Pass::Air).then(|| wgpu::DepthStencilState { format: DEPTH, depth_write_enabled: Some(write), depth_compare: Some(compare), stencil, bias: wgpu::DepthBiasState { constant: bias[0], slope_scale: bias[1] as f32, clamp: 0.0 } }),
             multisample: wgpu::MultisampleState { count: if matches!(pass, Pass::Copy | Pass::Sky) { 4 } else { 1 }, ..Default::default() },
             fragment: Some(wgpu::FragmentState { module: &f, entry_point: Some("fs"), compilation_options: Default::default(), targets: &targets }),
             multiview_mask: None,
@@ -426,7 +535,22 @@ impl Land {
     }
 
     /// One frame, into `target` if it is to be shown.
-    pub fn draw(&self, encoder: &mut wgpu::CommandEncoder, target: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) {
+    pub fn draw(&mut self, encoder: &mut wgpu::CommandEncoder, target: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) {
+        if std::mem::take(&mut self.climbed) {
+            let air = &self.view.pictures["u_farAirs"];
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("air"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: air, depth_slice: None, resolve_target: None, ops: Default::default() })],
+                timestamp_writes: times.as_deref_mut().map(|t| t.drawing("air")),
+                ..Default::default()
+            });
+            for (k, g) in self.groups[2].bound.iter().enumerate() {
+                pass.set_bind_group(k as u32, g, &[]);
+            }
+            pass.set_pipeline(&self.pipelines[&Pass::Air]);
+            pass.set_bind_group(3, &self.own[&Pass::Air], &[]);
+            pass.draw(0..3, 0..1);
+        }
         let b = &self.buffers;
         let clear = wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT);
         let keep = wgpu::StoreOp::Store;

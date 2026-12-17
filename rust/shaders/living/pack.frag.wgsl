@@ -65,7 +65,7 @@ fn cratersKept() -> bool {
 }
 
 fn cratersFrom(v: u32) -> vec2f {
-  return vec2f(((f32(v >> 8u) - 8388608.0)) / 256.0, f32(v & 255u) / 255.0);
+  return vec2f((f32(v >> 8u) - 8388608.0) / 256.0, f32(v & 255u) / 255.0);
 }
 
 fn waterKept() -> bool {
@@ -74,13 +74,13 @@ fn waterKept() -> bool {
 
 fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
   let root: f32 = sign(deep) * sqrt(abs(deep));
-  let d: u32 = u32(clamp(((root - -8.0)) / 24.0, 0.0, 1.0) * 8191.0 + 0.5);
-  return (((((d << 19u)) | ((u32(clamp(river, 0.0, 1.0) * 127.0 + 0.5) << 12u))) | ((u32(clamp(salt, -1.0, 1.0) * 63.0 + 63.5) << 5u))) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
+  let d: u32 = u32(clamp((root - -8.0) / 24.0, 0.0, 1.0) * 8191.0 + 0.5);
+  return ((((d << 19u) | (u32(clamp(river, 0.0, 1.0) * 127.0 + 0.5) << 12u)) | (u32(clamp(salt, -1.0, 1.0) * 63.0 + 63.5) << 5u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
 }
 
 fn waterFrom(v: u32) -> vec4f {
   let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
-  return vec4f(root * abs(root), f32(((v >> 12u)) & 127u) / 127.0, ((f32(((v >> 5u)) & 127u) - 63.0)) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, ((v & 16u)) != 0u));
+  return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
 }
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
@@ -113,7 +113,7 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
 fn riversAt(slot: i32, p: vec2i) -> vec3u {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let one: vec2u = fetch_u_slopes(base + 2 * p, 0).wz;
-  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * ((p.y % 32)) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
+  return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
 }
 
 fn bankOf(W: f32) -> f32 {
@@ -125,15 +125,15 @@ fn deepOf(W: f32) -> f32 {
 }
 
 fn bedOf(W: f32, threads: f32) -> f32 {
-  return W * ((1.0 + 1.5 * max(0.0, threads) + 1.3 * max(0.0, -threads)));
+  return W * (1.0 + 1.5 * max(0.0, threads) + 1.3 * max(0.0, -threads));
 }
 
 fn ownOf(W: f32, threads: f32) -> f32 {
-  return W * ((1.0 - 0.58 * max(0.0, threads) - 0.6 * max(0.0, -threads)));
+  return W * (1.0 - 0.58 * max(0.0, threads) - 0.6 * max(0.0, -threads));
 }
 
 fn barOf(off: f32, a: f32, wide: f32) -> f32 {
-  return select(max(-0.7, -0.06 * max(0.0, min(off, a - wide))), 1.0 * ((1.0 - (a / wide) * ((a / wide)))), a < wide);
+  return select(max(-0.7, -0.06 * max(0.0, min(off, a - wide))), 1.0 * (1.0 - (a / wide) * (a / wide)), a < wide);
 }
 
 fn riverBed(off: f32, W: f32, threads: f32, lies: vec2f, bank: f32) -> f32 {
@@ -145,13 +145,13 @@ fn riverBed(off: f32, W: f32, threads: f32, lies: vec2f, bank: f32) -> f32 {
   let wide: f32 = bank / 0.35;
   var t1_: f32;
   if (a < own) {
-    t1_ = bank + deepOf(own) * ((1.0 - (a / own) * ((a / own))));
+    t1_ = bank + deepOf(own) * (1.0 - (a / own) * (a / own));
   } else {
-    t1_ = max(0.0, bank * ((1.0 - ((a - own)) / wide)));
+    t1_ = max(0.0, bank * (1.0 - (a - own) / wide));
   }
   var z: f32 = t1_;
   if (braids > 0.0) {
-    z = max(z, ((bank + barOf(a - own, abs(off - ((0.45 * braids * lies.x + 1.7 * lies.y)) * W), 0.3 * W) * braids)) * clamp(1.0 - ((s - bedOf(W, braids))) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
+    z = max(z, (bank + barOf(a - own, abs(off - (0.45 * braids * lies.x + 1.7 * lies.y) * W), 0.3 * W) * braids) * clamp(1.0 - (s - bedOf(W, braids)) / wide, 0.0, 1.0) * min(1.0, 2.0 * braids));
   }
   return z;
 }
@@ -165,8 +165,8 @@ fn keepBy(side: f32, off: f32, W: f32, threads: f32, lies: vec2f, known: bool, f
   let branches: f32 = select(0.0, max(0.0, -threads), known);
   let main_: f32 = 0.45 * braids * lies.x;
   let two: vec2f = side * 1.3 * branches * lies;
-  let first: f32 = select(max(side * main_, side * ((main_ + select(0.0, 1.7 * lies.y, braids > 0.0)))), max(0.0, max(two.x, two.y)), branches > 0.0);
-  return 1.0 - smoothstep(0.0, W * ((1.0 - 0.58 * braids - 0.6 * branches)) + foot, first * W - side * off);
+  let first: f32 = select(max(side * main_, side * (main_ + select(0.0, 1.7 * lies.y, braids > 0.0))), max(0.0, max(two.x, two.y)), branches > 0.0);
+  return 1.0 - smoothstep(0.0, W * (1.0 - 0.58 * braids - 0.6 * branches) + foot, first * W - side * off);
 }
 
 fn bankMet(own: f32, off: f32, W: f32, threads: f32) -> f32 {
@@ -198,24 +198,24 @@ fn fourAt(slot: i32, g_in: vec2f) -> Four_ {
   let rest: vec4u = vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(14);
   for (var k: i32 = 0; k < 2; k++) {
     let v: vec4u = select(b, a, k == 0);
-    q.W[k] = 0.25 * exp(vec4f(((v >> vec4u(11))) & vec4u(63u)) * 0.13808753568587606);
-    q.u[k] = sinh(((vec4f(v & vec4u(2047u)) - 1024.0)) * 0.008785138647396846) * q.W[k];
-    q.t[k] = ((vec4f(((v >> vec4u(20))) & vec4u(7u)) - 3.0)) / 3.0;
-    q.id[k] = ((((v >> vec4u(17))) & vec4u(7u))) | (((select(rest >> vec4u(2), rest, k == 0) & vec4u(3u)) << vec4u(3)));
+    q.W[k] = 0.25 * exp(vec4f((v >> vec4u(11)) & vec4u(63u)) * 0.13808753568587606);
+    q.u[k] = sinh((vec4f(v & vec4u(2047u)) - 1024.0) * 0.008785138647396846) * q.W[k];
+    q.t[k] = (vec4f((v >> vec4u(20)) & vec4u(7u)) - 3.0) / 3.0;
+    q.id[k] = ((v >> vec4u(17)) & vec4u(7u)) | ((select(rest >> vec4u(2), rest, k == 0) & vec4u(3u)) << vec4u(3));
     q.runs[k] = v >> vec4u(30);
   }
-  q.lies = vec2f(between_(vec4f(((a >> vec4u(23))) & vec4u(127u)), q.at), between_(vec4f(((b >> vec4u(23))) & vec4u(127u)), q.at)) / 63.0 - 1.0;
+  q.lies = vec2f(between_(vec4f((a >> vec4u(23)) & vec4u(127u)), q.at), between_(vec4f((b >> vec4u(23)) & vec4u(127u)), q.at)) / 63.0 - 1.0;
   return q;
 }
 
 fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
   let a: vec4f = vec4f((q.id[0] == vec4u(id)));
-  let b: vec4f = vec4f((q.id[1] == vec4u(id))) * ((1.0 - a));
+  let b: vec4f = vec4f((q.id[1] == vec4u(id))) * (1.0 - a);
   var u: vec4f = a * q.u[0] + b * q.u[1];
   var W: vec4f = a * q.W[0] + b * q.W[1];
   var t: vec4f = a * q.t[0] + b * q.t[1];
   let from_: vec4f = apart * select(select(select(select(vec4f(1.4143, 1.0, 1.0, 0.0), vec4f(1.0, 1.4143, 0.0, 1.0), j == 2), vec4f(1.0, 0.0, 1.4143, 1.0), j == 1), vec4f(0.0, 1.0, 1.0, 1.4143), j == 0), vec4f(1.4143), j < 0);
-  let k: vec4f = ((a + b)) * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
+  let k: vec4f = (a + b) * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
   let n: f32 = dot(k, vec4f(1.0));
   if (id == 0u || n < 0.5) {
     return River_(vec4f(1e7, 0.0, 0.0, 0.0), 0.0, 0.0);
@@ -237,11 +237,11 @@ fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
 
 fn hides_(deep: f32) -> f32 {
   let d: f32 = 1.6 * deep;
-  return 1.0 - 1.0 / ((1.0 + 0.67 * d + 0.14 * d * d));
+  return 1.0 - 1.0 / (1.0 + 0.67 * d + 0.14 * d * d);
 }
 
 fn over_(x: f32, w: f32, c: f32, h: f32) -> f32 {
-  return clamp(((min(x + 0.5 * w, c + h) - max(x - 0.5 * w, c - h))) / w, 0.0, 1.0);
+  return clamp((min(x + 0.5 * w, c + h) - max(x - 0.5 * w, c - h)) / w, 0.0, 1.0);
 }
 
 fn thread_(x: f32, w: f32, c: f32, h: f32, deep: f32) -> f32 {
@@ -249,7 +249,7 @@ fn thread_(x: f32, w: f32, c: f32, h: f32, deep: f32) -> f32 {
   if (share <= 0.0) {
     return 0.0;
   }
-  let t: f32 = ((0.5 * ((max(x - 0.5 * w, c - h) + min(x + 0.5 * w, c + h))) - c)) / h;
+  let t: f32 = (0.5 * (max(x - 0.5 * w, c - h) + min(x + 0.5 * w, c + h)) - c) / h;
   return share * mix(1.0 - exp(-1.6 * deep * max(0.0, 1.0 - t * t)), hides_(deep), smoothstep(0.3, 1.5, w / h));
 }
 
@@ -261,10 +261,10 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
   let bed: f32 = bedOf(W, threads);
   let deep: f32 = deepOf(own);
   let far: f32 = abs(off) - bed;
-  var depth: f32 = riverBed(off, W, threads, lies, bank) * keep - bank - 0.04 * max(0.0, far - bank / 0.35) - 60.0 * ((1.0 - keep));
+  var depth: f32 = riverBed(off, W, threads, lies, bank) * keep - bank - 0.04 * max(0.0, far - bank / 0.35) - 60.0 * (1.0 - keep);
   let c: f32 = 0.45 * braids * lies.x * W;
   var share: vec2f = vec2f(thread_(off, w, c, own, deep), over_(off, w, c, own));
-  let parted: f32 = braids * 1.0 - bank * ((1.0 - braids));
+  let parted: f32 = braids * 1.0 - bank * (1.0 - braids);
   let half_: f32 = select(0.0, 0.3 * W * sqrt(parted / max(1e-3, braids * 1.0)), parted > 0.0);
   if (half_ > 0.0) {
     let at: f32 = c + 1.7 * lies.y * W;
@@ -277,10 +277,10 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
     }
   }
   if (threads != 0.0) {
-    let lapped: f32 = select(((1.0 + 2.0 * branches)) * ((1.0 - 0.2 * branches)), 1.0 - 0.14 * braids, braids > 0.0);
+    let lapped: f32 = select((1.0 + 2.0 * branches) * (1.0 - 0.2 * branches), 1.0 - 0.14 * braids, braids > 0.0);
     share = mix(share, vec2f(own * hides_(deep) + half_ * hides_(max(0.0, parted)), own + half_) * lapped / bed * over_(off, w, 0.0, bed), smoothstep(0.3, 1.0, w / W));
   }
-  let bare: f32 = mix(1.0 - smoothstep(-0.1 * W, bank / 0.35, far), over_(off, w, 0.0, bed + 0.5 * ((bank / 0.35 - 0.1 * W))), smoothstep(0.1, 0.4, w / bed));
+  let bare: f32 = mix(1.0 - smoothstep(-0.1 * W, bank / 0.35, far), over_(off, w, 0.0, bed + 0.5 * (bank / 0.35 - 0.1 * W)), smoothstep(0.1, 0.4, w / bed));
   share *= keep;
   if (share.y >= 0.85) {
     depth = -log(max(1e-4, 1.0 - share.x)) / 1.6;
@@ -340,7 +340,7 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
     let x: f32 = select(off.y, off.x, i == 0);
     let w: f32 = select(foot.y, foot.x, i == 0);
     var look: vec3f = riverLook(x, w, W, t, lies, bank, keep);
-    look.x -= 3.0 * ((1.0 - known));
+    look.x -= 3.0 * (1.0 - known);
     let t1_: vec2f = vec2f(known);
     look.y *= t1_.x;
     look.z *= t1_.y;
@@ -358,22 +358,22 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
   // (None of it in a lake's water, over it.)
   let lake: f32 = select(0.0, smoothstep(0.0, 0.3, was.x - max(depth, 0.0)), was.y <= 0.0);
   pieceWater_.x = mix(max(was.x, depth), was.x, held);
-  pieceWater_.y = 0.023622 * select(min(1.0, was.y / 0.023622), 1.0, depth >= was.x) + 0.976378 * share * ((1.0 - held)) * ((1.0 - lake));
+  pieceWater_.y = 0.023622 * select(min(1.0, was.y / 0.023622), 1.0, depth >= was.x) + 0.976378 * share * (1.0 - held) * (1.0 - lake);
   // (Its bare bed as its gravel is painted, by how much of the pixel it takes: nearWaterPaint.ts gravelK_.)
-  let stones: f32 = select(0.0, mix(bare, 0.2 + 0.3 * ((0.5 - sin(asin(1.0 - 2.0 * min(1.0, bare)) / 3.0))), smoothstep(0.1, 0.4, wide)), bare > 0.0);
+  let stones: f32 = select(0.0, mix(bare, 0.2 + 0.3 * (0.5 - sin(asin(1.0 - 2.0 * min(1.0, bare)) / 3.0)), smoothstep(0.1, 0.4, wide)), bare > 0.0);
   let dry: bool = was.w < -0.5;
   let g: f32 = max(select(was.w, -1.0 - was.w, dry), stones);
   pieceWater_.w = select(g, -1.0 - g, dry);
 }
 
 fn carried(v: vec3f, a: vec3f, b: vec3f) -> vec3f {
-  return v - ((a + b)) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
+  return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v);
 }
 
 fn octOf(n_in: vec3f) -> u32 {
   var n = n_in;
   n /= abs(n.x) + abs(n.y) + abs(n.z);
-  let e: vec2f = select(((1.0 - abs(n.yx))) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
+  let e: vec2f = select((1.0 - abs(n.yx)) * vec2f(select(-1.0, 1.0, n.x >= 0.0), select(-1.0, 1.0, n.y >= 0.0)), n.xy, n.z >= 0.0);
   return pack2x16snorm(e);
 }
 
@@ -394,7 +394,7 @@ fn main_() {
       pieceWater_ = mix(water, pieceWater_, v_abk.z);
     }
     if (riversBy_) {
-      riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * ((vec2f(v_slots.zw) * 32.0 + v_abk.xy)), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
+      riversOver(v_slots.x, v_abk.xy, select(-1, v_slots.y, v_abk.z > 0.0), 0.5 * (vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z, ab_.xy, ab_.zw, world_.spacing_ / exp2(v_depth));
     }
     let d: vec3f = normalize(v_way);
     let e1: vec3f = normalize(v_along - d * dot(d, v_along));
