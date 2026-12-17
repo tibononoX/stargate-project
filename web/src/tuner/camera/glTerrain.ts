@@ -405,6 +405,13 @@ export class Terrain {
       sky.setLand(this.maker);
       gl.uniform1i(u.u_fineHeights!, FINE_UNIT);
       gl.uniform1i(u.u_fineRivers!, FINE_RIVERS_UNIT);
+      // (Its own on both units before its first draw: others draw by them too, the cockpit's HUD by the rivers'. A picture of colours left where a program
+      // reads whole numbers has the card refuse the draw: the beat's first piece kept the heights of whichever had its slot before, spikes, 2026-12-17.)
+      for (const [unit, tex] of [[FINE_UNIT, this.fine.tex], [FINE_RIVERS_UNIT, this.fine.rivers]] as const) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+      }
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(this.empty);
       const levels = p.lod.levels ? LEVELS : 0;
       for (const { node } of missing) {

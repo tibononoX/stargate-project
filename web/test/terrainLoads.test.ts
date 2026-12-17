@@ -145,3 +145,13 @@ describe('Play in 3D shown', () => {
     expect(lines.find((l) => l.includes('if (comes.drawn && '))).toContain('landShown({');
   });
 });
+
+describe('the units the land’s maker reads by', () => {
+  it('hold its own pictures before its first draw of a beat: the cockpit’s HUD draws by one of them (the owner, 2026-12-17: the land spiky as the jumper takes off)', () => {
+    const land = readFileSync(new URL('../src/tuner/camera/glTerrain.ts', import.meta.url), 'utf8');
+    const making = land.slice(land.indexOf('gl.useProgram(this.maker.p);'));
+    const own = making.indexOf('[[FINE_UNIT, this.fine.tex], [FINE_RIVERS_UNIT, this.fine.rivers]]');
+    expect(own).toBeGreaterThan(0);
+    expect(own).toBeLessThan(making.indexOf('gl.drawArrays('));
+  });
+});
