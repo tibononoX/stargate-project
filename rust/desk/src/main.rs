@@ -4,7 +4,7 @@ use base::jobs::Pool;
 use desk::card::Card;
 use desk::files::{Folder, root};
 use desk::told::{By, HELP, Told};
-use desk::{bench, fly, open, weigh, window};
+use desk::{bench, fly, live, open, weigh, window};
 use draw::given::Given;
 use draw::scene::Scene;
 use packet::{Eye, Packet};
@@ -38,6 +38,9 @@ fn run(t: Told) -> Result<(), String> {
     let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;
+    }
+    if let Some(seed) = t.live {
+        live::made(&card, &pool, &mut scene, seed)?;
     }
     if let Some(by) = &t.eye {
         let eye = turned(scene.first_eye(), by);

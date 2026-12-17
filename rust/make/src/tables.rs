@@ -159,7 +159,12 @@ pub fn left(p: &Parsed) -> Vec<String> {
     for (_, f) in p.module.functions.iter().map(|(_, f)| ("", f)).chain(p.module.entry_points.iter().map(|e| ("", &e.function))) {
         for (_, e) in f.expressions.iter() {
             if let E::Access { base, index } = e
-                && matches!(f.expressions[*base], E::Constant(_) | E::Compose { .. } | E::ZeroValue(_))
+                // (A vector's part by its number is no table.)
+                && match f.expressions[*base] {
+                    E::Constant(_) => true,
+                    E::Compose { ty, .. } | E::ZeroValue(ty) => !matches!(p.module.types[ty].inner, naga::TypeInner::Vector { .. }),
+                    _ => false,
+                }
                 && !matches!(f.expressions[*index], E::Literal(_) | E::Constant(_))
             {
                 out.push(f.name.clone().unwrap_or_default());

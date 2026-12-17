@@ -16,10 +16,9 @@ make = { path = "../make", optional = true }
 packet = { path = "../packet" }
 wgpu.workspace = true
 winit = "0.30"
+world = { path = "../world" }
 pollster = "0.4"
 
-[dev-dependencies]
-world = { path = "../world" }
 
 [lints]
 workspace = true

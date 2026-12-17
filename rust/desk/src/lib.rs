@@ -3,6 +3,7 @@ pub mod card;
 pub mod files;
 pub mod fly;
 pub mod kept;
+pub mod live;
 pub mod open;
 pub mod told;
 #[cfg(feature = "watch")]

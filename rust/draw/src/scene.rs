@@ -5,11 +5,14 @@ use base::bytemuck;
 use base::jobs::Pool;
 use base::num::{Pad, V3, V4};
 use packet::{Eye, Packet};
+use world::pieces::Land;
+use world::worlds::{Placed, Squares};
 
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::eye;
 use crate::given::{Given, Piece};
+use crate::ground::{self, Ground, Makes};
 use crate::groups::{Groups, Source};
 use crate::list::{FRAME, Res, needed};
 use crate::pictures::Pictures;
@@ -35,6 +38,8 @@ pub struct Scene {
     /// The passes that run: with a screen to show it on, and without.
     pub(crate) runs: [Vec<bool>; 2],
     arena: Arena,
+    /// The land made here, in the place of the view's own.
+    ground: Option<Ground>,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -58,10 +63,10 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let groups = grouped(device, &programs, &Source { data: &data, pictures: &pictures, draws: &draws })?;
+        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.halves[0].see);
-        let mut s = Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, runs, arena: Arena::new(ARENA) };
+        let mut s = Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, runs, arena: Arena::new(ARENA), ground: None };
         let halves: Vec<[f32; 16]> = s.given.halves.iter().map(|h| h.see).collect();
         for (k, see) in halves.iter().enumerate() {
             queue.write_buffer(&s.draws, STEP * k as u64, bytemuck::bytes_of(see));
@@ -81,13 +86,38 @@ impl Scene {
         Ok(s)
     }
 
+    /// A world's land in the place of the view's own: its map at once, its squares and its pieces as they come (`land`).
+    pub fn live(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed) -> Result<(), String> {
+        self.given.world = p.numbers;
+        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data)?);
+        if let Some(b) = self.data.buffers.get("world_") {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
+        }
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None })?;
+        Ok(())
+    }
+    /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
+    pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
+        let Some(g) = &mut self.ground else { return true };
+        g.squares(queue, squares);
+        let by = Makes { programs: &self.programs, shared: &self.groups.shared, own: &self.groups.own };
+        if !land.making.is_empty() && !g.make(queue, encoder, &by, p, &land.making) {
+            return false;
+        }
+        ground::quarters(queue, &self.data, land);
+        for h in &mut self.given.halves {
+            (h.near, h.all) = (land.near as u32, land.quarters.len() as u32);
+        }
+        true
+    }
+
     /// Another view's numbers in the place of this one's.
     pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, given: Given) -> Result<(), String> {
         if given.kind != self.given.kind || given.has_near() != self.given.has_near() || given.halves.len() != self.given.halves.len() {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let data = Data::new(device, queue, &given)?;
-        self.groups = grouped(device, &self.programs, &Source { data: &data, pictures: &self.pictures, draws: &self.draws })?;
+        self.groups = grouped(device, &self.programs, &Source { data: &data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None })?;
         (self.given, self.data) = (given, data);
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -105,11 +135,18 @@ impl Scene {
     pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
             self.pictures = Pictures::new(device, queue, size).ok_or("no pictures")?;
-            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: &self.pictures, draws: &self.draws })?;
+            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None })?;
         }
         Ok(())
     }
 
+    /// The numbers the view was given with; how its nearest part was seen.
+    pub fn numbers(&self) -> &made::Frame {
+        &self.given.frame
+    }
+    pub fn sees(&self) -> &[f32; 16] {
+        &self.given.halves[0].see
+    }
     /// The eye the view was given with.
     pub fn first_eye(&self) -> Eye {
         eye::of(&self.given.halves[0].see)

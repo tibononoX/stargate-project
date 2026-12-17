@@ -122,6 +122,13 @@ impl<K: Place, V> Cache<K, V> {
         Some(s.key)
     }
 
+    /// All that is there: each thing with its slot.
+    pub fn held(&self) -> impl Iterator<Item = (usize, K, &V)> {
+        self.slots.iter().enumerate().filter_map(|(k, s)| match s {
+            Some(Slot { key, state: State::Ready(v), .. }) => Some((k, *key, v)),
+            _ => None,
+        })
+    }
     pub fn room(&self) -> usize {
         self.slots.len()
     }

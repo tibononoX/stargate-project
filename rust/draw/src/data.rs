@@ -43,6 +43,8 @@ impl Data {
         for (name, data) in &g.lists {
             buffers.insert(name.clone(), buffer(name, data, wgpu::BufferUsages::STORAGE));
         }
+        // (Where pieces are made: room for it only where a world's are, `Ground`.)
+        buffers.insert("making".into(), buffer("making", &[], wgpu::BufferUsages::STORAGE));
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);

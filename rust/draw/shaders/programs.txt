@@ -20,3 +20,6 @@ draw copy pass/copy_corners pass/copy
 draw sky pass/sky_corners pass/sky
 draw show pass/window pass/show
 run sort pass/sort.tiles_
+run heights pass/make.heights world
+run fine pass/make.fine world
+run slopes pass/make.slopes world

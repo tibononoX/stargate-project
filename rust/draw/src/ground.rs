@@ -1,0 +1,183 @@
+//! A world's land on the card: its map, its finer squares, its pieces, made there by their rule as they are wanted and drawn from where they were made.
+use base::bytemuck::{self, Zeroable};
+use world::given::{Frame, Lattices};
+use world::pieces::round::give;
+use world::pieces::{Land, Making, ROOM};
+use world::tiles::{LEVELS, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size};
+use world::worlds::{Placed, Squares};
+
+use crate::data::Data;
+use crate::groups::Source;
+use crate::programs::{Made, Programs};
+
+/// How many pieces may be made in a frame.
+pub const MOST: usize = 16;
+/// Squares the card holds of a world; layers of each: its land, its water, its rivers.
+pub const SQUARES: usize = 128;
+const KINDS: usize = 2 + RIVERS_KEPT;
+/// A piece's points: its heights, its fine heights (and its rivers as many), its slopes; four numbers each (bound.wgsl `MAKING_`).
+const HEIGHTS: u64 = 35 * 35 * 16;
+const FINE: u64 = 67 * 67 * 16;
+const SLOPES: u64 = 65 * 65 * 16;
+const EACH: u64 = HEIGHTS + 2 * FINE + SLOPES;
+/// Squares along a face's side at the finest level: a row of `u_where`.
+const ACROSS: usize = level_size(LEVELS) as usize / TILE as usize;
+const STEPS: [(&str, u32); 3] = [("heights", 35), ("fine", 67), ("slopes", 65)];
+
+pub struct Ground {
+    shown: Vec<Option<TileKey>>,
+    places: Vec<u32>,
+    tiles: wgpu::Texture,
+    places_there: wgpu::Buffer,
+    making: wgpu::Buffer,
+    atlas: wgpu::Buffer,
+    slopes: wgpu::Buffer,
+    /// What each piece being made is told, and the group that binds it.
+    told: Vec<(wgpu::Buffer, wgpu::Buffer, wgpu::BindGroup)>,
+    frame: Box<Frame>,
+    lattices: Lattices,
+}
+
+impl Ground {
+    /// Its map put on the card, room made for the rest, in the place of what `data` has by those names.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data) -> Result<Ground, String> {
+        use wgpu::BufferUsages as U;
+        let m = &p.mapped.map;
+        for (name, cells) in [("u_map", &m.cells), ("u_water", &m.wet), ("u_climate", &m.climate)] {
+            data.pictures.insert(name.into(), cube(device, queue, name, m.size as u32, bytemuck::cast_slice(cells)));
+        }
+        let tiles = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("squares"),
+            size: wgpu::Extent3d { width: SIDE as u32, height: SIDE as u32, depth_or_array_layers: (KINDS * SQUARES) as u32 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba32Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        data.pictures.insert("u_tiles".into(), tiles.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+        let buffer = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
+        let places = vec![0u32; (6 * LEVELS as usize * ACROSS * ACROSS).div_ceil(4)];
+        let places_there = buffer("u_where", 4 * places.len() as u64, U::STORAGE);
+        let atlas = buffer("u_atlas", ROOM as u64 * HEIGHTS, U::STORAGE | U::COPY_SRC);
+        let slopes = buffer("u_slopes", ROOM as u64 * SLOPES, U::STORAGE | U::COPY_SRC);
+        let making = buffer("making", MOST as u64 * EACH, U::STORAGE | U::COPY_SRC);
+        for (name, b) in [("u_where", &places_there), ("u_atlas", &atlas), ("u_slopes", &slopes), ("making", &making)] {
+            data.buffers.insert(name.into(), b.clone());
+        }
+        data.pieces = buffer("the pieces", 4 * ROOM as u64 * 64, U::VERTEX);
+        let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
+        let told = (0..MOST)
+            .map(|_| {
+                let (f, l) = (buffer("a piece", size_of::<Frame>() as u64, U::UNIFORM), buffer("a piece's lattices", size_of::<Lattices>() as u64, U::UNIFORM));
+                let group = Source::of_a_piece(data, &f, &l).group(device, "a piece", &programs.shared[0], crate::bound::made::SHARED[0])?;
+                Ok((f, l, group))
+            })
+            .collect::<Result<_, String>>()?;
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices })
+    }
+
+    /// Its squares as they are now held: those that came put on the card, those that went forgotten.
+    pub fn squares(&mut self, queue: &wgpu::Queue, now: &Squares) {
+        let mut come: [Option<(TileKey, &TileNumbers)>; SQUARES] = [None; SQUARES];
+        for (slot, key, tile) in now.held() {
+            come[slot] = Some((key, tile));
+        }
+        for (slot, new) in come.into_iter().enumerate() {
+            let was = self.shown[slot];
+            if was == new.map(|n| n.0) {
+                continue;
+            }
+            if let Some(k) = was {
+                self.tell(queue, k, 0);
+            }
+            if let Some((k, t)) = new {
+                let kinds = t.land.chunks_exact(4 * SIDE * SIDE).chain(t.water.chunks_exact(4 * SIDE * SIDE));
+                for (kind, numbers) in kinds.take(KINDS).enumerate() {
+                    self.layer(queue, (kind * SQUARES + slot) as u32, numbers);
+                }
+                self.tell(queue, k, slot as u32 + 1);
+            }
+            self.shown[slot] = new.map(|n| n.0);
+        }
+    }
+    fn layer(&self, queue: &wgpu::Queue, z: u32, numbers: &[f32]) {
+        let side = SIDE as u32;
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo { texture: &self.tiles, mip_level: 0, origin: wgpu::Origin3d { x: 0, y: 0, z }, aspect: wgpu::TextureAspect::All },
+            bytemuck::cast_slice(numbers),
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) },
+            wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+        );
+    }
+    /// Which slot the square of a place has, counted from 1: a byte a place.
+    fn tell(&mut self, queue: &wgpu::Queue, k: TileKey, slot: u32) {
+        let at = (((k.level as usize - 1) * 6 + k.face as usize) * ACROSS + k.j as usize) * ACROSS + k.i as usize;
+        let (word, by) = (&mut self.places[at / 4], 8 * (at % 4));
+        // (Another may have come to that place already, in another slot.)
+        *word = (*word & !(255 << by)) | (slot << by);
+        queue.write_buffer(&self.places_there, at as u64 / 4 * 4, bytemuck::bytes_of(word));
+    }
+
+    /// Pieces made, each into its slot. False: their programs are not there yet, and nothing was.
+    pub fn make(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, by: &Makes<'_>, p: &Placed, these: &[Making]) -> bool {
+        let steps = STEPS.map(|(n, side)| Some((by.programs.get(n, None)?, by.own.get(n)?, side)));
+        let [Some(a), Some(b), Some(c)] = steps else { return false };
+        for (k, m) in these.iter().enumerate().take(MOST) {
+            give(p, m.node, &mut self.frame, &mut self.lattices);
+            self.frame.u_making.x = 1000 * k as i32;
+            queue.write_buffer(&self.told[k].0, 0, bytemuck::bytes_of(&*self.frame));
+            queue.write_buffer(&self.told[k].1, 0, bytemuck::bytes_of(&self.lattices));
+        }
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("make"), timestamp_writes: None });
+            pass.set_bind_group(1, &by.shared[1], &[]);
+            pass.set_bind_group(2, &by.shared[2], &[]);
+            for (made, own, side) in [a, b, c] {
+                let Made::Runs(pipeline) = made else { return false };
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(3, &own.0, if own.1 { &[0] } else { &[] });
+                for told in self.told.iter().take(these.len()) {
+                    pass.set_bind_group(0, &told.2, &[]);
+                    pass.dispatch_workgroups(side.div_ceil(8), side.div_ceil(8), 1);
+                }
+            }
+        }
+        for (k, m) in these.iter().enumerate().take(MOST) {
+            let from = k as u64 * EACH;
+            encoder.copy_buffer_to_buffer(&self.making, from, &self.atlas, u64::from(m.slot) * HEIGHTS, HEIGHTS);
+            encoder.copy_buffer_to_buffer(&self.making, from + HEIGHTS + 2 * FINE, &self.slopes, u64::from(m.slot) * SLOPES, SLOPES);
+        }
+        true
+    }
+}
+/// What pieces are made by.
+pub struct Makes<'a> {
+    pub programs: &'a Programs,
+    pub shared: &'a [wgpu::BindGroup; 3],
+    pub own: &'a std::collections::HashMap<&'static str, (wgpu::BindGroup, bool)>,
+}
+
+/// The quarters drawn this beat, in their order.
+pub fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
+    queue.write_buffer(&data.pieces, 0, bytemuck::cast_slice(&land.quarters));
+}
+
+fn cube(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, data: &[u8]) -> wgpu::TextureView {
+    let size = wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 };
+    let t = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) }, size);
+    t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() })
+}

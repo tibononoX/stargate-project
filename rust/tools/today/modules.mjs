@@ -49,6 +49,8 @@ for (const p of passes)
 const told = (t) => t
   .replace(/fr\.u_in\[(\w+)\]/g, 'lattices.within[$1].xyz').replace(/fr\.u_cell\[(\w+)\]/g, 'lattices.cell[$1].xyz')
   .replaceAll('(fr.u_fireCount > 0 && fireMask_ != 0)', 'burns()')
+  // (Which of a piece's three steps: pass/make.wgsl.)
+  .replaceAll('fr.u_pass', 'step_')
   .replaceAll('world_.kit_.x', 'isDry()').replaceAll('world_.kit_.y', 'isBare()');
 
 /** The far colours over the near ones, by a function of their own (shaders/planet.wgsl). */

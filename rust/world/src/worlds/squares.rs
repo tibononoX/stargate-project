@@ -52,6 +52,10 @@ impl Squares {
     pub fn best(&self, key: TileKey) -> Found<'_, TileKey, TileNumbers> {
         self.cache.get(key)
     }
+    /// All there are, each with its slot: its own till it is let go.
+    pub fn held(&self) -> impl Iterator<Item = (usize, TileKey, &TileNumbers)> {
+        self.cache.held()
+    }
     pub fn told(&self) -> Told {
         self.cache.told()
     }

@@ -41,17 +41,29 @@ pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindG
 /// What the shaders' names are on the card: the view's own, or what a pass makes.
 pub struct Source<'a> {
     pub data: &'a Data,
-    pub pictures: &'a Pictures,
-    pub draws: &'a wgpu::Buffer,
+    pub pictures: Option<&'a Pictures>,
+    pub draws: Option<&'a wgpu::Buffer>,
+    /// The frame's numbers and the lattices of a piece being made, in the place of the view's.
+    pub own: Option<[&'a wgpu::Buffer; 2]>,
 }
 
-impl Source<'_> {
+impl<'a> Source<'a> {
+    pub fn of_a_piece(data: &'a Data, frame: &'a wgpu::Buffer, lattices: &'a wgpu::Buffer) -> Source<'a> {
+        Source { data, pictures: None, draws: None, own: Some([frame, lattices]) }
+    }
+    fn numbers(&self, name: &str) -> Option<&wgpu::Buffer> {
+        match (self.own, name) {
+            (Some([frame, _]), "fr") => Some(frame),
+            (Some([_, lattices]), "lattices") => Some(lattices),
+            _ => self.data.buffers.get(name),
+        }
+    }
     fn view(&self, name: &str) -> Option<&wgpu::TextureView> {
         match name {
-            "marks" => Some(&self.pictures.marks),
-            "u_onceDepth" => Some(&self.pictures.deep),
+            "marks" => Some(&self.pictures?.marks),
+            "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {
-                Some(r) if r != Res::FarAir => self.pictures.view(r),
+                Some(r) if r != Res::FarAir => self.pictures?.view(r),
                 _ => self.data.pictures.get(name),
             },
         }
@@ -63,9 +75,15 @@ impl Source<'_> {
             .iter()
             .map(|b| {
                 let resource = match b.what {
-                    What::Numbers => self.data.buffers.get(b.name).ok_or(missing(b))?.as_entire_binding(),
-                    What::Draw => wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: self.draws, offset: 0, size: wgpu::BufferSize::new(size_of::<made::Draw>() as u64) }),
-                    What::List(_) => made_by_a_pass(b.name).map_or_else(|| self.data.buffers.get(b.name), |r| self.pictures.lists.get(&r)).ok_or(missing(b))?.as_entire_binding(),
+                    What::Numbers => self.numbers(b.name).ok_or(missing(b))?.as_entire_binding(),
+                    What::Draw => wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                        buffer: self.draws.ok_or(missing(b))?,
+                        offset: 0,
+                        size: wgpu::BufferSize::new(size_of::<made::Draw>() as u64),
+                    }),
+                    What::List(_) => {
+                        made_by_a_pass(b.name).map_or_else(|| self.data.buffers.get(b.name), |r| self.pictures.and_then(|p| p.lists.get(&r))).ok_or(missing(b))?.as_entire_binding()
+                    }
                     What::Sampler(_) => wgpu::BindingResource::Sampler(self.data.samplers.get(b.name).ok_or(missing(b))?),
                     What::Picture(..) => wgpu::BindingResource::TextureView(self.view(b.name).ok_or(missing(b))?),
                 };

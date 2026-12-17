@@ -68,6 +68,15 @@ function written(dir) {
   console.log(`${dir}: ${lines[1]}`);
 }
 
+/** Four numbers a point, 32 pieces a row, as a picture has them: each piece's own rows together. */
+function pieceByPiece(raw, side) {
+  const [each, row] = [16 * side, 32 * 16 * side];
+  const out = Buffer.alloc(raw.length);
+  const pieces = raw.length / (each * side);
+  for (let p = 0, at = 0; p < pieces; p++) for (let y = 0; y < side; y++, at += each) raw.copy(out, at, (Math.floor(p / 32) * side + y) * row + (p % 32) * each, (Math.floor(p / 32) * side + y) * row + (p % 32) * each + each);
+  return out;
+}
+
 function picture(dir, frame, n, put) {
   const given = frame.draws.map((d) => d.textures[n]).find((t) => t);
   const t = given && frame.textures[given.tex];
@@ -76,6 +85,12 @@ function picture(dir, frame, n, put) {
   if (LISTS.has(n)) {
     const raw = read(t.files[0]);
     // (A byte each, kept as 32 bits when it was read back.)
+    // (Piece after piece, each its own rows together: bound.wgsl `pieceAt_`.)
+    const side = { u_atlas: 35, u_slopes: 65 }[n];
+    if (side) {
+      put(`${n}.bin`, pieceByPiece(raw, side));
+      return `list ${n}`;
+    }
     put(`${n}.bin`, n === 'u_where' ? Buffer.from(Uint8Array.from(new Uint32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4))) : raw);
     return `list ${n}`;
   }

@@ -2,7 +2,7 @@
 //! uses: bound, craters, made/blocks, made/globe, made/pieces, made/sky, world
 
 fn main_() {
-  if (fr.u_pass == 2) {
+  if (step_ == 2) {
     // (Its slopes, and its big forms' slopes: the land's light in bands by those, R2.)
     let t: vec2i = vec2i(gl_FragCoord.xy) - fr.u_making;
     // (And its craters', pass 1's: terrain.ts CRATERS_KEPT_GLSL.)
@@ -40,7 +40,7 @@ fn main_() {
   // it (its big forms, R2; the gate's own ground as fine as the first). Pass 0: its point, then its parent's: the same point, or the two it lies
   // between, along an edge or the main diagonal. (Every height at one call of landAt, in a loop the compiler can't unroll: its relief compiled
   // once, ZERO_ONCE. Five calls had been five copies of it, some 11 s of Windows' compiler; with the big forms' a sixth, 26 s, 2026-12-11.)
-  let fine: bool = fr.u_pass == 1;
+  let fine: bool = step_ == 1;
   let t: vec2i = vec2i(gl_FragCoord.xy) - fr.u_making - select(1, 1, fine);
   let ab: vec2f = select(vec2f(t), vec2f(t) * 0.5, fine);
   rivers_ = vec4u(0u);
