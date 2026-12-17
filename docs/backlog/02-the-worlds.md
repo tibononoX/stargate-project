@@ -82,3 +82,6 @@ Waits on: the owner.
   by docs/planet-terrain-plan/06-small-steps-alone.md (the borders' teeth and the dotted seams, done 2026-12-12). To try: the map read between its cells by
   a smooth curve, not a line, by the processor and the card alike; it moves the land drawn and walked on by a little everywhere.
 Waits on: the owner.
+
+- **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md); its letters
+  are still to be settled. Nothing built.
