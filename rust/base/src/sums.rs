@@ -15,22 +15,129 @@ pub fn smooth(lo: f64, hi: f64, x: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// The length of so many, to the bit as V8's `Math.hypot` makes it.
+pub fn length<const N: usize>(of: [f64; N]) -> f64 {
+    let most = of.iter().fold(0f64, |most, v| most.max(v.abs()));
+    if most == 0.0 {
+        return 0.0;
+    }
+    let (mut sum, mut lost) = (0.0, 0.0);
+    for v in of {
+        let n = v.abs() / most;
+        let more = n * n - lost;
+        let next = sum + more;
+        lost = (next - sum) - more;
+        sum = next;
+    }
+    f64::sqrt(sum) * most
+}
+
+/// A number and what it leaves out: their sum is told to some 106 bits.
+type Two = (f64, f64);
+const fn sum2(a: f64, b: f64) -> Two {
+    let s = a + b;
+    let t = s - a;
+    (s, (a - (s - t)) + (b - t))
+}
+const fn product2(a: f64, b: f64) -> Two {
+    const fn halves(a: f64) -> Two {
+        let c = 134_217_729.0 * a;
+        let hi = c - (c - a);
+        (hi, a - hi)
+    }
+    let p = a * b;
+    let ((ah, al), (bh, bl)) = (halves(a), halves(b));
+    (p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
+}
+const fn plus(a: Two, b: Two) -> Two {
+    let (s, e) = sum2(a.0, b.0);
+    let (t, f) = sum2(a.1, b.1);
+    let (s, e) = sum2(s, e + t);
+    sum2(s, e + f)
+}
+const fn times(a: Two, b: Two) -> Two {
+    let (p, e) = product2(a.0, b.0);
+    sum2(p, e + (a.0 * b.1 + a.1 * b.0))
+}
+const fn over(a: Two, b: Two) -> Two {
+    let q = a.0 / b.0;
+    let r = plus(a, times((-q, 0.0), b));
+    let q2 = r.0 / b.0;
+    let r = plus(r, times((-q2, 0.0), b));
+    plus(sum2(q, q2), (r.0 / b.0, 0.0))
+}
+const fn one_over(n: f64) -> Two {
+    over((1.0, 0.0), (n, 0.0))
+}
+const LN2: Two = (std::f64::consts::LN_2, 2.319_046_813_846_299_6e-17);
+
+/// A whole power of 2 with what is left of the number, from 0.71 to 1.41.
+fn parted(x: f64) -> (f64, f64) {
+    let bits = x.to_bits();
+    let (power, part) = (f64::from((bits >> 52) as u32) - 1023.0, f64::from_bits(bits & 0x000f_ffff_ffff_ffff | 0x3ff0_0000_0000_0000));
+    if part > std::f64::consts::SQRT_2 { (power + 1.0, part / 2.0) } else { (power, part) }
+}
+fn log2two(x: f64) -> Two {
+    const ODD: [Two; 5] = [(1.0, 0.0), one_over(3.0), one_over(5.0), one_over(7.0), one_over(9.0)];
+    let (power, m) = parted(x);
+    let s = over((m - 1.0, 0.0), sum2(m, 1.0));
+    let z = times(s, s);
+    let rest = (5..17).rev().fold(0.0, |sum, k| sum * z.0 + 1.0 / f64::from(2 * k + 1));
+    let sum = ODD.iter().rev().fold((rest, 0.0), |sum, odd| plus(*odd, times(z, sum)));
+    let part = times(s, sum);
+    plus(times((power, 0.0), LN2), (2.0 * part.0, 2.0 * part.1))
+}
+fn exp2two(t: Two) -> f64 {
+    const FACTORIALS: [Two; 4] = [(1.0, 0.0), (0.5, 0.0), one_over(6.0), one_over(24.0)];
+    let k = round(t.0 / LN2.0);
+    let r = plus(t, times((-k, 0.0), LN2));
+    let r = (r.0 / 16.0, r.1 / 16.0);
+    let rest = (6..13).rev().fold(1.0, |sum, n| 1.0 + sum * r.0 / f64::from(n)) / 120.0;
+    let mut q = times(r, FACTORIALS.iter().rev().fold((rest, 0.0), |sum, f| plus(*f, times(r, sum))));
+    for _ in 0..4 {
+        q = plus((2.0 * q.0, 2.0 * q.1), times(q, q));
+    }
+    plus((1.0, 0.0), q).0 * f64::from_bits(((k as i64 + 1023) as u64) << 52)
+}
+/// `x` to the `y`th, the nearest number there is to it, as V8's is (but in some 4 of 10,000); `pow` is another in 6 of 100.
+/// What is rounded to so many figures, or goes round for a million years, needs it.
+pub fn power(x: f64, y: f64) -> f64 {
+    if y == 2.0 {
+        return x * x;
+    }
+    if !(1e-300..1e300).contains(&x) || !y.is_finite() {
+        return pow(x, y);
+    }
+    let t = times(log2two(x), (y, 0.0));
+    if t.0.abs() < 690.0 { exp2two(t) } else { pow(x, y) }
+}
+
 /// The nearest whole number, a half up: JavaScript's `Math.round`.
 pub fn round(x: f64) -> f64 {
     let down = x.floor();
     if x - down >= 0.5 { down + 1.0 } else { down }
 }
+/// A hair away from 0, where it stands halfway between two: JavaScript takes the farther from 0, the text of here the even one.
+fn off_the_half(x: f64, half: bool) -> f64 {
+    if half && x.is_finite() { f64::from_bits(x.to_bits() + 1) } else { x }
+}
 /// Rounded to so many places after the point, as `Number(x.toFixed(places))`: by what the number is, not by what it was meant to be.
 pub fn fixed(x: f64, places: usize) -> f64 {
-    let near = format!("{x:.places$}").parse().unwrap_or(x);
-    // (A half exactly goes away from 0 there, to the even here.)
-    let step = 10f64.powi(-(places as i32));
-    let other: f64 = format!("{:.places$}", near + step.copysign(x)).parse().unwrap_or(near);
-    if x.abs() < 1e15 && (near - x).abs() == (other - x).abs() { other } else { near }
+    // (Halfway between two is an odd number of the 2^(places + 1)th parts of 1, and none else.)
+    let parts = x * 2f64.powi(places as i32 + 1);
+    let half = parts.fract() == 0.0 && parts % 2.0 != 0.0;
+    format!("{:.places$}", off_the_half(x, half)).parse().unwrap_or(x)
 }
 /// So many figures, as `Number(x.toPrecision(figures))`.
 pub fn precise(x: f64, figures: usize) -> f64 {
-    format!("{x:.*e}", figures.saturating_sub(1)).parse().unwrap_or(x)
+    let after = figures.saturating_sub(1);
+    // (Only a number of few parts of 1 can stand halfway: all its figures are told, and read.)
+    let half = (x * 2f64.powi(24)).fract() == 0.0 && {
+        let all = format!("{:.60e}", x.abs());
+        let rest = all.split('e').next().and_then(|d| d.get(after + 2..)).unwrap_or("");
+        rest.starts_with('5') && rest[1..].bytes().all(|d| d == b'0')
+    };
+    format!("{:.after$e}", off_the_half(x, half)).parse().unwrap_or(x)
 }
 
 #[cfg(test)]
@@ -41,7 +148,9 @@ mod tests {
     fn rounded_as_today() {
         assert_eq!([round(2.5), round(-2.5), round(0.499_999_999_999_999_94), round(-0.2)], [3.0, -2.0, 0.0, -0.0]);
         assert_eq!([fixed(1.005, 2), fixed(2.5, 0), fixed(-2.5, 0), fixed(0.125, 2), fixed(8.345, 2)], [1.0, 3.0, -3.0, 0.13, 8.35]);
+        assert_eq!([fixed(0.975, 2), fixed(0.185, 2), fixed(1.155, 2), fixed(-0.375, 2), fixed(0.0, 2)], [0.97, 0.18, 1.16, -0.38, 0.0]);
         assert_eq!([precise(123.456, 3), precise(0.001_234_5, 2), precise(1e21, 3)], [123.0, 0.0012, 1e21]);
+        assert_eq!([precise(2.5, 1), precise(-0.125, 2), precise(1.155, 3), precise(1250.0, 2), precise(0.0, 3)], [3.0, -0.13, 1.16, 1300.0, 0.0]);
     }
 
     #[test]
