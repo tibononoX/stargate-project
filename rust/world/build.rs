@@ -11,16 +11,21 @@ const ENTRIES: &[Entry] = &[
     Entry { name: "sumsHere", same: &[] },
 ];
 
+/// The rules by what asks for them: each a file of its own.
+const ASKED: &[(&str, &[Entry])] = &[("land", ENTRIES), ("tile", &[Entry { name: "tileCell", same: &["b"] }])];
+
 fn main() {
     println!("cargo::rerun-if-changed=rules");
     let out = std::env::var("OUT_DIR").expect("cargo tells where");
-    let made = Library::read(&[Path::new("rules")]).and_then(|l| {
-        let names: Vec<&str> = ENTRIES.iter().map(|e| e.name).collect();
-        let text = l.joined("land", &names, false)?.text;
-        written("land", &text, ENTRIES)
-    });
-    match made {
-        Ok(text) => std::fs::write(Path::new(&out).join("land.rs"), text).expect("written"),
-        Err(e) => panic!("{e}"),
+    for (root, entries) in ASKED {
+        let made = Library::read(&[Path::new("rules")]).and_then(|l| {
+            let names: Vec<&str> = entries.iter().map(|e| e.name).collect();
+            let text = l.joined(root, &names, false)?.text;
+            written(root, &text, entries)
+        });
+        match made {
+            Ok(text) => std::fs::write(Path::new(&out).join(format!("{root}.rs")), text).expect("written"),
+            Err(e) => panic!("{e}"),
+        }
     }
 }

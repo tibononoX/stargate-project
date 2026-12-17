@@ -1,6 +1,6 @@
 // Today's answers, written from the TypeScript at one commit, for the Rust to be held to (docs/rust-plan/05): rust/answers/, kept out of the repository (it is
 // large), made again by this:
-//   npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds: 1000] [folder: rust/answers]
+//   npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds: 1000] [folder: rust/answers] [--no-places]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -41,6 +41,7 @@ if (first === 'world') {
   for (const s of STORED) map(out, s);
   map(out, STORED[0]!, WHOLE);
   done(`the maps of ${STORED.length} worlds`);
+  if (process.argv.includes('--no-places')) process.exit();
   for (const s of STORED) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'world', out.folder, String(s)], { cwd: top, stdio: 'inherit' });
   done('their places');
   writeFileSync(join(out.folder, 'from.txt'), `${COMMIT}\n${process.version} ${process.arch}\n`);
