@@ -4,7 +4,7 @@ use base::sums;
 use rules::geology::Regime;
 
 use super::volcanoes::{Draws, Kind, State, Volcano};
-use super::ways::{V3, dot, face_way};
+use super::ways::{V3, face_way};
 
 /// What the small ones need of a place: what its plates make there (`plates::Meet`), how far their edge is (km), how they push, its continental crust
 /// (0 to 1), how far under its sea its floor is (m).
@@ -171,11 +171,6 @@ impl<P: Places> SmallFacts<'_, P> {
             }
         }
         out
-    }
-    /// What stands within `reach` radians of `middle`; `at`: what stands at a place, asked or remembered by who calls.
-    pub fn small_volcanoes(&self, middle: V3, reach: f64, cell_km: f64, vents: bool, at: impl FnMut(Spot) -> Option<Volcano>) -> Vec<Volcano> {
-        let near = sums::cos((reach + 60.0 / self.radius_km).min(PI));
-        self.spots(middle, reach, cell_km, vents).into_iter().filter_map(at).filter(|v| dot(v.at, middle) > near).collect()
     }
 }
 

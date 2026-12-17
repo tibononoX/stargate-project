@@ -3,7 +3,7 @@
 ## Job
 
 Where a map's rain goes: its rivers, its lakes, salt flats and land without a way out, the valleys they carved, their shapes; and what its past climates left there (terraces, old shorelines, loess, canyons, a megaflood's land).
-**Not its job**: a river's own curve, its bends and streams between the cells (the tiles', next); near water on foot (phase 3).
+**Not its job**: a river's own curve, its bends and streams between the cells ([the tiles](tiles-of-the-map.md)); near water on foot (phase 3).
 
 ## Owns
 

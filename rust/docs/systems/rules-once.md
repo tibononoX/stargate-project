@@ -24,7 +24,7 @@ A rule of the world written once, in the card's language: the card runs it as it
 
 **Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`, `World_`, `Lattices`. What may be asked: the functions of `world/rules/land.wgsl`.
 
-Door sum: `3022d7f3`
+Door sum: `208b8448`
 
 ## In and out
 

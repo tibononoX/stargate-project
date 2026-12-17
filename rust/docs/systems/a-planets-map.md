@@ -3,7 +3,7 @@
 ## Job
 
 From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120 km each), and its plan, all that its finer levels and the gate's place are worked out from.
-**Not its job**: how its land is raised ([its plates and its sea](plates-and-sea.md)), its [climate](climate.md), its [water and rivers](water-and-rivers.md): it puts them in order; its tiles, the finer levels (next); the hills between its cells ([relief](relief.md)).
+**Not its job**: how its land is raised ([its plates and its sea](plates-and-sea.md)), its [climate](climate.md), its [water and rivers](water-and-rivers.md): it puts them in order; its finer levels ([its tiles](tiles-of-the-map.md)); the hills between its cells ([relief](relief.md)).
 
 ## Owns
 
@@ -17,7 +17,7 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 
 **Door**: `globe_plan`, `gate_orbit`, `MapOrbit`; `GlobeMap`, `MapPlan`, `small_facts`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `97cd22f9`
+Door sum: `dca313e3`
 
 ## In and out
 
@@ -62,4 +62,4 @@ Alone: its climate 96 ms, its live volcanoes looked for over all its arcs some 9
 
 ## State
 
-Works. Its tiles are still to be moved: `plates::finer_for`, `Shape` with its finer sizes, `lattices` and `valleys` are ready for them.
+Works. Its finer levels are made from it: [its tiles](tiles-of-the-map.md).
