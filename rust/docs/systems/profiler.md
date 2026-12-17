@@ -39,4 +39,4 @@ Some 50 ns a stretch, on.
 
 ## State
 
-Works: in the window, P tells the last frames, a frame over 100 ms tells itself.
+Works, on the console: a frame over 100 ms tells what ran in it; P the last 20 ms, and the card's times of the last frame it answered for. Its stretches today: another card, files and programs, the screen's picture, drawn. Jobs are not told yet.

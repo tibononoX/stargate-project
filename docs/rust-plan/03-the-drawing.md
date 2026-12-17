@@ -87,11 +87,13 @@ edges as much again. So from high up the relief kept is the gain, and the only o
 ## Programs
 
 - A closed list, made from a table at build time; none is asked for in play that is not in it. Aim: under 60, the longest under 1 s to compile from nothing. Far from it as translated: the colours 1.7 to 2.4 s on Vulkan and 2.7 to 4.3 on
-  Direct3D 12, the near land 2.3 to 3.2 and 4.1 to 6.1. They are to be cut into smaller programs.
+  Direct3D 12, the near land 2.3 to 3.2 and 4.1 to 6.1. Phase 1 weighed them function by function: none is the fault, the covers are a third. Cutting the edges' two by kind made them quicker to compile and the frame 0.6 ms slower: put back. What is
+  left is the covers in a pass of their own, with the land's surface kept (phase 3).
 - **A variant holds only its own modules.** One whole text with constants fixed runs as fast but is compiled whole each time: four kinds took all the programs from 5-8 s to 9-17 s on Direct3D 12, from 3-4 to 4.5-6 on Vulkan.
 - **A table read by an index is in a buffer, never in the shader's text**: Direct3D's new compiler made the relief three times slower for it. Held by a check of the shaders.
 - Not by cutting text at run time: modules by name, joined by our own small tool (one module once); checked by naga in the build, so a wrong shader does not build.
-- Compiled on the pool, the first view's first, kept on disk: on Vulkan the driver does it (0.05 s at the next start); on Direct3D 12 wgpu compiles its text again each time (3 to 5 s), so what it made is to be kept by us, how not tried yet. No pass stalls for one: it says it is not ready and the list leaves it out.
+- Compiled on the pool, the first view's first, kept on disk: on Vulkan the driver does it (0.05 s at the next start); on Direct3D 12 wgpu compiles its text again each time (3 to 6 s), so since phase 1 we make the card's code ourselves, keep it in a file, and hand it to wgpu finished (`create_shader_module_passthrough`): 0.3 s. It hangs on how wgpu numbers its registers: a test holds it.
+  Shipped with the game, no player's machine needs DirectX's compiler. No pass stalls for one: it says it is not ready and the list leaves it out.
 - **In development**: shaders and numbers read from files, changed in the running game.
 - Direct3D 12 and Vulkan both held to the same pictures and benches. They draw as fast; Vulkan compiles and starts much quicker, Direct3D 12 is a hair nearer today's picture. **We work on Vulkan and check both**; the player's default is settled in phase 9.
 - For the web later: 68 bytes a pixel and 640 tiles in one texture go over what WebGPU promises everywhere (32, 256), though not over what desktop Chrome gives: part of why the surface's buffer is to shrink. DLSS goes with Vulkan only (its wrapper for wgpu).

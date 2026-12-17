@@ -49,6 +49,8 @@ the old one takes a minute where it takes six seconds.
 
 The window's own part of a frame: 0.6 ms of the processor's, the most of it wgpu's.
 
+**On the machine**: Rust 1.98.1, the Windows SDK (its DirectX compiler; without it the old one, slow, and no code is kept), Node 22 for the scripts.
+
 ## State
 
-Works on Windows 10. Not tried: another system, two cards, a card lost by its driver and not on purpose.
+Works on Windows 10. A card lost while the window is open: met by both (`--lose`). Not tried: another system, two cards, a card lost by its driver and not on purpose.

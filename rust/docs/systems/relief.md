@@ -28,11 +28,12 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 
 ## What is modular
 
-A new size or form: in `relief.wgsl`, its lattice after the last one. What changes a height changes every world's land: the owner allows it while the game is made, and the kept answers are written again.
+A new size or form: in `relief.wgsl`, its lattice after the last one. What changes a height changes every world's land: free while the game is made, but no longer today's land: [leaving today's game](../recipes/leaving-todays-game.md). For one sort of world alone: by `World_`'s numbers (`craterRule_`: its craters' rate, 0 where air or water leaves none; `kit_`),
+in the rule itself. Not by `draw/shaders/kit_airless.wgsl`: that moves what is drawn and not what is stood on.
 
 ## What must hold
 
-- The relief and the craters are today's, over 4,000 points on each of the eight kept worlds (300 on two, where the answers are not written out): `the_relief_is_today_s`.
+- The relief and the craters are today's, over 4,000 points on each of the eight kept worlds (seeds 3000, 114, 41, 6, 86, 161, 107, 66: all with some air) (300 on two, where the answers are not written out): `the_relief_is_today_s`.
 
 ## Why so
 
@@ -40,7 +41,7 @@ Moved as it is, not bettered: a difference would hide a fault. Tried first of al
 
 ## Cost
 
-Processor: [rules once](rules-once.md). Card: 1 ms at 1 km up, 4.8 at 37 km, 8.1 over a moon, at 2560 x 1440.
+Processor: [rules once](rules-once.md). Card: 1 ms at 1 km up, 4.9 at 37 km, 8.1 over a moon, at 2560 x 1440.
 
 ## State
 

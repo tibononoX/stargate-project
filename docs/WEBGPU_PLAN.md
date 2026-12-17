@@ -196,8 +196,7 @@ drawing 9 to 15 h in place of 16 to 24. Nothing here says more of the rules, the
 
 **Advice: go on.** The picture is the same, the compiling stops being a wait, and the land has room left. Not for the frame rate alone: that comes from sorting and cutting, which Rust makes easier, not from Rust.
 
-**To see it**, from `rust/`, with the views written out: `cargo run --release -- fly-1km` (`fly-5km`, `fly-37km`, `moon`; `--vulkan`). To write them out: `tools/writeOut.mjs`, then `tools/makeShaders.mjs`; to compare, time and
-compile: `tools/compare.mjs`, `timeGame.mjs`, `compileGame.mjs`.
+**To see it**, now that phase 1 has built on it: `rust/docs/MAP.md`, "To run", and its recipe "A view of today's game".
 
 ## Sources
 

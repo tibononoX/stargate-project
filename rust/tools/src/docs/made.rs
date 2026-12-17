@@ -74,7 +74,7 @@ fn frame() -> String {
         };
         writeln!(s, "| {} | {} | {} | {} | {into} | {depth} | {:?} |", k + 1, p.name, p.programs.join(", "), named(p.reads.iter().copied()), p.when).ok();
     }
-    s += "\n## What they make\n\nTwo in one place share its memory: they are never in use at once.\n\n| | Format | Layers | Samples | Bytes a pixel | From pass | To pass | Place |\n|---|---|---|---|---|---|---|---|\n";
+    s += "\n## What they make\n\nTwo in one place share its memory: they are never in use at once. Left out: `FarAir`, which lasts from frame to frame, the lists (`Tiles`, `Drawn`, `Burning`), 2 MB in all, and the screen's own.\n\n| | Format | Layers | Samples | Bytes a pixel | From pass | To pass | Place |\n|---|---|---|---|---|---|---|---|\n";
     for (r, place) in pictures::places(FRAME) {
         if let (Some(m), Some((from, to))) = (pictures::made(r), life(FRAME, r)) {
             writeln!(s, "| {r:?} | {:?} | {} | {} | {} | {} | {} | {place} |", m.format, m.layers, m.samples, m.layers * m.samples * m.each, FRAME[from].name, FRAME[to].name).ok();
@@ -89,7 +89,7 @@ fn programs(tree: &Tree) -> String {
     let files: Vec<_> = under("draw/shaders/").into_iter().chain(under("world/rules/")).collect();
     let table = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../draw/shaders/programs.txt")).unwrap_or_default();
     let mut s = format!(
-        "# The programs\n\n{NOTE}\nTold in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. Lines as they are joined.\n\n| Program | Lines | Joined from |\n|---|---|---|\n"
+        "# The programs\n\n{NOTE}\nTold in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. Lines as they are joined. A module named here may give one function alone: only what is reached comes.\n\n| Program | Lines | Joined from |\n|---|---|---|\n"
     );
     match Library::of(files).and_then(|l| Programs::of(&table, l)) {
         Err(e) => s += &e,

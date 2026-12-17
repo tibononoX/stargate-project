@@ -7,7 +7,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
   --weigh=near.living   what each of its functions costs its compiler, no window
-  --lose            with --shot: the card lost on purpose after a picture, and all made again
+  --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --salt=7          the shaders' texts changed, so that nothing kept is used
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";

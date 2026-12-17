@@ -26,6 +26,8 @@ V: no waiting for the screen; P: what the last frames took; K: lose the card; F1
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
 const LATE: u64 = 100_000_000;
+/// A card lost twice within it is not asked for a third time.
+const SOON: Duration = Duration::from_secs(5);
 
 pub struct Opened {
     pub told: Told,
@@ -62,6 +64,7 @@ struct Running {
     fly: Fly,
     told: Instant,
     began: u64,
+    again: Option<Instant>,
     title: String,
     frames: u32,
 }
@@ -69,7 +72,8 @@ struct Running {
 /// What is the card's own, made anew when it is lost.
 struct Screen {
     card: Card,
-    surface: wgpu::Surface<'static>,
+    /// None once let go: a window takes another card's pictures only when the last one's are gone.
+    surface: Option<wgpu::Surface<'static>>,
     config: wgpu::SurfaceConfiguration,
     times: Option<Times>,
 }
@@ -86,10 +90,12 @@ impl Screen {
         config.present_mode = if told.free { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
         surface.configure(&card.device, &config);
         let times = Times::new(&card.device, &card.queue);
-        Ok(Screen { card, surface, config, times })
+        Ok(Screen { card, surface: Some(surface), config, times })
     }
     fn set(&self) {
-        self.surface.configure(&self.card.device, &self.config);
+        if let Some(s) = &self.surface {
+            s.configure(&self.card.device, &self.config);
+        }
     }
 }
 
@@ -115,6 +121,7 @@ impl Running {
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
+            again: None,
             title: String::new(),
             frames: 0,
         })
@@ -122,8 +129,14 @@ impl Running {
 
     /// A lost card met: another asked for, all made again on it, the eye where it was.
     fn again(&mut self, o: &Opened) -> Result<(), String> {
+        let _open = self.profiler.span(Lane::Frame, &"another card");
         let Some(scene) = self.scene.take() else { return Err("no card could be had again".into()) };
+        if self.again.is_some_and(|t| t.elapsed() < SOON) {
+            return Err("the card is lost again as soon as it is had".into());
+        }
         let from = Instant::now();
+        self.again = Some(from);
+        self.screen.surface = None;
         self.screen = Screen::new(&o.told, &self.window)?;
         let card = &self.screen.card;
         self.scene = Some(scene.again(&card.device, &card.queue, &o.pool, self.screen.config.format)?);
@@ -137,6 +150,10 @@ impl Running {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
         }
         self.began = began;
+        // (Told to lose it: once, some seconds in.)
+        if o.told.lose && self.again.is_none() && began > 4_000_000_000 {
+            self.screen.card.lose();
+        }
         if self.screen.card.lost() {
             self.again(o)?;
         }
@@ -154,16 +171,21 @@ impl Running {
     fn draw(&mut self) -> Result<(), String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(()) };
+        let Some(surface) = &s.surface else { return Ok(()) };
         let frame = {
             let _open = self.profiler.span(Lane::Frame, &"the screen's picture");
-            match s.surface.get_current_texture() {
+            match surface.get_current_texture() {
                 T::Success(t) | T::Suboptimal(t) => t,
                 T::Timeout | T::Occluded => return Ok(()),
                 T::Outdated | T::Lost => {
                     s.set();
                     return Ok(());
                 }
-                T::Validation => return if s.card.lost() { Ok(()) } else { Err("the window's picture was refused".into()) },
+                // (A lost card refuses first, and says why later, if at all.)
+                T::Validation => {
+                    s.card.lose();
+                    return Ok(());
+                }
             }
         };
         let _open = self.profiler.span(Lane::Frame, &"drawn");

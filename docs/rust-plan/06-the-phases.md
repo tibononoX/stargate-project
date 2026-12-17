@@ -9,26 +9,26 @@ without a rewrite is kept: the fixed beat, asks apart from rules, the same groun
 
 ## The order
 
-Claude's own hours, guessed from the size of what is moved. The trial's real time took some 10 h off the drawing (its translator takes 102 of the 116 shader texts already); it says nothing of rules, sound or screens. Put right again after phase 1.
+Claude's own hours. Put right after phase 1: the trial took 2 h of the 3 to 5 guessed, phase 1 some 2 of its 7 to 11. The rest, guessed then at 67 to 96 h, is cut to a little under a half: both were building anew, held by tests; moving rules until they give today's answers, and looks
+until they match, may go slower. The owner's looks and the time between sessions are not in it.
 
 | | What | Ends when | Time |
 |---|---|---|---|
 | 0 | The trial: **done, 2026-12-17** (`rust-conversion`, 9125815e; WEBGPU_PLAN section 9) | the same picture; the land 30 to 34 % quicker from 1 to 2.5 km, 4 % at 37, the same over a moon; compiled 6 to 19 times faster; a big shader's change in 2 to 5 s, not one | guessed 3 to 5 h, took 2 |
-| **1. Ground floor** | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; the script writing today's answers; the docs' checks and limits, `MAP.md` (part 07); GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | 7 to 11 h |
-| **2. Worlds** | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | 11 to 15 h |
-| **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 7 to 11 h |
-| **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 8 to 11 h |
-| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 10 to 14 h |
-| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 7 to 10 h |
-| **7. Sound** | `sound`, its mixer, every sound | side by side with today's, the owner's ears | 9 to 13 h |
-| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks | everything today's menus do | 8 to 12 h |
-| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer | the owner plays it in place of today's | 7 to 10 h |
-| **In all, 1 to 9** | | | **74 to 107 h** |
+| **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took some 2 |
+| **2. Worlds** | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | 5 to 8 h |
+| **3. Land and sky** | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | 4 to 6 h |
+| **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 4 to 6 h |
+| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 5 to 8 h |
+| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 3 to 5 h |
+| **7. Sound** | `sound`, its mixer, every sound | side by side with today's, the owner's ears | 4 to 7 h |
+| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks | everything today's menus do | 4 to 6 h |
+| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer | the owner plays it in place of today's | 4 to 6 h |
+| **In all, 2 to 9** | | | **33 to 52 h** |
 | 10. Gains that move the look | One tone at the end, the same light on all, smoothing over time, more trees; each shown alone | the owner's yes on each | apart |
-| 11. The web | `site`: WebAssembly in Chromium; today's 3D code removed, its viewers on `world` | the site plays it | 7 to 11 h |
+| 11. The web | `site`: WebAssembly in Chromium; today's 3D code removed, its viewers on `world` | the site plays it | 4 to 6 h |
 | Later | Playing together; missions; buildings and caves; volume in clouds | plans of their own | |
 
-More than the 55 to 85 h said on 2026-12-16: that was the same game moved over; this adds rules written once, several systems at once, our own mixer, the fixed beat and the tests.
 
 **Moved first, made better after.** Shaders come over by the trial's translator (`toWgsl.mjs`), which gave the same picture in an evening; then each is cut, sorted and kept as part 03 says, against a picture that already matches. Never
 both at once: a wrong pixel would have two causes. The same for rules: ported to today's answers, then made eight at a time.
@@ -40,6 +40,24 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 **Linear light comes in phase 10, not 3**: until then each shader tones as today and the picture can be compared number by number. The frame list keeps its place.
 
 **Side by side**, each in its own session and crate, once 1 is done: 2, 7, 8, and 4's shapes (`forms`). Then 3 and 5 on 2; 4 and 6 on 3. With three sessions, the hours fall on about half as many days; the owner's looks set the pace.
+
+## Phase 1, done (2026-12-17)
+
+**Made**: seven crates (`base`, `make`, `world`, `packet`, `draw`, `desk`, `tools`), 20 system pages, 10 recipes, the docs' check. What each is: `rust/docs/MAP.md`. Figures: RTX 4060 Ti, 2560 x 1440.
+
+| Asked | Came |
+|---|---|
+| A rule on both sides from one text | the relief and its craters, 100,000 points: 0.2 mm apart on average, 6.4 at most (craters: one point in 100,000 at 34 cm). Eight at a time give the same bits as one. A point: 318 ns alone, 68 by eights; craters 2,433 and 807 |
+| | against today's TypeScript on the eight kept worlds: 0.2 mm on average, 3.2 at most |
+| The trial's five views, as near and no slower | the same: 0.009 of 255 at most on average by Direct3D 12, 0.066 by Vulkan; 7.9, 8.3, 8.9, 13.0, 17.3 ms (the trial 7.9, 8.4, 9.0, 13.0, 17.2) |
+| Programs kept between starts on Direct3D 12 | yes, by us: 5.7 s the first time, 0.3 after |
+| A shader changed, towards one second | in part. Vulkan: 0.25 to 0.6 s the relief and the sky, 1.2 to 2.2 the colours and the near land; Direct3D 12: 0.3 to 4.6. A table of numbers: 0.07 s. The covers in a pass of their own, phase 3, are what is left |
+| A lost card | met, the same picture to the last number: 0.3 to 0.4 s |
+| A frame asks for no memory | ours none, held by a test; wgpu some 260 small pieces, told in part 05 |
+| Today's answers | written in 3 min 16 s: 1,000 seeds, eight worlds' maps whole, 48 places on each, a dialled gate. Flight, walking, binds are to be added by the phases that move them |
+| The docs' checks | a file too long, one without a page, a door changed alone: each tried on the real tree, each fails |
+
+**Not checked**: GitHub's job has not run (nothing is pushed), though its WebAssembly build was made here; a page itself; another card; a card lost by its driver. The job pool, the cache, the tables and the frames are tested alone: no phase uses them in play yet.
 
 ## Today's game meanwhile
 
@@ -70,7 +88,8 @@ and flight wait for Rust or are done before.
 
 - **"Old GPU is to be ignored, focus on D3D12 and Vulkan"**: no work for cards without them.
 - **"Free libs are fine, add what you need"**: no asking library by library in `rust/`. Each is free to use and to ship (MIT, Apache, BSD, zlib or the like), does one thing at an edge or in sums, is named with its reason in its system's
-  page, and is credited where the game credits others. Known so far: wgpu, winit, pollster (the trial's); glam (vectors), cpal (the sound device), hidapi (sticks), gilrs (pads), egui (menus, tuners), tungstenite (the network, later).
+  page, and is credited where the game credits others. In use since phase 1: wgpu and its naga, winit, pollster, glam (vectors), bytemuck (numbers to bytes), libm (sums), crossbeam-queue (jobs), web-time (the clock); to build and check alone: syn, quote,
+  proc-macro2. Known to come: cpal (the sound device), hidapi (sticks), gilrs (pads), egui (menus, tuners), tungstenite (the network, later).
   The game's own systems stay ours.
 - **Every system documented, as our own framework**: part 07.
 - **Play in 3D alone; playing together planned for, not built.**

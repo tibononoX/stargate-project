@@ -82,9 +82,11 @@ impl Watch {
             let where_ = self.last.as_ref().and_then(|p| p.get(name)?.checked().err());
             told(Err(where_.unwrap_or(e)));
         }
-        for name in done {
-            let since = self.since.and_then(|t| t.elapsed().ok()).unwrap_or_default();
-            println!("{name} made again, {:.2} s after it was saved", since.as_secs_f64());
+        if let Some(since) = self.since {
+            for name in done {
+                println!("{name} made again, {:.2} s after it was saved", since.elapsed().unwrap_or_default().as_secs_f64());
+            }
+            self.since = scene.programs.waiting().then_some(since);
         }
     }
 

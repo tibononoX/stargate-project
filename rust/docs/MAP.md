@@ -1,6 +1,6 @@
 # The map
 
-Play in 3D in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is.
+Play in 3D in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
 
 **Today (end of phase 1)**: the ground floor. One program opens a window and draws the land of a view taken from today's game, as today's game does. No world is made yet, nobody walks.
 
@@ -18,7 +18,7 @@ In `rust/`. Each may use only those named in its last column: checked.
 | `desk` | the program: window, keys, card, files, benches | `base`, `make`, `world`, `packet`, `draw` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
-To come, when a phase needs them: `rules`, `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
+How large each is: [crates](made/crates.md). To come, when a phase needs them: `rules`, `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
 
 ## A frame, from key to picture
 
@@ -34,17 +34,19 @@ When it is built: `make` joins the modules of `draw/shaders/` and `world/rules/`
 
 ## The laws
 
-1. No global that changes. What a function needs comes in, what it makes goes out.
-2. A crate uses only those the table lets it.
-3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing.
-4. A rule of the world is written once, in `world/rules/`.
-5. What a player can touch is worked out by the processor alone, by `sums`.
-6. `draw` reads the packet and what it was given, nothing else.
-7. All that is on the card can be made again.
-8. Every cache is a `Cache`; every long job goes by the `Pool`.
-9. Plain values in lists; no call by a table of functions in a loop that runs per thing.
-10. `unsafe` in `base`, `draw`, `desk` alone, each with its reason.
-11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door.
+In brackets, what holds it; "read" means nobody but the one who reads the change.
+
+1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check)
+2. A crate uses only those the table lets it. (the docs' check)
+3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing. (memory: `a_frame_asks_for_no_memory`; the rest: read)
+4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`)
+5. What a player can touch is worked out by the processor alone: the rules as Rust, and `base`'s `sums`. (read; nobody walks yet)
+6. `draw` reads the packet and what it was given, nothing else. (law 2: it knows no other crate)
+7. All that is on the card can be made again. (`a_lost_card_is_met`)
+8. Every cache is a `Cache`; every long job goes by the `Pool`. (read)
+9. Plain values in lists; no call by a table of functions in a loop that runs per thing. (read)
+10. `unsafe` in `base`, `draw`, `desk` alone, each with its reason. (the compiler, the docs' check)
+11. Each file has one page; 800 lines a file, 100 a function; a system is used by its door. (the docs' check)
 
 No prose in the code: exact names, and a line of why where something would look like a mistake.
 
@@ -58,6 +60,9 @@ No prose in the code: exact names, and a line of why where something would look 
 | the sky, the air | [sky and air](systems/sky-and-air.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |
 | a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |
+| numbers or a list that change each frame | [their recipe](recipes/a-list-each-frame.md) |
+| something made by place and kept | [its recipe](recipes/something-kept-by-place.md), [caches](systems/caches.md), [jobs](systems/jobs.md) |
+| something away from how today's game has it | [leaving today's game](recipes/leaving-todays-game.md) |
 | the order of passes, what they share | [the frame list](systems/frame-list.md) |
 | what is on the card, a lost card | [memory on the card](systems/memory-on-the-card.md) |
 | what the renderer is told | [the packet](systems/packet.md) |
@@ -75,4 +80,9 @@ No prose in the code: exact names, and a line of why where something would look 
 
 ## To run
 
-From `rust/`: `cargo test --release` (all tests), `cargo run -p tools -- docs --check`, `cargo run --release -p desk -- --help`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, the docs' check.
+From `rust/`: `cargo run --release -p desk -- --help`. It shows views of today's game, which a new machine has not: [a view](recipes/a-view-of-today.md). All tests: `cargo test --release --workspace`, and
+`node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`.
+
+Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
+
+**The phases**, named on many pages: 0 the trial, 1 this ground floor (both done), 2 worlds, 3 land and sky, 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.

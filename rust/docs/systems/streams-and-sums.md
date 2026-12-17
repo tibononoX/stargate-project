@@ -2,8 +2,8 @@
 
 ## Job
 
-Numbers drawn by a seed, and sums that give the same bits on every machine: what worlds and touch are made from.
-**Not its job**: sums for the card and for eight at once ([rules once](rules-once.md)).
+Numbers drawn by a seed, and sums in 64 bits that give the same bits on every machine: a world's facts, its map, its orbits.
+**Not its job**: the sums inside a rule of land, 32 bits, for the card and for eight at once ([rules once](rules-once.md)); run by the processor, those give the same bits everywhere too.
 
 ## Owns
 

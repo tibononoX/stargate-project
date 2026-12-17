@@ -128,3 +128,13 @@ mod hlsl {
         Err("no Direct3D here".into())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn code_kept_is_of_this_wgpu() {
+        let version = super::MADE_BY.split([' ', ',']).nth(1).unwrap_or("");
+        let locked = include_str!("../../Cargo.lock").replace("\r\n", "\n");
+        assert!(locked.contains(&format!("name = \"wgpu\"\nversion = \"{version}\"\n")), "another wgpu: MADE_BY is to say which");
+    }
+}

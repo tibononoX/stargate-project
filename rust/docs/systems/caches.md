@@ -23,7 +23,7 @@ So many slots from the start. A new thing takes a free one, else that of the lea
 
 ## What is modular
 
-Another thing kept: a key that says which larger one stands for it (`Place::above`), a size, an owner. Never another policy.
+The whole chain, cache to pool to card: [something kept by place](../recipes/something-kept-by-place.md). Another thing kept: a key that says which larger one stands for it (`Place::above`), a size, an owner. Never another policy.
 
 ## What must hold
 

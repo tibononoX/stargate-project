@@ -48,6 +48,16 @@ In: the land's pieces, its maps, the frame's numbers. Out: the land in the four 
 4. `sort`: tiles of eight pixels, each told whether any of it is far or sea, and which volcanoes reach it. 5. `mark`: each kind of tile into the marks. 6. `colour`: a program a kind.
 7. `edges`: the squares marked 2, by their own triangles. 8. `copy`: into four samples. After the sky, `show` turns it over: rows are kept from the lowest, as today's game has them.
 
+**The marks**, a byte a pixel beside its depth:
+
+| Written by | Value | Read by |
+|---|---|---|
+| `pack`, which begins at 0 | 1: land | `relief` (colours where 1), `sort` |
+| `classify` | 2: its square of four crosses an edge | `edges` (2) |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach | `colour`, a program a kind |
+
+`FourDepth` has none in use.
+
 ## What is modular
 
 A kind of tile: a bit in `sort.wgsl`, its rows in `programs.txt`, `KINDS`. A ground's number: [a number](../recipes/a-number.md).

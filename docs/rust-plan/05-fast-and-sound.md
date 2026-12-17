@@ -12,7 +12,7 @@ Targets, not promises: on the owner's machine (RTX 4060 Ti, 16 threads), 2560 x 
 | The card, a frame | land alone 5 to 13 ms; the trial's, sorted: 7.8 to 9 from 1 to 2.5 km, 13 at 37, 17 over a moon | 10 ms in all |
 | The frame's thread | 4 to 5 ms (34 at worst in flight) | 2 ms, 4 at worst |
 | A sim beat | not apart | 0.3 ms |
-| Memory asked for in a frame | the browser's, with its pauses | none |
+| Memory asked for in a frame | the browser's, with its pauses | none: held for our own code since phase 1; wgpu asks for some 260 small pieces a frame, its own way, left unless a bench names it |
 | First load, programs never compiled | 49 s (world 3000); the land's eight: 51 s in the game, 2.7 to 8 in the trial | 15 s |
 | Load again | 12.7 s, before later gains | 4 s |
 | To another world | 22 to 34 ms the longest frame, by ship; a page, by gate | no frame over 20 ms, either way |
@@ -55,7 +55,7 @@ Results that can fail say so in their type; no `unwrap` outside tests and start-
 | Kind | How |
 |---|---|
 | **Today's answers** | A script runs the TypeScript at one named commit and writes inputs and outputs: facts of 1,000 seeds, 8 stored worlds' maps as raw values (today's test keeps sums only, which say that something differs, not where), tiles, climate, covers, places, flight, walking, binds, gate. Rust is held to them within a tolerance written beside each. Thrown away once parity is had, our own stored copies in their place |
-| **Rules, card against processor** | Every rule, 100,000 points, in the plain test run; on a card here, on Windows' software card on GitHub (to be checked that wgpu runs there) |
+| **Rules, card against processor** | Every rule, 100,000 points, in the plain test run; on a card here, on Windows' software card on GitHub (the job is written, `.github/workflows/rust.yml`; not run yet) |
 | **Same to the bit** | A world's sum and a minute's play's sum, the same on two machines and in WebAssembly |
 | **Always true** | Many seeds: no hole in the land, rivers go down, nothing grows where nothing can, no place off its planet, no number wrong |
 | **Pictures** | 30 views against today's game; then each change against the last kept. Bounds as today: 0.2 of 255 on average, 3 at the 99.9th in a hundred; the new tone and leaves looser, by eye |

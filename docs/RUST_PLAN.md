@@ -7,7 +7,8 @@ architecture to get the most out of the conversion)"; "Plan it for the code to b
 **What it covers** (the owner, 2026-12-17: "It's only for Play 3D, 2D game not part of it, also multiplayer isn't a focus for now, but the architecture will need to plan for it later on"): Play in 3D alone; playing
 together is planned for, not built.
 
-**Where it stands:** the trial is done (phase 0: [WEBGPU_PLAN](WEBGPU_PLAN.md) section 9, on the branch `rust-conversion`) and its figures are in parts 03, 05 and 06. Phase 1 waits for the owner's word.
+**Where it stands** (branch `rust-conversion`): the trial (phase 0: [WEBGPU_PLAN](WEBGPU_PLAN.md) section 9) and the ground floor (phase 1: part 06, "Phase 1, done") are done. What is there now, system by system: `rust/docs/MAP.md`.
+Phase 2 waits for the owner's word.
 Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or a guess says so.
 
 **The index.** Read the part you work in, and part 02, which binds every part.

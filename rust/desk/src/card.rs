@@ -57,7 +57,9 @@ impl Card {
     pub fn lost(&self) -> bool {
         self.lost.load(Relaxed)
     }
+    /// Given up.
     pub fn lose(&self) {
+        self.lost.store(true, Relaxed);
         self.device.destroy();
         self.device.poll(wgpu::PollType::Poll).ok();
     }

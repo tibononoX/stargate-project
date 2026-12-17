@@ -38,7 +38,7 @@ usable while a world is made.
 
 ## Cost
 
-Not timed. Asking for a job asks the computer for memory (its box): done as a place loads, not for each frame's own work, which goes by `each`.
+Not timed. Asking for a job asks the computer for memory (its box): done as a place loads. A frame's own work goes by `each`, which asks for none (`ThisFrame` is its need). What is made while one walks is to be settled with the first tiles: [something kept](../recipes/something-kept-by-place.md).
 
 ## State
 

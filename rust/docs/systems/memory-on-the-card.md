@@ -28,7 +28,7 @@ Door sum: `cc60cc2b`
 
 ## What is modular
 
-Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its data under the same name. A whole group more: no, the web has four.
+Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its data under the same name. One that changes each frame: [its recipe](../recipes/a-list-each-frame.md). A whole group more: no, the web has four.
 
 ## What must hold
 

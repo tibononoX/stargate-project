@@ -25,6 +25,7 @@ In `rust/`. The trial's `draw` and `desk` grow into the two of those names. Each
 | Crate | Holds | Knows nothing of |
 |---|---|---|
 | `base` | Vectors, the sums with fixed bits, hashes and streams, frames and positions, ids, tables, arenas, caches, the job pool, the profiler | the game |
+| `make` | What runs as the others are built: the rules' generator, shaders joined by name, their structs, their tables. Added in phase 1: `world` and `draw` both need it, and neither may know the other's | the game, a card |
 | `rules` | `packages/shared`'s part that 3D reads: a seed's planet, its system, calendar, palette, gate's machine | land, card |
 | `world` | Map, plan, tiles, relief, water, climate, covers, what stands where; the rules' generated half | card, player |
 | `forms` | Shapes made by code: trees, rocks, jumper, gate, DHD; their levels; their solids; the rig, its motion files | card, world |
@@ -73,10 +74,11 @@ Ground   { face: u8, cell: IVec2, in: Vec2 } // a place on a planet: whole numbe
 A rule of land, water, cover or placing is a WGSL module in `world/rules/`. The card uses it as it is. The processor uses Rust made from it as the crate builds.
 
 - **Our own generator**, from naga's reading of WGSL (naga comes with wgpu): functions, structs, constants, branches, loops, 32-bit floats and whole numbers, vectors; buffers by a trait. Textures, derivatives and
-  bindings are refused. Guess: 1,500 to 2,000 lines. Looked at first: `naga-rust` (does this, but early, without storage buffers), `rust-gpu` (its authors: not ready for production, a pinned nightly compiler).
+  bindings are refused. Guessed 1,500 to 2,000 lines, made in some 1,100 (phase 1). Looked at first: `naga-rust` (does this, but early, without storage buffers), `rust-gpu` (its authors: not ready for production, a pinned nightly compiler).
 - It makes each rule twice: one point at a time, and eight at a time (AVX2 here, four for WebAssembly), from the same text.
-- **Its own sin, cos, exp, log, acos**, as polynomials in the rules' text: the card's built-in ones are each maker's own, and looser.
-- **Checked by itself**: every rule on 100,000 points, card against processor (part 05). Today that is a comparison by hand in a browser's console.
+- **Its own sin, cos, exp, log, acos**, as polynomials in the rules' text: the card's built-in ones are each maker's own, and looser. To draw, the card takes its own in their place (`sums_card.wgsl`): written out they cost 1.2 ms more over a moon's craters, and
+  the answers lie as near the processor's either way (phase 1).
+- **Checked by itself**: every rule on 100,000 points, card against processor (part 05). The relief: 0.2 mm apart on average, 6.4 at most; a crater at the edge of its cell may go to one side or the other (one point in 100,000, 34 cm): what is touched is the processor's. Today that is a comparison by hand in a browser's console.
 - Where 64 bits are needed (the map's plan, orbits), it is Rust alone and the card gets the result, never a second writing of it.
 
 ## What must be the same for every player

@@ -18,7 +18,7 @@ Made from the code by `tools docs`, never by hand.
 
 ## What they make
 
-Two in one place share its memory: they are never in use at once.
+Two in one place share its memory: they are never in use at once. Left out: `FarAir`, which lasts from frame to frame, the lists (`Tiles`, `Drawn`, `Burning`), 2 MB in all, and the screen's own.
 
 | | Format | Layers | Samples | Bytes a pixel | From pass | To pass | Place |
 |---|---|---|---|---|---|---|---|

@@ -34,8 +34,9 @@ In: the world's numbers (`World_`) and where its lattices begin near the eye (`L
 
 - naga reads the text; the generator writes Rust from what naga understood, twice. For the eight it first finds which values differ from one to another: the others are worked out once, and an `if` on them stays an `if`.
 - Where the eight part ways, each side runs under a mask; a loop goes on while any is in it.
-- The card's own sums (`sin`, `exp`, `pow`) are refused in a rule: each card has its own. `sums.wgsl` writes them out; the two sides then agree.
-- To draw, the card takes `sums_card.wgsl` in its place (`programs.txt`): its own sums, held in the test to the same answers.
+- The test holds the rules' answers on both sides to each other, whichever sums the card takes: that is what the land under the feet hangs on.
+- The card's own sums (`sin`, `exp`, `pow`) are refused in a rule: each card has its own, and the processor none of them. `sums.wgsl` writes them out (`sin_`, `cos_`, `exp_`, `log_`, `pow_`, `atan2_`, `acos_`, `asin_`).
+- To draw, the card takes `sums_card.wgsl` in their place (`programs.txt`): quicker, and within the same bounds.
 
 ## What is modular
 
@@ -52,7 +53,7 @@ A rule: [a rule of land](../recipes/a-rule-of-land.md). A sum: in `sums.wgsl` an
 
 - Ours, some 1,000 lines, in place of naga-rust: that one writes one point at a time, and not eight. naga (MIT or Apache) reads the text as wgpu itself does.
 - With the sums written out, drawing a moon's craters cost 1.2 ms more: hence `sums_card.wgsl`.
-- The card may join a product and a sum, and its roots are a hair looser: the same bits cannot be had. What a player touches is the processor's (the plan's law 5).
+- The card may join a product and a sum, and its roots are a hair looser: the same bits cannot be had. What a player touches is the processor's ([MAP](../MAP.md), law 5).
 
 ## Cost
 

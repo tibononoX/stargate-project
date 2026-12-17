@@ -38,12 +38,12 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 3. A table of numbers (`const X = array<...>`) is moved to a block the card reads (`tables`): left in the text, it makes a compiler slow, and a change to it a new program.
 4. naga checks each text in the build. A fault names the module and its line.
 5. Run: `Programs::ask` makes each on the pool; the frame takes those that came. A program asked again is drawn with as it was until the new one is there.
-6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file for each text.
-7. `Watch` looks at the files 20 times a second while the window is open.
+6. Direct3D 12: wgpu keeps nothing between starts. `dxil.rs` writes the card's text itself, by the registers wgpu gives, has it compiled once, and hands wgpu the code from then on. Kept in `rust/cache/`, a file named by the text, what it binds, and `MADE_BY`: another wgpu or other rows there, and all are made again. The folder may be deleted. On Vulkan the card's driver keeps its own.
+7. `Watch` looks at the files 20 times a second while the window is open. A rule of `world/rules/` saved changes the card's land at once, the processor's only once built again.
 
 ## What is modular
 
-[A module or a program](../recipes/a-shader-module.md), [a number or a table](../recipes/a-number.md). Not alone: the blocks of `made/blocks.wgsl` and what is bound (`bound.wgsl`): the program must be built again.
+[A module or a program](../recipes/a-shader-module.md), [a number or a table](../recipes/a-number.md). Not alone: the blocks of `draw/shaders/made/blocks.wgsl` and what is bound (`bound.wgsl`): the program must be built again.
 
 ## What must hold
 
@@ -52,18 +52,19 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 - A text with a table left in it is refused: `a_table_left_in_a_text_is_refused`.
 - A kind holds only its own modules: `a_kind_holds_only_its_own_modules`.
 - A name told twice, or missing, is said: `a_name_told_twice_or_missing_is_said`.
+- Code kept is of the wgpu in use: `code_kept_is_of_this_wgpu`.
 - Code kept draws the same picture as wgpu's own way: `kept_code_draws_the_same`.
 
 ## Why so
 
 - Modules by name, ours, in place of naga_oil: that one asks for its own words in the text, which no other tool reads.
-- Code handed over by wgpu's `create_shader_module_passthrough`. If wgpu numbers its registers otherwise one day, that test fails; `--by-text` does without.
+- Code handed over by wgpu's `create_shader_module_passthrough`. If wgpu numbers its registers otherwise one day, nothing says so as it runs: a program would read the wrong things. So `MADE_BY` names the version, and that test is to be run at each new one; `--by-text` does without.
 - Tried and put back: the edges' two programs cut by kind as the tiles' are. They compiled quicker, but a frame took 0.6 ms more.
 - `weighed` (`--weigh=near.living`): in the biggest, no function is the fault. The covers cost a third, the far colours a fifth.
 
 ## Cost
 
-2026-12-17. All 18 programs, nothing kept: 5.7 s by Direct3D 12, 3.0 by Vulkan; kept: 0.3 s both. One changed, from its file saved to the screen, Vulkan: sky 0.6 s, relief 0.25, colours 1.2 to 2.0, `near` 2.2; Direct3D 12: 1.2, 0.3, 3.8,
+2026-12-17. All 18 programs one world needs (25 with both kinds), nothing kept: 5.7 s by Direct3D 12, 3.0 by Vulkan; kept: 0.3 s both. One changed, from its file saved to the screen, Vulkan: sky 0.6 s, relief 0.25, colours 1.2 to 2.0, `near` 2.2; Direct3D 12: 1.2, 0.3, 3.8,
 4.6. A module six use: the first on the screen in 1.25 s, the last in 2.7. A table: 0.07 s, no program made.
 
 ## State
