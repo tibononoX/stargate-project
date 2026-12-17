@@ -55,7 +55,55 @@ fn word<T: std::str::FromStr>(w: &[&str], k: usize) -> Result<T, String> {
     w.get(k).and_then(|v| v.parse().ok()).ok_or_else(|| format!("view.txt: {}", w.join(" ")))
 }
 
+/// The corners of a quarter of a piece, sixteen steps a side, two triangles a step.
+pub const STEPS: u16 = 16;
+fn corners() -> Vec<u8> {
+    (0..=STEPS).flat_map(|y| (0..=STEPS).flat_map(move |x| [f32::from(x), f32::from(y)])).flat_map(f32::to_le_bytes).collect()
+}
+fn triangles() -> Vec<u8> {
+    let row = STEPS + 1;
+    let step = |k: u16| {
+        let a = k / STEPS * row + k % STEPS;
+        [a, a + 1, a + row + 1, a, a + row + 1, a + row]
+    };
+    (0..STEPS * STEPS).flat_map(step).flat_map(u16::to_le_bytes).collect()
+}
+
 impl Given {
+    /// Nothing given yet: a world's land, its sky and its light are to be told (`Scene::over`).
+    pub fn empty(size: [u32; 2], kind: &str) -> Given {
+        let named = |name: &str| {
+            let air = name == "u_farAirs";
+            let format = if air { Format::Colour(wgpu::TextureFormat::Rgba16Float, 8) } else { Format::Colour(wgpu::TextureFormat::Rgba8Unorm, 4) };
+            Picture { name: name.into(), format, size: if air { [96, 2560, 1] } else { [4, 4, 2] }, levels: Vec::new() }
+        };
+        let binds = crate::bound::made::SHARED.iter().copied().flatten().chain(crate::bound::made::PROGRAMS.iter().flat_map(|p| p.own));
+        let mut pictures: Vec<Picture> = Vec::new();
+        for b in binds.filter(|b| matches!(b.what, crate::bound::What::Picture(..))) {
+            if !pictures.iter().any(|p| p.name == b.name) {
+                pictures.push(named(b.name));
+            }
+        }
+        Given {
+            size,
+            kind: kind.into(),
+            frame: Box::new(Frame::zeroed()),
+            world: World_::zeroed(),
+            gate: Gate_::zeroed(),
+            torch: Torch_::zeroed(),
+            mounds: Box::new(Mounds_::zeroed()),
+            lattices: Lattices::zeroed(),
+            lists: ["u_slopes", "u_atlas", "u_where"].map(|n| (n.to_string(), vec![0; 4096])).into(),
+            pictures,
+            pieces: vec![[0.0; 16]],
+            grid: corners(),
+            index: triangles(),
+            near: 1,
+            fine: 0,
+            all: 1,
+            see: [0.0; 16],
+        }
+    }
     pub fn read(files: &dyn Files) -> Result<Given, String> {
         let mut g = Given {
             size: [1, 1],

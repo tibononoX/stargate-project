@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/sky, made/turf, sums, world
+//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, sums, world
 
 // Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
 var<private> v_way: vec3f;
@@ -595,6 +595,11 @@ fn apartOf_(i: i32) -> f32 {
   return select(select(select(select(select(select(select(select(select(select(select(0.0, 1.0, i == 31), 1.0, i == 30), 1.0, i == 29), 1.0, i == 26), 1.0, i == 24), 1.0, i == 22), 1.0, i == 21), 1.0, i == 19), 1.0, i == 16), 1.0, i == 9), 1.0, i == 7);
 }
 
+// Flat tones with a soft edge a texel or so wide (crisp, never photographic).
+fn edged_(e: f32, v: f32) -> f32 {
+  return smoothstep(e - 0.02, e + 0.02, v);
+}
+
 // A material's brightness and height there (its variant the second's own numbers). Its shapes small against the layer, eight or more a side and
 // even over it: one shape the eye could pick out, once a repeat, is seen again in rows (the three sizes and the land's own noises vary it more
 // broadly). Its heights in several sizes, each smaller one over the larger (the owner, 2026-12-13: "the painted heights need more details"), seen in
@@ -606,27 +611,27 @@ fn painted(uv: vec2f) -> vec2f {
     // Grass: clumps and tufts in patches, greener and drier; blades lying every way over them, a fine thatch.
     let big: f32 = fbm(uv, 8 + 2 * fr.u_paint_variant, 1);
     let tuft: f32 = fbm(uv, 32, 5);
-    let clump: f32 = step_(0.5, big);
+    let clump: f32 = edged_(0.5, big);
     let b1: vec3f = cells(uv, 40, 41, &rel);
     var blade: f32 = stick(rel, b1.z, 0.42, 0.07) * step(0.35, b1.z);
     let b2: vec3f = cells(uv + 0.37, 56, 43, &rel);
     blade = max(blade, 0.8 * stick(rel, b2.z, 0.4, 0.08) * step(0.45, b2.z));
     let thatch: f32 = fbm(uv, 64, 45);
-    return vec2f(0.4 + 0.16 * clump + 0.14 * step_(0.55, tuft) + 0.05 * (tuft - 0.5) + 0.04 * blade, 0.3 * big + 0.3 * tuft + 0.28 * blade + 0.12 * thatch);
+    return vec2f(0.4 + 0.16 * clump + 0.14 * edged_(0.55, tuft) + 0.05 * (tuft - 0.5) + 0.04 * blade, 0.3 * big + 0.3 * tuft + 0.28 * blade + 0.12 * thatch);
   }
   if (fr.u_paint_material == 1) {
     // Earth: damper and drier patches, clods, pebbles and grit; its second variant dry, cracked here and there.
     let c: vec3f = cells(uv, 12 + 4 * fr.u_paint_variant, 1, &rel);
     let clod: f32 = dome(rel, 0.75);
     let s: vec3f = cells(uv, 40, 7, &rel);
-    let stone: f32 = (1.0 - step_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
+    let stone: f32 = (1.0 - edged_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
     let pebble: f32 = dome(rel, 0.18 + 0.06 * s.z) * step(0.7, s.z);
     let g: vec3f = cells(uv, 96, 15, &rel);
     let grit: f32 = dome(rel, 0.3) * step(0.4, g.z);
-    let crack: f32 = v * (1.0 - smoothstep(0.0, 0.04, c.y - c.x)) * step_(0.5, fbm(uv, 8, 17));
+    let crack: f32 = v * (1.0 - smoothstep(0.0, 0.04, c.y - c.x)) * edged_(0.5, fbm(uv, 8, 17));
     let grain: f32 = fbm(uv, 10, 13);
     let fine: f32 = fbm(uv, 48, 19);
-    return vec2f(0.46 + 0.14 * step_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
+    return vec2f(0.46 + 0.14 * edged_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
   }
   if (fr.u_paint_material == 2) {
     // Litter: leaves and needles lying over one another, each its own tone, twigs over them, the soil's grain under.
@@ -636,7 +641,7 @@ fn painted(uv: vec2f) -> vec2f {
       let c: vec3f = cells(uv + 0.13 * f32(k), 20 + 6 * k, 20 + 5 * k, &rel);
       let a: f32 = 6.283 * c.z;
       let r: vec2f = vec2f(rel.x * cos_(a) + rel.y * sin_(a), rel.y * cos_(a) - rel.x * sin_(a));
-      let leaf: f32 = 1.0 - step_(0.32, length(r * vec2f(1.0, 2.2 + v)));
+      let leaf: f32 = 1.0 - edged_(0.32, length(r * vec2f(1.0, 2.2 + v)));
       // (A leaf curled up a little at its edges, not flat.)
       let curl: f32 = leaf * (0.75 + 0.25 * smoothstep(0.1, 0.32, length(r * vec2f(1.0, 2.2 + v))));
       b = mix(b, 0.3 + 0.45 * fract(c.z * 7.3), leaf);
@@ -657,14 +662,14 @@ fn painted(uv: vec2f) -> vec2f {
     let c: vec3f = cells(uv, 8 + 2 * fr.u_paint_variant, 1, &rel);
     let a: f32 = 6.283 * c.z;
     let face: f32 = 0.5 + 0.9 * dot(rel, vec2f(cos_(a), sin_(a))) * (0.4 + 0.6 * fract(c.z * 5.1));
-    let crack: f32 = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * step_(0.55, fbm(uv, 8, 29));
+    let crack: f32 = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * edged_(0.55, fbm(uv, 8, 29));
     let small: vec3f = cells(uv, 24, 9, &rel);
     let chip: f32 = 0.5 + 0.5 * dot(rel, vec2f(0.6, 0.8)) * small.z;
     let f2: vec3f = cells(uv, 40, 31, &rel);
     let facet: f32 = 0.5 + 0.6 * dot(rel, vec2f(cos_(6.283 * f2.z), sin_(6.283 * f2.z)));
     let p: vec3f = cells(uv, 70, 33, &rel);
-    let pit: f32 = (1.0 - step_(0.14, p.x)) * step(0.6, p.z);
-    let lichen: f32 = step_(0.62, fbm(uv, 10, 21));
+    let pit: f32 = (1.0 - edged_(0.14, p.x)) * step(0.6, p.z);
+    let lichen: f32 = edged_(0.62, fbm(uv, 10, 21));
     return vec2f(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack - 0.05 * pit, 0.5 * face + 0.2 * chip + 0.14 * facet + 0.06 * fbm(uv, 48, 39) - 0.16 * crack - 0.1 * pit);
   }
   if (fr.u_paint_material == 4) {
@@ -698,7 +703,7 @@ fn painted(uv: vec2f) -> vec2f {
     let s: vec3f = cells(uv, 26, 43, &rel);
     let scoop: f32 = dome(rel, 0.5) * step(0.65, s.z);
     let crust: f32 = fbm(uv, 64, 45);
-    return vec2f(0.5 + 0.06 * step_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
+    return vec2f(0.5 + 0.06 * edged_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
   }
   if (fr.u_paint_material == 6) {
     // Sand: ripples across it, bent, steeper on their lee side, a few pebbles in it, a fine grain; its second variant soft patches in their place (as
@@ -715,7 +720,7 @@ fn painted(uv: vec2f) -> vec2f {
     let grain: f32 = rnd(vec2i(uv * SIDE), i32(SIDE), 31);
     let p: vec3f = cells(uv, 36, 51, &rel);
     let pebble: f32 = dome(rel, 0.2) * step(0.86, p.z);
-    return vec2f(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
+    return vec2f(0.48 + 0.08 * edged_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
   }
   if (fr.u_paint_material == 7) {
     // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.
@@ -724,9 +729,9 @@ fn painted(uv: vec2f) -> vec2f {
     let crumb: f32 = fbm(uv, 40, 73);
     let r1: vec3f = cells(uv, 12, 75, &rel);
     let root: f32 = stick(rel, r1.z, 0.48, 0.03) * step(0.55 - 0.15 * v, fract(r1.z * 5.3));
-    let moss: f32 = step_(0.6 - 0.06 * v, fbm(uv, 10, 77));
+    let moss: f32 = edged_(0.6 - 0.06 * v, fbm(uv, 10, 77));
     let fine: f32 = fbm(uv, 64, 79);
-    return vec2f(0.42 + 0.08 * step_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
+    return vec2f(0.42 + 0.08 * edged_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
   }
   if (fr.u_paint_material == 8) {
     // Gravel: small angular stones close together, flat-topped, a few larger pebbles among them, soil's grain between; its second variant coarser.
@@ -748,7 +753,7 @@ fn painted(uv: vec2f) -> vec2f {
     let crack: f32 = 1.0 - smoothstep(0.0, 0.035, edge);
     let curl: f32 = 1.0 - smoothstep(0.02, 0.2, edge);
     let fl: vec3f = cells(uv, 44, 93, &rel);
-    let flake: f32 = (1.0 - step_(0.2, fl.x)) * step(0.72, fl.z);
+    let flake: f32 = (1.0 - edged_(0.2, fl.x)) * step(0.72, fl.z);
     let p: vec3f = cells(uv, 30, 95, &rel);
     let pebble: f32 = dome(rel, 0.22) * step(0.82 - 0.1 * v, p.z);
     let grain: f32 = fbm(uv, 48, 97);
@@ -760,6 +765,6 @@ fn painted(uv: vec2f) -> vec2f {
   let crack: f32 = v * (1.0 - smoothstep(0.0, 0.05, c.y - c.x));
   let l: vec3f = cells(uv, 30, 61, &rel);
   let lump: f32 = dome(rel, 0.4) * step(0.5, l.z);
-  let wet: f32 = 1.0 - step_(0.42, m);
+  let wet: f32 = 1.0 - edged_(0.42, m);
   return vec2f(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), 0.8 * m + 0.15 * lump + 0.05 * fbm(uv, 48, 63) - 0.35 * crack);
 }

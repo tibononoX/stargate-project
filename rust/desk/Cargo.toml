@@ -14,6 +14,7 @@ base = { path = "../base" }
 draw = { path = "../draw" }
 make = { path = "../make", optional = true }
 packet = { path = "../packet" }
+rules = { path = "../rules" }
 wgpu.workspace = true
 winit = "0.30"
 world = { path = "../world" }

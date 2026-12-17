@@ -11,6 +11,7 @@ pub mod pages;
 pub mod pictures;
 pub mod programs;
 pub mod scene;
+pub mod tables;
 pub mod times;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.

@@ -45,11 +45,13 @@ pub struct Source<'a> {
     pub draws: Option<&'a wgpu::Buffer>,
     /// The frame's numbers and the lattices of a piece being made, in the place of the view's.
     pub own: Option<[&'a wgpu::Buffer; 2]>,
+    /// A picture in the place of the one by that name: what draws into one may not have it bound.
+    pub but: Option<(&'a str, &'a wgpu::TextureView)>,
 }
 
 impl<'a> Source<'a> {
     pub fn of_a_piece(data: &'a Data, frame: &'a wgpu::Buffer, lattices: &'a wgpu::Buffer) -> Source<'a> {
-        Source { data, pictures: None, draws: None, own: Some([frame, lattices]) }
+        Source { data, pictures: None, draws: None, own: Some([frame, lattices]), but: None }
     }
     fn numbers(&self, name: &str) -> Option<&wgpu::Buffer> {
         match (self.own, name) {
@@ -60,6 +62,7 @@ impl<'a> Source<'a> {
     }
     fn view(&self, name: &str) -> Option<&wgpu::TextureView> {
         match name {
+            _ if self.but.is_some_and(|b| b.0 == name) => self.but.map(|b| b.1),
             "marks" => Some(&self.pictures?.marks),
             "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {
@@ -97,5 +100,7 @@ impl<'a> Source<'a> {
 /// The groups bound: the three that all share, and each program's own, with whether it holds a draw's block.
 pub struct Groups {
     pub shared: [wgpu::BindGroup; 3],
+    /// The sky's pass's own numbers, where it is not told the land's.
+    pub sky: Option<wgpu::BindGroup>,
     pub own: HashMap<&'static str, (wgpu::BindGroup, bool)>,
 }

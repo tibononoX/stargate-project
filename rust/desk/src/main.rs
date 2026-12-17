@@ -1,13 +1,15 @@
 use std::time::Instant;
 
+use base::bytemuck;
 use base::jobs::Pool;
 use desk::card::Card;
 use desk::files::{Folder, root};
 use desk::told::{By, HELP, Told};
-use desk::{bench, fly, live, open, weigh, window};
+use desk::{bench, flown, fly, live, open, weigh, window};
 use draw::given::Given;
 use draw::scene::Scene;
 use packet::{Eye, Packet};
+use world::moment::Crowns;
 
 /// The colours as the game's own are written out.
 const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -25,6 +27,9 @@ fn run(t: Told) -> Result<(), String> {
         return Ok(());
     }
     let root = root()?;
+    if t.world.is_some() && !t.window() {
+        return whole(&t, &root);
+    }
     let folder = root.join("worlds").join(&t.view).join("card");
     if !folder.join("view.txt").exists() {
         return Err(format!("no view {}: rust/docs/recipes/a-view-of-today.md", t.view));
@@ -61,6 +66,28 @@ fn run(t: Told) -> Result<(), String> {
         if t.lose {
             return lost(t.by, &card, &pool, scene, &picture);
         }
+    }
+    Ok(())
+}
+
+/// A world of ours, whole, drawn once or timed.
+fn whole(t: &Told, root: &std::path::Path) -> Result<(), String> {
+    let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
+    println!("{}", card.name);
+    let which = t.world.ok_or("no world")?;
+    let window = (t.size.unwrap_or([2560, 1440]), PLAIN);
+    let (mut flown, mut scene) = flown::Flown::new(&card, &pool, which, &t.from, window, open::trust(&card, t.by, &root.join("cache")))?;
+    if let Some(view) = &t.crowns {
+        let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
+        let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
+        flown.over.crowns = Some(Crowns(Box::new(f)));
+    }
+    flown.settled(&card, &pool, &mut scene)?;
+    if let Some(n) = t.time {
+        println!("{}", bench::timed(&card, &mut scene, n)?.told());
+    }
+    if let Some(to) = &t.shot {
+        std::fs::write(to, bench::picture(&card, &mut scene)?).map_err(|e| format!("{to}: {e}"))?;
     }
     Ok(())
 }

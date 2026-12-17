@@ -97,6 +97,9 @@ impl Scene {
         for (g, group) in self.groups.shared.iter().enumerate() {
             p.set_bind_group(g as u32, group, &[]);
         }
+        if let Some(sky) = self.groups.sky.as_ref().filter(|_| pass.name == "sky") {
+            p.set_bind_group(0, sky, &[]);
+        }
         for base in pass.programs {
             self.drawn(&mut p, base);
         }
@@ -105,8 +108,8 @@ impl Scene {
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
             "pack" => self.pieces(p, base, 1, Pieces::Fine),
-            "coarse" if self.given.fine < self.given.all => self.pieces(p, base, 1, Pieces::Coarse),
-            "near" if self.given.has_near() => self.pieces(p, base, 2, Pieces::Near),
+            "coarse" => self.pieces(p, base, 1, Pieces::Coarse),
+            "near" => self.pieces(p, base, 2, Pieces::Near),
             "far" => self.pieces(p, base, 2, Pieces::Far),
             "copy" => self.pieces(p, base, 0, Pieces::All),
             "mark" | "colour" => {
@@ -139,15 +142,6 @@ impl Scene {
     }
 
     fn pieces(&self, p: &mut wgpu::RenderPass<'_>, base: &str, mark: u32, which: Pieces) {
-        let [w, h] = self.pictures.size;
-        if self.with(p, base, None).is_none() {
-            return;
-        }
-        p.set_stencil_reference(mark);
-        p.set_viewport(0.0, 0.0, w as f32, h as f32, 0.0, 1.0);
-        p.set_vertex_buffer(0, self.data.grid.slice(..));
-        p.set_vertex_buffer(1, self.data.pieces.slice(..));
-        p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
         let these = match which {
             Pieces::All => 0..self.given.all,
             Pieces::Fine => 0..self.given.fine,
@@ -155,6 +149,15 @@ impl Scene {
             Pieces::Near => 0..self.given.near,
             Pieces::Far => self.given.near..self.given.all,
         };
+        let [w, h] = self.pictures.size;
+        if these.is_empty() || self.with(p, base, None).is_none() {
+            return;
+        }
+        p.set_stencil_reference(mark);
+        p.set_viewport(0.0, 0.0, w as f32, h as f32, 0.0, 1.0);
+        p.set_vertex_buffer(0, self.data.grid.slice(..));
+        p.set_vertex_buffer(1, self.data.pieces.slice(..));
+        p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
         p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
     }
 }

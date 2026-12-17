@@ -33,6 +33,6 @@ const all = {
   skyview: kept('glSky360.ts', 'VIEW_FS', sky),
   // (Some of the aurora's names are the sky's for something else.)
   aurora: kept('glAurora.ts', 'FS', { RIBBONS }).replace(/\bu_(night|eye|pole|oval|heights|state|time|main|top|low|steps)\b/g, 'u_aurora_$1'),
-  paint: PAINT_FS.replace(/\bu_(material|variant|seed)\b/g, 'u_paint_$1').replace(/\bpaint\(/g, 'painted('),
+  paint: PAINT_FS.replace(/\bu_(material|variant|seed)\b/g, 'u_paint_$1').replace(/\bpaint\(/g, 'painted(').replace(/\bstep_\b/g, 'edged_'),
 };
 for (const [name, text] of Object.entries(all)) writeFileSync(join(to, `${name}.frag`), text);

@@ -9,19 +9,20 @@ use base::sums::smooth;
 use packet::eye;
 use rules::galaxy::GalaxySky;
 use rules::light::V3;
+use rules::light::air::air_mass_table;
 use rules::weather::WeatherKind;
 
 use crate::given::{Frame, Lattices};
-use crate::numbers::covers::COVERS;
 use crate::map::ways::aside;
+use crate::numbers::covers::COVERS;
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::{Opened, Read, Round};
-use crate::sky::given::{Seen as Opening, give_first_crowns, give_galaxy, give_light};
+use crate::sky::given::{AIR_TEXELS, Seen as Opening, give_first_crowns, give_galaxy, give_light, planet_airs};
 use crate::sky::light::{SkyLight, land_around};
 use crate::sky::seasons::Now;
-use crate::sky::{Eye, Hour, Sky};
+use crate::sky::{Eye, Hour, PLANETS, Sky};
 use crate::tiles::LEVELS;
-use crate::worlds::{Ground, Placed, NONE, Squares, reach_of};
+use crate::worlds::{Ground, NONE, Placed, Squares, reach_of};
 
 pub use place::{At, Chart, LOOKS};
 
@@ -55,8 +56,19 @@ pub struct Moment {
     pub lattices: Lattices,
     /// How the window sees the pieces (packet::eye `see`).
     pub see: [f32; 16],
-    /// By how much the sky's picture's light is told.
+    /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
+    pub adapt: f64,
     pub opened: f64,
+    /// The other planets' airs, a row each.
+    pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+}
+/// The woods' crowns as their trees' own pictures have them: till trees are drawn here, read from a view of today's, to hold the rest to it.
+pub struct Crowns(pub Box<Frame>);
+impl Crowns {
+    fn give(&self, f: &mut Frame) {
+        let of = &self.0;
+        (f.u_crowns, f.u_crownWays, f.u_coverCrowns, f.u_coverBlooms, f.u_coverFirs) = (of.u_crowns, of.u_crownWays, of.u_coverCrowns, of.u_coverBlooms, of.u_coverFirs);
+    }
 }
 /// A world as one is over it: what goes from a moment to the next.
 pub struct Over {
@@ -67,12 +79,14 @@ pub struct Over {
     pub hour: Hour,
     pub back: Back,
     pub land: Land,
+    pub crowns: Option<Crowns>,
+    /// The star's light through its air, by its height and the place's: what the card reads.
+    pub through: Vec<V4<f32>>,
     opened: Opened,
-    drawn_at: f64,
     tones: Box<Now>,
     ground: Ground,
     /// The ground under the eye, over the gate's, m: as last read.
-    under: f64,
+    pub under: f64,
     around: V3,
 }
 
@@ -82,19 +96,20 @@ impl Over {
         let sky = Sky::new(&place)?;
         let size = place.mapped.map.size;
         Some(Over {
-            sky,
             galaxy,
             chart: Chart::default(),
             hour: Hour::default(),
             back: Back::default(),
             land,
+            crowns: None,
+            through: air_mass_table(&sky.air),
             opened: Opened::default(),
-            drawn_at: 1.0,
             tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
             ground: Ground::new(size),
             under: 0.0,
             around: [0.2; 3],
             place,
+            sky,
         })
     }
     pub fn radius(&self) -> f64 {
@@ -139,12 +154,15 @@ impl Over {
             self.opened = self.opened.settled(want.open, None, s);
         }
         let adapt = self.opened.adapt;
-        let seen = Opening { adapt, drawn_at: self.drawn_at, stars: 1.0, sun_seen: 1.0, look: None };
+        let seen = Opening { adapt, drawn_at: adapt, stars: 1.0, sun_seen: 1.0, look: None };
         let f = &mut *out.frame;
         self.sky.give(&self.hour, &eye, &seen, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
-        give_first_crowns(f);
+        match &self.crowns {
+            Some(c) => c.give(f),
+            None => give_first_crowns(f),
+        }
         if let Some(t) = table.or(Some(&none)).filter(|t| !t.values.is_empty()) {
             let light = self.sky.land_light(&self.hour, &eye, t, self.under - self.place.globe.land[0], self.sky.exposure * adapt);
             give_light(&light, self.around, f);
@@ -154,8 +172,8 @@ impl Over {
         *out.sky = *out.frame;
         self.sky.give_own(&self.hour, &eye, &seen, &mut out.sky);
         out.see = eye::see(&looks(at, v), v.tall);
-        out.opened = self.sky.exposure * adapt;
-        self.drawn_at = adapt;
+        (out.adapt, out.opened) = (adapt, self.sky.exposure * adapt);
+        out.airs = planet_airs(&self.hour.planets);
     }
     /// What the ground under the eye gives back of its light.
     fn look_round(&mut self, at: &At) {
@@ -190,7 +208,7 @@ impl Over {
 }
 impl Default for Moment {
     fn default() -> Moment {
-        Moment { frame: Box::new(Frame::zeroed()), sky: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), see: [0.0; 16], opened: 1.0 }
+        Moment { frame: Box::new(Frame::zeroed()), sky: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), see: [0.0; 16], adapt: 1.0, opened: 1.0, airs: planet_airs(&[]) }
     }
 }
 fn looks(at: &At, v: &View) -> packet::Eye {

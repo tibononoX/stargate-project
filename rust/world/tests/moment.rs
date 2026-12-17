@@ -81,7 +81,8 @@ fn the_card_is_told_the_land_as_today() {
                 today.truncate(many * 21 * 4);
                 // (And what nothing reads: flows past how many one has, the pools of one without a spring.)
                 today.chunks_exact_mut(21 * 4).for_each(|v| {
-                    v[(5 + 2 * v[15] as usize) * 4..17 * 4].fill(0.0);
+                    let many = v[15] as usize;
+                    v[(5 + 2 * many) * 4..17 * 4].fill(0.0);
                     if v[14] == 0.0 {
                         v[17 * 4..].fill(0.0);
                     }

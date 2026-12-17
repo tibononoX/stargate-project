@@ -1,5 +1,7 @@
 use world::worlds::Which;
 
+use crate::flown::From;
+
 pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worlds/: 1km if none] [told]
   --vulkan          by Vulkan, not Direct3D 12
   --fxc             by Direct3D's old compiler
@@ -11,6 +13,12 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --weigh=near.living   what each of its functions costs its compiler, no window
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
+  --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
+  --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
+  --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
+  --crowns=1km      its woods' colours from afar as a view has them
+  --clear           without clouds, fog or rain, at any hour
+  --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
@@ -27,6 +35,9 @@ pub struct Told {
     pub shot: Option<String>,
     pub time: Option<usize>,
     pub live: Option<Which>,
+    pub world: Option<Which>,
+    pub crowns: Option<String>,
+    pub from: From,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
     pub eye: Option<Vec<f32>>,
@@ -68,6 +79,17 @@ impl Told {
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
+                "--world" => t.world = Some(which(value).ok_or_else(wrong)?),
+                "--crowns" => t.crowns = Some(value.into()),
+                "--clear" => t.from.clear = true,
+                "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
+                "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
+                "--pace" => t.from.pace = value.parse().map_err(|_| wrong())?,
+                "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
+                "--from" => {
+                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
+                    t.from.place = all.try_into().map_err(|_| wrong())?;
+                }
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
                 "--size" => {
                     let (w, h) = value.split_once('x').ok_or_else(wrong)?;

@@ -332,8 +332,3 @@ fn ovalAt(w: vec3f, east: vec3f) -> vec2f {
   let round_: f32 = atan2(dot(flat_, east), dot(flat_, fr.u_aurora_night));
   return vec2f(asin(min(1.0, abs(z))) - (0.5 - 0.5 * cos(round_)) * fr.u_aurora_oval.z, round_);
 }
-
-// Flat tones with a soft edge a texel or so wide (crisp, never photographic).
-fn step_(e: f32, v: f32) -> f32 {
-  return smoothstep(e - 0.02, e + 0.02, v);
-}

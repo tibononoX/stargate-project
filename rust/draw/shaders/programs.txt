@@ -11,6 +11,10 @@ tile 3
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
 draw coarse pass/pack_corners pass/coarse world
+# The tables of an air and the sky's picture: draw/src/tables.rs.
+draw many pass/window pass/many
+draw skylight pass/window pass/skylight
+draw skyview pass/window pass/skyview
 draw classify pass/window pass/classify
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile

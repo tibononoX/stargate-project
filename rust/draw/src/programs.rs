@@ -216,7 +216,11 @@ impl Order {
             Some(Into::Colours { colours, depth, .. }) => (colours, depth),
             _ => (&[][..], None),
         };
-        let targets = if self.base == "pages" { crate::pages::targets() } else { targets(colours, self.screen) };
+        let targets = match self.base {
+            "pages" => crate::pages::targets(),
+            "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
+            _ => targets(colours, self.screen),
+        };
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;

@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 base = { path = "../base" }
 packet = { path = "../packet" }
+rules = { path = "../rules" }
 world = { path = "../world" }
 web-time.workspace = true
 wgpu.workspace = true

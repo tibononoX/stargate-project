@@ -187,6 +187,10 @@ impl Sky {
     fn moon_drawn(&self, surface: MoonSurface) -> &Drawn {
         &self.moons[surface as usize]
     }
+    /// Without any air: its land is drawn by programs of their own.
+    pub fn airless(&self) -> bool {
+        !self.airy()
+    }
     fn airy(&self) -> bool {
         self.env.atmosphere.pressure > NO_AIR
     }
