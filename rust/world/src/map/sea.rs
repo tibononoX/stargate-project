@@ -60,7 +60,7 @@ impl Sea {
         if full {
             sea.deepen(w, grid, raw);
         }
-        sea.shore = sea.shores(grid, raw);
+        sea.shore = sea.shores(w, grid, raw);
         sea.settle(raw);
         sea.glaciers(raw, warmths, land.lapse);
         sea
@@ -78,11 +78,11 @@ impl Sea {
             self.standing.scale = ((self.standing.scale * layer * 1000.0 * grid.total) / held.max(1.0)).max(DEEPS[0]).min(DEEPS[1]);
         }
     }
-    fn shores(&self, grid: &Grid, raw: &Raw) -> Vec<f32> {
+    fn shores(&self, w: &World<'_>, grid: &Grid, raw: &Raw) -> Vec<f32> {
         let land = self.land(raw);
         let made: Vec<f32> = (0..grid.len()).map(|c| (f64::from(raw.raw[c]) - f64::from(raw.rose[c]) - self.graded) as f32).collect();
-        let dry: Vec<bool> = (0..grid.len()).map(|c| land.now(&self.standing, c, f64::from(made[c])) > 0.0).collect();
-        (0..grid.len()).map(|c| land.shore(&self.standing, grid, &made, &dry, c)).collect()
+        let dry: Vec<bool> = w.crew.fill(grid.len(), |c| land.now(&self.standing, c, f64::from(made[c])) > 0.0);
+        w.crew.fill(grid.len(), |c| land.shore(&self.standing, grid, &made, &dry, c))
     }
     /// Its sea as it stands now: its land was worn down to where it stood on the whole; it has risen since over its continents' low middles, or fallen.
     fn settle(&self, raw: &mut Raw) {
@@ -124,12 +124,21 @@ impl Worn {
             let to = self.lifted * stand_at(d, w.seed, w.body.radius_km);
             (to + (1.0 - self.wet) * (inside - to).max(0.0)) as f32
         };
-        grid.ways.iter().map(|d| of(*d)).collect()
+        w.crew.fill(grid.len(), |c| of(grid.ways[c]))
     }
     fn shelves(&self, w: &World<'_>, grid: &Grid, crust: &Crust, raw: &Raw, warmths: &Warmths, (level, brink, ice): (f64, f64, f64)) -> Vec<Shelf> {
         let land: Vec<bool> = raw.raw.iter().map(|v| f64::from(*v) > level).collect();
-        let facts =
-            ShelfFacts { grid, ground: &crust.ground, rounds: &crust.rounds, ages: &crust.ages, crusts: &crust.crust, land: &land, mountains: &raw.mount, wears: self.wears };
+        let facts = ShelfFacts {
+            grid,
+            ground: &crust.ground,
+            rounds: &crust.rounds,
+            ages: &crust.ages,
+            crusts: &crust.crust,
+            land: &land,
+            mountains: &raw.mount,
+            wears: self.wears,
+            crew: w.crew,
+        };
         let (k, o) = (w.body.radius_km / REEFS.km, shifted(w.seed, 5.3));
         let reefs = |c: usize| {
             let warm = if w.kit.plants { smooth(REEFS.from, REEFS.whole, warmths.year(c)) } else { 0.0 };

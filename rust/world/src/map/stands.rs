@@ -4,6 +4,7 @@ use base::sums::{self, smooth};
 use rules::history::{ClimateAge, History, IceAges};
 
 use super::coasts::*;
+use super::crew::Crew;
 use super::plates::{CRUST_LAND, CRUST_SEA, Ground, Round, push_of};
 use super::ways::{Grid, RAD, V3, beside, noise3};
 
@@ -120,6 +121,7 @@ pub struct ShelfFacts<'a> {
     pub land: &'a [bool],
     pub mountains: &'a [f32],
     pub wears: f64,
+    pub crew: Crew<'a>,
 }
 impl ShelfFacts<'_> {
     /// How steeply a cell's crust goes down out there (a log), and how long its coast has been building, Myr.
@@ -146,11 +148,11 @@ impl ShelfFacts<'_> {
     }
 }
 /// Its coasts and its sea's floor, each by what its plates do there; `brink`: how deep its shelves end; `reefs`: how much of a reef its sea would let grow.
-pub fn shelves_of(f: &ShelfFacts<'_>, brink: impl Fn(usize) -> f64, reefs: impl Fn(usize) -> f64) -> Vec<Shelf> {
+pub fn shelves_of(f: &ShelfFacts<'_>, brink: impl Fn(usize) -> f64 + Sync, reefs: impl Fn(usize) -> f64 + Sync) -> Vec<Shelf> {
     let n = f.grid.len();
     let sphere = 4.0 * PI * f.ground.radius_km * f.ground.radius_km;
     let per_area = sphere / f.grid.total;
-    let (steep, time): (Vec<f32>, Vec<f32>) = (0..n).map(|c| f.edge(c)).unzip();
+    let (steep, time): (Vec<f32>, Vec<f32>) = f.crew.fill(n, |c| f.edge(c)).into_iter().unzip();
     let areas: Vec<f32> = (0..n).map(|c| (f.grid.area(c) * per_area) as f32).collect();
     let facts = MudFacts { areas: &areas, km: sums::sqrt(sphere / n as f64), land: f.land, mountains: f.mountains, neighbours: &f.grid.neighbours };
     let (mud, [steep, time]) = facts.mud([&steep, &time]);
@@ -165,7 +167,7 @@ pub fn shelves_of(f: &ShelfFacts<'_>, brink: impl Fn(usize) -> f64, reefs: impl 
             floor_depth(f64::from(f.ages[c])) as f32,
         ]
     };
-    (0..n).map(of).collect()
+    f.crew.fill(n, of)
 }
 
 /// The cells' land while its sea finds its place: what its volcanoes raise it, how high its insides stand, its shelves.

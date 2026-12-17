@@ -45,13 +45,15 @@ pub(super) struct World<'a> {
     pub body: &'a PlanetBody,
     pub orbit: &'a MapOrbit,
     pub kit: Kit,
+    pub crew: Crew<'a>,
 }
 
 /// The map of a world and what it was made from: `age` its star's, Gyr; `size` cells a face's side; `orbit` a gate's world's own (`gate_orbit`), or one of
 /// its system's other planets' from that system.
 pub fn globe_plan(env: &Environment, seed: u32, body: &PlanetBody, age: f64, size: usize, orbit: &MapOrbit, pool: Option<&Pool>) -> (GlobeMap, MapPlan) {
-    let w = World { env, seed, body, orbit, kit: kit_of(env, body) };
-    let (grid, crew, tides) = (Grid::new(size), Crew(pool), tidal_heat(env, seed));
+    let crew = Crew(pool);
+    let w = World { env, seed, body, orbit, kit: kit_of(env, body), crew };
+    let (grid, tides) = (Grid::new(size, crew), tidal_heat(env, seed));
     let crust = Crust::new(globe_land(env, seed, body, age, None), seed, body, age, &grid, crew);
     let land = crust.ground.land;
     let heat = inner_heat(body.gravity, age, tides) / EARTH_HEAT;
@@ -61,8 +63,8 @@ pub fn globe_plan(env: &Environment, seed: u32, body: &PlanetBody, age: f64, siz
     let level = raw.level(land.sea, &grid);
     let warmths = Warmths::new(&w, &grid, |c| f64::from(raw.raw[c]) <= level, land.sea);
     let sea = Sea::new(&w, &grid, &crust, &mut raw, &warmths, (heat, level));
-    let top = Top::new(&w, &grid, &crust, &mut raw, &warmths, &sea, crew);
-    Told { w, grid, crust, raw, warmths, sea, top, heat, craters }.told(crew)
+    let top = Top::new(&w, &grid, &crust, &mut raw, &warmths, &sea);
+    Told { w, grid, crust, raw, warmths, sea, top, heat, craters }.told()
 }
 
 /// What lies on its land once that stands: its cells' numbers, its climate, its water and what that carved, its past climates' marks.
@@ -77,13 +79,13 @@ struct Top {
     shapes: Shapes,
 }
 impl Top {
-    fn new(w: &World<'_>, grid: &Grid, crust: &Crust, raw: &mut Raw, warmths: &Warmths, sea: &Sea, crew: Crew<'_>) -> Top {
+    fn new(w: &World<'_>, grid: &Grid, crust: &Crust, raw: &mut Raw, warmths: &Warmths, sea: &Sea) -> Top {
         let land = crust.ground.land;
         let tropics = if warmths.sunward.is_some() { 90.0 } else { tropics_of(w.body.day_hours, w.body.radius) };
         let above: Vec<f32> = raw.raw.iter().map(|v| (f64::from(*v) - sea.level) as f32).collect();
         // (Its oceans as its water finds them, from its heights as the map keeps them.)
         let ocean = oceans_of(&above.iter().map(|v| sums::round(f64::from(*v)) as f32).collect::<Vec<_>>(), grid);
-        let climate = climate_of(&w.climate(grid, &above, &ocean, warmths, (land.lapse, tropics)), crew);
+        let climate = climate_of(&w.climate(grid, &above, &ocean, warmths, (land.lapse, tropics)), w.crew);
         let mut cells = cells_of(&above, &climate, &raw.mount);
         soften(&mut cells, grid.size);
         let iced: Vec<u8> = (0..grid.len()).map(|c| u8::from(sea.ice_lay.is_some_and(|lay| warmths.cold(c) >= lay))).collect();
@@ -285,7 +287,7 @@ struct Told<'a> {
     craters: CraterFacts,
 }
 impl Told<'_> {
-    fn told(self, crew: Crew<'_>) -> (GlobeMap, MapPlan) {
+    fn told(self) -> (GlobeMap, MapPlan) {
         let Told { w, grid, crust, raw, warmths, sea, top, heat, craters } = self;
         let (n, radius_km, sunward) = (grid.len(), w.body.radius_km, warmths.sunward);
         let land: GlobeLand = crust.ground.land;
@@ -324,7 +326,7 @@ impl Told<'_> {
             marks: top.marks,
         };
         let craters = crater_world(&CraterFacts { high: kit.high, ..craters });
-        let fires = fires_of(&plan, &top.cells, grid.size, kit.no_water < 0.5, crew);
+        let fires = fires_of(&plan, &top.cells, grid.size, kit.no_water < 0.5, w.crew);
         let map = GlobeMap {
             size: grid.size,
             cells: top.cells,

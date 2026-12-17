@@ -1,5 +1,7 @@
 use base::sums;
 
+use super::crew::Crew;
+
 /// A way from a planet's middle, in its own frame, its axis up (or any three numbers).
 pub type V3 = [f64; 3];
 
@@ -156,11 +158,10 @@ pub fn lake_at(lakes: &[f32], surface: &[f32], size: usize, d: V3) -> (f64, f64,
 }
 
 /// Each cell's neighbours, 8 a cell (-1: none), across the cube's faces too.
-pub fn neighbours_of(size: usize) -> Vec<i32> {
-    let mut out = vec![-1; 6 * size * size * 8];
-    for (c, mine) in out.chunks_exact_mut(8).enumerate() {
+pub fn neighbours_of(size: usize, crew: Crew<'_>) -> Vec<i32> {
+    let of = |c: usize| {
         let (i, j, f) = (c % size, c / size % size, c / size / size);
-        let mut k = 0;
+        let (mut mine, mut k) = ([-1; 8], 0);
         for dj in [-1.0, 0.0, 1.0] {
             for di in [-1.0, 0.0, 1.0] {
                 if di == 0.0 && dj == 0.0 {
@@ -174,8 +175,9 @@ pub fn neighbours_of(size: usize) -> Vec<i32> {
                 }
             }
         }
-    }
-    out
+        mine
+    };
+    crew.fill(6 * size * size, of).into_flattened()
 }
 /// A cell's neighbours, those there are, in their order.
 pub fn beside(neighbours: &[i32], c: usize) -> impl Iterator<Item = usize> + '_ {
@@ -192,18 +194,16 @@ pub struct Grid {
     pub neighbours: Vec<i32>,
 }
 impl Grid {
-    pub fn new(size: usize) -> Grid {
+    pub fn new(size: usize, crew: Crew<'_>) -> Grid {
         let n = size * size * 6;
         let at = |k: usize| (k as f64 + 0.5) / size as f64;
-        let ways = (0..n).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
+        let ways = crew.fill(n, |c| face_way(c / size / size, at(c % size), at(c / size % size)));
         let of = |k: usize| (2.0 * (k as f64 + 0.5)) / size as f64 - 1.0;
-        let areas: Vec<f32> = (0..n)
-            .map(|c| {
-                let (a, b) = (of(c % size), of(c / size % size));
-                (1.0 / sums::pow(1.0 + a * a + b * b, 1.5)) as f32
-            })
-            .collect();
-        Grid { size, ways, total: total(&areas), areas, neighbours: neighbours_of(size) }
+        let areas: Vec<f32> = crew.fill(n, |c| {
+            let (a, b) = (of(c % size), of(c / size % size));
+            (1.0 / sums::pow(1.0 + a * a + b * b, 1.5)) as f32
+        });
+        Grid { size, ways, total: total(&areas), areas, neighbours: neighbours_of(size, crew) }
     }
     pub fn len(&self) -> usize {
         self.ways.len()
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn every_cell_has_its_neighbours() {
-        let n = neighbours_of(8);
+        let n = neighbours_of(8, Crew(None));
         for c in 0..6 * 64 {
             let mine: Vec<usize> = beside(&n, c).collect();
             assert!(mine.len() >= 7 && mine.iter().all(|b| *b != c), "cell {c}");
