@@ -1,6 +1,6 @@
 // What today's game gives the card for the land at a view, written out for the Rust program (docs/WEBGPU_PLAN.md, phase 0): the shaders' texts, the numbers,
 // the textures, the pieces, and the picture it makes of them. Run from the root, a dev server of the same commit running:
-//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/writeOut.mjs http://localhost:5191 [1km,37km: all] [size: 2560x1440] [out: rust/worlds]
+//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/today/writeOut.mjs http://localhost:5191 [1km,37km: all] [size: 2560x1440] [out: rust/worlds]
 // Some 100 to 400 MB a view, in folders git ignores.
 import { createServer } from 'node:http';
 import { createWriteStream, mkdirSync } from 'node:fs';

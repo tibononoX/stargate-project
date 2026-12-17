@@ -1,0 +1,94 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: made/blocks, world
+
+const DHD_FEET: array<vec2f, 12> = array<vec2f, 12>(vec2f(-3.979986, 4.92878), vec2f(-4.226211, 4.968742), vec2f(-4.438618, 4.9099), vec2f(-4.560293, 4.76802), vec2f(-4.560347, 4.576422), vec2f(-4.437051, 4.391143), vec2f(-4.223443, 4.261826), vec2f(-3.976759, 4.223123), vec2f(-3.763096, 4.285403), vec2f(-3.639707, 4.43198), vec2f(-3.641368, 4.618881), vec2f(-3.765918, 4.800722));
+
+fn bulgeOne(i: i32, j: i32) -> f32 {
+  var h: u32 = ((u32(i) * 374761393u) ^ (u32(j) * 668265263u)) ^ 0x2545f491u;
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return f32(h ^ (h >> 16u)) / 4294967296.0;
+}
+
+fn bulgeSmooth(p: vec2f, size: f32) -> f32 {
+  let u: vec2f = p / size + world_.bulgeShift_;
+  let i: vec2f = floor(u);
+  var fr: vec2f = u - i;
+  fr = fr * fr * (3.0 - 2.0 * fr);
+  let k: vec2i = vec2i(i);
+  let a: f32 = mix(bulgeOne(k.x, k.y), bulgeOne(k.x + 1, k.y), fr.x);
+  let b: f32 = mix(bulgeOne(k.x, k.y + 1), bulgeOne(k.x + 1, k.y + 1), fr.x);
+  return mix(a, b, fr.y);
+}
+
+fn bulgeBump(d: f32, wide: f32) -> f32 {
+  return select(exp(-(d / wide) * (d / wide)), 0.0, d > 3.0 * wide);
+}
+
+fn offFeet(p: vec2f) -> f32 {
+  var d: f32 = 1e9;
+  var inside: bool = true;
+  for (var i: i32 = 0; i < 12; i++) {
+    let a: vec2f = DHD_FEET[i];
+    let e: vec2f = DHD_FEET[(i + 1) % 12] - a;
+    let w: vec2f = p - a;
+    let t: f32 = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    d = min(d, length(w - e * t));
+    if ((e.x * w.y - e.y * w.x) * 1.0 < 0.0) {
+      inside = false;
+    }
+  }
+  return select(d, 0.0, inside);
+}
+
+fn contactShade(d: f32) -> f32 {
+  return min(1.0, exp(-d / 0.035) + 0.25 * exp(-d / 0.16));
+}
+
+fn contactAt(p: vec2f) -> f32 {
+  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
+    return 0.0;
+  }
+  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
+  let leg: f32 = min(length(vec2f(max(0.0, max(1.431474 + p.x, -p.x - 2.516072)), dz)), length(vec2f(max(0.0, max(1.431474 - p.x, p.x - 2.516072)), dz)));
+  return max(contactShade(leg), 0.85 * contactShade(offFeet(p)));
+}
+
+fn bulgeAt(p: vec2f) -> f32 {
+  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
+    return 0.0;
+  }
+  let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
+  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
+  let lean: f32 = 1.0 + world_.bulgeLook_.w * sign(p.y);
+  var most: f32 = 0.0;
+  for (var s: i32 = 0; s < 2; s++) {
+    let side: f32 = select(1.0, -1.0, s == 0);
+    let dx: f32 = max(0.0, max(world_.bulgeLook_.z * (1.431474 - side * p.x), side * p.x - 2.516072));
+    most = max(most, world_.bulge_.x * lean * bulgeBump(length(vec2f(dx, dz)), world_.bulge_.y));
+  }
+  most = max(most, world_.bulge_.z * bulgeBump(offFeet(p), world_.bulge_.w));
+  return most * ragged;
+}
+
+fn moundsNear(p: vec2f) -> vec4i {
+  let g: vec2f = (p - mounds_.moundsAt_.xy) / mounds_.moundsAt_.z;
+  if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 16.0 || g.y >= 16.0) {
+    return vec4i(0);
+  }
+  let c: vec2i = vec2i(g);
+  return mounds_.moundCell_[c.y * 16 + c.x];
+}
+
+fn moundOne(k: i32, p: vec2f) -> f32 {
+  if (k == 0) {
+    return 0.0;
+  }
+  let m: vec4f = mounds_.mound_[k - 1];
+  let w: f32 = 0.5625 * m.z + 0.03;
+  let d: f32 = max(0.0, length(p - m.xy) - m.z);
+  return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
+}
+
+fn moundAt(p: vec2f, near: vec4i) -> f32 {
+  return max(max(moundOne(near.x, p), moundOne(near.y, p)), max(moundOne(near.z, p), moundOne(near.w, p)));
+}

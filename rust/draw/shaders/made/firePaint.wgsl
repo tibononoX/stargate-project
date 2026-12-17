@@ -1,0 +1,133 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: kit, made/blocks, made/cover, made/fire, made/globe, made/ground, made/inputs, made/nearWaterPaint, made/pieces, made/wetGround
+
+// How much of it is sinter, a pool; the light it gives of its own, lit by what is molten.
+var<private> sinterK_: f32 = 0.0;
+
+var<private> springK_: f32 = 0.0;
+
+var<private> fireGlow_: vec3f = vec3f(0.0);
+
+fn fireHash(c: vec2f) -> f32 {
+  return f32(fireMix(u32(i32(c.x) * 73856093) ^ u32(i32(c.y) * 19349663)) & 0xffffu) / 65535.0;
+}
+
+// Plates of crust (cells round scattered middles): how near the crack between two (0 on it), its own number.
+fn platesAt(p: vec2f) -> vec2f {
+  let c: vec2f = floor(p);
+  var a: f32 = 9.0;
+  var b: f32 = 9.0;
+  var own: f32 = 0.0;
+  for (var k: i32 = 0; k < 9 + fr.u_zero; k++) {
+    let o: vec2f = c + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
+    let h: f32 = fireHash(o);
+    let d: f32 = length(o + vec2f(h, fireHash(o + 57.0)) - p) * (0.75 + 0.5 * fireHash(o + 113.0));
+    if (d < a) {
+      b = a;
+      a = d;
+      own = h;
+    } else if (d < b) {
+      b = d;
+    }
+  }
+  return vec2f(b - a, own);
+}
+
+// Before its colours are mixed: its springs' ground, bare and white (no grass, no wood, its crust's texture).
+fn groundByFire(px: f32) {
+  // (None under its sea nor in its lakes.)
+  if (fireField_ < -20.0 || (v_at.y - fr.u_land.x < 0.3 && sealess_ < 0.5) || (pieceWater_.x > 0.0 && waterKept())) {
+    return;
+  }
+  sinterK_ = smoothstep(-5.0, 5.0, fireField_);
+  // (Its pools shrink as its ground steepens, to nothing.)
+  firePool_ -= 2.0 * firePoolWide_ * smoothstep(0.1, 0.18, wetTan_);
+  springK_ = smoothstep(0.0, 0.15 + px, firePool_);
+  soilC_ = mix(soilC_, vec3f(0.870, 0.850, 0.790), sinterK_);
+  saltK_ = max(saltK_, sinterK_);
+  bared_ = max(bared_, sinterK_);
+  filmK_ = max(filmK_, 0.75 * springK_);
+  woodedC_ *= 1.0 - sinterK_;
+}
+
+// Its colour c once mixed, px the pixel, m.
+// What fire laid there, as the covers' shares have it now: its fresh flows, its old ones, its ash; their colours over the ground c where a pixel is too wide for
+// anything finer (fireOver's means).
+fn fireLaid() -> vec3f {
+  return vec3f(max(0.0, cw30_ - burntAsh_), cw31_, burntAsh_);
+}
+
+fn fireFar(c_in: vec3f, laid: vec3f) -> vec3f {
+  var c = c_in;
+  let rock: vec3f = mix(vec3f(0.170, 0.165, 0.170), vec3f(0.300, 0.285, 0.280), smoothstep(10.0, 1200.0, fireYears_));
+  c = mix(c, rock * mix(1.0, clamp(dot(c, vec3f(0.3, 0.5, 0.2)) / 0.3, 0.6, 1.5), 0.35), laid.x);
+  c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), laid.y * 0.75 * 0.4);
+  c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * laid.z);
+  return mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)));
+}
+
+fn fireOver(c_in: vec3f, px: f32) -> vec3f {
+  var c = c_in;
+  let p: vec2f = firePlace_;
+  if (sinterK_ > 0.0) {
+    let life: f32 = 1.0 - isBare();
+    let out_: f32 = -firePool_ * mix(2.0, 1.0, life) * (1.0 + 0.45 * rag(p, 1.9, 3.0) + 0.3 * rag(p, 0.7, 5.0)) * 9.0 / (4.0 + firePoolWide_);
+    let by: f32 = 0.35 + 0.5 * px;
+    var ring: vec3f = mix(mix(vec3f(0.860, 0.820, 0.550), vec3f(0.820, 0.740, 0.260), life), mix(vec3f(0.760, 0.700, 0.550), vec3f(0.800, 0.470, 0.160), life), smoothstep(0.7 - by, 0.7 + by, out_));
+    ring = mix(ring, mix(vec3f(0.680, 0.640, 0.580), vec3f(0.500, 0.300, 0.180), life), smoothstep(1.9 - by, 1.9 + by, out_));
+    c = mix(c, ring * (0.96 + 0.08 * rag(p, 0.45, 2.0)), sinterK_ * 0.9 * (1.0 - smoothstep(3.8, 6.0, out_)));
+    let water: vec3f = mix(vec3f(0.360, 0.680, 0.660), vec3f(0.060, 0.340, 0.520), smoothstep(0.15, 0.6, firePool_ / firePoolWide_));
+    c = mix(c, water, springK_);
+  }
+  let fresh: f32 = max(0.0, cw30_ - burntAsh_);
+  let old: f32 = cw31_;
+  let ash: f32 = burntAsh_;
+  if (fresh + old + ash > 0.001) {
+    var t1_: vec2f;
+    if (px < 0.9 && fresh + old > 0.0) {
+      t1_ = platesAt(p / 1.7 + 0.22 * vec2f(rag(p, 0.6, 1.0), rag(p, 0.5, 4.0)));
+    } else {
+      t1_ = vec2f(1.0, 0.5);
+    }
+    let near: vec2f = t1_;
+    var t2_: vec2f;
+    if (px < 5.0 && fresh + old > 0.0) {
+      t2_ = platesAt(p / 9.0 + 0.2 * vec2f(rag(p, 2.1, 1.0), rag(p, 1.7, 4.0)));
+    } else {
+      t2_ = vec2f(1.0, 0.5);
+    }
+    let wide: vec2f = t2_;
+    let seenNear: f32 = 1.0 - smoothstep(0.3, 0.9, px);
+    let seenWide: f32 = 1.0 - smoothstep(1.6, 5.0, px);
+    let cracks: f32 = max(seenNear * (1.0 - smoothstep(0.02, 0.04 + 0.08 * near.y + 0.5 * px, near.x)), seenWide * (1.0 - smoothstep(0.01, 0.02 + 0.06 * wide.y + 0.1 * px, wide.x)));
+    var rock: vec3f = mix(vec3f(0.170, 0.165, 0.170), vec3f(0.300, 0.285, 0.280), smoothstep(10.0, 1200.0, fireYears_));
+    rock *= (0.86 + 0.28 * mix(0.5, wide.y, seenWide)) * (0.9 + 0.2 * mix(0.5, near.y, seenNear)) * (1.0 - 0.42 * cracks);
+    let own: f32 = dot(c, vec3f(0.3, 0.5, 0.2));
+    c = mix(c, rock * mix(1.0, clamp(own / 0.3, 0.6, 1.5), 0.35), fresh * (1.0 - snowNow_));
+    // (An old flow's rock shows between its plants, grey with moss and lichen.)
+    let shows: f32 = mix(0.4, smoothstep(0.1, 0.5, rag(p, 5.3, 2.0) * 0.6 + rag(p, 2.2, 6.0) * 0.4 + 0.15), 1.0 - smoothstep(1.0, 5.0, px));
+    c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), old * 0.75 * shows * (1.0 - snowNow_));
+    c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * ash * (1.0 - snowNow_));
+    // Molten: its crust's plates black, its cracks glowing; open melt in pools among them.
+    let melt: f32 = smoothstep(0.0, 4.0 + px, fireMolten_) * fresh;
+    if (melt > 0.0) {
+      let pools: f32 = 0.5 * rag(p, 23.0, 2.0) + 0.5 * rag(p, 8.0, 7.0);
+      let open: f32 = smoothstep(0.2, 0.55, pools + 0.15 * wide.y);
+      let hot: f32 = max(open, mix(0.12, cracks * (0.35 + 0.65 * smoothstep(-0.5, 0.3, pools)), seenWide));
+      // (As bright as it is hot; at night, the eye wide open, never so far past what it bears that all of it goes one white: the hotter, the more it may.)
+      let bright: f32 = mix(1200.0, 16000.0, hot * hot) * hot * gate_.lavaOn_.y / 127000.0;
+      let most: f32 = 0.05 + 1.9 * hot * hot;
+      let glow: vec3f = mix(vec3f(1.0, 0.09, 0.005), vec3f(1.0, 0.4, 0.07), hot * (2.0 - hot)) * (bright * most / (bright + most));
+      // (Too far to tell its pools from its crust: their mean.)
+      let all_: f32 = 3000.0 * gate_.lavaOn_.y / 127000.0;
+      fireGlow_ += mix(glow, vec3f(1.0, 0.3, 0.04) * (all_ * 0.6 / (all_ + 0.6)), smoothstep(4.0, 14.0, px)) * melt;
+    }
+  }
+  // (A thin fall of ash dusts what still grows round it.)
+  c = mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)) * (1.0 - snowNow_));
+  // What is molten lights the ground by it.
+  if (fireMolten_ > -90.0) {
+    fireGlow_ += reflects(c) * vec3f(1.0, 0.36, 0.08) * min(1.6, 0.28 * 3000.0 * gate_.lavaOn_.y / 127000.0) * (1.0 - smoothstep(0.0, 5.0, fireMolten_)) * (1.0 - smoothstep(50.0, 90.0, -fireMolten_)) / (1.0 + pow(max(0.0, -fireMolten_) / 8.0, 2.0));
+  }
+  return c;
+}

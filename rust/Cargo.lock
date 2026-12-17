@@ -334,7 +334,10 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 name = "desk"
 version = "0.1.0"
 dependencies = [
+ "base",
  "draw",
+ "make",
+ "packet",
  "pollster",
  "wgpu",
  "winit",
@@ -390,7 +393,12 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 name = "draw"
 version = "0.1.0"
 dependencies = [
+ "base",
+ "make",
+ "packet",
+ "web-time",
  "wgpu",
+ "world",
 ]
 
 [[package]]
@@ -1221,6 +1229,10 @@ checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
 ]
+
+[[package]]
+name = "packet"
+version = "0.1.0"
 
 [[package]]
 name = "parking_lot"

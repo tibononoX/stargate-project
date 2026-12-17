@@ -1,0 +1,105 @@
+// The game's own shaders of a view written out (writeOut.mjs), put into WGSL (toWgsl.mjs) and cut into modules: one for each of the game's files a function
+// comes from, each thing once, what differs from pass to pass in its pass's own. From rust/: node tools/today/modules.mjs [worlds/1km]
+// Writes draw/shaders/made/. What a rule of world/rules tells already is left to it.
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { blockText, laidOut } from './blocks.mjs';
+import { items } from './items.mjs';
+import { translated } from './toWgsl.mjs';
+
+const root = resolve(import.meta.dirname, '../..');
+const dir = resolve(process.argv[2] ?? join(root, 'worlds/1km'));
+const made = join(root, 'draw/shaders/made');
+const frame = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
+const rules = new Set(readdirSync(join(root, 'world/rules')).flatMap((f) => [...items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()]));
+
+const draws = {};
+for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f' };
+const passes = Object.entries(STAGES).flatMap(([name, stages]) =>
+  [...stages].map((s) => {
+    const stage = s === 'v' ? 'vertex' : 'fragment';
+    const text = readFileSync(name === 'air' ? airText() : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8');
+    return { name: `${name}${s === 'v' ? '_corners' : ''}`, stage, t: translated(text, { stage, frame: 'fr', perDraw: ['u_see'] }) };
+  }),
+);
+function airText() {
+  const at = readdirSync(join(root, 'worlds')).map((d) => join(root, 'worlds', d, 'air.frag'));
+  return at.find((f) => { try { return readFileSync(f).length; } catch { return false; } });
+}
+
+// What each pass tells, and whether they all tell it alike.
+const all = new Map();
+for (const p of passes)
+  for (const [n, i] of items(p.t.code)) {
+    if (!all.has(n)) all.set(n, { notes: i.notes, texts: new Map() });
+    const { texts } = all.get(n);
+    texts.set(i.text, [...(texts.get(i.text) ?? []), p.name]);
+  }
+
+/** Told another way, so that a kind of world or of tile may leave it out by a module of its own. */
+const told = (t) => t
+  .replace(/fr\.u_in\[(\w+)\]/g, 'lattices.within[$1].xyz').replace(/fr\.u_cell\[(\w+)\]/g, 'lattices.cell[$1].xyz')
+  .replaceAll('(fr.u_fireCount > 0 && fireMask_ != 0)', 'burns()')
+  .replaceAll('world_.kit_.x', 'isDry()').replaceAll('world_.kit_.y', 'isBare()');
+
+/** The far colours over the near ones, by a function of their own (shaders/planet.wgsl). */
+const parted = (n, p, t) => {
+  // (The air's picture is divided by what its readers multiply it by: one number for both.)
+  if (n === 'main_' && p === 'air') return t.replace('fr.u_farAir.z * light', 'light / max(fr.u_farAir.z, 1e-6)');
+  if (n !== 'main_' || p !== 'colour') return t;
+  const out = t.replace(/ {2}if \(planet > 0\.0\) \{[\s\S]*?\n {2}\}\n/, '  if (planet > 0.0) {\n    c = farColours(c, n, px, home, way, open_, planet);\n  }\n');
+  if (out === t) throw new Error('colour: no far colours to part');
+  return out;
+};
+
+const C = resolve(root, '../web/src/tuner/camera');
+const L = resolve(root, '../web/src/lib');
+const sources = [C, L].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => [f.replace('.ts', ''), readFileSync(join(d, f), 'utf8')]));
+const OWN = { airAt: 'airNear', airTo: 'airFar', airLight: 'airFar', plantsOn_: 'plants' };
+/** Files whose things belong with others'. */
+const WITH = { forest: 'crowns', canopy: 'crowns', riverPixels: 'rivers', nearWater: 'rivers', glLandOnce: 'inputs', terrainGlsl: 'pieces', terrain: 'pieces', gateWorld: 'lamps', lamps: 'lamps', torch: 'lamps', skyLight: 'air', air: 'air', coasts: 'cover', glSky360: 'sky', planetAir: 'sky', glRock: 'sky', glAurora: 'sky', glTrial: 'ground', glsl: 'light', landParts: 'plants', grassSeen: 'turf', mounds: 'bulges', globeGlsl: 'globe' };
+const moduleOf = (n) => {
+  if (OWN[n]) return OWN[n];
+  if (/^LOOK/.test(n)) return 'look';
+  const re = new RegExp(`\\b(?:float|int|uint|bool|void|[iub]?vec\\d|mat\\d|struct|const \\w+|Four_|River_)\\s+${n.replace(/_\d$/, '')}\\b`);
+  const hit = sources.find(([, t]) => re.test(t))?.[0];
+  return hit ? WITH[hit] ?? hit : 'inputs';
+};
+
+const modules = new Map();
+const put = (m, n, notes, text) => void modules.set(m, [...(modules.get(m) ?? []), { n, notes, text: told(text) }]);
+for (const [n, { notes, texts }] of all) {
+  if (rules.has(n)) continue;
+  const inner = /^(?:a_|main_$|o$|g[0-4w]$|gl_)/.test(n);
+  if (texts.size === 1 && !inner) put(moduleOf(n), n, notes, [...texts.keys()][0]);
+  else for (const [text, who] of texts) for (const p of who) put(`pass/${p}`, n, notes, parted(n, p, text));
+}
+
+// The frame's numbers, all the passes' in one block; the game's own blocks.
+const uniforms = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => !['u_see', 'u_in', 'u_cell'].includes(u.name)).map((u) => [u.name, u]));
+const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
+const blocks = new Map(passes.flatMap((p) => p.t.blocks).filter((b) => b.name !== 'World_').map((b) => [b.name, b]));
+put('blocks', 'Frame', '', struct);
+put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
+[...blocks.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => {
+  put('blocks', b.name, '', blockText(b));
+  put('blocks', b.name.toLowerCase(), '', `@group(0) @binding(${{ Gate_: 2, Torch_: 3, Mounds_: 4 }[b.name]}) var<uniform> ${b.name.toLowerCase()}: ${b.name};`);
+});
+
+// Who uses whom, by name.
+const home = new Map();
+for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
+for (const f of readdirSync(join(root, 'world/rules'))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'kit', 'fires', 'planet'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
+
+for (const f of readdirSync(made).filter((f) => f.endsWith('.wgsl'))) rmSync(join(made, f));
+for (const [m, list] of modules) {
+  const uses = new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`));
+  const missing = list.flatMap((i) => (i.text.match(/\b(?:look|lookBy|lookHere|fetch|shade|size)_u_\w+/g) ?? []).filter((w) => !home.has(w)));
+  if (missing.length) throw new Error(`${m}: not in shaders/bound.wgsl: ${[...new Set(missing)]}`);
+  const text = `// Made from the game's shaders by tools/today/modules.mjs.\n${uses.size ? `//! uses: ${[...uses].sort().join(', ')}\n` : ''}\n${list.map((i) => i.notes + i.text).join('\n\n')}\n`;
+  writeFileSync(join(made, `${m.replace('/', '_')}.wgsl`), text);
+}
+writeFileSync(join(made, 'inputs.txt'), `${passes.map((p) => `${p.name} in ${p.t.inputs.map((i) => `${i.name}:${i.type}${i.flat ? ':flat' : ''}`).join(' ')}`).join('\n')}\n`);
+console.log([...modules].map(([m, l]) => `${m} ${l.length}, ${l.reduce((n, i) => n + i.text.split('\n').length, 0)} lines`).join('; '));

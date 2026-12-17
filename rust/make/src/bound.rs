@@ -1,0 +1,93 @@
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+use naga::{AddressSpace, ImageClass, ImageDimension, StorageAccess, TypeInner};
+
+use crate::programs::Programs;
+use crate::wgsl::{Parsed, parsed};
+
+/// What is bound at each place of each group, as Rust's own list has it (`draw::bound::Bind`).
+fn binds(p: &Parsed, groups: std::ops::Range<u32>, into: &mut BTreeMap<(u32, u32), String>) -> Result<(), String> {
+    for (_, g) in p.module.global_variables.iter() {
+        let (Some(b), Some(name)) = (&g.binding, &g.name) else { continue };
+        if !groups.contains(&b.group) {
+            continue;
+        }
+        let what = match &p.module.types[g.ty].inner {
+            TypeInner::Image { dim, arrayed, class } => {
+                let shape = match (dim, arrayed) {
+                    (ImageDimension::Cube, false) => "Cube",
+                    (ImageDimension::D2, true) => "D2Array",
+                    (ImageDimension::D2, false) => "D2",
+                    _ => return Err(format!("{name}: a picture of {dim:?}")),
+                };
+                let of = match class {
+                    ImageClass::Depth { .. } => "Depth",
+                    ImageClass::Sampled { kind: naga::ScalarKind::Uint, .. } => "Whole",
+                    ImageClass::Sampled { .. } => "Broken",
+                    _ => return Err(format!("{name}: a picture written into")),
+                };
+                format!("What::Picture(Shape::{shape}, Of::{of})")
+            }
+            TypeInner::Sampler { comparison } => format!("What::Sampler({comparison})"),
+            _ => match g.space {
+                AddressSpace::Uniform if name == "dr" => "What::Draw".into(),
+                AddressSpace::Uniform => "What::Numbers".into(),
+                AddressSpace::Storage { access } => format!("What::List({})", access.contains(StorageAccess::STORE)),
+                other => return Err(format!("{name}: in {other:?}")),
+            },
+        };
+        into.insert((b.group, b.binding), format!("Bind {{ at: {}, name: {name:?}, what: {what} }}", b.binding));
+    }
+    Ok(())
+}
+
+/// The blocks' structs and what the shared groups bind: a running program can take new texts only while this is what it was built with.
+pub fn shared(p: &Programs) -> Result<String, String> {
+    let modules = ["made/blocks", "bound", "world", "lattice"].iter().flat_map(|m| p.library.modules.get(*m));
+    let items = modules.flat_map(|m| &m.items).filter(|i| !i.text.starts_with("const") && !i.text.contains("fn "));
+    let all: String = items.map(|i| i.text.clone() + "\n").collect();
+    let whole = parsed("bound.wgsl", &(all + &p.library.tables.block()))?;
+    let mut of = BTreeMap::new();
+    binds(&whole, 0..3, &mut of)?;
+    let mut s = crate::structs::written(&whole, &["Frame", "Gate_", "Torch_", "Mounds_", "Draw"])?;
+    for g in 0..3 {
+        let list: Vec<&str> = of.iter().filter(|((n, _), _)| *n == g).map(|(_, b)| b.as_str()).collect();
+        writeln!(s, "const SHARED{g}: &[Bind] = &[{}];", list.join(", ")).ok();
+    }
+    Ok(s)
+}
+
+pub fn sum(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// The programs as Rust has them: their texts, what each binds, the blocks' structs, the tables.
+pub fn written(p: &Programs, out: &std::path::Path) -> Result<String, String> {
+    let mut s = shared(p)?;
+    let sum = sum(&s);
+    writeln!(s, "pub const SUM: u64 = {sum};").ok();
+    writeln!(s, "pub const SHARED: [&[Bind]; 3] = [SHARED0, SHARED1, SHARED2];\npub const TABLES: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/tables.bin\"));\npub const PROGRAMS: &[Program] = &[").ok();
+    std::fs::write(out.join("tables.bin"), &p.library.tables.bytes).map_err(|e| e.to_string())?;
+    for program in &p.list {
+        let mut own = BTreeMap::new();
+        for t in program.checked()? {
+            binds(&t, 3..4, &mut own)?;
+        }
+        for (stage, j) in program.texts() {
+            std::fs::write(out.join(format!("{}.{stage}.wgsl", program.name)), &j.text).map_err(|e| e.to_string())?;
+        }
+        let text = |stage: &str, there: bool| if there { format!("Some(include_str!(concat!(env!(\"OUT_DIR\"), \"/{}.{stage}.wgsl\")))", program.name) } else { "None".into() };
+        writeln!(
+            s,
+            "Program {{ name: {:?}, corners: {}, pixels: {}, run: {}, own: &[{}] }},",
+            program.name,
+            text("corners", program.corners.is_some()),
+            text("pixels", program.pixels.is_some()),
+            text("run", program.run.is_some()),
+            own.into_values().collect::<Vec<_>>().join(", ")
+        )
+        .ok();
+    }
+    Ok(s + "];\n")
+}

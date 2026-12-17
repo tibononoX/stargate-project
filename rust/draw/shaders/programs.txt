@@ -1,0 +1,22 @@
+# What is drawn with, whole: no program is asked for that is not here. A module in the place of another by `a=b`, told once for all or by kind.
+# A world's kind, and a tile's, each make a program of its own of those told `world` or `tile`.
+every sums=sums_card
+world living
+world airless kit=kit_airless made/airNear=no_air made/airFar=no_air made/plants=no_plants
+tile 0 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet
+tile 1 fires=no_fire made/fire=no_fire made/firePaint=no_fire
+tile 2 planet=no_planet
+tile 3
+# program: its vertices, its pixels, by which kinds
+draw air pass/window pass/air
+draw pack pass/pack_corners pass/pack
+draw classify pass/window pass/classify
+draw relief pass/window pass/relief world
+draw mark pass/mark - tile
+draw colour pass/window pass/colour world tile
+draw near pass/land_corners pass/near world
+draw far pass/land_corners pass/far world
+draw copy pass/copy_corners pass/copy
+draw sky pass/sky_corners pass/sky
+draw show pass/window pass/show
+run sort pass/sort.tiles_

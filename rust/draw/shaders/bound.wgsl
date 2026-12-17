@@ -1,0 +1,80 @@
+//! uses: made/blocks
+
+// 0: the frame and the world. 0 to 5 are blocks of numbers (made/blocks, world, lattice), 10 the tables, 11 to 15 the samplers.
+@group(0) @binding(11) var held: sampler;
+@group(0) @binding(12) var rounds: sampler;
+@group(0) @binding(13) var shaded: sampler_comparison;
+@group(0) @binding(14) var paint: sampler;
+@group(0) @binding(15) var turned: sampler;
+
+// 1: the land's data.
+@group(1) @binding(0) var u_map: texture_cube<f32>;
+@group(1) @binding(1) var u_water: texture_cube<f32>;
+@group(1) @binding(2) var u_climate: texture_cube<f32>;
+@group(1) @binding(3) var u_tiles: texture_2d_array<f32>;
+@group(1) @binding(4) var<storage, read> u_where: array<u32>;
+@group(1) @binding(5) var<storage, read> u_slopes: array<vec4u>;
+@group(1) @binding(6) var<storage, read> u_atlas: array<vec4u>;
+fn look_u_map(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_map, held, p, lod); }
+fn look_u_water(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_water, held, p, lod); }
+fn look_u_climate(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_climate, held, p, lod); }
+fn look_u_tiles(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_tiles, held, p.xy, i32(round(p.z)), lod); }
+// A byte each, four by four; a face 384 wide.
+fn fetch_u_where(p: vec3i, lod: i32) -> vec4u {
+  let i = u32((p.z * 384 + p.y) * 384 + p.x);
+  return vec4u((u_where[i / 4u] >> (8u * (i % 4u))) & 255u, 0u, 0u, 1u);
+}
+fn fetch_u_slopes(p: vec2i, lod: i32) -> vec4u { return u_slopes[p.y * 2080 + p.x]; }
+fn fetch_u_atlas(p: vec2i, lod: i32) -> vec4u { return u_atlas[p.y * 1120 + p.x]; }
+
+// 2: the air and the light.
+@group(2) @binding(0) var u_skyView: texture_2d<f32>;
+@group(2) @binding(1) var u_through: texture_2d<f32>;
+@group(2) @binding(2) var u_manyTimes: texture_2d<f32>;
+@group(2) @binding(3) var u_skyLight: texture_2d<f32>;
+@group(2) @binding(4) var u_landMap: texture_depth_2d;
+@group(2) @binding(5) var u_gateWaves: texture_2d<f32>;
+fn look_u_skyView(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyView, rounds, p, lod); }
+fn look_u_through(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_through, held, p, lod); }
+fn look_u_manyTimes(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_manyTimes, held, p, lod); }
+fn look_u_skyLight(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyLight, held, p, lod); }
+fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, held, p, lod); }
+fn shade_u_landMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_landMap, shaded, p.xy, p.z); }
+
+// 3: a pass's and a draw's own.
+struct Draw { u_see: mat4x4f }
+@group(3) @binding(0) var<uniform> dr: Draw;
+@group(3) @binding(1) var u_w: texture_2d<u32>;
+@group(3) @binding(2) var u_g: texture_2d_array<u32>;
+@group(3) @binding(3) var u_onceN: texture_2d<u32>;
+@group(3) @binding(4) var u_onceColor: texture_2d<f32>;
+@group(3) @binding(5) var u_onceDepth: texture_depth_2d;
+@group(3) @binding(6) var u_sunMap: texture_depth_2d;
+@group(3) @binding(7) var u_sunMap2: texture_depth_2d;
+@group(3) @binding(8) var u_sunMap3: texture_depth_2d;
+@group(3) @binding(9) var u_ground: texture_2d_array<f32>;
+@group(3) @binding(10) var u_farAirs: texture_2d<f32>;
+@group(3) @binding(11) var u_aurora: texture_2d<f32>;
+@group(3) @binding(12) var u_planetAirs: texture_2d<f32>;
+@group(3) @binding(13) var u_planetGrounds: texture_2d_array<f32>;
+@group(3) @binding(14) var u_planetNear: texture_2d_array<f32>;
+@group(3) @binding(15) var u_starCells: texture_2d<f32>;
+fn fetch_u_w(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_w, p, lod); }
+fn size_u_w() -> vec2i { return vec2i(textureDimensions(u_w)); }
+fn fetch_u_g(p: vec3i, lod: i32) -> vec4u { return textureLoad(u_g, p.xy, p.z, lod); }
+fn fetch_u_onceN(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_onceN, p, lod); }
+fn fetch_u_onceColor(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_onceColor, p, lod); }
+fn fetch_u_onceDepth(p: vec2i, lod: i32) -> vec4f { return vec4f(textureLoad(u_onceDepth, p, lod)); }
+fn size_u_onceDepth() -> vec2i { return vec2i(textureDimensions(u_onceDepth)); }
+fn shade_u_sunMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap, shaded, p.xy, p.z); }
+fn shade_u_sunMap2(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap2, shaded, p.xy, p.z); }
+fn shade_u_sunMap3(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap3, shaded, p.xy, p.z); }
+fn look_u_ground(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_ground, paint, p.xy, i32(round(p.z)), lod); }
+fn lookBy_u_ground(p: vec3f, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_ground, paint, p.xy, i32(round(p.z)), dx, dy); }
+fn look_u_farAirs(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_farAirs, rounds, p, lod); }
+fn look_u_aurora(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_aurora, held, p, lod); }
+fn fetch_u_planetAirs(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_planetAirs, p, lod); }
+fn look_u_planetGrounds(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_planetGrounds, turned, p.xy, i32(round(p.z)), lod); }
+fn look_u_planetNear(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_planetNear, turned, p.xy, i32(round(p.z)), lod); }
+fn lookHere_u_starCells(p: vec2f) -> vec4f { return textureSample(u_starCells, held, p); }
+fn fetch_u_starCells(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_starCells, p, lod); }

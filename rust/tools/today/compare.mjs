@@ -1,6 +1,6 @@
 // The Rust program's picture of a view against the game's, pixel by pixel (docs/WEBGPU_PLAN.md, phase 0): the mean difference, what 99.9 % of the pixels
 // stay under, the most; and, side by side, the game's, ours, and where they differ, sixteen times brighter. From rust/, after `desk <view> --shot=out/<view>.rgba`:
-//   node tools/compare.mjs 1km [out/1km.rgba]
+//   node tools/today/compare.mjs 1km [out/1km.rgba]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
@@ -27,7 +27,7 @@ export function png(width, height, rgb) {
 if (process.argv[1] === import.meta.filename) compared(...process.argv.slice(2));
 
 function compared(view, ours) {
-  const root = resolve(import.meta.dirname, '..');
+  const root = resolve(import.meta.dirname, '../..');
   ours ??= join(root, 'out', `${view}.rgba`);
   const [w, h] = JSON.parse(readFileSync(join(root, 'worlds', view, 'frame.json'), 'utf8')).size;
   const a = readFileSync(join(root, 'worlds', view, 'picture.rgba'));

@@ -1,0 +1,278 @@
+use std::borrow::Cow;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use base::jobs::{Asked, Need, Pool, State};
+
+use crate::bound::{Program, made};
+use crate::groups;
+use crate::list::{Deep, FRAME, Into, Pass, Res};
+use crate::pictures;
+
+#[derive(Clone)]
+pub enum Made {
+    Draws(wgpu::RenderPipeline),
+    Runs(wgpu::ComputePipeline),
+}
+
+/// A program's texts, as they were last read.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Texts {
+    pub corners: Option<Arc<str>>,
+    pub pixels: Option<Arc<str>>,
+    pub run: Option<Arc<str>>,
+}
+
+pub struct Slot {
+    pub program: &'static Program,
+    /// `colour` of `colour.living.2`, and its tiles' kind.
+    pub base: &'static str,
+    pub tile: Option<u32>,
+    texts: Texts,
+    ready: Option<Made>,
+    asked: Option<Asked<Result<(Made, u64), String>>>,
+    /// How long it took to make, ns.
+    pub took: u64,
+}
+
+/// The programs a view needs: asked for on the pool, each drawn with once it is there.
+pub struct Programs {
+    pub slots: Vec<Slot>,
+    pub shared: [wgpu::BindGroupLayout; 3],
+    pub own: HashMap<&'static str, wgpu::BindGroupLayout>,
+    screen: wgpu::TextureFormat,
+}
+
+/// How the texts are given to the compiler.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Trust {
+    /// Without the checks a page must have: no index out of its list, no loop without an end, as the checked ones showed.
+    pub unchecked: bool,
+    /// Each changed in what it answers, by less than can be seen: no compiler has kept it. What a first start takes.
+    pub salt: Option<u32>,
+}
+
+struct Order {
+    device: wgpu::Device,
+    name: &'static str,
+    base: &'static str,
+    texts: Texts,
+    layout: wgpu::PipelineLayout,
+    tile: Option<u32>,
+    screen: wgpu::TextureFormat,
+    trust: Trust,
+}
+
+impl Programs {
+    pub fn new(device: &wgpu::Device, kind: &str, near: bool, screen: wgpu::TextureFormat) -> Programs {
+        let mine = |p: &&'static Program| {
+            let mut parts = p.name.split('.');
+            let base = parts.next().unwrap_or("");
+            let other = parts.next().is_some_and(|w| w != kind && w.parse::<u32>().is_err());
+            !other && (near || base != "near")
+        };
+        let slots: Vec<Slot> = made::PROGRAMS
+            .iter()
+            .filter(mine)
+            .map(|program| Slot {
+                program,
+                base: program.name.split('.').next().unwrap_or(program.name),
+                tile: program.name.rsplit('.').next().and_then(|t| t.parse().ok()),
+                texts: Texts { corners: program.corners.map(Arc::from), pixels: program.pixels.map(Arc::from), run: program.run.map(Arc::from) },
+                ready: None,
+                asked: None,
+                took: 0,
+            })
+            .collect();
+        let shared = core::array::from_fn(|g| groups::layout(device, "shared", made::SHARED[g]));
+        let own = slots.iter().map(|s| (s.base, groups::layout(device, s.base, s.program.own))).collect();
+        Programs { slots, shared, own, screen }
+    }
+
+    /// Asked for again wherever its text is not the one it was made from. Answers how many.
+    pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
+        let (shared, own, screen) = (&self.shared, &self.own, self.screen);
+        let mut asked = 0;
+        for s in &mut self.slots {
+            let new = texts.and_then(|f| f(s.program.name)).filter(|t| *t != s.texts);
+            if new.is_none() && (s.ready.is_some() || s.asked.is_some()) {
+                continue;
+            }
+            s.texts = new.unwrap_or_else(|| s.texts.clone());
+            let layouts = [Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), own.get(s.base)];
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(s.base), bind_group_layouts: &layouts, immediate_size: 0 });
+            let order = Order { device: device.clone(), name: s.program.name, base: s.base, texts: s.texts.clone(), layout, tile: s.tile, screen, trust };
+            s.asked = Some(pool.ask(Need::UnderTheFeet, move |_| order.made()));
+            asked += 1;
+        }
+        asked
+    }
+
+    /// Those that came taken in. Answers their names, and what was wrong: those are drawn with as they were.
+    pub fn take(&mut self) -> (Vec<&'static str>, Vec<String>) {
+        let (mut done, mut wrong) = (Vec::new(), Vec::new());
+        for s in &mut self.slots {
+            let Some(a) = &mut s.asked else { continue };
+            match a.take() {
+                State::Waiting => continue,
+                State::Done(Ok((made, took))) => {
+                    s.ready = Some(made);
+                    s.took = took;
+                    done.push(s.program.name);
+                }
+                State::Done(Err(e)) => wrong.push(e),
+                State::Failed => wrong.push(format!("{}: its compiler gave up", s.program.name)),
+            }
+            s.asked = None;
+        }
+        (done, wrong)
+    }
+    pub fn waiting(&self) -> bool {
+        self.slots.iter().any(|s| s.asked.is_some())
+    }
+
+    pub fn get(&self, base: &str, tile: Option<u32>) -> Option<&Made> {
+        self.slots.iter().find(|s| s.base == base && s.tile == tile)?.ready.as_ref()
+    }
+    /// Whether all that a pass draws with is there.
+    pub fn ready(&self, pass: &Pass) -> bool {
+        self.slots.iter().filter(|s| pass.programs.contains(&s.base)).all(|s| s.ready.is_some())
+    }
+}
+
+fn now_there<F: Future>(f: F) -> Option<F::Output> {
+    let mut f = core::pin::pin!(f);
+    match f.as_mut().poll(&mut core::task::Context::from_waker(core::task::Waker::noop())) {
+        core::task::Poll::Ready(v) => Some(v),
+        core::task::Poll::Pending => None,
+    }
+}
+
+impl Order {
+    fn made(&self) -> Result<(Made, u64), String> {
+        let from = web_time::Instant::now();
+        let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
+        let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
+        for s in scopes.into_iter().rev() {
+            if let Some(Some(e)) = now_there(s.pop()) {
+                return Err(format!("{}: {e}", self.name));
+            }
+        }
+        Ok((made, from.elapsed().as_nanos() as u64))
+    }
+
+    fn module(&self, text: &str) -> wgpu::ShaderModule {
+        let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
+        let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };
+        if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }
+    }
+
+    fn constants(&self, text: &str) -> Vec<(&'static str, f64)> {
+        let brightens = self.screen.remove_srgb_suffix() != self.screen;
+        let all = [("KIND", self.tile.map(f64::from)), ("BRIGHTENS", Some(f64::from(u8::from(brightens))))];
+        all.into_iter().filter(|(n, _)| text.contains(&format!("override {n}"))).filter_map(|(n, v)| Some((n, v?))).collect()
+    }
+
+    fn runs(&self, text: &str) -> Made {
+        let (module, constants) = (self.module(text), self.constants(text));
+        Made::Runs(self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some(self.name),
+            layout: Some(&self.layout),
+            module: &module,
+            entry_point: None,
+            compilation_options: wgpu::PipelineCompilationOptions { constants: &constants, zero_initialize_workgroup_memory: true },
+            cache: None,
+        }))
+    }
+
+    fn draws(&self) -> Made {
+        let text = |t: &Option<Arc<str>>| t.clone().unwrap_or_else(|| Arc::from(""));
+        let (corners, pixels) = (text(&self.texts.corners), text(&self.texts.pixels));
+        let pass = FRAME.iter().find(|p| p.programs.contains(&self.base));
+        let (colours, depth) = match pass.map(|p| p.into) {
+            Some(Into::Colours { colours, depth, .. }) => (colours, depth),
+            _ => (&[][..], None),
+        };
+        let targets = targets(colours, self.screen);
+        let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
+        let (of_corners, of_pixels) = (self.module(&corners), (!pixels.is_empty()).then(|| self.module(&pixels)));
+        let (a, b) = (self.constants(&corners), self.constants(&pixels));
+        let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
+        let grid = wgpu::vertex_attr_array![0 => Float32x2];
+        let piece = wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];
+        let buffers = [
+            Some(wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &grid }),
+            Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &piece }),
+        ];
+        let strip = matches!(self.base, "mark" | "sky");
+        Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(self.name),
+            layout: Some(&self.layout),
+            vertex: wgpu::VertexState { module: &of_corners, entry_point: Some("corners"), compilation_options: options(&a), buffers: if matches!(self.base, "pack" | "near" | "far" | "copy") { &buffers } else { &[] } },
+            primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
+            depth_stencil: depth.map(|(r, d)| deep(self.base, r, d)),
+            multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
+            fragment: of_pixels.as_ref().map(|module| wgpu::FragmentState { module, entry_point: Some("pixels"), compilation_options: options(&b), targets: &targets }),
+            multiview_mask: None,
+            cache: None,
+        }))
+    }
+}
+
+fn salted(text: &str, salt: u32) -> String {
+    let by = f64::from(salt % 1_000_000 + 7) * 1e-12;
+    let other = if text.contains("-> @location(0) vec4f") { format!("  return o + {by:.12};\n}}") } else { format!("  return o + u32(at.x < -{by:.12});\n}}") };
+    text.replace("  return o;\n}", &other)
+}
+
+#[allow(unsafe_code)]
+fn trusted(device: &wgpu::Device, d: wgpu::ShaderModuleDescriptor<'_>) -> wgpu::ShaderModule {
+    // SAFETY: as `Trust` says: our own texts, which hold to their bounds.
+    unsafe { device.create_shader_module_trusted(d, wgpu::ShaderRuntimeChecks::unchecked()) }
+}
+
+fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<wgpu::ColorTargetState>> {
+    let of = |r: Res| match r {
+        Res::Screen => (screen, 1),
+        Res::FarAir => (wgpu::TextureFormat::Rgba16Float, 1),
+        _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
+    };
+    let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
+    colours.iter().flat_map(|(r, _)| { let (format, layers) = of(*r); (0..layers).map(move |_| one(format)) }).collect()
+}
+
+/// How each program meets the depth and the marks already there.
+fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
+    use wgpu::{CompareFunction as C, StencilOperation as S};
+    let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
+    let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
+    let stencil = match base {
+        "pack" | "classify" => marks(C::Always, S::Replace, 0xff, 0xff),
+        // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
+        "mark" => marks(C::Equal, S::Replace, 3, 0xff),
+        "relief" | "colour" | "near" | "far" => marks(C::Equal, S::Keep, 0xff, 0),
+        _ => wgpu::StencilState::default(),
+    };
+    let edges = matches!(base, "near" | "far");
+    wgpu::DepthStencilState {
+        format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
+        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On)),
+        depth_compare: Some(if matches!(d, Deep::New | Deep::On) || edges { C::LessEqual } else { C::Always }),
+        stencil,
+        // (The edges a hair nearer than the depth already there, so that its own nearest passes and nothing behind it.)
+        bias: if edges { wgpu::DepthBiasState { constant: -2, slope_scale: -1.0, clamp: 0.0 } } else { Default::default() },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_salted_shader_is_another() {
+        for p in made::PROGRAMS.iter().filter(|p| ["colour", "relief", "near", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
+            let text = p.pixels.unwrap_or("");
+            assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
+        }
+    }
+}

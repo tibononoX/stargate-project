@@ -1,4 +1,4 @@
-// A picture written by `desk --shot=`, as a PNG: node tools/png.mjs out/a.rgba 1600 900
+// A picture written by `desk --shot=`, as a PNG: node tools/today/png.mjs out/a.rgba 1600 900
 import { readFileSync, writeFileSync } from 'node:fs';
 import { png } from './compare.mjs';
 

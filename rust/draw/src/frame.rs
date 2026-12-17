@@ -1,0 +1,171 @@
+use crate::list::{Deep, FRAME, Into, Pass, Res, When, life};
+use crate::pictures::KINDS;
+use crate::programs::Made;
+use crate::scene::{STEP, Scene};
+use crate::times::Times;
+
+/// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
+#[derive(Clone, Copy, PartialEq)]
+enum Pieces {
+    All,
+    Near,
+    Far,
+}
+
+impl Scene {
+    /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
+    pub fn draw(&mut self, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
+        let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed);
+        if !(0..FRAME.len()).all(|k| !runs(self, k) || self.programs.ready(&FRAME[k])) {
+            return false;
+        }
+        for (k, pass) in FRAME.iter().enumerate() {
+            if !runs(self, k) {
+                continue;
+            }
+            match pass.into {
+                Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
+                Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
+            }
+        }
+        self.climbed = false;
+        if let Some(t) = times {
+            t.end(encoder);
+        }
+        true
+    }
+
+    fn lists(&self, encoder: &mut wgpu::CommandEncoder, pass: &Pass, times: Option<&mut Times>) {
+        let drawn = &self.pictures.lists[&Res::Drawn];
+        encoder.copy_buffer_to_buffer(&self.pictures.fresh, 0, drawn, 0, drawn.size());
+        let mut p = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some(pass.name), timestamp_writes: times.map(|t| t.computing(pass.name)) });
+        for (g, group) in self.groups.shared.iter().enumerate() {
+            p.set_bind_group(g as u32, group, &[]);
+        }
+        for base in pass.programs {
+            if let (Some(Made::Runs(by)), Some((own, _))) = (self.programs.get(base, None), self.groups.own.get(base)) {
+                p.set_pipeline(by);
+                p.set_bind_group(3, own, &[]);
+                p.dispatch_workgroups(self.pictures.size[0].div_ceil(8), self.pictures.size[1].div_ceil(8), 1);
+            }
+        }
+    }
+
+    fn view<'a>(&'a self, r: Res, screen: Option<&'a wgpu::TextureView>) -> Option<&'a wgpu::TextureView> {
+        match r {
+            Res::Screen => screen,
+            Res::FarAir => self.data.pictures.get("u_farAirs"),
+            _ => self.pictures.view(r),
+        }
+    }
+
+    fn colours(&self, encoder: &mut wgpu::CommandEncoder, k: usize, pass: &Pass, screen: Option<&wgpu::TextureView>, times: Option<&mut Times>) {
+        let Into::Colours { colours, depth, one } = pass.into else { return };
+        // (What nobody reads after this pass is not kept.)
+        let kept = |r: Res| if life(FRAME, r).is_some_and(|(_, last)| last > k) || matches!(r, Res::Screen | Res::FarAir) { wgpu::StoreOp::Store } else { wgpu::StoreOp::Discard };
+        let onto = |view, new: bool, r| wgpu::RenderPassColorAttachment {
+            view,
+            depth_slice: None,
+            resolve_target: one.and_then(|r| self.view(r, screen)),
+            ops: wgpu::Operations { load: if new { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load }, store: kept(r) },
+        };
+        let mut into: [Option<wgpu::RenderPassColorAttachment<'_>>; 8] = [const { None }; 8];
+        let mut n = 0;
+        for (r, new) in colours {
+            if *r == Res::Packed {
+                for layer in &self.pictures.layers {
+                    into[n] = Some(onto(layer, *new, *r));
+                    n += 1;
+                }
+            } else if let Some(view) = self.view(*r, screen) {
+                into[n] = Some(onto(view, *new, *r));
+                n += 1;
+            }
+        }
+        let deep = depth.and_then(|(r, d)| Some(wgpu::RenderPassDepthStencilAttachment { view: self.view(r, screen)?, depth_ops: depth_ops(d, kept(r)), stencil_ops: marks_ops(d, kept(r)) }));
+        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some(pass.name),
+            color_attachments: &into[..n],
+            depth_stencil_attachment: deep,
+            timestamp_writes: times.map(|t| t.drawing(pass.name)),
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        for (g, group) in self.groups.shared.iter().enumerate() {
+            p.set_bind_group(g as u32, group, &[]);
+        }
+        for base in pass.programs {
+            self.drawn(&mut p, base);
+        }
+    }
+
+    fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
+        match base {
+            "pack" => self.pieces(p, base, 1, Pieces::All),
+            "near" if self.given.has_near() => self.pieces(p, base, 2, Pieces::Near),
+            "far" => self.pieces(p, base, 2, Pieces::Far),
+            "copy" => self.pieces(p, base, 0, Pieces::All),
+            "mark" | "colour" => {
+                for kind in 0..KINDS {
+                    let Some(of_tiles) = self.with(p, base, Some(kind), 0) else { continue };
+                    p.set_stencil_reference(1 | (kind + 1) << 2);
+                    if of_tiles && base == "mark" {
+                        p.draw_indirect(&self.pictures.lists[&Res::Drawn], 16 * u64::from(kind));
+                    } else {
+                        p.draw(0..3, 0..1);
+                    }
+                }
+            }
+            _ => {
+                if self.with(p, base, None, 0).is_some() {
+                    p.set_stencil_reference(if base == "classify" { 2 } else { 1 });
+                    p.draw(0..if base == "sky" { 4 } else { 3 }, 0..1);
+                }
+            }
+        }
+    }
+
+    /// Its program and its own group set, the draw's block from there.
+    fn with(&self, p: &mut wgpu::RenderPass<'_>, base: &str, tile: Option<u32>, from: u32) -> Option<bool> {
+        let Some(Made::Draws(by)) = self.programs.get(base, tile) else { return None };
+        let (own, draw) = self.groups.own.get(base)?;
+        p.set_pipeline(by);
+        p.set_bind_group(3, own, if *draw { core::slice::from_ref(&from) } else { &[] });
+        Some(tile.is_some())
+    }
+
+    fn pieces(&self, p: &mut wgpu::RenderPass<'_>, base: &str, mark: u32, which: Pieces) {
+        let [w, h] = self.pictures.size;
+        for (k, half) in self.given.halves.iter().enumerate() {
+            if self.with(p, base, None, (STEP * k as u64) as u32).is_none() {
+                return;
+            }
+            p.set_stencil_reference(mark);
+            p.set_viewport(0.0, 0.0, w as f32, h as f32, half.range[0], half.range[1]);
+            p.set_vertex_buffer(0, self.data.grid.slice(..));
+            p.set_vertex_buffer(1, self.data.pieces.slice(..));
+            p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
+            let these = match which {
+                Pieces::All => 0..half.all,
+                Pieces::Near => 0..half.near,
+                Pieces::Far => half.near..half.all,
+            };
+            p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
+        }
+    }
+}
+
+fn depth_ops(d: Deep, store: wgpu::StoreOp) -> Option<wgpu::Operations<f32>> {
+    match d {
+        Deep::New => Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store }),
+        Deep::On => Some(wgpu::Operations { load: wgpu::LoadOp::Load, store }),
+        Deep::Marks | Deep::Read => None,
+    }
+}
+fn marks_ops(d: Deep, store: wgpu::StoreOp) -> Option<wgpu::Operations<u32>> {
+    match d {
+        Deep::New => Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store }),
+        Deep::On | Deep::Marks => Some(wgpu::Operations { load: wgpu::LoadOp::Load, store }),
+        Deep::Read => None,
+    }
+}

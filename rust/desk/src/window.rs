@@ -1,15 +1,12 @@
-//! The window: the view drawn in it, the eye flown over its land, the shaders made again as their files change.
-//!
-//! Hold a mouse button and move to look round; W A S D by their places on the keyboard (Z Q S D on a French one) to go, Space and Ctrl up and down, Shift faster,
-//! the wheel for the speed; Home back where the view was taken; V: as many frames as the card can, or the screen's own; F11 full screen, Escape to quit.
-
-use std::collections::HashSet;
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
-use draw::camera::Camera;
-use draw::land::Land;
+use base::jobs::Pool;
+use base::profile::{Lane, Profiler};
+use draw::scene::Scene;
 use draw::times::Times;
+use packet::Packet;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -18,16 +15,25 @@ use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::{Asked, Card};
 use crate::files::Folder;
+use crate::fly::Fly;
 
-/// How often the shaders' folder is looked at, and the title told anew.
-const LOOK: Duration = Duration::from_millis(100);
+const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
+V: no waiting for the screen; P: what the last frames took; K: lose the card; F11; Escape.";
+/// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
+/// A frame so long is late, ns: what ran in it is told.
+const LATE: u64 = 100_000_000;
 
-/// Half as wide as the game sees, degrees.
-pub const WIDE: f32 = 45.75;
+pub struct Opened {
+    pub asked: Asked,
+    pub root: PathBuf,
+    pub folder: PathBuf,
+    pub view: String,
+    pub pool: Pool,
+}
 
-pub fn open(asked: Asked, shaders: Folder, files: Folder, view: &str) -> Result<(), String> {
-    let mut app = App { asked, shaders, files, view: view.into(), running: None, failed: None };
+pub fn open(o: Opened) -> Result<(), String> {
+    let mut app = App { o, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
     events.run_app(&mut app).map_err(|e| e.to_string())?;
@@ -38,137 +44,135 @@ pub fn open(asked: Asked, shaders: Folder, files: Folder, view: &str) -> Result<
 }
 
 struct App {
-    asked: Asked,
-    shaders: Folder,
-    files: Folder,
-    view: String,
+    o: Opened,
     running: Option<Running>,
     failed: Option<String>,
 }
 
 struct Running {
     window: Arc<Window>,
-    surface: wgpu::Surface<'static>,
-    config: wgpu::SurfaceConfiguration,
-    card: Card,
-    land: Land,
-    times: Option<Times>,
-    first: Camera,
-    eye: Camera,
-    speed: f32,
-    held: HashSet<KeyCode>,
-    looking: bool,
-    last: Instant,
-    looked: Instant,
-    seen: Option<SystemTime>,
+    screen: Screen,
+    /// None only while it passes from a lost card to another.
+    scene: Option<Scene>,
+    #[cfg(feature = "watch")]
+    watch: crate::watch::Watch,
+    profiler: Profiler,
+    fly: Fly,
     told: Instant,
+    began: u64,
     title: String,
     frames: u32,
 }
 
-impl Running {
-    fn new(events: &ActiveEventLoop, asked: &Asked, shaders: &Folder, files: &Folder) -> Result<Running, String> {
-        let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate: the land in Rust").with_inner_size(size)).map_err(|e| e.to_string())?);
+/// What is the card's own, made anew when it is lost.
+struct Screen {
+    card: Card,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    times: Option<Times>,
+}
+
+impl Screen {
+    fn new(asked: Asked, window: &Arc<Window>) -> Result<Screen, String> {
         let (card, surface) = Card::for_window(asked, window.clone())?;
         let can = surface.get_capabilities(&card.adapter);
-        // (The land's colours are as they are to be shown: a surface that leaves them so, if it has one.)
+        // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
         let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
         let inner = window.inner_size();
         let mut config = surface.get_default_config(&card.adapter, inner.width.max(1), inner.height.max(1)).ok_or("the window is not the card's")?;
         config.format = format;
-        config.present_mode = if std::env::args().any(|a| a == "--free") { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
+        config.present_mode = if crate::has("free") { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
         surface.configure(&card.device, &config);
-        let mut land = card.land(asked, shaders, files, format)?;
-        land.resize(&card.device, &card.queue, [config.width, config.height])?;
-        // (A view written out wide, to be turned in: seen as wide as the game has it.)
-        let mut first = Camera::of(&land.view.halves[0].see);
-        first.wide = first.wide.min(WIDE.to_radians().tan());
-        if std::env::args().any(|a| a == "--full") {
+        let times = Times::new(&card.device, &card.queue);
+        Ok(Screen { card, surface, config, times })
+    }
+    fn set(&self) {
+        self.surface.configure(&self.card.device, &self.config);
+    }
+}
+
+impl Running {
+    fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
+        let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
+        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate: the land in Rust").with_inner_size(size)).map_err(|e| e.to_string())?);
+        let screen = Screen::new(o.asked, &window)?;
+        let mut scene = crate::opened(&screen.card, &o.pool, &Folder(o.folder.clone()), screen.config.format)?;
+        scene.resize(&screen.card.device, &screen.card.queue, [screen.config.width, screen.config.height])?;
+        if crate::has("full") {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
-        let times = Times::new(&card.device, &card.queue);
-        println!("{}; its passes: {}", card.name, land.made.iter().map(|(p, [r, c])| format!("{} {:.0} ms", p.name(), r + c)).collect::<Vec<_>>().join(", "));
-        println!(
-            "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; V: no waiting for the screen; F11; Escape."
-        );
-        let now = Instant::now();
-        let speed = (0.4 * land.height()).clamp(40.0, 20_000.0);
+        println!("{}\n{KEYS}", screen.card.name);
         Ok(Running {
             window,
-            surface,
-            config,
-            card,
-            land,
-            times,
-            first,
-            eye: first,
-            speed,
-            held: HashSet::new(),
-            looking: false,
-            last: now,
-            looked: now,
-            seen: shaders.changed(),
-            told: now,
+            fly: Fly::new(scene.first_eye(), scene.height()),
+            screen,
+            scene: Some(scene),
+            #[cfg(feature = "watch")]
+            watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
+            profiler: Profiler::new(4096, crate::clock),
+            told: Instant::now(),
+            began: 0,
             title: String::new(),
             frames: 0,
         })
     }
 
-    /// The eye carried on by the keys that are held.
-    fn fly(&mut self) {
-        let dt = self.last.elapsed().as_secs_f32().min(0.1);
-        self.last = Instant::now();
-        let held = |k| f32::from(u8::from(self.held.contains(&k)));
-        let by = self.speed * dt * if self.held.contains(&KeyCode::ShiftLeft) { 5.0 } else { 1.0 };
-        let (right, up, ahead) = (held(KeyCode::KeyD) - held(KeyCode::KeyA), held(KeyCode::Space) - held(KeyCode::ControlLeft), held(KeyCode::KeyW) - held(KeyCode::KeyS));
-        if right != 0.0 || up != 0.0 || ahead != 0.0 {
-            self.eye.go(right * by, up * by, ahead * by);
-        }
+    /// A lost card met: another asked for, all made again on it, the eye where it was.
+    fn again(&mut self, o: &Opened) -> Result<(), String> {
+        let Some(scene) = self.scene.take() else { return Err("no card could be had again".into()) };
+        let from = Instant::now();
+        self.screen = Screen::new(o.asked, &self.window)?;
+        let card = &self.screen.card;
+        self.scene = Some(scene.again(&card.device, &card.queue, &o.pool, self.screen.config.format)?);
+        println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
+        Ok(())
     }
 
-    /// The shaders whose files changed made again, and how long that took from the moment they were saved.
-    fn look(&mut self, shaders: &Folder) {
-        if self.looked.elapsed() < LOOK {
-            return;
+    fn beat(&mut self, o: &Opened) -> Result<(), String> {
+        let began = self.profiler.now();
+        if self.began > 0 && began - self.began > LATE {
+            println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
         }
-        self.looked = Instant::now();
-        let changed = shaders.changed();
-        if changed == self.seen {
-            return;
+        self.began = began;
+        if self.screen.card.lost() {
+            self.again(o)?;
         }
-        self.seen = changed;
-        let from = Instant::now();
-        let (made, errors) = self.land.load(&self.card.device, shaders, &move || from.elapsed().as_secs_f64() * 1000.0);
-        for e in &errors {
-            eprintln!("{e}\n(drawn as before)");
+        self.fly.on();
+        if let Some(scene) = &mut self.scene {
+            let _open = self.profiler.span(Lane::Frame, &"files and programs");
+            #[cfg(feature = "watch")]
+            self.watch.look(&self.screen.card, &o.pool, scene);
+            #[cfg(not(feature = "watch"))]
+            scene.programs.take();
         }
-        if !made.is_empty() {
-            let since = changed.and_then(|t| t.elapsed().ok()).unwrap_or_default();
-            println!("{} made again, seen {:.2} s after it was saved", made.join(", "), since.as_secs_f64());
-        }
+        self.draw()
     }
 
     fn draw(&mut self) -> Result<(), String> {
         use wgpu::CurrentSurfaceTexture as T;
-        let frame = match self.surface.get_current_texture() {
-            T::Success(t) | T::Suboptimal(t) => t,
-            T::Timeout | T::Occluded => return Ok(()),
-            T::Outdated | T::Lost => {
-                self.surface.configure(&self.card.device, &self.config);
-                return Ok(());
+        let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(()) };
+        let frame = {
+            let _open = self.profiler.span(Lane::Frame, &"the screen's picture");
+            match s.surface.get_current_texture() {
+                T::Success(t) | T::Suboptimal(t) => t,
+                T::Timeout | T::Occluded => return Ok(()),
+                T::Outdated | T::Lost => {
+                    s.set();
+                    return Ok(());
+                }
+                T::Validation => return if s.card.lost() { Ok(()) } else { Err("the window's picture was refused".into()) },
             }
-            T::Validation => return Err("the window's picture was refused".into()),
         };
-        self.land.look(&self.card.queue, &self.eye);
+        let _open = self.profiler.span(Lane::Frame, &"drawn");
+        scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
         let into = frame.texture.create_view(&Default::default());
-        let mut encoder = self.card.device.create_command_encoder(&Default::default());
-        self.land.draw(&mut encoder, Some(&into), self.times.as_mut());
-        self.card.queue.submit([encoder.finish()]);
-        if let Some(t) = &mut self.times {
+        let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        scene.draw(&mut encoder, Some(&into), s.times.as_mut());
+        s.card.queue.submit([encoder.finish()]);
+        if let Some(t) = &mut s.times {
             t.sent();
         }
-        self.card.queue.present(frame);
+        s.card.queue.present(frame);
         self.frames += 1;
         Ok(())
     }
@@ -178,105 +182,99 @@ impl Running {
         if since < TELL {
             return;
         }
-        let land: f64 = self.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
-        let title = format!(
-            "Stargate: the land in Rust, {view}: {:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {:.1} km up, {:.0} m/s",
-            f64::from(self.frames) / since.as_secs_f64(),
-            self.config.width,
-            self.config.height,
-            self.card.name,
-            (self.land.height() + self.eye.at[1]) / 1000.0,
-            self.speed
-        );
-        // (Told on the way out too, for a script that times the window.)
-        self.window.set_title(&title);
-        self.title = title;
+        let land: f64 = self.screen.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
+        let high = (self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]) / 1000.0;
+        let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
+        self.title = format!("{view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s", c.width, c.height, self.screen.card.name, self.fly.speed);
+        self.window.set_title(&self.title);
         self.told = Instant::now();
         self.frames = 0;
     }
 
     fn pressed(&mut self, events: &ActiveEventLoop, key: KeyCode) {
+        let s = &mut self.screen;
         match key {
             KeyCode::Escape => events.exit(),
-            KeyCode::Home => self.eye = self.first,
+            KeyCode::Home => self.fly.eye = self.fly.first,
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
+            KeyCode::KeyK => s.card.lose(),
+            KeyCode::KeyP => {
+                let each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
+                println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
+            }
             KeyCode::KeyV => {
-                self.config.present_mode = if self.config.present_mode == wgpu::PresentMode::AutoVsync { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
-                self.surface.configure(&self.card.device, &self.config);
+                let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;
+                s.config.present_mode = if waits { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
+                s.set();
             }
             _ => {}
         }
+    }
+
+    fn key(&mut self, events: &ActiveEventLoop, key: KeyCode, down: bool) {
+        if !down {
+            self.fly.held.remove(&key);
+        } else if self.fly.held.insert(key) {
+            self.pressed(events, key);
+        }
+    }
+
+    fn sized(&mut self, width: u32, height: u32) -> Result<(), String> {
+        (self.screen.config.width, self.screen.config.height) = (width, height);
+        self.screen.set();
+        let card = &self.screen.card;
+        self.scene.as_mut().map_or(Ok(()), |s| s.resize(&card.device, &card.queue, [width, height]))
+    }
+}
+
+impl App {
+    fn failed(&mut self, events: &ActiveEventLoop, e: String) {
+        self.failed = Some(e);
+        events.exit();
     }
 }
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.running.is_none() {
-            match Running::new(events, &self.asked, &self.shaders, &self.files) {
+            match Running::new(events, &self.o) {
                 Ok(r) => self.running = Some(r),
-                Err(e) => {
-                    self.failed = Some(e);
-                    events.exit();
-                }
+                Err(e) => self.failed(events, e),
             }
         }
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         let Some(r) = &mut self.running else { return };
+        let mut done = Ok(());
         match event {
             WindowEvent::CloseRequested => events.exit(),
-            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                (r.config.width, r.config.height) = (size.width, size.height);
-                r.surface.configure(&r.card.device, &r.config);
-                if let Err(e) = r.land.resize(&r.card.device, &r.card.queue, [size.width, size.height]) {
-                    self.failed = Some(e);
-                    events.exit();
-                }
-            }
-            WindowEvent::Focused(false) => {
-                r.held.clear();
-                r.looking = false;
-            }
+            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
+            WindowEvent::Focused(false) => r.fly.let_go(),
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(key) = event.physical_key {
-                    if event.state == ElementState::Pressed {
-                        if r.held.insert(key) {
-                            r.pressed(events, key);
-                        }
-                    } else {
-                        r.held.remove(&key);
-                    }
+                    r.key(events, key, event.state == ElementState::Pressed);
                 }
             }
-            WindowEvent::MouseInput { state, .. } => r.looking = state == ElementState::Pressed,
-            WindowEvent::MouseWheel { delta, .. } => {
-                let by = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) => p.y as f32 / 100.0,
-                };
-                r.speed = (r.speed * 1.2f32.powf(by)).clamp(1.0, 200_000.0);
-            }
+            WindowEvent::MouseInput { state, .. } => r.fly.looking = state == ElementState::Pressed,
+            WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
+            WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
             WindowEvent::RedrawRequested => {
-                r.fly();
-                r.look(&self.shaders);
-                if let Err(e) = r.draw() {
-                    self.failed = Some(e);
-                    events.exit();
-                }
-                r.tell(&self.view);
+                done = r.beat(&self.o);
+                r.tell(&self.o.view);
             }
             _ => {}
+        }
+        if let Err(e) = done {
+            self.failed(events, e);
         }
     }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
         if let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event)
-            && r.looking
+            && r.fly.looking
         {
-            let each = 2.0 * r.eye.wide / r.config.width as f32;
-            r.eye.yaw -= x as f32 * each;
-            r.eye.pitch = (r.eye.pitch + y as f32 * each).clamp(-1.55, 1.55);
+            r.fly.turn(x, y, r.screen.config.width);
         }
     }
 

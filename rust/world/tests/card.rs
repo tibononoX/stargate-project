@@ -82,30 +82,34 @@ fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], 
 #[test]
 fn the_card_answers_as_the_processor() {
     let library = Library::read(&[std::path::Path::new("rules")]).expect("the rules");
-    let text = library.joined("land", &["reliefHere", "slopesHere", "cratersHere", "freshHere", "sumsHere"], true).expect("joined").text + ENTRY;
+    let text = |swaps: &[(String, String)]| library.joined_with("land", &["reliefHere", "slopesHere", "cratersHere", "freshHere", "sumsHere"], true, swaps).expect("joined").text + ENTRY;
+    // (By the sums written out in the rules, and by the card's own, which it draws with: shaders/programs.txt.)
+    let sums = [("our sums", text(&[])), ("its own", text(&[("sums".into(), "sums_card".into())]))];
     let mut cards = 0;
     for backend in [wgpu::Backends::VULKAN, wgpu::Backends::DX12] {
         let Some((device, queue)) = device(backend) else { continue };
         cards += 1;
-        for kind in ["living", "airless"] {
+        for (kind, (by, text)) in ["living", "airless"].iter().flat_map(|k| sums.iter().map(move |s| (*k, s))) {
             let (world, lattices) = given(kind);
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
-            let card = asked(&device, &queue, &text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
+            let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
             let (mut most, mut sum, mut over) = ([0f32; 10], [0f64; 10], [0usize; 10]);
+            // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
+            let looser = |k: usize| if *by == "our sums" { 1.0 } else { [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 100.0][k] };
             for (p, c) in all.iter().zip(&card) {
                 let o = one(&world, &lattices, p, PX);
                 for k in 0..10 {
                     let d = (o[k] - c[k]).abs() / if k == 6 { o[k].max(1.0) } else { 1.0 };
                     most[k] = most[k].max(d);
                     sum[k] += f64::from(d);
-                    over[k] += usize::from(!(d <= APART[k].1));
+                    over[k] += usize::from(!(d <= APART[k].1 * looser(k)));
                 }
             }
             for k in 0..10 {
                 let mean = (sum[k] / POINTS as f64) as f32;
-                println!("  {kind}, {}: {mean:.2e} on average, {:.2e} at most; {} over {:.0e}", APART[k].0, most[k], over[k], APART[k].1);
-                assert!(mean <= APART[k].2, "{kind}: {}: {mean} on average", APART[k].0);
+                println!("  {kind}, {by}, {}: {mean:.2e} on average, {:.2e} at most; {} over {:.0e}", APART[k].0, most[k], over[k], APART[k].1);
+                assert!(mean <= APART[k].2 * looser(k), "{kind}: {}: {mean} on average", APART[k].0);
                 assert!(over[k] * 10_000 <= POINTS, "{kind}: {}: {} points too far apart", APART[k].0, over[k]);
             }
         }

@@ -1,43 +1,30 @@
-//! Files on the disk, as `draw` asks for them, and when they last changed.
-
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 pub struct Folder(pub PathBuf);
 
-impl draw::Files for Folder {
+impl draw::given::Files for Folder {
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {
         let path = self.0.join(name);
         std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 }
 
-impl Folder {
-    /// When any file in it or one folder down last changed.
-    pub fn changed(&self) -> Option<SystemTime> {
-        fn newest(dir: &Path, deep: u32) -> Option<SystemTime> {
-            std::fs::read_dir(dir)
-                .ok()?
-                .flatten()
-                .filter_map(|e| {
-                    let of = e.metadata().ok()?;
-                    if of.is_dir() && deep > 0 { newest(&e.path(), deep - 1) } else { of.modified().ok() }
-                })
-                .max()
-        }
-        newest(&self.0, 1)
-    }
+/// When any file in it, or in a folder of it, last changed.
+pub fn newest(dir: &Path) -> Option<SystemTime> {
+    let each = |e: std::fs::DirEntry| {
+        let of = e.metadata().ok()?;
+        if of.is_dir() { newest(&e.path()) } else { of.modified().ok() }
+    };
+    std::fs::read_dir(dir).ok()?.flatten().filter_map(each).max()
 }
 
 /// rust/, wherever the program is started from.
 pub fn root() -> Result<PathBuf, String> {
     let here = std::env::current_dir().map_err(|e| e.to_string())?;
     let built = std::env::current_exe().map_err(|e| e.to_string())?;
-    here.ancestors()
-        .chain(built.ancestors())
-        .flat_map(|d| [d.to_path_buf(), d.join("rust")])
-        .find(|d| d.join("shaders").is_dir() && d.join("draw").is_dir())
-        .ok_or("rust/shaders is not found from here".into())
+    let mut all = here.ancestors().chain(built.ancestors()).flat_map(|d| [d.to_path_buf(), d.join("rust")]);
+    all.find(|d| d.join("draw/shaders").is_dir()).ok_or("rust/ is not found from here".into())
 }
 
 /// DirectX's new shader compiler, of the Windows SDK: the newest there is.

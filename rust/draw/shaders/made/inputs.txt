@@ -1,0 +1,13 @@
+pack_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+pack in v_at:vec3 v_out:vec3 v_way:vec3 v_q:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_lie:vec3 v_north:vec3
+classify in 
+relief in 
+colour in 
+near in v_at:vec3 v_out:vec3 v_color:vec3 v_rel:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_q:vec3 v_way:vec3 v_fires:int:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_north:vec3
+far_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+far in v_at:vec3 v_out:vec3 v_color:vec3 v_rel:vec3 v_depth:float v_slots:ivec4:flat v_abk:vec3 v_along:vec3:flat v_q:vec3 v_way:vec3 v_fires:int:flat v_climate:vec2 v_shape:vec3 v_k:vec3 v_north:vec3
+copy_corners in a_grid:vec2 a_middle:vec4 a_along:vec4 a_across:vec4 a_from:vec4
+copy in 
+sky_corners in a_at:vec2
+sky in v_at:vec2
+air in 

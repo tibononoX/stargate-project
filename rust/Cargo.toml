@@ -1,7 +1,7 @@
 # Play in 3D in Rust (docs/RUST_PLAN.md). rust/docs/MAP.md first: what each crate is, and which may use which.
 [workspace]
 resolver = "3"
-members = ["base", "make", "world", "draw", "desk", "tools"]
+members = ["base", "make", "world", "packet", "draw", "desk", "tools"]
 
 [workspace.package]
 edition = "2024"

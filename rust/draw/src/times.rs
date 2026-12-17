@@ -1,5 +1,3 @@
-//! The card's own time for each pass, by its timestamps: read back a few frames later, never waited for.
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -50,15 +48,15 @@ impl Times {
                         usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
                         mapped_at_creation: false,
                     }),
-                    names: Vec::new(),
+                    names: Vec::with_capacity(PASSES as usize),
                     there: Arc::default(),
                     busy: false,
                 })
                 .collect(),
             period: f64::from(queue.get_timestamp_period()),
-            now: Vec::new(),
+            now: Vec::with_capacity(PASSES as usize),
             into: None,
-            last: Vec::new(),
+            last: Vec::with_capacity(PASSES as usize),
             read: 0,
         })
     }
@@ -87,11 +85,11 @@ impl Times {
         {
             encoder.resolve_query_set(&self.set, 0..n * 2, &self.resolved, 0);
             encoder.copy_buffer_to_buffer(&self.resolved, 0, &self.away[k].buffer, 0, u64::from(n) * 16);
-            self.away[k].names = std::mem::take(&mut self.now);
+            std::mem::swap(&mut self.away[k].names, &mut self.now);
         } else {
-            self.now.clear();
             self.into = None;
         }
+        self.now.clear();
     }
 
     /// Once it is sent: its answer asked for, and those that came since read.
@@ -107,8 +105,9 @@ impl Times {
                 continue;
             }
             if let Ok(data) = r.buffer.slice(..).get_mapped_range() {
-                let marks: Vec<u64> = data.chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
-                self.last = r.names.iter().enumerate().map(|(i, name)| (*name, marks[2 * i + 1].saturating_sub(marks[2 * i]) as f64 * self.period / 1e6)).collect();
+                let mark = |k: usize| data.get(8 * k..8 * k + 8).and_then(|b| b.try_into().ok()).map_or(0, u64::from_le_bytes);
+                self.last.clear();
+                self.last.extend(r.names.iter().enumerate().map(|(i, name)| (*name, mark(2 * i + 1).saturating_sub(mark(2 * i)) as f64 * self.period / 1e6)));
                 self.read += 1;
             }
             r.buffer.unmap();

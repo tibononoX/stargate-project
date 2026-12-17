@@ -67,13 +67,20 @@ impl Library {
 
     /// The modules a module reaches by its `uses`, itself among them.
     pub fn reached(&self, root: &str) -> Result<Vec<&str>, String> {
+        self.reached_with(root, &[])
+    }
+    /// The same, some modules in the place of others.
+    pub fn reached_with(&self, root: &str, swaps: &[(String, String)]) -> Result<Vec<&str>, String> {
         let mut got: Vec<&str> = Vec::new();
         let mut todo = vec![(root, root)];
         while let Some((name, by)) = todo.pop() {
             let (key, m) = self.modules.get_key_value(name).ok_or(format!("{by}.wgsl uses {name}, which is not there"))?;
             if !got.contains(&key.as_str()) {
                 got.push(key);
-                todo.extend(m.uses.iter().map(|u| (u.as_str(), key.as_str())));
+                for u in &m.uses {
+                    let put = swaps.iter().find(|(a, _)| a == u).map_or(u, |(_, b)| b);
+                    todo.push((self.modules.get_key_value(put).map_or(u.as_str(), |(k, _)| k.as_str()), key.as_str()));
+                }
             }
         }
         got.sort_unstable();
@@ -82,9 +89,13 @@ impl Library {
 
     /// What some entries need, and nothing else: each thing once, out of the modules their own uses. `lift`: tables read from their block, not from the text.
     pub fn joined(&self, root: &str, entries: &[&str], lift: bool) -> Result<Joined, String> {
+        self.joined_with(root, entries, lift, &[])
+    }
+    pub fn joined_with(&self, root: &str, entries: &[&str], lift: bool, swaps: &[(String, String)]) -> Result<Joined, String> {
+        let reached = self.reached_with(root, swaps)?;
         let mut scope: BTreeMap<&str, (&str, &Item)> = BTreeMap::new();
-        for name in self.reached(root)? {
-            for item in &self.modules[name].items {
+        for name in &reached {
+            for item in &self.modules[*name].items {
                 if let Some((other, _)) = scope.insert(&item.name, (name, item)) {
                     return Err(format!("{root}.wgsl: {} is told in {other} and in {name}", item.name));
                 }
@@ -101,7 +112,7 @@ impl Library {
         let mut out = Joined::default();
         let mut line = 1;
         let mut tabled = false;
-        for name in self.reached(root)? {
+        for name in reached {
             for item in self.modules[name].items.iter().filter(|i| got.contains(i.name.as_str())) {
                 if lift && self.tables.has(&item.name) {
                     tabled = true;

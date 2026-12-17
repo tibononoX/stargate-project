@@ -1,0 +1,182 @@
+use crate::bound::made::PROGRAMS;
+
+/// What the passes of a frame make for one another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Res {
+    /// What the land's colour needs at each pixel, four layers, and its 1/w.
+    Packed,
+    OneOverW,
+    /// The land's depth, its marks with it (a stencil).
+    Depth,
+    Normal,
+    Colour,
+    Tiles,
+    Drawn,
+    Burning,
+    /// Four samples a pixel.
+    Four,
+    FourDepth,
+    View,
+    /// Kept from frame to frame, drawn again as the eye climbs.
+    FarAir,
+    Screen,
+}
+
+/// What a name bound by a shader is, if a pass makes it.
+pub fn made_by_a_pass(name: &str) -> Option<Res> {
+    Some(match name {
+        "u_g" => Res::Packed,
+        "u_w" => Res::OneOverW,
+        "u_onceN" => Res::Normal,
+        "u_onceColor" => Res::Colour,
+        "u_onceDepth" | "marks" => Res::Depth,
+        "tiles" => Res::Tiles,
+        "drawn" => Res::Drawn,
+        "burning" => Res::Burning,
+        "u_farAirs" => Res::FarAir,
+        "u_view" => Res::View,
+        _ => return None,
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Deep {
+    /// Both begun anew and kept.
+    New,
+    /// The marks alone written.
+    Marks,
+    /// Read only, both.
+    Read,
+    /// Depth gone on with.
+    On,
+}
+
+/// How a pass draws: into what, each begun anew or gone on with; its depth; what its samples are made one into.
+#[derive(Clone, Copy, Debug)]
+pub enum Into {
+    Colours { colours: &'static [(Res, bool)], depth: Option<(Res, Deep)>, one: Option<Res> },
+    Lists(&'static [Res]),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum When {
+    Always,
+    /// Only as the eye climbs.
+    Climbing,
+    /// Only where there is a screen.
+    Shown,
+}
+
+pub struct Pass {
+    pub name: &'static str,
+    /// Its programs, without their kinds.
+    pub programs: &'static [&'static str],
+    pub reads: &'static [Res],
+    pub into: Into,
+    pub when: When,
+}
+
+const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'static [Res], colours: &'static [(Res, bool)], depth: Option<(Res, Deep)>) -> Pass {
+    Pass { name, programs, reads, into: Into::Colours { colours, depth, one: None }, when: When::Always }
+}
+
+/// A frame, in its order. The marks: 1 the land, 2 a square of four that crosses an edge of it, then 1 and a tile's kind above it.
+pub const FRAME: &[Pass] = &[
+    Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
+    drawn("pack", &["pack"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
+    drawn("classify", &["classify"], &[Res::OneOverW], &[], Some((Res::Depth, Deep::Marks))),
+    drawn("relief", &["relief"], &[Res::Packed, Res::Depth], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
+    Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
+    drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
+    drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
+    drawn("edges", &["near", "far"], &[Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    drawn("copy", &["copy"], &[Res::Colour, Res::Depth], &[(Res::Four, true)], Some((Res::FourDepth, Deep::New))),
+    Pass { into: Into::Colours { colours: &[(Res::Four, false)], depth: Some((Res::FourDepth, Deep::On)), one: Some(Res::View) }, ..drawn("sky", &["sky"], &[], &[], None) },
+    Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
+];
+
+impl Pass {
+    pub fn writes(&self) -> Vec<Res> {
+        match self.into {
+            Into::Lists(l) => l.to_vec(),
+            Into::Colours { colours, depth, one } => {
+                let deep = depth.filter(|(_, d)| *d != Deep::Read).map(|(r, _)| r);
+                colours.iter().map(|(r, _)| *r).chain(deep).chain(one).collect()
+            }
+        }
+    }
+    /// What it goes on with, as it was left.
+    pub fn goes_on(&self) -> Vec<Res> {
+        match self.into {
+            Into::Lists(_) => Vec::new(),
+            Into::Colours { colours, depth, .. } => {
+                let deep = depth.filter(|(_, d)| *d != Deep::New).map(|(r, _)| r);
+                colours.iter().filter(|(_, new)| !new).map(|(r, _)| *r).chain(deep).collect()
+            }
+        }
+    }
+    /// What its programs bind of what passes make.
+    pub fn bound(&self) -> Vec<Res> {
+        let of = |p: &&'static crate::bound::Program| self.programs.iter().any(|n| p.name.split('.').next() == Some(n));
+        let mut all: Vec<Res> = PROGRAMS.iter().filter(of).flat_map(|p| p.own).filter_map(|b| made_by_a_pass(b.name)).collect();
+        all.dedup();
+        all
+    }
+}
+
+/// The passes that count towards some results, and no others: one whose results nobody reads does not run.
+pub fn needed(list: &[Pass], wanted: &[Res]) -> Vec<bool> {
+    let mut wanted = wanted.to_vec();
+    let mut out = vec![false; list.len()];
+    for (k, p) in list.iter().enumerate().rev() {
+        if p.writes().iter().any(|w| wanted.contains(w)) {
+            out[k] = true;
+            wanted.extend(p.reads);
+            wanted.extend(p.goes_on());
+        }
+    }
+    out
+}
+
+/// From which pass to which each thing is in use.
+pub fn life(list: &[Pass], r: Res) -> Option<(usize, usize)> {
+    let uses = |p: &Pass| p.reads.contains(&r) || p.writes().contains(&r) || p.goes_on().contains(&r);
+    Some((list.iter().position(uses)?, list.iter().rposition(uses)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_pass_reads_what_is_already_made() {
+        let mut made = vec![Res::FarAir];
+        for p in FRAME {
+            for r in p.reads.iter().copied().chain(p.goes_on()) {
+                assert!(made.contains(&r), "{} reads {r:?}, not made yet", p.name);
+            }
+            made.extend(p.writes());
+        }
+    }
+
+    #[test]
+    fn each_pass_says_what_its_programs_read() {
+        for p in FRAME {
+            for r in p.bound() {
+                assert!(p.reads.contains(&r) || p.writes().contains(&r), "{} binds {r:?} and does not say so", p.name);
+            }
+            for r in p.reads {
+                assert!(p.bound().contains(r) || p.goes_on().contains(r) || *r == Res::Drawn || matches!(p.into, Into::Colours { depth: Some((d, _)), .. } if d == *r), "{} says it reads {r:?} and does not", p.name);
+            }
+        }
+    }
+
+    #[test]
+    fn a_pass_nobody_reads_does_not_run() {
+        let run = |wanted: &[Res]| FRAME.iter().zip(needed(FRAME, wanted)).filter(|(_, n)| *n).map(|(p, _)| p.name).collect::<Vec<_>>();
+        assert_eq!(run(&[Res::Screen]).len(), FRAME.len());
+        assert!(!run(&[Res::View]).contains(&"show"));
+        assert_eq!(run(&[Res::OneOverW]), ["pack"]);
+        assert_eq!(run(&[Res::FarAir]), ["air"]);
+    }
+}

@@ -1,0 +1,17 @@
+struct Landed {
+  @invariant @builtin(position) at: vec4f,
+  @location(0) v_at: vec3f,
+  @location(1) v_out: vec3f,
+  @location(2) v_rel: vec3f,
+  @location(3) v_depth: f32,
+  @location(4) @interpolate(flat) v_slots: vec4i,
+  @location(5) v_abk: vec3f,
+  @location(6) @interpolate(flat) v_along: vec3f,
+  @location(7) v_q: vec3f,
+  @location(8) v_way: vec3f,
+  @location(9) @interpolate(flat) v_fires: i32,
+  @location(10) v_climate: vec2f,
+  @location(11) v_shape: vec3f,
+  @location(12) v_k: vec3f,
+  @location(13) v_north: vec3f,
+}

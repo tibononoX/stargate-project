@@ -1,7 +1,7 @@
 // Today's game timed at the trial's views, against the Rust program's `--time` (docs/WEBGPU_PLAN.md, phase 0): the card's time for the land and the sky by the
 // game's own timer, frames a second, the card's clock, the memory the game takes on it. The views gone through once first, then timed `rounds` times over.
 // No other copy of the game may be open (CLAUDE.md). From the root:
-//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/timeGame.mjs http://localhost:5191 [1km,37km: all] [rounds: 3] [--vulkan]
+//   $env:STARGATE_DEV_APP = '<the Dev app>'; node rust/tools/today/timeGame.mjs http://localhost:5191 [1km,37km: all] [rounds: 3] [--vulkan]
 import { execFileSync } from 'node:child_process';
 import { VIEWS, openGame, wait } from './game.mjs';
 

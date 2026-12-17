@@ -1,13 +1,13 @@
 // The game's own eight programs of a view (the land's and the sky's) compiled by its Chromium, their texts changed first so that nothing has kept them:
 // all at once, then each alone; then the same again, now kept (docs/WEBGPU_PLAN.md, phase 0: against the Rust program's `--salt` and `--one-by-one`). Each
 // is drawn with once and waited for, as a card's driver compiles at the first draw. From rust/:
-//   $env:STARGATE_DEV_APP = '<the Dev app>'; node tools/compileGame.mjs http://localhost:5191 [1km] [rounds: 2] [--vulkan]
+//   $env:STARGATE_DEV_APP = '<the Dev app>'; node tools/today/compileGame.mjs http://localhost:5191 [1km] [rounds: 2] [--vulkan]
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openGame, wait } from './game.mjs';
 
 const [at = 'http://localhost:5191', view = '1km', rounds = '2'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const dir = resolve(import.meta.dirname, '../worlds', view);
+const dir = resolve(import.meta.dirname, '../../worlds', view);
 const { programs } = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
 let lands = 0;
 const all = Object.entries(programs).map(([id, kind]) => ({ name: kind === 'land' ? ['near', 'far'][lands++] : kind, v: readFileSync(join(dir, `program${id}.vert`), 'utf8'), f: readFileSync(join(dir, `program${id}.frag`), 'utf8') }));

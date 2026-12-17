@@ -4,8 +4,19 @@ version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
 
+[features]
+default = ["watch"]
+# Shaders and numbers changed in the running program: for who works on it, not for who plays.
+watch = ["dep:make"]
+
 [dependencies]
+base = { path = "../base" }
 draw = { path = "../draw" }
+make = { path = "../make", optional = true }
+packet = { path = "../packet" }
 wgpu.workspace = true
 winit = "0.30"
 pollster = "0.4"
+
+[lints]
+workspace = true

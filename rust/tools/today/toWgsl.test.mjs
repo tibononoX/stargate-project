@@ -1,7 +1,8 @@
 // node --test rust/tools/toWgsl.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { laidOut, translated } from './toWgsl.mjs';
+import { laidOut } from './blocks.mjs';
+import { translated } from './toWgsl.mjs';
 
 const of = (body, more = '', o = {}) => translated(`#version 300 es\nprecision highp float;\n${more}\nout vec4 o;\nvoid main() {\n${body}\n}`, { stage: 'fragment', ...o });
 const main = (body, more, o) => of(body, more, o).code;
