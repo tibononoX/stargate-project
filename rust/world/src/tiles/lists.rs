@@ -63,15 +63,7 @@ pub fn set_up(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lis
     let ground = &plan.ground;
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
     let streams = TRIBUTARIES.min(key.level - 1);
-    let cut = Cutter {
-        plan,
-        map,
-        grid: &planes.grid,
-        wander: &planes.wander,
-        radius_m: ground.radius_km * 1000.0,
-        cell_rad: PI / 2.0 / map.size as f64,
-        cell_m: km * 1000.0,
-    };
+    let cut = Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0 };
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);

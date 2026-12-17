@@ -62,6 +62,7 @@ fn a_tile_s_lists_are_today_s() {
         return println!("today's answers are not here");
     }
     let (pool, mut wrong, mut lists) = (Pool::for_this_computer(), Vec::new(), Lists::default());
+    let (mut many, mut longest) = (0, 0);
     for seed in WORLDS {
         let w = world(seed, 32, &pool);
         let planes: Vec<f32> = list(&format!("maps/{seed}/planes.f32")).unwrap();
@@ -70,6 +71,7 @@ fn a_tile_s_lists_are_today_s() {
             let t = set_up(&w.plan, &w.map, &w.planes, key, &mut lists);
             let today = numbers(&value(&format!("{at}.numbers.json")).unwrap());
             wrong.extend(other(cast_slice(bytes_of(&today)), cast_slice(bytes_of(&t))).map(|o| format!("{at}, numbers: {o}")));
+            (many, longest) = (many + 1, longest.max(lists.texels.len()));
             let mut texels = lists.texels.clone();
             if texels.is_empty() {
                 texels.push(base::num::V4::all(0.0));
@@ -78,5 +80,66 @@ fn a_tile_s_lists_are_today_s() {
             wrong.extend(other(&today, cast_slice(&texels)).map(|o| format!("{at}, lists: {o}")));
         }
     }
+    assert!(many >= 76 && longest > 1000, "{many} tiles, the longest list of {longest}");
     assert!(wrong.is_empty(), "{} of them:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// What each of a cell's eight numbers is, how far apart is a little, and the same for the rivers beside it.
+const NAMES: [(&str, f32); 8] = [("height, m", 1.0), ("warmth", 0.15), ("rain", 0.01), ("mountains", 0.01), ("surface, m", 1.0), ("river", 0.01), ("salt", 0.01), ("gravel", 0.01)];
+
+#[test]
+fn a_tile_made_here_is_today_s() {
+    if today::folder().is_none() {
+        return println!("today's answers are not here");
+    }
+    let (pool, mut lists, mut made) = (Pool::for_this_computer(), Lists::default(), TileNumbers::default());
+    let (mut cells, mut over, mut most, mut beside) = (0, [0usize; 8], [0f32; 8], 0);
+    for seed in WORLDS {
+        let w = world(seed, 32, &pool);
+        for (at, key) in told(seed) {
+            make(&w.plan, &w.map, &w.planes, key, &mut lists, &mut made);
+            let (land, water): (Vec<f32>, Vec<f32>) = (list(&format!("{at}.land.f32")).unwrap(), list(&format!("{at}.water.f32")).unwrap());
+            assert!(land.len() == made.land.len() && water.len() == made.water.len(), "{at}: as many numbers");
+            cells += CELLS;
+            for c in 0..4 * CELLS {
+                for (k, a, b) in [(c % 4, land[c], made.land[c]), (4 + c % 4, water[c], made.water[c])] {
+                    let d = (a - b).abs();
+                    over[k] += usize::from(!(d <= NAMES[k].1));
+                    most[k] = most[k].max(d);
+                }
+            }
+            let rivers = water[4 * CELLS..].chunks_exact(4).zip(made.water[4 * CELLS..].chunks_exact(4));
+            beside += rivers.filter(|(a, b)| (a[0] - b[0]).abs() > 1.0 || a[3] != b[3]).count();
+        }
+    }
+    for (k, (name, little)) in NAMES.iter().enumerate() {
+        println!("  {name}: {:.1e} at most, {} of {cells} over {little}", most[k], over[k]);
+        assert!(over[k] * 200 < cells, "{name}: {} cells off", over[k]);
+    }
+    println!("  rivers beside: {beside} of {} elsewhere", 3 * cells);
+    assert!(beside * 500 < 3 * cells, "rivers beside");
+}
+
+/// How long a tile takes on one core, its lists apart from its rule, on the game's own map: tiles spread over each level.
+#[test]
+fn how_long_a_tile_takes() {
+    let (pool, mut lists, mut made) = (Pool::for_this_computer(), Lists::default(), TileNumbers::default());
+    let w = world(3000, 96, &pool);
+    for level in 1..=4u32 {
+        let side = world::tiles::level_size(level) / world::tiles::TILE;
+        let keys: Vec<TileKey> = (0..60).map(|k| TileKey { level, face: k % 6, i: k * 7919 % side, j: k * 104_729 % side }).collect();
+        let time = |f: &mut dyn FnMut(TileKey)| {
+            keys.iter().for_each(|k| f(*k));
+            let from = Instant::now();
+            keys.iter().for_each(|k| f(*k));
+            from.elapsed().as_secs_f64() * 1000.0 / keys.len() as f64
+        };
+        let mut texels = 0;
+        let listed = time(&mut |k| {
+            set_up(&w.plan, &w.map, &w.planes, k, &mut lists);
+            texels = texels.max(lists.texels.len());
+        });
+        let whole = time(&mut |k| make(&w.plan, &w.map, &w.planes, k, &mut lists, &mut made));
+        println!("level {level}: lists {listed:.2} ms, rule {:.2} ms; {texels} texels at most", whole - listed);
+    }
 }

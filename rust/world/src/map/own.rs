@@ -76,7 +76,13 @@ impl Held {
 }
 
 impl Own {
-    /// A lattice's noise at a point, 0 to 1 about, and its slope, per m.
+    /// Its lattices' sizes, m.
+    pub const SIZES: [f64; 16] = SIZES;
+    /// A lattice's noise at a point, 0 to 1 about.
+    pub fn lattice(&self, q: V3, i: usize, n: i32) -> f64 {
+        self.soft(q, i, n).0
+    }
+    /// The same and its slope, per m.
     fn soft(&self, q: V3, i: usize, n: i32) -> (f64, V3) {
         let m = &self.scaled[i];
         let (v, g) = noise(times(m, q), n);
