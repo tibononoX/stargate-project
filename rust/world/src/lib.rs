@@ -9,3 +9,4 @@ pub mod tile {
     use base::num::*;
     include!(concat!(env!("OUT_DIR"), "/tile.rs"));
 }
+pub mod map;

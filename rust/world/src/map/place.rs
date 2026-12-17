@@ -1,0 +1,325 @@
+use core::f64::consts::PI;
+
+use base::stream::Stream;
+use base::sums;
+use rules::environment::{Biome, Environment, gate_temperature};
+use rules::limits::{SurvivalProblem, gate_survival, survival};
+use rules::system::StarSystem;
+use serde::Serialize;
+
+use super::GlobeMap;
+use super::climate::past_noon;
+use super::covers::{QuickBiome, There, biome_at, game_biome, summer_dry};
+use super::crew::Crew;
+use super::own::{FLAT, OWN_AT, Own, Rings};
+use super::rolling::{Drawn, bumped, formed_by, grows, rolled, shored};
+use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, long};
+
+/// The steepest its region may be for its platform to sit on it, degrees.
+pub const STEEPEST: f64 = 10.0;
+/// How much likelier a place is where people could live unprotected, one by water, one in the light of a sun that never moves.
+pub const KIND: f64 = 4.0;
+pub const BY_WATER: f64 = 2.0;
+pub const LIT: f64 = 4.0;
+/// How far under its horizon that sun still lights a place, degrees.
+const DOWN: f64 = 6.0;
+/// A river the map shows, m³/s.
+pub const RIVER: f64 = 1000.0;
+/// So high over its sea at least, as it is drawn there, m.
+const DRY: f64 = 2.0;
+/// Tries at a place drawn within its cell before its cell's middle.
+const TRIES: i32 = 8;
+/// Its own ground judged on its finest level: so many of its tiles made at most, so many a cell before another is drawn, so many places tried round each
+/// within so many m.
+pub struct Fine {
+    pub tiles: usize,
+    pub per_cell: usize,
+    pub tries: i32,
+    pub within: f64,
+}
+pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
+
+/// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
+/// are, degrees, whether kind, by water, lit; how mountainous and how cut.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Spot {
+    pub at: [f32; 4],
+    pub climate: [f32; 4],
+    pub wet: [f32; 4],
+    pub stands: bool,
+    pub flat: f64,
+    pub steep: f64,
+    pub livable: bool,
+    pub by_water: bool,
+    pub lit: bool,
+    pub belts: f64,
+    pub rugged: f64,
+}
+impl Spot {
+    /// Whether the gate can stand there.
+    pub fn able(&self) -> bool {
+        self.stands && self.flat <= FLAT && self.steep <= STEEPEST
+    }
+}
+
+/// What its sky does to whoever stands on it anywhere: its gate's dangers but those of its warmth and its air there.
+pub fn dangers_of(env: &Environment, system: &StarSystem) -> Vec<SurvivalProblem> {
+    let own = survival(env, system.planet.gravity, Some(gate_temperature(env, Some(system.orbit.tilt))));
+    gate_survival(env, system).into_iter().filter(|p| !own.contains(p)).collect()
+}
+
+/// Where on a planet its gate could stand: each cell's middle and what it is there, which it can stand on, how likely each is; whether it had to make do.
+pub struct Places<'a> {
+    map: &'a GlobeMap,
+    env: &'a Environment,
+    gravity: f64,
+    /// Whether its sky kills whoever stands under it.
+    deadly: bool,
+    drawn: Drawn,
+    own: Own,
+    rings: Rings,
+    pub ways: Vec<V3>,
+    pub spots: Vec<Spot>,
+    pub able: Vec<usize>,
+    pub weights: Vec<f64>,
+    pub make_do: bool,
+}
+/// Two ways along the ground.
+fn tangents(d: V3) -> [V3; 2] {
+    let a = cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] });
+    [norm(a), norm(cross(d, a))]
+}
+fn norm(v: V3) -> V3 {
+    let l = long(v);
+    v.map(|c| c / l)
+}
+
+impl<'a> Places<'a> {
+    /// `gravity`: the Earth's 1; `dangers`: `dangers_of`.
+    pub fn new(map: &'a GlobeMap, env: &'a Environment, gravity: f64, dangers: &[SurvivalProblem], crew: Crew<'_>) -> Places<'a> {
+        let grid = Grid::new(map.size, crew);
+        let own = Own::default();
+        let drawn = Drawn::new(map.radius_km, &own);
+        let rings = Rings::new(&own, ridges_of(map), crew);
+        let (able, weights) = (Vec::new(), Vec::new());
+        let mut p = Places { map, env, gravity, deadly: !dangers.is_empty(), drawn, own, rings, ways: grid.ways, spots: Vec::new(), able, weights, make_do: false };
+        p.spots = crew.fill(p.ways.len(), |c| p.spot(p.ways[c]));
+        p.able = (0..p.spots.len()).filter(|c| p.spots[*c].able()).collect();
+        p.make_do = p.able.is_empty();
+        if p.make_do {
+            p.able = vec![p.least_bad()];
+        }
+        let any = p.able.iter().any(|c| p.spots[*c].livable);
+        let size = map.size as f64;
+        let of = |k: usize| (2.0 * (k as f64 + 0.5)) / size - 1.0;
+        let likely = |c: &usize| {
+            let (s, a, b) = (&p.spots[*c], of(c % map.size), of(c / map.size % map.size));
+            let area = 1.0 / sums::pow(1.0 + a * a + b * b, 1.5);
+            area * (if any && s.livable { KIND } else { 1.0 }) * (if s.by_water { BY_WATER } else { 1.0 }) * (if s.lit { 1.0 } else { 1.0 / LIT })
+        };
+        p.weights = p.able.iter().map(likely).collect();
+        p
+    }
+    /// The gentlest dry land; none dry: its highest ground.
+    fn least_bad(&self) -> usize {
+        let dry = (0..self.spots.len()).filter(|c| self.spots[*c].stands).reduce(|best, c| if self.spots[c].flat < self.spots[best].flat { c } else { best });
+        dry.unwrap_or_else(|| (0..self.spots.len()).fold(0, |best, c| if self.spots[c].at[0] > self.spots[best].at[0] { c } else { best }))
+    }
+    pub fn spot(&self, up: V3) -> Spot {
+        let (map, radius_km) = (self.map, self.map.radius_km);
+        let there = around(map.size, aside(up, radius_km));
+        let read = |cells: &[f32]| -> [f32; 4] { core::array::from_fn(|k| there.mix(|c| f64::from(cells[c * 4 + k])) as f32) };
+        let (at, climate, wet) = (read(&map.cells), read(&map.climate), read(&map.wet));
+        let [above, warmth, rain, mount] = at.map(f64::from);
+        let (belts, rugged) = (mount * ridges_of(map), self.drawn.rugged(above));
+        // Dry as it is drawn there (its map, its rolling land, its own hills at the gate), out of a lake's water.
+        let form = formed_by(warmth, rain, f64::from(climate[1]));
+        let (relief, about) = self.own.relief(OWN_AT, belts, rugged, form.round);
+        let relief = form.footed(relief, about);
+        let stands = above + shored(above, self.drawn.mid, relief, about) + bumped(above) * self.drawn.fine > DRY && wet[0] <= at[0];
+        // Its region's slope: its own relief, its map's and its rolling land's.
+        let mut tilt = self.drawn.tilt * rolled(above);
+        let (grows, e) = (grows(above, self.drawn.mid, relief), 5.0 / radius_km);
+        for t in tangents(up) {
+            let near = around(map.size, aside([up[0] + t[0] * e, up[1] + t[1] * e, up[2] + t[2] * e], radius_km));
+            let high = f64::from(near.mix(|c| f64::from(map.cells[c * 4])) as f32);
+            tilt += (grows * (high - above).abs()) / (e * radius_km * 1000.0) / core::f64::consts::SQRT_2;
+        }
+        let [flat, steep] = self.rings.steep(belts, rugged, tilt);
+        // By water: its sea or a lake next to it, or a river through it.
+        let flow = sums::pow(10.0, f64::from(there.mix(|c| f64::from(map.water[c * 4 + 2])) as f32)) - 1.0;
+        Spot {
+            at,
+            climate,
+            wet,
+            stands,
+            flat,
+            steep,
+            livable: !self.deadly && survival(self.env, self.gravity, Some(warmth)).is_empty(),
+            by_water: wet[0] > -1000.0 || flow >= RIVER,
+            lit: map.sunward.is_none_or(|s| dot(up, s) >= -sums::sin(DOWN * RAD)),
+            belts,
+            rugged,
+        }
+    }
+    fn cell(&self, random: &mut Stream, total: f64) -> usize {
+        let mut pick = random.share() * total;
+        for (c, w) in self.able.iter().zip(&self.weights) {
+            pick -= w;
+            if pick < 0.0 {
+                return *c;
+            }
+        }
+        self.able.last().copied().unwrap_or(0)
+    }
+    /// A place within a cell, as likely anywhere in it.
+    fn within(&self, c: usize, random: &mut Stream) -> V3 {
+        let size = self.map.size;
+        let s = ((c % size) as f64 + random.share()) / size as f64;
+        face_way(c / size / size, s, ((c / size % size) as f64 + random.share()) / size as f64)
+    }
+
+    /// The gate's place drawn among them on its seed's own stream. `cold`: whether a place is off a live volcano's lava, its ash and its hot springs. With its
+    /// finest level, its own ground judged there too, places tried round one drawn till one is flat enough; the gentlest found, if none is.
+    pub fn draw(&self, seed: u32, cold: impl Fn(V3) -> bool, finest: Option<&mut dyn Finest>) -> Placed {
+        let mut random = Stream::new(seed, 2030);
+        let total = self.weights.iter().fold(0.0, |s, w| s + w);
+        let cell = self.cell(&mut random, total);
+        let (mut up, mut here) = (self.ways[cell], self.spots[cell]);
+        for _ in 0..TRIES {
+            let d = self.within(cell, &mut random);
+            let s = self.spot(d);
+            if self.make_do || (s.able() && cold(d)) {
+                (up, here) = (d, s);
+                break;
+            }
+        }
+        let mut flat = here.flat;
+        if let Some(finest) = finest.filter(|_| !self.make_do)
+            && let Some(best) = self.finer(&mut random, (cell, total), &cold, finest)
+        {
+            (up, here, flat) = best;
+        }
+        self.placed(up, &here, flat, random.share() * 2.0 * PI)
+    }
+    fn finer(&self, random: &mut Stream, (mut cell, total): (usize, f64), cold: &impl Fn(V3) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
+        let mut best: Option<(V3, Spot, f64)> = None;
+        let by = FINE.within / (self.map.radius_km * 1000.0);
+        let mut round = 0;
+        while finest.made() < FINE.tiles && best.is_none_or(|b| b.2 > FLAT) {
+            if round > 0 && round % FINE.per_cell == 0 {
+                cell = self.cell(random, total);
+            }
+            round += 1;
+            let base = self.within(cell, random);
+            // (Its tile made: the places tried round it are read off it.)
+            finest.tilt_at(base);
+            let [e, north] = level(base);
+            for _ in 0..FINE.tries {
+                let (a, b) = ((2.0 * random.share() - 1.0) * by, (2.0 * random.share() - 1.0) * by);
+                let d = norm(core::array::from_fn(|k| base[k] + e[k] * a + north[k] * b));
+                // (Only on a tile made already: round one place, its own.)
+                if !finest.has(d) {
+                    continue;
+                }
+                let s = self.spot(d);
+                let Some(fine) = (s.able() && cold(d)).then(|| finest.tilt_at(d)).flatten() else { continue };
+                let steep = self.rings.steep(s.belts, s.rugged, self.drawn.tilt + fine)[0];
+                if best.is_none_or(|b| steep < b.2) {
+                    best = Some((d, s, steep));
+                }
+                if steep <= FLAT {
+                    break;
+                }
+            }
+        }
+        best
+    }
+    /// A place asked for (its way on the map: where a ship comes down), told as a gate's is, facing so (radians): whatever its ground.
+    pub fn place_at(&self, way: V3, facing: f64) -> Placed {
+        let up = norm(way);
+        let here = self.spot(up);
+        self.placed(up, &here, here.flat, facing)
+    }
+    fn placed(&self, up: V3, here: &Spot, flat: f64, facing: f64) -> Placed {
+        let [above, warmth, rain, belts] = here.at.map(f64::from);
+        let climate = here.climate.map(f64::from);
+        let quick = biome_at(&There { above: above.max(1.0), warm: warmth, rain, climate, belts }, &self.map.kit);
+        let sunward = self.map.sunward;
+        let many = |of: &dyn Fn(&Spot) -> bool| if self.make_do { 0 } else { self.able.iter().filter(|c| of(&self.spots[**c])).count() };
+        Placed {
+            up,
+            facing,
+            above,
+            latitude: sums::asin(up[1].min(1.0).max(-1.0)) / RAD,
+            locked: sunward.map(|s| past_noon(up, s)),
+            warmth,
+            rain,
+            quick,
+            // (A world locked to its sun has no dry summers: its dry edge is its sun's.)
+            biome: game_biome(quick, here.wet[2] > 0.5, sunward.is_none() && summer_dry(warmth, climate)),
+            flat,
+            steep: here.steep,
+            livable: here.livable,
+            by_water: here.by_water,
+            places: many(&|_| true),
+            kind: many(&|s| s.livable),
+            wet: many(&|s| s.by_water),
+            make_do: self.make_do,
+            cells: self.spots.iter().map(|s| u8::from(s.able()) | u8::from(s.livable) << 1 | u8::from(s.by_water) << 2).collect(),
+        }
+    }
+}
+/// East and north of a place, as the tries round it go.
+fn level(d: V3) -> [V3; 2] {
+    let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+    [e, norm(cross(d, e))]
+}
+/// How much a share of mountains raises its crests: as high as its rock bears them.
+pub fn ridges_of(map: &GlobeMap) -> f64 {
+    (map.land.peak / 5000.0).min(2.4)
+}
+
+/// The finest level's land, as one stands on it: its tiles made as they are asked for, kept.
+pub trait Finest {
+    /// How many of its tiles have been made.
+    fn made(&self) -> usize;
+    /// Whether the tile a way is in is made.
+    fn has(&self, d: V3) -> bool;
+    /// How steep it is round the way d (rise over run), its tile made if it is not; none where water lies.
+    fn tilt_at(&mut self, d: V3) -> Option<f64>;
+}
+
+/// The gate placed: its way up, which way it faces (radians), its height over the sea, m; what it is there; of its planet's places, how many it could stand on,
+/// how many of them kind, how many by water; each cell of its map: 1 where it can stand, 2 where people could live unprotected, 4 by water.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Placed {
+    pub up: V3,
+    pub facing: f64,
+    pub above: f64,
+    pub latitude: f64,
+    /// On a world with one face for ever to its sun, how far east of the place under it, degrees.
+    pub locked: Option<f64>,
+    pub warmth: f64,
+    pub rain: f64,
+    pub quick: QuickBiome,
+    pub biome: Biome,
+    pub flat: f64,
+    pub steep: f64,
+    pub livable: bool,
+    pub by_water: bool,
+    pub places: usize,
+    pub kind: usize,
+    pub wet: usize,
+    pub make_do: bool,
+    pub cells: Vec<u8>,
+}
+/// Its world as the gate there has it: its latitude and its biome the place's, its sun where it stands over it for good.
+pub fn placed_environment(env: &Environment, placed: &Placed) -> Environment {
+    let tenth = |v: f64| sums::round(v * 10.0) / 10.0;
+    let mut out = env.clone();
+    (out.biome, out.variant, out.day.latitude) = (placed.biome, None, tenth(placed.latitude));
+    out.day.locked = placed.locked.map(tenth).or(out.day.locked);
+    out
+}
