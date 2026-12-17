@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Serialize;
-use today::{Value, Within, differs};
+use today::{LAST_PLACES, Value, Within, differs};
 
 /// All of today's answers of a name; the few kept here where they were not written out.
 pub fn answers(name: &str) -> Vec<Value> {
@@ -31,5 +31,15 @@ impl Apart {
     pub fn none(self) {
         let told: Vec<String> = self.0.into_iter().map(|(name, (many, first))| format!("{name}: {many} seeds\n  {}", first.join("\n  "))).collect();
         assert!(told.is_empty(), "\n{}", told.join("\n"));
+    }
+}
+
+/// Anything that can be told, by one name.
+pub trait Tell {
+    fn tell(&self, apart: &mut Apart, seed: u32, name: &str, today: &Value);
+}
+impl<T: Serialize> Tell for T {
+    fn tell(&self, apart: &mut Apart, seed: u32, name: &str, today: &Value) {
+        apart.look(seed, name, today, self, LAST_PLACES);
     }
 }

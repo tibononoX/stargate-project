@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { dialled } from './dial.ts';
 import { facts, STORED, sums } from './facts.ts';
 import { map, WHOLE } from './maps.ts';
+import { more } from './more.ts';
 import { Out } from './out.ts';
 
 /** Today's game as the Rust is held to it. Its rules changed since: nothing is written. */
@@ -37,6 +38,7 @@ if (first === 'world') {
   sums(new Out(join(top, 'rust/base/tests/given')));
   dialled(out);
   facts(out, Number(first));
+  more(out, Math.min(300, Number(first)));
   done(`the facts of ${first} seeds`);
   for (const s of STORED) map(out, s);
   map(out, STORED[0]!, WHOLE);
