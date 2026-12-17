@@ -1,8 +1,9 @@
 // The kept worlds' maps, whole: what web/test/terrainStored.test.ts keeps but sums of. Their first level, all their finer levels are made from, a few finer tiles.
 import { seededPlanet, starSystem } from '@stargate/shared';
-import { FACE, globePlan, levelSize, TILE, TILE_SIDE, tileOf, WET, type TileKey } from '../../../../web/src/tuner/camera/globeMap.ts';
+import { FACE, globePlan, levelSize, TILE, TILE_WATER, tileOf, type TileKey } from '../../../../web/src/tuner/camera/globeMap.ts';
 import { digestOf } from '../../../../web/src/tuner/camera/mapDigest.ts';
 import type { Out } from './out.ts';
+import { given, planes } from './tiles.ts';
 
 /** As the stored copy has it: small, its rules the same at any size. */
 const SMALL = 32;
@@ -13,6 +14,7 @@ export function map(out: Out, seed: number, size = SMALL): void {
   const { map, plan } = globePlan(env, seed, system.planet, system.star.age, size);
   const name = `maps/${seed}${size === SMALL ? '' : `-${size}`}`;
   out.parted(name, { map, plan });
+  planes(out, name, plan, map);
   const keys: TileKey[] = [];
   if (size === SMALL) {
     const digest = digestOf(seed, size);
@@ -30,11 +32,13 @@ export function map(out: Out, seed: number, size = SMALL): void {
     keys.push({ level, face, i: Math.floor((last * (face + 1)) / 7), j: face % 2 ? last : 0 });
   }
   for (const key of keys) {
-    const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+    // (Its water as it is seen, then the three rivers beside each cell.)
+    const water = new Float32Array(TILE_WATER);
     const tile = tileOf(plan, map, key, water);
     const at = `${name}/tile-${key.level}-${key.face}-${key.i}-${key.j}`;
     out.raw(`${at}.land`, tile);
     out.raw(`${at}.water`, water);
+    given(out, at, plan, map, key);
   }
 }
 export const WHOLE = FACE;

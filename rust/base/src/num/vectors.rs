@@ -200,3 +200,25 @@ pub fn normalize<T: Real>(a: V3<T>) -> V3<T> {
 pub fn cross<T: Real>(a: V3<T>, b: V3<T>) -> V3<T> {
     V3 { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
 }
+
+/// A part by its number, as the card's vectors have them.
+macro_rules! parts {
+    ($($v:ident $n:expr;)*) => { $(
+        impl<T> core::ops::Deref for $v<T> {
+            type Target = [T];
+            #[inline(always)]
+            fn deref(&self) -> &[T] {
+                // SAFETY: so many of one type, one after another, nothing between (repr C).
+                unsafe { core::slice::from_raw_parts(core::ptr::from_ref(self).cast(), $n) }
+            }
+        }
+        impl<T> core::ops::DerefMut for $v<T> {
+            #[inline(always)]
+            fn deref_mut(&mut self) -> &mut [T] {
+                // SAFETY: as above.
+                unsafe { core::slice::from_raw_parts_mut(core::ptr::from_mut(self).cast(), $n) }
+            }
+        }
+    )* };
+}
+parts!(V2 2; V3 3; V4 4;);
