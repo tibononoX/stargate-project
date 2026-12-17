@@ -15,6 +15,7 @@ use crate::given::{Given, Piece};
 use crate::ground::{self, Ground, Makes};
 use crate::groups::{Groups, Source};
 use crate::list::{FRAME, Res, needed};
+use crate::pages::Pages;
 use crate::pictures::Pictures;
 use crate::programs::{Programs, Trust};
 
@@ -50,7 +51,9 @@ impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         programs.ask(device, pool, &trust, None);
-        let data = Data::new(device, queue, &given)?;
+        let mut data = Data::new(device, queue, &given)?;
+        // (None but where a world's land is made: `live`.)
+        Pages::new(device, &mut data, 1, false);
         let pictures = Pictures::new(device, queue, given.size).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
@@ -96,8 +99,12 @@ impl Scene {
         if !land.making.is_empty() && !g.make(queue, encoder, &by, p, &land.making) {
             return false;
         }
+        let index = (self.given.index.len() / 2) as u32;
+        if !land.paging.is_empty() && !g.pages.make(queue, encoder, (&self.programs, &self.groups, &self.data), index, &land.paging) {
+            return false;
+        }
         ground::quarters(queue, &self.data, land);
-        (self.given.near, self.given.all) = (land.near as u32, land.quarters.len() as u32);
+        (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         true
     }
 

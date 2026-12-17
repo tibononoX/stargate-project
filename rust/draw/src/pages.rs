@@ -1,0 +1,94 @@
+//! The finer relief of the land kept once worked out: a page a quarter of a piece, each with its half sizes, drawn as that quarter comes to be seen.
+use base::bytemuck;
+use world::pieces::{PAGES, Paging};
+
+use crate::data::Data;
+use crate::groups::Groups;
+use crate::programs::{Made, Programs};
+
+/// Its half sizes with itself: slopes told by 16 bits each way, how fresh its craters are by 8.
+const SIZES: u32 = 6;
+const SLOPES: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
+const FRESH: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
+/// Their names in the shaders, and the list that says which each quarter drawn reads.
+const NAMES: [&str; 2] = ["u_pages", "u_fresh"];
+pub const WHICH: &str = "pagesOf";
+
+pub fn targets() -> Vec<Option<wgpu::ColorTargetState>> {
+    [SLOPES, FRESH].map(|f| Some(f.into())).into()
+}
+
+pub struct Pages {
+    /// Each layer's each size, to be drawn into.
+    into: Vec<[wgpu::TextureView; 2]>,
+    /// The quarters being drawn into their pages.
+    quarters: wgpu::Buffer,
+}
+impl Pages {
+    /// `layers`: as many as are to be held; `fresh`: whether its world has craters to be kept (one without air): its pages are finer, 256 points a side, not 128.
+    pub fn new(device: &wgpu::Device, data: &mut Data, layers: usize, fresh: bool) -> Pages {
+        let side = 256;
+        let own = [layers as u32, if fresh { layers as u32 } else { 1 }];
+        let kinds: [wgpu::Texture; 2] = core::array::from_fn(|k| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(NAMES[k]),
+                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: own[k] },
+                mip_level_count: SIZES,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: [SLOPES, FRESH][k],
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            })
+        });
+        let whole = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
+        for (name, t) in NAMES.iter().zip(&kinds) {
+            data.pictures.insert((*name).into(), t.create_view(&whole));
+        }
+        let one = |t: &wgpu::Texture, layer, size| {
+            t.create_view(&wgpu::TextureViewDescriptor {
+                dimension: Some(wgpu::TextureViewDimension::D2),
+                base_mip_level: size,
+                mip_level_count: Some(1),
+                base_array_layer: layer,
+                array_layer_count: Some(1),
+                ..Default::default()
+            })
+        };
+        let each = |k: u32| core::array::from_fn(|t| one(&kinds[t], (k / SIZES).min(own[t] - 1), k % SIZES));
+        let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
+        let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 64 * 64, usage, mapped_at_creation: false });
+        Pages { into: (0..SIZES * layers as u32).map(each).collect(), quarters }
+    }
+    pub fn all(device: &wgpu::Device, data: &mut Data, fresh: bool) -> Pages {
+        Pages::new(device, data, PAGES, fresh)
+    }
+
+    /// These drawn, each into its layer. False: their program is not there yet.
+    pub fn make(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, by: (&Programs, &Groups, &Data), index: u32, these: &[Paging]) -> bool {
+        let (programs, groups, data) = by;
+        let (Some(Made::Draws(program)), Some((own, draw))) = (programs.get("pages", None), groups.own.get("pages")) else { return false };
+        for (k, p) in these.iter().enumerate() {
+            queue.write_buffer(&self.quarters, 64 * k as u64, bytemuck::bytes_of(&p.quarter));
+        }
+        let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
+        for (k, p) in these.iter().enumerate() {
+            for size in 0..SIZES {
+                let into = &self.into[(p.layer * SIZES + size) as usize];
+                let colours = [0, 1].map(|t| Some(wgpu::RenderPassColorAttachment { view: &into[t], depth_slice: None, resolve_target: None, ops }));
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("pages"), color_attachments: &colours, ..Default::default() });
+                for (g, group) in groups.shared.iter().enumerate() {
+                    pass.set_bind_group(g as u32, group, &[]);
+                }
+                pass.set_pipeline(program);
+                pass.set_bind_group(3, own, if *draw { &[0] } else { &[] });
+                pass.set_vertex_buffer(0, data.grid.slice(..));
+                pass.set_vertex_buffer(1, self.quarters.slice(..));
+                pass.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);
+                pass.draw_indexed(0..index, 0, k as u32..k as u32 + 1);
+            }
+        }
+        true
+    }
+}

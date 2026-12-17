@@ -13,4 +13,6 @@ struct Packed {
   @location(10) v_k: vec3f,
   @location(11) v_lie: vec3f,
   @location(12) v_north: vec3f,
+  // Its pages, and which quarter of its piece it is.
+  @location(13) @interpolate(flat) pages: vec3u,
 }

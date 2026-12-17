@@ -41,7 +41,7 @@ fn main_() {
     if (world_.craterRule_.y < 1e-3) {
       let dc_: vec3f = normalize(v_way);
       var wc_: vec4f;
-      craterFresh_ = craterFresh(v_q, dc_, mapAt(dc_, &wc_).x, px) * smoothstep(20.0, 50.0, world_.R_ * angleOf(length(dc_.xz), dc_.y));
+      craterFresh_ = bitcast<f32>(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y);
     }
   }
   coversHere(q_, v_at.y, mesh, px);
@@ -236,7 +236,7 @@ fn fromG() {
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
   v_out = octTo(c.w);
-  g_n = octTo(fetch_u_onceN(p, 0).x);
+  g_n = octTo(d.x);
   let zs: vec2f = unpack2x16float(d.z);
   v_north = vec3f(unpack2x16float(d.y), zs.x);
   let ld: vec2f = unpack2x16float(d.w);
@@ -285,7 +285,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
-  var c: vec3f = among(open, crownsHere(firsC_, groves, small, leafC_) * lumps, woods);
+  var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, fr.u_snow, cw0_);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)

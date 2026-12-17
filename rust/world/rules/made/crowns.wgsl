@@ -104,14 +104,14 @@ fn among(a: vec3f, b: vec3f, k: f32) -> vec3f {
 
 // Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare; the taiga's TAIGA_FIRS), stand by stand (groves: the noise there; three
 // trees in four their stand's kind, treePlaces.ts ONE_KIND), lost into their share as a pixel grows too big to see them (fine 1 to 0); none in the jungle
-// and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their tone, cover.ts tonesNow).
+// and the savanna (treePlaces.ts kindOf).
 fn firsBy(share: f32, groves: f32, fine: f32) -> f32 {
   let stood: f32 = 1.0 - smoothstep(share - 0.02, share + 0.02, smoothstep(0.03, 0.97, groves));
-  return mix(share, 0.75 * stood + 0.25 * share, fine);
+  return mix(share, 0.32000000000000006 * stood + 0.6799999999999999 * share, fine);
 }
 
-// Each wooded cover its own trees (CROWN_SHARES, coverCrowns): its broadleaves under its canopy's leaves now, its conifers a fir's, its flowers over them.
-fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
+// Each wooded cover its own trees (CROWN_SHARES, coverCrowns), in their own colours now, its flowers over them.
+fn crownsHere(firs: f32, groves: f32, fine: f32) -> vec3f {
   let some: f32 = firsBy(clamp(firs, 0.04, 0.96), groves, fine);
   var broad: vec3f = vec3f(0.0);
   var con: vec3f = vec3f(0.0);
@@ -271,8 +271,8 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
   }
   {
     let w: f32 = cw16_ + cw24_ + cw26_ + cw27_ + cw31_;
-    let b_: vec3f = crownTone(4).xyz;
-    let c_: vec3f = crownTone(0).xyz;
+    let b_: vec3f = coverCrown(1, 0);
+    let c_: vec3f = coverCrown(1, 1);
     broad += w * (1.0 - some) * b_ * b_;
     con += w * some * c_ * c_;
     fir += w * some;
@@ -282,8 +282,7 @@ fn crownsHere(firs: f32, groves: f32, fine: f32, leaf: vec3f) -> vec3f {
   all_ = max(all_, 1e-4);
   firs_ = fir / all_;
   // (Their light's mean, as among's: summed as their squares.)
-  let of_: vec3f = leaf / vec3f(0.228, 0.353, 0.173);
-  crown_ = (broad * of_ * of_ + con * fr.u_leaves[12] * fr.u_leaves[12]) / all_;
+  crown_ = (broad + con) / all_;
   crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all_));
   return crown_;
 }
@@ -312,7 +311,7 @@ fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
   if (gone >= 1.0) {
     t1_ = all_;
   } else {
-    t1_ = all_ / mix(woodGaps(full, up, 0.65), 1.0, gone);
+    t1_ = all_ / mix(woodGaps(full, up, 0.30), 1.0, gone);
   }
   return 1.0 - t1_;
 }
@@ -322,5 +321,5 @@ fn floorShare(wood: f32, soil: f32) -> f32 {
 }
 
 fn shadeOnFloor(full: f32, sun: f32) -> f32 {
-  return floor_ * (1.0 - woodGaps(full, sun, 0.65));
+  return floor_ * (1.0 - woodGaps(full, sun, 0.30));
 }

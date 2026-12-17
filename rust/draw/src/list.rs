@@ -8,7 +8,6 @@ pub enum Res {
     OneOverW,
     /// The land's depth, its marks with it (a stencil).
     Depth,
-    Normal,
     Colour,
     Tiles,
     Drawn,
@@ -27,7 +26,6 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
     Some(match name {
         "u_g" => Res::Packed,
         "u_w" => Res::OneOverW,
-        "u_onceN" => Res::Normal,
         "u_onceColor" => Res::Colour,
         "u_onceDepth" | "marks" => Res::Depth,
         "tiles" => Res::Tiles,
@@ -83,12 +81,11 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
 /// A frame, in its order. The marks: 1 the land, 2 a square of four that crosses an edge of it, then 1 and a tile's kind above it.
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
-    drawn("pack", &["pack"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
+    drawn("pack", &["pack", "coarse"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
     drawn("classify", &["classify"], &[Res::OneOverW], &[], Some((Res::Depth, Deep::Marks))),
-    drawn("relief", &["relief"], &[Res::Packed, Res::Depth], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
-    drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
+    drawn("colour", &["colour"], &[Res::Packed, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
     drawn("edges", &["near", "far"], &[Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     drawn("copy", &["copy"], &[Res::Colour, Res::Depth], &[(Res::Four, true)], Some((Res::FourDepth, Deep::New))),
     Pass { into: Into::Colours { colours: &[(Res::Four, false)], depth: Some((Res::FourDepth, Deep::On)), one: Some(Res::View) }, ..drawn("sky", &["sky"], &[], &[], None) },

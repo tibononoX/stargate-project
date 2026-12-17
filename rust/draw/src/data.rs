@@ -45,6 +45,7 @@ impl Data {
         }
         // (Where pieces are made: room for it only where a world's are, `Ground`.)
         buffers.insert("making".into(), buffer("making", &[], wgpu::BufferUsages::STORAGE));
+        buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
@@ -130,7 +131,7 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         })
     };
     HashMap::from([
-        ("held", one("held", [Held, Held], Mip::Nearest, None, 1)),
+        ("held", one("held", [Held, Held], Mip::Linear, None, 1)),
         ("rounds", one("rounds", [Repeat, Held], Mip::Nearest, None, 1)),
         ("shaded", one("shaded", [Held, Held], Mip::Nearest, Some(wgpu::CompareFunction::LessEqual), 1)),
         ("paint", one("paint", [Repeat, Repeat], Mip::Linear, None, 8)),

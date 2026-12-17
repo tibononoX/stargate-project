@@ -47,6 +47,7 @@ fn plain() -> Given {
         grid: [[0.0f32, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]].concat().iter().flat_map(|v| v.to_le_bytes()).collect(),
         index: [0u16, 1, 2, 2, 1, 3].iter().flat_map(|v| v.to_le_bytes()).collect(),
         near: 1,
+        fine: 0,
         all: 1,
         see,
     }

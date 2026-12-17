@@ -59,10 +59,14 @@ const told = (t) => t
 const parted = (n, p, t) => {
   // (The air's picture is divided by what its readers multiply it by: one number for both.)
   if (n === 'main_' && p === 'air') return t.replace('fr.u_farAir.z * light', 'light / max(fr.u_farAir.z, 1e-6)');
+  // (What the relief's pass made, its pieces' pages have: pass/pack.wgsl.)
+  if (n === 'fromG' && p === 'colour') return t.replace('fetch_u_onceN(p, 0).x', 'd.x');
   if (n !== 'main_' || p !== 'colour') return t;
   const out = t.replace(/ {2}if \(planet > 0\.0\) \{[\s\S]*?\n {2}\}\n/, '  if (planet > 0.0) {\n    c = farColours(c, n, px, home, way, open_, planet);\n  }\n');
   if (out === t) throw new Error('colour: no far colours to part');
-  return out;
+  const fresh = out.replace(/craterFresh_ = craterFresh\([^;]*;/, 'craterFresh_ = bitcast<f32>(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y);');
+  if (fresh === out) throw new Error('colour: no fresh craters');
+  return fresh;
 };
 
 const C = resolve(root, '../web/src/tuner/camera');

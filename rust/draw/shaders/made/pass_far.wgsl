@@ -307,7 +307,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let open: vec3f = among(among(meadow_, soilC_, soil_), fr.u_floor, floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
-  var c: vec3f = among(open, crownsHere(firsC_, groves, small, leafC_) * lumps, woods);
+  var c: vec3f = among(open, crownsHere(firsC_, groves, small) * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, fr.u_snow, cw0_);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)

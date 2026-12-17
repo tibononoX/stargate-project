@@ -5,4 +5,4 @@ pub mod nodes;
 pub mod round;
 
 pub use nodes::{Detail, Node};
-pub use round::{Land, Making, Quarter, ROOM, Seen};
+pub use round::{Land, Making, PAGES, Pages, Paging, Quarter, ROOM, Seen};

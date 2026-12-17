@@ -216,7 +216,7 @@ impl Order {
             Some(Into::Colours { colours, depth, .. }) => (colours, depth),
             _ => (&[][..], None),
         };
-        let targets = targets(colours, self.screen);
+        let targets = if self.base == "pages" { crate::pages::targets() } else { targets(colours, self.screen) };
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
@@ -236,7 +236,7 @@ impl Order {
                 module: &of_corners,
                 entry_point: Some("corners"),
                 compilation_options: options(&a),
-                buffers: if matches!(self.base, "pack" | "near" | "far" | "copy") { &buffers } else { &[] },
+                buffers: if matches!(self.base, "pack" | "coarse" | "near" | "far" | "copy" | "pages") { &buffers } else { &[] },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: depth.map(|(r, d)| deep(self.base, r, d)),
@@ -290,10 +290,10 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     let stencil = match base {
-        "pack" | "classify" => marks(C::Always, S::Replace, 0xff, 0xff),
+        "pack" | "coarse" | "classify" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
         "mark" => marks(C::Equal, S::Replace, 3, 0xff),
-        "relief" | "colour" | "near" | "far" => marks(C::Equal, S::Keep, 0xff, 0),
+        "colour" | "near" | "far" => marks(C::Equal, S::Keep, 0xff, 0),
         _ => wgpu::StencilState::default(),
     };
     let edges = matches!(base, "near" | "far");

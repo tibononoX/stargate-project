@@ -2,12 +2,13 @@
 use base::bytemuck::{self, Zeroable};
 use world::given::{Frame, Lattices};
 use world::pieces::round::give;
-use world::pieces::{Land, Making, ROOM};
+use world::pieces::{Land, Making, Pages as Which, ROOM};
 use world::tiles::{LEVELS, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size};
 use world::worlds::{Placed, Squares};
 
 use crate::data::Data;
 use crate::groups::Source;
+use crate::pages::{Pages, WHICH};
 use crate::programs::{Made, Programs};
 
 /// How many pieces may be made in a frame.
@@ -36,6 +37,7 @@ pub struct Ground {
     told: Vec<(wgpu::Buffer, wgpu::Buffer, wgpu::BindGroup)>,
     frame: Box<Frame>,
     lattices: Lattices,
+    pub pages: Pages,
 }
 
 impl Ground {
@@ -68,6 +70,8 @@ impl Ground {
             data.buffers.insert(name.into(), b.clone());
         }
         data.pieces = buffer("the pieces", 4 * ROOM as u64 * 64, U::VERTEX);
+        data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
+        let pages = Pages::all(device, data, p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3);
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
         let told = (0..MOST)
             .map(|_| {
@@ -76,7 +80,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices })
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages })
     }
 
     /// Its squares as they are now held: those that came put on the card, those that went forgotten.
@@ -163,6 +167,9 @@ pub struct Makes<'a> {
 /// The quarters drawn this beat, in their order.
 pub fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
     queue.write_buffer(&data.pieces, 0, bytemuck::cast_slice(&land.quarters));
+    if let Some(b) = data.buffers.get(WHICH) {
+        queue.write_buffer(b, 0, bytemuck::cast_slice(&land.pages_of));
+    }
 }
 
 fn cube(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, data: &[u8]) -> wgpu::TextureView {

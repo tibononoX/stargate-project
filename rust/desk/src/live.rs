@@ -55,6 +55,10 @@ pub fn made(card: &Card, pool: &Pool, scene: &mut Scene, which: Which) -> Result
         }
     }
     println!("its land in {:.2} s: {made} pieces, {beats} beats", from.elapsed().as_secs_f64());
+    println!("its pages: {:?}, {} quarters", land.paged(), land.quarters.len());
+    let mut d = [0; 24];
+    land.quarters.iter().for_each(|q| d[q[3] as usize & 63] += 1);
+    println!("its depths {d:?}");
     // (None of them fading in.)
     let w = worlds.get(id).ok_or("no world")?;
     land.beat(&p, &w.squares, &eye, 1e9, MOST);

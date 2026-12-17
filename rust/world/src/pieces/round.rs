@@ -1,7 +1,7 @@
 //! A world's pieces of land round an eye: kept as long as they are of use, each in a slot of its own, on the card too.
 use core::cmp::Ordering::Equal;
 
-use base::cache::{Cache, Found, Place};
+use base::cache::{Cache, Found, Place, Told};
 use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::round;
 
@@ -27,6 +27,12 @@ const BIG_FORMS: f64 = 70.0;
 const EXACT_FROM: usize = 13;
 /// How many pieces that wait are looked at in a beat.
 const LOOKED: usize = 24;
+/// Pages held, as many as the card has layers for; one more finely cut than this, m between its slopes, has nothing left to be kept (a pixel's relief fades in
+/// from 70 m: pages.wgsl).
+pub const PAGES: usize = 1024;
+const PAGED: f64 = 79.0;
+/// So coarse pieces are as wide as the screen's third from space: a page of theirs would be coarser than its pixels.
+const COARSE: usize = 2;
 /// How far from under the eye a volcano's lava is painted, m.
 const FIRES_SEEN: f64 = 600_000.0;
 
@@ -76,21 +82,48 @@ pub struct Making {
     pub slot: u32,
 }
 
+/// A page to be made: a quarter of a piece, as it would be drawn, and its place among the pages.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Paging {
+    pub quarter: Quarter,
+    pub layer: u32,
+}
+/// Where a quarter reads its finer relief: its own page and its parent's, each one number: the page, counted from 1 (0: none yet), how many times larger than
+/// the quarter the ground it holds (4 bits: 2 to that), and which part of it the quarter is, across and up (8 bits each). `bound.wgsl` `pageOf_` reads it.
+pub type Pages = [u32; 2];
+
+/// Which program draws a quarter first: the near part's, the far part's, the coarsest pieces'.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Near,
+    Far,
+    Coarse,
+}
+
 pub struct Land {
     bounds: Bounds,
     held: Cache<Node, Piece>,
+    /// A quarter's finer relief, kept once worked out (docs/rust-plan/03, The land's surface): by the piece that would be drawn in its place, were it cut.
+    pages: Cache<Node, ()>,
+    /// The finest piece whose quarters have any: past it, its own slopes hold all that can be seen.
+    paged: usize,
     detail: Detail,
     share: f64,
     ranges: (f64, Ranges),
     drawn: Vec<Drawn>,
     missing: Vec<(Node, f64)>,
     reads: Vec<TileKey>,
-    sorted: Vec<(bool, f64, Quarter)>,
+    sorted: Vec<(Part, f64, Quarter, Node)>,
     /// What is drawn this beat, the near part of the land's program first, `near` of them; each part's nearest first.
     pub quarters: Vec<Quarter>,
     pub near: usize,
-    /// What is to be made before it is drawn.
+    /// How many of them, from the first, have pages of their finer relief.
+    pub fine: usize,
+    /// Where each of them reads its finer relief, in the same order.
+    pub pages_of: Vec<Pages>,
+    /// What is to be made before it is drawn: pieces, then pages.
     pub making: Vec<Making>,
+    pub paging: Vec<Paging>,
     /// The map's squares the pieces that wait are made from.
     pub wanted: Vec<TileKey>,
     burning: Burning,
@@ -127,6 +160,8 @@ impl Land {
         Land {
             bounds: Bounds::new(&p.mapped.map),
             held: Cache::new("pieces of land", ROOM),
+            pages: Cache::new("pages", PAGES),
+            paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
             detail,
             share: 1.0,
             ranges: (1.0, Ranges::new(radius, detail)),
@@ -136,6 +171,9 @@ impl Land {
             sorted: Vec::with_capacity(4 * ROOM),
             quarters: Vec::with_capacity(4 * ROOM),
             near: 0,
+            fine: 0,
+            pages_of: Vec::with_capacity(4 * ROOM),
+            paging: Vec::with_capacity(16),
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
             burning: Burning { near: Vec::with_capacity(16), from: [0.0; 3], reach: 0.0, count: 0 },
@@ -143,7 +181,11 @@ impl Land {
     }
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
-        self.missing.len()
+        self.missing.len() + usize::from(self.pages.worth_waiting().is_some())
+    }
+    /// How its pages are.
+    pub fn paged(&self) -> Told {
+        self.pages.told()
     }
 
     /// A beat: the pieces an eye sees chosen, those it lacks to be made, `budget` at most, the coarsest first, then the nearest, each once its squares are there.
@@ -166,6 +208,7 @@ impl Land {
         choice.choose(&mut asked, &mut self.drawn);
         let used = asked.used;
         self.place(p, at, now);
+        self.page(p, at);
         let full = self.ask(p, squares, now, budget);
         let waiting = self.missing.len() - self.making.len();
         self.share = share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full);
@@ -215,21 +258,62 @@ impl Land {
             // (Its parent's slopes too, as it turns into it: gone through this beat, so it is there.)
             let parent = n.parent().and_then(|up| self.held.slot(up)).map_or(0, |s| s + 1);
             let fade = ((now - piece.since) / FADE).min(1.0);
-            let row = |v: V3, last: f64| [v[0] as f32, v[1] as f32, v[2] as f32, last as f32];
             for k in (0..4u32).filter(|k| d.quarters & (1 << k) != 0) {
-                let code = k + 4 * ((n.i & 1) + 2 * (n.j & 1));
-                let rows =
-                    [row(piece.middle, f64::from(depth as u32 + 64 * mask)), row(piece.along, code.into()), row(piece.across, fade), row(from, (slot + ROOM * parent) as f64)];
-                let mut q: Quarter = [0.0; 16];
-                q.chunks_exact_mut(4).zip(rows).for_each(|(to, r)| to.copy_from_slice(&r));
-                self.sorted.push((depth <= deep, near, q));
+                let q = quarter_of(p, &piece, n, k, [eye, [fade, f64::from(64 * mask), (slot + ROOM * parent) as f64]]);
+                let part = if depth <= COARSE {
+                    Part::Coarse
+                } else if depth <= deep {
+                    Part::Far
+                } else {
+                    Part::Near
+                };
+                self.sorted.push((part, near, q, n.child(k)));
             }
         }
         // (A piece's quarters in their own order.)
         self.sorted.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2[..3].partial_cmp(&b.2[..3]).unwrap_or(Equal)).then(a.2[7].total_cmp(&b.2[7])));
-        self.near = self.sorted.partition_point(|q| !q.0);
+        self.near = self.sorted.partition_point(|q| q.0 == Part::Near);
+        self.fine = self.sorted.partition_point(|q| q.0 < Part::Coarse);
         self.quarters.clear();
         self.quarters.extend(self.sorted.iter().map(|q| q.2));
+    }
+
+    /// The pages of what is drawn: each quarter's own and, as it turns into its parent, the one that holds it there; the nearest of the coarsest made first.
+    fn page(&mut self, p: &Placed, eye: V3) {
+        self.pages.beat();
+        for (_, near, _, part) in &self.sorted[..self.fine] {
+            let depth = usize::from(part.depth) - 1;
+            let worth = 1e3 - 10.0 * depth as f32 - (near / side_of(depth, p.globe.radius)).max(0.0) as f32;
+            if depth < self.paged {
+                self.pages.want(*part, worth);
+            }
+            if let Some(up) = part.parent().filter(|up| up.depth > 0 && depth <= self.paged) {
+                self.pages.want(up, worth + 10.0);
+            }
+        }
+        self.pages.settle();
+        self.paging.clear();
+        while self.paging.len() < PAGING {
+            let Some(part) = self.pages.to_make() else { break };
+            let (Some(n), Some(layer)) = (part.parent(), self.pages.slot(part)) else { break };
+            let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
+                self.pages.failed(part);
+                break;
+            };
+            let code = (part.i & 1) + 2 * (part.j & 1);
+            self.paging.push(Paging { quarter: quarter_of(p, piece, n, code, [eye, [1.0, 0.0, slot as f64]]), layer: layer as u32 });
+            self.pages.made(part, ());
+        }
+        let pages = &self.pages;
+        self.pages_of.clear();
+        self.pages_of.extend(self.sorted.iter().map(|(of, _, _, part)| {
+            if *of == Part::Coarse {
+                return [0; 2];
+            }
+            let depth = usize::from(part.depth) - 1;
+            let own = if depth < self.paged { page_for(pages, *part, *part) } else { 0 };
+            [own, part.parent().filter(|_| depth <= self.paged).map_or(0, |up| page_for(pages, up, *part))]
+        }));
     }
 
     fn burn(&mut self, p: &Placed, eye: &Seen) {
@@ -270,6 +354,33 @@ impl Burning {
         let within = 0.9 * side_of(depth, p.globe.radius);
         self.near.iter().enumerate().fold(0, |m, (n, f)| if p.globe.fires[*f].off(q) < within { m | (1 << n) } else { m })
     }
+}
+
+/// How many pages may be made in a beat.
+const PAGING: usize = 4;
+
+/// A quarter as it is drawn (`Quarter`): from where the eye is; how far it has come, which fires lie on it, its slots.
+fn quarter_of(p: &Placed, piece: &Piece, n: Node, quarter: u32, [eye, [fade, fires, slots]]: [V3; 2]) -> Quarter {
+    let l = long(piece.middle);
+    let from: V3 = core::array::from_fn(|k| piece.middle[k] / l * p.globe.radius - eye[k]);
+    let code = quarter + 4 * ((n.i & 1) + 2 * (n.j & 1));
+    let row = |v: V3, last: f64| [v[0] as f32, v[1] as f32, v[2] as f32, last as f32];
+    let rows = [row(piece.middle, f64::from(n.depth) + fires), row(piece.along, code.into()), row(piece.across, fade), row(from, slots)];
+    let mut q: Quarter = [0.0; 16];
+    q.chunks_exact_mut(4).zip(rows).for_each(|(to, r)| to.copy_from_slice(&r));
+    q
+}
+/// The page there is for `of`, itself or one that holds it, and which part of it `part` is.
+fn page_for(pages: &Cache<Node, ()>, of: Node, part: Node) -> u32 {
+    let at = match pages.get(of) {
+        Found::Own(()) => of,
+        Found::Above(up, ()) => up,
+        Found::Nothing => return 0,
+    };
+    let by = part.depth - at.depth;
+    let Some(slot) = pages.slot(at).filter(|_| by <= 8) else { return 0 };
+    let within = |v: u32| v & ((1 << by) - 1);
+    (slot as u32 + 1) | (u32::from(by) << 12) | (within(part.i) << 16) | (within(part.j) << 24)
 }
 
 /// What a piece's rule is given (`make.wgsl`): its middle, its steps, its spacing and its parent's, which of the map's levels they read.

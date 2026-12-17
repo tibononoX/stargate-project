@@ -41,6 +41,8 @@ pub struct Given {
     pub index: Vec<u8>,
     /// How many pieces are drawn, the first `near` of them by the near part of the land's program; how they are seen (a matrix's columns).
     pub near: u32,
+    /// The first of them that have pages of their finer relief: none, where no land is made here.
+    pub fine: u32,
     pub all: u32,
     pub see: [f32; 16],
 }
@@ -71,6 +73,7 @@ impl Given {
             grid: files.read("grid.bin")?,
             index: files.read("index.bin")?,
             near: 0,
+            fine: 0,
             all: 0,
             see: [0.0; 16],
         };

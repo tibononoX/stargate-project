@@ -16,7 +16,7 @@ export const VIEWS = {
   night: 'fly=1000&tilt=14&hour=1',
   dusk: 'fly=300&tilt=4&hour=18.2',
   space: 'fly=3000000&tilt=70&hour=12',
-  dry: 'seed=161&fly=1000&tilt=14&hour=10',
+  dry: 'seed=161&fly=4000&tilt=14&hour=10',
   cold: 'seed=66&fly=1000&tilt=14&hour=10',
   // (To be flown in: the afternoon, seen wider than the game has it, so that there is land to turn to.)
   'fly-1km': 'fly=1000&tilt=14&hour=15&fov=150',
@@ -62,13 +62,15 @@ export async function openGame({ app = process.env.STARGATE_DEV_APP, at, who, po
   await sized(...size);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: inject ? readFileSync(join(resolve(import.meta.dirname), 'inPage.js'), 'utf8') : 'navigator.getGamepads = () => [];' });
   /** To a view, waited for till its land is all made and its programs there. */
-  const go = async (view, most = 600_000) => {
+  const go = async (view, most = 240_000) => {
     await send('Page.navigate', { url: address(at, view) });
     const t = Date.now();
     while (Date.now() - t < most) {
       await wait(1000);
       const now = await evaluate('JSON.stringify({ ready: globalThis.landShot?.ready, once: globalThis.landShot?.once?.() })').catch(() => null);
-      if (now && JSON.parse(now).ready && JSON.parse(now).once?.now?.once === 2) return JSON.parse(now);
+      // (Low down its land is not drawn once a pixel: glTrial.ts ONCE_FROM.)
+      const high = Number(/fly=(\d+)/.exec(VIEWS[view])[1]) > 700;
+      if (now && JSON.parse(now).ready && (!high || JSON.parse(now).once?.now?.once === 2)) return JSON.parse(now);
     }
     throw new Error(`${view}: not ready in ${most / 1000} s: ${await evaluate('JSON.stringify(globalThis.landShot?.once?.())')}`);
   };

@@ -8,6 +8,8 @@ use crate::times::Times;
 #[derive(Clone, Copy, PartialEq)]
 enum Pieces {
     All,
+    Fine,
+    Coarse,
     Near,
     Far,
 }
@@ -102,7 +104,8 @@ impl Scene {
 
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
-            "pack" => self.pieces(p, base, 1, Pieces::All),
+            "pack" => self.pieces(p, base, 1, Pieces::Fine),
+            "coarse" if self.given.fine < self.given.all => self.pieces(p, base, 1, Pieces::Coarse),
             "near" if self.given.has_near() => self.pieces(p, base, 2, Pieces::Near),
             "far" => self.pieces(p, base, 2, Pieces::Far),
             "copy" => self.pieces(p, base, 0, Pieces::All),
@@ -147,6 +150,8 @@ impl Scene {
         p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
         let these = match which {
             Pieces::All => 0..self.given.all,
+            Pieces::Fine => 0..self.given.fine,
+            Pieces::Coarse => self.given.fine..self.given.all,
             Pieces::Near => 0..self.given.near,
             Pieces::Far => self.given.near..self.given.all,
         };

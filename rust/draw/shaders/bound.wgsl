@@ -56,7 +56,6 @@ struct Draw { u_see: mat4x4f }
 @group(3) @binding(0) var<uniform> dr: Draw;
 @group(3) @binding(1) var u_w: texture_2d<u32>;
 @group(3) @binding(2) var u_g: texture_2d_array<u32>;
-@group(3) @binding(3) var u_onceN: texture_2d<u32>;
 @group(3) @binding(4) var u_onceColor: texture_2d<f32>;
 @group(3) @binding(5) var u_onceDepth: texture_depth_2d;
 @group(3) @binding(6) var u_sunMap: texture_depth_2d;
@@ -77,10 +76,31 @@ const MAKING_: i32 = 14428;
 fn makingAt_(p: vec2i, side: i32, from_: i32) -> i32 { return fr.u_making.x / 1000 * MAKING_ + from_ + p.y * side + p.x; }
 fn fetch_u_fineHeights(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, FINE_, 1225)]; }
 fn fetch_u_fineRivers(p: vec2i, lod: i32) -> vec4u { return making[makingAt_(p, FINE_, 5714)]; }
+// Pieces' finer slopes, a quarter a page, its half sizes their own; how fresh its craters are there, on a world without air.
+@group(3) @binding(17) var u_pages: texture_2d_array<f32>;
+@group(3) @binding(18) var u_fresh: texture_2d_array<f32>;
+// Which pages each quarter drawn reads: its own, its parent's (world::pieces::round::Pages).
+@group(3) @binding(19) var<storage, read> pagesOf: array<vec2u>;
+// So many of a page's points to a pixel it is seen by, each way: read between its points, it is blurred less.
+const DENSE_: f32 = 1.2;
+// Where a page has a place of its quarter (0 to 1 each way), and the half size, as a pixel so many of its points wide sees it (their logarithm).
+fn pagedAt_(page: u32, at: vec2f, wide: f32) -> vec3f {
+  let by: f32 = f32((page >> 12u) & 15u);
+  return vec3f((at + vec2f(f32((page >> 16u) & 255u), f32(page >> 24u))) / exp2(by), clamp(wide - by, 0.0, f32(textureNumLevels(u_pages) - 1u)));
+}
+fn slopesKept_(page: u32, at: vec2f, wide: f32) -> vec2f {
+  if (page == 0u) { return vec2f(0.0); }
+  let p: vec3f = pagedAt_(page, at, wide);
+  return textureSampleLevel(u_pages, held, p.xy, i32(page & 4095u) - 1, p.z).xy;
+}
+fn freshKept_(page: u32, at: vec2f, wide: f32) -> f32 {
+  if (page == 0u || textureNumLayers(u_fresh) == 1u) { return 0.0; }
+  let p: vec3f = pagedAt_(page, at, wide);
+  return textureSampleLevel(u_fresh, held, p.xy, i32(page & 4095u) - 1, p.z).x;
+}
 fn fetch_u_w(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_w, p, lod); }
 fn size_u_w() -> vec2i { return vec2i(textureDimensions(u_w)); }
 fn fetch_u_g(p: vec3i, lod: i32) -> vec4u { return textureLoad(u_g, p.xy, p.z, lod); }
-fn fetch_u_onceN(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_onceN, p, lod); }
 fn fetch_u_onceColor(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_onceColor, p, lod); }
 fn fetch_u_onceDepth(p: vec2i, lod: i32) -> vec4f { return vec4f(textureLoad(u_onceDepth, p, lod)); }
 fn size_u_onceDepth() -> vec2i { return vec2i(textureDimensions(u_onceDepth)); }

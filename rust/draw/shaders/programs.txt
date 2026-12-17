@@ -10,8 +10,9 @@ tile 3
 # program: its vertices, its pixels, by which kinds
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
+draw coarse pass/pack_corners pass/coarse world
 draw classify pass/window pass/classify
-draw relief pass/window pass/relief world
+draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
 draw colour pass/window pass/colour world tile
 draw near pass/land_corners pass/near world

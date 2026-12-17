@@ -87,7 +87,6 @@ struct Frame {
   u_landSee: mat4x4f,
   u_landShaded: f32,
   u_laws: array<vec4f, 4>,
-  u_leaves: array<vec3f, 13>,
   u_level: i32,
   u_levelReach: vec4f,
   u_levelSeen: vec4f,

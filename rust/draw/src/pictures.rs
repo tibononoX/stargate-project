@@ -23,7 +23,7 @@ pub fn made(r: Res) -> Option<Made> {
     let four = |format| Made { samples: 4, usage: U::RENDER_ATTACHMENT, ..one(format, 4) };
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
-        Res::OneOverW | Res::Normal => one(F::R32Uint, 4),
+        Res::OneOverW => one(F::R32Uint, 4),
         Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
         Res::Four => four(COLOUR),
@@ -33,7 +33,7 @@ pub fn made(r: Res) -> Option<Made> {
     })
 }
 
-const PICTURES: [Res; 8] = [Res::Packed, Res::OneOverW, Res::Depth, Res::Normal, Res::Colour, Res::Four, Res::FourDepth, Res::View];
+const PICTURES: [Res; 7] = [Res::Packed, Res::OneOverW, Res::Depth, Res::Colour, Res::Four, Res::FourDepth, Res::View];
 
 /// Which memory each thing lies in: two that are never in use at once, and alike, share one.
 pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
