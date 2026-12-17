@@ -125,6 +125,7 @@ struct Frame {
   u_nearGround: vec2f,
   u_nearMoonLight: array<vec3f, 6>,
   u_nearMoons: array<vec4f, 6>,
+  u_nearTo: f32,
   u_night: vec3f,
   u_origin: mat3x3f,
   u_ozoneTakes: vec3f,

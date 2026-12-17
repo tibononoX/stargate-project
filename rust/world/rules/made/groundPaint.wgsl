@@ -207,7 +207,6 @@ fn fbm(uv: vec2f, period: i32, k: i32) -> f32 {
   return s / n;
 }
 
-// Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
 fn cells(uv: vec2f, period: i32, k: i32, rel: ptr<function, vec2f>) -> vec3f {
   let p: vec2f = uv * f32(period);
   let i: vec2i = vec2i(floor(p));

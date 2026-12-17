@@ -16,12 +16,13 @@ use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::card::Card;
 use crate::files::Folder;
+use crate::flown::Flown;
 use crate::fly::Fly;
 use crate::open;
 use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
-V: no waiting for the screen; P: what the last frames took; K: lose the card; F11; Escape.";
+F: on foot, or flying again; PageUp and PageDown: an hour later, or sooner (a whole world's alone); V: no waiting for the screen; P: what the last frames took; K: lose the card; F11; Escape.";
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
@@ -58,6 +59,8 @@ struct Running {
     screen: Screen,
     /// None only while it passes from a lost card to another.
     scene: Option<Scene>,
+    /// A whole world, in the place of a view.
+    flown: Option<Flown>,
     #[cfg(feature = "watch")]
     watch: crate::watch::Watch,
     profiler: Profiler,
@@ -105,17 +108,24 @@ impl Running {
         let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate Galaxy").with_inner_size(size)).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window)?;
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
-        let mut scene = open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?;
-        scene.resize(&screen.card.device, &screen.card.queue, [screen.config.width, screen.config.height])?;
+        let size = [screen.config.width, screen.config.height];
+        let (flown, mut scene) = if let Some(which) = o.told.world {
+            let (f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
+            (Some(f), s)
+        } else {
+            (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
+        };
+        scene.resize(&screen.card.device, &screen.card.queue, size)?;
         if o.told.full {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
         Ok(Running {
             window,
-            fly: Fly::new(scene.first_eye(), scene.height()),
+            fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             screen,
             scene: Some(scene),
+            flown,
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
             profiler: Profiler::new(4096),
@@ -139,7 +149,11 @@ impl Running {
         self.screen.surface = None;
         self.screen = Screen::new(&o.told, &self.window)?;
         let card = &self.screen.card;
-        self.scene = Some(scene.again(&card.device, &card.queue, &o.pool, self.screen.config.format)?);
+        let format = self.screen.config.format;
+        self.scene = Some(match &mut self.flown {
+            Some(f) => f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?,
+            None => scene.again(&card.device, &card.queue, &o.pool, format)?,
+        });
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
@@ -165,10 +179,10 @@ impl Running {
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
         }
-        self.draw()
+        self.draw(o)
     }
 
-    fn draw(&mut self) -> Result<(), String> {
+    fn draw(&mut self, o: &Opened) -> Result<(), String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(()) };
         let Some(surface) = &s.surface else { return Ok(()) };
@@ -189,11 +203,23 @@ impl Running {
             }
         };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
-        scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
         let into = frame.texture.create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
-        scene.draw(&mut encoder, Some(&into), s.times.as_mut());
+        let there = if let Some(f) = &mut self.flown {
+            let since = f.since();
+            f.go(&self.fly.hands(), f64::from(self.fly.speed), since);
+            f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
+        } else {
+            scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
+            true
+        };
+        if there {
+            scene.draw(&mut encoder, Some(&into), s.times.as_mut());
+        }
         s.card.queue.submit([encoder.finish()]);
+        if let Some(f) = &mut self.flown {
+            scene.sent(&mut f.over.back);
+        }
         if let Some(t) = &mut s.times {
             t.sent();
         }
@@ -208,10 +234,12 @@ impl Running {
             return;
         }
         let land: f64 = self.screen.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
-        let high = (self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]) / 1000.0;
+        let high = self.flown.as_ref().map_or_else(|| f64::from(self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]), Flown::high);
+        let goes = if self.flown.is_some() { "of its height a second" } else { "m/s" };
+        let height = if high < 1000.0 { format!("{high:.1} m") } else { format!("{:.1} km", high / 1000.0) };
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
         self.title = format!(
-            "Stargate Galaxy, {view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {high:.1} km up, {:.0} m/s",
+            "Stargate Galaxy, {view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {height} up, {:.2} {goes}",
             c.width, c.height, self.screen.card.name, self.fly.speed
         );
         self.window.set_title(&self.title);
@@ -224,6 +252,9 @@ impl Running {
         match key {
             KeyCode::Escape => events.exit(),
             KeyCode::Home => self.fly.eye = self.fly.first,
+            KeyCode::KeyF => self.flown.iter_mut().for_each(Flown::walk),
+            KeyCode::PageUp => self.flown.iter_mut().for_each(|f| f.later(1.0)),
+            KeyCode::PageDown => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::KeyK => s.card.lose(),
             KeyCode::KeyP => {
@@ -302,7 +333,11 @@ impl ApplicationHandler for App {
         if let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event)
             && r.fly.looking
         {
-            r.fly.turn(x, y, r.screen.config.width);
+            let wide = r.screen.config.width;
+            match &mut r.flown {
+                Some(f) => f.turn(x, y, wide),
+                None => r.fly.turn(x, y, wide),
+            }
         }
     }
 

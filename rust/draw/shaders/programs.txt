@@ -15,6 +15,9 @@ draw coarse pass/pack_corners pass/coarse world
 draw many pass/window pass/many
 draw skylight pass/window pass/skylight
 draw skyview pass/window pass/skyview
+# The ground's textures: draw/src/paint.rs.
+draw paint pass/window pass/paint
+draw halve pass/window pass/halve
 draw classify pass/window pass/classify
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile

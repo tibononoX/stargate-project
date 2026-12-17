@@ -16,6 +16,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
+  --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --crowns=1km      its woods' colours from afar as a view has them
   --clear           without clouds, fog or rain, at any hour
   --wide=1.0264     the tangent of half the window's width
@@ -37,6 +38,7 @@ pub struct Told {
     pub live: Option<Which>,
     pub world: Option<Which>,
     pub crowns: Option<String>,
+    pub tour: Option<f64>,
     pub from: From,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
@@ -81,6 +83,7 @@ impl Told {
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => t.world = Some(which(value).ok_or_else(wrong)?),
                 "--crowns" => t.crowns = Some(value.into()),
+                "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
                 "--clear" => t.from.clear = true,
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
@@ -104,7 +107,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        self.shot.is_none() && self.time.is_none() && self.weigh.is_none()
+        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.weigh.is_none()
     }
 }
 

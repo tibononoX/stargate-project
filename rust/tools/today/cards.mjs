@@ -12,7 +12,7 @@ const FORMATS = { 0x8814: 'rgba32float', 0x881a: 'rgba16float', 0x8058: 'rgba8un
 const PICTURES = ['u_map', 'u_water', 'u_climate', 'u_tiles', 'u_where', 'u_slopes', 'u_atlas', 'u_skyView', 'u_through', 'u_manyTimes', 'u_skyLight', 'u_landMap', 'u_gateWaves', 'u_farAirs', 'u_aurora', 'u_planetAirs', 'u_planetGrounds', 'u_planetNear', 'u_starCells', 'u_sunMap', 'u_sunMap2', 'u_sunMap3', 'u_ground'];
 
 /** The frame's block, as its shaders tell it: each number's place. */
-function places() {
+export function places() {
   const text = items(readFileSync(join(root, 'world/rules/made/blocks.wgsl'), 'utf8')).get('Frame').text;
   let at = 0;
   const out = [];
@@ -30,13 +30,15 @@ function places() {
 }
 const FRAME = places();
 
-for (const dir of views) if (existsSync(join(dir, 'frame.json'))) written(dir);
+if (process.argv[1] === import.meta.filename) for (const dir of views) if (existsSync(join(dir, 'frame.json'))) written(dir);
 
 function written(dir) {
   const frame = JSON.parse(readFileSync(join(dir, 'frame.json'), 'utf8'));
   const card = join(dir, 'card');
   mkdirSync(card, { recursive: true });
   const put = (name, data) => void writeFileSync(join(card, name), data);
+  // (Ours, where the ground's textures end: a little past their reach, from high enough.)
+  for (const { uniforms: u } of frame.draws) if (u.u_nearGround) u.u_nearTo = { size: 1, v: [1.25 * u.u_nearGround.v[1]] };
   const of = (name) => frame.draws.map((d) => d.uniforms[name]).find((u) => u)?.v;
   const airless = frame.draws.some((d) => d.kind === 'colour') && !readFileSync(join(dir, `program${frame.draws.find((d) => d.kind === 'colour').program}.frag`), 'utf8').includes('airLight(u_frame[1]');
   const lines = [`size ${frame.size.join(' ')}`, `kind ${airless ? 'airless' : 'living'}`];

@@ -11,7 +11,7 @@ use draw::scene::Scene;
 use rules::environment::time_at;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use rules::weather::WeatherKind;
-use world::moment::{At, Chart, LOOKS, Moment, Over, View};
+use world::moment::{At, Back, Chart, LOOKS, Moment, Over, View};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which, World, Worlds};
 
@@ -66,9 +66,16 @@ pub struct Flown {
     pace: f64,
     still: bool,
     forced: Option<WeatherKind>,
-    moment: Moment,
+    pub moment: Moment,
     began: Instant,
     last: Instant,
+}
+
+fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+    let kind = if over.sky.airless() { "airless" } else { "living" };
+    let mut scene = open::opened(card, pool, Given::empty(window.0, kind), window.1, trust)?;
+    scene.over(&card.device, &card.queue, over)?;
+    Ok(scene)
 }
 
 impl Flown {
@@ -89,9 +96,7 @@ impl Flown {
         let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
         let over = Over::new(place.clone(), None, Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        let kind = if over.sky.airless() { "airless" } else { "living" };
-        let mut scene = open::opened(card, pool, Given::empty(window.0, kind), window.1, trust)?;
-        scene.over(&card.device, &card.queue, &over)?;
+        let scene = scene_of(card, pool, &over, window, trust)?;
         let now = from.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0));
         let time = from.hour.map_or(now, |h| time_at(&place.gate.env.day, h, 0.0, now));
         let [x, z, high, yaw, pitch] = from.place;
@@ -103,6 +108,20 @@ impl Flown {
         Ok((Flown { worlds, id, over, stars, at, walks: false, wide, time, pace: from.pace, still, forced, moment, began, last }, scene))
     }
 
+    /// On another card, the last one lost: its land to be made again, its light read again.
+    pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+        self.over.land = Land::new(&self.over.place, Detail::default());
+        self.over.back = Back::default();
+        let mut scene = scene_of(card, pool, &self.over, window, trust)?;
+        if let Some(g) = &self.over.galaxy {
+            scene.stars(&card.device, &card.queue, g)?;
+        }
+        Ok(scene)
+    }
+    /// So many hours of its clock later.
+    pub fn later(&mut self, hours: f64) {
+        self.time += hours / 24.0 * self.over.place.gate.env.day.minutes * 60_000.0;
+    }
     pub fn turn(&mut self, x: f64, y: f64, wide: u32) {
         let each = 2.0 * f64::from(self.wide) / f64::from(wide);
         self.at.yaw -= x * each;
@@ -155,7 +174,7 @@ impl Flown {
             }
         }
         let size = scene.size();
-        let view = View { walks: self.walks, wide: self.wide, tall: size[1] as f32 / size[0] as f32 };
+        let view = View { walks: self.walks, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let (place, r) = (self.over.place.clone(), self.over.radius());
         let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0), reach: REACH };
         self.worlds.beat(&[(self.id, on)], pool);
@@ -191,7 +210,12 @@ impl Flown {
             card.queue.submit([encoder.finish()]);
             scene.sent(&mut self.over.back);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-            let waits = !there || self.stars.is_some() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none();
+            let waits = !there
+                || self.stars.is_some()
+                || self.over.land.waiting() > 0
+                || self.over.back.light.is_none()
+                || self.over.back.read.is_none()
+                || self.over.back.ground.is_none();
             still = if waits { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 return Err(format!("{} pieces still wait", self.over.land.waiting()));

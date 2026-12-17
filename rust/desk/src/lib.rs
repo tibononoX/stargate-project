@@ -7,6 +7,7 @@ pub mod kept;
 pub mod live;
 pub mod open;
 pub mod told;
+pub mod tour;
 #[cfg(feature = "watch")]
 pub mod watch;
 pub mod weigh;

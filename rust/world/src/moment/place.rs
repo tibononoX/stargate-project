@@ -103,6 +103,11 @@ impl At {
     fn look(&self) -> V3 {
         [-sin(self.yaw) * cos(self.pitch), -sin(self.pitch), -cos(self.yaw) * cos(self.pitch)]
     }
+    /// Where it looks, as the sky has its ways: right, up, ahead.
+    pub fn in_sky(&self) -> V3 {
+        let [right, up, back] = self.look();
+        [right, up, -back]
+    }
     /// Gone so far, m: right, up and back as the land lies under it, straight.
     pub fn gone(&self, chart: &Chart, by: V3, radius: f64) -> At {
         let frame = chart.frame(self.up);

@@ -21,6 +21,7 @@ use crate::ground::{self, Ground, Makes};
 use crate::groups::{Groups, Source};
 use crate::list::{FRAME, Res, needed};
 use crate::pages::Pages;
+use crate::paint::Paint;
 use crate::pictures::Pictures;
 use crate::programs::{Programs, Trust};
 use crate::tables::Tables;
@@ -53,6 +54,7 @@ struct Whole {
     tables: Tables,
     airs: wgpu::Texture,
     sky: wgpu::Buffer,
+    paint: Paint,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -120,8 +122,9 @@ impl Scene {
             mapped_at_creation: false,
         });
         let tables = Tables::new(device, &self.programs, &mut self.data, o.sky.air.top)?;
+        let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.sky.seed)?;
         self.live(device, queue, &o.place)?;
-        self.whole = Some(Whole { tables, airs, sky });
+        self.whole = Some(Whole { tables, airs, sky, paint });
         self.sky_group(device)
     }
     /// Its stars, which come after it.
@@ -153,6 +156,9 @@ impl Scene {
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         self.climbed |= m.frame.u_farAir.w > 0.5;
+        if let Some((none, _)) = self.groups.own.get("paint") {
+            w.paint.draw(encoder, &self.programs, &self.groups.shared, none);
+        }
         w.tables.draw(queue, encoder, &self.programs, &self.groups, m)
     }
     /// Once the frame is the card's: what it is to send back asked for; what has come since, taken.
@@ -160,6 +166,10 @@ impl Scene {
         if let Some(w) = &mut self.whole {
             w.tables.sent();
             w.tables.back(back);
+            w.paint.sent();
+            if let Some(means) = w.paint.back() {
+                back.ground = Some(means);
+            }
         }
     }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
@@ -226,6 +236,10 @@ impl Scene {
     }
     pub fn size(&self) -> [u32; 2] {
         self.pictures.size
+    }
+    /// Its ground's textures, once it is a world drawn whole.
+    pub fn painted(&self) -> Option<&wgpu::Texture> {
+        self.whole.as_ref().map(|w| w.paint.texture())
     }
     /// What the view's data and the frame's pictures take on the card, bytes.
     pub fn bytes(&self) -> [u64; 2] {

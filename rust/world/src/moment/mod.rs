@@ -20,7 +20,7 @@ use crate::sky::eye::{Opened, Read, Round};
 use crate::sky::given::{AIR_TEXELS, Seen as Opening, give_first_crowns, give_galaxy, give_light, planet_airs};
 use crate::sky::light::{SkyLight, land_around};
 use crate::sky::seasons::Now;
-use crate::sky::{Eye, Hour, PLANETS, Sky};
+use crate::sky::{Eye, Hour, ORBIT_FROM, PLANETS, Sky};
 use crate::tiles::LEVELS;
 use crate::worlds::{Ground, NONE, Placed, Squares, reach_of};
 
@@ -28,6 +28,9 @@ pub use place::{At, Chart, LOOKS};
 
 /// What today's options are told as, till there are some: how near the ground's textures are read, m; its grass's and its woods' reach; its stones' depth.
 const NEAR_GROUND: [f32; 2] = [130.0, 235.0];
+/// Under so high over the ground, m (a world without water: the second), they are laid wherever a pixel is under so wide there; over it, a little past their reach.
+const LOW: [f64; 2] = [700.0, 3000.0];
+const LAID: f32 = 2.58;
 const GRASS: f32 = 750.0;
 const TREES: f64 = 6500.0;
 const PARALLAX: f32 = 10.0;
@@ -42,13 +45,19 @@ pub struct View {
     pub walks: bool,
     pub wide: f32,
     pub tall: f32,
+    /// How many pixels wide.
+    pub across: u32,
 }
 /// What the card has read back, as it comes: the sky's light on the land, once a world; the sky's picture's mean light, every few beats.
 #[derive(Clone, Debug, Default)]
 pub struct Back {
     pub light: Option<SkyLight>,
     pub read: Option<Read>,
+    /// The ground's textures' means, once they are painted.
+    pub ground: Option<[V4<f32>; LAYERS]>,
 }
+/// Eleven materials of the ground, two ways each.
+pub const LAYERS: usize = 22;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {
     pub frame: Box<Frame>,
@@ -83,6 +92,7 @@ pub struct Over {
     /// The star's light through its air, by its height and the place's: what the card reads.
     pub through: Vec<V4<f32>>,
     opened: Opened,
+    stars: f64,
     tones: Box<Now>,
     ground: Ground,
     /// The ground under the eye, over the gate's, m: as last read.
@@ -104,6 +114,7 @@ impl Over {
             crowns: None,
             through: air_mass_table(&sky.air),
             opened: Opened::default(),
+            stars: 1.0,
             tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
             ground: Ground::new(size),
             under: 0.0,
@@ -148,13 +159,16 @@ impl Over {
         self.look_round(at);
         let none = SkyLight { values: Vec::new(), top: 1.0 };
         let table = self.back.light.as_ref();
+        // (Out in space a sun is in the eye by where that looks.)
+        let look = (!v.walks && at.y > ORBIT_FROM).then(|| at.in_sky());
         if let Some(t) = table {
-            let round = Round { reflects: rules::light::lum(self.around), lamps: [0.0; 3], sun_seen: 1.0, look: None, room: None };
+            let round = Round { reflects: rules::light::lum(self.around), lamps: [0.0; 3], sun_seen: 1.0, look, room: None };
             let want = self.sky.wanted(&self.hour, &eye, t, self.back.read, &round);
             self.opened = self.opened.settled(want.open, None, s);
+            self.stars = want.stars;
         }
         let adapt = self.opened.adapt;
-        let seen = Opening { adapt, drawn_at: adapt, stars: 1.0, sun_seen: 1.0, look: None };
+        let seen = Opening { adapt, drawn_at: adapt, stars: self.stars, sun_seen: 1.0, look };
         let f = &mut *out.frame;
         self.sky.give(&self.hour, &eye, &seen, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
@@ -197,7 +211,12 @@ impl Over {
         f.u_gateAt = V2::new(x, z);
         f.u_way = bytemuck::cast::<[f32; 12], [Pad; 3]>(eye::way(&looks(at, v), v.tall));
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);
+        let low = eye.high < LOW[usize::from(self.place.mapped.map.kit.no_water > 0.5)];
+        f.u_nearTo = if low { LAID * v.across as f32 / (0.7 * 2.0 * v.wide) } else { 1.25 * NEAR_GROUND[1] };
         f.u_treesTo = if eye.aloft.is_some() && eye.high >= TREES { 0.0 } else { TREES as f32 };
+        if let Some(means) = &self.back.ground {
+            (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
+        }
         f.u_fade = [V4::new(1.0, 1.0, 1.0, 1.0); 32];
         let km = r / 1000.0;
         let focus = aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r));

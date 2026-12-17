@@ -218,6 +218,7 @@ impl Order {
         };
         let targets = match self.base {
             "pages" => crate::pages::targets(),
+            "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             _ => targets(colours, self.screen),
         };

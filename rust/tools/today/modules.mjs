@@ -50,6 +50,7 @@ for (const p of passes)
 /** Told another way, so that a kind of world or of tile may leave it out by a module of its own. */
 const told = (t) => t
   .replace(/fr\.u_in\[(\w+)\]/g, 'lattices.within[$1].xyz').replace(/fr\.u_cell\[(\w+)\]/g, 'lattices.cell[$1].xyz')
+  .replaceAll('* fr.u_nearGround.y * 1.25 > 1.0', '* fr.u_nearTo > 1.0')
   .replaceAll('(fr.u_fireCount > 0 && fireMask_ != 0)', 'burns()')
   // (Our depth grows towards the eye, 0 where nothing is: piece.wgsl `placed`.)
   // (A hair under 0 where the star is right behind the eye: a power of it has no value.)
@@ -98,6 +99,8 @@ for (const [n, { notes, texts }] of all) {
 
 // The frame's numbers, all the passes' in one block; the game's own blocks.
 const uniforms = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => !['u_see', 'u_in', 'u_cell'].includes(u.name)).map((u) => [u.name, u]));
+// (Ours: as far as the ground's textures are laid, m, whatever its edges: today's game draws its land another way low down, glTrial.ts ONCE_FROM.)
+uniforms.set('u_nearTo', { ...uniforms.get('u_parallax'), name: 'u_nearTo' });
 const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
 const blocks = new Map(passes.flatMap((p) => p.t.blocks).filter((b) => b.name !== 'World_').map((b) => [b.name, b]));
 put('blocks', 'Frame', '', struct);

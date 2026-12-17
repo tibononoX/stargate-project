@@ -2,6 +2,8 @@ use std::collections::HashSet;
 use std::time::Instant;
 
 use packet::Eye;
+
+use crate::flown::Hands;
 use winit::keyboard::KeyCode;
 
 /// Half as wide as the game sees, degrees.
@@ -24,6 +26,16 @@ impl Fly {
         Fly { eye: first, first, speed: (0.4 * high).clamp(40.0, 20_000.0), held: HashSet::new(), looking: false, last: Instant::now() }
     }
 
+    /// Over a whole world, whose own place it has (`Flown`): its speed a share of how high one is, a second.
+    pub fn over() -> Fly {
+        Fly { speed: 0.5, ..Fly::new(Eye { yaw: 0.0, pitch: 0.0, at: [0.0; 3], wide: 1.0 }, 0.0) }
+    }
+    /// What the keys held ask.
+    pub fn hands(&self) -> Hands {
+        let held = |k| f64::from(u8::from(self.held.contains(&k)));
+        let go = [held(KeyCode::KeyD) - held(KeyCode::KeyA), held(KeyCode::Space) - held(KeyCode::ControlLeft), held(KeyCode::KeyW) - held(KeyCode::KeyS)];
+        Hands { go, fast: 1.0 + 4.0 * held(KeyCode::ShiftLeft) }
+    }
     /// Carried on by the keys that are held.
     pub fn on(&mut self) {
         let dt = self.last.elapsed().as_secs_f32().min(0.1);
@@ -41,7 +53,7 @@ impl Fly {
         self.eye.pitch = (self.eye.pitch + y as f32 * each).clamp(-1.55, 1.55);
     }
     pub fn faster(&mut self, by: f32) {
-        self.speed = (self.speed * 1.2f32.powf(by)).clamp(1.0, 200_000.0);
+        self.speed = (self.speed * 1.2f32.powf(by)).clamp(0.02, 200_000.0);
     }
     pub fn let_go(&mut self) {
         self.held.clear();

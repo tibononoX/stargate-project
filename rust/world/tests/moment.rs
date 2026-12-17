@@ -63,7 +63,7 @@ fn the_card_is_told_the_land_as_today() {
             std::thread::sleep(Duration::from_millis(1));
             assert!(from.elapsed() < Duration::from_secs(30), "{:?}", worlds.get(id).unwrap().squares.told());
         }
-        let v = View { walks: false, wide: seen.wide, tall: 1440.0 / 2560.0 };
+        let v = View { walks: false, wide: seen.wide, tall: 1440.0 / 2560.0, across: 2560 };
         let time = time_at(&p.gate.env.day, number("hour").unwrap_or(10.0), 0.0, number("now").unwrap());
         let squares = &worlds.get(id).unwrap().squares;
         over.land.beat(&p, squares, &over.seen(&at, &v), 0.0, 16);

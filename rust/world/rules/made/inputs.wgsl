@@ -595,6 +595,12 @@ fn apartOf_(i: i32) -> f32 {
   return select(select(select(select(select(select(select(select(select(select(select(0.0, 1.0, i == 31), 1.0, i == 30), 1.0, i == 29), 1.0, i == 26), 1.0, i == 24), 1.0, i == 22), 1.0, i == 21), 1.0, i == 19), 1.0, i == 16), 1.0, i == 9), 1.0, i == 7);
 }
 
+// Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
+fn fainter_(w: f32, x: f32) -> f32 {
+  let t: f32 = clamp(x / w, 0.0, 1.0);
+  return t * (3.0 - 2.0 * t);
+}
+
 // Flat tones with a soft edge a texel or so wide (crisp, never photographic).
 fn edged_(e: f32, v: f32) -> f32 {
   return smoothstep(e - 0.02, e + 0.02, v);
@@ -628,7 +634,7 @@ fn painted(uv: vec2f) -> vec2f {
     let pebble: f32 = dome(rel, 0.18 + 0.06 * s.z) * step(0.7, s.z);
     let g: vec3f = cells(uv, 96, 15, &rel);
     let grit: f32 = dome(rel, 0.3) * step(0.4, g.z);
-    let crack: f32 = v * (1.0 - smoothstep(0.0, 0.04, c.y - c.x)) * edged_(0.5, fbm(uv, 8, 17));
+    let crack: f32 = v * (1.0 - fainter_(0.04, c.y - c.x)) * edged_(0.5, fbm(uv, 8, 17));
     let grain: f32 = fbm(uv, 10, 13);
     let fine: f32 = fbm(uv, 48, 19);
     return vec2f(0.46 + 0.14 * edged_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
@@ -742,7 +748,7 @@ fn painted(uv: vec2f) -> vec2f {
     let fine: f32 = dome(rel, 0.5);
     let p: vec3f = cells(uv, 18, 85, &rel);
     let pebble: f32 = dome(rel, 0.3) * step(0.78, p.z);
-    let gap: f32 = 1.0 - smoothstep(0.0, 0.1, g.y - g.x);
+    let gap: f32 = 1.0 - fainter_(0.1, g.y - g.x);
     return vec2f(0.4 + 0.24 * g.z + 0.06 * (f.z - 0.5) - 0.14 * gap + 0.06 * pebble, max(0.55 * stone, max(0.25 * fine, 0.85 * pebble)) - 0.08 * gap + 0.05 * fbm(uv, 64, 87));
   }
   if (fr.u_paint_material == 9) {
@@ -762,7 +768,7 @@ fn painted(uv: vec2f) -> vec2f {
   // Mud: smooth, wetter (darker) hollows, lumps, dried cracks in its second variant.
   let m: f32 = fbm(uv, 8, 1);
   let c: vec3f = cells(uv, 12, 3, &rel);
-  let crack: f32 = v * (1.0 - smoothstep(0.0, 0.05, c.y - c.x));
+  let crack: f32 = v * (1.0 - fainter_(0.05, c.y - c.x));
   let l: vec3f = cells(uv, 30, 61, &rel);
   let lump: f32 = dome(rel, 0.4) * step(0.5, l.z);
   let wet: f32 = 1.0 - edged_(0.42, m);

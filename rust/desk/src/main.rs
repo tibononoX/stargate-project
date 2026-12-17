@@ -5,7 +5,7 @@ use base::jobs::Pool;
 use desk::card::Card;
 use desk::files::{Folder, root};
 use desk::told::{By, HELP, Told};
-use desk::{bench, flown, fly, live, open, weigh, window};
+use desk::{bench, flown, fly, live, open, tour, weigh, window};
 use draw::given::Given;
 use draw::scene::Scene;
 use packet::{Eye, Packet};
@@ -31,7 +31,7 @@ fn run(t: Told) -> Result<(), String> {
         return whole(&t, &root);
     }
     let folder = root.join("worlds").join(&t.view).join("card");
-    if !folder.join("view.txt").exists() {
+    if t.world.is_none() && !folder.join("view.txt").exists() {
         return Err(format!("no view {}: rust/docs/recipes/a-view-of-today.md", t.view));
     }
     let pool = Pool::for_this_computer();
@@ -86,8 +86,14 @@ fn whole(t: &Told, root: &std::path::Path) -> Result<(), String> {
     if let Some(n) = t.time {
         println!("{}", bench::timed(&card, &mut scene, n)?.told());
     }
+    if let Some(s) = t.tour {
+        println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
+        return Ok(());
+    }
     if let Some(to) = &t.shot {
         std::fs::write(to, bench::picture(&card, &mut scene)?).map_err(|e| format!("{to}: {e}"))?;
+        // (What it was told, for tools/today/told.mjs.)
+        std::fs::write(format!("{to}.frame"), bytemuck::bytes_of(&*flown.moment.frame)).map_err(|e| e.to_string())?;
     }
     Ok(())
 }

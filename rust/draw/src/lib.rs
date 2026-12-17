@@ -8,6 +8,7 @@ pub mod ground;
 mod groups;
 pub mod list;
 pub mod pages;
+pub mod paint;
 pub mod pictures;
 pub mod programs;
 pub mod scene;
