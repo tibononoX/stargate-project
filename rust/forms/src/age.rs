@@ -225,3 +225,35 @@ impl Whole {
         }
     }
 }
+
+/// A tree's look at one moment of its year: its leaves' colours, as so many times those it is painted in (the first for a leaf whose own number is 0, the
+/// second for 1), and how many of its leaves are on it (0 to 1: those whose number is under it).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Look {
+    pub tone: [crate::bark::V3; 2],
+    pub leaves: f64,
+}
+impl Whole {
+    /// As its year has it at `phase` (0 its spring's equinox, a quarter its summer's middle); a dead one, no leaf, ever.
+    pub fn look(&self, phase: f64, age: Age) -> Look {
+        let (c, y) = (&self.colours, &self.year);
+        if age.dead() {
+            return Look { tone: c.dead, leaves: 0.0 };
+        }
+        let at = |v: &[f64]| crate::year::LeafYear::at(v, phase);
+        let (leaves, fresh, turned) = (at(&y.leaves), at(&y.fresh), at(&y.turned));
+        let blend = |a: crate::bark::V3, b: crate::bark::V3, t: f64| mix(a, b, t.clamp(0.0, 1.0));
+        let white = [1.0; 3];
+        if self.habit == crate::year::Habit::Keeps {
+            // (A little darker in the cold is the light's part: the crown's newest shoots alone show here.)
+            return Look { tone: [blend(white, c.fresh[0], 0.6 * fresh), blend(white, c.fresh[1], fresh)], leaves: 1.0 };
+        }
+        if leaves < c.held.max(0.03) {
+            return Look { tone: c.dead, leaves: c.held };
+        }
+        // (Those still on it when most have gone are dead already.)
+        let gone = if turned > 0.9 { 1.0 - leaves / 0.5 } else { 0.0 };
+        let tone = |k: usize| blend(blend(blend(white, c.fresh[k], fresh), c.turns[k], turned), c.dead[k], gone);
+        Look { tone: [tone(0), tone(1)], leaves }
+    }
+}

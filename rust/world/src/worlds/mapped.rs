@@ -65,6 +65,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
     }
+    /// Its own trees: the species of each kind it grows (none where nothing grows).
+    pub fn trees(&self) -> Option<numbers::trees::WorldTrees> {
+        let f = &self.facts;
+        numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
+    }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out);
     }

@@ -19,10 +19,12 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/tests/places.rs`
 - `world/tests/common/stand.rs`
 - `world/tests/patch.rs`
+- `world/src/woods.rs`
+- `world/tests/woods.rs`
 
-**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`).
+**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). The trees standing near an eye, read apart: `woods::Woods` (`hold`, `standing`), `Standing` (`way`, `on` a chart), `draw_of`, `AGES`. All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`).
 
-Door sum: `05cffda8`
+Door sum: `d8471197`
 
 ## In and out
 
@@ -32,6 +34,7 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 - Trees: each cell says what would grow there (`places`), eight cells more all round. Then no tree stands under one that comes before it (`roof`, three more all round), then the lower storey in its gaps (`under`).
 - Big things: what may lie there (`places`), then clear of the trees and of one another (`lies`). Small ones: `places` alone, on cells four times narrower.
+- Near an eye (`woods.rs`): the tiles within reach, each made once and kept while the eye is near (its squares made as it is: some 15 ms a tile); each cell that holds a tree read apart: where it is among its face's cells (16 bits each way across its block), its foot (a float's bits, over the gate's ground), its size (7 bits, hundredths), which of the pool (9 bits: its kind times seven and its age), the south's seasons (a bit), its ground's climb along its face's two ways (a byte each), its turn and its light (its own draw). `Standing::on` lays it on a chart and turns its climbs into slopes along the chart's x and z. Not yet: the trees the gate keeps off, those across a face's edge.
 - The rules are today's shaders, put in our language by `tools/today/places.ts` and `modules.mjs`: their parts are in `world/rules/made/`. `boundLists` stands in for the card's textures: lists, so that the processor reads the same.
 
 ## What is modular
@@ -42,6 +45,7 @@ A kind more, or where it grows: in today's tables while today's game leads, and 
 
 - The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
 - The same from the seed alone, its map and its squares made here: `what_stands_by_a_seed_alone_is_today_s`.
+- Round world 3000's gate a wood stands, each tree's foot on its ground: `the_trees_near_a_gate_stand_on_its_ground`.
 - A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
 
 **One stands where it should not?** By layers, each test with today's own below it: the rule (`trees_and_stones_stand_where_today_s_do`), what it is given (`a_tile_is_given_what_today_s_is`), the squares (`a_tile_made_here_is_today_s`), the map (`the_maps_are_today_s`). The first that fails is at fault.

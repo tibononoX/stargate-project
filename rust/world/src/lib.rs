@@ -24,4 +24,5 @@ pub mod patch;
 pub mod pieces;
 pub mod sky;
 pub mod tiles;
+pub mod woods;
 pub mod worlds;
