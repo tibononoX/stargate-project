@@ -2,8 +2,8 @@ use base::stream::Stream;
 use base::sums::{log, pow};
 use serde::Serialize;
 
-use super::builds::{Conifer, Tuft};
-use super::place::{Asks, Habit, Mark, TreePlace, TreeWorld, clamp, lerp};
+use crate::builds::{Conifer, Tuft};
+use crate::place::{Asks, Habit, Mark, TreePlace, TreeWorld, clamp, lerp};
 
 /// What sort of tree a place asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 base = { path = "../base" }
+forms = { path = "../forms" }
 packet = { path = "../packet" }
 rules = { path = "../rules" }
 serde.workspace = true

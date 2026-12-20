@@ -1,5 +1,5 @@
 use super::covers::Cover;
-use super::forms::{BAOBAB, BEECH, BLOSSOM, LARCH, PINE};
+use super::own_forms::{BAOBAB, BEECH, BLOSSOM, LARCH, PINE};
 use crate::map::covers::QuickBiome as Q;
 
 /// The trees' kinds: a place each to fill, which a world's own species does. Their order is the card's.

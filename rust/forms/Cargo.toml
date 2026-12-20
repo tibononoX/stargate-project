@@ -1,0 +1,17 @@
+[package]
+name = "forms"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base = { path = "../base" }
+rules = { path = "../rules" }
+serde.workspace = true
+
+[dev-dependencies]
+today = { path = "../today" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,8 +1,8 @@
 use base::stream::Stream;
 use base::sums::{pow, round};
 
-use super::place::{Mark, TreePlace, clamp, lerp, within};
-use super::species::{Form, Sort};
+use crate::place::{Mark, TreePlace, clamp, lerp, within};
+use crate::species::{Form, Sort};
 
 /// Leaves in a tuft, on a stem or on each of its forks: a palm, a tree fern, a forked tree. What of it its size hangs on, m.
 pub struct Tuft {

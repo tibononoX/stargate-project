@@ -1,10 +1,7 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
-mod builds;
 pub mod covers;
-pub mod forms;
 pub mod kinds;
-pub mod place;
-pub mod species;
+pub mod own_forms;
 pub mod trees;
 
 use std::f64::consts::PI;
@@ -100,7 +97,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
     let locked = world.env.day.locked.is_some();
     let (bulge, look, shift) = bulges_of(world.seed);
     let (kit, c) = (&map.kit, &map.craters);
-    let forms = forms::forms_of(world.seed);
+    let forms = own_forms::forms_of(world.seed);
     World_ {
         R_: radius as f32,
         twiceR_: (2.0 * radius) as f32,
@@ -122,7 +119,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         rust_: kit.rust as f32,
         oldSea_: kit.old_sea as f32,
         forms_: forms,
-        tall_: forms::tall_of(world.body.gravity) as f32,
+        tall_: own_forms::tall_of(world.body.gravity) as f32,
         bulge_: four(narrow(bulge)),
         bulgeLook_: four(narrow(look)),
         bulgeShift_: shift as f32,
@@ -139,5 +136,5 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.
 pub fn trees(world: &Whose, map: &GlobeMap) -> Option<WorldTrees> {
-    trees_of(map, forms::forms_of(world.seed), world.seed, world.env, world.system, world.body)
+    trees_of(map, own_forms::forms_of(world.seed), world.seed, world.env, world.system, world.body)
 }

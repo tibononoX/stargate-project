@@ -10,9 +10,9 @@ The one block that every rule of land reads of a world, on the card and by the p
 - `world/src/numbers/*`
 - `world/tests/numbers.rs`
 
-**Door**: `of`, `with`, `trees`, `Whose`; `WorldTrees`, `roles_of`, `roles_by`, `trees_by`, `species_of`, `unlike`; `covers_of`, `cell_areas`; `forms_of`, `bulges_of`.
+**Door**: `of`, `with`, `trees`, `Whose`; `WorldTrees`, `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`; `own_forms::forms_of`, `bulges_of`. A species itself: [a world's species](a-worlds-species.md).
 
-Door sum: `a784460a`
+Door sum: `981f5f6e`
 
 ## In and out
 

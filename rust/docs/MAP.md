@@ -14,13 +14,14 @@ In `rust/`. Each may use only those named in its last column: checked.
 | `today` | for tests alone: today's answers read, and compared with ours name by name | `base` |
 | `rules` | what a seed is: its planet, its star system, calendar, weather, the gate's machine | `base`, `today` |
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
+| `forms` | what grows on a world: its species, all the numbers their trees are made by | `base`, `today`, `rules` |
 | `packet` | an eye, and how the window sees by it | |
-| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `packet` |
+| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
 | `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `world`, `packet`, `draw` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
-How large each is: [crates](made/crates.md). To come, when a phase needs them: `forms`, `sim`, `sound`, `ui`, `net`, `game`, `site`.
+How large each is: [crates](made/crates.md). To come, when a phase needs them: `sim`, `sound`, `ui`, `net`, `game`, `site`.
 
 ## A frame, from key to picture
 
@@ -97,10 +98,9 @@ No prose in the code: exact names, and a line of why where something would look 
 | the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md) |
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
-| a number every rule of land reads, a world's trees' species | [a world's numbers](systems/a-worlds-numbers.md) |
+| a number every rule of land reads; a world's trees' species | [a world's numbers](systems/a-worlds-numbers.md); [a world's species](systems/a-worlds-species.md) |
 | what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
-| work beside the frame | [jobs](systems/jobs.md), [caches](systems/caches.md) |
-| a list, an id | [tables and the arena](systems/tables-and-arena.md) |
+| work beside the frame; a list, an id | [jobs](systems/jobs.md), [caches](systems/caches.md); [tables and the arena](systems/tables-and-arena.md) |
 | what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
 | the window, a key, an option, a file | [the window and the devices](systems/window-and-devices.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |

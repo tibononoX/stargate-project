@@ -5,11 +5,11 @@ use serde::Serialize;
 
 use super::covers::{Cover, cell_areas, covers_of, off_maps};
 use super::kinds::{KINDS, Kind, Spot};
-use super::place::{Mark, TreePlace, TreeWorld, within};
-use super::species::{Guise, Sort, Species, Want, seed_in, species_of, unlike};
 use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
+use ::forms::place::{Mark, TreePlace, TreeWorld, within};
+use ::forms::species::{Guise, Sort, Species, Want, seed_in, species_of, unlike};
 
 /// How one is picked among some drawn: the one that bears the most shade, that comes first on open ground, that is the most unlike those taken; or the first drawn.
 #[derive(Clone, Copy, PartialEq)]

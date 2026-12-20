@@ -14,7 +14,7 @@ use world::given::World_;
 use world::map::covers::QuickBiome;
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
 use world::numbers::trees::{roles_by, trees_by};
-use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of};
+use world::numbers::{Whose, bulges_of, covers::covers_of, of, own_forms};
 
 struct Made {
     seed: u32,
@@ -82,9 +82,9 @@ fn the_plants_of_a_world_are_today_s() {
         for (a, b) in covers.iter().zip(&ours).filter(|(a, b)| a != b) {
             *pairs.entry(format!("{a:?} today, {b:?} here")).or_insert(0) += 1;
         }
-        let bits = forms::forms_of(seed);
+        let bits = own_forms::forms_of(seed);
         hold("forms", differs(&line["forms"], &bits, LAST_PLACES));
-        hold("tall", differs(&line["tall"], &forms::tall_of(made.system.planet.gravity), LAST_PLACES));
+        hold("tall", differs(&line["tall"], &own_forms::tall_of(made.system.planet.gravity), LAST_PLACES));
         let (bulge, look, shift) = bulges_of(seed);
         hold("bulges", apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
         let roles = roles_by(&made.map, bits, &covers);

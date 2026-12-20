@@ -6,13 +6,13 @@ use rules::palette::usable_light;
 use rules::system::{PlanetBody, StarSystem, star_winds};
 use serde::Serialize;
 
-pub(super) fn clamp(x: f64) -> f64 {
+pub fn clamp(x: f64) -> f64 {
     within(x, 0.0, 1.0)
 }
-pub(super) fn within(x: f64, lo: f64, hi: f64) -> f64 {
+pub fn within(x: f64, lo: f64, hi: f64) -> f64 {
     hi.min(lo.max(x))
 }
-pub(super) fn lerp(a: f64, b: f64, t: f64) -> f64 {
+pub fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
