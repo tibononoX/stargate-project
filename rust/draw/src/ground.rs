@@ -173,7 +173,7 @@ impl Scene {
         if let Some(b) = self.data.buffers.get("world_") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
         }
-        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: None })?;
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
         Ok(())
     }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.

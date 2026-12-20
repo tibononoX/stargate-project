@@ -46,12 +46,12 @@ pub struct Source<'a> {
     /// The frame's numbers and the lattices of a piece being made, in the place of the view's.
     pub own: Option<[&'a wgpu::Buffer; 2]>,
     /// A picture in the place of the one by that name: what draws into one may not have it bound.
-    pub but: Option<(&'a str, &'a wgpu::TextureView)>,
+    pub but: &'a [(&'a str, &'a wgpu::TextureView)],
 }
 
 impl<'a> Source<'a> {
     pub fn of_a_piece(data: &'a Data, frame: &'a wgpu::Buffer, lattices: &'a wgpu::Buffer) -> Source<'a> {
-        Source { data, pictures: None, draws: None, own: Some([frame, lattices]), but: None }
+        Source { data, pictures: None, draws: None, own: Some([frame, lattices]), but: &[] }
     }
     fn numbers(&self, name: &str) -> Option<&wgpu::Buffer> {
         match (self.own, name) {
@@ -62,7 +62,7 @@ impl<'a> Source<'a> {
     }
     fn view(&self, name: &str) -> Option<&wgpu::TextureView> {
         match name {
-            _ if self.but.is_some_and(|b| b.0 == name) => self.but.map(|b| b.1),
+            _ if self.but.iter().any(|b| b.0 == name) => self.but.iter().find(|b| b.0 == name).map(|b| b.1),
             "marks" => Some(&self.pictures?.marks),
             "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {

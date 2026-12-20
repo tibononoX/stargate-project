@@ -45,7 +45,7 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 | Written by | Value | Read by |
 |---|---|---|
 | `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile) |
-| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture (`made/near_packed`) |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)) |
 
 
 

@@ -30,7 +30,9 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 8] = [
+        let blocks: [(&str, &[u8]); 9] = [
+            // (No ring painted, till those of a whole world are: `Rings`.)
+            ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
@@ -59,6 +61,21 @@ impl Data {
             };
             bytes += size;
             pictures.insert(p.name.clone(), view);
+        }
+        // (The rings' pictures: a point each where no whole world has its own.)
+        for (k, name) in crate::rings::NAMES.iter().enumerate() {
+            let t = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(name),
+                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: crate::rings::RINGS as u32 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT },
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
         Ok(Data { buffers, pictures, samplers: samplers(device), pieces, grid, index, bytes })
     }

@@ -70,7 +70,7 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, but: None })?;
+        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, but: &[] })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.see);
         let mut s = Scene {
@@ -114,7 +114,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let data = Data::new(device, queue, &given)?;
-        self.groups = grouped(device, &self.programs, &Source { data: &data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: None })?;
+        self.groups = grouped(device, &self.programs, &Source { data: &data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
         (self.given, self.data) = (given, data);
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -135,7 +135,7 @@ impl Scene {
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
-            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: None })?;
+            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
             self.sky_group(device)?;
         }
         Ok(())

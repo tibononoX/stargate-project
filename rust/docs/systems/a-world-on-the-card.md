@@ -11,6 +11,9 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/src/tables.rs`
 - `draw/src/aurora.rs`
 - `draw/src/paint.rs`
+- `draw/src/rings.rs`
+- `draw/shaders/rings.wgsl`
+- `draw/shaders/pass/ring.wgsl`
 - `draw/shaders/pass/many.wgsl`
 - `draw/shaders/pass/skylight.wgsl`
 - `draw/shaders/pass/skyview.wgsl`
@@ -21,9 +24,9 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 
 Their sums are today's: `made/pass_many` and so on ([today's shaders](todays-shaders.md)).
 
-**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`; `Tables`, `Aurora`, `Paint`.
+**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`; `Tables`, `Aurora`, `Paint`, `Rings` (`new`, `beat`, `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
 
-Door sum: `21fa8431`
+Door sum: `df2e0fd5`
 
 ## In and out
 
@@ -35,12 +38,20 @@ Door sum: `21fa8431`
 - Each beat: `skyview`, the sky all round, 256 by 128, its upper and lower halves' mean light read back every six beats: the eye opens by it. `aurora`, at half the window's size, if the eye could see it; the sky adds it, and `over` lays it on the land from above it.
 - The ground's textures: eleven materials, two ways each, 512 points a side, a layer a beat with its nine half sizes; each layer's mean read back, and from then on they are drawn with.
 
+**The near ground, kept** (`rings.rs`; plan, part 08, 3): what the ground looks like at a place hangs on the place and the season, not on the frame. So it is painted once, from straight above, into six rings round whoever walks, each twice as wide and half as fine (4 m each way at 3.9 mm a point, to 128 m at 12.5 cm), 2,048 points a side: its colour, how its bumps tilt and stand and how deep, how wet it is, how much of a wood stands over it.
+- **Painted by the land's own passes**: a tile of 512 points is seen from above (`pack` told another way of seeing, into a small picture of its own), then coloured by today's near program, stopped once the ground has its colour (`made/ring_paint`, made by `nearPacked.mjs`): no light, no air, nothing that hangs on the eye. Four tiles a frame, the finest ring's and the nearest first.
+- **Each tile at its own place of the chart**, wrapped round its ring's picture: as one walks only the tiles that come in at a ring's edge are painted; the shader is told the widest part of each ring that is whole (`Ring::held`).
+- **Read** (`rings.wgsl`, in `made/near_kept`, the near kinds' colour): the finest ring that holds the place and whose points are no finer than half the pixel's narrow way, along its long way by the sampler; its depth stepped through the kept height, one reading a step. None for the place (over 130 m off, steep ground, round the gate's berm and the rocks' lips, not painted yet): worked out as before.
+
 ## What is modular
 
 A table more: a row in `ALL` (`tables.rs`), its picture's name in `bound.wgsl`, its row in `programs.txt`.
 A texture of the ground more: its branch among those of `u_paint_material == k` in `world/rules/made/inputs.wgsl` (what `made/groundPaint.wgsl` paints by; `pass/paint.wgsl` only calls it), and one more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`). Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
 
 ## What must hold
+
+- A ring holds the widest part of it painted whole, each tile at its own place: `a_ring_holds_the_widest_part_painted_whole`.
+- Walking a hundred metres, the ground kept on the way is the ground painted afresh: `the_ground_kept_on_the_way_is_the_ground_painted_afresh`.
 
 - The ground's textures are today's, all sizes: `the_ground_s_textures_are_today_s`.
 - A number of 16 bits is read right: `numbers_of_16_bits`.
@@ -52,8 +63,10 @@ A texture of the ground more: its branch among those of `u_paint_material == k` 
 
 ## Cost
 
+The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 5.6 on world 3000 (5.0 to 5.1 elsewhere on it and on two other worlds); 300 m up, out of the rings' reach, 7.1. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames.
+
 2026-12-17: the tables and the sky's picture under 0.3 ms (guessed, not timed apart); the textures 22 beats. Reading the sky's picture back: 0.1 ms of the processor's, one beat in six.
 
 ## State
 
-Works. Other planets are drawn as plain balls: their grounds (`u_planetGrounds`, `u_planetNear`) come with the worlds near the eye, phase 5.
+Works. Other planets are drawn as plain balls: their grounds (`u_planetGrounds`, `u_planetNear`) come with the worlds near the eye, phase 5. **The near ground kept**: works. Its picture is the one worked out at each pixel to the eye, blade for blade; by number 1.7 to 3.3 of 255 from it on average (a blade's edge a part of a pixel aside): for the owner's eyes. Not done: painted again as the season turns or the ground gets wet (`Rings::anew` is there, nobody calls it yet); a tile keeps the land's detail of where one stood as it came in (0.065 of 255 against all painted afresh, after a hundred metres); where one ring gives way to the next the ground is a little sharper on one side; in a view of today's and over 130 m the old way still runs; the two programs are compiled together, the old way's and the rings'.

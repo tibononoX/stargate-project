@@ -5,11 +5,11 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `base` |  |  | 16 | 2691 |
-| `desk` | `base`, `draw`, `make`, `packet`, `rules`, `world` |  | 26 | 2351 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 56 | 3806 |
+| `desk` | `base`, `draw`, `make`, `packet`, `rules`, `world` |  | 26 | 2392 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 59 | 4184 |
 | `make` |  |  | 13 | 2110 |
 | `packet` |  |  | 2 | 146 |
 | `rules` | `base` | `today` | 57 | 12104 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 46 | 4087 |
+| `tools` | `draw`, `make` |  | 46 | 4209 |
 | `world` | `base`, `packet`, `rules` | `make`, `packet`, `today` | 124 | 19484 |

@@ -17,6 +17,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); E in the window
+  --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --logs=<folder>   where reports of faults are written; without it logs/
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
@@ -45,6 +46,8 @@ pub struct Told {
     pub live: Option<Which>,
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
+    /// Where the rings of the near ground, as they are kept, are written.
+    pub rings: Option<String>,
     pub world: Option<Which>,
     /// As it was named.
     pub world_named: Option<String>,
@@ -99,6 +102,7 @@ impl Told {
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--logs" => t.logs = Some(value.into()),
+                "--rings" => t.rings = Some(value.into()),
                 "--edges" => {
                     t.edges = Some(match value {
                         "off" => Edges::Off,

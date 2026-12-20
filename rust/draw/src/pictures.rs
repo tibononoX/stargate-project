@@ -126,13 +126,17 @@ impl Pictures {
 
 /// A picture of four bytes a pixel read back, waited for: for tools and tests, never a frame.
 pub fn read(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
+    read_layer(device, queue, picture, 0)
+}
+/// The same of one layer of several.
+pub fn read_layer(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, layer: u32) -> Result<Vec<u8>, String> {
     let (w, h) = (picture.width(), picture.height());
     let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: u64::from(row) * u64::from(h), usage, mapped_at_creation: false });
     let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_texture_to_buffer(
-        picture.as_image_copy(),
+        wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..picture.as_image_copy() },
         wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None } },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     );

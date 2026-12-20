@@ -12,6 +12,7 @@ pub mod pages;
 pub mod paint;
 pub mod pictures;
 pub mod programs;
+pub mod rings;
 pub mod scene;
 pub mod shade;
 pub mod smooth;

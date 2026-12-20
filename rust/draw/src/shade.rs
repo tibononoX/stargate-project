@@ -43,7 +43,7 @@ impl Shade {
         let quarters = buffer("shade's pieces", 4 * ROOM as u64 * 64, U::VERTEX);
         let see = buffer("how the light sees", size_of::<made::Draw>() as u64, U::UNIFORM);
         let own = made::PROGRAMS.iter().find(|p| p.name == "shade").ok_or("no shade")?.own;
-        let from = Source { data, pictures: None, draws: Some(&see), own: None, but: Some((NAME, &none)) };
+        let from = Source { data, pictures: None, draws: Some(&see), own: None, but: &[(NAME, &none)] };
         let groups = [from.group(device, "shade", &programs.shared[2], made::SHARED[2])?, from.group(device, "shade", &programs.own["shade"], own)?];
         Ok(Shade { into, quarters, see, groups })
     }

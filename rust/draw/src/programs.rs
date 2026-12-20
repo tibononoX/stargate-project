@@ -234,6 +234,7 @@ impl Order {
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
+            "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             _ => targets(colours, self.screen),
         };

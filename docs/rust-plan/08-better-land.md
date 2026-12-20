@@ -62,7 +62,7 @@ In this order, timed pass by pass before and after each:
 4. **What grass and trees hide is not coloured**: their depth first, the ground after (with the woods, phase 4).
 5. **Parallax where it shows**: near, looked at aslant; its steps by the distance, one where it is flat.
 
-**Aim: under 5 ms standing**, where 8 was said before; a guess until 1 is timed. **Timed, 2026-12-20**: 1 is done (11.0 to 8.7 ms; the squares drawn apart for their edges are gone with it, 1 km up 7.3 to 5.1); what 3 must be, and what it can bring (some 5.5), is in part 06, "Where it stands". Painted at the pace of one's feet: in fast flight low down the rings cannot follow, and the far land's way takes over, as it looks the same from there.
+**Aim: under 5 ms standing**, where 8 was said before; a guess until 1 is timed. **Timed, 2026-12-20**: 1 is done (11.0 to 8.7 ms; the squares drawn apart for their edges are gone with it, 1 km up 7.3 to 5.1); 3 is built too: standing 5.0 to 5.6 ms. Part 06, "Where it stands", has both. Painted at the pace of one's feet: in fast flight low down the rings cannot follow, and the far land's way takes over, as it looks the same from there.
 **Risks**: a seam between rings (blended over a third of each; the flight that tells pops looks for it); wet ground and snow that change (painted again a square at a time, spread over frames). Held by today's pictures standing: the same ground.
 
 ### 4 and 5. Shadows and lights

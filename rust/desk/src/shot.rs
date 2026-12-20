@@ -51,6 +51,11 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
         return Ok(());
     }
+    if let Some(to) = &t.rings {
+        for ring in 0..draw::rings::RINGS as u32 {
+            std::fs::write(format!("{to}-{ring}.rgba"), scene.kept_ground(&card.device, &card.queue, ring)?).map_err(|e| format!("{to}: {e}"))?;
+        }
+    }
     if let Some(to) = &t.shot {
         std::fs::write(to, bench::picture(&card, &mut scene)?).map_err(|e| format!("{to}: {e}"))?;
         // (What it was told, for tools/today/told.mjs.)

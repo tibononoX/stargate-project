@@ -155,6 +155,38 @@ fn a_moving_eye_leaves_no_trail() {
     assert!(still.0 < 2.0 && flying.0 < still.0 + 1.0 && flying.1 < still.1 + 0.01, "{told:?}");
 }
 
+/// Walking, the near ground is read from the rings it is kept in, painted a tile at a time as one goes: after a hundred metres of it the picture is the one
+/// drawn with every ring painted afresh at that place, but for what the land's own detail was where each tile came in (measured: 0.065 of 255, six pixels
+/// in a thousand over 3). A tile left where it should have been painted again, or read from the wrong place, would show.
+#[test]
+fn the_ground_kept_on_the_way_is_the_ground_painted_afresh() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 20.0, 2.0, 30.0, 8.0], hour: Some(10.0), now: Some(0.0), clear: true, ..From::default() };
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    scene.smoothing().edges = Edges::Off;
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.walk();
+    let hands = Hands { go: [0.4, 0.0, 1.0], fast: 5.0 };
+    for _ in 0..1200 {
+        f.go(&hands, 0.0, 1.0 / 60.0);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let there = f.beat(&card, &pool, &mut scene, &mut encoder, 1.0 / 60.0).expect("a beat");
+        assert!(there && scene.draw(&card.queue, &mut encoder, None, None));
+        card.queue.submit([encoder.finish()]);
+        scene.sent(&mut f.over.back);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+    }
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let walked = desk::bench::picture(&card, &mut scene).expect("a picture");
+    scene.ground_anew();
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let afresh = desk::bench::picture(&card, &mut scene).expect("a picture");
+    let (mean, share) = apart(&walked, &afresh, 3);
+    println!("{mean:.4} of 255 from the ground painted afresh, {:.3} % of its pixels over 3", 100.0 * share);
+    assert!(mean < 0.2 && share < 0.02, "{mean} of 255, {share} over 3");
+}
+
 /// On foot over a world's land for a minute: always as high over the ground, never a jump.
 #[test]
 fn one_walks_on_the_ground() {

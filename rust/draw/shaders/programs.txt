@@ -8,10 +8,10 @@ tile 1 fires=no_fire made/fire=no_fire made/firePaint=no_fire
 tile 2 planet=no_planet
 tile 3
 # The same four with the near land in them: its ground's textures and their depth.
-tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=made/near_packed
-tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_packed
-tile 6 planet=no_planet made/pass_colour=made/near_packed
-tile 7 made/pass_colour=made/near_packed
+tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=made/near_kept
+tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_kept
+tile 6 planet=no_planet made/pass_colour=made/near_kept
+tile 7 made/pass_colour=made/near_kept
 # program: its vertices, its pixels, by which kinds
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
@@ -28,6 +28,8 @@ draw shade pass/shade_corners -
 # The ground's textures: draw/src/paint.rs.
 draw paint pass/window pass/paint
 draw halve pass/window pass/halve
+# The near ground painted from above, kept in rings: draw/src/rings.rs.
+draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
 draw colour pass/window pass/colour world tile

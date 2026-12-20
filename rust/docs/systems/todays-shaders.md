@@ -31,7 +31,7 @@ In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sourc
 
 ## What is modular
 
-What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes (`TAKEN`: `pass/classify`, and `pass/copy`, gone). `nearPacked.mjs` makes one module from two of those: today's near program with its numbers read from the packed picture as the far colour's are (`made/near_packed`), run at the end of `modules.mjs`.
+What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes (`TAKEN`: `pass/classify`, and `pass/copy`, gone). `nearPacked.mjs` makes one module from two of those: today's near program with its numbers read from the packed picture as the far colour's are (`made/near_packed`), and from it the near ground painted from above (`made/ring_paint`) and the near colour that reads the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)); run at the end of `modules.mjs`.
 
 ## What must hold
 
