@@ -6,5 +6,6 @@ pub mod leaf;
 pub mod mesh;
 pub mod pigment;
 pub mod place;
+pub mod rocks;
 pub mod species;
 pub mod year;

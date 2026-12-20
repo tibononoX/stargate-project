@@ -1,0 +1,64 @@
+//! A world's rocks against today's: each form in each bedrock for some seeds, made here; what each mesh tells of itself, whole and in few faces (how
+//! many numbers, each column's sum, eight corners whole; a number made of all its bytes, and of its triangles) against `rocks.jsonl`, written by
+//! `tools/today/answers/rocks.ts`. Where today's answers are not at hand, nothing is held.
+#![allow(clippy::unwrap_used)]
+use forms::rocks::FORMS;
+use forms::rocks::whole::{CORNER, Mesh, rocks_of};
+use rules::environment::Rock;
+use serde_json::{Value, json};
+use today::{Within, apart, lines};
+
+fn bytes(all: impl Iterator<Item = u8>) -> u32 {
+    all.fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+}
+/// A mesh told as today's is; and the two numbers made of all its bytes.
+fn told(m: &Mesh) -> (Value, [u32; 2]) {
+    let a = &m.corners;
+    let mut sums = [0f64; CORNER];
+    for (i, v) in a.iter().enumerate() {
+        sums[i % CORNER] += f64::from(*v);
+    }
+    let corners = a.len() / CORNER;
+    let some: Vec<Value> = if corners == 0 { Vec::new() } else { (0..8).map(|k| (k * (corners - 1)) / 7).map(|c| json!(a[c * CORNER..(c + 1) * CORNER])).collect() };
+    let hashes = [bytes(a.iter().flat_map(|v| v.to_le_bytes())), bytes(m.triangles.iter().flat_map(|v| v.to_le_bytes()))];
+    (json!({ "n": a.len(), "sums": sums, "some": some, "triangles": m.triangles.len() }), hashes)
+}
+
+#[test]
+fn a_world_s_rocks_are_today_s() {
+    let Some(all) = lines("rocks.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let (mut wrong, mut same, mut made, began) = (Vec::new(), 0, 0, std::time::Instant::now());
+    let mut kept: Option<(u64, String, forms::rocks::whole::Quarried)> = None;
+    for line in &all {
+        let (seed, name) = (line["seed"].as_u64().unwrap(), line["rock"].as_str().unwrap().to_string());
+        if kept.as_ref().is_none_or(|k| k.0 != seed || k.1 != name) {
+            let rock: Rock = serde_json::from_value(line["rock"].clone()).unwrap();
+            kept = Some((seed, name.clone(), rocks_of(rock, seed as u32, line["tint"].as_f64().unwrap())));
+            made += 1;
+        }
+        let q = &kept.as_ref().unwrap().2;
+        let form = FORMS.iter().position(|f| format!("{f:?}").to_lowercase() == line["form"].as_str().unwrap()).unwrap();
+        for (which, mesh) in [("full", q.full.get(form)), ("rough", q.rough.get(form))] {
+            let mut today = line[which].clone();
+            let Some(mesh) = mesh else {
+                assert!(today.is_null(), "{seed} {name} {which}: today's has one");
+                continue;
+            };
+            let (here, hashes) = told(mesh);
+            let its = today.as_object_mut().unwrap();
+            let (hash, order) = (its.remove("hash"), its.remove("order"));
+            same += u32::from(hash == Some(json!(hashes[0])) && order == Some(json!(hashes[1])));
+            let found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
+            if !found.is_empty() {
+                wrong.push(format!("{seed} {name} {} {which}: {}", line["form"], found.iter().take(3).cloned().collect::<Vec<_>>().join("; ")));
+            }
+        }
+    }
+    let meshes = all.iter().map(|l| 1 + usize::from(!l["rough"].is_null())).sum::<usize>();
+    println!("{} meshes of {meshes} are not today's; to the bit: {same}; a world's rocks made in {:.0} ms", wrong.len(), 1000.0 * began.elapsed().as_secs_f64() / f64::from(made.max(1)));
+    assert!(wrong.is_empty(), "{} of {meshes}:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    assert_eq!(same as usize, meshes, "not all are today's to the bit");
+}
