@@ -54,6 +54,8 @@ if (first === 'world') {
   await (await import('./plants.ts')).plants(new Out(resolve(top, folder)), top);
 } else if (first === 'grass') {
   (await import('./grass.ts')).grass(new Out(resolve(top, folder)));
+} else if (first === 'rig') {
+  (await import('./rig.ts')).rig(new Out(resolve(top, folder)));
 } else if (first === 'walk') {
   const walking = await import('./walk.ts');
   walking.walk(new Out(resolve(top, folder)));
