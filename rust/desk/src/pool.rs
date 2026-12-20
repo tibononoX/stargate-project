@@ -48,6 +48,8 @@ pub struct Grown {
     /// How many layers the small pictures have for its trees: the groups' pages come after them. Whether those are made.
     all: u32,
     grouped: bool,
+    /// The woods' crowns as its trees' own pictures have them.
+    canopy: crate::canopy::Canopy,
 }
 
 /// Where a dot's picture's cover ends: with one sample a pixel (today's `cut`).
@@ -117,7 +119,7 @@ impl Grown {
         // (No flower, no fruit: a kind's own are not told yet.)
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
-        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false }
+        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default() }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -181,6 +183,9 @@ impl Grown {
             }
             scene.tree_told(queue, which, &m.numbers);
         }
+        let species = &self.species;
+        let look = |at: f64, kind: usize| species.get(kind).and_then(Option::as_ref).map(|s| s.0.look(at, AGES[2]));
+        self.canopy.tell(&look, phase, later);
     }
     /// The far trees' groups' pictures, once every tree of the pool has its own: made from them.
     fn group(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) {
@@ -194,6 +199,27 @@ impl Grown {
         };
         let pages: Vec<_> = (0..PAGES).map(|p| crate::groups::page(p, &tree)).collect();
         self.grouped = scene.trees_grouped(card, self.all, &pages);
+        if self.grouped {
+            self.canopy.read(card, scene, &self.living());
+            self.told = None;
+        }
+    }
+    /// Each kind's living trees for the crowns' reading: its kind, its ball's radius, its layer of the small pictures.
+    fn living(&self) -> Vec<(usize, f64, u32)> {
+        let mut trees = Vec::new();
+        for (kind, own) in self.own.iter().enumerate().filter(|(_, o)| **o != usize::MAX) {
+            for age in AGES.iter().filter(|a| !a.dead()) {
+                let which = own * AGES.len() + *age as usize;
+                if let (Some(Some(m)), Some(Some(layer))) = (self.models.get(which), self.layers.get(which)) {
+                    trees.push((kind, m.radius, *layer));
+                }
+            }
+        }
+        trees
+    }
+    /// The woods' crowns as its trees' pictures have them.
+    pub fn canopy(&mut self) -> &mut crate::canopy::Canopy {
+        &mut self.canopy
     }
     /// Whether one of the pool has its larger pictures now: only then is it drawn by them.
     pub fn near(&self, which: usize) -> bool {
@@ -233,10 +259,10 @@ impl Grown {
     /// What those seen as dots are told of their own: the window's size, px; each kind's crown's colour on the whole, its firs' or its broadleaves' as
     /// the land has them from a little up (till they are read off its own pictures).
     pub fn dots(&mut self, queue: &wgpu::Queue, scene: &Scene, window: [f32; 2]) {
-        let crowns = scene.numbers().u_crowns;
         (self.dots.u_window, self.dots.u_cut, self.dots.u_groupPage) = (V2::new(window[0], window[1]), CUT, self.all.cast_signed());
         for (kind, tone) in self.dots.u_kindTones.iter_mut().enumerate() {
-            *tone = crowns[if CONIFERS.contains(&kind) { 1 } else { 5 }];
+            // (Its crown's colour on the whole from a little up, off its own pictures; before they are read, its sort's as the land has it.)
+            *tone = self.canopy.kind(kind).map_or(scene.numbers().u_crowns[if CONIFERS.contains(&kind) { 1 } else { 5 }], V4::from);
         }
         scene.trees_dots(queue, &self.dots);
     }

@@ -1,5 +1,7 @@
 // Today's views made wholly by the Rust program, from a world's seed, a place and an hour, and compared (compare.mjs). From rust/, desk built:
 //   node tools/today/whole.mjs 1km,37km [--vulkan ...: told on to desk]
+// With its trees, compared with today's taken with its trees where there is one (shots.mjs); `--bare`: its land alone, its woods' colours from afar a
+// view's, compared with today's taken bare.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -21,11 +23,11 @@ for (const view of views) {
   // (Its gate where today's stood, where today's answers say: ours may be drawn elsewhere, a cell on a hair of a limit judged otherwise.)
   const places = join(root, 'answers/places', `${url.get('seed') ?? 3000}.jsonl`);
   const stood = !url.has('body') && existsSync(places) ? JSON.parse(readFileSync(places, 'utf8').split('\n')[0]).place : null;
-  const args = [`--world=${world}`, ...(stood ? [`--gate=${[...stood.up, stood.facing].join(',')}`] : []), `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), `--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`, `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
+  const args = [`--world=${world}`, ...(stood ? [`--gate=${[...stood.up, stood.facing].join(',')}`] : []), `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), ...(more.includes('--bare') ? [`--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`] : []), `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
   const done = spawnSync(join(root, 'target/release/desk.exe'), args, { cwd: root, encoding: 'utf8' });
   if (done.status !== 0) console.log(`${view}: ${(done.stderr || done.stdout).slice(0, 600)}`);
   else {
     console.log(done.stdout.split('\n').filter((l) => /all of it|^land|^  [a-z]+ .* ms/.test(l)).join('; '));
-    console.log(spawnSync(process.execPath, [join(import.meta.dirname, 'compare.mjs'), view, join(root, `out/${view}-whole.rgba`)], { encoding: 'utf8' }).stdout.trim());
+    console.log(spawnSync(process.execPath, [join(import.meta.dirname, 'compare.mjs'), view, join(root, `out/${view}-whole.rgba`), ...(!more.includes('--bare') && existsSync(join(root, 'worlds', view, 'trees.rgba')) ? ['trees.rgba'] : [])], { encoding: 'utf8' }).stdout.trim());
   }
 }

@@ -23,7 +23,9 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
         let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
+        flown.crowns_told = true;
     }
+    flown.bare = t.bare;
     flown.over.light.still = t.lights;
     scene.smoothing().edges = t.edges.unwrap_or_default();
     reports.watch(&mut scene);

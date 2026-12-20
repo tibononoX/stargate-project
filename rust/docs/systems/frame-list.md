@@ -13,9 +13,9 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 - `draw/src/pictures.rs`
 - `draw/src/times.rs`
 
-**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md)), `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
+**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md)), `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`.
 
-Door sum: `e733e36b`
+Door sum: `dfd86f90`
 
 ## In and out
 

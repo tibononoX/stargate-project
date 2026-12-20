@@ -24,7 +24,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
-  --crowns=1km      its woods' colours from afar as a view has them
+  --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
+  --bare            its land alone, no tree on it
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
   --wide=1.0264     the tangent of half the window's width
@@ -56,6 +57,7 @@ pub struct Told {
     /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
     pub fault: Option<String>,
     pub crowns: Option<String>,
+    pub bare: bool,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
     pub from: From,
@@ -132,6 +134,7 @@ impl Told {
                     t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);
                 }
                 "--clear" => t.from.clear = true,
+                "--bare" => t.bare = true,
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
                 "--pace" => t.from.pace = value.parse().map_err(|_| wrong())?,

@@ -47,6 +47,8 @@ pub struct Flown {
     whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
     pub bare: bool,
+    /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
+    pub crowns_told: bool,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -73,7 +75,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false }, scene))
+        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -157,6 +159,10 @@ impl Flown {
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
             self.forest.beat((card, scene, pool), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
+            // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
+            if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
+                self.over.light.crowns = Some(c);
+            }
         }
         Ok(there)
     }

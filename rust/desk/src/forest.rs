@@ -49,6 +49,10 @@ impl Forest {
     pub fn waits(&self) -> bool {
         self.grown.waits()
     }
+    /// What the land is told of the woods' crowns, when it has changed: once.
+    pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
+        self.grown.canopy().told()
+    }
     /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
         self.afield.waits()

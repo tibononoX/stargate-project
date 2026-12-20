@@ -60,7 +60,8 @@ pub struct Moment {
     /// The other planets' airs, a row each.
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
 }
-/// The woods' crowns as their trees' own pictures have them: till trees are drawn here, read from a view of today's, to hold the rest to it.
+/// The woods' crowns as their trees' own pictures have them (`desk/src/crowns.rs`, read once the pool's are made); or a view of today's, where the
+/// land alone is held to it.
 pub struct Crowns(pub Box<Frame>);
 impl Crowns {
     fn give(&self, f: &mut Frame) {

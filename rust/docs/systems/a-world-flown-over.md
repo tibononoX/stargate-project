@@ -17,11 +17,13 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/forest.rs`
 - `desk/src/afield.rs`
 - `desk/src/groups.rs`
+- `desk/src/crowns.rs`
+- `desk/src/canopy.rs`
 - `desk/tests/whole.rs`
 
-**Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `now`, `since`, `settled`; `bare`: its land alone), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`, `waits`); `start::From`; `shot::whole`; `tour::flown`; `live::made`; `forest::Forest` (`new`, `beat`, `taken`, `waits`, `layer`: its trees, [trees drawn](trees-drawn.md)), `pool::Grown` (`new`, `taken`, `looks`, `model`, `waits`; `layer`: which of the trees' pictures is one of the pool's, each made as it comes onto the card; `near`, `want`: the larger pictures of those standing nearest; `afar`, `dots`: what the trees drawn by their pictures and as dots are told; `own`), `afield::Afield` (`beat`, `waits`; `Asks`, `stood`: its far trees by the tile, made on the jobs' threads), `groups` (`page`: the trees of the far groups' pictures; `PAGES`, `PICTURES`, `PAGE`, `CONIFERS`), `pool::Model`.
+**Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `now`, `since`, `settled`; `bare`: its land alone), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`, `waits`); `start::From`; `shot::whole`; `tour::flown`; `live::made`; `forest::Forest` (`new`, `beat`, `taken`, `waits`, `layer`: its trees, [trees drawn](trees-drawn.md)), `pool::Grown` (`new`, `taken`, `looks`, `model`, `waits`; `layer`: which of the trees' pictures is one of the pool's, each made as it comes onto the card; `near`, `want`: the larger pictures of those standing nearest; `afar`, `dots`: what the trees drawn by their pictures and as dots are told; `own`), `afield::Afield` (`beat`, `waits`; `Asks`, `stood`: its far trees by the tile, made on the jobs' threads), `groups` (`page`: the trees of the far groups' pictures; `PAGES`, `PICTURES`, `PAGE`, `CONIFERS`, `SHARES`), `crowns` (`crowns_of`, `cover_crowns`: the woods' colour from afar read off the trees' pictures; `Crowns`, `Read`, `Now`, `CoverCrowns`, `VIEWS`), `canopy::Canopy` (`read`, `tell`, `told`, `kind`: those kept for a world), `Forest::crowns` (what the land is told of them, when it has changed), `Grown::canopy`, `Flown.crowns_told`, `pool::Model`.
 
-Door sum: `ef1cb0df`
+Door sum: `46b1e667`
 
 ## In and out
 

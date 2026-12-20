@@ -19,7 +19,7 @@ const ITS_AGES: [usize; 6] = [1, 2, 2, 2, 3, 3];
 pub const CONIFERS: [usize; 7] = [0, 4, 5, 6, 24, 25, 29];
 /// Each crown cover's trees, by kind, and how often each stands there (today's `CROWN_SHARES`): taiga, woods, savanna, jungle, evergreen forest,
 /// mediterranean, heath and moor, temperate rainforest, swamp forest, green ribbon.
-const SHARES: [&[(usize, f64)]; 10] = [
+pub const SHARES: [&[(usize, f64)]; 10] = [
     &[(0, 0.87), (3, 0.13)],
     &[(2, 0.44), (3, 0.32), (1, 0.19), (0, 0.05)],
     &[(9, 0.86), (10, 0.14)],
