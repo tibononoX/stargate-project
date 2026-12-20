@@ -1,6 +1,6 @@
 // The Rust program's picture of a view against the game's, pixel by pixel (docs/WEBGPU_PLAN.md, phase 0): the mean difference, what 99.9 % of the pixels
 // stay under, the most; and, side by side, the game's, ours, and where they differ, sixteen times brighter. From rust/, after `desk <view> --shot=out/<view>.rgba`:
-//   node tools/today/compare.mjs 1km [out/1km.rgba]
+//   node tools/today/compare.mjs 1km [out/1km.rgba] [trees.rgba: the game's picture with its trees]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
@@ -43,11 +43,12 @@ export function apart(a, b, w) {
 
 if (process.argv[1] === import.meta.filename) compared(...process.argv.slice(2));
 
-function compared(view, ours) {
+/** `theirs`: which of the game's pictures of the view: its bare one, or `trees.rgba`, `all.rgba` (shots.mjs). */
+function compared(view, ours, theirs = 'picture.rgba') {
   const root = resolve(import.meta.dirname, '../..');
   ours ??= join(root, 'out', `${view}.rgba`);
   const [w, h] = JSON.parse(readFileSync(join(root, 'worlds', view, 'frame.json'), 'utf8')).size;
-  const a = readFileSync(join(root, 'worlds', view, 'picture.rgba'));
+  const a = readFileSync(join(root, 'worlds', view, theirs));
   const b = readFileSync(ours);
   if (a.length !== b.length) throw new Error(`${a.length} bytes and ${b.length}`);
   const [A, B, D] = [0, 1, 2].map(() => Buffer.alloc(3 * w * h));

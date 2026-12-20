@@ -22,7 +22,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
 
-Door sum: `b58a3345`
+Door sum: `6f673193`
 
 ## In and out
 

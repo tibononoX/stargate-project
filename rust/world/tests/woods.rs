@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use base::jobs::Pool;
+use world::map::crew::Crew;
 use world::patch::trees::{TILE, tile_at};
 use world::tiles::{Lists, TileNumbers};
 use world::woods::Woods;
-use world::map::crew::Crew;
 use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
 
 #[test]
@@ -43,4 +43,18 @@ fn the_trees_near_a_gate_stand_on_its_ground() {
     }
     println!("their feet {worst:.3} m from their ground at most; kinds {kinds:?}; a tile is {TILE} cells");
     assert!(worst < 0.6, "{worst}");
+}
+
+/// Every species of world 3000 is grown and meshed at each of its ages.
+#[test]
+fn a_world_s_species_are_all_made() {
+    let pool = Pool::for_this_computer();
+    let m = Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)));
+    let t = m.trees().unwrap();
+    for ((kind, _), w) in t.species.iter().zip(&t.wholes) {
+        for age in forms::age::AGES {
+            let made = std::panic::catch_unwind(|| forms::mesh::tree::made(w, 0, age).packed());
+            assert!(made.is_ok(), "{kind:?} at {age:?}");
+        }
+    }
 }

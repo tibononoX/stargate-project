@@ -190,6 +190,10 @@ impl Tones {
         out.summer = summer;
         out
     }
+    /// How much later its south's year is than its north's: half a year, or none where it has no seasons.
+    pub fn later(&self) -> f64 {
+        self.later
+    }
     /// Where its north's year is, from the middle of its summer: a quarter its autumn's, a half its winter's.
     pub fn season(&self, env: &Environment, seed: u32, time: f64) -> f64 {
         (if self.still { 0.25 + LAG } else { year_phase(env, seed, time) }) - 0.25 - LAG

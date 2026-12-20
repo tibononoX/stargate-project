@@ -12,9 +12,9 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
 
-**Door**: `Scene.trees` (`Trees`): `put` (one of the pool: its two levels, its own numbers), `tell` (its numbers anew), `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`.
+**Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`.
 
-Door sum: `23026a2c`
+Door sum: `a546d83d`
 
 ## In and out
 
@@ -22,7 +22,9 @@ In: a tree as the game keeps it (`forms::mesh::packed`: 20 bytes a corner, which
 
 ## How it is built
 
-The shaders are today's (`made/flora`, `made/pass_trees*`: [today's shaders](todays-shaders.md)); `trees.wgsl` binds the pool's numbers as a list (`treesOf`) and each corner's and each standing tree's parts; a standing tree says which of the pool it is, and both stages read `tr` from the list by it. One draw a tree and level, its instances a stretch of one buffer.
+The shaders are today's (`made/flora`, `made/pass_trees*`: [today's shaders](todays-shaders.md)); `trees.wgsl` binds the pool's numbers as a list (`treesOf`) and each corner's and each standing tree's parts; a standing tree says which of the pool it is, and both stages read `tr` from the list by it. One draw a tree and level, its instances a stretch of one buffer. A corner is placed from the eye, as the land's are (`pass/trees_corners.wgsl`): today's forest took its places from the chart's middle.
+
+Who puts them there is a world flown over ([its page](a-world-flown-over.md): `desk/src/pool.rs`, `desk/src/forest.rs`): its species by kind (`Mapped::trees`), two kinds that share one grown once; each at its seven ages asked of the pool's threads, the oldest first (`forms::mesh::tree::made(..).packed()`), put on the card as it comes. Each beat: the tiles near held ([where things stand](where-things-stand.md), `Woods`: one new tile a beat, all at once while a picture waits); each tree standing, from its ball's middle: left out past its middle level's reach or out of the view's four sides; its level by its size on the screen (`far = off * zoom / (size * seen_big)`, `zoom` 900 over a metre's pixels a metre away: in full under 15, faded into its middle level to 21, that to 54, faded out to 66 where its picture will take over); sorted by tree and level into runs. Its year's look (`Whole::look`, the north's and the south's) told again as the season moves.
 
 ## What is modular
 
@@ -31,6 +33,7 @@ A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by 
 ## What must hold
 
 - With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`).
+- A beat of the forest asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory` (in `desk`).
 
 ## Why so
 
@@ -38,8 +41,8 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 
 ## Cost
 
-Not measured yet: nothing stands.
+Not timed yet. A world's pool is some 20 species at 7 ages, 76 ms each on one thread: waited for before a picture is taken; a tile of trees some 15 ms the beat it comes near.
 
 ## State
 
-Begun on 2026-12-20: the pass is in the frame and its program is made; nothing puts trees in it yet (plan, part 06, step e: the pool grown, the near lists, the year).
+2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); the trees the gate keeps off; a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus); their depth first.

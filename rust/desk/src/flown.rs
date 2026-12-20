@@ -41,6 +41,10 @@ pub struct Flown {
     pub moment: Moment,
     began: Instant,
     last: Instant,
+    /// Its trees, grown as it is flown over.
+    forest: crate::forest::Forest,
+    /// Every tree near made at once: while all of it is waited for.
+    whole: bool,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -66,7 +70,8 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last }, scene))
+        let forest = crate::forest::Forest::new(&place, pool);
+        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -145,6 +150,10 @@ impl Flown {
         self.when.since = s;
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
+        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
+        let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        self.forest.beat((card, scene), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
         Ok(there)
     }
     /// The seconds since it was last asked.
@@ -157,7 +166,13 @@ impl Flown {
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
+        // (Its trees first, grown on the pool's threads: no beat goes by meanwhile, each is a second of its clock here.)
+        while self.forest.waits() && from.elapsed() < LONG {
+            self.forest.taken(card, scene);
+            std::thread::sleep(Duration::from_millis(5));
+        }
         let mut still = 0;
+        self.whole = true;
         while still < 40 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
             self.began -= Duration::from_secs(1);
@@ -172,6 +187,7 @@ impl Flown {
                 return Err(format!("{} pieces still wait", self.over.land.waiting()));
             }
         }
+        self.whole = false;
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         Ok(())
     }

@@ -61,7 +61,7 @@ fn level(device: &wgpu::Device, corners: &[u8], index: &[u32]) -> Level {
 
 impl Trees {
     /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
-    pub fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, [full, mid]: [(&[u8], &[u32]); 2], numbers: &made::Tree) {
+    pub(crate) fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, [full, mid]: [(&[u8], &[u32]); 2], numbers: &made::Tree) {
         if which >= MOST {
             return;
         }
@@ -74,7 +74,7 @@ impl Trees {
         }
     }
     /// A tree's own numbers told anew: its year's.
-    pub fn tell(&self, queue: &wgpu::Queue, data: &Data, which: usize, numbers: &made::Tree) {
+    pub(crate) fn tell(&self, queue: &wgpu::Queue, data: &Data, which: usize, numbers: &made::Tree) {
         if let Some(list) = data.buffers.get(LIST).filter(|_| which < MOST) {
             queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
@@ -115,5 +115,16 @@ impl Trees {
             p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
             p.draw_indexed(0..l.count, 0, 0..r.count);
         }
+    }
+}
+
+impl crate::scene::Scene {
+    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
+    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [(&[u8], &[u32]); 2], numbers: &made::Tree) {
+        self.trees.put(card, &self.data, which, levels, numbers);
+    }
+    /// A tree's own numbers told anew: its year's.
+    pub fn tree_told(&self, queue: &wgpu::Queue, which: usize, numbers: &made::Tree) {
+        self.trees.tell(queue, &self.data, which, numbers);
     }
 }

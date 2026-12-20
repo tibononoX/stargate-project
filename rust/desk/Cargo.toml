@@ -12,6 +12,7 @@ watch = ["dep:make"]
 [dependencies]
 base = { path = "../base" }
 draw = { path = "../draw" }
+forms = { path = "../forms" }
 make = { path = "../make", optional = true }
 packet = { path = "../packet" }
 rules = { path = "../rules" }
