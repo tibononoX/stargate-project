@@ -169,7 +169,7 @@ impl Flown {
         // (Its trees first, grown on the pool's threads: no beat goes by meanwhile, each is a second of its clock here.)
         while self.forest.waits() && from.elapsed() < LONG {
             self.forest.taken(card, scene);
-            std::thread::sleep(Duration::from_millis(5));
+            std::thread::sleep(Duration::from_millis(1));
         }
         let mut still = 0;
         self.whole = true;

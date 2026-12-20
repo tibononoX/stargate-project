@@ -19,14 +19,18 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
+/** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
+const BAKE = ['u_land', 'u_view', 'u_pass', 'u_sunWorld', 'u_offset', 'u_turn', 'u_size', 'u_lean', 'u_lies', 'u_sun', 'u_shown', 'u_centre', 'u_radius', 'u_frameRight', 'u_frameUp', 'u_frameBack', 'u_squash', 'u_toneA', 'u_toneB', 'u_leaves', 'u_bloom', 'u_fruit', 'u_buds'];
 const OWN_OF = { u_see: 'dr', ...Object.fromEntries(TREE.map((n) => [n, 'tr'])) };
+/** (The pictures' program names some of the frame's numbers for its own: by pass.) */
+const OWN_BY = { bake: { ...OWN_OF, ...Object.fromEntries(BAKE.map((n) => [n, 'bk'])) } };
 /** What the processor works out too: these, and all they use, go with the rules (world/rules/made). */
 const PLACES = ['grown', 'roof', 'under', 'lies'];
 /** A pass's text as the game has it, by its name and its stage. */
@@ -34,7 +38,7 @@ const textOf = (name, s) =>
   readFileSync(name === 'air' ? airText() : FOREST[name] ? join(root, 'worlds/places', `${FOREST[name]}.${s === 'v' ? 'vert' : 'frag'}`) : TOLD.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
     // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
     .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt');
-const passOf = (name, s, text) => ({ name: `${name}${s === 'v' ? '_corners' : ''}`, stage: s === 'v' ? 'vertex' : 'fragment', t: translated(text, { stage: s === 'v' ? 'vertex' : 'fragment', frame: 'fr', perDraw: OWN_OF }) });
+const passOf = (name, s, text) => ({ name: `${name}${s === 'v' ? '_corners' : ''}`, stage: s === 'v' ? 'vertex' : 'fragment', t: translated(text, { stage: s === 'v' ? 'vertex' : 'fragment', frame: 'fr', perDraw: OWN_BY[name] ?? OWN_OF }) });
 const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(([name, stages]) => [...stages].map((s) => passOf(name, s, textOf(name, s))));
 // The forest's, after the others: what one of its texts names as another's and tells otherwise (a corner's `landOpen` reads the land's shadow a point at a
 // time; the trees' own noises) is told under a name of its own, so that what the land's passes share stays as it is.
@@ -44,6 +48,8 @@ const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(
   const inner = (n) => /^(?:a_|p_|main_$|o$|gl_)/.test(n);
   // (And what it names as the land's passes name some number of their own, `h`, `cut`, `year`: who uses whom is told by names.)
   const words = new Set(passes.flatMap((p) => p.t.code.replace(/\/\/[^\n]*/g, '').match(/\b[A-Za-z_]\w*/g) ?? []));
+  // (And what our own modules name: a sampler is `paint` there, as a function of the trees' own viewer is.)
+  for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) words.add(n);
   for (const [name, stages] of Object.entries(STAGES).filter(([name]) => FOREST[name])) {
     const first = [...stages].map((s) => passOf(name, s, textOf(name, s)));
     const other = new Set();
@@ -59,6 +65,11 @@ const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(
       for (const n of more) other.add(n);
     }
     passes.push(...first);
+    // (The next of the forest's is told apart from this one too.)
+    for (const p of first) {
+      for (const [n, i] of items(p.t.code)) known.set(n, (known.get(n) ?? new Set()).add(i.text));
+      for (const w of p.t.code.replace(/\/\/[^\n]*/g, '').match(/\b[A-Za-z_]\w*/g) ?? []) words.add(w);
+    }
     console.log(`${name}: told under their own names: ${[...other].join(' ')}`);
   }
 }
@@ -148,7 +159,7 @@ for (const [n, { notes, texts }] of all) {
 }
 
 // The frame's numbers, all the passes' in one block; the game's own blocks.
-const uniforms = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
+const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('bake') && BAKE.includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
 // (Ours: as far as the ground's textures are laid, m, whatever its edges: today's game draws its land another way low down, glTrial.ts ONCE_FROM.)
 uniforms.set('u_nearTo', { ...uniforms.get('u_parallax'), name: 'u_nearTo' });
 const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
@@ -157,6 +168,9 @@ put('blocks', 'Frame', '', struct);
 // (A tree's own: bound by shaders/trees.wgsl.)
 const ofTree = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => TREE.includes(u.name) && u.name !== 'u_early').map((u) => [u.name, u]));
 put('blocks', 'Tree', '', laidOut('Tree', [...ofTree.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
+// (A picture's own: bound by shaders/bake.wgsl; which of the pool it is of, with it.)
+const ofBake = new Map(passes.filter((p) => p.name.startsWith('bake')).flatMap((p) => p.t.uniforms).filter((u) => BAKE.includes(u.name)).map((u) => [u.name, u]));
+put('blocks', 'Bake', '', laidOut('Bake', [...ofBake.values()].sort((a, b) => a.name.localeCompare(b.name))).text.replace(/\n\}/, '\n  which: u32,\n}'));
 put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 [...blocks.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => {
   put('blocks', b.name, '', blockText(b));

@@ -25,6 +25,9 @@ pub struct Grown {
     models: Vec<Option<Model>>,
     /// The year's moment its looks were last told at.
     told: Option<f64>,
+    /// Those whose pictures are still to be made, and each one's layer of them once it has one.
+    unpictured: Vec<usize>,
+    layers: Vec<Option<u32>>,
 }
 
 fn three(v: [f64; 3]) -> V3<f32> {
@@ -84,11 +87,16 @@ impl Grown {
             }
         }
         let models = (0..species.len() * AGES.len()).map(|_| None).collect();
-        Grown { species, asked, models, told: None }
+        let layers = vec![None; species.len() * AGES.len()];
+        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers }
     }
     /// Whether some of its trees are still being grown.
+    /// Which layer of the trees' pictures one of the pool has, once made.
+    pub fn layer(&self, which: usize) -> Option<u32> {
+        self.layers.get(which).copied().flatten()
+    }
     pub fn waits(&self) -> bool {
-        !self.asked.is_empty()
+        !self.asked.is_empty() || !self.unpictured.is_empty()
     }
     /// Those grown since it was last asked, onto the card.
     pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) {
@@ -103,10 +111,21 @@ impl Grown {
                 State::Done(p) => {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
-                    scene.tree(card, which, [(&p.full.corners, &p.full.index), (&p.mid.corners, &p.mid.index)], &numbers);
+                    scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
                     self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), numbers });
                     self.told = None;
+                    self.unpictured.push(which);
                 }
+            }
+        }
+        // (Its pictures from all sides: one tree's a call, once what makes them is there.)
+        if let Some(which) = self.unpictured.last().copied()
+            && let Some(Some(m)) = self.models.get(which)
+        {
+            let (layer, all) = (self.layers.iter().flatten().count() as u32, (self.species.iter().filter(|s| s.as_ref().is_some_and(|s| s.1 < usize::MAX)).count() * AGES.len()) as u32);
+            if scene.tree_pictured(card, (which, layer), all, (m.centre, m.radius), [1.0; 3]) {
+                self.layers[which] = Some(layer);
+                self.unpictured.pop();
             }
         }
     }

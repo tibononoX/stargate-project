@@ -216,6 +216,33 @@ struct Tree {
   u_toneBs: array<vec3f, 2>,
 }
 
+struct Bake {
+  u_bloom: vec4f,
+  u_buds: f32,
+  u_centre: vec3f,
+  u_frameBack: vec3f,
+  u_frameRight: vec3f,
+  u_frameUp: vec3f,
+  u_fruit: vec4f,
+  u_land: vec2f,
+  u_lean: vec2f,
+  u_leaves: f32,
+  u_lies: f32,
+  u_offset: vec3f,
+  u_pass: i32,
+  u_radius: f32,
+  u_shown: vec2f,
+  u_size: f32,
+  u_squash: vec3f,
+  u_sun: vec3f,
+  u_sunWorld: vec3f,
+  u_toneA: vec3f,
+  u_toneB: vec3f,
+  u_turn: f32,
+  u_view: mat4x4f,
+  which: u32,
+}
+
 @group(0) @binding(0) var<uniform> fr: Frame;
 
 struct Gate_ {

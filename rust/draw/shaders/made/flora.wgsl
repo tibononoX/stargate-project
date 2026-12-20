@@ -1146,3 +1146,913 @@ fn dithered_2(c: vec3f) -> vec3f {
   let n: vec3f = fract(52.9829189 * fract(gl_FragCoord.x * vec3f(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3f(0.00583715, 0.06711056, 0.07193321)));
   return c + (n - 0.5) / 255.0;
 }
+
+var<private> v_k_bake: f32;
+
+fn turnedBy(v: vec3f, a: f32) -> vec3f {
+  let c: f32 = cos(a);
+  let s: f32 = sin(a);
+  return vec3f(c * v.x + s * v.z, v.y, -s * v.x + c * v.z);
+}
+
+fn landAt_bake(p: vec2f) -> f32 {
+  return bk.u_land.x * (4.4 * (sin(0.052 * p.x + 0.021 * p.y + 0.6) - sin(0.6)) + 2.6 * sin(0.071 * p.y - 0.033 * p.x)) + bk.u_land.y * 27.0 * sin(0.0094 * p.x + 0.0126 * p.y);
+}
+
+fn shadowOn(q: vec3f, sun: vec3f) -> vec3f {
+  if (all(bk.u_land == vec2f(0.0))) {
+    return vec3f(q.x - sun.x / sun.y * q.y, 0.002, q.z - sun.z / sun.y * q.y);
+  }
+  var p: vec3f = q;
+  for (var i: i32 = 0; i < 6; i++) {
+    p -= sun * ((p.y - landAt_bake(p.xz)) / sun.y);
+  }
+  return vec3f(p.x, landAt_bake(p.xz) + 0.04, p.z);
+}
+
+var<private> o1: vec4f;
+
+fn paint_bake(col: vec3f, n: vec3f, foliage: f32, ao: f32) -> vec3f {
+  let nl: f32 = dot(n, bk.u_sun);
+  let d: f32 = select(smoothstep(-0.05, 0.6, nl), smoothstep(-0.25, 0.75, nl), foliage > 0.5);
+  let shade: vec3f = col * vec3f(0.34, 0.44, 0.62) * ao;
+  var sunny: vec3f = col * vec3f(1.28, 1.2, 0.9);
+  if (foliage > 0.5) {
+    sunny = mix(sunny, sunny * vec3f(1.12, 1.14, 0.7) + vec3f(0.03, 0.04, 0.0), 0.4);
+  }
+  var lit: vec3f = mix(shade, sunny * mix(0.75, 1.0, ao), d);
+  lit += (1.0 - d) * foliage * 0.1 * col * vec3f(0.9, 1.1, 0.4);
+  let lum: f32 = dot(lit, vec3f(0.3, 0.59, 0.11));
+  lit = mix(vec3f(lum), lit, 1.1);
+  return pow(max(lit, vec3f(0.0)), vec3f(0.9));
+}
+
+fn h_bake(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+
+fn vn2_bake(p: vec2f) -> f32 {
+  let i: vec2f = floor(p);
+  var f: vec2f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h_bake(i), h_bake(i + vec2f(f32(1), f32(0))), f.x), mix(h_bake(i + vec2f(f32(0), f32(1))), h_bake(i + vec2f(f32(1), f32(1))), f.x), f.y);
+}
+
+fn fbm_bake(p: vec2f) -> f32 {
+  return 0.55 * vn2_bake(p) + 0.3 * vn2_bake(p * 2.03 + 7.1) + 0.15 * vn2_bake(p * 4.1 + 3.3);
+}
+
+fn h3_bake(p: vec3f) -> f32 {
+  return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+fn vn3_bake(p: vec3f) -> f32 {
+  let i: vec3f = floor(p);
+  var f: vec3f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3_bake(i), h3_bake(i + vec3f(f32(1), f32(0), f32(0))), f.x), mix(h3_bake(i + vec3f(f32(0), f32(1), f32(0))), h3_bake(i + vec3f(f32(1), f32(1), f32(0))), f.x), f.y), mix(mix(h3_bake(i + vec3f(f32(0), f32(0), f32(1))), h3_bake(i + vec3f(f32(1), f32(0), f32(1))), f.x), mix(h3_bake(i + vec3f(f32(0), f32(1), f32(1))), h3_bake(i + vec3f(f32(1), f32(1), f32(1))), f.x), f.y), f.z);
+}
+
+fn fbm3_bake(p: vec3f) -> f32 {
+  return 0.55 * vn3_bake(p) + 0.3 * vn3_bake(p * 2.03 + 7.1) + 0.15 * vn3_bake(p * 4.1 + 3.3);
+}
+
+// Cells in 3D: the gap to the nearest edge, and the cell's own number.
+fn vor3_bake(p: vec3f) -> vec2f {
+  let i: vec3f = floor(p);
+  var d1: f32 = 9.0;
+  var d2: f32 = 9.0;
+  var id: f32 = 0.0;
+  for (var z: i32 = -1; z <= 1 + fr.u_zero; z++) {
+    for (var y: i32 = -1; y <= 1 + fr.u_zero; y++) {
+      for (var x: i32 = -1; x <= 1 + fr.u_zero; x++) {
+        let g: vec3f = vec3f(f32(x), f32(y), f32(z));
+        let c: vec3f = g + vec3f(h3_bake(i + g), h3_bake(i + g + 19.7), h3_bake(i + g + 41.3)) * 0.85;
+        let d: f32 = length(c - fract(p));
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+          id = h3_bake(i + g + 5.3);
+        } else if (d < d2) {
+          d2 = d;
+        }
+      }
+    }
+  }
+  return vec2f(d2 - d1, id);
+}
+
+// Each leaf card cut_bake to its leaf: u along it, v across (-1 to 1).
+fn cut_bake(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 12) {
+    var w: f32 = pow(max(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.0), 0.75) * (1.0 - 0.35 * u);
+    w *= 0.86 + 0.14 * abs(sin(u * 21.0));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 15) {
+    let x: f32 = clamp((u - 0.08) / 0.92, 0.0, 1.0);
+    var w: f32 = pow(max(sin(3.1416 * x), 0.0), 0.6) * (1.0 - 0.25 * x) * (0.62 + 0.38 * pow(abs(sin(x * 3.1416 * 3.5)), 0.6));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 17) {
+    let x: f32 = clamp((u - 0.1) / 0.9, 0.0, 1.0);
+    var w: f32 = min(x * 2.2, (1.0 - x) * 1.35) * 0.95;
+    w *= 0.88 + 0.12 * abs(sin(x * 30.0));
+    return select(v > w, v > 0.06, u < 0.1);
+  }
+  if (m == 13) {
+    var w: f32 = (1.0 - pow(u, 1.4)) * 0.95 + 0.05;
+    let s: f32 = fract(u * 6.5 - v * 1.1);
+    return v > w || (v > 0.22 && s > 0.58) || u > 0.98;
+  }
+  return false;
+}
+
+// A tree's colour before the light, from its material: at its place in the tree's own frame, m; colour the corner's (the wood's: the way it
+// runs); sun the way to the sun in the same frame; n its surface's way (the bark's relief bends it); whether it is a leaf.
+fn painted_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>) -> vec3f {
+  let n0: vec3f = (*n);
+  var col: vec3f = colour;
+  *foliage = 0.0;
+  if (mat == 7) {
+    col = tr.u_bark * (0.9 + 0.18 * fbm_bake(uv * vec2f(8.0, 3.0)));
+  }
+  if (mat == 28 || mat == 29 || mat == 23) {
+    // The wood: the way it runs in the colour; the bark painted_bake in 3D along it.
+    let A: vec3f = normalize(colour);
+    let s1: vec3f = normalize(cross(A, normalize(vec3f(0.31, 0.52, 0.79))));
+    let s2: vec3f = cross(A, s1);
+    let q: vec3f = vec3f(dot(at, s1), dot(at, s2), dot(at, A));
+    col = tr.u_bark;
+    if (mat == 28) {
+      // Oak, after the owner's photograph, kept quiet: long narrow ridges up the wood, splitting and joining, soft fissures between, now and then
+      // a faint crack across a ridge; the tops a little greyer; hardly any relief.
+      var qq: vec3f = q * vec3f(15.0, 15.0, 0.9);
+      let t1_: vec2f = 0.35 * vec2f(vn3_bake(q * vec3f(2.0, 2.0, 0.4)), vn3_bake(q * vec3f(2.0, 2.0, 0.4) + 5.0));
+      qq.x += t1_.x;
+      qq.y += t1_.y;
+      let pl: vec2f = vor3_bake(qq);
+      let id: f32 = pl.y;
+      let along: f32 = q.z * (2.0 + 1.2 * fract(id * 13.7)) + id * 9.0;
+      let crack: f32 = smoothstep(0.06, 0.0, abs(fract(along) - 0.5) * 2.0 - 0.9) * step(0.8, fract(id * 7.3 + floor(along) * 0.37));
+      let rough: f32 = vn3_bake(q * vec3f(30.0, 30.0, 6.0));
+      let H: f32 = smoothstep(0.0, 0.16, pl.x) * (1.0 - 0.3 * crack) * (0.95 + 0.05 * rough);
+      let dpx: vec3f = dpdx(at);
+      let dpy: vec3f = dpdy(at);
+      let r1: vec3f = cross(dpy, (*n));
+      let r2: vec3f = cross((*n), dpx);
+      let det: f32 = dot(dpx, r1);
+      *n = normalize(abs(det) * (*n) - sign(det) * (dpdx(H) * r1 + dpdy(H) * r2) * 0.0015);
+      let deep: vec3f = tr.u_bark * 0.84;
+      let top: vec3f = mix(tr.u_bark * 1.04, vec3f(0.42, 0.39, 0.35), 0.06 + 0.08 * vn3_bake(q * vec3f(3.0, 3.0, 0.8)));
+      col = mix(deep, top * (0.97 + 0.05 * rough), H) * (0.97 + 0.06 * id);
+      let moss: f32 = smoothstep(1.4, 0.1, at.y) * smoothstep(0.5, 0.72, fbm3_bake(q * vec3f(5.0, 5.0, 2.0))) * smoothstep(0.2, -0.4, dot(n0, sun));
+      col = mix(col, vec3f(0.3, 0.42, 0.16), moss * 0.6);
+    }
+    if (mat == 29) {
+      // Beech: smooth, cool silver-grey; soft round patches a little lighter or darker, laid where they are on the wood, never streaked along it
+      // (streaks swirled at the forks: no marbling, the owner's); a few dark eyes where branches were; faint green algae on the shaded side; moss
+      // low down.
+      col *= 0.82 + 0.3 * fbm3_bake(at * 1.4);
+      col = mix(col, col * 1.15 + vec3f(0.02, 0.025, 0.03), smoothstep(0.56, 0.7, fbm3_bake(at * 2.9 + 4.0)) * 0.6);
+      col = mix(col, col * vec3f(0.74, 0.74, 0.74), smoothstep(0.6, 0.72, fbm3_bake(at * 2.2 + 9.0)) * 0.55);
+      col *= 0.97 + 0.05 * vn3_bake(at * 16.0);
+      let e: vec3f = q * vec3f(2.6, 2.6, 0.9);
+      let f: vec3f = fract(e) - 0.5;
+      let eye: f32 = step(0.84, h3_bake(floor(e))) * smoothstep(1.05, 0.75, length(f / vec3f(0.3, 0.3, 0.06)));
+      col = mix(col, col * 0.5, eye * 0.75);
+      let green: f32 = smoothstep(0.58, 0.76, fbm3_bake(at * 1.8 + 2.0)) * smoothstep(0.3, -0.4, dot(n0, sun));
+      col = mix(col, col * vec3f(0.88, 0.96, 0.86), green * 0.5);
+      col = mix(col, vec3f(0.32, 0.44, 0.18), smoothstep(1.2, 0.0, at.y) * smoothstep(0.5, 0.72, fbm3_bake(at * 4.0)) * 0.7);
+    }
+    if (mat == 23) {
+      // Birch: white, its dashes across, dark marks, black at the foot.
+      let dash: f32 = step(0.74, vn3_bake(q * vec3f(9.0, 9.0, 32.0)));
+      let mark: f32 = smoothstep(0.66, 0.72, fbm3_bake(q * vec3f(4.0, 4.0, 1.3)));
+      let foot: f32 = smoothstep(1.8, 0.2, at.y) * smoothstep(0.35, 0.6, fbm3_bake(q * vec3f(6.0, 6.0, 4.0)));
+      col = vec3f(0.9, 0.88, 0.82) * (0.94 + 0.08 * vn3_bake(q * vec3f(14.0, 14.0, 3.0)));
+      col = mix(col, vec3f(0.12, 0.11, 0.1), max(max(dash * 0.85, mark), foot));
+    }
+  }
+  if (mat == 15 || mat == 17 || mat == 12) {
+    let v: f32 = abs(uv.y);
+    col *= 1.0 + 0.1 * smoothstep(0.06, 0.0, v) * step(0.08, uv.x);
+    col *= 0.94 + 0.12 * uv.x;
+    *foliage = 1.0;
+  }
+  if (mat == 13) {
+    let v: f32 = abs(uv.y);
+    col *= 0.9 + 0.2 * uv.x;
+    col *= 1.0 + 0.08 * smoothstep(0.05, 0.0, v);
+    *foliage = 1.0;
+  }
+  return col;
+}
+
+// A bare twig's cover: its stem and four side twigs (as cutFlora_bake's), thinner while its leaves are on.
+fn twigCover_bake(uv: vec2f) -> f32 {
+  let p: vec2f = vec2f(uv.x, uv.y * 0.34);
+  let x: vec2f = dpdx(p);
+  let y: vec2f = dpdy(p);
+  // (Its card's own number: how thick its wood is against its length.)
+  let thick: f32 = select(1.0, v_k_bake, v_k_bake > 0.0);
+  var c: f32 = lineCover(p, vec2f(0.0), vec2f(0.97, 0.0), vec2f(0.014, 0.004) * thick, x, y);
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let u0: f32 = 0.16 + 0.19 * f32(i);
+    c = max(c, lineCover(p, vec2f(u0, 0.0), vec2f(min(u0 + 0.32, 0.98), select(-0.26, 0.26, i % 2 == 0) * (0.8 + 0.4 * h_bake(vec2f(f32(i), 2.0)))), vec2f(0.008, 0.0025) * thick, x, y));
+  }
+  // (None in full leaf: they stood round the crown as hairs.)
+  return c * (1.0 - smoothstep(0.35, 0.95, bk.u_leaves));
+}
+
+fn dithered_bake(c: f32) -> f32 {
+  return select(clamp(c + 0.25 * (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715)))) - 0.5), 0.0, 1.0), 1.0, c > 0.99);
+}
+
+// A tuft's leaves (fronds.ts, its numbers frondNumbers in u_leafA: which, how many leaflets along it, how broad each in its own room, how far they slant forwards): whether a point is off them.
+// uv: along the frond and from its rib out; a fan's, round it and out; a sword is whole.
+fn offPlume_bake(uv: vec2f) -> bool {
+  if (tr.u_leafA.x > 3.5 || uv.y < 0.03) {
+    return false;
+  }
+  let px: vec2f = fwidth(uv);
+  // (From further each leaflet stands for two, then four: never a shimmer, nor one flat blade.)
+  let lod: f32 = clamp(ceil(log2(max((px.x + px.y * tr.u_leafA.w / max(tr.u_leafA.y, 1.0)) * tr.u_leafA.y * 2.6, 1e-3))), 0.0, 2.0);
+  let n: f32 = tr.u_leafA.y * exp2(-lod);
+  let v: f32 = uv.y;
+  if (tr.u_leafA.x > 2.5) {
+    return v > 0.5 && abs(fract(uv.x * n) - 0.5) * 2.0 > 1.02 - 1.0 * pow((v - 0.5) / 0.5, 1.4);
+  }
+  let at: f32 = abs(fract(uv.x * n - v * tr.u_leafA.w * exp2(-lod)) - 0.5) * 2.0;
+  if (tr.u_leafA.x > 1.5) {
+    // (Lace: each leaflet a small frond, cut_bake again along its own length.)
+    let broad: f32 = tr.u_leafA.z * pow(max(0.0, 1.0 - v), 0.45);
+    return at > broad || (at > 0.2 && lod < 1.5 && abs(fract(v * 13.0 - at * 0.5) - 0.5) * 2.0 > 0.7);
+  }
+  return at > tr.u_leafA.z * min(1.0, 4.0 * v + 0.4) * pow(max(0.0, 1.0 - v * v * v), 0.8);
+}
+
+fn needlesOf_bake(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+  let p: vec2f = vec2f(uv.x, abs(uv.y) * tr.u_leafA.w);
+  let px: vec2f = fwidth(uv);
+  let side: f32 = select(1.0, 0.0, uv.y < 0.0);
+  let w: f32 = tr.u_leafA.z;
+  let fit: f32 = max(px.x, px.y * tr.u_leafA.w) * tr.u_leafB.z * select(1.0, 1.5, tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5);
+  let lod: f32 = clamp(ceil(log2(max(fit * 3.0, 1e-3))), 0.0, 2.0);
+  let dens: f32 = tr.u_leafB.z * exp2(-lod);
+  let fine: f32 = smoothstep(0.3, 0.6, fit * exp2(-lod));
+  *q = vec2f(p.x, p.y / w);
+  if (tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5) {
+    // (Brushes at the ends of its twig and of two side shoots: needles bursting forwards from the last of each, every one its own length; from afar their thick of it alone.)
+    for (var k: i32 = -1; k < 2 + fr.u_zero; k++) {
+      let i: f32 = f32(k);
+      var t1_: f32;
+      if (k < 0) {
+        t1_ = 0.0;
+      } else {
+        t1_ = tr.u_leafB.x * (0.8 + 0.5 * h_bake(vec2f(i, side + 2.0)));
+      }
+      let a: f32 = t1_;
+      var t2_: f32;
+      if (k < 0) {
+        t2_ = 1.0;
+      } else {
+        t2_ = 0.46 + 0.2 * h_bake(vec2f(i, side + 5.0));
+      }
+      let l: f32 = t2_;
+      let way: vec2f = vec2f(cos(a), sin(a));
+      let o: vec2f = p - vec2f(select(0.1 + 0.2 * i + 0.12 * side, 0.0, k < 0), 0.0);
+      let x: f32 = dot(o, way);
+      let e: f32 = abs(dot(o, vec2f(-way.y, way.x)));
+      let end: f32 = l - w * 0.92;
+      let start: f32 = end - min(0.42 * l, 1.9 * w);
+      if (x > 0.0 && x < end && e < 0.0065 * (1.4 - x / l)) {
+        *q = vec2f(0.0);
+        return 20;
+      }
+      let foot: f32 = x - 0.8 * e;
+      var n: f32 = foot * dens * 1.5;
+      var r: f32 = e * 1.28;
+      // (Past its end they fan round it.)
+      if (foot > end) {
+        let turn: f32 = atan2(e, x - end);
+        r = length(vec2f(x - end, e));
+        n = (end + turn * 0.16) * dens * 1.5 + 40.0;
+      }
+      if (foot < start || r > w * (0.72 + 0.4 * h_bake(vec2f(floor(n), side + i * 7.0)))) {
+        continue;
+      }
+      if (abs(fract(n) - 0.5) * 2.0 > (0.18 + 0.62 * r / w) * (1.1 - 0.35 * tr.u_leafB.y) * (1.0 - fine) && (fine < 0.5 || r < 0.8 * w)) {
+        *q = vec2f(clamp(r / w, 0.0, 1.0), 0.6);
+        return select(k * 2 + i32(side), 18, k < 0);
+      }
+    }
+    return -1;
+  }
+  if (amongNeedles(p.x, p.y, 1.0, w, fine, dens)) {
+    return select(18, 20, p.y < 0.006);
+  }
+  let gap: f32 = 0.82 / tr.u_leafA.x;
+  let last: f32 = floor((p.x - 0.08 - 0.5 * gap * side) / gap);
+  for (var d: i32 = 0; d < 5 + fr.u_zero; d++) {
+    let j: f32 = last - f32(d);
+    if (j < 0.0) {
+      break;
+    }
+    if (j >= tr.u_leafA.x) {
+      continue;
+    }
+    let i: f32 = j * 2.0 + side;
+    let foot: f32 = 0.08 + gap * (j + 0.5 * side + 0.5 * (h_bake(vec2f(i, 6.7)) - 0.5));
+    let a: f32 = tr.u_leafB.x * (0.8 + 0.4 * h_bake(vec2f(i, 4.1)));
+    // (Long and short as they come, not a fern's even taper; a cypress's fans even.)
+    var t3_: f32;
+    if (tr.u_leafC.w > 3.5) {
+      t3_ = (0.82 + 0.36 * h_bake(vec2f(i, 9.3))) * (1.0 - 0.78 * foot);
+    } else {
+      t3_ = (0.55 + 0.85 * h_bake(vec2f(i, 9.3))) * (1.0 - 0.5 * foot);
+    }
+    let l: f32 = tr.u_leafA.y * t3_;
+    let way: vec2f = vec2f(cos(a), sin(a));
+    let o: vec2f = p - vec2f(foot, 0.0);
+    let s: f32 = dot(o, way) / l;
+    let e: f32 = abs(dot(o, vec2f(-way.y, way.x)));
+    if (amongNeedles(s, e, l, w * (0.95 - 0.25 * foot), fine, dens)) {
+      *q = vec2f(s, e / w);
+      return i32(i);
+    }
+    // (Cords fork again: two or three small ones along each.)
+    if (tr.u_leafC.w > 3.5) {
+      for (var b: i32 = 0; b < 3; b++) {
+        let f: f32 = 0.28 + 0.2 * f32(b);
+        let s2: f32 = select(-1.0, 1.0, b % 2 == 0);
+        let w2: vec2f = vec2f(cos(a + 0.6 * s2), sin(a + 0.6 * s2));
+        let o2: vec2f = o - way * f * l;
+        if (amongNeedles(dot(o2, w2) / (0.42 * l), abs(dot(o2, vec2f(-w2.y, w2.x))), 0.42 * l, 0.85 * w, 1.0, dens)) {
+          *q = vec2f(s, 0.5);
+          return i32(i);
+        }
+      }
+    }
+  }
+  return -1;
+}
+
+// Which leaf of the card a point is in (20: its twig), or -1; q: where on it, along and across.
+fn sprayOf_bake(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+  if (tr.u_leafC.w > 0.5) {
+    return needlesOf_bake(uv, q);
+  }
+  let p: vec2f = vec2f(uv.x, abs(uv.y) * tr.u_leafA.w);
+  let each: f32 = tr.u_leafA.y;
+  let side: f32 = select(1.0, 0.0, uv.y < 0.0);
+  *q = vec2f(0.0);
+  // (The one at its end; then, of the pairs, only those on this side whose feet are near: a leaf stays on its own side of its twig.)
+  *q = vec2f((p.x - 1.0 + each) / each, p.y / each);
+  if (inBlade((*q).x, (*q).y)) {
+    return 18;
+  }
+  let gap: f32 = (0.9 - each) / tr.u_leafA.x;
+  let last: f32 = floor((p.x - 0.1 - 0.4 * gap * side) / gap);
+  for (var d: i32 = 0; d < 4 + fr.u_zero; d++) {
+    let j: f32 = last - f32(d);
+    if (j < 0.0) {
+      break;
+    }
+    if (j >= tr.u_leafA.x) {
+      continue;
+    }
+    let i: f32 = j * 2.0 + side;
+    let h1: f32 = h_bake(vec2f(i, 4.1));
+    let h2: f32 = h_bake(vec2f(i, 9.3));
+    let a: f32 = 0.94 + 0.24 * (h1 - 0.5);
+    let reach: f32 = each * (0.84 + 0.3 * h2) * select(1.0, 0.85, j < 0.5);
+    let way: vec2f = vec2f(cos(a), sin(a));
+    let o: vec2f = p - vec2f(0.1 + gap * (j + 0.4 * side), 0.0);
+    let along: f32 = dot(o, way) / reach;
+    let across: f32 = abs(dot(o, vec2f(-way.y, way.x))) / reach;
+    if (inBlade(along, across)) {
+      *q = vec2f(along, across);
+      return i32(i);
+    }
+  }
+  if (p.y < 0.0075 * (1.3 - p.x) && p.x < 1.0 - 0.8 * each) {
+    return 20;
+  }
+  return -1;
+}
+
+// Wood torn open (breaks.ts): pale, streaked along its grain, darker in its depth.
+fn tornWood_bake(at: vec3f, runs: vec3f) -> vec3f {
+  let A: vec3f = normalize(runs);
+  let s1: vec3f = normalize(cross(A, normalize(vec3f(0.31, 0.52, 0.79))));
+  let s2: vec3f = cross(A, s1);
+  let q: vec3f = vec3f(dot(at, s1), dot(at, s2), dot(at, A));
+  return mix(tr.u_bark, vec3f(0.5, 0.42, 0.32), 0.6) * (0.66 + 0.34 * vn3_bake(q * vec3f(38.0, 38.0, 2.5)) + 0.16 * vn3_bake(q * vec3f(9.0, 9.0, 1.2)));
+}
+
+fn grownBark_bake(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec3f {
+  let A: vec3f = normalize(runs);
+  let s1: vec3f = normalize(cross(A, normalize(vec3f(0.31, 0.52, 0.79))));
+  let s2: vec3f = cross(A, s1);
+  let n0: vec3f = (*n);
+  let q: vec3f = vec3f(dot(at, s1), dot(at, s2), dot(at, A));
+  var col: vec3f = tr.u_bark * (0.84 + 0.3 * fbm3_bake(at * 1.5)) * (0.96 + 0.08 * vn3_bake(at * 17.0));
+  // (Finer than a pixel, its detail goes: it would only tremble.)
+  let step_: f32 = length(fwidth(at));
+  let near: f32 = smoothstep(0.9, 0.3, step_ / tr.u_barkA.y);
+  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: there they run straight up, whatever the wood does. Faded there, as they were at first,
+  // an old trunk's shoulders were blots.)
+  let turns: f32 = smoothstep(1.15, 1.9, length(fwidth(q)) / max(step_, 1e-6));
+  var H: f32 = 1.0;
+  var shed: f32 = 0.0;
+  // (Rings where leaves have stood, all the way up: a palm's.)
+  if (tr.u_barkC.z > 0.0) {
+    let ring: f32 = abs(fract(q.z / tr.u_barkC.z + 0.22 * vn3_bake(at * 2.2)) - 0.5) * 2.0;
+    let line: f32 = smoothstep(0.72, 0.97, ring) * tr.u_barkC.w * smoothstep(0.9, 0.25, step_ / (0.4 * tr.u_barkC.z));
+    col *= 1.0 - 0.5 * line;
+    H -= 0.6 * line;
+  }
+  if (tr.u_barkA.w > 0.01) {
+    let p: f32 = fbm3_bake(at * vec3f(3.1, 2.2, 3.1) + 4.0);
+    let t: f32 = mix(0.74, 0.3, tr.u_barkA.w);
+    shed = smoothstep(t, t + 0.025, p);
+    col = mix(col, tr.u_barkB.xyz * (0.9 + 0.18 * vn3_bake(at * 6.0)), shed);
+    col *= 1.0 - 0.3 * near * smoothstep(0.03, 0.0, abs(p - t - 0.012));
+    H -= 0.5 * shed;
+  }
+  if (tr.u_barkA.x > 0.01) {
+    var qq: vec3f = q / vec3f(tr.u_barkA.yy, tr.u_barkA.y * tr.u_barkA.z);
+    let t1_: vec2f = 0.3 * vec2f(vn3_bake(q * vec3f(2.0, 2.0, 0.4)), vn3_bake(q * vec3f(2.0, 2.0, 0.4) + 5.0));
+    qq.x += t1_.x;
+    qq.y += t1_.y;
+    var cell: vec2f = vor3_bake(qq);
+    var ridge: f32 = smoothstep(0.0, 0.1 + 0.16 * tr.u_barkA.x, cell.x);
+    if (turns > 0.01) {
+      let up: vec2f = vor3_bake(at.xzy / vec3f(tr.u_barkA.yy, tr.u_barkA.y * min(tr.u_barkA.z, 3.0)) + 7.3);
+      ridge = mix(ridge, smoothstep(0.0, 0.1 + 0.16 * tr.u_barkA.x, up.x), turns);
+      cell.y = mix(cell.y, up.y, turns);
+    }
+    let deep: f32 = tr.u_barkA.x * (1.0 - 0.8 * shed);
+    ridge = mix(0.8, ridge, near);
+    col = mix(mix(col, tr.u_barkB.xyz * 0.9, 0.85 * deep), col * (0.95 + 0.1 * cell.y * near), ridge);
+    H += deep * (ridge - 1.0);
+  }
+  if (tr.u_barkB.w > 0.01) {
+    col = mix(col, tr.u_barkB.xyz * 0.6, 0.8 * near * (1.0 - turns) * smoothstep(1.0 - 0.3 * tr.u_barkB.w, 1.06 - 0.3 * tr.u_barkB.w, vn3_bake(q * vec3f(9.0, 9.0, 34.0))));
+  }
+  let dpx: vec3f = dpdx(at);
+  let dpy: vec3f = dpdy(at);
+  let r1: vec3f = cross(dpy, (*n));
+  let r2: vec3f = cross((*n), dpx);
+  let det: f32 = dot(dpx, r1);
+  *n = normalize(abs(det) * (*n) - sign(det) * (dpdx(H) * r1 + dpdy(H) * r2) * 0.05 * tr.u_barkA.y * near);
+  col = mix(col, vec3f(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * tr.u_barkC.y, 0.88 - 0.3 * tr.u_barkC.y, fbm3_bake(at * 5.0 + 11.0)));
+  let shade: f32 = smoothstep(0.25, -0.4, dot(n0, sun));
+  let low: f32 = smoothstep(0.6 + 3.0 * tr.u_barkC.x, 0.05, at.y);
+  return mix(col, vec3f(0.28, 0.38, 0.15) * (0.8 + 0.4 * vn3_bake(at * 24.0)), 0.75 * tr.u_barkC.x * max(low, 0.5 * shade) * smoothstep(0.4, 0.62, fbm3_bake(at * 3.6)));
+}
+
+// What its year_bake makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
+fn yearOf_bake(m: i32, k: f32) -> i32 {
+  if (!leafy(m)) {
+    return 0;
+  }
+  // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
+  // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
+  let bud: bool = m == 34 || head(m);
+  // (Beards of moss stay all year_bake, on a bare tree too.)
+  if (m == 51) {
+    return 0;
+  }
+  if (!bud && (m == 38 || m == 39 || m == 46 || m == 48 || m == 51 || bk.u_buds > 0.5)) {
+    return select(-1, 0, k < bk.u_leaves);
+  }
+  if (k < bk.u_fruit.w) {
+    return 2;
+  }
+  if (k < bk.u_fruit.w + bk.u_bloom.w) {
+    return 1;
+  }
+  return select(-1, 0, !bud && k < bk.u_leaves);
+}
+
+// Round heads_bake of flowers, or of berries, in cells along the card.
+fn heads_bake(uv: vec2f, cells: vec2f, r: f32) -> bool {
+  let g: vec2f = vec2f(uv.x, uv.y * 0.5 + 0.5) * cells;
+  let i: vec2f = floor(g);
+  let f: vec2f = fract(g) - 0.5;
+  let c: vec2f = (vec2f(h_bake(i + 1.3), h_bake(i + 7.9)) - 0.5) * 0.35;
+  return length(f - c) > r * (0.8 + 0.4 * h_bake(i + 3.1));
+}
+
+fn leafOf_bake(m: i32, uv: vec2f) -> i32 {
+  let p: vec2f = vec2f(uv.x, uv.y * 0.42);
+  if (abs(p.y) < 0.012 * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.8) {
+    return 9;
+  }
+  let oak: bool = m == 15;
+  // (The pairs' feet along the twig at 0.06, 0.22, 0.38, 0.54; a leaf reaches some 0.22 further along: this pair and the one before.)
+  let last: f32 = clamp(floor((uv.x - 0.06) / 0.16), 0.0, 3.0);
+  for (var dj: i32 = 0; dj < 2; dj++) {
+    let j: f32 = last - f32(dj);
+    if (j < 0.0) {
+      break;
+    }
+    for (var s: i32 = 0; s < 2; s++) {
+      let i: i32 = i32(j) * 2 + s;
+      let h1: f32 = h_bake(vec2f(f32(i), 4.1));
+      let h2: f32 = h_bake(vec2f(f32(i), 9.3));
+      let d: vec2f = normalize(vec2f(0.62 + 0.3 * (h1 - 0.5), select(-1.0, 1.0, s == 0) * (0.72 + 0.2 * (h2 - 0.5))));
+      let l: f32 = 0.36 * (0.88 + 0.24 * h2) * select(1.0 - 0.15 * j / 3.0, 0.9 + 0.2 * j / 3.0, oak);
+      if (inLeaf(m, p, vec2f(0.06 + 0.16 * j + 0.05 * f32(s), 0.0), d, l)) {
+        return i;
+      }
+    }
+  }
+  return select(-1, 8, inLeaf(m, p, vec2f(0.62, 0.0), vec2f(1.0, 0.0), 0.38));
+}
+
+// The jungle's big leaves, one a card (the flora's): a feather palm's frond, its leaflets combed forwards from a bare stalk; a fan palm's fan, pleated,
+// cut_bake into points to half way; a tree fern's frond, cut_bake three times over into lace; cecropia's hand of deep lobes. Whether a point is off it.
+fn offBigLeaf_bake(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 22) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.5);
+    return u < 0.08 || v > w || fract(u * 34.0 - v * 2.2) > 0.5;
+  }
+  if (m == 25) {
+    if (v < 0.035) {
+      return false;
+    }
+    let w: f32 = 0.9 * pow(sin(3.1416 * clamp((u - 0.05) / 0.95, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    return u < 0.05 || v > w || fract(u * 26.0 - v * 0.8) > 0.46 || fract(v * 17.0 + u * 9.0) > 0.68;
+  }
+  let p: vec2f = vec2f(u, uv.y * 0.8);
+  let r: f32 = length(p);
+  let a: f32 = atan2(p.y, p.x);
+  if (m == 24) {
+    return r > 0.95 || abs(a) > 1.4 || (r > 0.5 && fract(a * 5.2 + 0.5) < 0.12);
+  }
+  // (Cecropia's hand round the card's middle, its stalk under it: nine lobes cut_bake nearly to the centre.)
+  let c: vec2f = vec2f((u - 0.5) * 2.0, uv.y);
+  let rc: f32 = length(c);
+  let ac: f32 = atan2(c.y, c.x);
+  if (m == 27) {
+    return rc > 0.95 * (0.3 + 0.7 * pow(abs(cos(ac * 4.5)), 0.5));
+  }
+  if (m == 49) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.03) / 0.97, 0.0, 1.0)), 0.35);
+    let tear: f32 = floor(u * 11.0);
+    return v > w || (v > 0.2 + 0.5 * h_bake(vec2f(tear, 5.0)) && abs(fract(u * 11.0) - 0.5) < 0.04);
+  }
+  if (m == 50) {
+    return v > 0.95 * pow(sin(3.1416 * (0.1 + 0.9 * u)), 0.65) * (1.0 - 0.3 * u) || (u < 0.16 && v < 0.3 * (1.0 - u / 0.16));
+  }
+  return false;
+}
+
+// A banana's paddle, rounded at both ends, torn from its edge towards its midrib in strips; an elephant ear's heart, its two lobes either side of
+// the stalk; a beard of moss, strands hanging, ragged at their ends; cast-up weed, forked straps with bladders.
+fn offStrips_bake(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 51) {
+    return fract(uv.y * 4.0 + 0.3 * sin(u * 9.0)) > 0.55 || u > 0.55 + 0.45 * h_bake(vec2f(floor(uv.y * 4.0 + 0.3 * sin(u * 9.0)), 2.0));
+  }
+  let x: f32 = clamp(u * 5.0, 0.0, 5.0);
+  let cell: f32 = floor(x);
+  let strap: f32 = abs(uv.y - (h_bake(vec2f(cell, 1.0)) - 0.5) * 1.2) * 4.0;
+  return (strap > 0.5 && length(vec2f(fract(x) - 0.5, strap - 0.9)) > 0.3) || u > 0.98;
+}
+
+fn cutFlora_bake(m: i32, uv: vec2f, is: i32) -> bool {
+  if (is < 0) {
+    return true;
+  }
+  if (head(m)) {
+    return offHead(m, uv, is);
+  }
+  // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
+  if (m == 34 && is > 0) {
+    return heads_bake(uv, vec2f(3.0, 1.0), select(0.32, 0.44, is == 1));
+  }
+  if (is == 1) {
+    return uv.x < 0.05 || heads_bake(uv, vec2f(5.0, 2.0), 0.4);
+  }
+  if (is == 2) {
+    return uv.x < 0.12 || heads_bake(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (m == 55) {
+    var q: vec2f;
+    return sprayOf_bake(uv, &q) < 0;
+  }
+  if (m == 58) {
+    return offPlume_bake(uv);
+  }
+  if (smallLeaves(m)) {
+    return leafOf_bake(m, uv) < 0;
+  }
+  if (m == 51 || m == 52) {
+    return offStrips_bake(m, uv);
+  }
+  // (A lily's pad: round, a notch cut_bake into it from its edge to its middle.)
+  if (m == 53) {
+    let p: vec2f = vec2f((uv.x - 0.5) * 2.0, uv.y);
+    return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01);
+  }
+  if (bigLeaf(m)) {
+    return offBigLeaf_bake(m, uv);
+  }
+  if (m == 38 || m == 39) {
+    return offBlade(m, uv);
+  }
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
+  // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
+  if (m == 18) {
+    if (abs(uv.y) < 0.035 * (1.0 - 0.5 * u) && u < 0.95) {
+      return false;
+    }
+    let tile: f32 = floor(u * 3.0);
+    let uu: f32 = fract(u * 3.0);
+    let side: f32 = select(-1.0, 1.0, (tile - 2.0 * floor(tile / 2.0)) < 0.5);
+    let vv: f32 = abs((uv.y - side * 0.38) * 1.9);
+    let w: f32 = 0.96 * smoothstep(0.0, 0.42, uu) * (1.0 - 0.28 * uu);
+    let s: f32 = fract(uu * 6.5 - vv * 1.3);
+    return vv > w || (vv > 0.06 && s > 0.42) || uu > 0.985;
+  }
+  // Larch: soft tufts of needles in a row along a thin twig.
+  // (Twelve small tufts on short spurs either side of a thin twig: a larch's, a few centimetres across, not five the card's width.)
+  if (m == 19) {
+    if (v < 0.03 && u < 0.97) {
+      return false;
+    }
+    let n: f32 = 10.0;
+    var i: f32 = floor(u * n);
+    let c: f32 = (i + 0.5) / n;
+    let side: f32 = select(-1.0, 1.0, (i - 2.0 * floor(i / 2.0)) < 0.5);
+    let p: vec2f = vec2f((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05);
+    return length(p) > 0.5 + 0.12 * sin(atan2(p.y, p.x) * 13.0);
+  }
+  // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
+  // are: laid flat on the ground, a card's pixels are no measure.)
+  if (m == 20) {
+    let p: vec2f = vec2f(u, uv.y * 0.34);
+    let aa: f32 = select(0.45 * fwidth(p.y), 0.0, bk.u_pass == 1);
+    // (Thinner while its leaves are on, far off too: under them, twigs are hardly seen; bare, they are a haze.)
+    let bare: f32 = 1.0 - 0.6 * bk.u_leaves;
+    if (abs(p.y) < max(mix(0.014, 0.004, u), aa) * bare && u < 0.97) {
+      return false;
+    }
+    for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+      let u0: f32 = 0.16 + 0.19 * f32(i);
+      let a: vec2f = vec2f(u0, 0.0);
+      let b: vec2f = vec2f(min(u0 + 0.32, 0.98), select(-0.26, 0.26, i % 2 == 0) * (0.8 + 0.4 * h_bake(vec2f(f32(i), 2.0))));
+      if (toSegment(p, a, b) < max(mix(0.008, 0.0025, (u - u0) / 0.32), aa) * bare) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return cut_bake(m, uv);
+}
+
+// A leaf's colour at this moment of its year_bake: a flower's, a fruit's, or its own times the season's tone.
+fn year_bake(col: vec3f, uv: vec2f, k: f32, is: i32) -> vec3f {
+  if (is == 1) {
+    return bk.u_bloom.xyz * (0.86 + 0.2 * uv.x);
+  }
+  if (is == 2) {
+    return bk.u_fruit.xyz * (0.82 + 0.36 * h_bake(floor(uv * vec2f(7.0, 2.5))));
+  }
+  return col * mix(bk.u_toneA, bk.u_toneB, k);
+}
+
+// As painted_bake(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year_bake.
+fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {
+  *foliage = 0.0;
+  if (mat == 30 || mat == 31) {
+    let n0: vec3f = (*n);
+    let A: vec3f = normalize(colour);
+    let s1: vec3f = normalize(cross(A, normalize(vec3f(0.31, 0.52, 0.79))));
+    let s2: vec3f = cross(A, s1);
+    var q: vec3f = vec3f(dot(at, s1), dot(at, s2), dot(at, A));
+    let upper: f32 = select(0.0, smoothstep(0.3, 0.55, at.y / max(1.0, tr.u_crown.y + tr.u_crownSize.y)), mat == 31);
+    let pl: vec2f = vor3_bake(q * mix(select(vec3f(11.0, 11.0, 6.0), vec3f(5.0, 5.0, 1.7), mat == 31), vec3f(13.0, 13.0, 5.0), upper));
+    let H: f32 = smoothstep(0.0, select(0.18, 0.12, mat == 31), pl.x);
+    let dpx: vec3f = dpdx(at);
+    let dpy: vec3f = dpdy(at);
+    let r1: vec3f = cross(dpy, (*n));
+    let r2: vec3f = cross((*n), dpx);
+    let det: f32 = dot(dpx, r1);
+    *n = normalize(abs(det) * (*n) - sign(det) * (dpdx(H) * r1 + dpdy(H) * r2) * mix(select(0.0012, 0.003, mat == 31), 0.0005, upper));
+    let grey: vec3f = select(tr.u_bark, vec3f(0.37, 0.32, 0.28), mat == 31);
+    var col: vec3f = mix(grey * 0.72, grey * (0.96 + 0.14 * pl.y), H);
+    col = mix(col, tr.u_bark * (0.9 + 0.2 * pl.y) * (0.9 + 0.15 * vn3_bake(q * vec3f(22.0, 22.0, 5.0))), upper);
+    let moss: f32 = smoothstep(1.3, 0.1, at.y) * smoothstep(0.5, 0.72, fbm3_bake(q * vec3f(5.0, 5.0, 2.0))) * smoothstep(0.2, -0.4, dot(n0, sun));
+    return mix(col, vec3f(0.3, 0.42, 0.16), moss * 0.55);
+  }
+  if (mat == 20) {
+    return colour * (0.82 + 0.3 * uv.x);
+  }
+  // A palm's or bamboo's ringed trunk (v, metres along it): a darker ring every 22 cm. A mossy bark: moss over most of it, all round.
+  if (mat == 32) {
+    let d: f32 = abs(fract(uv.y / 0.22) - 0.5);
+    return tr.u_bark * (0.92 + 0.14 * fbm_bake(vec2f(uv.x * 3.0, uv.y * 0.6))) * (1.0 - 0.35 * smoothstep(0.43, 0.5, d));
+  }
+  if (mat == 33) {
+    var q: vec3f = at * 4.0;
+    let f: f32 = fbm3_bake(q);
+    return mix(tr.u_bark * 0.85, vec3f(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3_bake(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12);
+  }
+  // A cactus's skin: ribs (u: a crest at each whole number), pale stars of spines along their crests every few centimetres; a pad's, dotted
+  // all over with them (uv: metres on the pad). Red earth: crumbly, streaked by the rain running down, damp at its foot.
+  if (mat == 35 || mat == 36) {
+    var skin: vec3f = tr.u_bark * (0.88 + 0.2 * fbm_bake(uv * vec2f(3.0, 1.2)));
+    var spine: f32;
+    if (mat == 35) {
+      let crest: f32 = 1.0 - smoothstep(0.03, 0.12, abs(fract(uv.x + 0.5) - 0.5));
+      spine = crest * smoothstep(0.22, 0.08, abs(fract(uv.y / 0.04) - 0.5));
+      skin *= 0.86 + 0.14 * crest;
+    } else {
+      let g: vec2f = fract(uv / 0.035) - 0.5;
+      spine = smoothstep(0.16, 0.06, length(g));
+    }
+    return mix(skin, vec3f(0.86, 0.82, 0.66), spine * 0.6);
+  }
+  if (mat == 37) {
+    let streak: f32 = fbm_bake(vec2f(atan2(at.z, at.x) * 4.0, at.y * 0.4));
+    return tr.u_bark * (0.78 + 0.3 * fbm3_bake(at * 3.0)) * (0.9 + 0.18 * streak) * (0.82 + 0.18 * smoothstep(0.0, 0.5, at.y));
+  }
+  // A flower's head as the year_bake says, a cup's heart yellow. A cushion: tiny rosettes, pink stars over it while the year_bake has flowers. Pale lichen:
+  // a grey-white sponge. A mushroom: its cap's colour, white spots on a red one, its gills darker. A fallen trunk's bark, moss on what faces the sky.
+  if (head(mat)) {
+    *foliage = 1.0;
+    var c: vec3f = year_bake(colour, uv, k, is);
+    return select(c, mix(c, vec3f(0.95, 0.78, 0.2), smoothstep(0.3, 0.14, length(vec2f((uv.x - 0.5) * 2.0, uv.y)))), mat == 40 && is == 1);
+  }
+  if (mat == 44) {
+    var c: vec3f = tr.u_bark * (0.78 + 0.32 * vn3_bake(at * 70.0)) * (0.9 + 0.15 * fbm3_bake(at * 12.0));
+    var t1_: vec3f;
+    if (bk.u_bloom.w > 0.0) {
+      t1_ = mix(c, bk.u_bloom.xyz, smoothstep(0.6, 0.68, vn3_bake(at * 55.0 + 3.1)) * min(1.0, bk.u_bloom.w * 2.0));
+    } else {
+      t1_ = c;
+    }
+    return t1_;
+  }
+  if (mat == 45) {
+    return tr.u_bark * (0.72 + 0.36 * fbm3_bake(at * 30.0)) * (0.85 + 0.2 * vn3_bake(at * 95.0));
+  }
+  // (A glasswort's beads, fleshy, the season's colour: green, then red to purple.)
+  if (mat == 48) {
+    return year_bake(colour * (0.9 + 0.15 * vn3_bake(at * 40.0)), uv, k, is);
+  }
+  if (mat == 46) {
+    var c: vec3f = colour * (0.9 + 0.15 * fbm_bake(uv * vec2f(6.0, 30.0)));
+    if (colour.x > 0.55 && colour.y < 0.3 && (*n).y > 0.3) {
+      c = mix(c, vec3f(0.95, 0.93, 0.88), smoothstep(0.62, 0.68, vn3_bake(at * 80.0)));
+    }
+    return select(c, c * 0.7, (*n).y < -0.3);
+  }
+  if (mat == 47) {
+    let bark: vec3f = tr.u_bark * (0.8 + 0.3 * fbm3_bake(at * vec3f(6.0, 2.0, 6.0)));
+    return mix(bark, vec3f(0.24, 0.36, 0.12) * (0.8 + 0.4 * vn3_bake(at * 9.0)), smoothstep(0.25, 0.75, (*n).y + 0.3 * (fbm3_bake(at * 3.0) - 0.5)));
+  }
+  // Its buds: as the year_bake says, flowers or fruit. An agave's swords paler down their middle, dark at their points; grass green at its foot, straw
+  // at its tips.
+  if (mat == 34) {
+    *foliage = 1.0;
+    return year_bake(colour, uv, k, is);
+  }
+  if (mat == 38) {
+    *foliage = 1.0;
+    return year_bake(mix(colour * (0.9 + 0.16 * (1.0 - abs(uv.y))), colour * 0.45, smoothstep(0.88, 0.99, uv.x)), uv, k, is);
+  }
+  // (A blade redder than green is a dead one: the season does not turn it.)
+  if (mat == 39) {
+    *foliage = 1.0;
+    var c: vec3f = mix(colour, colour * vec3f(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x);
+    var t2_: vec3f;
+    if (colour.x > colour.y) {
+      t2_ = c;
+    } else {
+      t2_ = year_bake(c, uv, k, is);
+    }
+    return t2_;
+  }
+  // Beards of moss grey-green, paler at their ends; cast-up weed dark and wet-shining, its card's own colour.
+  if (mat == 51) {
+    *foliage = 1.0;
+    return year_bake(colour * (0.85 + 0.3 * uv.x), uv, k, is);
+  }
+  // The mats' own stone, banded like an onion (its bands straight and faint, uneven: never a marbled swirl, the owner's rule); the living mat on
+  // what faces the sky, its share the season's (u_leaves): thick and bright in the warm season, grey and cracked in the dry; its colour the
+  // corner's times the season's tone.
+  if (mat == 54) {
+    let band: f32 = 0.5 + 0.3 * sin(at.y * 170.0) + 0.2 * sin(at.y * 61.0 + 1.3);
+    let stone: vec3f = tr.u_bark * (0.9 + 0.1 * band) * (0.9 + 0.12 * fbm3_bake(at * 4.0));
+    let top: f32 = smoothstep(0.25, 0.75, (*n).y) * smoothstep(1.0 - bk.u_leaves, 1.25 - bk.u_leaves, 0.55 + 0.45 * fbm3_bake(at * 5.0));
+    var t3_: f32;
+    if (bk.u_leaves < 0.6) {
+      t3_ = smoothstep(0.05, 0.0, abs(fract(fbm3_bake(at * 9.0) * 4.0) - 0.5));
+    } else {
+      t3_ = 0.0;
+    }
+    let crack: f32 = t3_;
+    return mix(stone, colour * mix(bk.u_toneA, bk.u_toneB, 0.5) * (0.8 + 0.3 * vn3_bake(at * 30.0)), top * (1.0 - 0.7 * crack));
+  }
+  if (mat == 53) {
+    *foliage = 1.0;
+    let p: vec2f = vec2f((uv.x - 0.5) * 2.0, uv.y);
+    return year_bake(colour * (0.85 + 0.15 * length(p) + 0.08 * sin(atan2(p.y, p.x) * 14.0)), uv, k, is);
+  }
+  if (mat == 52) {
+    return colour * (0.8 + 0.3 * vn3_bake(at * 20.0));
+  }
+  // A banana's midrib pale; an elephant ear's veins.
+  if (mat == 49 || mat == 50) {
+    *foliage = 1.0;
+    let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
+    return year_bake(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+  }
+  // The big leaves: paler towards their tips, a fan's pleats in light and shade.
+  if (bigLeaf(mat)) {
+    *foliage = 1.0;
+    let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
+    return year_bake(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat == 18 || mat == 19) {
+    *foliage = 1.0;
+    return year_bake(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+  }
+  // (Its leaves each a little lighter or darker, its twig darker.)
+  if (mat == 56) {
+    *foliage = 0.0;
+    return grownBark_bake(at, colour, sun, n);
+  }
+  if (mat == 57) {
+    *foliage = 0.0;
+    return tornWood_bake(at, colour);
+  }
+  if (mat == 58) {
+    *foliage = 1.0;
+    // (Each leaflet, each fold of a fan, a little lighter or darker; a sword's edges paler.)
+    var n: f32 = select(tr.u_leafA.y, 1.0, tr.u_leafA.x > 3.5);
+    let strip: f32 = floor(uv.x * n - uv.y * select(0.0, tr.u_leafA.w, tr.u_leafA.x < 2.5));
+    let fold: f32 = select(0.0, 0.16 * (fract(uv.x * n) - 0.5), tr.u_leafA.x > 2.5 && tr.u_leafA.x < 3.5);
+    var t4_: f32;
+    if (tr.u_leafA.x > 3.5) {
+      t4_ = 0.14 * smoothstep(0.55, 1.0, abs(uv.y)) - 0.06;
+    } else {
+      t4_ = 0.18 * (h_bake(vec2f(strip, 3.3)) - 0.5) + fold;
+    }
+    let own: f32 = t4_;
+    return year_bake(colour * (0.98 + own - 0.1 * uv.x * f32(tr.u_leafA.x > 3.5)), uv, k, is);
+  }
+  if (mat == 55) {
+    *foliage = 1.0;
+    var q: vec2f;
+    let i: i32 = sprayOf_bake(uv, &q);
+    if (i == 20) {
+      return colour * 0.55;
+    }
+    // (Each leaf a little lighter or darker, paler along its midrib and towards its tip.)
+    let rib: f32 = select(smoothstep(0.03, 0.0, q.y) * 0.14, 0.0, tr.u_leafC.x > 0.5 || tr.u_leafC.w > 0.5);
+    // (Needles: each shoot's end, this year_bake's, paler; its heart dark.)
+    if (tr.u_leafC.w > 0.5) {
+      return year_bake(colour * (0.74 + 0.16 * h_bake(vec2f(f32(i), 1.7)) + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y), uv, k, is);
+    }
+    return year_bake(colour * (0.84 + 0.24 * h_bake(vec2f(f32(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
+  }
+  if (smallLeaves(mat)) {
+    *foliage = 1.0;
+    let i: i32 = leafOf_bake(mat, uv);
+    var t5_: vec3f;
+    if (i == 9) {
+      t5_ = colour * 0.62;
+    } else {
+      t5_ = colour * (0.86 + 0.26 * h_bake(vec2f(f32(i), 1.7)));
+    }
+    return year_bake(t5_, uv, k, is);
+  }
+  var col: vec3f = painted_bake(mat, uv, at, colour, sun, n, foliage);
+  var t6_: vec3f;
+  if ((*foliage) > 0.5) {
+    t6_ = year_bake(col, uv, k, is);
+  } else {
+    t6_ = col;
+  }
+  return t6_;
+}

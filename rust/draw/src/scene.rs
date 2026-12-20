@@ -50,6 +50,8 @@ pub struct Scene {
     pub(crate) aside: Aside,
     /// A world's trees on the card, and those standing in view.
     pub trees: crate::trees::Trees,
+    /// Their pictures from all sides, once the first is made.
+    pub(crate) pictured: Option<crate::pictured::Pictured>,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -93,6 +95,7 @@ impl Scene {
             marks: Marks::default(),
             aside: Aside::default(),
             trees: Default::default(),
+            pictured: None,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));

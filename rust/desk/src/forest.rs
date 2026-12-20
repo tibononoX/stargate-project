@@ -38,6 +38,9 @@ impl Forest {
     pub fn waits(&self) -> bool {
         self.grown.waits()
     }
+    pub fn layer(&self, which: usize) -> Option<u32> {
+        self.grown.layer(which)
+    }
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
         self.grown.taken((&card.device, &card.queue), scene);
     }

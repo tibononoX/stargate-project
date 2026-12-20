@@ -234,6 +234,12 @@ impl Order {
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
+            // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
+            "bake" | "mean4" | "mean2" => vec![Some(crate::pictured::FORMAT.into()); 2],
+            "bake_twigs" => {
+                let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
+                vec![Some(wgpu::ColorTargetState { format: crate::pictured::FORMAT, blend: Some(wgpu::BlendState { color: add, alpha: add }), write_mask: wgpu::ColorWrites::ALL }); 2]
+            }
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             _ => targets(colours, self.screen),
@@ -267,11 +273,22 @@ impl Order {
                 buffers: match self.base {
                     "pack" | "pages" | "shade" => &buffers,
                     "trees" | "trees_early" => &of_trees,
+                    "bake" | "bake_twigs" => &of_trees[..1],
                     _ => &[],
                 },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-            depth_stencil: if self.base == "shade" {
+            depth_stencil: if matches!(self.base, "bake" | "bake_twigs") {
+                // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
+                let solid = self.base == "bake";
+                Some(wgpu::DepthStencilState {
+                    format: wgpu::TextureFormat::Depth32Float,
+                    depth_write_enabled: Some(solid),
+                    depth_compare: Some(if solid { wgpu::CompareFunction::Less } else { wgpu::CompareFunction::Equal }),
+                    stencil: wgpu::StencilState::default(),
+                    bias: Default::default(),
+                })
+            } else if self.base == "shade" {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,
