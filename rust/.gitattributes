@@ -5,3 +5,4 @@
 *.u32 binary
 *.u8 binary
 *.bin binary
+*.ttf binary
