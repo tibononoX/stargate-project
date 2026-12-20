@@ -54,7 +54,7 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 - A kind holds only its own modules: `a_kind_holds_only_its_own_modules`.
 - A name told twice, or missing, is said: `a_name_told_twice_or_missing_is_said`.
 - Code kept is of the wgpu in use: `code_kept_is_of_this_wgpu`.
-- Code kept draws the same picture as wgpu's own way: `kept_code_draws_the_same`.
+- Code kept draws the same picture as wgpu's own way, but for a step of a colour in under a byte of a thousand (the two compilers round a sum the other way here and there: 31 bytes of 921,600 since the gate's water): `kept_code_draws_the_same`.
 
 ## Why so
 
