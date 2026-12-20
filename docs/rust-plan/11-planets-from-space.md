@@ -82,10 +82,10 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 ## When: during, as a phase of its own after play
 
-**Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) waits until after phase 9** (the owner, 2026-12-20: new looks, not conversion).
+**Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) comes right after phase 6, before phase 7** (the owner, 2026-12-20, who had first put it after phase 9: "Phase 5 isn't finished, have it finish it after finishing phase 6, then start phase 7 and continue on").
 
 - **Not before**: the way down can only be judged in flight, with the trees in. Until then today's pictures are what holds phases 4 and 5.
-- **Not after phase 9**: gate, sound and screens do not look at the land from high up, so nothing is compared twice; and what comes after (erosion, finer shapes, the weather's clouds) is built on this.
+- **Not after phase 9** (and so, since the owner's word, after phase 6): gate, sound and screens do not look at the land from high up, so nothing is compared twice; and what comes after (erosion, finer shapes, the weather's clouds) is built on this.
 - **A1 (and B1) sooner**: the air is measured at the start of phase 4, as it may be a plain fault. If it is one, it is mended there and said.
 
 | | Step | Ends when | Time |
