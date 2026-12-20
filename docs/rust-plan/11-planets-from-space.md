@@ -34,6 +34,19 @@ DETAIL_PLAN's, made a law: **a thing keeps its place, its width, its height and 
 5. **Water.** Rivers and ponds keep their share of a pixel when thinner than one; the sun's glint on seas by the wind; shallow and deep.
 6. **Clouds**: not here. Their place is kept (a layer between the land and the eye, its shade on the land), for the weather's plan. **Without them a world like the Earth will still look bare from space**: they are half of what one sees of it.
 
+**A1, measured on 2026-12-20: the veil is no plain fault.** (`rust/rules/tests/air_from_above.rs`, the card's own sum by its own tables.)
+
+| Straight down, the star overhead | The air's light, of a white ground's (red, green, blue) | Let through |
+|---|---|---|
+| The Earth's clear air, from 400 km | 0.026, 0.051, 0.110 (the Earth's, measured from orbit: some 0.02, 0.05, 0.12) | 0.87, 0.83, 0.74 |
+| the same from 37 km; from 5 km | the same; 0.017, 0.029, 0.056 | the same; 0.92, 0.90, 0.84 |
+| the same at evening, the star 10° up, from 400 km | 0.050, 0.092, 0.194 | the same |
+| World 3000's own air, from 400 km | 0.038, 0.072, 0.137 | 0.79, 0.70, 0.57 |
+
+- The sums are right: one scattering gives what theory does (0.015, 0.032, 0.070), all of it what is measured over the Earth. Nothing is toned twice: the land's light and the air's are added, then go through the eye's curve once (`pass_colour`).
+- **Why world 3000 is veiled all the same**: (1) its own air has haze (0.06), as the Earth's on a hazy day: straight up it scatters more than its gas does in red and green; (2) from above, any air's blue is two to four times what a wood sends back (a ground of 0.1 gives 0.062, 0.050, 0.032 there): true of the Earth too, whose pictures from space are shown with their air taken out; (3) **the eye's opening**: 8.2 at 3,000 km where it is 5.7 on the ground at the same hour (44 % more: the black round the planet is metered with it), 3.8 at 37 km: the whole picture is lifted to pale; (4) the light scattered many times counts a ground that sends back a quarter of its light everywhere: over dark woods and seas some 15 % too much.
+- So nothing is mended in phase 4, and the picture stays today's. For this phase (5b): haze by place (B2) and what the eye is metered by from high up are what change the most; then (4).
+
 ## B. The air
 
 The owner, the same day: "Can that include atmosphere improvements?" **What is there is sound, and stays**: each world's air worked out from its gases, dust, haze and ozone by height, light scattered many times, six bodies that light it, eclipses, northern lights

@@ -14,6 +14,7 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/src/light/planet_air.rs`
 - `rules/src/light/aurora.rs`
 - `rules/tests/skies.rs`
+- `rules/tests/air_from_above.rs`
 
 **Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `SUN_CD`.
 
@@ -38,6 +39,8 @@ A gas that scatters or takes light: its place in `SCATTER` and its `ABSORB_` row
 
 - For 60 seeds and more, every number is today's to its last places, the sky's light over eight worlds to one part in 10^10: `light_through_an_air_is_today_s`.
 
+- The Earth's air looked straight down through from over it, its star overhead, sends up 0.026, 0.051 and 0.110 of what a white ground would (red, green, blue), of which 0.015, 0.032 and 0.070 by one scattering, and lets 0.87, 0.83 and 0.74 through: what the Earth's does (some 0.02, 0.05, 0.12 measured from orbit over dark water): `the_earth_s_air_from_above_is_the_earth_s`. A seed's own is told beside it, and never sends up more than falls on it: `a_seed_s_air_from_above_is_told`.
+
 ## Why so
 
 An airless world has layers of a made-up height that hold nothing: divided by nothing, its whole view was black.
@@ -48,4 +51,4 @@ An airless world has layers of a made-up height that hold nothing: divided by no
 
 ## State
 
-Works.
+Works. Measured from above on 2026-12-20 (plan, part 11, A1): the air's strength is no fault. World 3000's own air has haze (0.06: straight up it scatters 0.11, 0.18, 0.29, beside its gas's 0.04, 0.10, 0.24), as the Earth's on a hazy day: from over it at noon its air sends up 0.038, 0.072, 0.137 where a wood's ground gives 0.062, 0.050, 0.032. The light scattered many times counts a ground that sends back a quarter of its light everywhere (`many_value`): over dark woods and seas that is some 15 % too much in the veil. Both are for phase 5b (haze by place; the ground's own share).

@@ -9,7 +9,7 @@ Made from the code by `tools docs`, never by hand.
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 60 | 3624 |
 | `make` |  |  | 13 | 2110 |
 | `packet` |  |  | 2 | 114 |
-| `rules` | `base` | `today` | 56 | 11996 |
+| `rules` | `base` | `today` | 57 | 12104 |
 | `today` | `base` |  | 1 | 162 |
 | `tools` | `draw`, `make` |  | 45 | 4032 |
 | `world` | `base`, `packet`, `rules` | `make`, `packet`, `today` | 124 | 19469 |

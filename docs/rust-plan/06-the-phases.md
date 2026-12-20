@@ -110,9 +110,10 @@ Phase 3 is done; phase 4 began on 2026-12-20. Done since, in order:
 - **Phase 3's fresh reader** (2026-12-20): six tasks tried from its seven pages and their recipes alone. Nine faults, all in the pages, all mended: a pass left out of MAP's frame; the recipes of a frame's number said nothing of a whole world, whose block `Over::at` fills and `Scene::told` writes; two doors that named what is private or left out what is called; no way in for a new texture of the ground; `--shot` and `--from` not told; when the hills' shadow is drawn again, in part.
 - **Phase 4, crash reports** (part 09, 1; 2026-12-20): done. A fault on any thread, or an error that ends a run, leaves `rust/logs/fault-<ms>.txt`: the fault, the build, the world, the eye, the moment, the card and its driver, the settings, the pass being drawn, the log's last lines, the trace; nobody's name in it; the last ten kept. `desk --from-report=<file>` opens the same world, place and moment: the same picture. A run that ends without a word is said at the next start. Its page: `rust/docs/systems/crash-reports.md`.
 
+- **Phase 4, the air measured** (part 11, A1; 2026-12-20): no plain fault, nothing mended, the picture stays today's. The Earth's air by our sums sends up what the Earth's does (0.026, 0.051, 0.110 of a white ground's light, straight down at noon). World 3000 is veiled by its own haze, by any air's blue over dark woods, and by the eye, 44 % more open at 3,000 km than on the ground: the figures and what phase 5b does of them are in part 11, A.
+
 Next, in this order (phase 4's row):
 
-1. The air measured (part 11, A1).
 2. Grounds that cost only where they are, and standing made quicker (part 08, 2 and 3).
 3. Smoothing over several frames; the four samples go (part 09, 2 and 3). How edges are smoothed is no longer asked: over several frames (the owner, 2026-12-17).
 4. Then the trees, stones, grass and things, picked by the card; the trees' kinds made one rule with them.
