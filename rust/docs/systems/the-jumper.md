@@ -71,10 +71,11 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `draw/shaders/pass/shipShade_corners.wgsl`
 - `desk/src/shipped.rs`
 - `desk/src/jumpered.rs`
+- `desk/src/chased.rs`
 
-**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`.
+**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`).
 
-Door sum: `f03e38e9`
+Door sum: `2128c351`
 
 ## In and out
 
@@ -91,7 +92,7 @@ Another shape: a `Shape` in the place of `SHAPE`.
 ## What must hold
 
 - Its shape, model, drawing and what one walks on are today's: `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`.
-- Drawn parked by the gate (given to the scene): `the_jumper_is_drawn_by_the_gate`.
+- Drawn parked by the gate, and seen from outside it 22 m off once sat in and the view key pressed: `the_jumper_is_drawn_by_the_gate`.
 - Its pods, weapons and cabin pieces are today's: `its_meshes_are_today_s`, `its_rules_are_today_s`.
 
 ## Why so
@@ -104,4 +105,4 @@ Some 31 million numbers over its four levels, made once a level; a sun picture o
 
 ## State
 
-Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Drawn since: seen parked by the gate of world 3000 from 11 m behind it, its rear door open onto its cabin. Not yet: compared with today's picture; the glyphs' picture filled (blank: the windshield's signs are not drawn) (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.
+Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Drawn since: seen parked by the gate of world 3000 from 11 m behind it, its rear door open onto its cabin. Sat in, the view key goes from one's eyes to outside it and back, as today's (`chased.rs`: round a point 2.4 m over it, 22 m off, chasing it as it turns, back behind it by itself as it goes ahead, one's head in free view turning the view round it). Not yet: compared with today's picture; the glyphs' picture filled (blank: the windshield's signs are not drawn) (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.

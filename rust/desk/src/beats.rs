@@ -66,7 +66,18 @@ impl Flown {
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.beat(&mut self.over, squares, (if self.seated { ask } else { alone }, a.throttle), self.still, BEAT);
             if self.seated {
-                self.at = ship.eye(&self.over.under.chart, self.over.radius(), a.head);
+                // (The view key: from one's eyes or from outside it, as today's seated.)
+                if a.does & VIEW != 0 {
+                    self.chased = if self.chased.is_some() { None } else { Some(Default::default()) };
+                }
+                let (chart, r) = (self.over.under.chart, self.over.radius());
+                self.at = match &mut self.chased {
+                    Some(c) => {
+                        let under = core::cell::RefCell::new(&mut self.over.under);
+                        c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
+                    }
+                    None => ship.eye(&chart, r, a.head),
+                };
                 return;
             }
         }
@@ -131,7 +142,7 @@ impl Flown {
         }
         if a.does & LEAVE != 0 {
             let [x, z] = ship.beside();
-            (self.seated, self.walks) = (false, true);
+            (self.seated, self.walks, self.chased) = (false, true, None);
             self.at = At { up: chart.way([x, z], r), roll: 0.0, ..self.at };
             self.walking.stood();
         }

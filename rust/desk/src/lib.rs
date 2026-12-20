@@ -3,6 +3,7 @@ pub mod bench;
 pub mod canopy;
 pub mod blossom;
 pub mod card;
+pub mod chased;
 pub mod controls;
 pub mod crowns;
 pub mod files;

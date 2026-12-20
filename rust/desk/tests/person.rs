@@ -54,6 +54,18 @@ fn the_jumper_is_drawn_by_the_gate() {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
     }
     assert!(f.ship.is_some() && scene.ship_has(), "parked and given to the scene");
+    // (Sat in it, the view key: from outside it, behind it and over it.)
+    f.sit();
+    for k in 0..90 {
+        f.step(&Asked { walks: true, does: if k == 1 { VIEW } else { 0 }, ..Asked::default() });
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    }
+    let (chart, r) = (f.over.under.chart, f.over.radius());
+    let [ex, ez] = chart.flat(f.at.up, r);
+    let b = f.ship.as_ref().expect("its body").flying.ship;
+    let off = ((ex - b.at[0]).powi(2) + (ez - b.at[2]).powi(2)).sqrt();
+    println!("seated, from outside: {off:.1} m off it, {:.1} m over it", f.at.y - b.at[1]);
+    assert!((15.0..30.0).contains(&off) && f.at.y > b.at[1], "{off}");
     if let Ok(to) = std::env::var("PERSON_SHOTS") {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         scene.draw(&card.queue, &mut encoder, None, None);

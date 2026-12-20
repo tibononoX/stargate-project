@@ -38,8 +38,9 @@ pub struct Flown {
     pub(crate) paced: crate::beats::Paced,
     /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
     pub ship: Option<crate::piloting::Piloting>,
-    /// Its drawing.
+    /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
     shipped: crate::shipped::Shipped,
+    pub(crate) chased: Option<crate::chased::Chased>,
     pub seated: bool,
     pub(crate) controls: crate::controls::Controls,
     /// The worlds of its system beside its own, made ahead as the jumper nears them; what a scene of another is opened with.
@@ -93,7 +94,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: Default::default(), seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: Default::default(), chased: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.

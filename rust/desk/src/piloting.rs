@@ -53,6 +53,10 @@ impl Piloting {
         let flying = Flying::new(Body::parked([x, high, z], yaw));
         Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES) }
     }
+    /// The pull where it is, m/s².
+    pub fn gravity(&self) -> f64 {
+        self.here.as_ref().map_or(G, |h| h.gravity)
+    }
     /// The sky's bodies as it was last told them, the planet first.
     pub fn bodies(&self) -> &[space::Body] {
         &self.bodies
