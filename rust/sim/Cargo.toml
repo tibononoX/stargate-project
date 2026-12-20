@@ -10,3 +10,7 @@ rules = { path = "../rules" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+today = { path = "../today" }
+serde_json.workspace = true

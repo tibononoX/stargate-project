@@ -11,7 +11,7 @@ Made from the code by `tools docs`, never by hand.
 | `make` |  |  | 13 | 2111 |
 | `packet` |  |  | 2 | 146 |
 | `rules` | `base` | `today` | 57 | 12104 |
-| `sim` | `base`, `rules` |  | 2 | 127 |
+| `sim` | `base`, `rules` | `today` | 4 | 600 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 51 | 4793 |
+| `tools` | `draw`, `make` |  | 52 | 4837 |
 | `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20107 |

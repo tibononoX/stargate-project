@@ -54,6 +54,8 @@ if (first === 'world') {
   await (await import('./plants.ts')).plants(new Out(resolve(top, folder)), top);
 } else if (first === 'grass') {
   (await import('./grass.ts')).grass(new Out(resolve(top, folder)));
+} else if (first === 'walk') {
+  (await import('./walk.ts')).walk(new Out(resolve(top, folder)));
 } else if (first === 'rocks') {
   // (Its rocks: `... main.ts rocks [folder]`. Some seconds.)
   (await import('./rocks.ts')).rocks(new Out(resolve(top, folder)));
