@@ -5,8 +5,8 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `base` |  |  | 16 | 2691 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `world` |  | 66 | 7600 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 172 | 9031 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `world` |  | 66 | 7611 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 172 | 9042 |
 | `forms` | `base`, `rules` | `today` | 158 | 26619 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 2 | 163 |

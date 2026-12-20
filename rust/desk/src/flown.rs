@@ -39,7 +39,7 @@ pub struct Flown {
     /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
     pub ship: Option<crate::piloting::Piloting>,
     /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
-    shipped: crate::shipped::Shipped,
+    shipped: Option<crate::shipped::Shipped>,
     pub(crate) chased: Option<crate::chased::Chased>,
     /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
     pub boarding: Option<crate::boarding::Boarding>,
@@ -96,7 +96,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: Default::default(), chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -175,8 +175,13 @@ impl Flown {
             let mut gated = self.gated.take();
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.gated = gated;
-            let mut shipped = core::mem::take(&mut self.shipped);
-            let drawn = self.jumper_beat(&mut shipped, card, scene, &seen, focal);
+            // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
+            let mut shipped = self.shipped.take();
+            let drawn = match (&mut shipped, &self.ship) {
+                (Some(s), _) => self.jumper_beat(s, card, scene, &seen, focal),
+                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), card, scene, &seen, focal),
+                (None, None) => Ok(()),
+            };
             self.shipped = shipped;
             drawn?;
             let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());

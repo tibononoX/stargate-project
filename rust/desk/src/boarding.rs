@@ -44,6 +44,8 @@ pub struct Boarding {
     kept: LampsKept,
     lamps: LampsWay,
     pub sitting: Option<Sitting>,
+    /// The ramp's turn and the door's way what one walks on was made for.
+    at: [f64; 2],
 }
 /// Where it stands, as what one walks on in it reckons: at its foot, turned as it is.
 pub fn parked_of(b: &Body) -> Parked {
@@ -54,7 +56,7 @@ impl Default for Boarding {
         let solid = solid_of(&make_jumper(&SHAPE, 0), STANDS, down());
         let now = solid_now(&solid, 0.0, 1.0);
         // (As today's parks it: its ramp up, its door open.)
-        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None }
+        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, at: [0.0, 1.0] }
     }
 }
 impl Boarding {
@@ -65,7 +67,11 @@ impl Boarding {
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
         self.kept = lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt);
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);
-        self.now = solid_now(&self.solid, down() * self.ramp.0.at, self.door.0.at);
+        // (Made anew only as its ramp or its door moves.)
+        let at = [down() * self.ramp.0.at, self.door.0.at];
+        if at != self.at {
+            (self.now, self.at) = (solid_now(&self.solid, at[0], at[1]), at);
+        }
     }
     /// The ramp up or down.
     pub fn ramp(&mut self) {

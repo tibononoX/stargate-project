@@ -46,6 +46,8 @@ pub struct Ship {
     sun: Option<wgpu::Texture>,
     pending: Vec<(Onto, Drawn)>,
     view: Vec<Drawn>,
+    /// Those being sent, kept from one time to the next.
+    sent: Vec<Drawn>,
 }
 impl Ship {
     fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
@@ -103,7 +105,9 @@ impl crate::scene::Scene {
     }
     /// A frame begun: none of its draws are there yet (but none: it is not here).
     pub fn ship_begun(&mut self) {
-        (self.ship.used, self.ship.pending, self.ship.view) = (0, Vec::new(), Vec::new());
+        self.ship.used = 0;
+        self.ship.pending.clear();
+        self.ship.view.clear();
     }
     /// One of today's draw calls: by this program, of this mesh, told so (today's names), into that.
     pub fn ship_drawn(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), program: &'static str, mesh: usize, told: &[(&str, Vec<f32>)], onto: Onto) -> Result<(), String> {
@@ -135,13 +139,19 @@ impl crate::scene::Scene {
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
-        let pending: Vec<Drawn> = self.ship.pending.drain(..).filter(|(o, _)| *o == onto).map(|(_, d)| d).collect();
+        let mut pending = core::mem::take(&mut self.ship.sent);
+        pending.clear();
+        pending.extend(self.ship.pending.iter().filter(|(o, _)| *o == onto).map(|(_, d)| *d));
+        self.ship.pending.retain(|(o, _)| *o != onto);
         let program = if onto == Onto::Sun { "shipSun" } else { "shipShade" };
         let target = match onto {
             Onto::Sun => self.ship.sun.as_ref().map(|t| t.create_view(&Default::default())),
             _ => self.suns.as_ref().map(|s| s.maps[0].clone()),
         };
-        let (Some(target), Some(Made::Draws(pipeline))) = (target, self.programs.get(program, None)) else { return };
+        let (Some(target), Some(Made::Draws(pipeline))) = (target, self.programs.get(program, None)) else {
+            self.ship.sent = pending;
+            return;
+        };
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let load = if clear { wgpu::LoadOp::Clear(1.0) } else { wgpu::LoadOp::Load };
@@ -156,6 +166,7 @@ impl crate::scene::Scene {
             }
         }
         queue.submit([encoder.finish()]);
+        self.ship.sent = pending;
     }
 }
 /// A picture of a byte a pixel with its smaller sizes after it, each pixel the mean of the four over it.
