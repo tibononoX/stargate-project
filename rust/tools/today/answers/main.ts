@@ -61,12 +61,18 @@ if (first === 'world') {
 } else if (first === 'rocks') {
   // (Its rocks: `... main.ts rocks [folder]`. Some seconds.)
   (await import('./rocks.ts')).rocks(new Out(resolve(top, folder)));
+} else if (first === 'vortex') {
+  // (The wormhole as it opens and closes, and its surface's pure parts: `... main.ts vortex [folder]`. Some seconds.)
+  (await import('./vortex.ts')).vortex(new Out(resolve(top, folder)));
 } else if (first === 'dhd') {
   // (The DHD, its keys, its mesh and its rules: `... main.ts dhd [folder]`. A second.)
   (await import('./dhd.ts')).dhd(new Out(resolve(top, folder)));
 } else if (first === 'gate3d') {
   // (Its gate's meshes: `... main.ts gate3d [folder]`. A second or two.)
   (await import('./gate3d.ts')).gate3d(new Out(resolve(top, folder)));
+} else if (first === 'origin') {
+  // (Some 200 gates' rings and points of origin, twenty rings' meshes: `... main.ts origin [folder]`. Some seconds.)
+  (await import('./origin.ts')).origin(new Out(resolve(top, folder)));
 } else if (first === 'ship') {
   const ships = await import('./ship.ts');
   ships.ship(new Out(resolve(top, folder)));

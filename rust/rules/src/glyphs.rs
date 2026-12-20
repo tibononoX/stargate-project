@@ -16,6 +16,10 @@ pub const RING_SLOTS: u32 = 39;
 pub const DEGREES_PER_SLOT: f64 = 360.0 / RING_SLOTS as f64;
 const LETTERS: &[u8; 40] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn";
 
+/// A gate's own point of origin, on every world but those whose the show tells: one glyph to the rules, each gate's drawn its own way (`origin`). It is
+/// not among `GLYPHS`, as today's 41st is: who needs it asks for it by this.
+pub const OWN_ORIGIN: GlyphId = 41;
+
 /// The first is Earth's, the last Abydos's.
 pub const GLYPHS: [Glyph; 40] = {
     let mut all = [Glyph { id: 1, letter: 'A', ring_slot: 0, exclusive: true }; 40];

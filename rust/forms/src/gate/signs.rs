@@ -3,6 +3,9 @@
 use std::f64::consts::PI;
 
 use base::sums::{cos, length, sin};
+use rules::glyphs::{OWN_ORIGIN, glyph_by_id};
+use rules::origin::origin_of;
+use rules::ring::{GateSymbols, ring_of};
 
 use super::drawn::{Bar, SIGNS, TURN, To};
 use super::{V2, mix, sign};
@@ -185,4 +188,10 @@ pub fn origin_sign(shapes: &[(Vec<V2>, Option<Vec<V2>>)]) -> Vec<Vec<Edge>> {
     let k = (SIZE_ACROSS / length([w, h])).min(SIZE_TALL / h);
     let sized = |e: &Edge| grown(&Edge { hole: e.hole, at: e.at.iter().map(|[u, v]| [k * (u - x), k * (v - y)]).collect() }, -OWN_THIN);
     pieces.iter().map(|edges| edges.iter().map(sized).collect()).collect()
+}
+
+/// A gate's signs by slot, clockwise from the top at rest, its point of origin the first (rules `ring`, `origin`): what `ring::ring_mesh` is given.
+pub fn ring_signs(gate: GateSymbols) -> Vec<Vec<Vec<Edge>>> {
+    let sign = |id| if id == OWN_ORIGIN { origin_sign(&origin_of(gate.address)) } else { glyph_by_id(id).map_or_else(Vec::new, |g| sign_of(g.letter)) };
+    ring_of(gate).into_iter().map(sign).collect()
 }

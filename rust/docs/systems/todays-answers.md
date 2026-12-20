@@ -32,7 +32,7 @@ Out: `rust/answers/`, some 320 MB out of git, and a few kept in git for the test
 | `maps/<seed>` | the eight kept worlds, 32 cells a face, and 3000 at the game's 96: every list of numbers, some ten tiles with their waters |
 | `places/<seed>` | 48 places: ground, climate, covers, waters, relief; trees and stones of eleven tiles |
 | `rules/<seed>` | relief and craters at 4,000 points, with the world's numbers |
-| `gate3d*.jsonl`, `gate3d/`, `dhd*.jsonl` | the gate's and the DHD's shapes (modes `gate3d`, `dhd`): nine and 23 meshes, the ring's signs, the DHD's rules |
+| `gate3d*.jsonl`, `gate3d/`, `dhd*.jsonl`, `origin*.jsonl`, `vortex.jsonl` | the gate's and the DHD's shapes (modes `gate3d`, `dhd`), rings and points of origin (`origin`), the wormhole opening and closing (`vortex`) |
 | `walked.jsonl`, `rocksMet.jsonl`, `shipFlown.jsonl`, `shipAloft.jsonl`, `shipViews.jsonl`, `bindsRead.jsonl`, `spaceRules.jsonl` | play, on made-up grounds (modes `walk`, `ship`, `binds`, `space`): 6000 beats on foot, a rock met; the puddle jumper flown 9000 beats twice, and 3000 twice from its planet's middle; the controls read 2400 beats; the space rules, 200 cases each |
 
 ## How it is built

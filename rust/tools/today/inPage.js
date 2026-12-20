@@ -386,6 +386,19 @@
     }
     return told;
   };
+  /** Every program's texts the page has made so far, by the order they were made: `every-<n>.vert` and `.frag` (programs.mjs tells them apart). */
+  cap.every = async (to) => {
+    cap.want = { to };
+    let n = 0;
+    for (const ref of programs) {
+      const [v = '', f = ''] = shadersOf.get(ref.deref()) ?? [];
+      if (!v && !f) continue;
+      await post(`every-${n}.vert`, v);
+      await post(`every-${n}.frag`, f);
+      n++;
+    }
+    return n;
+  };
   cap.take = (to, only = true) => {
     cap.want = { to };
     cap.done = false;

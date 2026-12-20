@@ -16,7 +16,7 @@ What every gate of the network does, from what players press and from the clock:
 
 **Door**: `step`, `next_wake_at`, `gate_of`, `ring_angle_at`; `GateWorld`, `GateEvent`, `Cue`, `Outcome`, `StepContext`; `seeded_address`, `check_address`, `route_kind`, `dial_sequence`, `GLYPHS`, `TIMINGS`.
 
-Door sum: `be3994a7`
+Door sum: `4b108419`
 
 ## In and out
 
