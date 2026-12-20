@@ -25,7 +25,8 @@
   // (The program that draws the air's picture for the eye (airTable.ts), drawn before the frame that is written out begins: its text alone.)
   let air = null;
   over('shaderSource', function (go, s, text) { textOf.set(s, text); if (text.includes('uniform vec4 u_farAir;') && !text.includes('u_farAirs')) air = text; go(s, text); });
-  over('attachShader', function (go, p, s) { shadersOf.set(p, [...(shadersOf.get(p) ?? []), textOf.get(s)]); go(p, s); });
+  const programs = [];
+  over('attachShader', function (go, p, s) { if (!shadersOf.has(p)) programs.push(new WeakRef(p)); shadersOf.set(p, [...(shadersOf.get(p) ?? []), textOf.get(s)]); go(p, s); });
   over('texStorage2D', function (go, t, levels, format, w, h) { go(t, levels, format, w, h); const b = bound(this, t); if (b) texOf.set(b, { target: t, levels, format, w, h, d: t === 0x8513 ? 6 : 1, fixed: true }); });
   over('texStorage3D', function (go, t, levels, format, w, h, d) { go(t, levels, format, w, h, d); const b = bound(this, t); if (b) texOf.set(b, { target: t, levels, format, w, h, d, fixed: true }); });
   over('texImage2D', function (go, ...a) {
@@ -60,6 +61,12 @@
     return k;
   };
   cap.kindOf = kindOfProgram;
+  /** Whether a program draws the forest's trees (forest.ts): their corners packed (packed.ts `unpacked`), or their pictures and dots by the pool's balls. */
+  const trees = new WeakMap();
+  const isTree = (p) => {
+    if (!trees.has(p)) trees.set(p, /uniform vec4 u_fit;|uniform vec4 u_spheres\[/.test((shadersOf.get(p) ?? []).join('\n')));
+    return trees.get(p);
+  };
   cap.sky = null;
 
   const post = (name, data) => fetch(`${cap.want.to}/${encodeURIComponent(name)}`, { method: 'POST', mode: 'no-cors', body: data });
@@ -274,7 +281,7 @@
       if ((shadersOf.get(p)?.[1] ?? '').includes('uniform vec4 u_oval')) cap.aurora = numbers(this, p);
       const kind = p === depthRead.p ? null : kindOfProgram(p) ?? (isSky(this, p) ? 'sky' : null);
       const inView = !was.getParameter.call(this, this.DRAW_FRAMEBUFFER_BINDING);
-      if (cap.only && inView && !kind) return;
+      if (cap.only && inView && !kind && !(cap.with === 'trees' && isTree(p))) return;
       if (cap.frame && kind) told(this, kind, { name, args: a, elements: name.includes('Elements'), instanced: name.includes('Instanced') });
       go(...a);
     });
@@ -298,6 +305,19 @@
   over('clear', function (go, bits) {
     const gl = this;
     const main = !was.getParameter.call(gl, gl.DRAW_FRAMEBUFFER_BINDING) && bits & gl.COLOR_BUFFER_BIT && gl.drawingBufferWidth > 400;
+    if (main && cap.shoot && !cap.arm) {
+      const name = cap.shoot;
+      cap.shoot = null;
+      queueMicrotask(() => {
+        picture(gl, name);
+        cap.only = false;
+        cap.with = null;
+        (async () => {
+          for (const [n, d] of pending.splice(0)) await post(n, d);
+          cap.done = true;
+        })();
+      });
+    }
     if (main && cap.arm) {
       cap.arm = false;
       cap.frame = { draws: [], programs: {}, textures: {}, buffers: {}, reads: 0 };
@@ -319,6 +339,29 @@
     }
     go(bits);
   });
+  /** The canvas alone, as the next beat leaves it, written as `name`: the land and the sky, and with them (`with_`: 'trees') the forest's trees; 'all': everything the game draws. */
+  cap.shot = (to, name, with_) => {
+    cap.want = { to };
+    cap.done = false;
+    cap.only = with_ !== 'all';
+    cap.with = with_;
+    cap.shoot = name;
+  };
+  /** The forest's programs' texts, each by what it draws: `forest-<which>.vert` and `.frag` (forest.ts: its trees in full, their pictures, their dots, those for the shadows, what makes the pictures). */
+  cap.forest = async (to) => {
+    cap.want = { to };
+    const told = [];
+    for (const ref of programs) {
+      const [v = '', f = ''] = shadersOf.get(ref.deref()) ?? [];
+      const depth = !f.includes('u_direct');
+      const which = v.includes('gl_PointSize') && v.includes('u_spheres[') ? 'dot' : v.includes('v_squash') ? `impostor${depth ? '-depth' : ''}` : v.includes('uniform vec4 u_fit;') ? (v.includes('a_how2') ? `mesh${depth ? '-depth' : ''}` : 'baker') : v.includes('v_frame') && f.includes('u_surfaces') ? 'grouper' : null;
+      if (!which || told.includes(which)) continue;
+      told.push(which);
+      await post(`forest-${which}.vert`, v);
+      await post(`forest-${which}.frag`, f);
+    }
+    return told;
+  };
   cap.take = (to, only = true) => {
     cap.want = { to };
     cap.done = false;
