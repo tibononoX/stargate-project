@@ -39,16 +39,20 @@ pub struct Gated {
     pub doing: Doing,
     /// Its ground at its foot (till its land there is held: today's own before it is read), and what reads it.
     pub foot: Foot,
-    ground: Option<world::moment::gate_foot::GateFoot>,
+    pub(crate) ground: Option<world::moment::gate_foot::GateFoot>,
     told: Box<Told>,
     room: Room,
+    /// Its DHD, and the land's height where that stands, once read.
+    pub dhd: Option<crate::dhded::Dhded>,
+    pub(crate) dhd_high: Option<f64>,
 }
 impl Gated {
     /// Its pieces made: the gate of this address and point of origin's.
     pub fn new(gate: GateSymbols) -> Gated {
+        let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default() }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None }
     }
     /// The gate of a seed's own world. (A canon world's has canon's address: those are told in no seed, and not here yet.)
     pub fn of_seed(seed: u32) -> Option<Gated> {
@@ -104,42 +108,5 @@ fn laid(told: &mut Told, cuts: &mut Cuts, program: Program, piece: Piece, table:
             Piece::Side(_) => cuts.side = true,
             Piece::Back(_) => cuts.back = true,
         },
-    }
-}
-
-impl crate::flown::Flown {
-    /// The gate this frame: told as it is seen where the chart is its own and it is in the view, left out anywhere else and on any other world.
-    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) {
-        let which = self.over.place().mapped.facts.which;
-        if which.body != world::other_world::Body::Gate {
-            return scene.gate_told(&card.queue, None, false);
-        }
-        if gated.is_none() {
-            *gated = Gated::of_seed(which.seed);
-        }
-        let (chart, at) = (&self.over.under.chart, &self.at);
-        let [ex, ez] = chart.flat(at.up, self.over.radius());
-        let eye = [ex, at.y, ez];
-        // (The eye's axes and the chart's there, both in the gate's land's frame: its ball told in the eye's.)
-        let frame = chart.frame(at.up);
-        let rel: [f64; 3] = core::array::from_fn(|k| BALL.0[k] - eye[k]);
-        let way: [f64; 3] = core::array::from_fn(|k| frame[0][k] * rel[0] + frame[1][k] * rel[1] + frame[2][k] * rel[2]);
-        let local = seen.axes.map(|a| a[0] * way[0] + a[1] * way[1] + a[2] * way[2]);
-        let in_view = seen.sides.iter().all(|s| s[0] * local[0] + s[1] * local[1] + s[2] * local[2] + s[3] >= -BALL.1 * (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt());
-        let f = &self.moment.frame;
-        let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
-        let light = Light { from: three(f.u_sunTo), direct: three(f.u_direct), ambient: three(f.u_ambient) };
-        let size = scene.size();
-        let now = self.when.time;
-        let Some(gated) = gated else { return };
-        let place = self.over.place().clone();
-        if let (Some(squares), true) = (self.made.squares(), chart.at_gate) {
-            let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
-            if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
-                gated.foot = foot;
-            }
-        }
-        let here = chart.at_gate.then(|| Seen { eye, px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
-        gated.beat(card, scene, now, here.as_ref(), in_view);
     }
 }

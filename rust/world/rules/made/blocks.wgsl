@@ -293,6 +293,30 @@ struct Gate {
   u_worn: vec3f,
 }
 
+struct Dhd {
+  u_aged: vec3f,
+  u_cast: f32,
+  u_dome: vec4f,
+  u_eye: vec3f,
+  u_foot: vec4f,
+  u_from: vec3f,
+  u_horizon: vec3f,
+  u_keys: array<vec4f, 39>,
+  u_light: vec3f,
+  u_lights: f32,
+  u_moss: vec3f,
+  u_place: array<vec4f, 39>,
+  u_put: mat4x4f,
+  u_ring: vec3f,
+  u_shade: vec3f,
+  u_shadow: vec4f,
+  u_shine: vec3f,
+  u_sun: vec3f,
+  u_under: f32,
+  u_veil: vec4f,
+  u_world: mat3x3f,
+}
+
 struct Bake {
   u_bloom: vec4f,
   u_buds: f32,

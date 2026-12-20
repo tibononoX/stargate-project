@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
+//! uses: afar, bound, dhd, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
 
 var<private> p_at: vec4f;
 
@@ -3894,4 +3894,218 @@ fn lampsOn_1_gateLines(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
 
 fn lampsOn_2_gateLines(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   return lampsOn_1_gateLines(rel, n, wrap, gateLight_2(at, n));
+}
+
+var<private> v_part_dhd: i32;
+
+var<private> v_key: i32;
+
+var<private> v_air_dhd: vec4f;
+
+var<private> v_shine_dhd: vec4f;
+
+fn landOpen_dhd(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__dhd(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_dhd = airAt(at, way, off, 1.0, &through);
+  v_shine_dhd = vec4f(through, landOpen_dhd(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+const UP: vec3f = vec3f(0.0, 0.85771, -0.51414);
+
+const ORANGE: vec3f = vec3f(1.0, 0.44, 0.12);
+
+const BLUE: vec3f = vec3f(0.35, 0.74, 1.0);
+
+// What a lit line_dhd or symbol is itself, and its edge seen from the side: ORANGE and BLUE are the light round it.
+const PEACH: vec3f = vec3f(1.0, 0.82, 0.57);
+
+const COPPER: vec3f = vec3f(0.74, 0.39, 0.22);
+
+const ICE: vec3f = vec3f(0.68, 0.9, 1.0);
+
+// The lamp in the dome: where, m.
+const LAMP: vec3f = vec3f(0.0, 0.163, 0.0);
+
+fn hash_dhd(n: f32) -> f32 {
+  return fract(sin(n * 127.1) * 43758.5453);
+}
+
+// A line_dhd's cover: so far from its middle, half as wide.
+fn line_dhd(far: f32, half_: f32) -> f32 {
+  let f: f32 = max(fwidth(far), 1e-5);
+  return 1.0 - smoothstep(half_ - 0.5 * f, half_ + 0.5 * f, abs(far));
+}
+
+fn past_dhd(v: f32, edge: f32) -> f32 {
+  let f: f32 = max(fwidth(v), 1e-5);
+  return smoothstep(edge - 0.5 * f, edge + 0.5 * f, v);
+}
+
+// Little patches cut straight, each its own tone, as on galvanised steel: 0 to 1; w: how much of one a pixel is.
+fn spangle_dhd(p: vec2f, w: f32) -> f32 {
+  let c: vec2f = floor(p);
+  var near: vec2f = vec2f(9.0);
+  var tone: vec2f = vec2f(0.5);
+  for (var i: i32 = 0; i < 9; i++) {
+    let g: vec2f = c + vec2f(f32(i % 3), f32(i / 3)) - 1.0;
+    let h: f32 = hash_dhd(g.x * 1.31 + g.y * 17.17);
+    let d: f32 = length(g + vec2f(h, hash_dhd(h * 61.7 + 0.3)) - p);
+    if (d < near.x) {
+      near = vec2f(d, near.x);
+      tone = vec2f(h, tone.x);
+    } else if (d < near.y) {
+      near.y = d;
+      tone.y = h;
+    }
+  }
+  return mix(0.5 * (tone.x + tone.y), tone.x, smoothstep(0.0, 1.4 * w, near.y - near.x));
+}
+
+// The stone's grain_dhd, the gate's: patches of 2 cm, laid on what looks this way from above, from the side or from in front.
+fn grain_dhd(n: vec3f) -> f32 {
+  let a: vec3f = abs(n);
+  let q: vec2f = select(select(v_at.xy, v_at.zy, a.x > a.z), v_at.xz, a.y > max(a.x, a.z)) * 50.0;
+  let w: f32 = length(fwidth(q));
+  return 1.0 + 0.08 * (spangle_dhd(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
+}
+
+fn ring_dhd(p: vec3f, s: vec4f, gate: vec2f) -> f32 {
+  let way: f32 = select(s.z, 0.001, abs(s.z) < 0.001);
+  let a0: f32 = (-0.2000 - p.z) / way;
+  let b0: f32 = (0.2000 - p.z) / way;
+  let t0: f32 = max(0.0, min(a0, b0));
+  let t1: f32 = max(a0, b0);
+  if (t1 <= 0.0) {
+    return 0.0;
+  }
+  let a: vec2f = p.xy + s.xy * t0 - vec2f(0.0, gate.x);
+  let b: vec2f = p.xy + s.xy * t1 - vec2f(0.0, gate.x);
+  let d: vec2f = b - a;
+  let near: f32 = length(a + clamp(-dot(a, d) / max(dot(d, d), 1e-6), 0.0, 1.0) * d);
+  let far: f32 = max(length(a), length(b));
+  // (Softer the farther it falls; never finer than a pixel.)
+  let soft: f32 = 0.012 + t0 * s.w;
+  let outer: f32 = 1.0 - smoothstep(-1.0, 1.0, (near - 3.3396) / (soft + fwidth(near)));
+  let inner: f32 = max(gate.y, smoothstep(-1.0, 1.0, (far - 2.5707) / (soft + fwidth(far))));
+  return outer * inner * (1.0 - smoothstep(14.0, 30.0, t0));
+}
+
+// The engraved arcs: circles that cross the dish.
+fn arc(p: vec2f, c: vec2f, r: f32) -> f32 {
+  return line_dhd(length(p - c) - r, 0.0017);
+}
+
+fn gateOn_dhd(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
+  *blue = vec3f(0.0);
+  *orange = vec3f(0.0);
+  let off: f32 = length(at);
+  if (gate_.gateOn_.x < 0.5 || off > 100.0) {
+    return;
+  }
+  // (The disc: what of it is over what it stands on, each point of it as bright, both its faces; on a face as square as it is to it, as square as the disc
+  // is to the way between them, over the square of their distance. At most as much as a sky of it would give.)
+  var e: f32 = 0.0;
+  for (var i: i32 = 0; i < 12; i++) {
+    let r: f32 = sqrt((f32(i) + 0.5) / 12.0) * gate_.gateDisc_.w;
+    let a: f32 = f32(i) * 2.39996;
+    var v: vec3f = vec3f(cos(a) * r, gate_.gateOn_.w + sin(a) * r, 0.0);
+    let shows: f32 = step(gate_.gateOn_.z, v.y);
+    v -= at;
+    let d2: f32 = dot(v, v) + 0.5;
+    e += shows * max(0.0, dot(n, v)) * abs(v.z) / (d2 * d2);
+  }
+  *blue = gate_.gateDisc_.xyz * min(3.1415927, e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0);
+  // (The kawoosh: a big soft ball of the same light, a little round what faces away; the ring_dhd and its disc hide half of it from behind them.)
+  if (gate_.gatePlume_.y > 0.0) {
+    var v: vec3f = vec3f(0.0, gate_.gateOn_.w, gate_.gatePlume_.x) - at;
+    let d2: f32 = dot(v, v);
+    let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
+    *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / (gate_.gatePlume_.y * gate_.gatePlume_.y + d2) * select(1.0, 0.5, at.z < 0.0);
+  }
+  *blue *= (1.0 - hidden(at)) * (1.0 - smoothstep(60.0, 100.0, off));
+  // (Each lit chevron: a small lamp, its candela over the square of the distance.)
+  for (var i: i32 = 0; i < 9; i++) {
+    if (f32(i) >= gate_.gateChevrons_.w) {
+      break;
+    }
+    var v: vec3f = gate_.gateLamps_[i].xyz - at;
+    let d2: f32 = dot(v, v);
+    *orange += gate_.gateChevrons_.xyz * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / (d2 + 0.05);
+  }
+}
+
+fn lampsOn_1_dhd(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}
+
+fn gateLight_2_dhd(at: vec3f, n: vec3f) -> vec3f {
+  if (gate_.gateOn_.x < 0.5 || length(at) > 100.0) {
+    return vec3f(0.0);
+  }
+  var blue: vec3f;
+  var orange: vec3f;
+  gateOn_dhd(at, n, &blue, &orange);
+  return blue * shimmer(at) + orange;
+}
+
+fn lampsOn_2_dhd(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  return lampsOn_1_dhd(rel, n, wrap, gateLight_2_dhd(at, n));
+}
+
+// (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the wind and rain leave there stays.)
+fn footed_dhd(c: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
+  let over: f32 = at.y - dh.u_foot.w;
+  // (Wholly its ground at the very base; up from it less and less, ragged at every size, higher in its hollows; a few flecks higher, splashed.)
+  let e: f32 = over / high + 0.35 * (footAt(at, 3.0) - 0.5) + 0.175 * (footAt(at, 11.0) - 0.5) - 0.6 * hollow;
+  var k: f32 = pow(1.0 - clamp(e, 0.0, 1.0), 1.6);
+  k = max(k, (1.0 - smoothstep(0.0, 0.25 * high, over)));
+  k = max(k, 0.6 * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, 1.3 * high, over)));
+  // (Darker where it is thickest, as packed soil is; uneven as the ground.)
+  let ground: vec3f = dh.u_foot.xyz * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
+  // (Darker still where it meets the ground, shut in there: CONTACT_STONE; the ground's own, bulges.ts contactAt.)
+  return mix(c, ground, 0.97 * k) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, over)));
+}
+
+fn aged_dhd(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
+  var c = c_in;
+  let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - dh.u_foot.w);
+  let patches: f32 = footAt(at, 1.7);
+  let facing: f32 = max(up, 0.0);
+  // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
+  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
+  c = mix(c, dh.u_foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.6 * grime);
+  // A desert's dark skin, on what faces the sky.
+  c *= 1.0 - 0.2 * dh.u_aged.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
+  // Dust and soil settled on what faces up, more low down.
+  c = mix(c, dh.u_foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
+  // Moss: only low down, from its foot and up its corners, in patches.
+  let moss: f32 = dh.u_aged.x * low * smoothstep(0.55, 0.65, 0.35 * patches + 0.15 * footAt(at, 6.0) + 0.4 * low + 0.35 * hollow + 0.1 * facing);
+  c = mix(c, dh.u_moss * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
+  // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
+  // (On its open faces, where the light is: not down in its hollows.)
+  let crust: f32 = dh.u_aged.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
+  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
+  return c;
 }

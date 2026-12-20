@@ -63,6 +63,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | gateLines.living | 992 | bound, gate, made/air, made/airNear, made/blocks, made/flora, made/inputs, made/lamps, made/light, made/pass_gateLines, made/pass_gateLines_corners, made/sky, pass/gateLines, pass/gateLines_corners, piece, relief, world |
 | gateLines.airless | 924 | bound, gate, made/blocks, made/flora, made/inputs, made/lamps, made/light, made/pass_gateLines, made/pass_gateLines_corners, made/sky, no_air, pass/gateLines, pass/gateLines_corners, piece, relief |
 | gateshade | 91 | bound, gate, made/blocks, made/flora, pass/gateshade_corners, pass/rockshade, shades |
+| dhd.living | 1316 | bound, dhd, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_dhd, made/pass_dhd_corners, made/sky, pass/dhd, pass/dhd_corners, piece, things, world |
+| dhd.airless | 1180 | bound, dhd, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_dhd, made/pass_dhd_corners, made/sky, no_air, pass/dhd, pass/dhd_corners, piece, things |
+| dhdshade | 38 | bound, dhd, made/blocks, pass/dhdshade_corners, pass/rockshade, shades |
 | tufts.living | 666 | bound, made/blocks, made/cover, made/flora, made/globe, made/grassy, made/groundPaint, made/inputs, made/look, made/pass_tufts_corners, made/turf, pass/tufts, tables, tufts |
 | tufts.airless | 666 | bound, made/blocks, made/cover, made/flora, made/globe, made/grassy, made/groundPaint, made/inputs, made/look, made/pass_tufts_corners, made/turf, pass/tufts, tables, tufts |
 | blades.living | 1052 | bound, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/grassy, made/ground, made/inputs, made/lamps, made/light, made/pass_blades, made/pass_blades_corners, made/sky, pass/blades, pass/blades_corners, piece, tables, tufts, world |

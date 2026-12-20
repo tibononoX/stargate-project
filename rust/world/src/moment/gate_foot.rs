@@ -147,6 +147,10 @@ impl GateFoot {
         }
         self.stands
     }
+    /// How high the land is drawn at a place of the gate's own chart (m east and south of it), once its squares are there.
+    pub fn high_at(&mut self, place: &Placed, squares: &Squares, at: [f64; 2]) -> Option<f64> {
+        drawn(&mut self.reader, place, Chart::default().way(at, place.globe.radius), squares)
+    }
     /// The gate's foot this beat, once its squares are there: `frame`, the moment's, given its seasons (`Over::at`); `colors`: its sky's.
     pub fn foot(&mut self, place: &Placed, squares: &Squares, frame: &Frame, colors: &Colors) -> Option<Foot> {
         let stands = self.stands(place, squares)?;

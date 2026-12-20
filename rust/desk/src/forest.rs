@@ -130,6 +130,7 @@ impl Forest {
             scene.trees_shade_near(card, points, &d.see, (stood, runs), lying);
             if d.shines {
                 scene.gate_cast(card, &d.see);
+                scene.dhd_cast(card, &d.see);
             }
         }
         if let Some(d) = &draws[1] {

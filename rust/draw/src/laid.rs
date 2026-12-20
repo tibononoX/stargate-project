@@ -41,6 +41,9 @@ const DRAWN: [Attribute; 1] = attributes![3 => Float32];
 static GATE: [Laid; 2] = [laid(36, Vertex, &THING), laid(4, Instance, &DRAWN)];
 const CUT: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 3 => Float32];
 static CUTS: [Laid; 1] = [laid(40, Instance, &CUT)];
+// (A corner of the DHD, eight numbers: its place, its way out, its part and its key.)
+const KEYED: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
+static DHD: [Laid; 1] = [laid(32, Vertex, &KEYED)];
 
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
@@ -59,6 +62,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "grouper" => &GROUP,
         "gate" | "gateshade" => &GATE,
         "gateLines" => &CUTS,
+        "dhd" | "dhdshade" => &DHD,
         _ => &[],
     }
 }

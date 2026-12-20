@@ -188,6 +188,8 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         ("shaded", one("shaded", [Held, Held], Mip::Nearest, Some(wgpu::CompareFunction::LessEqual), 1)),
         ("paint", one("paint", [Repeat, Repeat], Mip::Linear, None, 8)),
         ("turned", one("turned", [Repeat, Repeat], Mip::Linear, None, 1)),
+        // (The DHD's keys' symbols, seen at a slant: as today's, four times as sharp that way.)
+        ("engraved", one("engraved", [Held, Held], Mip::Linear, None, 4)),
         // (Round every way: a block of noise goes on past its sides.)
         ("grained", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("grained"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
     ])

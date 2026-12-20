@@ -5,12 +5,14 @@ pub mod head;
 pub mod layout;
 pub mod look;
 pub mod mesh;
+pub mod picture;
 pub mod place;
 pub mod pose;
 pub mod rise;
 pub mod shell;
 pub mod stand;
 pub mod symbols;
+pub mod told;
 
 use base::sums::length;
 

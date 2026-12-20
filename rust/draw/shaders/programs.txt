@@ -50,6 +50,9 @@ draw painter pass/painter_corners pass/painter
 draw gate pass/gate_corners pass/gate world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
+# Its DHD, and its shadow: draw/src/dhd.rs.
+draw dhd pass/dhd_corners pass/dhd world
+draw dhdshade pass/dhdshade_corners pass/rockshade
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world

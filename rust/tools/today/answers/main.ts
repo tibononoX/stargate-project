@@ -65,6 +65,14 @@ if (first === 'world') {
   // (What the card is told as Play in 3D draws its gate: `... main.ts gateDrawn [folder]`. Some seconds. Its modules read the page's world as they load.)
   (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
   await (await import('./gateDrawn.ts')).gateDrawn(new Out(resolve(top, folder)));
+} else if (first === 'dhdDrawn') {
+  // (What the card is told as Play in 3D draws its DHD, on three worlds: `... main.ts dhdDrawn [folder]`. A process a world, some seconds each.)
+  if (seed) {
+    (globalThis as { location?: unknown }).location = { search: `?seed=${seed}&still`, href: `http://localhost/?seed=${seed}&still` };
+    await (await import('./dhdDrawn.ts')).dhdDrawn(new Out(resolve(top, folder)), Number(seed));
+    process.exit();
+  }
+  for (const s of [3000, 107, 41]) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'dhdDrawn', folder, String(s)], { cwd: top, stdio: 'inherit' });
 } else if (first === 'vortex') {
   // (The wormhole as it opens and closes, and its surface's pure parts: `... main.ts vortex [folder]`. Some seconds.)
   (await import('./vortex.ts')).vortex(new Out(resolve(top, folder)));

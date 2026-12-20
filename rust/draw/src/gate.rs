@@ -39,26 +39,30 @@ impl Told {
     /// it is carved has the name `u_carved`: tools/today/modules.mjs.)
     pub fn put(&mut self, back: bool, name: &str, v: &[f32]) {
         let name = if name == "u_relief" { "u_carved" } else { name };
-        let Some(&base::num::Part { at, each, many, step, whole, .. }) = made::Gate::PARTS.iter().find(|p| p.name == name) else { return };
-        let bytes = bytemuck::bytes_of_mut(if back { &mut self.back } else { &mut self.front });
-        let mut write = |to: usize, x: f32| {
-            let four = if whole { (x as i32).to_le_bytes() } else { x.to_le_bytes() };
-            if let Some(b) = bytes.get_mut(to..to + 4) {
-                b.copy_from_slice(&four);
-            }
-        };
-        if name == "u_place" {
-            for (c, column) in v.chunks_exact(3).enumerate() {
-                for (r, x) in column.iter().enumerate() {
-                    write(at + (c * 4 + r) * 4, *x);
-                }
-                write(at + (c * 4 + 3) * 4, if c == 3 { 1.0 } else { 0.0 });
-            }
-            return;
+        lay(bytemuck::bytes_of_mut(if back { &mut self.back } else { &mut self.front }), made::Gate::PARTS, name, v, name == "u_place");
+    }
+}
+/// A uniform's numbers written where a block has them, by its name there; `place`: four columns of three, a whole matrix in the block (its
+/// fourth row plain). Nothing where the block has no such name.
+pub(crate) fn lay(bytes: &mut [u8], parts: &[base::num::Part], name: &str, v: &[f32], place: bool) {
+    let Some(&base::num::Part { at, each, many, step, whole, .. }) = parts.iter().find(|p| p.name == name) else { return };
+    let mut write = |to: usize, x: f32| {
+        let four = if whole { (x as i32).to_le_bytes() } else { x.to_le_bytes() };
+        if let Some(b) = bytes.get_mut(to..to + 4) {
+            b.copy_from_slice(&four);
         }
-        for (k, x) in v.iter().enumerate().take(each * many) {
-            write(at + k / each * step + k % each * 4, *x);
+    };
+    if place {
+        for (c, column) in v.chunks_exact(3).enumerate() {
+            for (r, x) in column.iter().enumerate() {
+                write(at + (c * 4 + r) * 4, *x);
+            }
+            write(at + (c * 4 + 3) * 4, if c == 3 { 1.0 } else { 0.0 });
         }
+        return;
+    }
+    for (k, x) in v.iter().enumerate().take(each * many) {
+        write(at + k / each * step + k % each * 4, *x);
     }
 }
 

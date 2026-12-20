@@ -212,6 +212,11 @@ impl Scene {
                     self.gate.draw(p);
                 }
             }
+            "dhd" => {
+                if self.with(p, base, None).is_some() {
+                    self.dhd.draw(p);
+                }
+            }
             "gateLines" => {
                 if self.with(p, base, None).is_some() {
                     self.gate.cut(p);
