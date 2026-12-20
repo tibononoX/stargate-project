@@ -222,6 +222,11 @@ impl Scene {
                     self.horizon.draw(p, base == "sheetdeep");
                 }
             }
+            "lay" => {
+                if self.with(p, base, None).is_some() {
+                    self.kawoosh.draw(p);
+                }
+            }
             "gateLines" => {
                 if self.with(p, base, None).is_some() {
                     self.gate.cut(p);

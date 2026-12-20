@@ -87,5 +87,7 @@ draw foam pass/square_corners pass/foam
 draw smear pass/triangle_corners pass/smear
 draw sheetdeep pass/sheet_corners pass/sheet world
 draw sheet pass/sheet_corners pass/sheet world
-# The kawoosh: its body and its puffs, by the corners of a skin and a place each (draw/src/kawoosh.rs).
-draw puffs pass/puffs_corners pass/puffs world
+# The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
+draw puffs0 pass/puffs_corners pass/puffs world
+draw puffs1 pass/puffs_corners pass/puffs world
+draw lay pass/unit_corners pass/lay

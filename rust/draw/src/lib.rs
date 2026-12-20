@@ -8,6 +8,7 @@ mod frame;
 pub mod gate;
 pub mod given;
 pub mod horizon;
+pub mod kawoosh;
 pub mod grass;
 pub mod ground;
 mod groups;

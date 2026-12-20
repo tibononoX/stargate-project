@@ -247,27 +247,16 @@ impl Order {
                 let over = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::SrcAlpha, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
                 targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
             }
-            // (The event horizon's picture and its map of moments: a byte a colour.)
-            "horizon" | "horizonPhase" | "smear" => vec![Some(crate::horizon::FORMAT.into())],
-            // (The foam of the opening over the surface, in the picture: its colour told times how much of it there is.)
-            "foam" => {
-                let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
-                vec![Some(wgpu::ColorTargetState { format: crate::horizon::FORMAT, blend: Some(wgpu::BlendState { color: c, alpha: c }), write_mask: wgpu::ColorWrites::ALL })]
-            }
-            // (Its sheet over what is drawn, its colour told times how much of it there is; before it, where it is calm water, its depth alone.)
-            "sheet" => {
-                let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
-                targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: c, alpha: c }), ..t })).collect()
-            }
-            "sheetdeep" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
+            base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, self.screen)).unwrap_or_default(),
             _ => targets(colours, self.screen),
         };
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
+        let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::kawoosh::SAMPLES } else { samples };
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam");
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -288,6 +277,16 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
+            } else if matches!(self.base, "puffs0" | "puffs1") {
+                // (Its nearest first, then its colour where that is.)
+                let first = self.base == "puffs0";
+                Some(wgpu::DepthStencilState {
+                    format: crate::kawoosh::DEEP,
+                    depth_write_enabled: Some(first),
+                    depth_compare: Some(if first { wgpu::CompareFunction::GreaterEqual } else { wgpu::CompareFunction::Equal }),
+                    stencil: wgpu::StencilState::default(),
+                    bias: Default::default(),
+                })
             } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "gateshade" | "dhdshade") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
@@ -300,7 +299,7 @@ impl Order {
             } else {
                 depth.map(|(r, d)| deep(self.base, r, d))
             },
-            multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
+            multisample: wgpu::MultisampleState { count: samples, alpha_to_coverage_enabled: self.base == "puffs0", ..Default::default() },
             fragment: of_pixels.as_ref().map(|(module, b)| wgpu::FragmentState { module, entry_point: Some("pixels"), compilation_options: options(b), targets: &targets }),
             multiview_mask: None,
             cache: None,
@@ -360,8 +359,10 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet")),
-        depth_compare: Some(if base == "over" {
+        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay")),
+        depth_compare: Some(if base == "lay" {
+            C::Always
+        } else if base == "over" {
             C::Less
         } else if base == "trees" {
             // (Lit where its own depth, drawn first, is the nearest.)

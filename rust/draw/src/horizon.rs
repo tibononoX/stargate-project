@@ -33,6 +33,36 @@ pub fn put_sheet(block: &mut made::Sheet, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Sheet::PARTS, name, v, false);
 }
 
+/// What the gate's water's programs draw into, by their names (none: another's): the horizon's picture and what smears it, a byte a colour; its
+/// foam, its sheet and the kawoosh's picture laid over what is there; the kawoosh's own two pictures. `view`: the view's own.
+pub(crate) fn targets(base: &str, view: &[Option<wgpu::ColorTargetState>]) -> Option<Vec<Option<wgpu::ColorTargetState>>> {
+    Some(match base {
+        // (The event horizon's picture and its map of moments: a byte a colour.)
+        "horizon" | "horizonPhase" | "smear" => vec![Some(FORMAT.into())],
+        // (The foam of the opening over the surface, in the picture: its colour told times how much of it there is.)
+        "foam" => {
+            let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+            vec![Some(wgpu::ColorTargetState { format: FORMAT, blend: Some(wgpu::BlendState { color: c, alpha: c }), write_mask: wgpu::ColorWrites::ALL })]
+        }
+        // (Its sheet over what is drawn, its colour told times how much of it there is; before it, where it is calm water, its depth alone.)
+        "sheet" => {
+            let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+            view.iter().cloned().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: c, alpha: c }), ..t })).collect()
+        }
+        // (The kawoosh's own picture: how much of a pixel it covers and its colour; nothing written at its first pass but its depth.)
+        "puffs0" | "puffs1" => {
+            let write_mask = if base == "puffs1" { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() };
+            vec![Some(wgpu::ColorTargetState { format: FORMAT, blend: None, write_mask }); 2]
+        }
+        "lay" => {
+            let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+            view.iter().cloned().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: c, alpha: c }), ..t })).collect()
+        }
+        "sheetdeep" => view.iter().cloned().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
+        _ => return None,
+    })
+}
+
 /// The picture at a size: what is drawn into (itself, and one aside while it is smeared), and what its three programs read.
 struct Picture {
     size: u32,

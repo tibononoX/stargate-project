@@ -103,5 +103,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sheetdeep.airless | 874 | bound, horizon, made/blocks, made/flora, made/pass_sheet, made/pass_sheet_corners, made/sky, no_air, pass/sheet, pass/sheet_corners, piece |
 | sheet.living | 1010 | bound, horizon, made/air, made/airNear, made/blocks, made/flora, made/light, made/pass_sheet, made/pass_sheet_corners, made/sky, pass/sheet, pass/sheet_corners, piece, world |
 | sheet.airless | 874 | bound, horizon, made/blocks, made/flora, made/pass_sheet, made/pass_sheet_corners, made/sky, no_air, pass/sheet, pass/sheet_corners, piece |
-| puffs.living | 1400 | bound, horizon, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/light, made/pass_puffs, made/pass_puffs_corners, made/sky, pass/puffs, pass/puffs_corners, piece, world |
-| puffs.airless | 1264 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
+| puffs0.living | 1404 | bound, horizon, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/light, made/pass_puffs, made/pass_puffs_corners, made/sky, pass/puffs, pass/puffs_corners, piece, world |
+| puffs0.airless | 1268 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
+| puffs1.living | 1404 | bound, horizon, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/light, made/pass_puffs, made/pass_puffs_corners, made/sky, pass/puffs, pass/puffs_corners, piece, world |
+| puffs1.airless | 1268 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
+| lay | 20 | horizon, pass/lay, pass/unit_corners |

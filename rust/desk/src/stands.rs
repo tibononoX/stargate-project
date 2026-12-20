@@ -41,7 +41,7 @@ impl crate::flown::Flown {
                 gated.dhd_high = ground.high_at(&place, squares, [forms::dhd::told::SPOT[0], forms::dhd::told::SPOT[1]]);
             }
         }
-        let here = chart.at_gate.then(|| Seen { eye, px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
+        let here = chart.at_gate.then(|| Seen { eye, axes: seen.axes.map(|a| core::array::from_fn(|k| frame[k][0] * a[0] + frame[k][1] * a[1] + frame[k][2] * a[2])), px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
         // (Its machine, a frame on: what the gate and its DHD show of it.)
         let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::new(which.seed, self.dialled));
         if let Some(dhd) = &mut gated.dhd {
@@ -54,6 +54,7 @@ impl crate::flown::Flown {
         scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
         let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
         gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));
+        gated.kawoosh.beat(card, scene, wormhole, now, here.as_ref().filter(|_| in_view), gated.horizon.bent);
         gated.beat(card, scene, now, here.as_ref(), in_view);
         let by = here.as_ref().zip(gated.dhd_high).map(|(s, high)| (s, high, three(f.u_groundLight)));
         if let Some(dhd) = &mut gated.dhd {

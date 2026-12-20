@@ -25,7 +25,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 
 **Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map), `gate_light` (its light's block written), `gate_put` (its pieces, and room for its block: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`. `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `foot`), `Doing`, `Seen`, `BALL`; `desk::stands`: `Flown::gate_beat` (whether it is here and in the view, how it is seen; its DHD with it). `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`, `high_at`: the land's height at a place of the gate's chart), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
 
-Door sum: `cce6f7df`
+Door sum: `bf2f4432`
 
 ## In and out
 

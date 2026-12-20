@@ -22,11 +22,13 @@ pub struct Horizoned {
     sheet: Box<made::Sheet>,
     /// The frames' own clock, ms: what its picture fades in and its water runs by, whatever the world's clock does (a picture's stands still).
     clock: f64,
+    /// How its sheet was last bent (flat before any).
+    pub bent: [f64; 3],
 }
 impl Default for Horizoned {
     fn default() -> Horizoned {
         // (Its water's clock begins at 0, where today's begins at a chance's moment; its light is not measured yet.)
-        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0 }
+        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0, bent: [0.0, 0.0, 1.0] }
     }
 }
 impl Horizoned {
@@ -72,6 +74,7 @@ impl Horizoned {
             };
             scene.horizon_pictured(by, &step, (laid.target == Target::Aside, laid.cleared));
         });
+        self.bent = surface.as_ref().map_or([0.0, 0.0, 1.0], |s| s.bent);
         let Some((surface, s)) = surface.zip(seen) else { return scene.horizon_told(&card.queue, None, false) };
         let (block, mut solid) = (&mut *self.sheet, false);
         disc(&mut self.room, &surface, (clear_of(&now, s.eye, centre), centre), Way::Whole, &mut |state, told| {

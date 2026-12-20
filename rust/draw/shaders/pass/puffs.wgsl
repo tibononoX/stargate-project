@@ -1,7 +1,7 @@
 //! uses: bound, horizon, made/pass_puffs
 
 @fragment
-fn pixels(in: PuffSeen) -> @location(0) vec4f {
+fn pixels(in: PuffSeen) -> PuffOut {
   v_at = in.v_at;
   v_dome = in.v_dome;
   v_out = in.v_out;
@@ -16,5 +16,5 @@ fn pixels(in: PuffSeen) -> @location(0) vec4f {
   v_shine_puffs = in.v_shine;
   v_world = in.v_world;
   main_();
-  return o;
+  return PuffOut(cover_puffs, o);
 }

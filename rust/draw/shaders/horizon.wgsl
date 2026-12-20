@@ -55,3 +55,11 @@ struct PuffSeen {
   @location(11) v_shine: vec4f,
   @location(12) v_world: vec3f,
 }
+// The kawoosh's picture laid over the view: how strong, and the picture.
+@group(3) @binding(84) var<uniform> lyd: vec4f;
+@group(3) @binding(85) var u_picture: texture_2d<f32>;
+// What the kawoosh's pixels give: how much of each they cover, and their colour.
+struct PuffOut {
+  @location(0) cover: vec4f,
+  @location(1) o: vec4f,
+}

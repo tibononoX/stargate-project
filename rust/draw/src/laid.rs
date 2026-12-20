@@ -70,7 +70,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "gateLines" => &CUTS,
         "dhd" | "dhdshade" => &DHD,
         "sheet" | "sheetdeep" => &SHEET,
-        "puffs" => &PUFFS,
+        "puffs0" | "puffs1" => &PUFFS,
         _ => &[],
     }
 }
