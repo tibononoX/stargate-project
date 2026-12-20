@@ -17,6 +17,8 @@ The open gate's water on the card: its picture, a square one of the surface draw
 - `draw/shaders/pass/triangle_corners.wgsl`
 - `draw/shaders/pass/foam.wgsl`
 - `draw/shaders/pass/smear.wgsl`
+- `draw/shaders/pass/puffs_corners.wgsl`
+- `draw/shaders/pass/puffs.wgsl`
 - `desk/src/horizoned.rs`
 
 **Door**: `draw::horizon`: `put`, `put_foam`, `put_smear`, `put_sheet` (a uniform laid by today's name), `Step`, `BLOCK`, `SHEET`, `FOAM`, `SMEAR`, `PHASE`, `DISC`, `ASIDE`, `FORMAT`; `Scene::horizon_put`, `horizon_has`, `horizon_sized`, `horizon_pictured`, `horizon_told`; `desk::horizoned`: `Horizoned` (`beat`, `glow`).

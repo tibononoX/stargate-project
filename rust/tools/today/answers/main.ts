@@ -69,6 +69,10 @@ if (first === 'world') {
   // (What the card is told as Play in 3D draws its gate's event horizon, its picture then its sheet: `... main.ts horizonDrawn [folder]`. Some seconds.)
   (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
   await (await import('./horizonDrawn.ts')).horizonDrawn(new Out(resolve(top, folder)), top);
+} else if (first === 'vortexDrawn') {
+  // (What the card is told as Play in 3D draws its gate's kawoosh: `... main.ts vortexDrawn [folder]`. Some seconds.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  await (await import('./vortexDrawn.ts')).vortexDrawn(new Out(resolve(top, folder)), top);
 } else if (first === 'dhdDrawn') {
   // (What the card is told as Play in 3D draws its DHD, on three worlds: `... main.ts dhdDrawn [folder]`. A process a world, some seconds each.)
   if (seed) {

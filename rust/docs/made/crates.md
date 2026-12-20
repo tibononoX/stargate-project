@@ -6,12 +6,12 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `base` |  |  | 16 | 2691 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `world` |  | 54 | 6318 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 138 | 7726 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 140 | 7787 |
 | `forms` | `base`, `rules` | `today` | 89 | 15988 |
 | `make` |  |  | 13 | 2111 |
 | `packet` |  |  | 2 | 163 |
 | `rules` | `base` | `today` | 67 | 13594 |
-| `sim` | `base`, `rules`, `forms` | `today` | 40 | 8357 |
+| `sim` | `base`, `rules`, `forms` | `today` | 43 | 9136 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 70 | 7403 |
+| `tools` | `draw`, `make` |  | 71 | 7737 |
 | `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 133 | 20526 |

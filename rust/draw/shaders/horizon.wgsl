@@ -10,6 +10,7 @@
 @group(3) @binding(79) var surfaced: sampler;
 fn look_u_phaseMap(p: vec2f, level: f32) -> vec4f { return textureLoad(u_phaseMap, min(vec2i(p * vec2f(textureDimensions(u_phaseMap))), vec2i(textureDimensions(u_phaseMap)) - 1), 0); }
 fn lookHere_u_disc_(p: vec2f) -> vec4f { return textureSample(u_disc_, surfaced, p); }
+fn look_u_disc_(p: vec2f, level: f32) -> vec4f { return textureSampleLevel(u_disc_, surfaced, p, 0.0); }
 
 // The foam of the opening, laid over the surface in the picture; and what smears the picture as the opening grows, read from one drawn aside.
 @group(3) @binding(80) var<uniform> fom: Foam;
@@ -30,4 +31,27 @@ struct SheetSeen {
   @location(2) v_lit: f32,
   @location(3) v_air: vec4f,
   @location(4) v_shine: vec4f,
+}
+// The kawoosh: what it is told, in one block a draw; a corner of its skin with a puff's ball and way, and what it passes to its pixels.
+@group(3) @binding(83) var<uniform> pff: Puffs;
+struct PuffCorner {
+  @location(0) a_st: vec2f,
+  @location(1) a_ball: vec4f,
+  @location(2) a_way: vec4f,
+}
+struct PuffSeen {
+  @invariant @builtin(position) at: vec4f,
+  @location(0) v_at: vec3f,
+  @location(1) v_dome: vec3f,
+  @location(2) v_out: vec3f,
+  @location(3) v_foam: vec3f,
+  @location(4) v_tuft: vec4f,
+  @location(5) v_spike: f32,
+  @location(6) v_side: f32,
+  @location(7) v_streaks: vec3f,
+  @location(8) v_clumps: vec3f,
+  @location(9) v_in: vec2f,
+  @location(10) v_air: vec4f,
+  @location(11) v_shine: vec4f,
+  @location(12) v_world: vec3f,
 }

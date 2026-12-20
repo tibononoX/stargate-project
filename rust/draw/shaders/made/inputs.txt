@@ -63,3 +63,5 @@ sheet_corners in a_st:vec2
 sheet in v_unit:vec2 v_lit:float v_st:vec2 v_air_sheet:vec4 v_shine_sheet:vec4
 foam in v_p_foam:vec2
 smear in v_at:vec2
+puffs_corners in a_st:vec2 a_ball:vec4 a_way:vec4
+puffs in v_at:vec3 v_dome:vec3 v_out:vec3 v_foam:vec3 v_tuft:vec4 v_spike:float v_side:float v_streaks:vec3 v_clumps:vec3 v_in_puffs:vec2 v_air_puffs:vec4 v_shine_puffs:vec4

@@ -18,10 +18,13 @@ How the wormhole opens and closes over time, as today's game has it after the sh
 - `sim/src/horizon/told.rs`
 - `sim/src/horizon/told/picture.rs`
 - `sim/tests/horizon_told.rs`
+- `sim/src/vortex/told.rs`
+- `sim/src/vortex/told/body.rs`
+- `sim/tests/vortex_told.rs`
 
 **Door**: `vortex`: `passage_of` (`Seen`, `Passage`), `OPEN_AT`, `WHEN`, `SHUTS`, `in_step`, `VORTEX_DEFAULTS` (`VortexParams`), `PHASES_OPENING`, `PHASES_CLOSING`; `disc` (`disc_at` and the disc's moments), `plume` (the vortex's puffs and bubbles), `own`, `behind`. `horizon`: `HORIZON`, `horizon_alpha`, `FADE_IN_MS`, `FADE_OUT_MS`, `Wave`, `wave_uniforms`, `MAX_WAVES`, `WAVE_SECONDS`, `HorizonParams`, `HORIZON_DEFAULTS`, `HORIZON_UNIFORMS`.
 
-Door sum: `3c913a64`
+Door sum: `0ca671ea`
 
 ## In and out
 

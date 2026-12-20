@@ -4550,3 +4550,390 @@ fn torn(p_in: vec3f, gain: f32) -> f32 {
 fn there_smear(c: vec4f) -> f32 {
   return min(1.0, c.w * 4.0);
 }
+
+// The way it faces: as the smooth dome, and as it is.
+var<private> v_dome: vec3f;
+
+// Where its foam is taken from: one mass, running along it. A tuft of its spray: where on it, how far through its life, its number.
+var<private> v_foam: vec3f;
+
+var<private> v_tuft: vec4f;
+
+// How far up a tongue it is.
+var<private> v_spike: f32;
+
+// How far up a crest.
+var<private> v_side: f32;
+
+// Where its streaks and its clumps are taken from; how far it stands out, and how much is streaks.
+var<private> v_streaks: vec3f;
+
+var<private> v_clumps: vec3f;
+
+var<private> v_in_puffs: vec2f;
+
+var<private> v_air_puffs: vec4f;
+
+var<private> v_shine_puffs: vec4f;
+
+fn seen_puffs(at: vec3f) -> vec4f {
+  return dr.u_see * vec4f(at - fr.u_eyeAt, 1.0);
+}
+
+// Gradient noise_puffs in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise_puffs, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise_puffs was (its thresholds keep their meaning).
+fn noise_puffs(x: vec3f) -> f32 {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a: f32 = dot(hash3(i), f);
+  let b: f32 = dot(hash3(i + vec3f(1.0, 0.0, 0.0)), f - vec3f(1.0, 0.0, 0.0));
+  let c: f32 = dot(hash3(i + vec3f(0.0, 1.0, 0.0)), f - vec3f(0.0, 1.0, 0.0));
+  let d: f32 = dot(hash3(i + vec3f(1.0, 1.0, 0.0)), f - vec3f(1.0, 1.0, 0.0));
+  let e: f32 = dot(hash3(i + vec3f(0.0, 0.0, 1.0)), f - vec3f(0.0, 0.0, 1.0));
+  let g: f32 = dot(hash3(i + vec3f(1.0, 0.0, 1.0)), f - vec3f(1.0, 0.0, 1.0));
+  let k: f32 = dot(hash3(i + vec3f(0.0, 1.0, 1.0)), f - vec3f(0.0, 1.0, 1.0));
+  let l: f32 = dot(hash3(i + vec3f(1.0, 1.0, 1.0)), f - vec3f(1.0, 1.0, 1.0));
+  let n: f32 = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
+}
+
+// Rounded lumps_puffs with soft creases between them, of two sizes.
+fn swollen(q: vec3f) -> f32 {
+  let d: f32 = noise_puffs(q) - 0.5;
+  return min(1.0, 2.6 * sqrt(d * d + 0.004));
+}
+
+fn lumps_puffs(p: vec3f) -> f32 {
+  var q: vec3f = p * vec3f(1.1, 1.7, 1.5) + a_way.z * 60.0 + pff.u_tufts.y * vec3f(0.5, -0.4, 1.0);
+  var sum: f32 = 0.0;
+  var a: f32 = 0.75;
+  for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
+    sum += a * swollen(q);
+    q = q * 2.3 + 4.7;
+    a = select(0.14, 0.25, i == 0);
+  }
+  return sum;
+}
+
+// What all of it shares, at a place of it (from its axis, the way out from there, how far behind its tip): its streaks, its clumps,
+// how much is streaks. One pattern over it all, running out with its flux.
+fn streaksAt(round__puffs: vec2f, far: f32) -> vec3f {
+  return vec3f(round__puffs * 5.5, 1.15 * (far - pff.u_flux)) + pff.u_lean.w * 31.0;
+}
+
+fn clumpsAt(across: vec2f, back: f32) -> vec3f {
+  // (Over its front no streaks, which all ran to its tip, only clumps, without a middle: the owner's note. Sucked back, they change
+  // as they go: not the same ones coming back.)
+  return pff.u_merge.y * vec3f(across * 1.5 + pff.u_tufts.y * vec2f(0.9, -0.7), 1.5 * back - pff.u_flux) + pff.u_lean.w * 13.0;
+}
+
+fn streaked(far: f32) -> f32 {
+  return smoothstep(2.2, 3.4, far);
+}
+
+// A smooth round head and what follows it (st: as a_st).
+fn body_puffs(st: vec2f) {
+  let turn: f32 = st.y * 6.2831853;
+  let round__puffs: vec2f = vec2f(cos(turn), sin(turn));
+  var back: f32;
+  var r: f32;
+  var n: vec3f;
+  if (st.x < 0.5) {
+    let phi: f32 = st.x * 3.14159265;
+    back = pff.u_cap * (1.0 - cos(phi));
+    r = pff.u_shape.x * sin(phi);
+    n = normalize(vec3f(round__puffs * sin(phi) / pff.u_shape.x, cos(phi) / pff.u_cap));
+  } else {
+    // (Closer rings towards its foot.)
+    let down: f32 = 2.0 - 2.0 * st.x;
+    back = pff.u_cap + (1.0 - down * down) * max(0.0, pff.u_reach - pff.u_cap);
+    r = mix(pff.u_shape.x, pff.u_shape.y, smoothstep(0.0, 2.80, back - pff.u_cap));
+    n = vec3f(round__puffs, 0.0);
+  }
+  // What is not out of the gate yet stays flat on it.
+  var z: f32 = pff.u_reach - back;
+  if (z < 0.0) {
+    back = pff.u_reach;
+    z = 0.0;
+    r = select(r, pff.u_shape.x * sqrt(max(0.0, 1.0 - pow(1.0 - pff.u_reach / pff.u_cap, 2.0))), pff.u_reach < pff.u_cap);
+  }
+  // It is the event horizon's own water drawn out: it widens into it.
+  let flat_: f32 = 1.0 - min(1.0, z / pff.u_base.y);
+  if (flat_ > 0.0 && pff.u_base.x > r) {
+    // (Rounded over until it lies flat on it: no edge where they meet.)
+    let e: f32 = min(0.9999, pow(flat_, pff.u_base.z));
+    let more: f32 = (pff.u_base.x - r) * (1.0 - sqrt(1.0 - e));
+    n = normalize(n + vec3f(0.0, 0.0, 0.5 * (pff.u_base.x - r) * pff.u_base.z * e / max(flat_, 0.05) / sqrt(1.0 - e) / pff.u_base.y));
+    r += more;
+  }
+  v_dome = n;
+  v_out = n;
+  let far: f32 = length(vec2f(r, back));
+  v_streaks = streaksAt(round__puffs, far);
+  v_clumps = clumpsAt(round__puffs * r, back);
+  v_in_puffs = vec2f(0.62, streaked(far));
+  v_at = vec3f(round__puffs * r + pff.u_lean.xy * pow(max(0.0, z) / pff.u_lean.z, 1.4) + vec2f(0.0, pff.u_centre), z);
+}
+
+// Each a swollen cap facing out of the head, drawn out the way it goes.
+fn puff() {
+  let turn: f32 = a_st.y * 6.2831853;
+  let tilt: f32 = a_st.x * 1.95;
+  // The way it goes, across it, out of the head.
+  let l: vec3f = vec3f(sin(tilt) * cos(turn), sin(tilt) * sin(turn), cos(tilt));
+  let round__puffs: vec2f = vec2f(cos(a_way.x), sin(a_way.x));
+  let n: vec3f = vec3f(round__puffs * sin(a_way.y), cos(a_way.y));
+  let t: vec3f = vec3f(round__puffs * cos(a_way.y), -sin(a_way.y));
+  let frame: mat3x3f = mat3x3f(t, cross(n, t), n);
+  // (Here, then a little along each way: how it slopes.)
+  var h: f32 = 0.0;
+  var g: vec3f = vec3f(0.0);
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let way: vec3f = vec3f(f32(i == 1), f32(i == 2), f32(i == 3));
+    let there: f32 = lumps_puffs(l + 0.06 * way);
+    if (i == 0) {
+      h = there;
+    } else {
+      g += (there - h) * way;
+    }
+  }
+  g *= 0.24 / 0.06;
+  // Tufts round its edge, longer behind it.
+  let edge: f32 = smoothstep(0.35, 0.95, sin(tilt));
+  let tuft: f32 = noise_puffs(vec3f(l.xy * 7.0, 2.0) + a_way.z * 23.0) - 0.5 + 0.7 * (noise_puffs(vec3f(l.xy * 15.0, 7.0) + a_way.z * 41.0) - 0.5);
+  let p: vec3f = l * (1.0 + 0.24 * (h - 0.4) + pff.u_tufts.x * tuft * edge) * vec3f(1.15, 1.0, 1.0);
+  v_dome = n;
+  v_out = frame * normalize(l - (g - dot(g, l) * l));
+  v_streaks = vec3f(p.x * 0.75, p.y * 4.2, p.z * 1.2) * a_ball.w + a_way.z * 31.0 + pff.u_tufts.y * vec3f(0.4, 0.3, 1.1);
+  v_clumps = p * a_ball.w * 1.5 + a_way.z * 13.0 + pff.u_tufts.y * vec3f(-0.6, 0.5, 0.9);
+  v_in_puffs = vec2f(l.z * (0.85 + 0.35 * h) + 0.16 * a_way.w, smoothstep(0.75, 1.4, a_way.y));
+  v_at = a_ball.xyz + frame * p * a_ball.w;
+  v_at.z = max(v_at.z, 0.0);
+  if (pff.u_merge.x > 0.0) {
+    // One mass: the shades of the whole run on from one puff to the next (less merged, each a little apart), lit as the dome is there.
+    let across: vec2f = v_at.xy - pff.u_lean.xy * pow(v_at.z / pff.u_lean.z, 1.4);
+    let back: f32 = pff.u_reach - v_at.z;
+    let far: f32 = length(vec2f(length(across), back));
+    let loose: f32 = 1.0 - pff.u_merge.x;
+    let apart: vec3f = 2.4 * loose * loose * (fract(a_way.z * vec3f(7.1, 13.7, 29.3)) - 0.5);
+    v_streaks = streaksAt(across / max(length(across), 0.05), far) + apart;
+    v_clumps = clumpsAt(across, back) + apart;
+    let whole: vec3f = normalize(vec3f(across / (pff.u_shape.x * pff.u_shape.x), max(0.0, 1.0 - max(0.0, back) / pff.u_cap) / pff.u_cap) + vec3f(0.0, 0.0, 0.001));
+    v_dome = normalize(mix(v_dome, whole, pff.u_merge.x));
+    v_out = normalize(mix(v_out, whole, pff.u_merge.x));
+    v_in_puffs = mix(v_in_puffs, vec2f(0.62, streaked(far)), pff.u_merge.x);
+  }
+  v_at.y += pff.u_centre;
+}
+
+fn landOpen_puffs(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__puffs(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_puffs = airAt(at, way, off, 1.0, &through);
+  v_shine_puffs = vec4f(through, landOpen_puffs(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+// Swollen here, narrower there, all of it alike; not its base, held by the ring.
+fn shaped() {
+  var off: vec2f = v_at.xy - vec2f(0.0, pff.u_centre);
+  if (pff.u_uneven.x > 0.0) {
+    let there: f32 = smoothstep(0.3, 2.2, v_at.z);
+    let q: vec3f = vec3f(off * 0.42, 0.55 * (v_at.z - 0.6 * pff.u_uneven.y)) + pff.u_lean.w * 47.0;
+    off *= 1.0 + pff.u_uneven.x * there * (0.75 * (noise_puffs(q) - 0.5) + 0.35 * (noise_puffs(q * 2.3 + 5.0) - 0.5));
+    off += pff.u_uneven.x * there * 0.5 * (vec2f(noise_puffs(vec3f(0.0, 3.0, q.z)), noise_puffs(vec3f(7.0, 0.0, q.z))) - 0.5);
+  }
+  v_foam = vec3f(off, v_at.z - pff.u_uneven.y) + pff.u_lean.w * 19.0;
+  v_side = 0.0;
+  if (pff.u_sides.x > 0.0) {
+    // Foam thrown up in crests along it, after the owner's picture of the show: in groups, small ones on the big ones, running with the rest of it.
+    let there: f32 = smoothstep(0.1, 0.8, (pff.u_reach - v_at.z) / pff.u_cap) * smoothstep(0.9, 2.4, v_at.z) * (1.0 - smoothstep(pff.u_sidesEnd - 0.5, pff.u_sidesEnd, v_at.z));
+    if (there > 0.0) {
+      let q: vec3f = v_foam * vec3f(1.0, 1.0, 0.8) * 1.3 * pff.u_sides.y;
+      let group: f32 = smoothstep(0.34, 0.66, noise_puffs(q * 0.55 + 3.0));
+      let crest: f32 = smoothstep(0.42, 0.78, noise_puffs(q * 1.25 + 9.0));
+      let small: f32 = smoothstep(0.4, 0.8, noise_puffs(q * 2.9 + 17.0));
+      v_side = there * (0.2 + 0.8 * group) * (0.6 * crest + (0.2 + 0.3 * crest) * small);
+      let up: vec3f = vec3f(normalize(off + 1e-4), pff.u_sides.z) * v_side * pff.u_sides.x;
+      off += up.xy;
+      v_at.z += up.z;
+      // (Foam up there too, not what is below stretched over it.)
+      v_foam += up;
+    }
+  }
+  v_spike = 0.0;
+  if (pff.u_spikes.x > 0.0) {
+    let far: f32 = pff.u_reach - v_at.z;
+    let there: f32 = 1.0 - smoothstep(0.35 * pff.u_cap + pff.u_spikes.w, pff.u_cap + 1.6 * pff.u_spikes.w, far);
+    if (there > 0.0) {
+      // Its front torn into tongues of water thrown forward, after the owner's clip: broad ones, smaller ones out of them, each as long as what is behind it on the way it goes.
+      let q: vec3f = vec3f(off * 0.62 * pff.u_spikes.y, pff.u_spiked) + pff.u_lean.w * 71.0;
+      let broad: f32 = smoothstep(0.4, 0.82, noise_puffs(q));
+      let small: f32 = smoothstep(0.38, 0.85, noise_puffs(q * vec3f(2.3, 2.3, 1.6) + 5.0));
+      let fine: f32 = smoothstep(0.35, 0.85, noise_puffs(q * vec3f(5.2, 5.2, 2.4) + 11.0));
+      v_spike = there * (0.5 * broad + (0.12 + 0.5 * broad) * small + (0.05 + 0.3 * small) * fine);
+      var way: vec3f = normalize(vec3f(pff.u_spikes.z * off / max(0.4, pff.u_shape.x), 1.0));
+      if (pff.u_sharp > 0.0) {
+        // Cones scattered over it, each its own height, as sharp seen_puffs from any side.
+        let n: vec3f = normalize(v_dome);
+        let p: vec3f = v_foam * 1.5 * pff.u_spikes.y;
+        var high: f32 = 0.0;
+        for (var i: i32 = 0; i < 27 + fr.u_zero; i++) {
+          let c: vec3f = floor(p) + vec3f(f32(i % 3), f32((i / 3) % 3), f32(i / 9)) - 1.0;
+          let r: vec3f = 0.5 + 0.5 * hash3(c + 0.5);
+          let d: vec3f = c + r - p;
+          let along: f32 = dot(d, n);
+          let cone: f32 = max(0.0, 1.0 - length(d - n * along) / (0.38 + 0.3 * r.y)) * (1.0 - smoothstep(0.35, 0.75, abs(along)));
+          high = max(high, pow(cone, 1.25) * (0.35 + 0.65 * r.x));
+        }
+        v_spike = mix(v_spike, 0.6 * there * high, pff.u_sharp);
+        way = normalize(mix(way, normalize(n + vec3f(0.0, 0.0, 0.3)), pff.u_sharp));
+      }
+      off += way.xy * v_spike * pff.u_spikes.x;
+      v_at.z += way.z * v_spike * pff.u_spikes.x;
+      v_foam += way * v_spike * pff.u_spikes.x * (1.0 - 0.6 * pff.u_sharp);
+    }
+  }
+  let t1_: vec2f = off + vec2f(0.0, pff.u_centre);
+  v_at.x = t1_.x;
+  v_at.y = t1_.y;
+  v_at.z = max(v_at.z, 0.0);
+  // (Its foot lies on the event horizon as that is bent.)
+  let low: f32 = 1.0 - min(1.0, v_at.z / max(0.05, pff.u_base.y));
+  v_at.z += bentAt(min(1.0, length(off) / 2.6005), pff.u_bent) * 2.6005 * low * low;
+}
+
+fn chance_puffs(p: vec2f) -> f32 {
+  var q: vec3f = fract(vec3f(p.xyx) * vec3f(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// A tuft of its spray: thrown off somewhere on it, swelling as it is left behind, gone; then another elsewhere. It turns to the eye.
+fn tufted() {
+  let i: f32 = a_st.x;
+  let t: f32 = pff.u_shell.x * (1.1 + 0.9 * chance_puffs(vec2f(i, 3.0))) + chance_puffs(vec2f(i, 7.0));
+  let life: f32 = fract(t);
+  let which: f32 = floor(t) + pff.u_lean.w * 91.0;
+  let from_: f32 = chance_puffs(vec2f(i, which + 11.0));
+  let big: f32 = chance_puffs(vec2f(i + 0.5, which + 23.0));
+  body_puffs(vec2f(select(0.5 + 0.48 * sqrt((from_ - 0.3) / 0.7), 0.15 + from_ * 1.16, from_ < 0.3), chance_puffs(vec2f(i, which + 37.0))));
+  shaped();
+  let n: vec3f = normalize(v_out);
+  let far: f32 = pff.u_shell.y * (0.3 + 0.9 * big) * (0.25 + 0.75 * life) * smoothstep(0.2, 1.4, v_at.z);
+  let wide: f32 = (0.14 + 0.95 * pff.u_shell.y * (0.35 + 0.65 * big)) * (0.7 + 0.4 * life) * smoothstep(0.9, 2.2, v_at.z);
+  // (Never off it: it has no splash, only frayed edges.)
+  v_at += n * 0.35 * far - vec3f(0.0, 0.0, 0.4 * far);
+  let to: vec3f = normalize(fr.u_eyeAt - v_at);
+  let right: vec3f = normalize(cross(vec3f(0.0, 1.0, 0.0), to) + vec3f(1e-4, 0.0, 0.0));
+  v_tuft = vec4f(f32(gl_VertexID & 1) * 2.0 - 1.0, f32((gl_VertexID >> 1u) & 1) * 2.0 - 1.0, life, chance_puffs(vec2f(i, which + 53.0)));
+  v_at += (right * v_tuft.x + cross(to, right) * v_tuft.y) * wide;
+  v_at.z = max(v_at.z, 0.01);
+}
+
+var<private> cover_puffs: vec4f;
+
+fn discAt(at: vec2f) -> vec3f {
+  let c: vec4f = look_u_disc_(0.5 + 0.5 * at * min(1.0, 2.5225 / max(0.01, length(at))) / 2.6005, 1.0);
+  return c.xyz / max(0.05, c.w);
+}
+
+// at: from the disc's middle, in its radius, z out of it; px: how much of that a pixel is; base, mist, spread: as u_behind's.
+// over: how far the white it begins under has broken up, from the ring (0: all white) to the middle (1: none left); how white its middle is as the vortex goes back in. bright: that white.
+fn deepWater_puffs(at: vec3f, px: f32, clock: f32, seed: f32, base: f32, mist: f32, spread: f32, over: vec2f, bright: vec3f) -> vec3f {
+  let r: f32 = length(at.xy);
+  let white: f32 = max(1.0 - smoothstep(0.0, 1.0, 2.0 * over.x - max(0.0, 1.0 - r)), over.y * (1.0 - smoothstep(0.0, 1.15, r)));
+  // (All white there: nothing more to work out.)
+  if (white >= 1.0) {
+    return bright;
+  }
+  var q: vec3f = at * 2.7 + vec3f(0.0, 0.0, 0.55 * clock) + seed * 33.0;
+  // (Its small water never goes through that turmoil: it was drawn out into hairs.)
+  var s: vec3f = q * 3.3 + vec3f(0.0, 0.0, 0.5 * clock);
+  q += 0.22 * (vec3f(noise_puffs(q * 1.9 + 3.1), noise_puffs(q * 1.9 + 11.7), noise_puffs(q * 1.9 + 23.3)) - 0.5);
+  let big: f32 = 0.6 * noise_puffs(q) + 0.4 * noise_puffs(q * 2.2 + 5.3);
+  var slope: vec3f = vec3f(0.0);
+  var small: f32 = 0.0;
+  var a: f32 = 0.5;
+  var cell: f32 = px * 2.7 * 3.3;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    // (Smaller than a pixel: none.)
+    let shown: f32 = 1.0 - smoothstep(0.35, 0.8, cell);
+    if (shown <= 0.0) {
+      break;
+    }
+    let w: vec4f = sloped(s);
+    slope += a * shown * w.xyz;
+    small += a * shown * w.w;
+    s = vec3f(0.8 * s.x + 0.6 * s.y, 0.8 * s.y - 0.6 * s.x, s.z + 0.25 * clock) * 2.05 + 7.1;
+    cell *= 2.05;
+    a *= 0.72;
+  }
+  let near: f32 = 1.0 - smoothstep(base - 0.06, base + max(0.04, spread), r - 0.25 * (big - 0.5));
+  // How much foam there is: patches of it, more by the vortex, torn by the small water.
+  let foam: f32 = big + 0.5 * small + 0.16 * mist * near + 0.05 * smoothstep(0.6, 1.0, r);
+  let lit: f32 = dot(slope, vec3f(-0.3, 0.8, 0.25));
+  var c: vec3f = mix(vec3f(0.09, 0.14, 0.31), vec3f(0.18, 0.27, 0.49), smoothstep(0.2, 0.46, foam));
+  c = mix(c, vec3f(0.34, 0.46, 0.7), smoothstep(0.42, 0.62, foam));
+  c = mix(c, vec3f(0.58, 0.69, 0.86), smoothstep(0.57, 0.78, foam));
+  c = mix(c, vec3f(0.85, 0.91, 0.975), smoothstep(0.76, 0.98, foam));
+  c *= 1.0 + clamp(0.34 * lit, -0.35, 0.4);
+  // Fine specks of foam over it, small dark pits in it.
+  let speck: f32 = small + 0.22 * lit;
+  c = mix(c, vec3f(0.86, 0.92, 1.0), 0.75 * smoothstep(0.5, 0.66, speck) * smoothstep(0.3, 0.55, foam));
+  c = mix(c, vec3f(0.1, 0.17, 0.38), 0.5 * smoothstep(0.42, 0.62, -small) * smoothstep(0.35, 0.6, big));
+  c = mix(c, c * 0.55 + vec3f(0.3, 0.38, 0.45), 0.55 * mist * near);
+  // (The white goes as foam does: torn by the same water, its thickest patches last.)
+  return mix(c, bright, smoothstep(0.0, 0.5, 2.0 * white - 1.0 + 1.7 * (foam - 0.45) * (1.0 - white * white)));
+}
+
+// Heaped billows, creased between them, of four sizes: 0 in a crease, about 1 on top.
+fn billow(q_in: vec3f) -> f32 {
+  var q = q_in;
+  // (Curled a little, never in rows.)
+  q += 0.2 * vec3f(noise_puffs(q * 0.7 + 1.7), noise_puffs(q * 0.7 + 8.3), noise_puffs(q * 0.7 + 4.9));
+  var sum: f32 = 0.0;
+  var a: f32 = 0.43;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    sum += a * min(1.0, 3.4 * abs(noise_puffs(q) - 0.5));
+    q = vec3f(0.8 * q.x + 0.6 * q.z, q.y, 0.8 * q.z - 0.6 * q.x) * 2.13 + 3.7;
+    a *= 0.64;
+  }
+  return sum;
+}
+
+// Its foam there: billows, or on its way back streaks, the one fading into the other (stretched into it, all of it shot outwards).
+fn foamAt(q: vec3f) -> f32 {
+  var t1_: f32;
+  if (pff.u_back < 1.0) {
+    t1_ = billow(q);
+  } else {
+    t1_ = 0.0;
+  }
+  let a: f32 = t1_;
+  if (pff.u_back <= 0.0) {
+    return a;
+  }
+  let b: f32 = billow(q * vec3f(1.0, 1.0, 0.36) + 23.0);
+  // (As strong half way.)
+  return 0.5 + (mix(a, b, pff.u_back) - 0.5) * (1.0 + 0.4 * 4.0 * pff.u_back * (1.0 - pff.u_back));
+}

@@ -35,6 +35,7 @@ pub mod disc;
 pub mod own;
 pub mod params;
 pub mod plume;
+pub mod told;
 
 pub use params::{PHASES_CLOSING, PHASES_OPENING, VORTEX_DEFAULTS, VortexParams};
 
