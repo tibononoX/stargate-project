@@ -155,6 +155,8 @@ Next, in this order (phase 4's row):
    i. The person's body (`lib/character/anim/*`, some 2,300 lines: motion matching, footing, springs; `rig/*`) and the jumper's and the person's models drawn (`ships/*` 6,000 lines of mesh, `glPerson.ts`): the last and the largest; what of it this phase holds is to be judged when a to h stand (the table's measure is "one walks, flies, lands on a moon; a recorded flight ends at the same place each time").
    j. The phase's pages, its fresh reader, its figures.
 
+   **Where phase 5 stands, 2026-12-20**: the `sim` crate is founded (`rust/docs/systems/play.md`); of a, the clock is moved and held to today's tests (`sim/src/clock.rs`), the fixed beat and the state are not; c, walking, is moved and is today's moment by moment over 6000 beats (`sim/src/foot.rs`, `tools/today/answers/walk.ts`), not yet called by the program (which still walks by `desk/src/flown.rs` `go`). Next: b (the ground with its rocks and trunks gathered for whoever walks: `forms::rocks::solid` is made, `Under::floor` is the land's), then the beat and what is asked (a, d), so that the program walks by `sim`; then e to j.
+
 (Dropped by the owner, 2026-12-17: "this is to be disregarded". A moon by Vulkan had 0.165 % of its pixels over 3 of 255, the bound being 0.1. Phase 5b's flight looks at the same place for anything the eye would see.)
 
 **Phase 4's trees are today's latest** (the owner, 2026-12-20): each world's own species, grown from its seed, as [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) has them, its part 09 (into the game) above all. The old hand-made trees, whose code is still in today's game, are not moved. That plan's phases 5 to 7 (glowing trees, no twins, all that grows) were never built: not in phase 4.
