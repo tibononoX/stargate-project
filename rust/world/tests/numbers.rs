@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use base::bytemuck;
+use forms::age::AGES;
 use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use serde_json::{Value, json};
@@ -71,6 +72,10 @@ fn the_numbers_of_a_world_are_today_s() {
 fn the_plants_of_a_world_are_today_s() {
     let all = lines("trees.jsonl").unwrap_or_else(|| std::fs::read_to_string(kept("trees.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect());
     let (mut wrong, mut tipped, mut cells, mut pairs) = (Vec::<String>::new(), 0, 0, std::collections::BTreeMap::<String, usize>::new());
+    // (Each species whole, where today's answers are at hand: they are too many to keep here.)
+    let whole = lines("species.jsonl").unwrap_or_default();
+    let ages = lines("ages.jsonl").unwrap_or_default();
+    let (mut held, mut aged) = (0, 0);
     for line in &all {
         let seed = line["seed"].as_u64().unwrap() as u32;
         let made = Made::new(seed, line["size"].as_u64().unwrap() as usize);
@@ -95,6 +100,19 @@ fn the_plants_of_a_world_are_today_s() {
         hold("world", differs(&line["world"], &t.world, LAST_PLACES));
         hold("roles", differs(&line["roles"], &roles, LAST_PLACES));
         hold("species", differs(&line["species"], &t.species, LAST_PLACES));
+        for ((kind, _), ours) in t.species.iter().zip(&t.wholes) {
+            let name = json!(kind);
+            if let Some(today) = whole.iter().find(|w| w["world"] == json!(seed) && w["kind"] == name) {
+                hold(&format!("{name} whole"), differs(&today["species"], ours, LAST_PLACES));
+                held += 1;
+            }
+            for today in ages.iter().filter(|a| a["world"] == json!(seed) && a["kind"] == name) {
+                let age = AGES.iter().find(|a| json!(a) == today["age"]).unwrap();
+                let told: Value = ["genes", "build", "matter"].iter().map(|part| ((*part).to_string(), today[part].clone())).collect::<serde_json::Map<_, _>>().into();
+                hold(&format!("{name} {age:?}"), differs(&told, &ours.at(*age), LAST_PLACES));
+                aged += 1;
+            }
+        }
         let shares: serde_json::Map<String, Value> = t.shares.iter().map(|(k, v)| (json!(k).as_str().unwrap().into(), json!(v))).collect();
         hold("shares", apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
         for (name, ours) in [("reach", t.reach), ("foot", t.foot), ("ancient", t.ancient), ("dead", t.dead)] {
@@ -102,6 +120,9 @@ fn the_plants_of_a_world_are_today_s() {
         }
     }
     assert!(wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    println!("{held} species held whole to today's, {aged} of their ages");
+    assert!(ages.is_empty() || aged > 7000, "{aged} ages held");
+    assert!(whole.is_empty() || held > 1000, "{held} species held whole");
     println!("{tipped} cells of {cells} have another cover than today's: {pairs:#?}");
     assert!(tipped * 1000 <= cells, "{tipped} cells of {cells} have another cover than today's");
 }

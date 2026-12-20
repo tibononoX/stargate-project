@@ -9,7 +9,7 @@ use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
 use ::forms::place::{Mark, TreePlace, TreeWorld, within};
-use ::forms::species::{Guise, Sort, Species, Want, seed_in, species_of, unlike};
+use ::forms::species::{Guise, Sort, Species, Want, Whole, seed_in, unlike, whole_of};
 
 /// How one is picked among some drawn: the one that bears the most shade, that comes first on open ground, that is the most unlike those taken; or the first drawn.
 #[derive(Clone, Copy, PartialEq)]
@@ -41,7 +41,7 @@ const ASKS: [(Kind, Want, Most); 28] = {
         (Kind::Giant, Want { giant: true, ..PLAIN }, Most::Any),
         (Kind::Palm, Want::a(Sort::Palm), Most::Any),
         (Kind::TreeFern, Want::a(Sort::Fern), Most::Any),
-        (Kind::MossyTree, Want { tall: 0.55, ..PLAIN }, Most::Any),
+        (Kind::MossyTree, Want { tall: 0.55, mossy: true, ..PLAIN }, Most::Any),
         (Kind::GiantRosette, Want { tall: 0.7, ..Want::a(Sort::Forked) }, Most::Any),
         (Kind::Laurel, Want { keeps: true, ..SPREAD }, Most::Any),
         (Kind::Gum, Want { keeps: true, ..SPREAD }, Most::Unlike),
@@ -49,8 +49,8 @@ const ASKS: [(Kind, Want, Most); 28] = {
         (Kind::StonePine, Want::a(Sort::Pine), Most::Any),
         (Kind::Cypress, Want::a(Sort::Cypress), Most::Any),
         (Kind::GiantFir, Want { tall: 1.5, ..Want::a(Sort::Spire) }, Most::Any),
-        (Kind::MossMaple, PLAIN, Most::Any),
-        (Kind::Willow, PLAIN, Most::Any),
+        (Kind::MossMaple, Want { mossy: true, ..PLAIN }, Most::Any),
+        (Kind::Willow, Want { weeps: Some(true), ..PLAIN }, Most::Any),
         (Kind::Poplar, Want { column: Some(true), ..BROAD }, Most::Any),
         (Kind::SwampCypress, Want { planks: Some(true), ..Want::a(Sort::Larch) }, Most::Any),
         (Kind::Mangrove, Want { tall: 0.5, stilts: Some(true), keeps: true, ..PLAIN }, Most::Any),
@@ -161,6 +161,8 @@ pub fn place_of(mean: f64, swing: f64, rain: f64, term: f64, least: f64, open: f
 pub struct WorldTrees {
     pub world: TreeWorld,
     pub species: Vec<(Kind, Species)>,
+    /// Each of them whole, in the same order: all its trees are grown, meshed and coloured by.
+    pub wholes: Vec<Whole>,
     pub shares: Vec<(Kind, f64)>,
     pub reach: [f32; KINDS],
     pub foot: [f32; KINDS],
@@ -180,11 +182,12 @@ pub fn trees_by(roles: &[(Kind, Role)], map: &GlobeMap, seed: u32, env: &Environ
     let world = TreeWorld::of(env, system, body);
     let role = |kind: Kind| roles.iter().find(|(k, _)| *k == kind).map(|(_, role)| role);
     let none = [0f32; KINDS];
-    let mut t = WorldTrees { world, species: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none };
+    let mut t = WorldTrees { world, species: Vec::new(), wholes: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none };
     for (kind, want, most) in ASKS {
         let Some(role) = role(kind) else { continue };
         let own = picked(kind, want, most, seed, role, &t);
-        t.species.push((kind, own));
+        t.species.push((kind, own.told()));
+        t.wholes.push(own);
         t.shares.push((kind, role.share));
         let mark = Mark::of(&world, &role.place);
         let tufted = matches!(want.sort, Sort::Palm | Sort::Fern);
@@ -213,11 +216,12 @@ pub fn trees_by(roles: &[(Kind, Role)], map: &GlobeMap, seed: u32, env: &Environ
     Some(t)
 }
 /// The one of some drawn that fills its place best; never one red all year where it is many.
-fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldTrees) -> Species {
+fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldTrees) -> Whole {
     let among = if most == Most::Any { 1 } else { AMONG };
-    let drawn: Vec<Species> = (0..among + SPARE).map(|k| species_of(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32), &role.place, &t.world, want)).collect();
-    let green: Vec<Species> = drawn.iter().filter(|s| role.share < RARE || s.guise != Guise::Red).copied().collect();
-    let worth = |s: &Species| {
+    let wholes: Vec<Whole> = (0..among + SPARE).map(|k| whole_of(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32), &role.place, &t.world, want)).collect();
+    let drawn: Vec<(usize, Species)> = wholes.iter().map(Whole::told).enumerate().collect();
+    let green: Vec<(usize, Species)> = drawn.iter().filter(|(_, s)| role.share < RARE || s.guise != Guise::Red).copied().collect();
+    let worth = |(_, s): &(usize, Species)| {
         let own = match most {
             Most::Shade => s.ways.shade,
             Most::First => s.ways.first,
@@ -233,7 +237,7 @@ fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldT
             best = *s;
         }
     }
-    best
+    wholes[best.0].clone()
 }
 impl WorldTrees {
     /// Where it has too many, those it has the fewest of take the species of the likest of their own sort.
@@ -248,9 +252,10 @@ impl WorldTrees {
             }
             let (kind, own) = self.species[i];
             let like = rarest.iter().filter(|k| sort(self.species[**k].0) == sort(kind) && self.shares[**k].1 > self.shares[i].1);
-            let likest = like.map(|k| (unlike(&self.species[*k].1, &own), self.species[*k].1)).min_by(|a, b| a.0.total_cmp(&b.0));
-            if let Some((_, s)) = likest {
+            let likest = like.map(|k| (unlike(&self.species[*k].1, &own), self.species[*k].1, *k)).min_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some((_, s, from)) = likest {
                 self.species[i].1 = s;
+                self.wholes[i] = self.wholes[from].clone();
                 many -= 1;
             }
         }

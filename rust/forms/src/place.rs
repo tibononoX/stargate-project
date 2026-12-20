@@ -1,6 +1,4 @@
-use std::f64::consts::PI;
-
-use base::sums::{cos, log10, pow, sin};
+use base::sums::{log10, pow};
 use rules::environment::{Environment, mean_molar_mass, normalized_gases};
 use rules::palette::usable_light;
 use rules::system::{PlanetBody, StarSystem, star_winds};
@@ -50,7 +48,7 @@ impl TreeWorld {
         usable_light(self.star, self.sun)
     }
     /// Its air's weight against the Earth's, at so many °C.
-    fn density(&self, warm: f64) -> f64 {
+    pub(crate) fn density(&self, warm: f64) -> f64 {
         ((self.pressure * self.mass) / 29.0) * (288.0 / (273.0 + warm))
     }
 }
@@ -148,65 +146,4 @@ impl Mark {
             dim: clamp(1.0 - light),
         }
     }
-}
-
-/// A year is lived in so many steps, whatever its length.
-const STEPS: usize = 96;
-/// What a ground holds for roots, m.
-const HOLDS: f64 = 0.15;
-/// What a place's year asks of leaves: its shares too cold for them, warm and wet enough to grow, dry; its coldest, °C.
-#[derive(Clone, Copy, Debug)]
-pub struct Asks {
-    pub cold: f64,
-    pub grows: f64,
-    pub dry: f64,
-    coldest: f64,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Habit {
-    Keeps,
-    Cold,
-    Dry,
-}
-impl Asks {
-    pub fn of(p: &TreePlace) -> Asks {
-        let warmth = through(&p.warmth);
-        let rain = through(&p.rain).map(|r| 0f64.max(r));
-        let pull = warmth.map(|t| 0f64.max(t + 2.0));
-        let sum = pull.iter().fold(0.0, |a, b| a + b) / STEPS as f64;
-        let sum = if sum == 0.0 { 1.0 } else { sum };
-        let mut water = [0.0; STEPS];
-        let mut w = HOLDS / 2.0;
-        for k in 0..3 * STEPS {
-            let i = k % STEPS;
-            let dry = (p.drying * pull[i]) / sum;
-            w = within(w + (rain[i] - dry * 1f64.min((2.0 * w) / HOLDS)) / STEPS as f64, 0.0, HOLDS);
-            water[i] = w / HOLDS;
-        }
-        let share = |f: &dyn Fn(f64, f64) -> bool| warmth.iter().zip(water).filter(|(t, w)| f(**t, *w)).count() as f64 / STEPS as f64;
-        Asks {
-            cold: share(&|t, _| t < 5.0),
-            grows: share(&|t, w| t > 10.0 && w > 0.2),
-            dry: share(&|t, w| t >= 5.0 && w < 0.2),
-            coldest: warmth.iter().fold(f64::INFINITY, |least, t| least.min(*t)),
-        }
-    }
-    /// What a broad leaf does there, by one draw.
-    pub fn habit(&self, draw: f64) -> Habit {
-        let killed = clamp((2.0 - self.coldest) / (2.0 - -5.0));
-        if self.cold > 0.12 && (self.cold >= self.dry || killed > 0.5) {
-            let sheds = killed.max(if self.grows > 0.28 { 0.88 } else { 0.4 });
-            return if draw < sheds { Habit::Cold } else { Habit::Keeps };
-        }
-        let sheds = if self.dry > 0.6 { 0.3 } else { 0.6 };
-        if self.dry > 0.15 && draw < sheds { Habit::Dry } else { Habit::Keeps }
-    }
-}
-/// A smooth year through its four moments, step by step, from its spring's equinox.
-fn through(v: &Four) -> [f64; STEPS] {
-    std::array::from_fn(|k| {
-        let a = 2.0 * PI * (k as f64 / STEPS as f64 - 0.25);
-        mean_of(v) + ((v[0] - v[2]) / 2.0) * cos(a) + ((v[1] - v[3]) / 2.0) * sin(a) + ((v[0] - v[1] + v[2] - v[3]) / 4.0) * cos(2.0 * a)
-    })
 }
