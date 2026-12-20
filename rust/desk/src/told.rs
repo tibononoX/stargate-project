@@ -24,6 +24,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
+  --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
@@ -67,6 +68,8 @@ pub struct Told {
     pub play: Option<std::path::PathBuf>,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
+    pub pops: Option<(f64, Option<f64>)>,
+    pub pops_see: Vec<usize>,
     pub from: From,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
@@ -136,6 +139,11 @@ impl Told {
                 }
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
+                "--pops" => {
+                    let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
+                    t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
+                }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
@@ -167,7 +175,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.weigh.is_none()
+        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.weigh.is_none()
     }
 }
 

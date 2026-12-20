@@ -1,0 +1,162 @@
+//! A flight that tells pops (plan, part 11): always the same, straight down from 3,000 km to standing over a place by the gate and back up,
+//! each frame drawn once all it waits for is there, and compared with the frame before, part by part of the picture: where a part changes
+//! many times more than it had been changing and than it goes on changing, something has popped (what sweeps by goes on); it has a moment, a
+//! height and a place in the picture.
+use base::jobs::Pool;
+use draw::scene::Scene;
+use world::moment::{At, Chart};
+
+use crate::bench;
+use crate::card::Card;
+use crate::flown::Flown;
+
+const BEAT: f64 = 1.0 / 60.0;
+/// From so high to so low, m; over a place so far from the gate on its chart, m.
+const HIGH: [f64; 2] = [3.0e6, 3.0];
+const OVER: [f64; 2] = [40.0, 260.0];
+/// The picture's parts, across and down.
+const PARTS: [usize; 2] = [16, 9];
+/// A part pops when it changes so many times more than the middle of its last frames' changes, and by so much more (of 255).
+const TIMES: f64 = 3.0;
+const MORE: f64 = 1.5;
+const LAST: usize = 12;
+/// A point has changed much past so much of 255; a part all of whose points did counts as so much.
+const MUCH: u8 = 32;
+const SHARP: f64 = 400.0;
+
+/// A pop: the frame, the seconds in, how high, m; how many parts popped, the worst of them (across, down) and by how much it changed (of 255)
+/// where it had been changing so much.
+pub struct Pop {
+    pub frame: usize,
+    pub at: f64,
+    pub high: f64,
+    pub parts: usize,
+    pub worst: [usize; 2],
+    pub by: f64,
+    pub had: f64,
+}
+/// Where the eye is so far through the flight (0 to 1: down in its first half, up again in its second); or, `along` so high, m, level over
+/// the land, looking ahead and a little down, a tenth of its height a second for so many seconds.
+fn eye(f: &Flown, through: f64, along: Option<(f64, f64)>) -> At {
+    if let Some((high, seconds)) = along {
+        return At::on_chart(&Chart::default(), [OVER[0], OVER[1] - 0.1 * high * seconds * through], high, 0.0, 0.35, f.over.radius());
+    }
+    let u = 1.0 - (2.0 * through - 1.0).abs();
+    let high = (HIGH[0].ln() + (HIGH[1].ln() - HIGH[0].ln()) * u).exp();
+    At::on_chart(&Chart::default(), OVER, high, 0.4, 1.4 - 1.25 * u * u, f.over.radius())
+}
+/// How much each part of a picture differs from the one before: the mean of its colours' change, of 255; and, times `SHARP`, the share of its
+/// points one of whose colours changed by more than `MUCH` (a small thing that comes or goes changes few points, but much): the greater.
+fn parts(now: &[u8], was: &[u8], [wide, tall]: [usize; 2]) -> Vec<f64> {
+    let (w, h) = (wide / PARTS[0], tall / PARTS[1]);
+    let mut out = vec![0.0; PARTS[0] * PARTS[1]];
+    for (k, sum) in out.iter_mut().enumerate() {
+        let (px, py) = (k % PARTS[0] * w, k / PARTS[0] * h);
+        let (mut all, mut much) = (0u64, 0u64);
+        for y in py..py + h {
+            let row = (y * wide + px) * 4;
+            for (a, b) in now[row..row + w * 4].chunks_exact(4).zip(was[row..row + w * 4].chunks_exact(4)) {
+                let by = [a[0].abs_diff(b[0]), a[1].abs_diff(b[1]), a[2].abs_diff(b[2])];
+                all += by.iter().map(|v| u64::from(*v)).sum::<u64>();
+                much += u64::from(by.iter().any(|v| *v > MUCH));
+            }
+        }
+        *sum = (all as f64 / (w * h * 3) as f64).max(SHARP * much as f64 / (w * h) as f64);
+    }
+    out
+}
+/// So many seconds of it down, and as many up. `seen`: where the pictures before and after its worst pops go, by their frame.
+/// `along`: level so high over the gate's ground instead, for so many seconds.
+/// `see`: the frames whose pictures, before and after, are written whatever they hold (a list's, flown again).
+pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (seconds, along): (f64, Option<f64>), (seen, see): (Option<&str>, &[usize])) -> Result<(Vec<Pop>, String), String> {
+    let frames = (if along.is_some() { 1.0 } else { 2.0 } * seconds / BEAT) as usize;
+    let size = scene.size().map(|v| v as usize);
+    let (mut was, mut all, mut highs): (Vec<u8>, Vec<Vec<f64>>, Vec<f64>) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut kept, mut unsettled): (Vec<(usize, Vec<u8>, Vec<u8>)>, usize) = (Vec::new(), 0);
+    for k in 0..frames {
+        f.at = eye(f, k as f64 / frames as f64, along.map(|high| (high, seconds)));
+        f.over.follow(&mut f.at);
+        // (Drawn once all it waits for is there: what pops then is no late piece, but one thing becoming another.)
+        let mut calm = 0;
+        for n in 0..40 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            let there = f.beat(card, pool, scene, &mut encoder, if n == 0 { BEAT } else { 0.0 })?;
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            scene.sent(&mut f.over.back);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+            let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || (!f.bare && f.forest.waits_afield());
+            calm = if waits { 0 } else { calm + 1 };
+            if calm >= 2 {
+                break;
+            }
+            if waits {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+        unsettled += usize::from(calm < 2);
+        let now = bench::seen(card, scene)?;
+        if !was.is_empty() {
+            let changed = parts(&now, &was, size);
+            // (What may be one, by the frames before it alone: its pictures kept till the frames after it have said.)
+            let before = |p: usize| middle(all.iter().rev().take(LAST).map(|l: &Vec<f64>| l[p]));
+            let may = all.len() >= LAST && changed.iter().enumerate().any(|(p, by)| *by > TIMES * before(p) + MORE.max(6.0));
+            if see.contains(&k) {
+                for (name, bytes) in [(format!("{}-{k}-before.rgba", seen.unwrap_or("pop")), &was), (format!("{}-{k}-after.rgba", seen.unwrap_or("pop")), &now)] {
+                    std::fs::write(&name, bytes).map_err(|e| format!("{name}: {e}"))?;
+                }
+            } else if may && see.is_empty() && kept.len() < 96 {
+                kept.push((k, was, now.clone()));
+            }
+            all.push(changed);
+            highs.push(f.high());
+        }
+        was = now;
+    }
+    // A part pops where it changes many times more than it had been changing, and than it goes on changing: what sweeps by goes on.
+    let (mut pops, mut written) = (Vec::new(), 0usize);
+    for k in LAST..all.len().saturating_sub(LAST) {
+        let mut pop: Option<Pop> = None;
+        for (p, by) in all[k].iter().enumerate() {
+            let had = middle(all[k - LAST..k].iter().map(|l| l[p])).max(middle(all[k + 1..=k + LAST].iter().map(|l| l[p])));
+            if *by > TIMES * had + MORE {
+                let one = pop.get_or_insert(Pop { frame: k + 1, at: (k + 1) as f64 * BEAT, high: highs[k], parts: 0, worst: [0; 2], by: 0.0, had: 0.0 });
+                one.parts += 1;
+                if *by - had > one.by - one.had {
+                    (one.worst, one.by, one.had) = ([p % PARTS[0], p / PARTS[0]], *by, had);
+                }
+            }
+        }
+        let Some(pop) = pop else { continue };
+        if let Some((to, (_, was, now))) = seen.zip(kept.iter().find(|c| c.0 == pop.frame)).filter(|_| written < 24 && pop.by > 6.0) {
+            for (name, bytes) in [(format!("{to}-{}-before.rgba", pop.frame), was), (format!("{to}-{}-after.rgba", pop.frame), now)] {
+                std::fs::write(&name, bytes).map_err(|e| format!("{name}: {e}"))?;
+            }
+            written += 1;
+        }
+        pops.push(pop);
+    }
+    let said = format!("{frames} frames, {} by {}: {} with a pop, {} parts in all; {unsettled} drawn before all was there", size[0], size[1], pops.len(), pops.iter().map(|p| p.parts).sum::<usize>());
+    Ok((pops, said))
+}
+/// The middle one of some numbers.
+fn middle(of: impl Iterator<Item = f64>) -> f64 {
+    let mut all: Vec<f64> = of.collect();
+    all.sort_by(f64::total_cmp);
+    all.get(all.len() / 2).copied().unwrap_or(0.0)
+}
+/// The pops, a line each, and how many by how high.
+pub fn told(pops: &[Pop]) -> String {
+    let mut out = String::new();
+    for p in pops {
+        let high = if p.high < 1000.0 { format!("{:.0} m", p.high) } else { format!("{:.1} km", p.high / 1000.0) };
+        out += &format!("frame {:5} {:6.2} s {high:>10}: {:3} parts, the worst at {},{} by {:.1} of 255 (it had been changing by {:.2})\n", p.frame, p.at, p.parts, p.worst[0], p.worst[1], p.by, p.had);
+    }
+    for (name, from, to) in [("over 300 km", 3e5, f64::INFINITY), ("30 to 300 km", 3e4, 3e5), ("3 to 30 km", 3e3, 3e4), ("300 m to 3 km", 300.0, 3e3), ("under 300 m", 0.0, 300.0)] {
+        let these: Vec<&Pop> = pops.iter().filter(|p| p.high >= from && p.high < to).collect();
+        out += &format!("{name}: {} frames with a pop, {} parts, the worst by {:.1}\n", these.len(), these.iter().map(|p| p.parts).sum::<usize>(), these.iter().map(|p| p.by).fold(0.0, f64::max));
+    }
+    out
+}

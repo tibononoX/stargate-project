@@ -97,6 +97,18 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 **In all 9 to 16 h**, 1 h of it already counted in phase 5 (part 08, 6, which moves here). After it, the views from high up that phase 9 compares are the new ones the owner has seen, no longer today's.
 
+**Step 1, done on 2026-12-20: the flight, and today's Rust's list of pops.** `desk --world=3000 --hour=14 --now=1765000000000 --clear --size=640x360 --pops=30` (straight down from 3,000 km to standing by the gate in 30 s, and back up; `--pops=20,300`: level at 300 m for 20 s; `rust/desk/src/pops.rs`). Each frame is drawn once all it waits for is there, and compared with the frame before in 144 parts of the picture: a part pops when it changes three times more than it had been changing and than it goes on changing (what sweeps by goes on), by its mean colour or by the share of its points that change much (a small thing that comes or goes). `--pops-see=1068,1102` flies it again and writes those frames' pictures. What it finds on world 3000:
+
+| Where | What | How much |
+|---|---|---|
+| 100 km, both ways | The whole picture's tone at once, paler and bluer above | all 144 parts by 12 of 255: the sky's rule for an eye in space begins there in one frame (`ORBIT_FROM`) |
+| 1.7 km down to 300 m | Far trees' dark groups change shape and place, a part of the picture at a time | 49 frames each way, a part by 6 to 34 |
+| level at 300 m | Far woods' shade shifts a little every 1.7 s (some 50 m flown) | a part by 10 to 16, 120 frames of 1,200: likely the sun's map of the trees laid anew |
+| under 40 m | Crowns by the eye | mostly one's own flight through them; not told apart yet |
+| level at 3 km; 3 to 100 km; over 100 km | Nothing but two single parts | |
+
+Not found by it, since they come by and by and not in a frame: ponds going between 25 and 80 km, the tree line on ridges, relief ending at 220 km (the table above). They need the other measure, each frame against the same drawn as fine as can be: not built. The list is of what is drawn once it is there; what comes late in a quick flight is not in it.
+
 **The owner's eyes**: at steps 4 and 6 the pictures are made, the question put on the status page in `ask`, and the work goes on with phase 6 meanwhile. What they want otherwise is mended when they have answered.
 
 **On the status page** it is part of phase 5 (nine phases, nine chevrons): its steps there, after play's.

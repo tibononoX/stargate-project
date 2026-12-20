@@ -20,6 +20,7 @@ pub mod made;
 pub mod open;
 pub mod piloting;
 pub mod pool;
+pub mod pops;
 pub mod quarry;
 pub mod specked;
 pub mod sprigs;
