@@ -55,11 +55,12 @@ impl Gated {
         let (address, poo) = rules::address::seeded_address(seed, |_| false)?;
         Some(Gated::new(GateSymbols { address: &address, poo }))
     }
-    /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here, or out of the view.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>) {
+    /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
+    /// is drawn (out of the view it still casts its shadow).
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {
         let d = self.doing;
         let levels = self.lamps.step(lit_sectors(d.lit, d.lock_lit), beat);
-        let Some(s) = seen else { return scene.gate_told(&card.queue, None) };
+        let Some(s) = seen else { return scene.gate_told(&card.queue, None, false) };
         // (A scene that has not its pieces yet: another card's, or its world's come back to.)
         if !scene.gate_has() {
             let pieces: Vec<Laid> = self.meshes.iter().zip(ROUND).map(|(m, (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines: &m.lines, first, many }).collect();
@@ -71,7 +72,7 @@ impl Gated {
         let now = Now { ring: d.ring, lock_top: d.lock_top, lock_bottom: d.lock_bottom, footing: Footing::Buried, levels, foot: s.foot, counts: self.counts };
         let (mut cuts, block) = (Cuts::default(), &mut *self.told);
         told(&mut self.room, &now, (s.eye, s.px, s.size), &s.light, &mut |program, piece, _, table| laid(block, &mut cuts, program, piece, table));
-        scene.gate_told(&card.queue, Some((&self.told, cuts)));
+        scene.gate_told(&card.queue, Some((&self.told, cuts)), in_view);
     }
 }
 
@@ -108,13 +109,13 @@ fn laid(told: &mut Told, cuts: &mut Cuts, program: Program, piece: Piece, table:
 
 impl crate::flown::Flown {
     /// The gate this frame: told as it is seen where the chart is its own and it is in the view, left out anywhere else and on any other world.
-    pub(crate) fn gate_beat(&mut self, card: &Card, scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) {
+    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) {
         let which = self.over.place().mapped.facts.which;
         if which.body != world::other_world::Body::Gate {
-            return scene.gate_told(&card.queue, None);
+            return scene.gate_told(&card.queue, None, false);
         }
-        if self.gated.is_none() {
-            self.gated = Gated::of_seed(which.seed);
+        if gated.is_none() {
+            *gated = Gated::of_seed(which.seed);
         }
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());
@@ -130,7 +131,7 @@ impl crate::flown::Flown {
         let light = Light { from: three(f.u_sunTo), direct: three(f.u_direct), ambient: three(f.u_ambient) };
         let size = scene.size();
         let now = self.when.time;
-        let Some(gated) = &mut self.gated else { return };
+        let Some(gated) = gated else { return };
         let place = self.over.place().clone();
         if let (Some(squares), true) = (self.made.squares(), chart.at_gate) {
             let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
@@ -138,7 +139,7 @@ impl crate::flown::Flown {
                 gated.foot = foot;
             }
         }
-        let here = (chart.at_gate && in_view).then(|| Seen { eye, px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
-        gated.beat(card, scene, now, here.as_ref());
+        let here = chart.at_gate.then(|| Seen { eye, px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
+        gated.beat(card, scene, now, here.as_ref(), in_view);
     }
 }

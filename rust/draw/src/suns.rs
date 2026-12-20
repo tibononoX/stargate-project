@@ -14,7 +14,7 @@ pub const NAMES: [&str; 3] = ["u_sunMap", "u_sunMap2", "u_sunMap3"];
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
 pub struct Suns {
-    maps: [wgpu::TextureView; 2],
+    pub(crate) maps: [wgpu::TextureView; 2],
     /// How the light sees each, as a draw's own block.
     sees: [wgpu::Buffer; 2],
     /// The near trees' program's own group, and the far ones': with none of the maps bound.

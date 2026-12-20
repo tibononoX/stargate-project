@@ -57,7 +57,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "painter" => &THINGS[..1],
         "sprigged" => &PLANTS[..1],
         "grouper" => &GROUP,
-        "gate" => &GATE,
+        "gate" | "gateshade" => &GATE,
         "gateLines" => &CUTS,
         _ => &[],
     }

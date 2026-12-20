@@ -13,6 +13,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/pass/gate.wgsl`
 - `draw/shaders/pass/gateLines_corners.wgsl`
 - `draw/shaders/pass/gateLines.wgsl`
+- `draw/shaders/pass/gateshade_corners.wgsl`
 - `desk/src/gated.rs`
 - `forms/src/gate/told.rs`
 - `forms/src/gate/told/stone.rs`
@@ -21,9 +22,9 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `world/src/moment/gate_foot.rs`
 - `world/tests/gate_foot.rs`
 
-**Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_put` (its pieces, and room for its block: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`. `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `foot`), `Doing`, `Seen`, `BALL`; `Flown::gate_beat`. `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
+**Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map), `gate_put` (its pieces, and room for its block: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`. `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `foot`), `Doing`, `Seen`, `BALL`; `Flown::gate_beat`. `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
 
-Door sum: `58a24456`
+Door sum: `b3e556af`
 
 ## In and out
 
@@ -39,7 +40,9 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **Its foot is its ground's** (`world::moment::gate_foot`, today's `groundAtGate`): the colour the land draws for its covers at the gate, how high the land is under its legs, and what its years laid on it (moss and lichens where anything lives, varnish in deserts), read once from its land; the colours follow the season each frame.
 
-**Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn.
+**Its shadow** is its own pieces drawn into the sun's near map, their depth alone, each time that map is drawn again (`gateshade`, `Scene::gate_cast`, after the trees and the rocks): where today's lays one mesh of all its triangles there (`glTrial.ts` `built`), never turned; here its ring casts as it is turned and its top chevron as it has slid.
+
+**Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn; out of the view alone, it still casts its shadow.
 
 ## What is modular
 
@@ -62,4 +65,4 @@ Some 75,000 triangles and, near, some 33,000 lines; eight draws.
 
 ## State
 
-Written on 2026-12-20 (phase 6, step b). Seen on world 3000 from 14 m and 6 m: the gate stands with its signs, its chevrons and its engraved lines. **Not compared with a picture of today's yet.** Frozen lakes under its legs are not read; a canon world's address is not known here (its seed's own is used); its footing is always the buried one; nothing makes it dial yet.
+Written on 2026-12-20 (phase 6, step b). Seen on world 3000 from 14 m and 6 m: the gate stands with its signs, its chevrons and its engraved lines, in the tone of today's picture of the ground view at 10 h; from above, its ring of shadow lies on the ground. Not compared pixel for pixel with today's (the views' pictures have a man and a DHD ours has not yet). Frozen lakes under its legs are not read; a canon world's address is not known here (its seed's own is used); its footing is always the buried one; nothing makes it dial yet.

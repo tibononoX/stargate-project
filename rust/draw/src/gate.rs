@@ -6,6 +6,8 @@ use wgpu::util::DeviceExt;
 
 use crate::bound::made;
 use crate::data::Data;
+use crate::groups::Source;
+use crate::programs::Made;
 
 /// The block, as the shaders name it; so many things are drawn at the most.
 pub const BLOCK: &str = "gatesOf";
@@ -93,8 +95,11 @@ pub struct Gate {
     pieces: Vec<Laid>,
     /// The numbers of those drawn, one after another.
     numbers: Option<wgpu::Buffer>,
-    /// Whether it is drawn this frame, and which of its lines.
+    /// Whether it stands here this frame, whether it is drawn, and which of its lines.
+    here: bool,
     shown: bool,
+    /// How the sun's near map sees it, as a draw's own block, and what its shadow's program reads: made when it is first cast.
+    cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
     cuts: Cuts,
 }
 impl Gate {
@@ -126,9 +131,10 @@ impl Gate {
             .collect();
         debug_assert!(pieces.iter().all(|p| p.corners.len() % CORNER == 0 && (p.first + p.many) as usize <= DRAWN));
     }
-    /// This frame: whether it is drawn (none: it is out of the view, or there is none here), with what it is told and which of its lines.
-    pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<(&Told, Cuts)>) {
-        self.shown = now.is_some();
+    /// This frame: what it is told and which of its lines are drawn (none: there is none here); `seen`: whether it is in the view (out of it, it
+    /// still casts its shadow).
+    pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<(&Told, Cuts)>, seen: bool) {
+        (self.here, self.shown) = (now.is_some(), now.is_some() && seen);
         let (Some((told, cuts)), Some(b)) = (now, data.buffers.get(BLOCK)) else { return };
         self.cuts = cuts;
         queue.write_buffer(b, 0, bytemuck::bytes_of(told));
@@ -143,7 +149,12 @@ impl Gate {
         (self.pieces.iter().map(|p| p.count / 3 * p.many).sum(), lines)
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
-        let Some(numbers) = self.numbers.as_ref().filter(|_| self.shown) else { return };
+        if self.shown {
+            self.faces(p);
+        }
+    }
+    fn faces(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(numbers) = &self.numbers else { return };
         for piece in &self.pieces {
             p.set_vertex_buffer(0, piece.corners.slice(..));
             p.set_vertex_buffer(1, numbers.slice(u64::from(piece.first) * 4..u64::from(piece.first + piece.many) * 4));
@@ -171,6 +182,7 @@ impl crate::scene::Scene {
     pub fn gate_put(&mut self, device: &wgpu::Device, pieces: &[Piece]) -> Result<(), String> {
         self.gate.put(device, pieces);
         room(device, &mut self.data);
+        self.gate.cast = None;
         self.regroup(device)
     }
     /// Whether they are, in the numbers it has now.
@@ -178,7 +190,34 @@ impl crate::scene::Scene {
         !self.gate.pieces.is_empty() && self.data.buffers.contains_key(BLOCK)
     }
     /// This frame's gate: `Gate::tell`.
-    pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>) {
-        self.gate.tell(queue, &self.data, now);
+    pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
+        self.gate.tell(queue, &self.data, now, seen);
+    }
+    /// The gate's shadow added to the sun's near map, just drawn again as the light sees by `see`: where it stands, as it was last told. Nothing
+    /// where there is none, or before the maps or its program are there.
+    pub fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {
+        const NAME: &str = "gateshade";
+        let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.gate.here && self.gate_has()) else { return };
+        if self.gate.cast.is_none() {
+            let d = wgpu::BufferDescriptor { label: Some("how the light sees the gate"), size: size_of::<made::Draw>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+            let sees = device.create_buffer(&d);
+            let (Some(layout), Some(binds)) = (self.programs.own.get(NAME), self.programs.binds.get(NAME)) else { return };
+            let Ok(group) = Source { data: &self.data, pictures: None, draws: Some(&sees), own: None, but: &[] }.group(device, NAME, layout, binds) else { return };
+            self.gate.cast = Some((sees, group));
+        }
+        let Some((sees, group)) = &self.gate.cast else { return };
+        queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[0], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
+            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the gate in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
+            p.set_pipeline(program);
+            for (g, shared) in self.groups.shared.iter().enumerate() {
+                p.set_bind_group(g as u32, shared, &[]);
+            }
+            p.set_bind_group(3, group, &[0]);
+            self.gate.faces(&mut p);
+        }
+        queue.submit([encoder.finish()]);
     }
 }
