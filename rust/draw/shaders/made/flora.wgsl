@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dhd, horizon, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
+//! uses: afar, bound, dhd, horizon, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, trip
 
 var<private> p_at: vec4f;
 
@@ -4936,4 +4936,147 @@ fn foamAt(q: vec3f) -> f32 {
   let b: f32 = billow(q * vec3f(1.0, 1.0, 0.36) + 23.0);
   // (As strong half way.)
   return 0.5 + (mix(a, b, pff.u_back) - 0.5) * (1.0 + 0.4 * 4.0 * pff.u_back * (1.0 - pff.u_back));
+}
+
+var<private> v_round: vec2f;
+
+var<private> v_far: f32;
+
+// How much this is the light closing its end, not its wall.
+var<private> v_end: f32;
+
+fn numberAt(far: f32) -> f32 {
+  return clamp(log(max((far - -3.0) / 26.7 + 1.0, 1e-4)) / 0.0075, 0.0, 298.999);
+}
+
+fn ringAt_tripTube(i: f32, row: i32) -> vec3f {
+  let a: i32 = i32(i);
+  return mix(fetch_u_ways(vec2i(a, row), 0).xyz, fetch_u_ways(vec2i(a + 1, row), 0).xyz, fract(i));
+}
+
+// (As the eye has it: right, up, ahead.)
+fn seenAt(p: vec3f) -> vec3f {
+  return vec3f(dot(p, trp.u_eye[0]), dot(p, trp.u_eye[1]), dot(p, trp.u_eye[2]));
+}
+
+fn laid_tripTube(q: vec3f) -> vec4f {
+  return vec4f(q.xy / trp.u_wide, 0.0, q.z);
+}
+
+const TAPS: i32 = 5;
+
+const SLANT_X: vec3f = vec3f(0.7290, 0.5560, -0.3993);
+
+const SLANT_Y: vec3f = vec3f(-0.6845, 0.5922, -0.4252);
+
+const SLANT_Z: vec3f = vec3f(0.0000, 0.5833, 0.8123);
+
+var<private> v_light_tripStreak: f32;
+
+fn ringAt_tripStreak(i: f32, row: i32) -> vec3f {
+  let a: i32 = i32(i);
+  return mix(fetch_u_ways(vec2i(a, row), 0).xyz, fetch_u_ways(vec2i(a + 1, row), 0).xyz, fract(i));
+}
+
+fn laid_tripStreak(q: vec3f) -> vec4f {
+  return vec4f(q.xy / trp.u_wide, 0.0, q.z);
+}
+
+fn hash_tripStreak(n: f32) -> f32 {
+  return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+fn on_tripStreak(far: f32, r: f32, turn: f32) -> vec3f {
+  let i: f32 = numberAt(far);
+  return seenAt(ringAt_tripStreak(i, 0) + r * (ringAt_tripStreak(i, 1) * cos(turn) + ringAt_tripStreak(i, 2) * sin(turn)));
+}
+
+var<private> v_long: f32;
+
+var<private> v_light_tripSlit: vec3f;
+
+fn ringAt_tripSlit(i: f32, row: i32) -> vec3f {
+  let a: i32 = i32(i);
+  return mix(fetch_u_ways(vec2i(a, row), 0).xyz, fetch_u_ways(vec2i(a + 1, row), 0).xyz, fract(i));
+}
+
+// (Three numbers of a star's own_tripSlit, 0 to 1, none near another's: a hash of whole numbers, "pcg3d" of Jarzynski and Olano, 2020. One made of sines left gaps in the ring.)
+fn own_tripSlit(n: u32, which: u32) -> vec3f {
+  var v: vec3u = vec3u(n, n ^ 0x9e3779b9u, which) * 1664525u + 1013904223u;
+  v.x += v.y * v.z;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  v ^= v >> vec3u(16u);
+  v.x += v.y * v.z;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  return vec3f(v >> vec3u(8u)) / 16777216.0;
+}
+
+fn holeAt(t: f32) -> vec2f {
+  let d: f32 = t - 1.85;
+  return vec2f(exp(-0.11 + select(0.58, 0.39, d < 0.0) * d * d), exp(0.62 - 0.5 * t - 0.115 * t * t + 0.5 * exp(-t / 0.35)));
+}
+
+fn litAt(share: f32) -> f32 {
+  return select(2.2 + 1.2999999999999998 * (1.0 - sqrt(max(0.0, 1.0 - (share - 0.7719298245614036) / 0.22807017543859642))), share * 2.85, share < 0.7719298245614036);
+}
+
+fn deepAt(age: f32) -> f32 {
+  return 1.0 + 0.5 * age - 0.75 * age * age;
+}
+
+// (Where the tube's middle is, so far ahead, as the view has it: half heights from its middle. Nearer than the tube is wide, as good as where the eye is; past
+// so many radii, as there: farther, a sharp bend would throw them across the view and back from one picture to the next.)
+fn middleAt(far: f32) -> vec2f {
+  let q: vec3f = seenAt(ringAt_tripSlit(numberAt(min(far, 24.0)), 0));
+  let m: vec2f = q.xy / max(q.z, 1.0) / trp.u_wide.y * smoothstep(0.3, 1.5, far);
+  return m * min(1.0, 0.7 / max(length(m), 1e-4));
+}
+
+fn untilt(v: vec2f) -> vec2f {
+  return vec2f(v.x * trp.u_tilt.x - v.y * trp.u_tilt.y, v.x * trp.u_tilt.y + v.y * trp.u_tilt.x);
+}
+
+var<private> v_light_tripStar: vec3f;
+
+var<private> v_kind_tripStar: f32;
+
+fn hash3_tripStar(n: f32) -> vec3f {
+  return fract(sin(vec3f(n, n + 57.31, n + 113.7) * vec3f(12.9898, 78.233, 37.719)) * 43758.5453);
+}
+
+fn hash_tripShown(p: vec2f) -> f32 {
+  var q: vec3f = fract(vec3f(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+fn hash_tripPicture(p: vec2f) -> f32 {
+  var q: vec3f = fract(vec3f(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// (Its rows from the top, as a picture's are; coming up at one.)
+fn wasAt(at: vec2f, lod: f32) -> vec3f {
+  let p: vec2f = 0.5 + (at - 0.5) / trp.u_closer;
+  return mix(vec3f(0.16, 0.36, 0.52), look_u_was(vec2f(p.x, 1.0 - p.y), lod).xyz, trp.u_has);
+}
+
+// Dashes of light, in so many lines over the view: how long (of its width), how fast they run; how bright it is here, and where this one comes from.
+fn dashIn(x: f32, row: f32, lines: f32, long_: f32, fast: f32) -> vec2f {
+  let own: f32 = hash_tripPicture(vec2f(row, lines));
+  let run: f32 = x / (long_ * (0.55 + 0.9 * own)) - trp.u_time * fast * (0.6 + 0.8 * own) + 17.0 * own;
+  let cell: f32 = floor(run);
+  let in_: f32 = run - cell;
+  let v: f32 = hash_tripPicture(vec2f(cell, row + lines));
+  return vec2f(v * v * v * smoothstep(0.0, 0.2, in_) * smoothstep(1.0, 0.45, in_), own);
+}
+
+fn dashAt(at: vec2f, lines: f32, long_: f32, fast: f32) -> vec2f {
+  let y: f32 = at.y * lines;
+  let row: f32 = floor(y);
+  // (One line into the next: aslant, each would break into steps.)
+  return mix(dashIn(at.x, row, lines, long_, fast), dashIn(at.x, row + 1.0, lines, long_, fast), smoothstep(0.25, 0.75, y - row));
 }

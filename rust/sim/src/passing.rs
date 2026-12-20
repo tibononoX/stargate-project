@@ -14,6 +14,12 @@ pub const ASIDE: f64 = 1.4;
 pub fn steps_in(x: f64, before: f64, z: f64, eyes: f64) -> bool {
     x.abs() < WIDE && before > 0.0 && z < before && z < DEEP + EYES * eyes
 }
+/// Whether one has just gone into it by its back, which ends one: from behind it, past so far behind its plane, going on at `speed`, m/s.
+pub fn steps_in_behind(x: f64, before: f64, z: f64, speed: f64) -> bool {
+    x.abs() < WIDE && before <= 0.0 && z > -DEEP && speed > 0.05
+}
+/// Where one is put back after an end (today's: before the gate, a little to its right, looking at it), in its frame, m.
+pub const BACK: [f64; 2] = [1.6, 13.0];
 /// How far aside of the gate's middle one comes out, having gone in so far aside: as far, to one's right as it was.
 pub fn aside(x: f64) -> f64 {
     x.clamp(-ASIDE, ASIDE)

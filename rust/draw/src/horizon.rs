@@ -33,9 +33,19 @@ pub fn put_sheet(block: &mut made::Sheet, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Sheet::PARTS, name, v, false);
 }
 
-/// What the gate's water's programs draw into, by their names (none: another's): the horizon's picture and what smears it, a byte a colour; its
+/// The kawoosh's own depth; so many samples a pixel of its picture.
+pub const PLUME_DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+pub const PLUME_SAMPLES: u32 = 4;
+/// Which of the programs drawn apart from the frame's list are strips of four corners: the tunnel's.
+pub(crate) fn strip(base: &str) -> bool {
+    crate::trip::strip(base)
+}
+/// What the gate's water's programs and the tunnel's draw into, by their names (none: another's): the horizon's picture and what smears it, a byte a colour; its
 /// foam, its sheet and the kawoosh's picture laid over what is there; the kawoosh's own two pictures. `view`: the view's own.
 pub(crate) fn targets(base: &str, view: &[Option<wgpu::ColorTargetState>]) -> Option<Vec<Option<wgpu::ColorTargetState>>> {
+    if let Some(tunnel) = crate::trip::targets(base) {
+        return Some(tunnel);
+    }
     Some(match base {
         // (The event horizon's picture and its map of moments: a byte a colour.)
         "horizon" | "horizonPhase" | "smear" => vec![Some(FORMAT.into())],

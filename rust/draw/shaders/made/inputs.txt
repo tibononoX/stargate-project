@@ -65,3 +65,14 @@ foam in v_p_foam:vec2
 smear in v_at:vec2
 puffs_corners in a_st:vec2 a_ball:vec4 a_way:vec4
 puffs in v_at:vec3 v_dome:vec3 v_out:vec3 v_foam:vec3 v_tuft:vec4 v_spike:float v_side:float v_streaks:vec3 v_clumps:vec3 v_in_puffs:vec2 v_air_puffs:vec4 v_shine_puffs:vec4
+tripTube_corners in a_at:vec2
+tripTube in v_rel:vec3 v_out:vec3 v_round:vec2 v_far:float v_end:float
+tripStreak_corners in 
+tripStreak in v_at:vec2 v_light_tripStreak:float
+tripSlit_corners in 
+tripSlit in v_at:vec2 v_long:float v_light_tripSlit:vec3:flat
+tripStar_corners in 
+tripStar in v_at:vec2 v_light_tripStar:vec3 v_kind_tripStar:float
+tripLight in v_uv:vec2
+tripShown in v_uv:vec2
+tripPicture in v_uv:vec2

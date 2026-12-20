@@ -251,12 +251,12 @@ impl Order {
             _ => targets(colours, self.screen),
         };
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
-        let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::kawoosh::SAMPLES } else { samples };
+        let samples = if matches!(self.base, "puffs0" | "puffs1") { crate::horizon::PLUME_SAMPLES } else { samples };
         let next = (!pixels.is_empty()).then_some(&*pixels);
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay");
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -281,7 +281,7 @@ impl Order {
                 // (Its nearest first, then its colour where that is.)
                 let first = self.base == "puffs0";
                 Some(wgpu::DepthStencilState {
-                    format: crate::kawoosh::DEEP,
+                    format: crate::horizon::PLUME_DEEP,
                     depth_write_enabled: Some(first),
                     depth_compare: Some(if first { wgpu::CompareFunction::GreaterEqual } else { wgpu::CompareFunction::Equal }),
                     stencil: wgpu::StencilState::default(),

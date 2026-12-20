@@ -17,7 +17,7 @@ Where in the galaxy a system is, by its gate's address, and its night sky from t
 
 **Door**: `Galaxy` (`new`, `place_of_seed`, `place_of`, `stars_at`, `suns`); `galaxy_sky`, `GalaxySky`, `GalaxySeen`; `stars_from`, `star_cells`, `milky_from`, `galaxies_from`, `galaxy_turn`; `STAR_CELLS`, `MILKY`, `MILKY_LOG`.
 
-Door sum: `aaf727eb`
+Door sum: `9f849d75`
 
 ## In and out
 

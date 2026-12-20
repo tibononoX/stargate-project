@@ -91,3 +91,17 @@ draw sheet pass/sheet_corners pass/sheet world
 draw puffs0 pass/puffs_corners pass/puffs world
 draw puffs1 pass/puffs_corners pass/puffs world
 draw lay pass/unit_corners pass/lay
+# The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
+# lit and shown, and the last view of the world left breaking up.
+draw tripTube pass/tripTube_corners pass/tripTube
+draw tripStreak pass/tripStreak_corners pass/tripStreak
+draw tripSlit pass/tripSlit_corners pass/tripSlit
+draw tripStar pass/tripStar_corners pass/tripStar
+draw tripLight pass/tripWhole_corners pass/tripLight
+draw tripShown pass/tripWhole_corners pass/tripShown
+draw tripPicture pass/tripWhole_corners pass/tripPicture
+draw tripSlitOver pass/tripSlit_corners pass/tripSlit
+draw tripStreakOver pass/tripStreak_corners pass/tripStreak
+draw tripHalf pass/tripWhole_corners pass/tripHalf
+draw tripHalfSeen pass/tripWhole_corners pass/tripHalf
+draw tripWhite pass/tripWhite_corners pass/tripWhite

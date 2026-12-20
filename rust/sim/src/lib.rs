@@ -17,5 +17,6 @@ pub mod near;
 pub mod passing;
 pub mod ship;
 pub mod space;
+pub mod trip;
 pub mod views;
 pub mod vortex;

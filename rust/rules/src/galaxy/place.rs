@@ -10,6 +10,8 @@ use crate::light::V3;
 use crate::vec3::{cross3, dot3};
 use base::sums::length;
 
+pub mod way;
+
 /// Light years.
 const RADIUS: f64 = 52_000.0;
 const STARS: f64 = 2e11;
@@ -152,22 +154,30 @@ impl Galaxy {
     }
     /// None: not six of the 38 glyphs, each once.
     pub fn place_of(&self, address: &str) -> Option<V3> {
+        self.glyphs_of(address).map(|at| self.named(&at))
+    }
+    /// An address's glyphs, as the dial numbers them.
+    fn glyphs_of(&self, address: &str) -> Option<Vec<usize>> {
         let dial: Vec<char> = GLYPHS.iter().filter(|g| !g.exclusive).map(|g| g.letter).collect();
         let at: Vec<usize> = address.chars().filter_map(|c| dial.iter().position(|l| *l == c).filter(|_| glyph_by_letter(c).is_some())).collect();
         let once = (0..at.len()).all(|k| !at[..k].contains(&at[k]));
-        (at.len() == ADDRESS_LENGTH && address.chars().count() == ADDRESS_LENGTH && once).then(|| self.named(&at))
+        (at.len() == ADDRESS_LENGTH && address.chars().count() == ADDRESS_LENGTH && once).then_some(at)
     }
     fn named(&self, address: &[usize]) -> V3 {
+        let s = self.met(address);
+        let far = length([s[0], s[1]]);
+        let far = if far == 0.0 { 1e-9 } else { far };
+        self.spread(far, atan2(s[1], s[0]), s[2] / far)
+    }
+    /// Where an address's three sheets meet, in subspace.
+    fn met(&self, address: &[usize]) -> V3 {
         let ways: [V3; ADDRESS_LENGTH] = core::array::from_fn(|k| direction(address[k]));
         let normals: [V3; 3] = core::array::from_fn(|k| core::array::from_fn(|i| ways[2 * k][i] - ways[2 * k + 1][i]));
         let delays: [f64; 3] = core::array::from_fn(|k| self.chart[(k * GLYPHS_OF_AN_ADDRESS + address[2 * k]) * GLYPHS_OF_AN_ADDRESS + address[2 * k + 1]]);
         let [p, q, r] = normals;
         let c = [cross3(q, r), cross3(r, p), cross3(p, q)];
         let d = dot3(p, c[0]);
-        let s: V3 = core::array::from_fn(|i| (0..3).fold(0.0, |sum, k| sum + delays[k] * (c[k][i] / d)));
-        let far = length([s[0], s[1]]);
-        let far = if far == 0.0 { 1e-9 } else { far };
-        self.spread(far, atan2(s[1], s[0]), s[2] / far)
+        core::array::from_fn(|i| (0..3).fold(0.0, |sum, k| sum + delays[k] * (c[k][i] / d)))
     }
     fn spread(&self, far: f64, angle: f64, rise: f64) -> V3 {
         let (fars, rest) = self.chart[DELAYS..].split_at(SPREADS[0]);

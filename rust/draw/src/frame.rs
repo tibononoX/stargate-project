@@ -71,7 +71,7 @@ impl Scene {
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
     pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
-        let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed);
+        let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed) && (!s.covered || FRAME[k].when == When::Shown);
         if !(0..FRAME.len()).all(|k| !runs(self, k) || self.programs.ready(&FRAME[k])) {
             return false;
         }
@@ -81,6 +81,9 @@ impl Scene {
                 continue;
             }
             self.marks.at(Some(k));
+            if pass.when == When::Shown {
+                self.trip_whitened(encoder);
+            }
             // (The grass's tufts' numbers first, before anything is drawn of them.)
             if pass.name == "things" {
                 self.grass.work(encoder, &self.programs, &self.groups);

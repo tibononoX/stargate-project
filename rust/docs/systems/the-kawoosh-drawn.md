@@ -16,7 +16,7 @@ The unstable vortex bursting out of the opening gate, on the card: drawn apart a
 
 **Door**: `draw::kawoosh`: `put` (a uniform laid by today's name), `BLOCK`, `GAIN`, `PICTURE`, `DEEP`, `SAMPLES`; `Scene::kawoosh_put`, `kawoosh_has`, `kawoosh_begun`, `kawoosh_places`, `kawoosh_drawn`, `kawoosh_resolved`, `kawoosh_laid`; `desk::kawooshed`: `Kawooshed` (`beat`), `see_of`.
 
-Door sum: `60262525`
+Door sum: `9f75fb6b`
 
 ## In and out
 

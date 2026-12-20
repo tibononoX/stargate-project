@@ -20,15 +20,23 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [0.4, 3.0, 1.7, 0.0, 0.0], dialled: Some(20_000.0), ..From::default() };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
     let walking = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
-    let began = std::time::Instant::now();
+    let (began, mut going) = (std::time::Instant::now(), 0);
     while f.trip.gone == 0 && began.elapsed().as_secs() < 120 {
         f.step(&walking);
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(2));
+            going += 1;
+        }
+        // (Pictures of the tunnel for whoever asks: TRIP_SHOTS, the folder they go to.)
+        if let (Ok(to), true) = (std::env::var("TRIP_SHOTS"), [30, 120, 240, 400, 520, 640].contains(&going)) {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            scene.draw(&card.queue, &mut encoder, None, None);
+            card.queue.submit([encoder.finish()]);
+            std::fs::write(format!("{to}/trip-{going}.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
         }
     }
     let which = f.over.place().mapped.facts.which;

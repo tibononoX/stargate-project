@@ -14,9 +14,7 @@ pub const BLOCK: &str = "pff";
 pub const GAIN: &str = "lyd";
 pub const PICTURE: &str = "u_picture";
 pub const NEAR: &str = "u_plumeDeep";
-/// Its own depth; so many samples a pixel.
-pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
-pub const SAMPLES: u32 = 4;
+pub use crate::horizon::{PLUME_DEEP as DEEP, PLUME_SAMPLES as SAMPLES};
 
 /// A uniform's numbers written where its block has them, by today's name.
 pub fn put(block: &mut made::Puffs, name: &str, v: &[f32]) {

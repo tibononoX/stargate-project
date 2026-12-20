@@ -1,5 +1,5 @@
 //! Stepping through the gate: today's rules (`CameraTrial.tsx` line 2189, `voyage.ts` `stepsOut`).
-use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
+use sim::passing::{STEPS_OUT, aside, steps_in, steps_in_behind, steps_out};
 
 #[test]
 fn one_goes_in_from_before_it_only() {
@@ -9,6 +9,7 @@ fn one_goes_in_from_before_it_only() {
     assert!(!steps_in(0.5, 0.1, 0.11, 0.0), "coming out of it");
     assert!(!steps_in(0.5, -0.2, -0.3, 0.0), "from behind it");
     assert!(!steps_in(2.5, 0.3, 0.1, 0.0), "aside of it");
+    assert!(steps_in_behind(0.5, -0.2, -0.1, 1.0) && !steps_in_behind(0.5, -0.2, -0.1, 0.0) && !steps_in_behind(0.5, 0.2, 0.3, 1.0), "by its back, going on");
 }
 
 #[test]

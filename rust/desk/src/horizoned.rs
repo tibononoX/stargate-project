@@ -22,16 +22,30 @@ pub struct Horizoned {
     sheet: Box<made::Sheet>,
     /// The frames' own clock, ms: what its picture fades in and its water runs by, whatever the world's clock does (a picture's stands still).
     clock: f64,
+    /// The ripples of what touched it.
+    ripples: Vec<sim::horizon::Wave>,
     /// How its sheet was last bent (flat before any).
     pub bent: [f64; 3],
 }
 impl Default for Horizoned {
     fn default() -> Horizoned {
         // (Its water's clock begins at 0, where today's begins at a chance's moment; its light is not measured yet.)
-        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0, bent: [0.0, 0.0, 1.0] }
+        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0, ripples: Vec::with_capacity(sim::horizon::MAX_WAVES + 1), bent: [0.0, 0.0, 1.0] }
     }
 }
 impl Horizoned {
+    /// How high its middle is over the gate's ground, m.
+    pub fn centre(&self) -> f64 {
+        forms::gate::told::centre_for(Footing::Buried)
+    }
+    /// Touched there (its own frame: from its middle, in radii) at `now`, the world's clock's ms: a ripple, the oldest giving way.
+    pub fn touch(&mut self, x: f64, y: f64, now: f64) {
+        self.ripples.retain(|w| now - w.at < sim::horizon::WAVE_SECONDS * 1000.0);
+        if self.ripples.len() >= sim::horizon::MAX_WAVES {
+            self.ripples.remove(0);
+        }
+        self.ripples.push(sim::horizon::Wave { x, y, at: now, strong: None });
+    }
     /// The light its surface gives, as far as it shows: the default look's, before anything is measured as today's is (its flicker with it).
     pub fn glow(&self) -> Option<sim::gate_light::glow::Glow> {
         self.room.shown().then(|| sim::gate_light::glow::Glow { color: sim::gate_light::glow::DEFAULT_GLOW_COLOR, level: self.room.alpha() })
@@ -41,7 +55,7 @@ impl Horizoned {
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, wormhole: Option<(Passage, Option<Vortex>)>, (beat, since): (f64, f64), seen: Option<&Seen>) {
         self.clock += since * 1000.0;
         let clock = self.clock;
-        let now = Now { ms: beat, horizon: &HORIZON_DEFAULTS, look: &VORTEX_DEFAULTS, passage: wormhole.map(|w| w.0), vortex: wormhole.and_then(|w| w.1), ripples: &[], sea: false, footing: Footing::Buried, sheen: [0.0; 2] };
+        let now = Now { ms: beat, horizon: &HORIZON_DEFAULTS, look: &VORTEX_DEFAULTS, passage: wormhole.map(|w| w.0), vortex: wormhole.and_then(|w| w.1), ripples: &self.ripples, sea: false, footing: Footing::Buried, sheen: [0.0; 2] };
         let centre = now.centre();
         let across = seen.map_or(0.0, |s| 2.0 * HORIZON_RADIUS * s.px / f64::hypot(f64::hypot(s.eye[0], s.eye[1] - centre), s.eye[2]).max(0.1));
         let by = (&card.device, &card.queue);
@@ -133,5 +147,14 @@ mod tests {
         // (No smear with the numbers the game runs by: its haze and its motion are too little to show.)
         assert!(seen[0] > 0, "its foam is drawn as it opens: {seen:?}");
         assert!(lost.is_empty(), "told, with no place in a block: {lost:?}");
+    }
+
+    #[test]
+    fn its_ripples_are_four_at_most_and_last_three_seconds() {
+        let mut h = Horizoned::default();
+        (0..6).for_each(|k| h.touch(0.1 * f64::from(k), 0.0, 100.0 * f64::from(k)));
+        assert_eq!((h.ripples.len(), h.ripples[0].x), (sim::horizon::MAX_WAVES, 0.2), "the oldest gave way");
+        h.touch(0.0, 0.0, 3450.0);
+        assert_eq!(h.ripples.iter().map(|w| w.at).collect::<Vec<_>>(), [500.0, 3450.0], "those of three seconds ago are gone");
     }
 }

@@ -5,21 +5,22 @@ use base::jobs::Pool;
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
 use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
-use world::moment::At;
 use world::worlds::Which;
 
 use crate::ahead::{Making, WorldId};
 use crate::card::Card;
 use crate::flown::Flown;
 use crate::gated::Gated;
+use crate::tunnelled::{Shows, Tunnelled};
 
 /// The one made ahead, among those `Making` holds.
 const ID: u32 = 0;
 
-/// Gone in: how far aside; the planet there, in the machine's book.
+/// Gone in: how far aside; the planet there, in the machine's book; the tunnel seen meanwhile (none: no way was found between the two).
 struct Going {
     aside: f64,
     planet: u32,
+    tunnel: Option<Tunnelled>,
 }
 #[derive(Default)]
 pub struct Trip {
@@ -27,10 +28,12 @@ pub struct Trip {
     aimed: Option<(u32, WorldId)>,
     ahead: Making,
     /// How far before the gate one was at the last frame, m.
-    before: Option<f64>,
+    pub(crate) before: Option<f64>,
     going: Option<Going>,
     /// Coming out of the gate there: stepping out by oneself, since so long, s.
     comes: Option<f64>,
+    /// The white of a trip's end, going from over the world there.
+    fades: Option<Tunnelled>,
     /// How many trips were made.
     pub gone: u32,
 }
@@ -69,28 +72,58 @@ impl Flown {
             }
             t.aimed = leads.and_then(|l| Some((l.seed, self.made.ahead(Which::gate(l.seed), pool)?)));
         }
-        let Some((seed, world)) = t.aimed else { return Ok(()) };
-        if let Some(place) = self.made.placed(world) {
-            t.ahead.ask(ID, world, place, pool);
-        }
-        t.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
-        // Stepped in: on foot, into a wormhole that takes one.
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
+        let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
+        if let Some(place) = self.made.placed(world) {
+            self.trip.ahead.ask(ID, world, place, pool);
+        }
+        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        // Stepped in: on foot, into a wormhole that takes one.
         if let (None, Some([x, z]), Some(before), Some(l)) = (&self.trip.going, at, before, leads.filter(|l| l.ready))
             && steps_in(x, before, z, 1.0)
         {
-            // (The gates' machine says what comes of it: a wormhole goes one way. Not yet: what it is to go in by the wrong end.)
+            // (The gates' machine says what comes of it.)
             let now = self.when.time;
+            self.touch(x);
             let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
             if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
-                self.trip.going = Some(Going { aside: aside(x), planet: l.planet });
+                let mut tunnel = Tunnelled::between(here, seed);
+                if let Some(t) = &mut tunnel {
+                    t.begin(card, scene)?;
+                }
+                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel });
                 println!("into the gate, for the world of seed {seed}");
             }
         }
-        // There: only once it is ready.
-        let Some(going) = self.trip.going.as_ref().filter(|_| self.trip.ahead.has(ID)) else { return Ok(()) };
-        let (aside, planet) = (going.aside, going.planet);
+        self.ends(at, before)?;
+        // The white of the last trip's end, less and less of it over the world there.
+        if let Some(t) = &mut self.trip.fades {
+            let white = match t.beat(card, scene, self.when.since)? {
+                Shows::White(w) => Some(w),
+                Shows::Tunnel => Some(1.0),
+                Shows::Over => None,
+            };
+            scene.trip_white((&card.device, &card.queue), white)?;
+            if white.is_none() {
+                self.trip.fades = None;
+            }
+        }
+        // There: only once it is ready, and the tunnel all white.
+        let ready = self.trip.ahead.has(ID);
+        let Some(going) = self.trip.going.as_mut() else { return Ok(()) };
+        if let Some(t) = &mut going.tunnel {
+            if ready {
+                t.ready();
+            }
+            if t.beat(card, scene, self.when.since)? == Shows::Tunnel {
+                return Ok(());
+            }
+        }
+        if !ready {
+            return Ok(());
+        }
+        let (aside, planet, tunnel) = (going.aside, going.planet, going.tunnel.take());
         let Some(ahead) = self.trip.ahead.take(ID) else { return Ok(()) };
         let old = self.gated.take();
         self.over_to(card, pool, scene, ahead, None)?;
@@ -100,9 +133,10 @@ impl Flown {
         }
         self.gated = gated;
         // (Half in its event horizon, as far to one's right as one went in, one's back to it.)
-        self.at = At::on_chart(&Default::default(), [-aside, STEPS_OUT.from], self.at.y, core::f64::consts::PI, 0.0, self.over.radius());
+        self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
         self.walks = true;
-        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, ..Default::default() };
+        scene.trip_white((&card.device, &card.queue), tunnel.as_ref().map(|_| 1.0))?;
+        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: tunnel, ..Default::default() };
         Ok(())
     }
 }

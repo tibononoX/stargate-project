@@ -108,3 +108,15 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | puffs1.living | 1404 | bound, horizon, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/light, made/pass_puffs, made/pass_puffs_corners, made/sky, pass/puffs, pass/puffs_corners, piece, world |
 | puffs1.airless | 1268 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
 | lay | 28 | horizon, pass/lay, pass/unit_corners |
+| tripTube | 521 | lattice, made/blocks, made/fire, made/flora, made/inputs, made/pass_tripTube, made/pass_tripTube_corners, pass/tripTube, pass/tripTube_corners, sums_card, trip |
+| tripStreak | 156 | made/blocks, made/flora, made/pass_tripStreak, made/pass_tripStreak_corners, pass/tripStreak, pass/tripStreak_corners, trip |
+| tripSlit | 205 | made/blocks, made/flora, made/pass_tripSlit, made/pass_tripSlit_corners, pass/tripSlit, pass/tripSlit_corners, trip |
+| tripStar | 373 | bound, made/blocks, made/flora, made/lamps, made/pass_tripStar, made/pass_tripStar_corners, pass/tripStar, pass/tripStar_corners, trip |
+| tripLight | 83 | made/blocks, made/flora, made/pass_tripLight, pass/tripLight, pass/tripWhole_corners, trip |
+| tripShown | 91 | made/blocks, made/flora, made/pass_tripShown, pass/tripShown, pass/tripWhole_corners, trip |
+| tripPicture | 137 | made/blocks, made/flora, made/pass_tripPicture, pass/tripPicture, pass/tripWhole_corners, trip |
+| tripSlitOver | 205 | made/blocks, made/flora, made/pass_tripSlit, made/pass_tripSlit_corners, pass/tripSlit, pass/tripSlit_corners, trip |
+| tripStreakOver | 156 | made/blocks, made/flora, made/pass_tripStreak, made/pass_tripStreak_corners, pass/tripStreak, pass/tripStreak_corners, trip |
+| tripHalf | 20 | pass/tripHalf, pass/tripWhole_corners, trip |
+| tripHalfSeen | 20 | pass/tripHalf, pass/tripWhole_corners, trip |
+| tripWhite | 9 | pass/tripWhite, pass/tripWhite_corners, whiten |
