@@ -1,0 +1,405 @@
+//! The puddle jumper's whole beat, as today's game orders it (the jumper's part of `camera/CameraTrial.tsx`'s step): near the ground on the
+//! chart; from where space begins up, kept from its planet's middle; past thirty radii, from the body whose pull holds it, still among the
+//! stars; near a moon carried with it and with its ground's turning, half carried flown by the moon as by its world; in flight mode out of the
+//! air, in space mode by itself. All it is and all that is kept from beat to beat is in `Flying`: the same asks give the same flight. Pure.
+use base::sums::length;
+
+use crate::air::{Air, air_limit, space_from};
+use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
+use crate::drive::{
+    Ball, Carry, Far, GM_EARTH, GroundFrame, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, climb_most, closes_at, drive_to, driven_on, far_of, ground_turn, handed_over, hands_at,
+    kept_out, level_frame, moon_reach, moved_by, nose_of, own_most, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, sun_shown, turned_with,
+};
+use crate::ship::{Ask, Body, Flight, V3, World, add, chart_field, dot, flown};
+use crate::space::{self, FAR_FROM, FAR_TO, Kind, Which, frame_of, within_reach};
+
+/// Coming down out of space, the jumper is on the chart again so much lower, a share of where space begins.
+pub const ALOFT_BACK: f64 = 0.1;
+/// The most bodies a sky is taken to hold.
+pub const BODIES: usize = 96;
+
+/// The world it is by: its pull at its ground, m/s², its radius, m; its sea over the gate's ground, m; its air; its highest land over its
+/// sea, m; the land's frame's turning with the planet, radians a second, in that frame.
+#[derive(Clone, Copy, Debug)]
+pub struct Here {
+    pub gravity: f64,
+    pub radius: f64,
+    pub sea: f64,
+    pub air: Option<Air>,
+    pub highest: f64,
+    pub spin: V3,
+}
+/// The land under it, on the chart: its height and what its radio altimeter meets there (the land, or the sea's top over it); the way from the
+/// planet's middle to a place of the chart, and back; the chart's right, up and back over a way.
+pub struct Land<'a> {
+    pub ground: &'a dyn Fn(f64, f64) -> f64,
+    pub radio: &'a dyn Fn(f64, f64) -> f64,
+    pub way_to: &'a dyn Fn([f64; 2]) -> V3,
+    pub flat_at: &'a dyn Fn(V3) -> [f64; 2],
+    pub frame_at: &'a dyn Fn(V3) -> [V3; 3],
+}
+/// The sky at this beat: every body, the planet first (`space::Body`, in the land's frame); the system's axes in the land's frame; each moon's
+/// ground as it lies now, in the land's frame.
+pub struct Sky<'a> {
+    pub bodies: &'a [space::Body],
+    pub axes: [V3; 3],
+    pub grounds: &'a [(Which, GroundFrame)],
+}
+/// A moon's ground's turning as it carries the jumper: how much, the way it turns about, how fast, radians a second.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spun {
+    pub share: f64,
+    pub way: V3,
+    pub rate: f64,
+}
+/// A body about it in the frame it is kept in: where, its radius, how fast it goes there, how far it moved this beat.
+#[derive(Clone, Copy, Debug)]
+struct Moved {
+    key: Which,
+    at: V3,
+    radius: f64,
+    v: V3,
+    moved: V3,
+}
+/// The jumper and all that is kept of its flight from beat to beat: it on the chart; kept from its planet's middle, high up; out in space; its
+/// drive's part past its own speed, m/s; the most space mode may go there and what holds it back; the moon that carries it and its ground's
+/// turning; how much of its sun it sees.
+pub struct Flying {
+    pub ship: Body,
+    pub aloft: Option<Aloft>,
+    pub far: Option<Far>,
+    far_pull: Option<[f64; 2]>,
+    pub drive: f64,
+    pub space: Option<(f64, Option<Which>)>,
+    pub carry: Option<Carry>,
+    pub spun: Option<Spun>,
+    pub sun: f64,
+    flown_for: f64,
+    /// Each body where it last was in the frame it was told in (none: the land's), how fast it went, since when.
+    was: (Option<Which>, Vec<(Which, V3, V3, f64)>),
+    grounds: (Option<Which>, Vec<(Which, GroundFrame)>),
+    moved: Vec<Moved>,
+    next: Vec<(Which, V3, V3, f64)>,
+}
+impl Flying {
+    pub fn new(ship: Body) -> Flying {
+        let room = || Vec::with_capacity(BODIES);
+        Flying { ship, aloft: None, far: None, far_pull: None, drive: 0.0, space: None, carry: None, spun: None, sun: 1.0, flown_for: 0.0, was: (None, room()), grounds: (None, Vec::with_capacity(BODIES)), moved: Vec::with_capacity(BODIES), next: room() }
+    }
+    /// The bodies of a list where they are in a frame (`at`: each one's place there), each with how fast it goes there since it was last told:
+    /// none but when the sky is worked out again. Left in `moved`.
+    fn moving(&mut self, frame: Option<Which>, list: impl Iterator<Item = (Which, V3, f64)>) {
+        self.moved.clear();
+        self.next.clear();
+        let same = self.was.0 == frame;
+        for (key, at, radius) in list.take(BODIES) {
+            let was = self.was.1.iter().find(|w| same && w.0 == key);
+            let moved = was.map_or([0.0; 3], |w| [at[0] - w.1[0], at[1] - w.1[1], at[2] - w.1[2]]);
+            let (mut v, mut since) = was.map_or(([0.0; 3], self.flown_for), |w| (w.2, w.3));
+            if let Some(w) = was.filter(|_| moved != [0.0; 3]) {
+                // (Weighed by how long it measures: two workings of the sky close together, or one at a new place, do not throw it.)
+                let span = self.flown_for - w.3;
+                let k = (span / 0.3).min(1.0);
+                if span > 0.0 {
+                    v = [0, 1, 2].map(|i| v[i] + (moved[i] / span - v[i]) * k);
+                }
+                since = self.flown_for;
+            }
+            self.next.push((key, at, v, since));
+            self.moved.push(Moved { key, at, radius, v, moved });
+        }
+        core::mem::swap(&mut self.was.1, &mut self.next);
+        self.was.0 = frame;
+    }
+    /// Near a moon, carried with its ground's turning as with its motion, about its middle, the more the nearer its ground. Each moon's ground
+    /// kept as it lies, in the frame the jumper is kept in (`into`: from the land's ways to that frame's).
+    fn spun_with(&mut self, a: Aloft, frame: Option<Which>, sky: &Sky, into: impl Fn(V3) -> V3, step: f64) -> Aloft {
+        let carried = self.carry.and_then(|c| {
+            let was = self.grounds.1.iter().find(|g| self.grounds.0 == frame && g.0 == c.key).map(|g| g.1)?;
+            let now = sky.grounds.iter().find(|g| g.0 == c.key).map(|g| g.1.map(&into))?;
+            Some((c, was, now))
+        });
+        self.grounds.0 = frame;
+        self.grounds.1.clear();
+        self.grounds.1.extend(sky.grounds.iter().take(BODIES).map(|g| (g.0, g.1.map(&into))));
+        let Some((c, was, now)) = carried else { return a };
+        let share = spin_share(length(add(a.p, c.at, -1.0)), c.radius);
+        let (way, angle) = ground_turn(&was, &now, 1.0);
+        self.spun = Some(Spun { share, way, rate: if step > 0.0 { angle / step } else { 0.0 } });
+        if share > 0.0 { turned_with(&a, c.at, (way, angle * share)) } else { a }
+    }
+    /// The moons among the bodies about it, as `moved` has them, with how near each carries it: the one that does.
+    fn carried(&self, p: V3, bodies: &[space::Body]) -> Option<Carry> {
+        let mut best: Option<Carry> = None;
+        for m in &self.moved {
+            let Some(b) = bodies.iter().find(|b| b.key == m.key) else { continue };
+            let Some(planet) = m.key.round().and_then(|r| bodies.iter().find(|o| o.key == r)) else { continue };
+            let from = length([b.at[0] - planet.at[0], b.at[1] - planet.at[1], b.at[2] - planet.at[2]]);
+            let moon = Moon { key: m.key, at: m.at, v: m.v, moved: m.moved, radius: b.radius, mass: b.mass, reach: moon_reach(b.radius, b.mass, from, planet.mass) };
+            // (The first of those that carry it most, as today's list has them.)
+            if let Some(c) = carry_of(p, &[moon]).filter(|c| best.is_none_or(|b| c.share > b.share)) {
+                best = Some(c);
+            }
+        }
+        best
+    }
+}
+/// Carried by a moon at least half, the moon is the world it flies by.
+fn moon_world(c: Option<Carry>) -> Option<Carry> {
+    c.filter(|c| c.share >= 0.5)
+}
+/// A moon as space mode meets it: its space from its ground, by its size, no air.
+fn meets_moon(c: &Carry, f: &Flight) -> Meets {
+    Meets { top: space_from(None, (c.mu / c.radius).sqrt(), 0.0), ground: 0.0, own: own_most(0.0, f) }
+}
+
+/// What a beat is told: what is asked of it (none unless one pilots it), its throttle's setting in flight mode; where it is; the beat, s; its
+/// numbers.
+pub struct Beat<'a> {
+    pub ask: Ask,
+    pub throttle: f64,
+    pub here: &'a Here,
+    pub land: &'a Land<'a>,
+    pub sky: &'a Sky<'a>,
+    pub step: f64,
+    pub flight: &'a Flight,
+}
+/// What a beat works out once: where space begins over its world's sea and over the gate's ground, m; where flight mode gives way to space
+/// mode, m/s.
+struct Tops {
+    top: f64,
+    space: f64,
+    hands: f64,
+}
+impl Beat<'_> {
+    fn tops(&self) -> Tops {
+        let h = self.here;
+        let top = space_from(h.air.as_ref(), crate::air::orbit_of(h.gravity, h.radius), h.highest);
+        Tops { top, space: h.sea + top, hands: hands_at(top, own_most(top, self.flight), self.flight) }
+    }
+    /// How fast its own speed closes on the world it comes in to while its drive carries it, in flight mode.
+    fn closing(&self, flies: bool, c: Option<&Carry>, t: &Tops) -> Option<f64> {
+        if !flies {
+            return None;
+        }
+        let Some(c) = c else { return Some(closes_at(self.throttle, t.top, t.hands, self.flight)) };
+        let moon = meets_moon(c, self.flight);
+        Some(closes_at(self.throttle, 0.0, hands_at(moon.top, moon.own, self.flight), self.flight))
+    }
+    fn meets(&self, b: &space::Body, t: &Tops) -> Meets {
+        if b.key == Which::Home {
+            Meets { top: t.top, ground: self.here.sea, own: own_most(t.top, self.flight) }
+        } else {
+            Meets { top: space_from(None, ((GM_EARTH * b.mass) / b.radius).sqrt(), 0.0), ground: 0.0, own: own_most(0.0, self.flight) }
+        }
+    }
+}
+
+/// A beat of it.
+pub fn beat(f: &mut Flying, b: &Beat) {
+    let t = b.tops();
+    f.flown_for += b.step;
+    (f.carry, f.spun) = (None, None);
+    if f.far.is_none() && f.aloft.is_none() {
+        return on_chart(f, b, &t);
+    }
+    let next = if f.far.is_some() { far_out(f, b, &t) } else { high_up(f, b, &t) };
+    let Some(aloft) = f.aloft else { return };
+    let h = b.here;
+    let up = aloft.p.map(|c| c / length(aloft.p));
+    f.ship = chart_of(&next, &aloft, (b.land.flat_at)(up), &(b.land.frame_at)(up), h.radius);
+    after(f, b, &t);
+}
+/// Near the ground, on the chart: Newton's there, its air's limit; over where space begins, kept from the planet's middle from then on.
+fn on_chart(f: &mut Flying, b: &Beat, t: &Tops) {
+    let (h, ship) = (b.here, f.ship);
+    let up = (b.land.way_to)([ship.at[0], ship.at[2]]);
+    let frame = (b.land.frame_at)(up);
+    let field = chart_field(h.gravity, h.radius, [dot(frame[0], h.spin), dot(frame[1], h.spin), dot(frame[2], h.spin)]);
+    let air = |altitude: f64| air_limit(h.air.as_ref(), altitude);
+    let world = World { radio: Some(b.land.radio), sea: Some(h.sea), air: Some(&air), top: Some(t.top), fastest: Some(climb_most(ship.at[1] - h.sea, t.top, t.hands)), field: Some(&field), ..World::plain(h.gravity, b.land.ground) };
+    f.ship = flown(&ship, &b.ask, &world, b.step, b.flight);
+    if f.ship.at[1] > t.space && !f.ship.touching {
+        let there = (b.land.way_to)([f.ship.at[0], f.ship.at[2]]);
+        f.aloft = Some(aloft_of(&f.ship, there, &(b.land.frame_at)(there), h.radius));
+    }
+}
+/// What `others` is to its guard and what it is kept out of, as the frame carried with a moon sees them.
+fn seen(moved: &[Moved], c: Option<&Carry>, but: Option<Which>, from: V3, others: &mut [Other; BODIES], balls: &mut [Ball; BODIES]) -> (usize, usize) {
+    let k = carried_v(c);
+    let (mut n, mut m) = (0, 0);
+    for o in moved {
+        let v = add(o.v, k, -1.0);
+        balls[m] = Ball { at: o.at, radius: o.radius, v: Some(v) };
+        m += 1;
+        if Some(o.key) != but {
+            others[n] = Other { at: add(o.at, from, -1.0), radius: o.radius, v: Some(v) };
+            n += 1;
+        }
+    }
+    (n, m)
+}
+/// Flown where it is kept from (`a`), by the moon that half carries it as by its world, else by the body it is kept from (`pull`: its
+/// gravity at its radius; `space`: what else that one's world gives; `nose`: its nose's way as the beat began, along which its drive carries
+/// it). The body as `flown` leaves it, and it from the same middle.
+fn flown_from(f: &Flying, b: &Beat, t: &Tops, (a, nose): (Aloft, V3), pull: [f64; 2], space: Option<&Space>) -> (Body, Aloft, usize, [Ball; BODIES]) {
+    let by_moon = moon_world(f.carry);
+    let (mut others, mut balls) = ([Other { at: [0.0; 3], radius: 0.0, v: None }; BODIES], [Ball { at: [0.0; 3], radius: 0.0, v: None }; BODIES]);
+    let (n, m) = seen(&f.moved, f.carry.as_ref(), by_moon.map(|c| c.key), by_moon.map_or([0.0; 3], |c| c.at), &mut others, &mut balls);
+    let drift = nose.map(|c| c * f.drive);
+    let fastest = f.space.map(|s| s.0);
+    let (body, aloft) = if let Some(c) = by_moon {
+        // (From the moon's middle, level over its ground, no air; its pull as much as it carries it, its planet's the rest.)
+        let pulls = [Pull { at: c.at.map(|v| -v), mu: pull[0] * (pull[1] * pull[1]) * (1.0 - c.share) }];
+        let world = Space { top: Some(0.0), fastest, closes: b.closing(f.ship.flies, Some(&c), t), bodies: &others[..n], drift: Some(drift), own: Some(c.share), pulls: &pulls, ..Space::plain(c.mu / (c.radius * c.radius), c.radius, [0.0; 3]) };
+        let (body, next) = flown_aloft(&f.ship, &Aloft { p: add(a.p, c.at, -1.0), ..a }, &b.ask, &world, &level_frame, b.step, b.flight);
+        (body, Aloft { p: add(next.p, c.at, 1.0), ..next })
+    } else {
+        let pulls = f.carry.map(|c| [Pull { at: c.at, mu: c.mu * c.share }]);
+        let carried = Space { own: f.carry.map(|c| 1.0 - c.share), pulls: pulls.as_ref().map_or(&[], |p| &p[..]), bodies: &others[..n], drift: Some(drift), top: Some(t.top), fastest, ..Space::plain(pull[0], pull[1], [0.0; 3]) };
+        match space {
+            Some(s) => flown_aloft(&f.ship, &a, &b.ask, &Space { own: carried.own, pulls: carried.pulls, bodies: carried.bodies, drift: carried.drift, ..*s }, b.land.frame_at, b.step, b.flight),
+            None => flown_aloft(&f.ship, &a, &b.ask, &carried, &level_frame, b.step, b.flight),
+        }
+    };
+    (body, aloft, m, balls)
+}
+/// Out in space: from the body whose pull holds it, as the stars see it; then on by what its drive adds along its nose; a sphere crossed, kept
+/// from the next body; never past the system's reach. Where that has it from the planet's middle: `aloft`.
+fn far_out(f: &mut Flying, b: &Beat, t: &Tops) -> Body {
+    let (h, sky) = (b.here, b.sky);
+    let Some(far) = f.far else { return f.ship };
+    let by = *sky.bodies.iter().find(|o| o.key == far.of).or(sky.bodies.first()).unwrap_or(&space::Body { key: Which::Home, id: None, at: [0.0; 3], radius: h.radius, mass: 1.0, sphere: 0.0 });
+    let pull = pull_of(&by, h.gravity, h.radius);
+    f.far_pull = Some(pull);
+    let out = |v: V3| add(add(sky.axes[0].map(|c| c * v[0]), sky.axes[1], v[1]), sky.axes[2], v[2]);
+    let into = |v: V3| [dot(v, sky.axes[0]), dot(v, sky.axes[1]), dot(v, sky.axes[2])];
+    f.moving(Some(by.key), sky.bodies.iter().filter(|o| o.key != by.key).map(|o| (o.key, out(add(o.at, by.at, -1.0)), o.radius)));
+    f.carry = f.carried(far.a.p, sky.bodies);
+    let from = f.spun_with(Aloft { p: add(far.a.p, carried_by(f.carry.as_ref()), 1.0), ..far.a }, Some(by.key), sky, out, b.step);
+    let (body, next, m, balls) = flown_from(f, b, t, (from, nose_of(far.a.q)), pull, None);
+    let mut now = Far { of: by.key, a: Aloft { p: add(next.p, nose_of(next.q), f.drive * b.step), ..next } };
+    let (p, v, hit) = kept_out(now.a.p, now.a.v, &balls[..m]);
+    if hit {
+        (now.a.p, now.a.v, f.drive) = (p, v, 0.0);
+    }
+    let mut at = add(by.at, into(now.a.p), 1.0);
+    let kept = within_reach(sky.bodies, at);
+    if kept != at {
+        (now.a.p, at) = (out(add(kept, by.at, -1.0)), kept);
+    }
+    let holds = frame_of(sky.bodies, at).copied().unwrap_or(by);
+    if holds.key != now.of {
+        now = rebased(&now, holds.key, by.at, holds.at, &sky.axes);
+    }
+    let home = if now.of == Which::Home { now } else { rebased(&now, Which::Home, holds.at, [0.0; 3], &sky.axes) };
+    f.aloft = Some(aloft_of_far(&home.a, &sky.axes, h.spin));
+    // (Carried with a moon, kept as it is: its speeds are the moon's way of seeing it, in this frame.)
+    let back = now.of == Which::Home && length(now.a.p) < FAR_TO * h.radius && f.carry.is_none();
+    (f.far, f.far_pull) = if back { (None, None) } else { (Some(now), f.far_pull) };
+    body
+}
+/// High up, kept from its planet's middle in its land's frame.
+fn high_up(f: &mut Flying, b: &Beat, t: &Tops) -> Body {
+    let (h, sky) = (b.here, b.sky);
+    let Some(aloft) = f.aloft else { return f.ship };
+    f.moving(None, sky.bodies.iter().filter(|o| o.key.kind() != Kind::Home).map(|o| (o.key, o.at, o.radius)));
+    f.carry = f.carried(aloft.p, sky.bodies);
+    let by_moon = moon_world(f.carry);
+    let from = f.spun_with(Aloft { p: add(aloft.p, carried_by(f.carry.as_ref()), 1.0), ..aloft }, None, sky, |v| v, b.step);
+    let air = |altitude: f64| air_limit(h.air.as_ref(), altitude);
+    let fastest = f.space.map_or_else(|| climb_most(length(aloft.p) - h.radius - h.sea, t.top, t.hands), |s| s.0);
+    let world = Space { sea: Some(h.sea), air: Some(&air), top: Some(t.top), fastest: Some(fastest), closes: b.closing(f.ship.flies, None, t), still: Some(stars_way(aloft.p, h.spin, h.radius)), ..Space::plain(h.gravity, h.radius, h.spin) };
+    let (body, next, m, balls) = flown_from(f, b, t, (from, nose_of(aloft.q)), [h.gravity, h.radius], Some(&world));
+    // (Its own speed kept as the stars see it as its drive moves it; by a moon, as that has it.)
+    let mut now = moved_by(&next, nose_of(next.q).map(|c| c * (f.drive * b.step)), if by_moon.is_some() { [0.0; 3] } else { h.spin });
+    let (p, v, hit) = kept_out(now.p, now.v, &balls[..m]);
+    if hit {
+        (now.p, now.v, f.drive) = (p, v, 0.0);
+    }
+    now.p = within_reach(sky.bodies, now.p);
+    if length(now.p) > FAR_FROM * h.radius && f.carry.is_none() {
+        (f.far, f.far_pull) = (Some(far_of(&now, &sky.axes, h.spin)), Some([h.gravity, h.radius]));
+    }
+    f.aloft = Some(now);
+    body
+}
+/// Space mode, by itself in flight mode out of the air: its drive going for its throttle's share of the most the bodies allow there, its own
+/// speed brought round to its nose, handed back to its own engines as it comes in; low enough again, back on the chart.
+fn after(f: &mut Flying, b: &Beat, t: &Tops) {
+    let (h, sky, ship) = (b.here, b.sky, f.ship);
+    let Some(mut aloft) = f.aloft else { return };
+    let r = length(aloft.p);
+    let moon = moon_world(f.carry);
+    let held = f.far.map_or(aloft, |far| far.a);
+    let over = moon.map_or(held.p, |c| add(held.p, c.at, -1.0));
+    let share = match &moon {
+        Some(c) => space_share(length(over) - c.radius, meets_moon(c, b.flight).top),
+        None => space_share(r - t.space + t.top - h.radius, t.top),
+    };
+    let meets = |o: &space::Body| b.meets(o, t);
+    let (most, by) = space_most(sky.bodies, aloft.p, nose_of(aloft.q), &meets, b.flight);
+    f.space = (share > 0.0).then_some((most, by.map(|o| o.key)));
+    if let Some(sun) = sky.bodies.iter().find(|o| o.key == Which::Sun) {
+        let mut hides = [([0.0; 3], 0.0); BODIES];
+        let mut n = 0;
+        for o in sky.bodies.iter().filter(|o| !matches!(o.key.kind(), Kind::Sun | Kind::Star)).take(BODIES) {
+            hides[n] = (o.at, o.radius);
+            n += 1;
+        }
+        f.sun = sun_shown(aloft.p, (sun.at, sun.radius), &hides[..n]);
+    }
+    // (In space mode its drive brings its own speed round to its nose, the ground's turning matched with it. Not while he asks it aside.)
+    if ship.on && ship.flies && share > 0.0 && b.ask.strafe.abs() < 0.02 && b.ask.lift.abs() < 0.02 {
+        aloft.v = squared(aloft.v, nose_of(aloft.q), if moon.is_some() { [0.0; 3] } else { stars_way(aloft.p, h.spin, h.radius) }, b.step);
+        if let Some(far) = &mut f.far {
+            far.a.v = squared(far.a.v, nose_of(far.a.q), [0.0; 3], b.step);
+        }
+    }
+    // (Coming in, its drive hands its speed on to its own engines, the two together as they were.)
+    let own = dot(held.v, nose_of(held.q));
+    let down = -dot(over.map(|c| c / length(over)), nose_of(held.q));
+    let given = match b.closing(ship.flies, moon.as_ref(), t) {
+        Some(closes) if ship.on => handed_over(own, f.drive, share, down, closes),
+        _ => 0.0,
+    };
+    if given != 0.0 {
+        aloft.v = add(aloft.v, nose_of(aloft.q), given);
+        if let Some(far) = &mut f.far {
+            far.a.v = add(far.a.v, nose_of(far.a.q), given);
+        }
+    }
+    let to = if ship.flies { drive_to(b.throttle, most, own + given, share) } else { 0.0 };
+    f.drive = if ship.on { driven_on(f.drive - given, to, own + given, share, by, b.step) } else { 0.0 };
+    f.aloft = Some(aloft);
+    if f.far.is_none() && r - h.radius < t.space * (1.0 - ALOFT_BACK) {
+        (f.aloft, f.drive, f.space) = (None, 0.0, None);
+    }
+}
+
+impl Flying {
+    /// It as another world's frame would have it (`to`, among the sky's bodies): from that one's middle, in the system's axes, as fast as whoever
+    /// carries it sees it. None on the chart: only from space is one taken by another world.
+    pub fn seen_from(&self, to: &space::Body, sky: &Sky, here: &Here) -> Option<Aloft> {
+        let own = self.aloft?;
+        let home = match self.far {
+            Some(far) if far.of == Which::Home => far,
+            Some(far) => rebased(&far, Which::Home, sky.bodies.iter().find(|b| b.key == far.of)?.at, [0.0; 3], &sky.axes),
+            None => far_of(&own, &sky.axes, here.spin),
+        };
+        Some(rebased(&home, to.key, [0.0; 3], to.at, &sky.axes).a)
+    }
+    /// Over to another world, its frame one's own from this beat on (`jumper`: `seen_from` it; `here`, `axes`, `land`: that world's, its sky's
+    /// and its chart's): all as it was, where it is from its middle. What was kept of the sky left is let go.
+    pub fn gone_over(&mut self, jumper: Aloft, here: &Here, axes: &[V3; 3], land: &Land) {
+        let aloft = aloft_of_far(&jumper, axes, here.spin);
+        self.far = (length(jumper.p) > FAR_TO * here.radius).then_some(Far { of: Which::Home, a: jumper });
+        self.far_pull = Some([here.gravity, here.radius]);
+        let up = aloft.p.map(|c| c / length(aloft.p));
+        self.ship = chart_of(&self.ship, &aloft, (land.flat_at)(up), &(land.frame_at)(up), here.radius);
+        self.aloft = Some(aloft);
+        (self.carry, self.spun) = (None, None);
+        self.was.1.clear();
+        self.grounds.1.clear();
+    }
+}

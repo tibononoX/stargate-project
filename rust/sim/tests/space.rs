@@ -51,19 +51,19 @@ fn airs(c: &mut Chance) -> Vec<f64> {
     vec![flag(air.is_some()), air.map_or(0.0, |a| a.sea), air.map_or(0.0, |a| a.hpa), air.map_or(0.0, |a| a.scale), air.map_or(0.0, |a| a.sound), density_at(a, altitude), air_over(a, altitude), pressure_at(a, altitude), from, if limit.is_finite() { limit } else { -1.0 }]
 }
 fn bodies(c: &mut Chance) -> Vec<Body> {
-    let mut bodies = vec![Body { key: Which::Home, at: [0.0; 3], radius: 6e6, mass: 1.0, sphere: 1e9 }, Body { key: Which::Sun, at: c.v(1.5e11), radius: 7e8, mass: 3e5, sphere: f64::INFINITY }];
+    let mut bodies = vec![Body { key: Which::Home, id: None, at: [0.0; 3], radius: 6e6, mass: 1.0, sphere: 1e9 }, Body { key: Which::Sun, id: None, at: c.v(1.5e11), radius: 7e8, mass: 3e5, sphere: f64::INFINITY }];
     for k in 0..2 {
-        bodies.push(Body { key: Which::Planet(k), at: c.v(3e11), radius: 1e6 + c.r() * 7e7, mass: 0.1 + c.r() * 300.0, sphere: c.r() * 5e10 });
+        bodies.push(Body { key: Which::Planet(k), id: None, at: c.v(3e11), radius: 1e6 + c.r() * 7e7, mass: 0.1 + c.r() * 300.0, sphere: c.r() * 5e10 });
     }
     for k in 0..2 {
-        bodies.push(Body { key: Which::Moon(k), at: c.v(4e8), radius: 1e4 + c.r() * 2e6, mass: 1e-6 + c.r() * 0.02, sphere: 0.0 });
+        bodies.push(Body { key: Which::Moon(k), id: None, at: c.v(4e8), radius: 1e4 + c.r() * 2e6, mass: 1e-6 + c.r() * 0.02, sphere: 0.0 });
     }
     let by = bodies[2].at;
-    bodies.push(Body { key: Which::PlanetMoon(0, 0), at: [by[0] + c.s(1e9), by[1] + c.s(1e9), by[2] + c.s(1e9)], radius: 5e5, mass: 0.001, sphere: 0.0 });
+    bodies.push(Body { key: Which::PlanetMoon(0, 0), id: None, at: [by[0] + c.s(1e9), by[1] + c.s(1e9), by[2] + c.s(1e9)], radius: 5e5, mass: 0.001, sphere: 0.0 });
     bodies
 }
 /// A case's numbers, in today's order.
-fn case(c: &mut Chance) -> [Vec<f64>; 5] {
+fn case(c: &mut Chance, k: usize) -> [Vec<f64>; 6] {
     let dt = 1.0 / 120.0;
     let airs = airs(c);
     let bodies = bodies(c);
@@ -152,7 +152,37 @@ fn case(c: &mut Chance) -> [Vec<f64>; 5] {
     turning.push(found.1);
     turning.extend(with.p.iter().chain(&with.v).chain(&with.q));
     turning.extend([matched.map_or(-1.0, |m| m.0), matched.map_or(-2.0, |m| m.1.unwrap_or(-1.0))]);
-    [airs, rules, modes, seen, turning]
+    let nears = nears(c, (&bodies, at, ahead, &one), k);
+    [airs, rules, modes, seen, turning, nears]
+}
+/// The worlds near and wanted, the bodies as worlds of the system's map.
+fn nears(c: &mut Chance, (bodies, at, ahead, one): (&[Body], V3, V3, &Body), k: usize) -> Vec<f64> {
+    use sim::near::{HeldAs, May, Near, Own, Stage, Wanted, detail_px, stage_of, worlds_near, worlds_wanted};
+    let worlds: Vec<Body> = bodies.iter().enumerate().map(|(i, b)| Body { id: (i >= 2).then_some(i as u32), ..*b }).collect();
+    let own = Own { moon: (c.r() < 0.5).then_some(5), round: (c.r() < 0.5).then_some(Which::Planet(0)), sphere: c.r() * 2e9 };
+    let target = (c.r() < 0.2).then_some(4);
+    let mut near: Vec<Near> = Vec::with_capacity(16);
+    worlds_near(at, ahead, &own, &worlds, &May { land: &|i| i == 0 || k.is_multiple_of(3), big_as: 2e5, per_radian: 1000.0, target }, &mut near);
+    // (Picked first, then told, as today's list is drawn.)
+    let picked: Vec<u32> = worlds.iter().filter_map(|b| b.id).filter(|_| c.r() < 0.6).collect();
+    let held: Vec<HeldAs> = picked.into_iter().map(|id| HeldAs { id, whole: c.r() < 0.5, scene: c.r() < 0.5 }).collect();
+    let mut wanted = Wanted::default();
+    worlds_wanted(&near, &held, &mut wanted);
+    let off = c.r() * 1e9;
+    let mut out = vec![near.len() as f64];
+    for i in 0..5 {
+        match near.get(i) {
+            Some(n) => out.extend([f64::from(n.id), n.near, n.over, n.share, n.heading, n.px, flag(n.aimed) + 2.0 * flag(n.make) + 4.0 * flag(n.done) + 8.0 * flag(n.takes)]),
+            None => out.extend([-1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+        }
+    }
+    let pad = |ids: &[u32], n: usize| (0..n).map(|i| ids.get(i).map_or(-1.0, |id| f64::from(*id))).collect::<Vec<_>>();
+    out.push(wanted.make.map_or(-1.0, f64::from));
+    out.extend(pad(&wanted.scenes, 2));
+    out.extend(pad(&wanted.leave, 5));
+    let stage = [Stage::Dot, Stage::Disc, Stage::Ball, Stage::Land].iter().position(|s| *s == stage_of(one.radius, off, 1000.0, sim::near::RELIEF)).unwrap();
+    out.extend([detail_px(one.radius, off, 1000.0, sim::near::RELIEF), stage as f64]);
+    out
 }
 
 #[test]
@@ -164,7 +194,7 @@ fn the_space_rules_are_today_s() {
     let mut c = Chance(Stream::new(31, 9));
     let (mut worst, mut wrong) = (0f64, Vec::new());
     for (k, line) in all.iter().enumerate() {
-        for (name, ours) in ["airs", "rules", "modes", "seen", "turning"].iter().zip(case(&mut c)) {
+        for (name, ours) in ["airs", "rules", "modes", "seen", "turning", "nears"].iter().zip(case(&mut c, k)) {
             let today: Vec<f64> = line[*name].as_array().unwrap().iter().map(|v| v.as_f64().or_else(|| (v == "-0").then_some(-0.0)).unwrap()).collect();
             assert_eq!(today.len(), ours.len(), "{name}");
             for (i, (a, b)) in today.iter().zip(&ours).enumerate() {

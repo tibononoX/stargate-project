@@ -55,10 +55,12 @@ impl Which {
     }
 }
 /// A body: where it is (m, from the planet's middle, in its land's frame), its radius (m), its mass (the Earth's 1), how far its pull holds (m:
-/// 0 never a frame, infinite the sun's, round all).
+/// 0 never a frame, infinite the sun's, round all); its place in the system's map, the same whichever world one is by (none: a body that is
+/// no world of it).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Body {
     pub key: Which,
+    pub id: Option<u32>,
     pub at: V3,
     pub radius: f64,
     pub mass: f64,

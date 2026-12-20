@@ -5,6 +5,7 @@ import type { Atmosphere } from '../../../../packages/shared/src/index.ts';
 import { airLimit, airOver, airSpeedOf, densityAt, pressureAt, spaceFrom } from '../../../../web/src/tuner/camera/airSpeed.ts';
 import * as S from '../../../../web/src/tuner/camera/space.ts';
 import * as J from '../../../../web/src/tuner/camera/jumperSpace.ts';
+import * as W from '../../../../web/src/tuner/camera/systemWorlds.ts';
 import type { Aloft, Q } from '../../../../web/src/tuner/camera/jumperFly.ts';
 import type { Out } from './out.ts';
 
@@ -102,6 +103,20 @@ export function space(out: Out): void {
       J.spinShare(d, radius), ...J.starsWay(a.p, spin, 6e6), ...movedBy.p, ...movedBy.v, ...J.squared(a.v, J.noseOf(a.q), v(300), 1 / 120), ...was.flat(), ...found.way, found.angle, ...with_.p, ...with_.v, ...with_.q,
       matched ? matched.speed : -1, matched ? none(matched.seconds) : -2,
     ];
-    put({ k, airs, rules, modes, seen, turning });
+    // The worlds near (systemWorlds.ts), the bodies as worlds of the system's map.
+    const worlds = bodies.map((b, i) => (i >= 2 ? { ...b, id: `b${i}` } : b));
+    const ownWorld: W.Own = { moon: r() < 0.5 ? 'b5' : null, round: r() < 0.5 ? 'planet0' : null, sphere: r() * 2e9 };
+    const target = r() < 0.2 ? 'b4' : null;
+    const nearBy = W.worldsNear(at, ahead, ownWorld, worlds, (i) => i === 0 || k % 3 === 0, 2e5, 1000, target);
+    const held = worlds.filter((b) => b.id && r() < 0.6).map((b) => ({ id: b.id!, whole: r() < 0.5, scene: r() < 0.5 }));
+    const wanted = W.worldsWanted(nearBy, held);
+    const num = (id: string | undefined) => (id ? Number(id.slice(1)) : -1);
+    const pad = (ids: string[], n: number) => Array.from({ length: n }, (_, i) => num(ids[i]));
+    const offEye = r() * 1e9;
+    const nears = [
+      nearBy.length, ...Array.from({ length: 5 }, (_, i) => nearBy[i]).flatMap((n) => (n ? [num(n.id), n.near, n.over, n.share, n.heading, n.px, flag(n.aimed) + 2 * flag(n.make) + 4 * flag(n.done) + 8 * flag(n.takes)] : [-1, 0, 0, 0, 0, 0, 0])),
+      num(wanted.make?.id), ...pad(wanted.scenes, 2), ...pad(wanted.leave, 5), W.detailPx(one.radius, offEye, 1000), ['dot', 'disc', 'ball', 'land'].indexOf(W.stageOf(one.radius, offEye, 1000)),
+    ];
+    put({ k, airs, rules, modes, seen, turning, nears });
   }
 }
