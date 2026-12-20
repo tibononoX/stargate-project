@@ -1,10 +1,26 @@
-// Today's grass, what the processor makes of it. `packed.jsonl`: squares' covers (made up: some of one cover, some of two or more, by a seeded
+// Today's grass, what the processor makes of it. `cards.jsonl`: its far cards' pictures. `packed.jsonl`: squares' covers (made up: some of one cover, some of two or more, by a seeded
 // chance) and the two numbers a square's tufts read them from (land.ts `packCovers`), in the square's middle and at a place of it.
 import { seededRandom } from '../../../../packages/shared/src/index.ts';
 import { packCovers, type Covered } from '../../../../web/src/tuner/camera/land.ts';
+import { cardPictures, CARDS, GRASS_NAMES } from '../../../../web/src/tuner/camera/grassCards.ts';
 import type { Out } from './out.ts';
 
+const fnv = (bytes: Uint8Array) => {
+  let h = 0x811c9dc5;
+  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return h;
+};
+
 export function grass(out: Out): void {
+  // (`cards.jsonl`: the far grass's pictures, each one's bytes in a number, and the first row of some whole.)
+  const cards = out.lines('cards');
+  const each = CARDS.wide * CARDS.high * 4;
+  const layers = GRASS_NAMES.length * CARDS.each * CARDS.kinds.length;
+  const all = cardPictures(0, layers);
+  for (let layer = 0; layer < layers; layer++) {
+    const bytes = all.subarray(layer * each, (layer + 1) * each);
+    cards({ layer, hash: fnv(bytes), sum: bytes.reduce((a, b) => a + b, 0), row: layer % 37 === 0 ? Array.from(bytes.subarray(20 * CARDS.wide * 4, 21 * CARDS.wide * 4)) : undefined });
+  }
   const put = out.lines('packed');
   const random = seededRandom(77, 5);
   const one = (): Covered => {

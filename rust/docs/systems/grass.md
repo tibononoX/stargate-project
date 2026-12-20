@@ -8,6 +8,8 @@ The grass a world's ground grows: near, blades round the eye, patch by patch, in
 
 ## Owns
 
+- `forms/src/grass.rs`
+- `forms/tests/grass.rs`
 - `world/src/turf.rs`
 - `world/tests/turf.rs`
 - `world/src/moment/meadow.rs`
@@ -17,9 +19,9 @@ The grass a world's ground grows: near, blades round the eye, patch by patch, in
 - `draw/shaders/pass/blades.wgsl`
 - `draw/shaders/pass/blades_corners.wgsl`
 
-**Door**: `turf::Turf` (`new`, `patch`: a patch's numbers, none while its ground's squares are not there), `PATCH`, `BLOCK`, `NUMBERS`; `turf::pack_covers` (a square's covers in the two numbers its tufts read). On the card (`draw::grass`): `Scene.grass` (`Grass`: `given`, `count`), `Scene::grass_given` (a tuft's blades, bent and plain, and the table of a patch's tufts, once), `Scene::grass_told` (the patches in view this frame, by bands); `TUFTS`, `PATCHES`, `ROOM`, `MANY`, and the lists' names. On the desk, [a world flown over](a-world-flown-over.md)'s `turfed::Turfed`.
+**Door**: the grasses and their far cards' pictures (`forms::grass`): `GRASSES` (`Grass`), `KINDS` (`Kind`), `card_pictures`, `EACH`, `WIDE`, `HIGH`, `PER_GRASS`, `LAYERS`. `turf::Turf` (`new`, `patch`: a patch's numbers, none while its ground's squares are not there), `PATCH`, `BLOCK`, `NUMBERS`; `turf::pack_covers` (a square's covers in the two numbers its tufts read). On the card (`draw::grass`): `Scene.grass` (`Grass`: `given`, `count`), `Scene::grass_given` (a tuft's blades, bent and plain, and the table of a patch's tufts, once), `Scene::grass_told` (the patches in view this frame, by bands); `TUFTS`, `PATCHES`, `ROOM`, `MANY`, and the lists' names. On the desk, [a world flown over](a-world-flown-over.md)'s `turfed::Turfed`.
 
-Door sum: `0c085b21`
+Door sum: `aca9f267`
 
 ## In and out
 
@@ -35,6 +37,8 @@ Its covers at its corners are read by a rule of the ground's own (`world/rules/g
 
 What the frame tells them is the moment's (`moment/meadow.rs`): the climate at the chart's middle, read once at the gate (`u_here`: its summer, its rain, how much colder a metre up, its dry edge), how much colder than its summer it is now (`u_drop`), the wind (`u_wind`: steady and light while a world has no weather, phase 7), who walks (`u_whoAt`: the eye's place on its ground on foot, nowhere in flight), the ship parked by the gate (nowhere: there is none yet), the world's grass colour (`u_grass`, the sky's).
 
+**The far cards' pictures** (`forms/src/grass.rs`; today's `grassCards.ts` `cardPictures`, `stemsOf`), painted by the processor: nine grasses (a meadow's, an alpine turf, a wood's floor, an open woodland's, a steppe's, a savanna's, a tundra's, a wet meadow's, a salt marsh's), four kinds of picture each (one for each ring of cards: a patch one to eight metres wide seen from the side, one to eight rows of tufts), eight of each: 288 pictures of 128 by 64 texels, four bytes a texel (its blades' brightness, how far up its blade it is, how straw, each times its cover, and that cover). A picture's blades by the near ones' own rules (their width, their lean, their seed stems and their dead by their grass's numbers), those behind first, each one's edges worked out along four lines a texel high; each picture as bright on the whole.
+
 ## What is modular
 
 Another size of patch: `PATCH`. What a patch tells its tufts: its 48 numbers, which the card's program reads by place.
@@ -43,6 +47,7 @@ Another size of patch: `PATCH`. What a patch tells its tufts: its 48 numbers, wh
 
 - A patch's grid of heights is its ground: its middle read off its grid's triangles is within centimetres of its middle's own height (2 cm round world 3000's gate): `a_patch_of_grass_has_its_ground`.
 - A place's covers as the grass reads them are today's at 384 places of eight worlds, but for the few whose cover is another: `a_world_s_ground_is_today_s` ([worlds](worlds.md)).
+- The far cards' 288 pictures are today's to the byte: `the_grass_s_pictures_are_today_s`, where today's answers are at hand.
 - A square's covers are packed as today's, to the number, in its middle and at a place of it (200 made-up squares): `a_squares_covers_are_packed_as_today_s`, where today's answers are at hand.
 
 ## Why so
@@ -51,7 +56,7 @@ On the processor, as today: a patch's ground is the land's rule read at a few do
 
 ## Cost
 
-86 µs a patch on one thread (256 patches round a gate in 22 ms). On the card, at 2560 x 1440 on the ground: the things' pass with the blades 0.68 ms (0.41 without).
+86 µs a patch on one thread (256 patches round a gate in 22 ms). The 288 pictures: 0.14 s on one thread. On the card, at 2560 x 1440 on the ground: the things' pass with the blades 0.68 ms (0.41 without).
 
 ## State
 
