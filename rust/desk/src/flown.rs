@@ -170,9 +170,9 @@ impl Flown {
             let mut gated = self.gated.take();
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.gated = gated;
-            let here = self.walks && !self.seated && !self.trip.going();
+            let (here, behind) = (self.walks && !self.seated && !self.trip.going(), self.walking.behind());
             if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, here, self.walking.drawn.is_some())?;
+                p.beat(card, scene, here, behind)?;
             }
             self.uses = false;
             self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));

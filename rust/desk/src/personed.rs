@@ -40,6 +40,10 @@ impl Personed {
         };
         self.walker = Some(w);
     }
+    /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`).
+    pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+        self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
+    }
     /// Stood elsewhere: his body made anew there.
     pub fn stood(&mut self) {
         self.walker = None;

@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::{RockHere, rocks_top};
-use sim::rig::{Ask, RIG, Rig, View, Who, eye_for, rigged};
+use sim::bob::{Bob, bob_eye, bobbed, head_from};
+use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Under};
 use world::worlds::{Placed, Squares};
 
@@ -16,6 +17,8 @@ const CROUCHED: f64 = 0.5;
 /// `OVER_GROUND`).
 const NEAR_ROCKS: f64 = 5.0;
 const OVER_GROUND: f64 = 0.008;
+/// How much the view moves with his head through his eyes (today's setting at its default, its most).
+const HEAD_BOB: f64 = 0.75;
 
 /// Him, and what he meets near him, gathered where he last was (on the chart): the rocks as they lie, and all he bumps into.
 pub struct Walking {
@@ -29,10 +32,12 @@ pub struct Walking {
     rig: Option<Rig>,
     pub view: View,
     pub drawn: Option<At>,
+    /// His head through his eyes (today's `bob.ts`).
+    bob: Option<Bob>,
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], rocks: Vec::new(), blocks: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None }
+        Walking { walker: None, gathered: [f64::NAN; 2], rocks: Vec::new(), blocks: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None }
     }
 }
 impl Walking {
@@ -42,7 +47,11 @@ impl Walking {
         if let Some(p) = &mut self.person {
             p.stood();
         }
-        self.rig = None;
+        (self.rig, self.bob) = (None, None);
+    }
+    /// Whether he is seen from behind him, not through his eyes.
+    pub fn behind(&self) -> bool {
+        self.view != View::Eyes
     }
     /// The next way of seeing (today's V): near, middle, far behind him, through his eyes.
     pub fn next_view(&mut self) {
@@ -90,10 +99,11 @@ impl Walking {
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
         *rig = rigged(rig, &RIG, &who, &ask, &earth, s, None);
         let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
-        self.drawn = (self.view != View::Eyes).then(|| {
-            let e = eye_for(rig, &RIG, &earth, false, None);
-            At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: 0.0 }
-        });
-        At { up: chart.way([m.x, m.z], r), y: m.y + if m.crouched { EYES - CROUCHED } else { EYES }, yaw, pitch, ..*at }
+        let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
+        let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
+        self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
+        let e = if self.view == View::Eyes { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB) } else { eye_for(rig, &RIG, &earth, false, None) };
+        self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
+        At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
     }
 }
