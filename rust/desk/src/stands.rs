@@ -42,6 +42,11 @@ impl crate::flown::Flown {
             }
         }
         let here = chart.at_gate.then(|| Seen { eye, px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
+        // (Its machine, a frame on: what the gate and its DHD show of it.)
+        let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::new(which.seed, self.dialled));
+        if let Some(dhd) = &mut gated.dhd {
+            (gated.doing, dhd.look) = dialled.beat(&dhd.keys, now);
+        }
         gated.beat(card, scene, now, here.as_ref(), in_view);
         let by = here.as_ref().zip(gated.dhd_high).map(|(s, high)| (s, high, three(f.u_groundLight)));
         if let Some(dhd) = &mut gated.dhd {

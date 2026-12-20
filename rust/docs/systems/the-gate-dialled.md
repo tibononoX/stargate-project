@@ -1,0 +1,56 @@
+# The gate dialled
+
+## Job
+
+What the gate one stands at does as its machine says: the worlds one can dial from here and their gates' states stepped by the rules as the clock goes and keys are pressed; what is shown of a state each frame (the ring's turn, the chevrons, the top chevron's parts, the wormhole, the DHD's lights); which part of the DHD is under a point of the view and what pressing it asks; the light the gate gives the land.
+**Not its job**: the rules themselves ([the gate's machine](the-gates-engine.md)); drawing ([the gate drawn](the-gate-drawn.md), [the DHD drawn](the-dhd-drawn.md)); how the wormhole opens ([the wormhole opening and closing](the-wormhole-opening.md)).
+
+## Owns
+
+- `desk/src/dialling.rs`
+- `desk/src/dialled.rs`
+- `sim/src/gating.rs`
+- `sim/src/gating/motion.rs`
+- `sim/src/dhd_use.rs`
+- `sim/src/dhd_use/view.rs`
+- `sim/src/gate_light.rs`
+- `sim/src/gate_light/glow.rs`
+- `sim/tests/gating.rs`
+- `sim/tests/dhd_use.rs`
+- `sim/tests/gate_light.rs`
+
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`), `pool_at`, `shines`, `lamps_now`, `glow`.
+
+Door sum: `31498e84`
+
+## In and out
+
+In: the clock, ms; keys pressed; the eye. Out: the gate's `Doing` and its DHD's `Look` each frame (`Dialled::beat`), the wormhole's passage, the 92 numbers of the gate's light.
+
+## How it is built
+
+`Dialling` holds the rules' world of gates and a book of seed worlds (no server yet: `BOOK`, kept to those dialable both ways, a seed's point of origin being a symbol like the others). `Dialled` takes its clock on each frame and asks `sim::gating` (today's `useGateMoves`, `useRingTransition`, `useWormhole`, `motionAt`) what is shown; `stands.rs` hands that to the gate and the DHD drawn. `desk --dialled=<ms>` dials the book's first world so long before the first frame, a key every `EVERY` ms. `dhd_use` is today's `dhdUse.ts`; `gate_light` today's `GateWorld.prepare`, `lampsNow`, `poolAt`.
+
+## What is modular
+
+Another book: `Dialling::new`'s seeds. A server's states in the place of the local machine: `Dialled::beat`'s gate.
+
+## What must hold
+
+- A world of the book dialled opens, its other end dialled to: `a_world_of_the_book_dialled_opens`.
+- A gate dialled long ago shows its chevrons, its wormhole and its lit dome: `a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole`.
+- Whole dials are shown as today's to the bit, 8 trips, 16,575 frames: `whole_dials_are_shown_as_today`; the top chevron: `the_top_chevron_as_today`.
+- The DHD's part under a point is today's: `the_part_under_a_point_as_today`.
+- The gate's light is today's to the bit, 8,004 numbers: `the_gates_light_is_todays`.
+
+## Why so
+
+The machine is the game: held to today's to the bit (the owner, 2026-12-20).
+
+## Cost
+
+Sums each frame; no memory asked but the DHD's look (a short list).
+
+## State
+
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Not yet: keys pressed by the player; the light's block filled and dimmed; a server.

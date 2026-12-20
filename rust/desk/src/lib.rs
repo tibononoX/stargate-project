@@ -16,6 +16,8 @@ pub mod kept;
 pub mod live;
 pub mod lying;
 pub mod dhded;
+pub mod dialled;
+pub mod dialling;
 pub mod gated;
 pub mod meadowed;
 pub mod made;

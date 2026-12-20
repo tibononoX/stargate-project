@@ -23,10 +23,12 @@ pub struct From {
     pub at: Option<[f64; 6]>,
     /// Where its gate is said to stand, a view of today's game compared with: today's own.
     pub gate: Stand,
+    /// The first world of the book dialled so long ago, ms.
+    pub dialled: Option<f64>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, at: None, gate: Stand::Drawn }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, at: None, gate: Stand::Drawn, dialled: None }
     }
 }
 impl From {

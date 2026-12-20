@@ -65,6 +65,10 @@ if (first === 'world') {
   // (What the card is told as Play in 3D draws its gate: `... main.ts gateDrawn [folder]`. Some seconds. Its modules read the page's world as they load.)
   (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
   await (await import('./gateDrawn.ts')).gateDrawn(new Out(resolve(top, folder)));
+} else if (first === 'horizonDrawn') {
+  // (What the card is told as Play in 3D draws its gate's event horizon, its picture then its sheet: `... main.ts horizonDrawn [folder]`. Some seconds.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  await (await import('./horizonDrawn.ts')).horizonDrawn(new Out(resolve(top, folder)), top);
 } else if (first === 'dhdDrawn') {
   // (What the card is told as Play in 3D draws its DHD, on three worlds: `... main.ts dhdDrawn [folder]`. A process a world, some seconds each.)
   if (seed) {
@@ -79,12 +83,22 @@ if (first === 'world') {
 } else if (first === 'dhd') {
   // (The DHD, its keys, its mesh and its rules: `... main.ts dhd [folder]`. A second.)
   (await import('./dhd.ts')).dhd(new Out(resolve(top, folder)));
+} else if (first === 'gating') {
+  // (What the gate shows of its state and how its parts move, over whole dials: `... main.ts gating [folder]`. Some seconds.)
+  (await import('./gating.ts')).gating(new Out(resolve(top, folder)));
+} else if (first === 'dhdUse') {
+  // (The DHD used by hand in Play in 3D: `... main.ts dhdUse [folder]`. A second.)
+  (await import('./dhdUse.ts')).dhdUse(new Out(resolve(top, folder)));
 } else if (first === 'gate3d') {
   // (Its gate's meshes: `... main.ts gate3d [folder]`. A second or two.)
   (await import('./gate3d.ts')).gate3d(new Out(resolve(top, folder)));
 } else if (first === 'gateBack') {
   // (Its gate's side and back, a mesh each: `... main.ts gateBack [folder]`. A second.)
   (await import('./gateBack.ts')).gateBack(new Out(resolve(top, folder)));
+} else if (first === 'gateLight') {
+  // (The gate's own light on its world, the block's numbers and the eye's meter's: `... main.ts gateLight [folder]`. A second.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  (await import('./gateLight.ts')).gateLight(new Out(resolve(top, folder)));
 } else if (first === 'gateFoot') {
   // (The ground at its gate's foot and what its years laid on it, on the eight worlds whose places are kept: `... main.ts gateFoot [folder]`. A process a world, some ten seconds each.)
   if (seed) {

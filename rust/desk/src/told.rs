@@ -157,6 +157,7 @@ impl Told {
                 "--clear" => t.from.clear = true,
                 "--bare" => t.bare = true,
                 "--high-look" => t.high_look = true,
+                "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
                 "--pace" => t.from.pace = value.parse().map_err(|_| wrong())?,

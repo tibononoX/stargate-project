@@ -1,5 +1,6 @@
 //! The event horizon's look, its pure parts (today's `web/src/lib/eventHorizon.ts`, to the bit): where the art's disc is, how it fades in and out, the
 //! ripples of what touches it, its settings and the order its shader is given them in. Not here: the shaders' text, and who listens for a touch.
+pub mod told;
 
 /// Where the art's wormhole disc is, in its 800 × 800 view box: its middle, its radius.
 #[derive(Clone, Copy, Debug, PartialEq)]
