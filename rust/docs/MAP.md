@@ -6,7 +6,7 @@ Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then th
 
 ## The crates
 
-In `rust/`. Each may use only those named in its last column: checked.
+In `rust/`. Each may use only those named in its last column: checked. How large each is: [crates](made/crates.md). To come, when a phase needs them: `sound`, `ui`, `net`, `game`, `site`.
 
 | Crate | Holds | May use |
 |---|---|---|
@@ -16,12 +16,11 @@ In `rust/`. Each may use only those named in its last column: checked.
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
 | `forms` | what grows on a world: its species, all the numbers their trees are made by | `base`, `today`, `rules` |
 | `packet` | an eye, and how the window sees by it | |
+| `sim` | play at a fixed beat; the worlds' clock | `base`, `rules` |
 | `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
 | `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `draw` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
-
-How large each is: [crates](made/crates.md). To come, when a phase needs them: `sim`, `sound`, `ui`, `net`, `game`, `site`.
 
 ## A frame, from key to picture
 
