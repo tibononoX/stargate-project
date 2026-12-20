@@ -83,16 +83,14 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
     Pass { name, programs, reads, into: Into::Colours { colours, depth, one: None }, when: When::Always }
 }
 
-/// A frame, in its order. The marks: 1 the land, 2 a square of four that crosses an edge of it, then 1 and a tile's kind above it.
+/// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it.
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
     drawn("pack", &["pack"], &[], &[(Res::Packed, true), (Res::OneOverW, true)], Some((Res::Depth, Deep::New))),
     drawn("coarse", &["coarse"], &[Res::Packed], &[(Res::Normal, true)], Some((Res::Depth, Deep::Read))),
-    drawn("classify", &["classify"], &[Res::OneOverW], &[], Some((Res::Depth, Deep::Marks))),
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
-    drawn("edges", &["near", "far"], &[Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),

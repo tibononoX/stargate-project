@@ -28,7 +28,7 @@ How large each is: [crates](made/crates.md). To come, when a phase needs them: `
 2. `Flown::beat`: the eye carried on (`At`); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
 3. `Scene::land`: the squares that came put on the card, the pieces and pages that are wanting made there.
 4. `Over::at`: the `Moment`: where the sun and the moons are, how open the eye is, every number the shaders read. `Scene::told` writes it, and draws what hangs on it alone: the hills' shadow, the northern lights, the sky's picture.
-5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, classify, sort, mark, colour, edges, sky, smooth, keep, show.
+5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, sort, mark, colour, sky, smooth, keep, show.
 6. Sent; what the card read back (the sky's light, the passes' times) comes some beats later, never waited for.
 
 A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye.

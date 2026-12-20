@@ -23,11 +23,19 @@ var<workgroup> fires: atomic<u32>;
 
 @compute @workgroup_size(4, 4)
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32) {
-  // (One pixel of each square of four: a square is coloured whole here, or not at all.)
+  // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
+  // marked 1; the coarsest pieces 1 and 128.)
   let at = 2u * square;
-  let p = vec2i(at.xy);
-  // (Coloured here only where it crosses no edge: those squares are marked 2; the coarsest pieces 1 and 128.)
-  if (all(at.xy < textureDimensions(marks)) && (textureLoad(marks, p, 0).x & 3u) == 1u) {
+  var p = vec2i(at.xy);
+  var land = false;
+  for (var k = 0u; k < 4u && !land; k++) {
+    let c = at.xy + vec2u(k & 1u, k >> 1u);
+    if (all(c < textureDimensions(marks)) && (textureLoad(marks, vec2i(c), 0).x & 3u) == 1u) {
+      p = vec2i(c);
+      land = true;
+    }
+  }
+  if (land) {
     let a = textureLoad(u_g, p, 0, 0);
     let q = bitcast<vec3f>(a.xyz);
     let high = bitcast<f32>(textureLoad(u_g, p, 1, 0).x);

@@ -17,8 +17,6 @@ const COARSE: u32 = 0x80;
 enum Pieces {
     Fine,
     Coarse,
-    Near,
-    Far,
 }
 
 /// Who is told which pass is being drawn, for a report of a fault: nobody, unless one is given.
@@ -173,8 +171,6 @@ impl Scene {
                 self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
             }
             "coarse" if self.given.fine == self.given.all => {}
-            "near" => self.pieces(p, base, 2, Pieces::Near),
-            "far" => self.pieces(p, base, 2, Pieces::Far),
             "mark" | "colour" => {
                 for kind in 0..KINDS {
                     let Some(of_tiles) = self.with(p, base, Some(kind)) else { continue };
@@ -213,8 +209,6 @@ impl Scene {
         let these = match which {
             Pieces::Fine => 0..self.given.fine,
             Pieces::Coarse => self.given.fine..self.given.all,
-            Pieces::Near => 0..self.given.near,
-            Pieces::Far => self.given.near..self.given.all,
         };
         let [w, h] = self.pictures.size;
         if these.is_empty() || self.with(p, base, None).is_none() {

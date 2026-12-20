@@ -155,8 +155,8 @@ const run = new Set();
   }
 }
 const SUMS = /(?<![\w.])(exp2|exp|log|pow|sin|cos|sinh|asinh|tanh|atan2|acos|asin)\(/g;
-/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses. */
-const TAKEN = ['pass/classify', 'pass/copy'];
+/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses; the far land by its own triangles, gone with the edges' pass. */
+const TAKEN = ['pass/classify', 'pass/copy', 'pass/far', 'pass/far_corners'];
 for (const [m, list] of modules) {
   if (TAKEN.includes(m)) continue;
   const uses = usesOf.get(m);

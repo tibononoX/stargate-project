@@ -256,7 +256,7 @@ impl Order {
                 module: &of_corners,
                 entry_point: Some("corners"),
                 compilation_options: options(&a),
-                buffers: if matches!(self.base, "pack" | "near" | "far" | "copy" | "pages" | "shade") { &buffers } else { &[] },
+                buffers: if matches!(self.base, "pack" | "pages" | "shade") { &buffers } else { &[] },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: if self.base == "shade" {
@@ -321,28 +321,26 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     let stencil = match base {
-        "pack" | "classify" => marks(C::Always, S::Replace, 0xff, 0xff),
+        "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
         "mark" => marks(C::Equal, S::Replace, 3, 0xff),
         "coarse" => marks(C::Equal, S::Keep, 0x80, 0),
-        "colour" | "near" | "far" => marks(C::Equal, S::Keep, 0xff, 0),
+        "colour" => marks(C::Equal, S::Keep, 0xff, 0),
         _ => wgpu::StencilState::default(),
     };
-    let edges = matches!(base, "near" | "far");
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         // (What lies over the land is told at no depth: it is drawn where something is nearer.)
         depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && base != "over"),
         depth_compare: Some(if base == "over" {
             C::Less
-        } else if matches!(d, Deep::New | Deep::On) || edges {
+        } else if matches!(d, Deep::New | Deep::On) {
             C::GreaterEqual
         } else {
             C::Always
         }),
         stencil,
-        // (The edges a hair nearer than the depth already there, so that its own nearest passes and nothing behind it.)
-        bias: if edges { wgpu::DepthBiasState { constant: 2, slope_scale: 1.0, clamp: 0.0 } } else { Default::default() },
+        bias: Default::default(),
     }
 }
 
@@ -352,7 +350,7 @@ mod tests {
 
     #[test]
     fn a_salted_shader_is_another() {
-        for p in made::PROGRAMS.iter().filter(|p| ["colour", "near", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
+        for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
             let text = p.pixels.unwrap_or("");
             assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
         }

@@ -28,12 +28,9 @@ draw shade pass/shade_corners -
 # The ground's textures: draw/src/paint.rs.
 draw paint pass/window pass/paint
 draw halve pass/window pass/halve
-draw classify pass/window pass/classify
 draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
 draw colour pass/window pass/colour world tile
-draw near pass/land_corners pass/near world
-draw far pass/land_corners pass/far world
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
