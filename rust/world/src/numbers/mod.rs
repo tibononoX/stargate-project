@@ -6,7 +6,6 @@ pub mod kinds;
 pub mod place;
 pub mod species;
 pub mod trees;
-mod weights;
 
 use std::f64::consts::PI;
 
@@ -41,7 +40,7 @@ const CELL: f64 = 5.6;
 const BLOCK: f64 = 256.0;
 /// m: the widest of its rolling land; of how cut it is.
 const ROLLING: f64 = 80_000.0;
-const CUT: f64 = 350_000.0;
+pub const CUT: f64 = 350_000.0;
 /// How far past its edge a piece's points go by its bend, of a step.
 const BENT: f64 = 1.0 / 1024.0;
 

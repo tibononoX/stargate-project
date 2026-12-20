@@ -27,6 +27,13 @@ pub fn list<T: Pod>(name: &str) -> Option<Vec<T>> {
     Some(bytes.chunks_exact(size_of::<T>()).map(bytemuck::pod_read_unaligned).collect())
 }
 
+/// Where today's game has a seed's gate, of the eight worlds its answers are of: the way to it from its planet's middle, and how it faces, radians.
+pub fn gate(seed: u32) -> Option<([f64; 3], f64)> {
+    let lines = lines(&format!("places/{seed}.jsonl"))?;
+    let place = &lines.first()?["place"];
+    Some((serde_json::from_value(place["up"].clone()).ok()?, place["facing"].as_f64()?))
+}
+
 /// How far two answers may be apart: a share of them, or so much, whichever lets more.
 #[derive(Clone, Copy, Debug)]
 pub struct Within {

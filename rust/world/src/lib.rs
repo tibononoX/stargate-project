@@ -15,7 +15,7 @@ macro_rules! made {
         }
     )* };
 }
-made!(land tile places roof under lies ground);
+made!(land tile places roof under lies ground gateLand mapCover);
 pub mod map;
 pub mod moment;
 pub mod numbers;

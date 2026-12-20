@@ -80,7 +80,7 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Not checked**: a world by its look (nothing draws one yet: phase 3); the card making tiles or places by these rules; a world without air among the eight.
 
-(**To be made one at once, the owner, 2026-12-17**: see "Where it stands".) **Two rules are still written twice**, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
+(**Made one on 2026-12-20**: see "Where it stands".) **Two rules were still written twice** as phase 2 ended, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
 
 ## Phase 3, done (2026-12-17)
 
@@ -99,15 +99,21 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Put off, with its reason**: squares packed to half their room (45 MB in all: not worth their reading slower); one budget for squares, pieces and trees (with the trees, phase 4).
 
-## Where it stands: paused till Sunday 20 December 2026, in the morning (the owner)
+## Where it stands: at work again since Sunday 20 December 2026, 05:04
 
-Phase 3 is done and committed on `rust-conversion`; phase 4 is not begun. To take it up again:
+Phase 3 is done; phase 4 began on 2026-12-20. Done since, in order:
 
--1. **`rebuild` is merged in first** (tried 2026-12-17 at 56a2dc10: no conflict), then the plan copied over. What it brings, and what to do of it: "What today's game has gained", below. Today's answers are read from there from now on; those of the land are as they were.
-0. **The two rules written twice become one** (phase 2: the relief that judges a gate's ground, `map/own.rs`; the covers' chain of the gate's biome, `map/covers.rs`, with the lava). The owner, 2026-12-17: "if this can be avoided and unified, do it. We want as little repetition as possible and keep things clean". The 32-bit rule of `world/rules/` is kept, the 64-bit ones go. What moves by it (gates, covers at a limit) is said in the commit, and our own answers are kept in place of today's for it. Then the code is looked through once for any other rule held twice for today's sake: made one too, or its reason written here.
+- **`rebuild` merged in** at 56a2dc10 (f149ee7d), the plan copied over from the main folder (8f606c9b): this branch's copy is the true one from then on.
+- **The rules written twice are one** (2026-12-20). The relief that judged a gate's ground in 64 bits, the covers' chain, their shares (a third copy, `numbers/weights.rs`), the shores, the feet and the cut of the land at the gate: all gone, the land's own rules asked in their place, eight places at a time (`world/rules/gateLand.wgsl`, `mapCover.wgsl`; `rust/docs/systems/the-gates-place.md`). **What moved**: 3 cells of 442,368 on the other side of the gate's 1° on the eight kept worlds; 126 map cells of 228,096 with their neighbour's cover (those that stand on a border: now as the card draws them); so 9 gates of 40 drawn elsewhere than today's, seed 161's among the eight, and a world's trees a little other (a species' size by thousandths, here and there another species for a kind). Our own gates are kept (`world/tests/given/map/ours.jsonl`). **What is compared with today's at a gate says where today's stood** (`Stand::At`; `desk --gate`, told by `whole.mjs` and the tests from today's answers): the ten whole views and the land's numbers are held as before, the dry world's (161) too. Nothing slower: eight worlds together 1.4 to 1.6 s where the commit before takes 1.8 to 2.1 on the same morning.
+- **Still held twice, each with its reason**: the rolling land (`mid_of`, 64 bits): the search for where it slopes least under a gate takes differences over 200 m, which 32 bits cannot tell at its noise's size; what it finds is a number the rule reads. The trees' kinds (`numbers/kinds.rs` and the card's `pass_grown.wgsl`): the card's has no door to be asked by; made one as phase 4 moves the trees. The map's own making (plates, climate, rivers) is the processor's alone and is no rule of land.
+
+Next, in this order:
+
 1. Phase 3's fresh reader, put off to spare usage: someone who knows nothing of it tries its seven new pages (`rust/docs/systems/`: the-lands-pieces, the-land-on-the-card, a-moment, the-lands-shadow, a-world-on-the-card, a-world-flown-over, a-sky-at-an-hour) and its recipes; their faults mended.
 2. (Dropped by the owner, 2026-12-17: "this is to be disregarded". A moon by Vulkan had 0.165 % of its pixels over 3 of 255, the bound being 0.1. Phase 5b's flight looks at the same place for anything the eye would see.)
-3. Then phase 4 (its `startedAt` and steps on the status page), in the order of its row above. How edges are smoothed is no longer asked: over several frames (the owner, 2026-12-17; part 09).
+3. Then phase 4, in the order of its row above: crash reports; the air measured; grounds that cost only where they are, standing made quicker; smoothing over several frames; then the trees, stones, grass and things. How edges are smoothed is no longer asked: over several frames (the owner, 2026-12-17; part 09).
+
+**Phase 4's trees are today's latest** (the owner, 2026-12-20): each world's own species, grown from its seed, as [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) has them, its part 09 (into the game) above all. The old hand-made trees, whose code is still in today's game, are not moved. That plan's phases 5 to 7 (glowing trees, no twins, all that grows) were never built: not in phase 4.
 
 To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/today/whole.mjs all` (the views are in `rust/worlds/`, out of git, on this machine).
 
@@ -119,7 +125,7 @@ To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/to
 | 5 | Two worlds drawn at once, near a moon (today's `otherWorld.ts`); other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
 | 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
 | 8 | The graphics options' own numbers (`world/src/moment/under.rs`); the glyphs' labels; the map's numbers set by hand |
-| 9 | What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
+| 9 | Which is right, to choose when today's need no longer be matched: the land near passes no mountains to its covers (`coverWeights`' `belts`), the map's covers and the gate's biome do, as today's. What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
 
 ## What today's game has gained since 0f9e809b
 

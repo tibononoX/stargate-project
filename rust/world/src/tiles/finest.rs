@@ -3,7 +3,7 @@ use core::f64::consts::PI;
 use base::sums;
 
 use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
-use crate::map::own::{OWN_AT, Own};
+use crate::map::own::Own;
 use crate::map::place::Finest;
 use crate::map::ways::{V3, aside, cross, long, way_face};
 use crate::map::{GlobeMap, MapPlan};
@@ -36,8 +36,8 @@ struct Where {
 }
 impl<'a> Underfoot<'a> {
     pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes) -> Underfoot<'a> {
-        let own = Own::default();
-        let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(OWN_AT, *i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
+        let own = Own::new(map.radius_km);
+        let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
         Underfoot { plan, map, planes, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
     /// The tiles made meanwhile.

@@ -3,6 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rules::environment::{Day, time_at};
 use rules::weather::WeatherKind;
+use world::worlds::Stand;
 
 /// From where one starts, and when.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,10 +19,12 @@ pub struct From {
     /// How many times as fast as it is time goes by.
     pub pace: f64,
     pub clear: bool,
+    /// Where its gate is said to stand, a view of today's game compared with: today's own.
+    pub gate: Stand,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, gate: Stand::Drawn }
     }
 }
 impl From {

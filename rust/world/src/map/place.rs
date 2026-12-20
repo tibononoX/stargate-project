@@ -9,10 +9,10 @@ use serde::Serialize;
 
 use super::GlobeMap;
 use super::climate::past_noon;
-use super::covers::{QuickBiome, There, biome_at, game_biome, summer_dry};
+use super::covers::{MapCovers, QuickBiome, There, game_biome, summer_dry};
 use super::crew::Crew;
-use super::own::{FLAT, OWN_AT, Own, Rings};
-use super::rolling::{Drawn, bumped, formed_by, grows, rolled, shored};
+use super::own::{FLAT, Over, Own, Rings};
+use super::rolling::{Drawn, grows};
 use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, long};
 
 /// The steepest its region may be for its platform to sit on it, degrees.
@@ -98,12 +98,14 @@ impl<'a> Places<'a> {
     /// `gravity`: the Earth's 1; `dangers`: `dangers_of`.
     pub fn new(map: &'a GlobeMap, env: &'a Environment, gravity: f64, dangers: &[SurvivalProblem], crew: Crew<'_>) -> Places<'a> {
         let grid = Grid::new(map.size, crew);
-        let own = Own::default();
+        let own = Own::new(map.radius_km);
         let drawn = Drawn::new(map.radius_km, &own);
         let rings = Rings::new(&own, ridges_of(map), crew);
         let (able, weights) = (Vec::new(), Vec::new());
         let mut p = Places { map, env, gravity, deadly: !dangers.is_empty(), drawn, own, rings, ways: grid.ways, spots: Vec::new(), able, weights, make_do: false };
-        p.spots = crew.fill(p.ways.len(), |c| p.spot(p.ways[c]));
+        let last = p.ways.len().saturating_sub(1);
+        let eights = crew.fill(p.ways.len().div_ceil(8), |c| p.spots_of(&core::array::from_fn(|k| p.ways[(8 * c + k).min(last)])));
+        p.spots = eights.into_iter().flatten().take(p.ways.len()).collect();
         p.able = (0..p.spots.len()).filter(|c| p.spots[*c].able()).collect();
         p.make_do = p.able.is_empty();
         if p.make_do {
@@ -126,20 +128,33 @@ impl<'a> Places<'a> {
         dry.unwrap_or_else(|| (0..self.spots.len()).fold(0, |best, c| if self.spots[c].at[0] > self.spots[best].at[0] { c } else { best }))
     }
     pub fn spot(&self, up: V3) -> Spot {
+        self.spots_of(&[up; 8])[0]
+    }
+    /// Eight places at once: the land's rule is asked by eights.
+    fn spots_of(&self, ups: &[V3; 8]) -> [Spot; 8] {
+        let (map, radius_km) = (self.map, self.map.radius_km);
+        let read = |up: V3, cells: &[f32]| -> [f32; 4] {
+            let there = around(map.size, aside(up, radius_km));
+            core::array::from_fn(|k| there.mix(|c| f64::from(cells[c * 4 + k])) as f32)
+        };
+        let at = ups.map(|up| read(up, &map.cells));
+        let climate = ups.map(|up| read(up, &map.climate));
+        let belts = at.map(|at| f64::from(at[3]) * ridges_of(map));
+        let formed: [[f64; 3]; 8] = core::array::from_fn(|k| [f64::from(at[k][1]), f64::from(at[k][2]), f64::from(climate[k][1])]);
+        let over = self.own.drawn(&belts, &formed, &at.map(|at| f64::from(at[0])), self.drawn.mid);
+        core::array::from_fn(|k| self.judged(ups[k], at[k], climate[k], belts[k], &over[k]))
+    }
+    fn judged(&self, up: V3, at: [f32; 4], climate: [f32; 4], belts: f64, over: &Over) -> Spot {
+        let rugged = over.rugged;
         let (map, radius_km) = (self.map, self.map.radius_km);
         let there = around(map.size, aside(up, radius_km));
-        let read = |cells: &[f32]| -> [f32; 4] { core::array::from_fn(|k| there.mix(|c| f64::from(cells[c * 4 + k])) as f32) };
-        let (at, climate, wet) = (read(&map.cells), read(&map.climate), read(&map.wet));
-        let [above, warmth, rain, mount] = at.map(f64::from);
-        let (belts, rugged) = (mount * ridges_of(map), self.drawn.rugged(above));
+        let wet: [f32; 4] = core::array::from_fn(|k| there.mix(|c| f64::from(map.wet[c * 4 + k])) as f32);
+        let [above, warmth, _, _] = at.map(f64::from);
         // Dry as it is drawn there (its map, its rolling land, its own hills at the gate), out of a lake's water.
-        let form = formed_by(warmth, rain, f64::from(climate[1]));
-        let (relief, about) = self.own.relief(OWN_AT, belts, rugged, form.round);
-        let relief = form.footed(relief, about);
-        let stands = above + shored(above, self.drawn.mid, relief, about) + bumped(above) * self.drawn.fine > DRY && wet[0] <= at[0];
+        let stands = above + over.adds + over.bumps * self.drawn.fine > DRY && wet[0] <= at[0];
         // Its region's slope: its own relief, its map's and its rolling land's.
-        let mut tilt = self.drawn.tilt * rolled(above);
-        let (grows, e) = (grows(above, self.drawn.mid, relief), 5.0 / radius_km);
+        let mut tilt = self.drawn.tilt * over.rolls;
+        let (grows, e) = (grows(above, self.drawn.mid, over.relief), 5.0 / radius_km);
         for t in tangents(up) {
             let near = around(map.size, aside([up[0] + t[0] * e, up[1] + t[1] * e, up[2] + t[2] * e], radius_km));
             let high = f64::from(near.mix(|c| f64::from(map.cells[c * 4])) as f32);
@@ -244,7 +259,7 @@ impl<'a> Places<'a> {
     fn placed(&self, up: V3, here: &Spot, flat: f64, facing: f64) -> Placed {
         let [above, warmth, rain, belts] = here.at.map(f64::from);
         let climate = here.climate.map(f64::from);
-        let quick = biome_at(&There { above: above.max(1.0), warm: warmth, rain, climate, belts }, &self.map.kit);
+        let quick = MapCovers::new(&self.map.kit).biome_at(&There { above: above.max(1.0), warm: warmth, rain, climate, belts });
         let sunward = self.map.sunward;
         let many = |of: &dyn Fn(&Spot) -> bool| if self.make_do { 0 } else { self.able.iter().filter(|c| of(&self.spots[**c])).count() };
         Placed {

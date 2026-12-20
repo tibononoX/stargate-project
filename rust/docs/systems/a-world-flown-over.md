@@ -17,11 +17,11 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `since`, `settled`), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`); `start::From`; `shot::whole`; `tour::flown`; `live::made`.
 
-Door sum: `2b7e19bd`
+Door sum: `75867d05`
 
 ## In and out
 
-`desk --world=3000` (or `3000,planet-3000-3-moon-3`), with `--from`, `--hour`, `--now`, `--pace`, `--clear`: `--help` tells them. In the window: the keys of `Fly`, F on foot and back, PageUp and PageDown an hour later and sooner. `--tour=20`: a flight without a window, each beat timed.
+`desk --world=3000` (or `3000,planet-3000-3-moon-3`), with `--from`, `--hour`, `--now`, `--pace`, `--clear`, and `--gate` (where its gate is said to stand: a view of today's is compared at today's gate, `whole.mjs` and the test tell it from today's answers): `--help` tells them. In the window: the keys of `Fly`, F on foot and back, PageUp and PageDown an hour later and sooner. `--tour=20`: a flight without a window, each beat timed.
 
 ## How it is built
 

@@ -14,7 +14,7 @@ use rules::weather::WeatherKind;
 use serde_json::Value;
 use world::moment::{At, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
-use world::worlds::{Eye, Which, Worlds};
+use world::worlds::{Body, Eye, Stand, Which, Worlds};
 
 /// What is not told yet: the near shadows' maps, the land's own, the gate's textures, the woods' crowns as their trees' pictures have them.
 const LATER: &str = "u_sunsee u_sunsee2 u_sunsee3 u_shaded u_landSee u_landShaded u_groundMeans u_groundOn u_crowns u_crownWays u_coverCrowns u_coverBlooms u_coverFirs u_auroraOn";
@@ -45,7 +45,7 @@ fn the_card_is_told_the_land_as_today() {
         let seed = number("seed").unwrap_or(3000.0) as u32;
         let which = asked(url, "body").map_or(Which::gate(seed), |b| Which::named(seed, b).unwrap());
         let mut worlds = Worlds::new(1, 128, pool.threads());
-        let id = worlds.ask(which, Need::Ahead, &pool).unwrap();
+        let id = worlds.ask_at(which, if which.body == Body::Gate { Stand::said(today::gate(seed)) } else { Stand::Drawn }, Need::Ahead, &pool).unwrap();
         let from = Instant::now();
         while !worlds.get(id).unwrap().ready() {
             worlds.beat(&[], &pool);

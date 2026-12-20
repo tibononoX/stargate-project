@@ -9,7 +9,7 @@ architecture to get the most out of the conversion)"; "Plan it for the code to b
 **What it covers** (the owner, 2026-12-17: "It's only for Play 3D, 2D game not part of it, also multiplayer isn't a focus for now, but the architecture will need to plan for it later on"): Play in 3D alone; playing
 together is planned for, not built.
 
-**Where it stands** (branch `rust-conversion`, 2026-12-17): the trial, the ground floor (phase 1), the worlds (2), the land and sky (3) are done, but for phase 3's fresh reader. Paused till Sunday 20 December, 05:30; then phase 4. Part 06 has each one's figures. What is there now, system by system: `rust/docs/MAP.md`.
+**Where it stands** (branch `rust-conversion`, 2026-12-20): the trial, the ground floor (phase 1), the worlds (2), the land and sky (3) are done, but for phase 3's fresh reader. At work again since Sunday 20 December: `rebuild` merged in, the rules written twice made one, phase 4 begun. Part 06 has each one's figures. What is there now, system by system: `rust/docs/MAP.md`.
 The owner, 2026-12-17: "And do all phases without asking me to continue if all goes well": from phase to phase to the end of 9, where part 06's end of each is met; what stops it is in part 06, "Going on".
 Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or a guess says so.
 

@@ -5,7 +5,7 @@ use base::bytemuck;
 use base::num::V4;
 
 use super::ground::Ground;
-use super::mapped::{Gate, Mapped};
+use super::mapped::{Gate, Mapped, Stand};
 use crate::given::World_;
 use crate::map::crew::Crew;
 use crate::map::ways::{V3, aside, map_at};
@@ -28,11 +28,11 @@ pub struct Placed {
     pub(super) first: Vec<(TileKey, TileNumbers)>,
 }
 impl Placed {
-    /// Its gate drawn where one can stand; or, told a landing (latitude and longitude, degrees), there.
-    pub fn new(mapped: Arc<Mapped>, land: Option<[f64; 2]>, crew: Crew<'_>) -> Placed {
+    /// Its gate drawn where one can stand; or where `at` says.
+    pub fn new(mapped: Arc<Mapped>, at: Stand, crew: Crew<'_>) -> Placed {
         let m = &*mapped;
         let places = m.places(crew);
-        let (gate, mut first) = land.map_or_else(|| m.gate(&places), |at| (m.landing(&places, at), Vec::new()));
+        let (gate, mut first) = m.stand(&places, at);
         drop(places);
         let globe = Globe::new(&m.map, to_map(&gate.place), 0.0);
         let lattice = Lattice::new(globe.radius);

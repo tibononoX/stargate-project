@@ -18,7 +18,10 @@ for (const view of views) {
   const deg = (v) => (v * 180) / Math.PI;
   const [x, y, z] = of('u_eyeAt');
   const world = `${url.get('seed') ?? 3000}${url.has('body') ? `,${url.get('body')}` : ''}`;
-  const args = [`--world=${world}`, `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), `--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`, `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
+  // (Its gate where today's stood, where today's answers say: ours may be drawn elsewhere, a cell on a hair of a limit judged otherwise.)
+  const places = join(root, 'answers/places', `${url.get('seed') ?? 3000}.jsonl`);
+  const stood = !url.has('body') && existsSync(places) ? JSON.parse(readFileSync(places, 'utf8').split('\n')[0]).place : null;
+  const args = [`--world=${world}`, ...(stood ? [`--gate=${[...stood.up, stood.facing].join(',')}`] : []), `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), `--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`, `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
   const done = spawnSync(join(root, 'target/release/desk.exe'), args, { cwd: root, encoding: 'utf8' });
   if (done.status !== 0) console.log(`${view}: ${(done.stderr || done.stdout).slice(0, 600)}`);
   else {

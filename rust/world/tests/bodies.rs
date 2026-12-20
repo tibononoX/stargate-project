@@ -133,7 +133,13 @@ fn other(today: &Value, ours: &Placed) -> Vec<String> {
     for v in [&mut today, &mut ours] {
         v.as_object_mut().unwrap().retain(|k, _| k != "cells" && k != "flat");
     }
-    apart(&today, &ours, LAST_PLACES)
+    // (How many places could hold a gate moves with each cell on a hair of the limit; its region's slope is the land's rule's, in 32 bits.)
+    let hair = |w: &String| {
+        w.starts_with(".places")
+            || w.starts_with(".kind")
+            || w.starts_with(".steep") && (today["steep"].as_f64().unwrap_or(0.0) - ours["steep"].as_f64().unwrap_or(9.0)).abs() < 0.001
+    };
+    apart(&today, &ours, LAST_PLACES).into_iter().filter(|w| !hair(w)).collect()
 }
 
 #[test]

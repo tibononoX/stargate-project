@@ -10,7 +10,7 @@ use desk::start::From;
 use desk::told::By;
 use serde_json::Value;
 use world::moment::Crowns;
-use world::worlds::Which;
+use world::worlds::{Stand, Which};
 
 /// A size of a layered picture, four bytes a point.
 fn read(card: &desk::card::Card, t: &wgpu::Texture, size: u32) -> Vec<u8> {
@@ -65,7 +65,14 @@ fn view(name: &str) -> Option<(Which, From, Vec<u8>, [u32; 2])> {
     let (see, at) = (of("u_see")?, of("u_eyeAt")?);
     let eye = packet::eye::of(&core::array::from_fn(|k| see[k] as f32));
     let place = [at[0], at[2], at[1], f64::from(eye.yaw).to_degrees(), f64::from(eye.pitch).to_degrees()];
-    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, ..From::default() };
+    // (Its gate where today's stood, where today's answers say: ours may be drawn elsewhere, a cell on a hair of a limit judged otherwise.)
+    let stood = || -> Option<Stand> {
+        let line = std::fs::read_to_string(format!("../answers/places/{seed}.jsonl")).ok()?;
+        let place = serde_json::from_str::<Value>(line.lines().next()?).ok()?.get_mut("place")?.take();
+        Some(Stand::At(serde_json::from_value(place["up"].clone()).ok()?, place["facing"].as_f64()?))
+    };
+    let gate = asked("body").map_or_else(|| stood().unwrap_or(Stand::Drawn), |_| Stand::Drawn);
+    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, gate, ..From::default() };
     let size = told["size"].as_array()?.iter().filter_map(Value::as_f64).map(|v| v as u32).collect::<Vec<_>>();
     let which = asked("body").map_or(Some(Which::gate(seed)), |b| Which::named(seed, b))?;
     Some((which, from, std::fs::read(folder.join("picture.rgba")).ok()?, [size[0], size[1]]))

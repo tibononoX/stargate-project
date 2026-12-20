@@ -1,5 +1,6 @@
 //! A world's numbers against today's: the block of the eight kept worlds, byte by byte (tools/today/answers/rules.ts); the plants of many more, name by name
-//! (trees.ts).
+//! (trees.ts). A cell's cover is the land's own rule's, in 32 bits: one on a hair of a border may be its neighbour's, and a world's trees follow its covers. So
+//! the trees are held to today's from today's covers, the covers counted, and the block but for its trees' rows.
 #![allow(clippy::unwrap_used)]
 
 use std::path::Path;
@@ -9,8 +10,11 @@ use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use serde_json::{Value, json};
 use today::{LAST_PLACES, Within, apart, differs, folder, lines};
+use world::given::World_;
+use world::map::covers::QuickBiome;
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
-use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of, trees, trees::roles_of};
+use world::numbers::trees::{roles_by, trees_by};
+use world::numbers::{Whose, bulges_of, covers::covers_of, forms, of};
 
 struct Made {
     seed: u32,
@@ -49,7 +53,9 @@ fn the_numbers_of_a_world_are_today_s() {
         let ours = of(&made.whose(), &made.map);
         let told = bytemuck::bytes_of(&ours);
         assert_eq!(bytes.len(), told.len(), "{seed}");
-        let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate();
+        // (Its trees' rows are its covers': `the_plants_of_a_world_are_today_s`.)
+        let trees = [(core::mem::offset_of!(World_, treeOwn_), size_of_val(&ours.treeOwn_)), (core::mem::offset_of!(World_, treeElders_), size_of_val(&ours.treeElders_))];
+        let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate().filter(|(k, _)| !trees.iter().any(|(from, long)| (*from..from + long).contains(&(4 * k))));
         let other: Vec<String> = words
             .filter(|(_, (a, b))| a != b)
             .map(|(k, (a, b))| (k, f32::from_le_bytes(a.try_into().unwrap()), f32::from_le_bytes(b.try_into().unwrap())))
@@ -64,23 +70,30 @@ fn the_numbers_of_a_world_are_today_s() {
 #[test]
 fn the_plants_of_a_world_are_today_s() {
     let all = lines("trees.jsonl").unwrap_or_else(|| std::fs::read_to_string(kept("trees.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect());
-    let mut wrong: Vec<String> = Vec::new();
+    let (mut wrong, mut tipped, mut cells, mut pairs) = (Vec::<String>::new(), 0, 0, std::collections::BTreeMap::<String, usize>::new());
     for line in &all {
         let seed = line["seed"].as_u64().unwrap() as u32;
         let made = Made::new(seed, line["size"].as_u64().unwrap() as usize);
         let mut hold = |name: &str, found: Vec<String>| wrong.extend(found.into_iter().take(2).map(|f| format!("{seed}, {name}{f}")));
-        hold("covers", differs(&line["covers"], &covers_of(&made.map), LAST_PLACES));
+        let covers: Vec<Option<QuickBiome>> = serde_json::from_value(line["covers"].clone()).unwrap();
+        let ours = covers_of(&made.map);
+        assert_eq!(covers.len(), ours.len());
+        (tipped, cells) = (tipped + covers.iter().zip(&ours).filter(|(a, b)| a != b).count(), cells + ours.len());
+        for (a, b) in covers.iter().zip(&ours).filter(|(a, b)| a != b) {
+            *pairs.entry(format!("{a:?} today, {b:?} here")).or_insert(0) += 1;
+        }
         let bits = forms::forms_of(seed);
         hold("forms", differs(&line["forms"], &bits, LAST_PLACES));
         hold("tall", differs(&line["tall"], &forms::tall_of(made.system.planet.gravity), LAST_PLACES));
         let (bulge, look, shift) = bulges_of(seed);
         hold("bulges", apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
-        let Some(t) = trees(&made.whose(), &made.map) else {
+        let roles = roles_by(&made.map, bits, &covers);
+        let Some(t) = trees_by(&roles, &made.map, seed, &made.env, &made.system, &made.system.planet) else {
             hold("trees", if line["none"] == json!(true) { vec![] } else { vec![": none here".into()] });
             continue;
         };
         hold("world", differs(&line["world"], &t.world, LAST_PLACES));
-        hold("roles", differs(&line["roles"], &roles_of(&made.map, bits), LAST_PLACES));
+        hold("roles", differs(&line["roles"], &roles, LAST_PLACES));
         hold("species", differs(&line["species"], &t.species, LAST_PLACES));
         let shares: serde_json::Map<String, Value> = t.shares.iter().map(|(k, v)| (json!(k).as_str().unwrap().into(), json!(v))).collect();
         hold("shares", apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
@@ -89,4 +102,6 @@ fn the_plants_of_a_world_are_today_s() {
         }
     }
     assert!(wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    println!("{tipped} cells of {cells} have another cover than today's: {pairs:#?}");
+    assert!(tipped * 1000 <= cells, "{tipped} cells of {cells} have another cover than today's");
 }

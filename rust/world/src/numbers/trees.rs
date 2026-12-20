@@ -79,10 +79,14 @@ struct Sum([f64; 7]);
 
 /// Every so many of the map's cells asked which kinds its rule grows there, and in the covers beside it that are on no map. In the order they are met.
 pub fn roles_of(map: &GlobeMap, forms: i32) -> Vec<(Kind, Role)> {
-    let (covers, areas) = (covers_of(map), cell_areas(map.size));
+    roles_by(map, forms, &covers_of(map))
+}
+/// The same, its cells' covers told.
+pub fn roles_by(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> Vec<(Kind, Role)> {
+    let areas = cell_areas(map.size);
     let every = 1f64.max(round(covers.len() as f64 / 9000.0)) as usize;
     let grows = map.kit.no_water < 0.5 && map.kit.no_plants < 0.5;
-    let beside = if grows { off_maps(&covers, !map.fires.is_empty()) } else { Vec::new() };
+    let beside = if grows { off_maps(covers, !map.fires.is_empty()) } else { Vec::new() };
     let mut sums: Vec<(Kind, Sum)> = Vec::new();
     for (c, on) in covers.iter().enumerate().step_by(every) {
         let Some(on) = *on else { continue };
@@ -166,11 +170,14 @@ pub struct WorldTrees {
 
 /// None where nothing grows.
 pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
+    trees_by(&roles_of(map, forms), map, seed, env, system, body)
+}
+/// The same, by the kinds its covers grow (`roles_of`).
+pub fn trees_by(roles: &[(Kind, Role)], map: &GlobeMap, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
     if map.kit.no_plants > 0.5 {
         return None;
     }
     let world = TreeWorld::of(env, system, body);
-    let roles = roles_of(map, forms);
     let role = |kind: Kind| roles.iter().find(|(k, _)| *k == kind).map(|(_, role)| role);
     let none = [0f32; KINDS];
     let mut t = WorldTrees { world, species: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none };

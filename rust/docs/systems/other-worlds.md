@@ -23,7 +23,7 @@ In: a gate's environment, its star system and its seed, and which body. Out: an 
 
 - A planet: its air, its size, its mass, its day are the system's; its biome is drawn by that air and its warmth, as a gate's is for its own. One that always faces its star has its sun over its equator, at its prime meridian.
 - A moon: its ground by its surface (rock, dark, ice, sulphur, haze); its day one round of its planet, its year its planet's; no tides of its own.
-- A world that has no gate is placed as if it had, on a place drawn by its own seed; or where one comes down (`Worlds::ask_at`), whatever the ground.
+- A world that has no gate is placed as if it had, on a place drawn by its own seed; or where one comes down (`Worlds::ask_at`, `Stand::Landing`), whatever the ground.
 
 ## What is modular
 

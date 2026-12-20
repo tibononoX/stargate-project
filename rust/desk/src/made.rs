@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
-use world::worlds::{Eye, Placed, Squares, Which, World, Worlds};
+use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 
 /// A world not there in so long never will be.
 pub const LONG: Duration = Duration::from_secs(60);
@@ -17,10 +17,10 @@ pub struct Made {
 }
 impl Made {
     /// Waited for, with room for so many squares.
-    pub fn new(which: Which, squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
+    pub fn new(which: Which, gate: Stand, squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
         let mut worlds = Worlds::new(1, squares, pool.threads());
-        let id = worlds.ask(which, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
+        let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {
             worlds.beat(&[], pool);

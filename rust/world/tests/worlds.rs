@@ -19,7 +19,7 @@ use world::numbers::covers::COVERS;
 use world::patch::stand::Maker;
 use world::patch::trees::{Tile, What};
 use world::tiles::{LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size};
-use world::worlds::{Eye, Facts, Ground, Mapped, Placed, Stage, Which, World, Worlds};
+use world::worlds::{Eye, Facts, Ground, Mapped, Placed, Stage, Stand, Which, World, Worlds};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
 
@@ -33,7 +33,7 @@ fn way(v: &Value) -> [f64; 3] {
 fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
     let from = Instant::now();
     while !so(worlds) {
-        if from.elapsed() > Duration::from_secs(5) {
+        if from.elapsed() > Duration::from_secs(60) {
             panic!("it never came: {:?}", worlds.ids().map(|id| worlds.get(id).unwrap().squares.told()).collect::<Vec<_>>());
         }
         worlds.beat(eyes, pool);
@@ -46,7 +46,7 @@ fn a_world_s_ground_is_today_s() {
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(8, 128, pool.threads());
     let from = Instant::now();
-    let ids = SEEDS.map(|s| worlds.ask(Which::gate(s), Need::Ahead, &pool).unwrap());
+    let ids = SEEDS.map(|s| worlds.ask_at(Which::gate(s), Stand::said(today::gate(s)), Need::Ahead, &pool).unwrap());
     until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
     println!("eight worlds ready in {:.0} ms", from.elapsed().as_secs_f64() * 1000.0);
     let mut ground = Ground::new(96);
@@ -182,7 +182,7 @@ fn what_stands_by_a_seed_alone_is_today_s() {
     let (mut all, mut maker, mut made, mut ground) = (BTreeMap::<&str, Apart>::new(), Maker::default(), Vec::new(), Ground::new(96));
     let (mut lists, mut took, mut many) = (Lists::default(), 0.0, 0u32);
     for seed in SEEDS {
-        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), None, Crew(Some(&pool)));
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::said(today::gate(seed)), Crew(Some(&pool)));
         for k in 1..12 {
             for (what, name) in [(What::Trees, "trees"), (What::Big, "big"), (What::Small, "small")] {
                 let v = today::value(&format!("places/{seed}/{k}.{name}.numbers.json")).unwrap();

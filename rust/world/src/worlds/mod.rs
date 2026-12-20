@@ -12,7 +12,7 @@ use base::table::{Id, Table};
 
 pub use facts::Facts;
 pub use ground::{Ground, Here};
-pub use mapped::{Gate, Mapped};
+pub use mapped::{Gate, Mapped, Stand};
 pub use placed::Placed;
 pub use squares::{Eye, Makers, NONE, Squares, Worth, reach_of};
 
@@ -36,8 +36,7 @@ enum Next {
 }
 pub struct World {
     pub which: Which,
-    /// Where one comes down on it, degrees; none: a place drawn as a gate's is.
-    land: Option<[f64; 2]>,
+    land: Stand,
     pub stage: Stage,
     next: Next,
     need: Need,
@@ -98,10 +97,10 @@ impl Worlds {
     /// A world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more, or no such
     /// world to stand on (`Facts::new`).
     pub fn ask(&mut self, which: Which, need: Need, pool: &Pool) -> Option<Id<World>> {
-        self.ask_at(which, None, need, pool)
+        self.ask_at(which, Stand::Drawn, need, pool)
     }
-    /// The same, placed where one comes down on it: latitude and longitude, degrees. One that there is already stays placed as it was.
-    pub fn ask_at(&mut self, which: Which, land: Option<[f64; 2]>, need: Need, pool: &Pool) -> Option<Id<World>> {
+    /// The same, placed where `land` says. One that there is already stays placed as it was.
+    pub fn ask_at(&mut self, which: Which, land: Stand, need: Need, pool: &Pool) -> Option<Id<World>> {
         if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.which == which)) {
             return Some(*id);
         }

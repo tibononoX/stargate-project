@@ -20,6 +20,18 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("under", &[Entry { name: "underCell", same: &["b"] }]),
     ("ground", &[Entry { name: "groundHere", same: &[] }, Entry { name: "heightAt", same: &["px"] }, Entry { name: "bedAt", same: &[] }]),
     ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
+    ("mapCover", &[Entry { name: "coverMost", same: &[] }]),
+    (
+        "gateLand",
+        &[
+            Entry { name: "gateRelief", same: &[] },
+            Entry { name: "gateBare", same: &[] },
+            Entry { name: "gateFine", same: &[] },
+            Entry { name: "gateNoise", same: &["i", "n"] },
+            Entry { name: "gateOver", same: &[] },
+            Entry { name: "gateCut", same: &[] },
+        ],
+    ),
 ];
 /// What the card reads from pictures, the processor reads from lists.
 const SWAPS: [(&str, &str); 1] = [("bound", "boundLists")];

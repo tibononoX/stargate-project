@@ -10,9 +10,9 @@ What today's TypeScript answers, at one commit, written down as it is: what the 
 - `tools/today/answers/*`
 - `today/src/lib.rs`
 
-**Door**: in tests, `today::lines`, `value`, `list`, `differs`, `lists`, `Within`; to write them, `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
+**Door**: in tests, `today::lines`, `value`, `list`, `differs`, `lists`, `Within`, `gate` (where today's game has a seed's gate); to write them, `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
 
-Door sum: `007614d9`
+Door sum: `2112f166`
 
 ## In and out
 

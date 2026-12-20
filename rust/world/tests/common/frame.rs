@@ -7,12 +7,16 @@ use base::jobs::Pool;
 use world::given::Frame;
 use world::map::crew::Crew;
 use world::sky::Sky;
-use world::worlds::{Facts, Mapped, Placed, Which};
+use world::worlds::{Body, Facts, Mapped, Placed, Stand, Which};
 
-/// A world with its gate placed, and its sky.
+/// A world with its gate placed where today's stood, and its sky.
 #[allow(dead_code)]
 pub fn world(which: Which, pool: &Pool) -> (Placed, Sky) {
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))), None, Crew(Some(pool)));
+    let p = Placed::new(
+        Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))),
+        if which.body == Body::Gate { Stand::said(today::gate(which.seed)) } else { Stand::Drawn },
+        Crew(Some(pool)),
+    );
     let sky = Sky::new(&p).unwrap();
     (p, sky)
 }

@@ -1,4 +1,4 @@
-use world::worlds::Which;
+use world::worlds::{Stand, Which};
 
 use crate::start::From;
 
@@ -14,6 +14,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
+  --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
@@ -84,6 +85,11 @@ impl Told {
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => t.world = Some(which(value).ok_or_else(wrong)?),
+                "--gate" => {
+                    let v: Vec<f64> = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?;
+                    let [x, y, z, facing] = v[..] else { return Err(wrong()) };
+                    t.from.gate = Stand::At([x, y, z], facing);
+                }
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
                 "--lights" => {

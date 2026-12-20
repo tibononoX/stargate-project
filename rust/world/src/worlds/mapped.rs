@@ -38,10 +38,22 @@ impl Mapped {
         Places::new(&self.map, &f.env, f.body.gravity, &f.dangers(), crew)
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
+    pub fn stand(&self, places: &Places<'_>, at: Stand) -> (Gate, Vec<(TileKey, TileNumbers)>) {
+        match at {
+            Stand::Drawn => self.gate(places),
+            Stand::Landing(at) => (self.landing(places, at), Vec::new()),
+            Stand::At(up, facing) => (self.stated(places, up, facing), Vec::new()),
+        }
+    }
     pub fn gate(&self, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
         let mut under = Underfoot::new(&self.plan, &self.map, &self.planes);
         let place = places.draw(self.facts.seed, |d| off_fires(&self.map.fires, d, self.map.radius_km * 1000.0), Some(&mut under));
         (Gate { env: placed_environment(&self.facts.env, &place), place }, under.into_tiles())
+    }
+    /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
+    pub fn stated(&self, places: &Places<'_>, up: [f64; 3], facing: f64) -> Gate {
+        let place = places.place_at(up, facing);
+        Gate { env: placed_environment(&self.facts.env, &place), place }
     }
     /// The place one comes down at: its latitude and its longitude, degrees, whatever its ground.
     pub fn landing(&self, places: &Places<'_>, [latitude, longitude]: [f64; 2]) -> Gate {
@@ -55,6 +67,21 @@ impl Mapped {
     }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out);
+    }
+}
+/// Where one stands on a world: where its seed draws its gate; where one comes down (latitude and longitude, degrees); or where its gate is said to be (the
+/// way to it from its middle, how it faces, radians), as a comparison with today's game says where today's stood.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Stand {
+    #[default]
+    Drawn,
+    Landing([f64; 2]),
+    At([f64; 3], f64),
+}
+impl Stand {
+    /// Where a gate is said to stand; nothing said: drawn.
+    pub fn said(at: Option<([f64; 3], f64)>) -> Stand {
+        at.map_or(Stand::Drawn, |(up, facing)| Stand::At(up, facing))
     }
 }
 /// Where its gate stands (on a world without one, where one comes down), and its environment there.

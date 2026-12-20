@@ -1,6 +1,6 @@
 # 08. Better land and details: how, and when
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **The plan in the main folder (docs/RUST_PLAN.md and all of docs/rust-plan/) was put right with this on 2026-12-17, from 314e86c5: copy it whole into the branch, then take this sentence out.** Asked by the owner, 2026-12-17: how each improvement to the land fits the new architecture, and whether it comes **during** the conversion or **after** it ("instead of writing old code might just be better to
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner, 2026-12-17: how each improvement to the land fits the new architecture, and whether it comes **during** the conversion or **after** it ("instead of writing old code might just be better to
 upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 6 included. Nothing here is built yet; hours are guesses.
 
 ## The answer

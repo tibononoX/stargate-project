@@ -54,7 +54,7 @@ impl Flown {
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
-        let (made, place) = Made::new(which, SQUARES, pool)?;
+        let (made, place) = Made::new(which, from.gate, SQUARES, pool)?;
         let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust)?;

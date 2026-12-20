@@ -1,8 +1,7 @@
 use base::sums::pow;
 use serde::{Serialize, Serializer};
 
-use super::weights::{Here, cover_at};
-use crate::map::covers::{QuickBiome, QuickBiome as Q};
+use crate::map::covers::{MapCovers, QuickBiome, QuickBiome as Q, There};
 use crate::map::{GlobeMap, WET};
 
 /// What covers a place: one of the map's, or one too narrow for its cells, by water or by fire.
@@ -129,7 +128,7 @@ pub fn off_maps(covers: &[Option<QuickBiome>], live: bool) -> Vec<(Cover, &'stat
 
 /// Each cell's, the one the land's rules give most of it, no border broken; none: under its sea.
 pub fn covers_of(map: &GlobeMap) -> Vec<Option<QuickBiome>> {
-    let dry = map.kit.no_water > 0.5;
+    let (dry, by) = (map.kit.no_water > 0.5, MapCovers::new(&map.kit));
     let cell = |c: usize| {
         let o = c * 4;
         let at = |list: &[f32], k: usize| f64::from(list[o + k]);
@@ -141,7 +140,7 @@ pub fn covers_of(map: &GlobeMap) -> Vec<Option<QuickBiome>> {
         let above = if dry { at(&map.cells, 0) } else { at(&map.cells, 0).max(1.8) };
         let half = at(&map.climate, 0);
         let (term, driest) = (at(&map.climate, 1), at(&map.climate, 2));
-        Some(cover_at(&Here { summer: at(&map.cells, 1) + half, half, rain: at(&map.cells, 2), term, driest, belts: at(&map.cells, 3), above }, &map.kit))
+        Some(by.cover_at(&There { above, warm: at(&map.cells, 1), rain: at(&map.cells, 2), climate: [half, term, driest, 0.0], belts: at(&map.cells, 3) }))
     };
     (0..map.cells.len() / 4).map(cell).collect()
 }

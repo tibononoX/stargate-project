@@ -44,7 +44,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check)
 2. A crate uses only those the table lets it. (the docs' check)
 3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing; but as a world's stage ends, when another is asked for or comes. (memory: `a_frame_asks_for_no_memory`, `a_beat_of_worlds_asks_for_no_memory`, `a_beat_of_a_whole_world_asks_for_no_memory`, of the frame's own thread; the rest: read)
-4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`) Two are still twice, till today's game need not be matched: [the gate's place](systems/the-gates-place.md).
+4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`) What is still held twice, each with its reason: [the gate's place](systems/the-gates-place.md) (the rolling land's search), [a world's numbers](systems/a-worlds-numbers.md) (the trees' kinds, till phase 4 moves them).
 5. What a player can touch is worked out by the processor alone: the rules as Rust, and `base`'s `sums`. (read; the ground one stands on: `a_floor_goes_through_its_points`)
 6. `draw` reads the packet and what it was given, nothing else. (read: it may know `rules` and `world` for their types, never ask them for anything)
 7. All that is on the card can be made again. (`a_lost_card_is_met`)

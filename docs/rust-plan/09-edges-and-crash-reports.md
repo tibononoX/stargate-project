@@ -1,6 +1,6 @@
 # 09. Smooth edges, DLSS, crash reports, menus
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **The plan in the main folder (docs/RUST_PLAN.md and all of docs/rust-plan/) was put right with this on 2026-12-17, from 314e86c5: copy it whole into the branch, then take this sentence out.** Agreed by the owner, 2026-12-17: "Yes add it to the plan. And today's method must go anyway". Nothing here is built yet; hours are guesses.
+Part of [RUST_PLAN](../RUST_PLAN.md). Agreed by the owner, 2026-12-17: "Yes add it to the plan. And today's method must go anyway". Nothing here is built yet; hours are guesses.
 
 | | What | When | Time |
 |---|---|---|---|

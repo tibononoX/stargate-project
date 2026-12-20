@@ -53,7 +53,7 @@ impl Globe {
             turn,
             land: [sea, ridges_of(map), map.land.lapse / 1000.0],
             fires: map.fires.iter().map(|v| Fire::on(v, radius, |d| off_map(&turn, d))).collect(),
-            fine: Own::default().fine(OWN_AT),
+            fine: Own::new(map.radius_km).fine(),
             mid: mid_shift(radius),
             relief: core::array::from_fn(|i| scaled(RELIEF_TURN + i, if i < SIZES.len() { SIZES[i] } else { CRATER_CELLS[i - SIZES.len()] })),
             looks: core::array::from_fn(|i| scaled(LOOK_TURN + i, LOOKS[i])),

@@ -1,12 +1,14 @@
-use base::sums;
+use base::bytemuck::Zeroable;
+use base::num::{V2, V4};
 use rules::environment::Biome;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::climate::wet_enough;
 use super::kit::KitNumbers;
+use crate::given::World_;
+use crate::mapCover::one::State;
 
 /// What a place is: the sea, its ice, or the cover the land's rules give most of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum QuickBiome {
     Sea,
@@ -51,19 +53,33 @@ pub enum QuickBiome {
 }
 use QuickBiome::*;
 
-/// The mean warmth of the part of the year warmer than what things grow from, °C: its yearly mean, half its swing.
-fn growing_warmth(mean: f64, half: f64) -> f64 {
-    const GROWS: f64 = 0.9;
-    let a = half.abs().max(0.01);
-    match (GROWS - mean) / a {
-        c if c <= -1.0 => mean,
-        c if c >= 1.0 => GROWS - 5.0,
-        c => {
-            let t0 = sums::acos(c);
-            mean + (a * sums::sin(t0)) / t0
-        }
-    }
-}
+/// Those of a map, each at its number in the land's table.
+const TABLE: [QuickBiome; 24] = [
+    Ice,
+    BareRock,
+    Tundra,
+    Taiga,
+    Woods,
+    Meadows,
+    Steppe,
+    Savanna,
+    Jungle,
+    Desert,
+    Badlands,
+    HighGround,
+    LavaPlain,
+    FrostBrokenStone,
+    DriedSeaBed,
+    SandSea,
+    Beach,
+    PolarDesert,
+    ColdDesert,
+    TussockMoor,
+    EvergreenForest,
+    Mediterranean,
+    HeathAndMoor,
+    TemperateRainforest,
+];
 
 /// A place by its map: its height over its sea, m; its year's warmth, °C; its rain, m a year; its climate there (`GlobeMap::climate`); how mountainous.
 #[derive(Clone, Copy, Debug)]
@@ -74,105 +90,30 @@ pub struct There {
     pub climate: [f64; 4],
     pub belts: f64,
 }
-/// The biome there: the chain of the land's covers, the first that holds, without the field that breaks their borders nor what water or fire lays.
-pub fn biome_at(p: &There, kit: &KitNumbers) -> QuickBiome {
-    let [half, term, driest, _] = p.climate;
-    let summer = p.warm + half;
-    if p.above <= 0.0 && kit.no_water < 0.5 {
-        return if summer < 0.5 { SeaIce } else { Sea };
-    }
-    if kit.no_water > 0.5 {
-        return match p.above {
-            _ if summer <= kit.caps => Ice,
-            a if a <= kit.old_sea => DriedSeaBed,
-            a if a >= kit.high => HighGround,
-            _ => LavaPlain,
-        };
-    }
-    let warm = summer - half;
-    Year { summer, warm, winter: warm - half, above: p.above, term, rain: p.rain, belts: p.belts, driest }.cover(kit.no_plants > 0.5)
+/// A world's covers by its map: the land's own rule (`rules/mapCover.wgsl`), told what the world can have.
+pub struct MapCovers {
+    world: World_,
+    sealess: bool,
 }
-/// What lies where a cover's plants would, on a world that has none.
-fn unplanted(cover: QuickBiome) -> QuickBiome {
-    match cover {
-        Tundra | Taiga | TussockMoor => FrostBrokenStone,
-        Woods | Meadows | Steppe | Savanna | Jungle | EvergreenForest | Mediterranean | HeathAndMoor | TemperateRainforest => Badlands,
-        bare => bare,
+impl MapCovers {
+    pub fn new(kit: &KitNumbers) -> MapCovers {
+        let mut world = World_::zeroed();
+        world.kit_ = V4::new(kit.no_water as f32, kit.no_plants as f32, kit.caps as f32, kit.high as f32);
+        world.oldSea_ = kit.old_sea as f32;
+        MapCovers { world, sealess: kit.no_water > 0.5 }
     }
-}
-/// A place's climate as the choice reads it: its summer's, its year's and its winter's warmth, °C.
-struct Year {
-    summer: f64,
-    warm: f64,
-    winter: f64,
-    above: f64,
-    term: f64,
-    rain: f64,
-    belts: f64,
-    driest: f64,
-}
-impl Year {
-    /// Its rain over its dry edge.
-    fn wets(&self) -> f64 {
-        self.rain / (0.02 * self.warm + self.term).max(0.02)
+    /// The cover that has most of a place of its land, no border broken, without what water or fire lays.
+    pub fn cover_at(&self, p: &There) -> QuickBiome {
+        let [half, term, driest, _] = p.climate.map(|c| c as f32);
+        let most = State::new(&self.world).coverMost(p.warm as f32 + half, half, p.rain as f32, V2::new(term, driest), p.belts as f32, p.above as f32);
+        TABLE[most as usize % TABLE.len()]
     }
-    fn cover(&self, bare: bool) -> QuickBiome {
-        let dry = if bare { unplanted(self.behind()) } else { self.behind() };
-        match () {
-            () if self.summer <= -1.0 => Ice,
-            () if self.summer <= 3.0 && self.above <= 1100.0 => PolarDesert,
-            () if self.summer <= 3.0 => BareRock,
-            // (The first metres over the sea: at one metre, half of it, which the covers before the beach in their table have.)
-            () if self.above < 1.0 || self.above == 1.0 && dry as u8 > Beach as u8 => Beach,
-            () => dry,
-        }
-    }
-    /// Behind its beaches.
-    fn behind(&self) -> QuickBiome {
-        let wets = self.wets();
-        if wets <= 0.5 {
-            return match () {
-                () if wets <= 0.085 => SandSea,
-                () if self.warm <= 12.0 => ColdDesert,
-                () => Desert,
-            };
-        }
-        let swing = self.summer - self.warm;
-        // Woods where the growing season is warm enough for trees and it rains enough.
-        let mass = 0.0065 * 300.0 * self.belts.max(0.0).min(1.0);
-        let forest = growing_warmth(self.warm, swing) + mass >= 6.4 && wets >= 1.88;
-        let dry_summer = self.term <= 0.07;
-        let rain_dry = dry_summer && self.warm >= 3.0 && self.warm <= 13.0 && self.rain >= 0.8;
-        let mild = self.winter >= -3.0 && self.winter <= 18.0 && self.summer >= 17.0;
-        if dry_summer && mild && wets >= 0.75 && !(forest && rain_dry) {
-            return Mediterranean;
-        }
-        if forest {
-            let rain_wet = self.rain >= 1.5 && self.summer <= 23.0 && swing <= 11.0;
-            return self.forest(swing, rain_wet || rain_dry);
-        }
-        match () {
-            // (Too cold for trees: tussock moor where it has hardly a season and is wet.)
-            () if self.summer <= 8.0 && swing <= 6.0 && wets >= 1.0 => TussockMoor,
-            () if self.summer <= 8.0 => Tundra,
-            () if (wets <= 1.0 || self.winter >= 18.0) && self.warm >= 18.0 => Savanna,
-            () if wets <= 1.0 || self.winter >= 18.0 => Steppe,
-            () => Meadows,
-        }
-    }
-    fn forest(&self, swing: f64, soaked: bool) -> QuickBiome {
-        // (How much its driest month lacks of being wet enough, mm.)
-        let lacks = wet_enough(self.rain * 1000.0) - (self.rain * self.driest * 1000.0) / 12.0;
-        match () {
-            () if self.warm <= -1.0 => Taiga,
-            () if self.winter >= 18.0 && lacks <= 0.0 => Jungle,
-            () if self.winter >= 18.0 => Savanna,
-            // (A cloud forest's climate stays woods, its mossy trees there.)
-            () if swing <= 2.5 && self.warm >= 9.0 && self.above >= 900.0 => Woods,
-            () if swing <= 9.0 && self.summer <= 16.5 && self.warm >= 3.0 && self.rain >= 0.9 => HeathAndMoor,
-            () if soaked => TemperateRainforest,
-            () if self.winter >= 4.0 => EvergreenForest,
-            () => Woods,
+    /// The biome there: its sea, its sea's ice, or its land's cover.
+    pub fn biome_at(&self, p: &There) -> QuickBiome {
+        match p.above <= 0.0 && !self.sealess {
+            true if p.warm + p.climate[0] < 0.5 => SeaIce,
+            true => Sea,
+            false => self.cover_at(p),
         }
     }
 }

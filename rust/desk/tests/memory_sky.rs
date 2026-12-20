@@ -12,13 +12,13 @@ use world::given::Frame;
 use world::map::crew::Crew;
 use world::sky::given::{Seen, give_light};
 use world::sky::{Eye, Hour, Sky};
-use world::worlds::{Facts, Mapped, Placed, Which};
+use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 /// A world's sky, its light and its numbers, an hour after another, from the ground and from space: once its lists are filled they ask for no more.
 #[test]
 fn a_sky_asks_for_no_memory() {
     let pool = Pool::new(4);
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(114)).expect("a gate's")), Crew(Some(&pool)))), None, Crew(Some(&pool)));
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(114)).expect("a gate's")), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
     let sky = Sky::new(&p).expect("its sky");
     let table = world::sky::light::SkyLight { values: vec![[0.1; 3]; 1024], top: sky.air.top };
     let (mut hour, mut frame, mut tones) = (Hour::default(), Box::new(<Frame as base::bytemuck::Zeroable>::zeroed()), Box::new([[0.0; 3]; 192]));
