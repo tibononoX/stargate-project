@@ -205,7 +205,7 @@ fn main_() {
     if (fr.u_farAir.w > 0.5) {
       airTo(way, off, v_at.y, &through, &inAir);
     } else {
-      airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z), &through, &inAir);
+      airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &inAir);
     }
     // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
     // Before, its colour seen through the air greyed, the air's light laid over as a screen.)

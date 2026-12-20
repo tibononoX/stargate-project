@@ -14,6 +14,7 @@ Today's GLSL turned into WGSL modules, so that the land is drawn as it is now fr
 - `tools/today/kinds.mjs`
 - `tools/today/blocks.mjs`
 - `tools/today/modules.mjs`
+- `tools/today/lean.mjs`
 - `tools/today/nearPacked.mjs`
 - `tools/today/places.ts`
 
@@ -30,6 +31,8 @@ In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sourc
 `toWgsl.mjs` reads GLSL into its parts and writes them anew. The forest's programs come after the land's (`FOREST`: the trees' corners and pixels, `pass/trees_corners` and `pass/trees`, from the texts `shots.mjs` writes): what only they tell goes in `made/flora`; what they name as the land's passes do and tell otherwise (a corner's `landOpen`, the lamps' light since lava lights too, `v_k`), or name as the land's passes name a number of their own (`h`, `cut`, `year`), is told under a name of its own, ending in `_trees`, so that no module of the land's or of the rules' moves. What a tree's draw is told of its own (`TREE`) is in a block apart, `Tree`, as `tr`; which of its two passes it is (`u_early`) is asked of its program (`isEarly_`). `modules.mjs` puts side by side the same function of every program: one text for all where they agree, a program's own where they do not; what a world has or lacks, once a `#define`, is asked of its numbers.
 
 ## What is modular
+
+One thing is changed in what it writes (`lean.mjs`, plan part 11, B6): where today's picks how the air's steps lean along a ray by whether the eye is inside the air, in one frame, the lean goes from the one to the other through even steps as the eye rises from a quarter of the air's height to its top; under that and outside the air it is today's.
 
 What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes (`TAKEN`: `pass/classify`, and `pass/copy`, gone). `nearPacked.mjs` makes one module from two of those: today's near program with its numbers read from the packed picture as the far colour's are (`made/near_packed`), and from it the near ground painted from above (`made/ring_paint`) and the near colour that reads the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)); run at the end of `modules.mjs`.
 

@@ -618,7 +618,7 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
   var light: vec3f;
   let inside: bool = length(o) - 1.0 < fr.u_airs.z;
   if (hits) {
-    airLight(o, d, air.x, land.x, 16, select(-1.7, 1.7, inside), &through, &light);
+    airLight(o, d, air.x, land.x, 16, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, (length(o) - 1.0))) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, (length(o) - 1.0)))))), &through, &light);
   } else {
     // (Along the limb, closer steps on each side of where the way passes nearest the ground, where its air is thickest: no rings.)
     let mid: f32 = clamp(-dot(o, d), air.x, air.y);

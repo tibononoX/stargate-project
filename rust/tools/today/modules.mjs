@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { blockText, laidOut } from './blocks.mjs';
 import { items } from './items.mjs';
 import { translated } from './toWgsl.mjs';
+import { leant } from './lean.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const dir = resolve(process.argv[2] ?? join(root, 'worlds/1km'));
@@ -313,7 +314,7 @@ for (const [m, list] of modules) {
   const own = (s, n) => (run.has(n) && (!m.startsWith('pass/') || PLACES.includes(m.slice(5))) ? s.replace(SUMS, '$1_(') : s);
   if (ours && list.some((i) => own(i.text, i.n) !== i.text)) uses.add('sums');
   const text = `// Made from the game's shaders by tools/today/modules.mjs.\n${uses.size ? `//! uses: ${[...uses].sort().join(', ')}\n` : ''}\n${list.map((i) => i.notes + own(i.text, i.n)).join('\n\n')}\n`;
-  writeFileSync(join(withRules.has(m) ? ruled : made, `${m.replace('/', '_')}.wgsl`), text);
+  writeFileSync(join(withRules.has(m) ? ruled : made, `${m.replace('/', '_')}.wgsl`), leant(text));
 }
 writeFileSync(join(made, 'inputs.txt'), `${passes.map((p) => `${p.name} in ${p.t.inputs.map((i) => `${i.name}:${i.type}${i.flat ? ':flat' : ''}`).join(' ')}`).join('\n')}\n`);
 console.log([...modules].map(([m, l]) => `${m} ${l.length}, ${l.reduce((n, i) => n + i.text.split('\n').length, 0)} lines`).join('; '));

@@ -17,7 +17,7 @@ fn main_() {
   var through: vec3f;
   var light: vec3f;
   let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
-  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z), &through, &light);
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &light);
   o = vec4f(select(light / max(fr.u_farAir.z, 1e-6), through, lets), 1.0);
 }
 
