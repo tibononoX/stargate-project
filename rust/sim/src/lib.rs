@@ -16,6 +16,7 @@ pub mod horizon;
 pub mod met;
 pub mod near;
 pub mod passing;
+pub mod person;
 pub mod rig;
 pub mod ship;
 pub mod space;

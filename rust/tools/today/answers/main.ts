@@ -75,6 +75,10 @@ if (first === 'world') {
   // (What the card is told as Play in 3D draws its gate's kawoosh: `... main.ts vortexDrawn [folder]`. Some seconds.)
   (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
   await (await import('./vortexDrawn.ts')).vortexDrawn(new Out(resolve(top, folder)), top);
+} else if (first === 'personDrawn') {
+  // (Today's character: his model, his recorded motion, his body in motion, and what the card is told as he is drawn: `... main.ts personDrawn [folder]`. A minute or so.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  await (await import('./personDrawn.ts')).personDrawn(new Out(resolve(top, folder)), top);
 } else if (first === 'tripDrawn') {
   // (A trip through the wormhole, moment by moment, and what the card is told as it is drawn: `... main.ts tripDrawn [folder]`. Some ten seconds.)
   (await import('./tripDrawn.ts')).tripDrawn(new Out(resolve(top, folder)));

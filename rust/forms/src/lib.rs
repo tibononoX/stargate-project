@@ -8,6 +8,7 @@ pub mod dhd;
 pub mod grow;
 pub mod leaf;
 pub mod mesh;
+pub mod person;
 pub mod pigment;
 pub mod place;
 pub mod rocks;
