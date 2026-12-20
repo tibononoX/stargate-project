@@ -35,6 +35,8 @@ pub struct Here {
     pub summer: f32,
     pub rain: f32,
     pub half: f32,
+    /// What its rain's season adds to its dry edge.
+    pub term: f32,
     /// The cover that has the most of it; how it slopes, rise over run.
     pub cover: Cover,
     pub slope: f32,
@@ -129,6 +131,7 @@ impl Ground {
             summer: g.climate.x,
             rain: g.climate.y,
             half: g.climate.z,
+            term: g.climate.w,
             cover: COVERS[g.cover.x as usize & 31],
             slope: g.cover.z,
         }

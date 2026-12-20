@@ -5,6 +5,7 @@ pub mod dxil;
 pub use packet::eye;
 mod frame;
 pub mod given;
+pub mod grass;
 pub mod ground;
 mod groups;
 mod laid;

@@ -26,10 +26,6 @@ var<private> v_air_things: vec4f;
 
 var<private> v_shine_things: vec4f;
 
-var<private> v_blue: vec3f;
-
-var<private> v_orange: vec3f;
-
 // What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
 const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.9, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
 
@@ -133,11 +129,6 @@ fn footMaterial(cover: i32) -> i32 {
   return 1;
 }
 
-fn qAt(p: vec2f) -> vec3f {
-  let d: vec2f = p - fr.u_lookEye;
-  return fr.u_eyeAxes * vec3f(d.x, -dot(d, d) / 15000000.0, d.y);
-}
-
 fn landOpen_things(rel: vec3f, n: vec3f) -> f32 {
   if (fr.u_landShaded <= 0.0) {
     return 1.0;
@@ -161,10 +152,6 @@ fn round__things(at: vec3f) {
   var through: vec3f;
   v_air_things = airAt(at, way, off, 1.0, &through);
   v_shine_things = vec4f(through, landOpen_things(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
-}
-
-fn grassyOf(i: i32) -> f32 {
-  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 1.0, i == 29), 1.0, i == 28), 0.5, i == 26), 1.0, i == 24), 0.3, i == 23), 0.5, i == 22), 1.0, i == 21), 0.5, i == 20), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 2);
 }
 
 fn rocky(kind: i32) -> bool {
@@ -375,16 +362,6 @@ fn lampsOn_1_things(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
     return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
   }
   return torchOn(rel, n, wrap) + gate;
-}
-
-fn gateLight_1(at: vec3f, blue: vec3f, orange: vec3f) -> vec3f {
-  var t1_: vec3f;
-  if (gate_.gateOn_.x > 0.5 && length(at) < 100.0) {
-    t1_ = blue * shimmer(at) + orange;
-  } else {
-    t1_ = vec3f(0.0);
-  }
-  return t1_;
 }
 
 fn litLight_things(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {

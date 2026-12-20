@@ -1,0 +1,128 @@
+//! The grass near the eye: the patches of ground round it (`world::turf`) made as they come within reach, a few a beat, the nearest first, and kept;
+//! each beat those in view told to the card by bands (to 11 m the blades bend; to 20 m, to 32 m, plain ones), whose tufts' numbers the card then
+//! works out. Today's `camera/turf.ts` `Turf`.
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+
+use base::stream::Stream;
+use draw::grass::{MANY, TUFTS};
+use draw::scene::Scene;
+use world::moment::Chart;
+use world::turf::{NUMBERS, PATCH, Turf};
+use world::worlds::{Placed, Squares};
+
+use crate::card::Card;
+
+/// How far blades are drawn, m: farther, cards of painted tufts. How far each band goes; a tuft's blades.
+const REACH: f64 = 32.0;
+const BANDS: [f64; MANY] = [11.0, 20.0, REACH];
+const BLADES: usize = 6;
+/// How long its patches may take to make a beat, the nearest first: those not made yet are not drawn.
+const PATCHES_TIME: Duration = Duration::from_millis(3);
+/// So many patches kept at the most.
+const KEPT: usize = 4000;
+/// From how high no blade is seen, m.
+const HIGH: f64 = 750.0;
+
+/// A patch's tufts: where each stands in it, its turn, its order among them (today's `tufts`, `seededRandom(5151, 3)`).
+// (A turn as today's text has it: 6.283, not the whole of it.)
+#[allow(clippy::approx_constant)]
+fn table() -> Vec<f32> {
+    let mut random = Stream::new(5151, 3);
+    (0..TUFTS).flat_map(|t| [random.share() * PATCH, random.share() * PATCH, random.share() * 6.283, t as f64 / TUFTS as f64]).map(|v| v as f32).collect()
+}
+/// A tuft's blades round it: bent ones (`fine`) or plain, each its corners: where its blade stands and how it is turned; which side, how far up;
+/// which blade, its chance. A bent one's last triangle's foot marked, its up + 1: a seed stem's head (today's `blades`).
+#[allow(clippy::approx_constant)]
+fn blades(fine: bool) -> Vec<f32> {
+    let mut random = Stream::new(5152, 3);
+    let mut out = Vec::new();
+    for b in 0..BLADES {
+        let (bx, bz, turn, chance) = (0.11 * (random.share() - 0.5), 0.11 * (random.share() - 0.5), random.share() * 6.283, random.share());
+        let bent: &[(f64, f64)] = &[(-1.0, 0.0), (1.0, 0.0), (-1.0, 0.55), (1.0, 0.0), (1.0, 0.55), (-1.0, 0.55), (-1.0, 1.55), (1.0, 1.55), (0.0, 1.0)];
+        let plain: &[(f64, f64)] = &[(-1.15, 0.0), (1.15, 0.0), (0.0, 1.0)];
+        for (side, up) in if fine { bent } else { plain } {
+            out.extend([bx, bz, turn, *side, *up, b as f64 / BLADES as f64, chance].map(|v| v as f32));
+        }
+    }
+    out
+}
+
+pub struct Turfed {
+    turf: Turf,
+    patches: HashMap<(i32, i32), [f32; NUMBERS]>,
+    chart: Option<Chart>,
+    /// Those to be made, by how far they are; each band's patches in view; all of them, band after band, as the card is told.
+    wanted: Vec<(f64, i32, i32)>,
+    lists: [Vec<f32>; MANY],
+    told: Vec<f32>,
+}
+impl Turfed {
+    pub fn new(p: &Placed) -> Turfed {
+        let room = || Vec::with_capacity(512 * NUMBERS);
+        Turfed { turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
+    }
+    /// A beat: `eye`, where it is on the chart (x, its height, z); `high`, how high it is over its ground, m; `in_view`: whether a ball of the
+    /// chart is; `all`: every patch made now.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), (chart, eye, high): (&Chart, [f64; 3], f64), in_view: &dyn Fn([f64; 3], f64) -> bool, all: bool) {
+        if !scene.grass.given() {
+            scene.grass_given(&card.device, &card.queue, [&blades(true), &blades(false)], &table());
+        }
+        if self.chart != Some(*chart) {
+            (self.chart, _) = (Some(*chart), self.patches.clear());
+        }
+        self.wanted.clear();
+        for l in &mut self.lists {
+            l.clear();
+        }
+        // (None on a world where no plant grows, nor from so high.)
+        if high < HIGH && p.numbers.kit_.y <= 0.5 {
+            let to = |v: f64| (v / PATCH).floor() as i32;
+            for i in to(eye[0] - REACH)..=to(eye[0] + REACH) {
+                for j in to(eye[2] - REACH)..=to(eye[2] + REACH) {
+                    let middle = [(f64::from(i) + 0.5) * PATCH, (f64::from(j) + 0.5) * PATCH];
+                    let off = ((middle[0] - eye[0]).powi(2) + (middle[1] - eye[2]).powi(2)).sqrt();
+                    if off > REACH {
+                        continue;
+                    }
+                    match self.patches.get(&(i, j)) {
+                        Some(patch) => show(&mut self.lists, patch, middle, off, in_view),
+                        None => self.wanted.push((off, i, j)),
+                    }
+                }
+            }
+        }
+        self.wanted.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let until = Instant::now() + PATCHES_TIME;
+        for (off, i, j) in self.wanted.iter().copied() {
+            let Some(patch) = self.turf.patch(p, chart, squares, (i, j)) else { continue };
+            if self.patches.len() >= KEPT {
+                self.patches.clear();
+            }
+            self.patches.insert((i, j), patch);
+            show(&mut self.lists, &patch, [(f64::from(i) + 0.5) * PATCH, (f64::from(j) + 0.5) * PATCH], off, in_view);
+            if !all && Instant::now() > until {
+                break;
+            }
+        }
+        self.told.clear();
+        for l in &self.lists {
+            self.told.extend_from_slice(l);
+        }
+        let bands = [0, 1, 2].map(|k| ((self.lists[k].len() / NUMBERS) as u32, TUFTS as u32));
+        scene.grass_told(&card.queue, &self.told, bands);
+    }
+    /// Whether some patches within reach are still to be made.
+    pub fn waits(&self) -> bool {
+        !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
+    }
+}
+/// A patch in view, into its band's list: by how far its middle is.
+fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], middle: [f64; 2], off: f64, in_view: &dyn Fn([f64; 3], f64) -> bool) {
+    if !in_view([middle[0], f64::from(patch[3]), middle[1]], 4.2) {
+        return;
+    }
+    if let Some(band) = (0..MANY).find(|b| off - 0.7 * PATCH <= BANDS[*b]) {
+        lists[band].extend_from_slice(patch);
+    }
+}

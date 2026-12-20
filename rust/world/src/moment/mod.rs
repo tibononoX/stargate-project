@@ -2,6 +2,7 @@
 mod light;
 mod place;
 pub mod suns;
+mod meadow;
 mod things;
 mod under;
 
@@ -126,6 +127,7 @@ impl Over {
         let look = (!v.walks && at.y > ORBIT_FROM).then(|| at.in_sky());
         let here = (&self.under.here(at.up), self.under.high - self.place().globe.land[0]);
         let (light, seen) = self.light.give(&eye, look, here, &self.back, when, f);
+        self.under.time = when.time / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);

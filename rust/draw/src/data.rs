@@ -56,6 +56,14 @@ impl Data {
         // (A thing's sides as its pictures are made, and what the things seen by them are told: `Specks`.)
         buffers.insert(crate::specks::LIST.into(), buffer(crate::specks::LIST, &vec![0; (crate::specks::FRAMES * crate::specks::FRAMES) as usize * size_of::<made::Painted>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::specks::OWN.into(), buffer(crate::specks::OWN, &vec![0; size_of::<made::Specks>()], wgpu::BufferUsages::UNIFORM));
+        // (The grass near: a patch's tufts, the patches in view, the bands, every tuft's numbers, which its blades read one a tuft: `Grass`.)
+        {
+            use crate::grass::{BANDS, PATCH, PATCHES, PATCHES_OF, ROOM, TABLE, TUFT, TUFTS, TUFTS_OF};
+            buffers.insert(TABLE.into(), buffer(TABLE, &vec![0; TUFTS * 16], wgpu::BufferUsages::STORAGE));
+            buffers.insert(PATCHES_OF.into(), buffer(PATCHES_OF, &vec![0; PATCHES * PATCH], wgpu::BufferUsages::STORAGE));
+            buffers.insert(BANDS.into(), buffer(BANDS, &[0; 64], wgpu::BufferUsages::UNIFORM));
+            buffers.insert(TUFTS_OF.into(), buffer(TUFTS_OF, &vec![0; ROOM * TUFT], wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::VERTEX));
+        }
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));

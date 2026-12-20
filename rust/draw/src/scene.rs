@@ -54,6 +54,8 @@ pub struct Scene {
     pub things: crate::strewn::Things,
     pub(crate) specks: Option<crate::specks::Specks>,
     pub far_things: crate::specks::Tiles,
+    /// The grass near: its tufts, their blades.
+    pub grass: crate::grass::Grass,
     /// The sun's maps of the trees, once they are drawn.
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
@@ -108,6 +110,7 @@ impl Scene {
             things: Default::default(),
             specks: None,
             far_things: Default::default(),
+            grass: Default::default(),
             land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));

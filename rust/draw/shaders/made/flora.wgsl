@@ -2564,7 +2564,20 @@ fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {
   return cut_shady(m, uv);
 }
 
+var<private> v_blue: vec3f;
+
+var<private> v_orange: vec3f;
+
 const BALLS: array<vec4f, 43> = array<vec4f, 43>(vec4f(0.030664, 0.437576, 0.071421, 0.611582), vec4f(0.0, 0.27, 0.0, 0.62), vec4f(0.0, 0.4, 0.0, 0.6), vec4f(0.0, 0.17, 0.0, 0.72), vec4f(0.0, 0.25, 0.0, 0.7), vec4f(0.0, 0.27, 0.0, 0.6), vec4f(0.0, 0.2, 0.0, 0.68), vec4f(0.0, 0.26, 0.0, 0.72), vec4f(0.0, 0.34, 0.0, 0.74), vec4f(0.027663, 0.287589, 0.044644, 0.700514), vec4f(0.064022, 0.233411, -0.012813, 0.805835), vec4f(0.0, 0.1, 0.0, 0.62), vec4f(0.0, 0.1, 0.0, 0.62), vec4f(-0.004062, 0.5238, -0.026678, 0.769088), vec4f(0.105257, 0.439388, 0.269558, 1.150684), vec4f(0.371808, 0.442561, 0.044799, 1.025886), vec4f(-0.020974, 0.442325, -0.040349, 0.486771), vec4f(-0.246159, 0.548773, 0.331381, 1.339631), vec4f(-0.074154, 0.422694, 0.082357, 2.495841), vec4f(-1.132136, 0.476617, -0.278239, 4.073049), vec4f(-0.008057, 0.474084, -0.028521, 1.924942), vec4f(0.053336, 0.469324, 0.046401, 0.555518), vec4f(0.022832, 0.482223, 0.01466, 0.740808), vec4f(-0.012078, 0.516923, -0.079633, 0.852994), vec4f(0.009658, 0.46743, 0.026029, 0.710292), vec4f(-0.005884, 0.467494, -0.014427, 0.740593), vec4f(0.045817, 0.506086, -0.017553, 0.739803), vec4f(-0.000713, 0.516861, 0.029378, 1.139897), vec4f(0.346948, 0.523854, -0.282525, 2.962489), vec4f(-0.121424, 0.43668, 0.029296, 0.732781), vec4f(0.068429, 0.482194, 0.080875, 0.826701), vec4f(0.039441, 0.479803, 0.000413, 1.772295), vec4f(-0.070913, 0.446782, 0.1399, 1.502577), vec4f(-0.080133, 0.462815, 0.02691, 1.175528), vec4f(0.041201, 0.453242, 0.027451, 1.640084), vec4f(-0.081988, 0.461213, 0.252305, 0.857934), vec4f(0.005798, 0.482495, 0.114614, 1.439221), vec4f(-0.526005, 0.5, -0.275012, 13.496393), vec4f(-0.002194, 0.534072, -0.010499, 0.562448), vec4f(-0.055012, 0.549222, -0.058394, 0.618434), vec4f(-0.028753, 0.492364, -0.004295, 0.505447), vec4f(0.098562, 0.47295, 0.010381, 0.503279), vec4f(0.007771, 0.483219, 0.079884, 10.535892));
+
+fn qAt(p: vec2f) -> vec3f {
+  let d: vec2f = p - fr.u_lookEye;
+  return fr.u_eyeAxes * vec3f(d.x, -dot(d, d) / 15000000.0, d.y);
+}
+
+fn grassyOf(i: i32) -> f32 {
+  return select(select(select(select(select(select(select(select(select(select(select(select(select(select(0.0, 0.35, i == 31), 1.0, i == 29), 1.0, i == 28), 0.5, i == 26), 1.0, i == 24), 0.3, i == 23), 0.5, i == 22), 1.0, i == 21), 0.5, i == 20), 1.0, i == 7), 1.0, i == 6), 1.0, i == 5), 1.0, i == 4), 1.0, i == 2);
+}
 
 // How warm it is there now, °C, from its year's mean and half its swing; how much snow lies on it, 0 to 1, as on the ground round it: where that is under freezing
 // (glTrial.ts coversHere), all year on ice; but never or always where its ground has it so (thingPlaces.ts LIES).
@@ -2593,6 +2606,16 @@ fn thereNow(kind: i32, snow: f32, now: f32, chance: f32) -> bool {
 fn givenWay(kind: i32, px: f32) -> f32 {
   let at: vec2f = select(select(vec2f(28.0, 22.0), vec2f(60.0, 48.0), kind == 18 || kind == 19), vec2f(13.0, 10.0), kind == 13 || kind == 16 || kind == 21);
   return clamp((at.x - px) / (at.x - at.y), 0.0, 1.0);
+}
+
+fn gateLight_1(at: vec3f, blue: vec3f, orange: vec3f) -> vec3f {
+  var t1_: vec3f;
+  if (gate_.gateOn_.x > 0.5 && length(at) < 100.0) {
+    t1_ = blue * shimmer(at) + orange;
+  } else {
+    t1_ = vec3f(0.0);
+  }
+  return t1_;
 }
 
 var<private> v_k_plant: f32;
