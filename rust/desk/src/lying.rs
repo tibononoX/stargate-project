@@ -10,8 +10,6 @@ use world::worlds::Placed;
 
 use crate::card::Card;
 
-/// A thing is its model down to so many pixels across; what is thin, farther (today's `PICTURED`, `PICTURED_SLIGHT`).
-const MODELLED: [f64; 2] = [22.0, 10.0];
 /// How many lying things there is room for from the first.
 const MOST: usize = 8192;
 /// How far the big things and the small ones are looked for at the most, m.
@@ -44,8 +42,9 @@ impl Lying {
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away; `in_view`: whether a ball of the chart is; `all`: every tile
     /// near made now, none left for later.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, (at, chart, eye): (&At, &Chart, [f64; 3]), focal: f64, in_view: &dyn Fn([f64; 3], f64) -> bool, all: bool) {
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, (at, chart, eye): (&At, &Chart, [f64; 3]), focal: f64, in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later): (bool, f64, f64)) {
         self.taken(card, scene);
+        self.quarry.sprigs.looks(&card.queue, scene, phase, later);
         // (No farther than the widest of each may still be its model.)
         let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
         let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
@@ -86,7 +85,13 @@ impl Lying {
     }
     /// How far off a thing so big of its kind is still drawn as its model, m.
     fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {
-        let thin = matches!(things::name(kind), "tuft" | "white" | "spike");
-        2.0 * self.balls[kind].radius * size * focal / MODELLED[usize::from(thin)]
+        // (What is thin is its model farther; what carpets the ground, or stands in closed beds, its picture sooner.)
+        let to = match things::name(kind) {
+            "tuft" | "white" | "spike" => 10.0,
+            "berry" | "lichen" => 48.0,
+            "reed" | "cattail" | "papyrus" | "pencils" => 36.0,
+            _ => 22.0,
+        };
+        2.0 * self.balls[kind].radius * size * focal / to
     }
 }

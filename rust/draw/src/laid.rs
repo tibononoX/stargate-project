@@ -1,0 +1,41 @@
+//! How each program's corners are laid in the card's memory: what a corner is read from, and what each thing drawn many times is.
+use wgpu::{VertexAttribute as Attribute, VertexBufferLayout as Layout, VertexStepMode::{Instance, Vertex}, vertex_attr_array as attributes};
+
+type Laid = Option<Layout<'static>>;
+const fn laid(array_stride: u64, step_mode: wgpu::VertexStepMode, attributes: &'static [Attribute]) -> Laid {
+    Some(Layout { array_stride, step_mode, attributes })
+}
+
+// (The land's grid, and a piece of it.)
+const GRID: [Attribute; 1] = attributes![0 => Float32x2];
+const PIECE: [Attribute; 4] = attributes![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];
+static PIECES: [Laid; 2] = [laid(8, Vertex, &GRID), laid(64, Instance, &PIECE)];
+// (A tree's corner as it is kept, 20 bytes; a tree standing: trees.rs.)
+const CORNER: [Attribute; 4] = attributes![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
+const STOOD: [Attribute; 4] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32];
+static TREES: [Laid; 2] = [laid(crate::trees::CORNER, Vertex, &CORNER), laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD)];
+// (A thing's corner, nine numbers; a thing lying, twelve: strewn.rs.)
+const THING: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3];
+const LYING: [Attribute; 3] = attributes![3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
+static THINGS: [Laid; 2] = [laid(36, Vertex, &THING), laid(48, Instance, &LYING)];
+// (A plant's corner, twelve numbers; lying as any thing.)
+const SPRIG: [Attribute; 4] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x3];
+const SPRUNG: [Attribute; 3] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4];
+static PLANTS: [Laid; 2] = [laid(48, Vertex, &SPRIG), laid(48, Instance, &SPRUNG)];
+// (A tree of a group's picture: pictured.rs.)
+const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
+static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
+
+/// What a program's corners are read from, by its name.
+pub(crate) fn of(base: &str) -> &'static [Laid] {
+    match base {
+        "pack" | "pages" | "shade" => &PIECES,
+        "trees" | "trees_early" | "shady" => &TREES,
+        "bake" | "bake_twigs" => &TREES[..1],
+        "afar" | "dots" | "shadow" => &TREES[1..],
+        "things" => &THINGS,
+        "plant" => &PLANTS,
+        "grouper" => &GROUP,
+        _ => &[],
+    }
+}

@@ -262,6 +262,7 @@ impl Sky {
             *to = Pad { v: Three::from(*tone), pad: 0.0 };
         }
         f.u_turned = self.tones.turned(now, h.season).map(V4::from);
+        f.u_leaves = self.tones.leaves(now).map(|v| Pad { v: Three::from(v), pad: 0.0 });
         f.u_season = cos(2.0 * PI * h.season) as f32;
         (f.u_rock, f.u_floor, f.u_snow) = (three(self.colors.rock), three(self.colors.floor), three([0.93, 0.95, 0.97]));
     }

@@ -220,7 +220,6 @@ impl Tones {
             [by(0), by(1), by(2), (if k % 2 == 1 { -half } else { half }) as f32]
         })
     }
-    /// (For the trees, once they are drawn: no program reads today's `u_leaves` yet.)
     /// Every wood's leaves now, times what its trees are painted in: the north's, the south's; then a fir's.
     pub fn leaves(&self, now: &Now) -> [[f32; 3]; 13] {
         let canopy = |of: &Now, h: usize, c: Q| of[(h * N + place(Cover::Map(c))) * 3 + 1].map(f64::from);

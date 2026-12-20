@@ -189,7 +189,12 @@ impl Scene {
             }
             "things" => {
                 if self.with(p, base, None).is_some() {
-                    self.things.draw(p);
+                    self.things.draw(p, false);
+                }
+            }
+            "plant" => {
+                if self.with(p, base, None).is_some() {
+                    self.things.draw(p, true);
                 }
             }
             "afar" => {

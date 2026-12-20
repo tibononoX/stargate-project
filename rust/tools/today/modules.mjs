@@ -19,11 +19,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */

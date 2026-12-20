@@ -7,6 +7,7 @@ mod frame;
 pub mod given;
 pub mod ground;
 mod groups;
+mod laid;
 pub mod list;
 pub mod pages;
 pub mod paint;

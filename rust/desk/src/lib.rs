@@ -15,6 +15,7 @@ pub mod made;
 pub mod open;
 pub mod pool;
 pub mod quarry;
+pub mod sprigs;
 pub mod reports;
 pub mod shot;
 pub mod start;

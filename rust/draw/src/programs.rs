@@ -249,29 +249,6 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let grid = wgpu::vertex_attr_array![0 => Float32x2];
-        let piece = wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];
-        let buffers = [
-            Some(wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &grid }),
-            Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &piece }),
-        ];
-        // (A tree's corner as it is kept, 20 bytes; a tree standing: draw/src/trees.rs.)
-        let corner = wgpu::vertex_attr_array![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
-        let stood = wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32];
-        let of_trees = [
-            Some(wgpu::VertexBufferLayout { array_stride: crate::trees::CORNER, step_mode: wgpu::VertexStepMode::Vertex, attributes: &corner }),
-            Some(wgpu::VertexBufferLayout { array_stride: size_of::<crate::trees::Stood>() as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &stood }),
-        ];
-        // (A thing's corner, nine numbers; a thing lying, twelve: draw/src/strewn.rs.)
-        let thing = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x3];
-        let lying = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
-        let of_things = [
-            Some(wgpu::VertexBufferLayout { array_stride: 36, step_mode: wgpu::VertexStepMode::Vertex, attributes: &thing }),
-            Some(wgpu::VertexBufferLayout { array_stride: 48, step_mode: wgpu::VertexStepMode::Instance, attributes: &lying }),
-        ];
-        // (A tree of a group's picture: draw/src/pictured.rs.)
-        let grouped = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4];
-        let of_group = [Some(wgpu::VertexBufferLayout { array_stride: 32, step_mode: wgpu::VertexStepMode::Instance, attributes: &grouped })];
         let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
@@ -280,15 +257,7 @@ impl Order {
                 module: &of_corners,
                 entry_point: Some("corners"),
                 compilation_options: options(&a),
-                buffers: match self.base {
-                    "pack" | "pages" | "shade" => &buffers,
-                    "trees" | "trees_early" | "shady" => &of_trees,
-                    "bake" | "bake_twigs" => &of_trees[..1],
-                    "afar" | "dots" | "shadow" => &of_trees[1..],
-                    "things" => &of_things,
-                    "grouper" => &of_group,
-                    _ => &[],
-                },
+                buffers: crate::laid::of(self.base),
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper") {

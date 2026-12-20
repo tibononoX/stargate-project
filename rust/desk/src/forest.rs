@@ -175,7 +175,7 @@ impl Forest {
         self.lists = lists;
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
         // (What lies among them, near enough for its model.)
-        self.things.beat((card, scene), p, (at, chart, eye), focal, &in_view, all);
+        self.things.beat((card, scene), p, (at, chart, eye), focal, &in_view, (all, phase, later));
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
         let size = scene.size();
         self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);

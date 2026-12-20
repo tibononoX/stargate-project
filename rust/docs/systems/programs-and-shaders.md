@@ -15,6 +15,7 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 - `draw/build.rs`
 - `draw/src/bound.rs`
 - `draw/src/programs.rs`
+- `draw/src/laid.rs`
 - `draw/src/dxil.rs`
 - `draw/shaders/bound.wgsl`
 - `world/rules/kit.wgsl`

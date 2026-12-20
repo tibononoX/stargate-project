@@ -48,11 +48,20 @@ pub struct Lot {
     pub first: u32,
     pub count: u32,
 }
-/// A kind's model on the card: its corners (nine numbers each), which makes each corner of each triangle (none: three corners a triangle, in turn).
+/// A kind's model on the card: its corners (nine numbers each; a plant's, twelve), which makes each corner of each triangle (none: three corners a
+/// triangle, in turn), in numbers of 16 bits or of 32; whether it is a plant, drawn by the plants' program.
 struct Model {
     corners: wgpu::Buffer,
-    index: Option<wgpu::Buffer>,
+    index: Option<(wgpu::Buffer, wgpu::IndexFormat)>,
     count: u32,
+    plant: bool,
+}
+/// Which makes each corner of each triangle.
+pub enum Triangles<'a> {
+    /// Three corners a triangle, in turn: so many numbers a corner.
+    InTurn(usize),
+    Narrow(&'a [u16]),
+    Wide(&'a [u32]),
 }
 /// The kinds' models, and the things lying this frame, by lots of a kind.
 #[derive(Default)]
@@ -63,19 +72,22 @@ pub struct Things {
 }
 impl Things {
     /// A kind's model put on the card.
-    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Option<&[u16]>) {
+    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Triangles<'_>, plant: bool) {
         use base::bytemuck::cast_slice;
         if self.models.len() <= kind {
             self.models.resize_with(kind + 1, || None);
         }
         let made = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
-        // (A list of whole 16 bits numbers is told in fours of bytes.)
-        let padded: Option<Vec<u16>> = triangles.map(|t| t.iter().copied().chain(core::iter::repeat_n(0, t.len() % 2)).collect());
-        self.models[kind] = Some(Model {
-            corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX),
-            index: padded.as_ref().map(|t| made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX)),
-            count: triangles.map_or(corners.len() / 9, <[u16]>::len) as u32,
-        });
+        let (index, count) = match triangles {
+            Triangles::InTurn(each) => (None, corners.len() / each),
+            Triangles::Narrow(t) => {
+                // (A list of whole 16 bits numbers is told in fours of bytes.)
+                let padded: Vec<u16> = t.iter().copied().chain(core::iter::repeat_n(0, t.len() % 2)).collect();
+                (Some((made("a thing's triangles", cast_slice(&padded), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint16)), t.len())
+            }
+            Triangles::Wide(t) => (Some((made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint32)), t.len()),
+        };
+        self.models[kind] = Some(Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, plant });
     }
     pub fn has(&self, kind: usize) -> bool {
         self.models.get(kind).is_some_and(Option::is_some)
@@ -102,16 +114,17 @@ impl Things {
     pub fn count(&self) -> (u32, usize) {
         (self.lots.iter().map(|l| l.count).sum(), self.lots.len())
     }
-    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+    /// Those drawn by the things' program, or the plants.
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, plants: bool) {
         let Some(lying) = &self.lying else { return };
         let each = size_of::<Lain>() as u64;
         for l in &self.lots {
-            let Some(Some(m)) = self.models.get(l.kind) else { continue };
+            let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.plant == plants)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
             p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
             match &m.index {
-                Some(index) => {
-                    p.set_index_buffer(index.slice(..), wgpu::IndexFormat::Uint16);
+                Some((index, format)) => {
+                    p.set_index_buffer(index.slice(..), *format);
                     p.draw_indexed(0..m.count, 0, 0..l.count);
                 }
                 None => p.draw(0..m.count, 0..l.count),

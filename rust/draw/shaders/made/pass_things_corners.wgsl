@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/ground, made/inputs, made/lamps, made/strewn
+//! uses: bound, made/blocks, made/flora, made/ground, made/inputs, made/lamps, made/strewn
 
 var<private> v_at: vec3f;
 

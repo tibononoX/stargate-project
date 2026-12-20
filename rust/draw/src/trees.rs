@@ -8,6 +8,8 @@ use crate::data::Data;
 /// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
 pub const LIST: &str = "treesOf";
 pub const MOST: usize = 512;
+/// Where the plants among the things have their own numbers in it, a kind after another: after the trees' (`shaders/plants.wgsl`).
+pub const PLANTS_AT: usize = 448;
 /// A corner's bytes, as it is kept (`forms::mesh::packed`).
 pub const CORNER: u64 = 20;
 /// So many tiles of far trees kept at the most.
