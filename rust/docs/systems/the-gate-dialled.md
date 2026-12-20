@@ -19,9 +19,9 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
 
-**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`), `pool_at`, `shines`, `lamps_now`, `glow`.
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `light`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `b4f9d51c`
+Door sum: `78efc204`
 
 ## In and out
 
@@ -29,7 +29,7 @@ In: the clock, ms; keys pressed; the eye. Out: the gate's `Doing` and its DHD's 
 
 ## How it is built
 
-`Dialling` holds the rules' world of gates and a book of seed worlds (no server yet: `BOOK`, kept to those dialable both ways, a seed's point of origin being a symbol like the others). `Dialled` takes its clock on each frame and asks `sim::gating` (today's `useGateMoves`, `useRingTransition`, `useWormhole`, `motionAt`) what is shown; `stands.rs` hands that to the gate and the DHD drawn. `desk --dialled=<ms>` dials the book's first world so long before the first frame, a key every `EVERY` ms. `dhd_use` is today's `dhdUse.ts`; `gate_light` today's `GateWorld.prepare`, `lampsNow`, `poolAt`.
+`Dialling` holds the rules' world of gates and a book of seed worlds (no server yet: `BOOK`, kept to those dialable both ways, a seed's point of origin being a symbol like the others). `Dialled` takes its clock on each frame and asks `sim::gating` (today's `useGateMoves`, `useRingTransition`, `useWormhole`, `motionAt`) what is shown; `stands.rs` hands that to the gate and the DHD drawn. `desk --dialled=<ms>` dials the book's first world so long before the first frame, a key every `EVERY` ms. The gate's light is written to its block each frame (`Dialled::light`, `Scene::gate_light`), **dimmed from today's by `sim::gate_light::DIMMED`**, the one place it is tuned (the owner, 2026-12-20: much dimmer, overall, no rule for the night). `dhd_use` is today's `dhdUse.ts`; `gate_light` today's `GateWorld.prepare`, `lampsNow`, `poolAt`.
 
 ## What is modular
 
@@ -54,4 +54,4 @@ Sums each frame; no memory asked but the DHD's look (a short list).
 
 ## State
 
-Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. Not yet: the light's block filled and dimmed; a server.
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. The chevrons' light on the land is there, dimmed; not yet: the horizon's own glow in it (its picture is not made); a server.

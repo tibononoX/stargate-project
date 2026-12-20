@@ -193,6 +193,12 @@ impl crate::scene::Scene {
     pub fn gate_has(&self) -> bool {
         !self.gate.pieces.is_empty() && self.data.buffers.contains_key(BLOCK)
     }
+    /// The gate's light on what is round it, this frame: its block's numbers in their order (`Gate_`).
+    pub fn gate_light(&self, queue: &wgpu::Queue, numbers: &[f32]) {
+        if let Some(buffer) = self.data.buffers.get("gate_") {
+            queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
+        }
+    }
     /// This frame's gate: `Gate::tell`.
     pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
         self.gate.tell(queue, &self.data, now, seen);

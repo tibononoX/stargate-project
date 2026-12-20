@@ -38,6 +38,13 @@ impl Dialled {
         self.moves = Some(moves);
         (doing, look_of(keys, gate.as_ref(), ""))
     }
+    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`). `open`: how
+    /// open the eye is. (The surface's own glow is not told yet: its picture is not made.)
+    pub fn light(&self, doing: &Doing, now: f64, open: f64) -> [f32; sim::gate_light::NUMBERS] {
+        let wormhole = self.moves.and_then(|m| m.wormhole);
+        let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow: None };
+        sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).flat()
+    }
     /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
     /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
     pub fn press(&mut self, keys: &[DhdKey], high: f64, eye: [f64; 3], ahead: [f64; 3], now: f64) {

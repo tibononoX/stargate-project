@@ -174,6 +174,28 @@ pub fn numbers(g: Option<&LampsNow>, open: f64, lava: &[[f64; 4]]) -> Block {
     out
 }
 
+/// By how much the gate's lights are dimmed from today's (the owner, 2026-12-20: "much dimmer than the current webgl version"; "just dim it
+/// overall", no rule of its own for the night): the event horizon's, the kawoosh's, a chevron's lamp. The one place they are tuned. Today's
+/// horizon is 10,000 cd/m², a sunlit wall's, over 28 m²; here 300, a bright screen's; its kawoosh twice that; a chevron 1.5 cd, a candle's and a half (at 22 cd the seven still lit the whole glade by night, to an eye open in the dark).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dim {
+    pub horizon: f32,
+    pub kawoosh: f32,
+    pub chevrons: f32,
+}
+pub const DIMMED: Dim = Dim { horizon: 0.03, kawoosh: 0.06, chevrons: 0.01 };
+impl Block {
+    /// Its lights dimmed so, their colours and places kept.
+    pub fn dimmed(mut self, by: &Dim) -> Block {
+        for (light, k) in [(&mut self.gate_disc, by.horizon), (&mut self.gate_plume_light, by.kawoosh), (&mut self.gate_chevrons, by.chevrons)] {
+            for c in &mut light[..3] {
+                *c *= k;
+            }
+        }
+        self
+    }
+}
+
 /// The whole of it, from the gate's state: what the desk writes to `Gate_` each frame while the gate is on the chart drawn (else `numbers(None, ..)`).
 pub fn block(g: &Lit, open: f64, lava: &[[f64; 4]]) -> Block {
     numbers(lamps_now(g).as_ref(), open, lava)

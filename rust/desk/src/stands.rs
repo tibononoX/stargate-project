@@ -51,6 +51,7 @@ impl crate::flown::Flown {
             }
             (gated.doing, dhd.look) = dialled.beat(&dhd.keys, now);
         }
+        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
         gated.beat(card, scene, now, here.as_ref(), in_view);
         let by = here.as_ref().zip(gated.dhd_high).map(|(s, high)| (s, high, three(f.u_groundLight)));
         if let Some(dhd) = &mut gated.dhd {
