@@ -44,6 +44,8 @@ pub struct Grown {
     beat: u64,
     /// Which kind each kind's trees are drawn as; none (the most a number holds) where the world has no such kind.
     own: Arc<[usize]>,
+    /// Its blossoming trees' flowers' colour, its world's own.
+    blossom: [f32; 3],
     dots: Box<Dots>,
     /// How many layers the small pictures have for its trees: the groups' pages come after them. Whether those are made.
     all: u32,
@@ -60,6 +62,15 @@ fn three(v: [f64; 3]) -> V3<f32> {
 }
 fn four(v: &[f64]) -> V4<f32> {
     V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32)
+}
+/// Which of the kinds is the small blossoming tree (`world::numbers::kinds::Kind`), and how long it stands in flower, of its year: its flowers'
+/// middle, how wide, how many of its leaves' places are flowers at the most (today's `treeYear.ts` `FLOWERS`).
+const BLOSSOM: usize = 8;
+const FLOWERS: [f64; 3] = [0.02, 0.055, 0.5];
+/// How many of a blossoming tree's leaves' places are flowers at a moment of its year.
+fn flowering(phase: f64) -> f32 {
+    let off = ((((phase - FLOWERS[0] + 0.5) % 1.0) + 1.0) % 1.0 - 0.5).abs() / FLOWERS[1];
+    (FLOWERS[2] * (1.0 - off * off).max(0.0)) as f32
 }
 fn numbers_of(p: &Packed) -> Tree {
     let none = [V4::new(1.0, 1.0, 1.0, 0.0); 2];
@@ -119,7 +130,8 @@ impl Grown {
         // (No flower, no fruit: a kind's own are not told yet.)
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
-        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default() }
+        let blossom = world::numbers::own_forms::blooms_of(p.mapped.facts.seed)[3].map(|c| c as f32);
+        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default() }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -180,6 +192,12 @@ impl Grown {
                 m.numbers.u_toneAs[h] = Pad { v: three(look.tone[0]), pad: 0.0 };
                 m.numbers.u_toneBs[h] = Pad { v: three(look.tone[1]), pad: 0.0 };
                 m.numbers.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+                // (The small blossoming trees stand in flower a short while, before their leaves, on their buds.)
+                if which / AGES.len() == self.own.get(BLOSSOM).copied().unwrap_or(usize::MAX) {
+                    let share = flowering(at);
+                    m.numbers.u_blooms[h] = V4::new(self.blossom[0], self.blossom[1], self.blossom[2], share);
+                    m.numbers.u_budsOf[h] = V4::new(if share > 0.0 { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0);
+                }
             }
             scene.tree_told(queue, which, &m.numbers);
         }
@@ -283,6 +301,10 @@ impl Grown {
                 if let Some(l) = self.afar.u_looks.get_mut(kind * 2 + h) {
                     *l = V4::new(mean[0] as f32, mean[1] as f32, mean[2] as f32, look.leaves as f32);
                 }
+                // (Its flowers now, for its pictures and its dots: so many of its leaves' pixels.)
+                if let Some(l) = self.afar.u_kindYears.get_mut((kind * 2 + h) * 2).filter(|_| kind == BLOSSOM) {
+                    *l = V4::new(self.blossom[0], self.blossom[1], self.blossom[2], flowering(at));
+                }
             }
         }
         scene.trees_afar(queue, &self.afar);
@@ -292,5 +314,19 @@ impl Grown {
         let (_, own) = self.species.get(tree / AGES.len())?.as_ref()?;
         let which = own * AGES.len() + tree % AGES.len();
         Some((which, self.models.get(which)?.as_ref()?))
+    }
+}
+
+#[cfg(test)]
+mod flowers {
+    use super::flowering;
+
+    /// A blossoming tree's flowers: half its leaves' places at the most, a fiftieth of its year after its spring's equinox; none a twentieth of a year
+    /// either side, whichever year it is counted in.
+    #[test]
+    fn a_blossoming_tree_flowers_a_short_while() {
+        assert!((flowering(0.02) - 0.5).abs() < 1e-6 && (flowering(1.02) - 0.5).abs() < 1e-6 && (flowering(-0.98) - 0.5).abs() < 1e-6);
+        assert!(flowering(0.0) > 0.4 && flowering(0.99) > 0.3 && flowering(0.05) > 0.3);
+        assert_eq!([flowering(0.08), flowering(0.96), flowering(0.5)], [0.0; 3]);
     }
 }
