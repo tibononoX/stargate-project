@@ -98,6 +98,7 @@ import { BULKHEAD as CABIN_AFT, FLOOR as CABIN_FLOOR } from '../ships/cabin.ts';
 import type { NavShow } from './navPicture.ts';
 import type { Showing } from './hudPicture.ts';
 import type { Hud } from './jumperHud.ts';
+import { GATE } from './planet.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -1148,7 +1149,7 @@ function buildIt(): { mesh: Float32Array; gate: number } {
       out.push(v[3]! * c + v[4]! * s, v[4]! * c - v[3]! * s, v[5]! * flip, palette[stone]!, palette[stone + 1]!, palette[stone + 2]!);
     }
   };
-  const { sector, ring } = gateMeshes();
+  const { sector, ring } = gateMeshes(GATE);
   const [side, back] = [sideMesh(), backMesh()];
   for (let i = 0; i < CHEVRONS; i++) {
     const turn = (i * 2 * Math.PI) / CHEVRONS;
@@ -2565,6 +2566,9 @@ export class TrialRenderer {
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
     this.hudPasses = [];
+    // (Coloured once only where this beat says so, below: in three thirds of the depth it never is. Kept from the beat before, the land of a ship come down under a
+    // kilometre was the last picture of it from up there, the ground gone: the owner, 2026-12-17.)
+    this.onceNow = { once: 0, smooth: false };
     if (v.close) {
       // (In three thirds of the depth, or far ranges would show through nearer ones, or fight each other, the terrain reaching the horizon:
       // docs/PLANET_TERRAIN_PLAN.md phase 3.)

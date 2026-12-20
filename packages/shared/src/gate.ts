@@ -8,7 +8,8 @@
 // old code did something only by accident, the choice made here is written next to the code.
 
 import { ADDRESS_LENGTH, glyphLetters, matchDestinations, type PlanetInfo } from './address.js';
-import { DEGREES_PER_SLOT, glyphById, isOnDhd, ringAngle, type GlyphId } from './glyphs.js';
+import { DEGREES_PER_SLOT, glyphById, isOnDhd, type GlyphId } from './glyphs.js';
+import { ringAngleOf } from './ring.js';
 import { TIMINGS, type Timings } from './timings.js';
 
 export type GatePhase =
@@ -218,7 +219,7 @@ export function nextWakeAt(world: GateWorld): number | null {
 }
 
 export function restingGate(planet: PlanetInfo): GateState {
-  const home = homeAngle(planet);
+  const home = HOME;
   return {
     planetId: planet.id,
     phase: 'idle',
@@ -271,10 +272,8 @@ function earliestDeadline(gate: GateState): { at: number; kind: DeadlineKind } |
   return best;
 }
 
-function homeAngle(planet: PlanetInfo): number {
-  const poo = glyphById(planet.poo);
-  return poo ? ringAngle(poo) : 0;
-}
+/** The ring at rest: the gate's point of origin on top (ring.ts). */
+const HOME = 0;
 
 class Run {
   private readonly gates = new Map<number, GateState | Draft>();
@@ -528,7 +527,7 @@ class Run {
 
     if (n <= ADDRESS_LENGTH) {
       if (planet.dialMode === 'earth') {
-        const roll = this.rollTo(g, ringAngle(glyph));
+        const roll = this.rollTo(g, ringAngleOf(planet, glyphId));
         const e = this.t.earthEncode;
         this.cue(planetId, 'earthChev', this.now + Math.max(0, roll - e.soundBeforeRollEnd));
         this.setPhase(g, 'encoding', this.now + roll + e.doneAfterRoll);
@@ -545,7 +544,7 @@ class Run {
 
     // The 7th glyph: the point of origin.
     if (planet.dialMode === 'earth') {
-      const roll = this.rollTo(g, ringAngle(glyph));
+      const roll = this.rollTo(g, ringAngleOf(planet, glyphId));
       this.setPhase(g, 'locking', this.now + roll);
     } else {
       this.cue(planetId, 'dhdInput', this.now, { n });
@@ -765,7 +764,7 @@ class Run {
     const planet = this.planetOf(g);
     if (!planet) return;
     if (g.direction === 'outbound' && g.peer !== null) this.stopPreview(g.peer, g.planetId);
-    const roll = this.rollTo(g, homeAngle(planet));
+    const roll = this.rollTo(g, HOME);
     Object.assign(g, { direction: null, peer: null, dialed: [], chevrons: 0, litAt: null, timeoutAt: null, ...NO_AUTO });
     this.cue(g.planetId, 'chevEnd', this.now + Math.max(0, roll - this.t.chevEndBeforeRollEnd));
     if (roll > 0) this.setPhase(g, 'resetting', this.now + roll);
@@ -816,5 +815,5 @@ function isAtRest(gate: GateState, planet: PlanetInfo, now: number): boolean {
   if (gate.phase !== 'idle' || gate.timeoutAt !== null || gate.until !== null) return false;
   if (gate.iris && (gate.iris.closed || gate.iris.movingUntil !== null)) return false;
   if (gate.queued.length > 0 || gate.auto || gate.autoAt !== null || gate.aborting) return false;
-  return gate.ring.to === homeAngle(planet) && now >= gate.ring.startedAt + gate.ring.durationMs;
+  return gate.ring.to === HOME && now >= gate.ring.startedAt + gate.ring.durationMs;
 }

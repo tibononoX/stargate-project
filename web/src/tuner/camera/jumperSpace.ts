@@ -246,7 +246,7 @@ export const MOON_REACH_LEAST = 6;
  * A moon carrying the jumper with it: which (its key), how much (0 to 1: wholly within its reach, `moonReach`, none from twice that, smoothly between),
  * where it is and how fast it goes in the frame the jumper is kept in (m, m/s), its radius, its pull (m³/s²: G times its mass), its reach.
  *
- * In the game the moons go round on its clock, which turns its sky sixty times as fast as its worlds' own day (shared EARTH_PACE): in the frame the jumper
+ * The moons go round on the clock's pace (dayClock.ts): as life goes at 1x; at 60x, as it was till 2026-12-17, sixty times as fast as its worlds' own day. Then, in the frame the jumper
  * is flown in (its world's, turning with its own day), a moon goes by at hundreds of km/s on a curve no drive could follow (some hundreds of g). So, as the
  * planets' motions round the sun are not added when another one's pull holds it (`rebased`), near a moon it goes with it: carried along with the moon,
  * its own speed from then on the moon's way of seeing it; its drive holding it still by the moon, the moon's pull on it in place of its planet's.
@@ -291,7 +291,7 @@ export function moonMatching(c: Carry | null, p: V3, v: V3, least: number): { sp
 
 /**
  * Within so many of a moon's radii of its middle its ground's turning carries the jumper wholly; from twice that, none (docs/real-sky-plan/11 phase 2: the
- * owner, "Fix all those", of a moon's ground not turning under it). Its turning in the frame the jumper is flown in is the sky's, sixty times its own day,
+ * owner, "Fix all those", of a moon's ground not turning under it). Its turning in the frame the jumper is flown in is the sky's, at the clock's pace,
  * as its motion is (`carryOf`): carried, not pushed by its drive.
  */
 export const SPIN_NEAR = 3;

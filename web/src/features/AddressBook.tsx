@@ -13,6 +13,7 @@ import { Fragment, useState, type CSSProperties } from 'react';
 import { send } from '../lib/socket.ts';
 import { addressBook, addressBookView, isCanon, selectAddress, type AddressEntry, type Ui } from '../lib/state.ts';
 import { currentPlanet, useStore } from '../lib/store.ts';
+import { Sign } from './OwnSign.tsx';
 import './addressBook.css';
 
 const ONE_WAY_TIP = "Their point of origin is also in your current planet's address: you can travel to them, but not come back.";
@@ -75,7 +76,7 @@ export function AddressBook({ place, open, style, canonOnly = false, onPick }: {
               {here.planet.address}
             </span>
             <span className="abPoo">
-              Point of origin <span className="glyphs">{glyphById(here.planet.poo)?.letter}</span>
+              Point of origin <span className="glyphs"><Sign letter={glyphById(here.planet.poo)?.letter} address={here.planet.address} /></span>
             </span>
             <Star entry={here} />
           </li>

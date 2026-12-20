@@ -1,13 +1,14 @@
 // The symbols on the DHD's keys as one picture for the graphics card, a cell each, white on black. A symbol is a letter of
-// the glyph font, or a shape of its own: what a planet's point of origin will be once each gate has its own, drawn from
-// its seed (docs/BACKLOG.md). Nothing else of the DHD knows which.
+// the glyph font, or a shape of its own: a gate's own point of origin, drawn from its address (shared origin.ts). Nothing else of the DHD knows which.
+import { OWN_ORIGIN, originPath } from '@stargate/shared';
 import type { DhdKey } from './layout.ts';
 
 /** A letter of the `sg1Glyph` font, turned so far (degrees clockwise), or an SVG path in a square 100 units wide. */
 export type KeySymbol = { letter: string; turn: number } | { path: string };
 
 /** What is drawn on a key. */
-export const symbolOf = ({ glyph, turn }: Pick<DhdKey, 'glyph' | 'turn'>): KeySymbol => ({ letter: glyph.letter, turn });
+export const symbolOf = ({ glyph, turn }: Pick<DhdKey, 'glyph' | 'turn'>): KeySymbol =>
+  glyph.id === OWN_ORIGIN && glyph.origin !== undefined ? { path: originPath(glyph.origin) } : { letter: glyph.letter, turn };
 
 /** The picture: cells across and down, a cell's width in px. */
 export const ATLAS = { across: 8, down: 5, cell: 128 } as const;
@@ -122,7 +123,7 @@ export async function symbolAtlas(symbols: readonly KeySymbol[]): Promise<HTMLCa
     } else {
       c.scale((FILL * cell) / 100, (FILL * cell) / 100);
       c.translate(-50, -50);
-      c.fill(new Path2D(s.path), 'evenodd');
+      c.fill(new Path2D(s.path));
     }
     c.restore();
     if (!('letter' in s)) continue;

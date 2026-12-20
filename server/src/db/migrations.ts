@@ -3,7 +3,7 @@
 // has shipped; add a new one. Text comparisons are case-sensitive (BINARY) unless a column says NOCASE:
 // glyph letters and gate addresses depend on case ("a" and "A" are different glyphs).
 
-import { seededAddress } from '@stargate/shared';
+import { LORE_PLANETS, OWN_ORIGIN, originGlyph, seededAddress } from '@stargate/shared';
 import type Database from 'better-sqlite3';
 
 /** `sql` first, then `run` (code, for what SQL can't work out), in the same transaction. */
@@ -160,9 +160,10 @@ UPDATE planets SET gate_address = printf('~%05d', id) WHERE NOT (id IN (1, 2, 3)
       const set = db.prepare<[string, number, number]>('UPDATE planets SET gate_address = ?, poo_glyph_id = ? WHERE id = ?');
       for (const row of rows) {
         if (!row.gate_address.startsWith('~')) continue;
-        const { address, poo } = seededAddress(row.seed, (a) => taken.has(a));
+        const { address } = seededAddress(row.seed, (a) => taken.has(a));
         taken.add(address);
-        set.run(address, poo, row.id);
+        // (Any glyph there is, for its point of origin: version 8 gives it its own.)
+        set.run(address, 2, row.id);
       }
     },
   },
@@ -201,5 +202,20 @@ CREATE TABLE discoveries (
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX discoveries_planet ON discoveries (planet_id);
 `,
+  },
+  {
+    version: 8,
+    name: "each gate's own point of origin",
+    // Every gate has a point of origin of its own, drawn from its address (the owner, 2026-12-17; shared origin.ts): one glyph to the database, 41. Only the worlds
+    // whose the show tells keep theirs (Earth, Abydos, Tollan, Chulak and some ten more: lore.ts `poo`). No address changes.
+    sql: `
+INSERT INTO glyphs (id, letter, label, ring_slot, exclusive) VALUES (41, 'o', 'Point of origin', 0, 1);
+UPDATE hidden_gates SET poo_glyph_id = 41;
+`,
+    run: (db) => {
+      const set = db.prepare<[number, number]>('UPDATE planets SET poo_glyph_id = ? WHERE id = ?');
+      for (const p of db.prepare<[], { id: number; gate_address: string; lore: string | null }>('SELECT id, gate_address, lore FROM planets WHERE id <> 1').all())
+        set.run(p.lore === null ? OWN_ORIGIN : originGlyph(LORE_PLANETS.find((w) => w.name === p.lore), p.gate_address), p.id);
+    },
   },
 ];

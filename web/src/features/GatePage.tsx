@@ -29,6 +29,7 @@ import { prepareChart } from '../lib/galaxy/places.ts';
 import { prepareSystems } from '../lib/galaxyMap.ts';
 import { prepareMap } from '../lib/mapRenderers.ts';
 import { VolumeControl } from './VolumeControl.tsx';
+import { Sign } from './OwnSign.tsx';
 
 /** The experimental character has walked into the event horizon, as a click on it; into its back, at that place of it; or the vortex has caught him. */
 const stepThrough = (how?: OnHorizon | 'vortex') => send('gate:enter', how === 'vortex' ? { vortex: true } : how ? { at: how, behind: true } : {}).then(crossedOf);
@@ -116,7 +117,7 @@ export function GatePage() {
               <div className="inputSequence">
                 {sgcDisplay(gate, lockChevron(gate, planet.dialMode, serverNow()).lit).map((box, i) => (
                   <p key={i} className={`symbolLetter ${box.state}`}>
-                    {box.letter}
+                    <Sign letter={box.letter} address={planet.address} />
                   </p>
                 ))}
               </div>
@@ -125,7 +126,7 @@ export function GatePage() {
           <div className="stargate" ref={gateRef}>
             <div className="gateContainer gateSpot" style={{ width: gateSize, height: gateSize }} />
             <CompositorContext.Provider value={compositor}>
-              <Gate ours={ours} size={gateSize} light={light} veil={veil} sky={sky} footing={planet.alarm ? 'sgc' : planet.environment.mount} onLights={setLights} onLost={() => setGateLost(true)} />
+              <Gate ours={ours} symbols={planet} size={gateSize} light={light} veil={veil} sky={sky} footing={planet.alarm ? 'sgc' : planet.environment.mount} onLights={setLights} onLost={() => setGateLost(true)} />
             </CompositorContext.Provider>
           </div>
           <CompositorContext.Provider value={compositor}>

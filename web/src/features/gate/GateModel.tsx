@@ -1,6 +1,7 @@
 // Our own gate in a scene (lib/gate3d/, docs/GATE_PLAN.md): everyone's where the graphics card draws the scene (Gate.tsx). It moves by the same motions as the art's
 // (./useGateMoves.ts), from the server's gate state. A layer of the scene's canvas; over it, unseen, what is clicked: the open event horizon (stepping through, rippling where it is pressed),
 // which a shut iris stops. Its light: the scene's (lib/gate3d/look.ts), and its own lamps' on its stone, as on the land round it (lib/gateSpill.ts).
+import type { GateSymbols } from '@stargate/shared';
 import { useEffect, useRef, type MouseEvent } from 'react';
 import type { Footing } from '../../lib/character/ground.ts';
 import { HORIZON } from '../../lib/eventHorizon.ts';
@@ -22,6 +23,8 @@ import { motionAt, useGateMotion, useGateMoves, type Played, type Shown } from '
 
 type Props = {
   size: number;
+  /** The gate whose symbols its ring has (shared ring.ts); none: Earth's. */
+  symbols?: GateSymbols | undefined;
   /** The idle gate, not the planet's and not clickable. */
   still?: boolean;
   light?: { r: number; g: number; b: number } | null;
@@ -56,7 +59,7 @@ function ownLight(lights: GateLights, footing: Footing, exposure: number): OwnLi
   return { spill: { shine, vortex, low }, level, ms, key: [...Object.values(lightingNow()), level, ...color, exposure, shine.chevrons.length, shine.horizon ? 1 : 0, ...(plume ? [plume.z, plume.r, plume.power].map((v) => step(v, 40)) : [])].join() };
 }
 
-export function GateModel({ size, still = false, light = null, veil = null, sky = null, footing, show = null, played = null, turned = 0, onLights, onLost }: Props) {
+export function GateModel({ size, symbols, still = false, light = null, veil = null, sky = null, footing, show = null, played = null, turned = 0, onLights, onLost }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const horizon = useRef<HorizonHandle>(null);
   const moves = useGateMoves(still, show, played);
@@ -76,6 +79,7 @@ export function GateModel({ size, still = false, light = null, veil = null, sky 
       const { ring, lockTop, lockBottom, iris } = motionAt(motion, now);
       const from = sky ?? NO_SKY;
       const pose = { ring: ring + turned, lockTop, lockBottom, iris, lit, lockLit, filled: filledAt(wormhole?.passage ?? null, serverNow()), look: skyLookOf(light, veil, from) };
+      r.wear(symbols);
       r.draw(size, footing, window.devicePixelRatio || 1, pose, now, null, ownLight(lights, footing, from.exposure));
     },
     'gate model',

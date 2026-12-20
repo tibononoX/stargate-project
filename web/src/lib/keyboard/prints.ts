@@ -1,5 +1,6 @@
 // What is printed on the SGC's keyboard, as one picture for the graphics card, a cell a key (lib/keyboard/layout.ts `caps`), white on black:
 // the symbols in outline, as the stickers on the owner's are, the plain keys' words.
+import { OWN_ORIGIN, originPath } from '@stargate/shared';
 import type { Board, Cap } from './layout.ts';
 
 /** The picture: cells across and down, a cell's width in px; how many key widths a cell is. */
@@ -56,7 +57,21 @@ function symbol(c: CanvasRenderingContext2D, letter: string, size: number, bold:
   c.restore();
 }
 
+/** The gate's own point of origin (shared origin.ts), in outline as the others: its line, then what is inside it left black. */
+function ownSymbol(c: CanvasRenderingContext2D, address: string, size: number) {
+  const path = new Path2D(originPath(address));
+  c.save();
+  c.scale(size / 100, size / 100);
+  c.translate(-50, -50);
+  c.lineWidth = 8;
+  c.stroke(path);
+  c.fillStyle = 'black';
+  c.fill(path);
+  c.restore();
+}
+
 function draw(c: CanvasRenderingContext2D, cap: Cap, print: readonly string[], cell: number) {
+  if (cap.glyph?.id === OWN_ORIGIN && cap.glyph.origin !== undefined) return ownSymbol(c, cap.glyph.origin, 0.8 * cell);
   if (cap.does === 'glyph') return symbol(c, print[0]!, 0.88 * cell, 0.3);
   if (!print.length) return;
   c.textAlign = 'center';

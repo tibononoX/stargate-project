@@ -34,7 +34,7 @@ describe('glyphs and planets', () => {
   it('lists the glyph catalog', async () => {
     const res = await request(testApp().app).get('/api/glyphs');
     expect(res.status).toBe(200);
-    expect(res.body.glyphs).toHaveLength(40);
+    expect(res.body.glyphs).toHaveLength(41);
     expect(res.body.glyphs[0]).toEqual({ id: 1, letter: 'A', label: 'Earth', ringSlot: 0, exclusive: true });
   });
 

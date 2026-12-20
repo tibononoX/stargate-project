@@ -50,7 +50,7 @@ describe('migrations', () => {
       `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode)
        VALUES (2, 'Abydos', 12487, 'tan', 'beige', 'skyblue', 'aGOfLd', 40, 'dhd')`,
     ).run();
-    expect(migrate(db)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(migrate(db)).toEqual([2, 3, 4, 5, 6, 7, 8]);
     const abydos = createRepositories(db).planets.findById(2)!;
     // A built-in planet keeps its canon address (migration 5).
     expect(abydos).toMatchObject({ name: 'Abydos', seed: 12487, frontColor: 'tan', environment: null, gateAddress: 'aGOfLd', pooGlyphId: 40 });
@@ -66,7 +66,7 @@ describe('migrations', () => {
     insert.run(2, 'Abydos', 12487, 'aGOfLd');
     insert.run(7, 'Copy', 12487, 'BCDEFG');
     insert.run(9, 'Other', 5, 'HIJKLM');
-    expect(migrate(db)).toEqual([4, 5, 6, 7]);
+    expect(migrate(db)).toEqual([4, 5, 6, 7, 8]);
     const repos = createRepositories(db);
     expect(repos.planets.findById(2)!.seed).toBe(12487);
     expect(repos.planets.findById(9)!.seed).toBe(5);
@@ -89,7 +89,7 @@ describe('migrations', () => {
     insert.run(5, 'Chulak', 77, 'BCDEFG', 26);
     // One already holding the address another's seed draws: it moves first, and the other draws again.
     insert.run(6, 'Squatter', 78, seededAddress(77).address, 26);
-    expect(migrate(db)).toEqual([5, 6, 7]);
+    expect(migrate(db)).toEqual([5, 6, 7, 8]);
     const repos = createRepositories(db);
     expect(repos.planets.findById(1)).toMatchObject({ gateAddress: 'bZEjKc', pooGlyphId: 1 });
     expect(repos.planets.findById(2)).toMatchObject({ gateAddress: 'aGOfLd', pooGlyphId: 40 });
@@ -98,6 +98,28 @@ describe('migrations', () => {
     const squatter = repos.planets.findById(6)!;
     expect(squatter.gateAddress).toBe(seededAddress(78, (a) => a === chulak.gateAddress || a === 'bZEjKc' || a === 'aGOfLd').address);
     for (const p of [chulak, squatter]) expect(checkAddress(p.gateAddress, p.pooGlyphId)).toEqual([]);
+  });
+
+  it("give every gate a point of origin of its own, but the worlds whose the show tells, their addresses as they were", () => {
+    const db = new Database(':memory:');
+    migrate(db, MIGRATIONS.slice(0, 7));
+    const insert = db.prepare(
+      `INSERT INTO planets (id, name, seed, front_color, mid_color, sky_color, gate_address, poo_glyph_id, dial_mode, lore)
+       VALUES (?, ?, ?, 'tan', 'beige', 'skyblue', ?, ?, 'dhd', ?)`,
+    );
+    insert.run(1, 'Earth', 0, 'bZEjKc', 1, null);
+    insert.run(2, 'Abydos', 12487, 'aGOfLd', 40, 'Abydos');
+    insert.run(3, 'Tollan', 3, 'FgakKR', 2, 'Tollan (planet)');
+    insert.run(5, 'Chulak', 77, 'IBWOkT', 7, 'Chulak');
+    insert.run(6, 'Dakara', 78, 'PbCHgD', 26, 'Dakara');
+    insert.run(7, 'Froid-3', 79, 'MNOPQR', 26, null);
+    db.prepare("INSERT INTO hidden_gates VALUES ('STUVWX', 5, 12)").run();
+    expect(migrate(db)).toEqual([8]);
+    expect(createRepositories(db).planets.list().map((p) => [p.id, p.gateAddress, p.pooGlyphId])).toEqual([
+      [1, 'bZEjKc', 1], [2, 'aGOfLd', 40], [3, 'FgakKR', 2], [5, 'IBWOkT', 7], [6, 'PbCHgD', 41], [7, 'MNOPQR', 41],
+    ]);
+    expect(db.prepare('SELECT poo_glyph_id AS poo FROM hidden_gates').all()).toEqual([{ poo: 41 }]);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
   });
 
   it('refuse a database that is newer than the code', () => {

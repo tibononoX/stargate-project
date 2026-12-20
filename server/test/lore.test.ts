@@ -1,7 +1,7 @@
 // The canon worlds in the database (db/lore.ts, migration 6): added once, canon addresses first, the canon world
 // winning a name or an address over a player's planet, the built-in Abydos and Tollan given their canon seeds.
 import { describe, expect, it } from 'vitest';
-import { LORE_SEEDS, LORE_WORLDS, checkAddress } from '@stargate/shared';
+import { LORE_SEEDS, LORE_WORLDS, checkAddress, originGlyph } from '@stargate/shared';
 import { seedBuiltinPlanets } from '../src/db/builtins.js';
 import { openDatabase } from '../src/db/database.js';
 import { ensureLorePlanets } from '../src/db/lore.js';
@@ -34,6 +34,8 @@ describe('the canon worlds at startup', () => {
       expect(LORE_SEEDS[p.lore!], p.name).toContain(p.seed);
       expect(checkAddress(p.gateAddress, p.pooGlyphId, { allowExclusivePoo: p.lore === 'Abydos' }), p.name).toEqual([]);
       expect(p.ownerId).toBeNull();
+      // (The show's point of origin where it tells one, else its own: as migration 8 gives them.)
+      expect(p.pooGlyphId, p.name).toBe(originGlyph(LORE_WORLDS.find((w) => w.name === p.lore), p.gateAddress));
     }
     expect(repos.planets.findById(2)!.lore).toBe('Abydos');
     expect(repos.planets.findById(3)!.lore).toBe('Tollan (planet)');

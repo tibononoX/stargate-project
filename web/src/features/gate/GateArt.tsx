@@ -6,6 +6,7 @@
 // In the scene's canvas (a compositor above it in the page: docs/GL_PLAN.md phase 3; the tool that compares the two gates alone), the graphics card draws it
 // from the same art (./useGlGate.ts): the page keeps the art's shapes that catch clicks (the wormhole, the iris's
 // blades), unseen, and shows the browser's drawing only until the card's is ready.
+import type { GateSymbols } from '@stargate/shared';
 import { useContext, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { LIGHTS_THROUGH_VEIL, gateLights, gateMatrix, gateShade, gateTint, type GateLights, type Veil } from '../../lib/gateLight.ts';
 import { send } from '../../lib/socket.ts';
@@ -39,6 +40,7 @@ const CHEVRONS = [ChevOne, ChevTwo, ChevThree, ChevFour, ChevFive, ChevSix, Chev
  */
 export function GateArt({
   size,
+  symbols,
   still = false,
   light = null,
   veil = null,
@@ -47,6 +49,7 @@ export function GateArt({
   onLights,
 }: {
   size: number;
+  symbols?: GateSymbols | undefined;
   still?: boolean;
   light?: { r: number; g: number; b: number } | null;
   veil?: Veil | null;
@@ -105,6 +108,7 @@ export function GateArt({
     () => setFailed(true),
     card,
     () => setGlShown(true),
+    symbols,
   );
 
   const layer = { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } as const;
@@ -184,7 +188,7 @@ export function GateArt({
             {art(
               <>
                 <GateBg />
-                <Ring angle={ring.angle} durationMs={ring.durationMs} />
+                <Ring angle={ring.angle} durationMs={ring.durationMs} symbols={symbols} />
                 <GateFrame locking={locking} />
               </>,
             )}

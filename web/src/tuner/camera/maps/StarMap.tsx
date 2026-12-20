@@ -20,12 +20,14 @@ import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { focal, project, viewOf } from '../../../lib/starMap.ts';
 import { HelpTip } from '../../../features/HelpTip.tsx';
 import { pinned, youPlace, type YouInSpace } from './you.ts';
+import { fromNow, runOn, speedsOf, speedWords } from './mapSpeeds.ts';
 import { slid, slides } from './slide.ts';
 import { clearInTheWay } from './inTheWay.ts';
 import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
+import { REAL, realMoment } from '../dayClock.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
-import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
+import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, PITCH, placeLabels, siblings, sizeOf, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
 import { bodyKind, bodyName, shortKind } from '../../../lib/starMapCards.ts';
 import { bodyCard } from '../lightWords.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../../../lib/starMapScene.ts';
@@ -134,7 +136,7 @@ export function StarMap({
   onShot?: (shot: PlanetShot) => void;
 }) {
   const map = useSystemBodies({ env, seed, system: given, giant });
-  const model = useMemo(() => modelOf(map, (typeof at === 'function' ? at() : at) ?? serverNow()), [map]);
+  const model = useMemo(() => modelOf(map, (typeof at === 'function' ? at() : at) ?? realMoment(serverNow())), [map]);
   const { layout } = model;
   const dialog = useRef<HTMLDialogElement>(null);
   const view = useRef<HTMLDivElement>(null);
@@ -183,8 +185,9 @@ export function StarMap({
     flight: null as Flight | null,
     truth: 0,
     zone: 0,
-    /** How far the map's clock has been run from now, ms. */
+    /** How far the map's clock has been run from now, ms of the game's clock (mapSpeeds.ts); its world's own moment when last looked at. */
     offset: 0,
+    own: null as number | null,
     last: -1,
     ticked: 0,
     /** When it last looked whether anything moved, when it was last drawn. */
@@ -214,7 +217,9 @@ export function StarMap({
   live.current.model = model;
 
   /** The map's moment: now (or the one picked), and how far its clock has been run from there. */
-  const moment = () => ((a) => (typeof a === 'function' ? a() : a) ?? serverNow())(now.current.at) + live.current.offset;
+  /** Its world's own moment (none given: the real one), and the one it shows, run on from it. */
+  const own = () => ((a) => (typeof a === 'function' ? a() : a) ?? realMoment(serverNow()))(now.current.at);
+  const moment = () => own() + live.current.offset;
   const insets = () => {
     const l = live.current;
     return insetsOf(now.current.size, now.current.place, now.current.full, now.current.picked >= 0, l.height > l.width * 1.1);
@@ -387,9 +392,11 @@ export function StarMap({
         setFailed(true);
         return;
       }
-      const { at: held, speed: pace } = now.current;
-      // Live, its clock is the server's (or the one it is given, going on); else it runs at its own pace (from a moment held: from there).
-      l.offset += held === undefined || typeof held === 'function' ? (pace - 1) * dt : pace === 1 ? 0 : pace * dt;
+      const { speed: pace } = now.current;
+      // Live, its clock is its world's, whatever its pace; else it runs at its own, times real life.
+      const here = own();
+      l.offset = runOn(l.offset, pace, dt, here - (l.own ?? here));
+      l.own = here;
       const t = moment();
       let moving = false;
       if (l.flight) {
@@ -756,7 +763,7 @@ export function StarMap({
   // ---------------------------------------------------------------------------------------- the page's part
 
   const offset = live.current.offset;
-  const atNow = speed === 1 && Math.abs(offset) < 1000;
+  const atNow = speed === 1 && Math.abs(offset) < 1000 * REAL;
   const card = picked >= 0 ? bodyCard(map, selected!, moment(), name) : null;
   const parent = picked >= 0 ? layout.items[picked]!.parent : -1;
   const moons = picked >= 0 ? layout.items.map((it, i) => ({ it, i })).filter(({ it }) => it.parent === picked) : [];
@@ -850,7 +857,7 @@ export function StarMap({
             <i className="sm-i sm-fast" />
           </button>
           <output className={atNow ? 'sm-live' : undefined}>
-            {atNow ? (at === undefined ? 'Live' : "The scene's moment") : momentWords(offset)}
+            {atNow ? (at === undefined ? 'Live' : "The scene's moment") : fromNow(offset)}
             {!atNow && <small>{speedWords(speed)}</small>}
           </output>
           <button type="button" className="sm-now" onClick={backToNow} disabled={atNow}>

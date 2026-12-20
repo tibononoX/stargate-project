@@ -124,7 +124,7 @@ web/ (continued)
                       docs/DHD_PLAN.md; features/Dhd.tsx shows it where `dialMode` is 'dhd', the SGC's keyboard where it is 'earth', the live app's grid
                       only where the card doesn't draw):
                       layout.ts (its measures, read off the owner's photograph: `HEAD`, `OVAL`; `dhdKeys`: two rings of 19 as on the
-                      prop, `PROP`: each symbol's place and turn; a planet's own symbol in the point of origin's place), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
+                      prop, `PROP`: each symbol's place and turn; a planet's own symbol anywhere among them, shared ring.ts; features/OwnSign.tsx draws it in the page's text), mesh.ts (dish, rim and arms `rimAt`, keys, collar,
                       dome, the legs under it, `LEAN`, `STANDS`), view.ts (`panelOf`: the panel shows its dial alone, keys and dome, filling the drawer, the owner's request, 2026-12-08: mesh.ts
                       `dial`; seen standing at it, from above on a phone; `LOWER`: the drawer low enough to see the gate over it; `sideIn` the planet's panel; the buttons' shapes), symbols.ts
                       (`KeySymbol`: a letter or a path; the font's outlines made solid), look.ts (what is lit, its light),
@@ -138,7 +138,7 @@ web/ (continued)
                       since 2026-12-08: features/gate/Gate.tsx picks it, or the SVG's GateArt, a chunk of its own, without the graphics card; web/gate.html, src/tuner/GateTool.tsx, /tools/gate on the hub, shows the two, the SVG's through SceneStage's `art`):
                       layout.ts (its measures, solved from the owner's pictures of the show and of a replica, never from anyone's 3D model, the owner's rule: SGN's
                       screenshots only show angles; in radii of its outer edge; what repeats on it, counted on them; `INSIDE`: the opening's inner side, a thin patterned
-                      band; never a dark ring between the rim and the water, the owner's rule; the ring hardly sunk in the frame, 2.7 cm under its lip, theirs too), signs.ts (the 40 signs: the DHD's,
+                      band; never a dark ring between the rim and the water, the owner's rule; the ring hardly sunk in the frame, 2.7 cm under its lip, theirs too), signs.ts (the 40 signs, and `originSign`, a gate's own; `ringSigns` a gate's ring of them; the old art's: features/gate/RingSigns.tsx: the DHD's,
                       redrawn as slim bars with small feet, all as broad and as big as one another; `TURN`: how each lies on the ring), carving.ts (the maze's flat plates beside
                       each chevron, traced on the replica's photographs; the long straight cuts: the owner's rules, no line of it ends in the middle of the stone, never many at the same place:
                       test/openEnds.ts), mesh.ts (a ninth of the frame, drawn nine times; the ring), texture.ts (its stone: the owner's numbers, the warm grey of their photograph; no coloured patches), look.ts (its light, which alone sets how dark its shadows are),

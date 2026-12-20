@@ -4,7 +4,7 @@
 import { FRAME_CUTS, PLATES, RING_CUTS, RING_PANELS, SHOULDER_CUTS } from './carving.ts';
 import { ARM, BAND, BLADES, CHEVRONS, COLLAR, CORNER_CUT, COUNT, CUT, DEG, INSIDE, RISE, RUNS, SCREWS, SHOULDER, STEP, SYMBOLS, WEDGE, ZIGZAG, frameAt, mazeAt, polar, rimAt, ringAt, slopeAt, through, tileAt } from './layout.ts';
 import { ringArea, triangulate } from '../triangulate.ts';
-import { grown, signOf, type Edge as SignEdge } from './signs.ts';
+import { grown, type Edge as SignEdge } from './signs.ts';
 import { STONE } from './texture.ts';
 
 type V2 = readonly [number, number];
@@ -603,7 +603,7 @@ export const SIGN = { unit: 0.0008, at: 0.8683, fine: 0.95, bevel: 0.35, edge: 1
 /** The three ridges between two panels, from and to how far out: from under the rim to under the lip (on the replica they stop just short of both; the owner wants no line that ends in the open). */
 const RIDGE = [BAND.rim - 0.001, BAND.lip + 0.002] as const;
 /** The symbol ring, the sign of slot 0 at the top; `letters`: each slot's, clockwise. */
-export function ringMesh(letters: string): Mesh {
+export function ringMesh(signs: readonly (readonly (readonly SignEdge[])[])[]): Mesh {
   const b = new Build();
   const step = (2 * Math.PI) / SYMBOLS;
   // The straight cuts, under the signs and the ridges (and a little way under the rim and the lip).
@@ -631,7 +631,7 @@ export function ringMesh(letters: string): Mesh {
       b.face([turned(x + half, r0, RISE.ridge), turned(x + half, r1, RISE.ridge), turned(x + half + lean, r1, z), turned(x + half + lean, r0, z)], STONE.signSide, PART.stone, 0, across);
     }
     for (const x of [-0.007, -0.0022, 0.0022, 0.007]) b.line([turned(x, RIDGE[0], 0), turned(x, RIDGE[1], 0)], 0, 0.0008, 0.45);
-    sign(b, letters[i]!, a, i);
+    sign(b, signs[i]!, a, i);
   }
   return b.done();
 }
@@ -658,13 +658,13 @@ function flat(b: Build, edges: readonly SignEdge[], by: number, at: (q: V2) => V
 }
 
 /** A raised sign: each of its pieces whole, as high as the others, so one sees one. */
-function sign(b: Build, letter: string, a: number, panel: number) {
+function sign(b: Build, pieces: readonly (readonly SignEdge[])[], a: number, panel: number) {
   const [s, c] = [Math.sin(a), Math.cos(a)];
   const at = ([x, y]: V2, up: number): V3 => {
     const [u, r] = [x * SIGN.unit, SIGN.at - y * SIGN.unit];
     return [u * c + r * s, r * c - u * s, ringAt(r) + up];
   };
-  for (const edges of signOf(letter)) {
+  for (const edges of pieces) {
     raise(b, edges, at, { low: 0.0003, high: RISE.symbol, fine: SIGN.fine, bevel: SIGN.bevel, edge: SIGN.edge }, STONE.sign, [0, 0, 1], STONE.signSide);
     if (roomIn(edges) > SIGN.room) flat(b, edges, -SIGN.worn, (q) => at(q, RISE.symbol + 0.0002), STONE.ring, PART.panel, panel);
   }

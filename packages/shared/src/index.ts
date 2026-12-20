@@ -4,6 +4,8 @@
 export const PROTOCOL_VERSION = 3;
 
 export * from './glyphs.js';
+export * from './origin.js';
+export * from './ring.js';
 export * from './address.js';
 export * from './lore.js';
 export * from './loreFactions.js';

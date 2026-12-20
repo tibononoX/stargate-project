@@ -2,6 +2,7 @@
 // unit-tested without a browser. Gate rules stay on the server; this only keeps what it sent.
 import {
   glyphById,
+  OWN_ORIGIN,
   isOnDhd,
   routeKind,
   type ChatMessage,
@@ -221,10 +222,12 @@ export type DhdButton = 'next' | 'active' | 'disabled' | 'idle';
 
 const BUSY = new Set(['locking', 'sealing', 'locked', 'opening', 'open', 'closing', 'failing', 'resetting']);
 
-/** The glyphs this planet's DHD shows (an exclusive glyph only on its own planet). */
-export function dhdGlyphs(glyphs: readonly Glyph[], planet: Pick<Planet, 'poo'>): Glyph[] {
-  return glyphs.filter((g) => isOnDhd(g, planet.poo));
+/** The glyphs this planet's DHD shows (an exclusive glyph only on its own planet, told whose it is). */
+export function dhdGlyphs(glyphs: readonly Glyph[], planet: { poo: number; address?: string }): Glyph[] {
+  return glyphs.filter((g) => isOnDhd(g, planet.poo)).map((g) => (g.exclusive && planet.address !== undefined ? { ...g, origin: planet.address } : g));
 }
+/** What a glyph's key is called. */
+export const glyphName = (glyph: Glyph): string => (glyph.id === OWN_ORIGIN ? glyph.label : `${glyph.letter} - ${glyph.label}`);
 
 export function dhdButton(glyph: Glyph, gate: GateState | null, selected: string): DhdButton {
   // EARTH mode (live app: Dhd.jsx): presses build the queue; the queue is what the DHD shows.

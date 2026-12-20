@@ -19,7 +19,7 @@ describe("Play in 3D's distances, as far as light goes", () => {
     expect([0.099 * LIGHT_YEAR, 0.1 * LIGHT_YEAR, 4.24 * LIGHT_YEAR, 26_000 * LIGHT_YEAR].map(lightWords)).toEqual(['3,124,202 ls', '0.1 ly', '4.24 ly', '26,000 ly']);
   });
 
-  it("on every body's card, nothing else of it changed, the 2D game's still in astronomical units", () => {
+  it("on every body's card, nothing else of it changed but how long it takes (mapSpeeds.test.ts), the 2D game's still in astronomical units", () => {
     let said = 0;
     for (const seed of [3000, 1234, 33, 63, 18]) {
       const map = mapOf(seed);
@@ -28,7 +28,7 @@ describe("Play in 3D's distances, as far as light goes", () => {
         expect(ours.rows.map((r) => r.label)).toEqual(theirs.rows.map((r) => r.label));
         expect(ours.rows.filter((r) => /\bAU\b/.test(r.value))).toEqual([]);
         said += ours.rows.filter((r) => /\b(ls|ly)\b/.test(r.value)).length;
-        for (const [i, r] of theirs.rows.entries()) if (!/\bAU\b/.test(r.value) && r.label !== 'From the gate') expect(ours.rows[i]!.value).toBe(r.value);
+        for (const [i, r] of theirs.rows.entries()) if (!/\bAU\b/.test(r.value) && r.label !== 'From the gate' && !/ in the game\)?$/.test(r.value)) expect(ours.rows[i]!.value).toBe(r.value);
       }
       expect(map.bodies.some((b) => cardOf(map, b.id, NOW).rows.some((r) => /\bAU\b/.test(r.value)))).toBe(true);
     }

@@ -59,6 +59,9 @@ airAlong, the one seen from space) take over. The 2D game keeps its own sky: not
    (maps/StarMap.tsx `at` a function: its pace 1 follows it). The sky is worked out again each time the sun has moved a quarter of a pixel
    (`skyEvery`, a twelve-thousandth of a day, every beat at most; since 2026-12-15 its bodies and the day's edge every beat, `skyPlaced`); the light's table by the sun's height only every 30 s of its time
    (world.ts `DAY_TABLE_EVERY`: it takes 4 ms, the rest 0.3).
+   **Since 2026-12-17, 1× is real life** (the owner: "a day on Earth lasts a real day, and every other world's day follows in proportion"): its live
+   moment is the real date's (`realMoment`: the Solar System as it really is now), gone through `REAL` (1/60) as fast as the 2D game's clock; the paces
+   are Held, 1× (real), 10×, 60× (the 2D game's) and 300×, all times real life. The 2D game's clock and `EARTH_PACE` are as they were.
 
 The panel's World has a Day slider (so many of its days from today, `&day=` in the address): the year's sun, the moons' month, the eclipses.
 

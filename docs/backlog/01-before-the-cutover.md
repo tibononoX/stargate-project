@@ -53,23 +53,6 @@ As in an episode where it heated up: its metal glows dull red, most low down and
 brightest, its patches and seams still showing; smoke drifts off the clamps. Goes with our own gate's iris (docs/GATE_PLAN.md,
 `lib/gate3d/`). Waits on: something in the game that heats it, for the owner to say.
 
-### A point of origin of its own for each stargate (the owner, 2026-12-06)
-A symbol generated for each planet, drawn from its seed, as in the show, where each gate has its own. Today a player's planet
-has one of the 38 glyphs every address is made of (shared `address.ts` `seededAddress`, `planets.poo_glyph_id`); only Earth
-and Abydos have theirs (`glyphs.ts`: `exclusive`, both on the ring's slot 0).
-- **What it changes**: a gate refuses a glyph twice, so an address with your point of origin in it can't be dialled: 6 in 38
-  (16 %) of them, from any one planet; two planets can call each other both ways 71 % of the time. With a symbol of its own,
-  every gate reaches every other, and `routeKind`'s `unreachable` and `oneWay` go. It makes no room for more planets: the six
-  glyphs alone name a destination (1,987,690,320 of them; the draw from the seeds gives 1,758,624,744).
-- **What it takes**: a generator of symbols in the glyphs' own style (strokes and dots in one weight, read at the DHD's size, no two
-  alike, none like the 40), as a path from the seed; shown on the ring's slot 0 (the art's, and the graphics card's pictures
-  of it), the DHD (ready for it since 2026-12-07: a key of its own at the front, `lib/dhd/symbols.ts` `symbolOf` takes a path;
-  docs/DHD_PLAN.md), the SGC's keyboard (its Q key is kept for it), the address book, the dialled address, the planet's info, sign-up. The addresses stay as they are; a
-  planet's point of origin changes, so the planets already there keep theirs or all change at once. The canon worlds whose
-  symbol was shown (Earth, Abydos, others) keep the show's.
-- To settle with the owner: those already there, and whether the ring shows the 38 glyphs and the planet's own everywhere.
-Waits on: its turn.
-
 ### The hidden worlds' clues: how their addresses are found (the owner, 2026-12-06: "don't bother ... just now")
 The 21,376 gates answer (REBUILD_PLAN, "Hidden worlds"), but nothing in the game gives their addresses yet: a random one has 1 chance
 in some 93,000. To come: carvings, cartouches and ruins in the landscape (the civilisation layer's), perhaps a first simple step

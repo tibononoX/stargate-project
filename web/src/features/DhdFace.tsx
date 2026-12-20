@@ -13,6 +13,8 @@ import { TAB, domeSpot, keySpots, panelOf, panelPose, type DhdPanel, type Spot }
 import type { DhdButton } from '../lib/state.ts';
 import { useViewportHeight, useViewportWidth } from './PlanetScene.tsx';
 import { CompositorContext, useGlCanvas } from './useGlCanvas.ts';
+import { Sign } from './OwnSign.tsx';
+import { glyphName } from '../lib/state.ts';
 
 export const RED_BUTTON = 'Big red button woosh woosh';
 
@@ -76,8 +78,8 @@ export function DhdFace({ keys, shown, shining, link, open, stone, onPress, onLo
       <ul className="faceKeys">
         {keys.map((k, i) => (
           <li key={k.glyph.id}>
-            <button type="button" className={KEY_CLASS[buttons[i]!]} style={placed(spots[i]!)} title={`${k.glyph.letter} - ${k.glyph.label}`} aria-label={`${k.glyph.letter} - ${k.glyph.label}`} aria-pressed={buttons[i] === 'active'} onClick={() => onPress(k.glyph)} {...touch(i)}>
-              {k.glyph.letter}
+            <button type="button" className={KEY_CLASS[buttons[i]!]} style={placed(spots[i]!)} title={glyphName(k.glyph)} aria-label={glyphName(k.glyph)} aria-pressed={buttons[i] === 'active'} onClick={() => onPress(k.glyph)} {...touch(i)}>
+              <Sign letter={k.glyph.letter} address={k.glyph.origin} />
             </button>
           </li>
         ))}

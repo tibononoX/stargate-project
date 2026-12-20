@@ -18,7 +18,8 @@ export function Gate({ ours, model: Model = GateModel, ...props }: Props) {
   const { sky: _, footing: __, turned: ___, onLost: ____, ...art } = props;
   return (
     <Suspense fallback={null}>
-      <GateArt {...art} />
+      {/* (Another gate: its ring's pictures are its own.) */}
+      <GateArt key={art.symbols?.address} {...art} />
     </Suspense>
   );
 }

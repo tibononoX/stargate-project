@@ -117,7 +117,23 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
    scales or lamps: the same comb, arches and rim, and between them a slanted panel that bends twice on its way down: five bars each side of a chevron, each with a plate at its head and at
    its foot and two thin ridges before it, a framed triangle beside the maze, and halfway to the next chevron two framed plates, slanted rails and a broad piece whose round head is under a hood.
 
-Later: each planet's own point of origin on the ring, other gate types (docs/BACKLOG.md).
+Later: other gate types (docs/BACKLOG.md).
+
+## Each gate's own point of origin (done 2026-12-17, for the owner to try)
+
+- **Every gate has one of its own**, as in the show, in both games: drawn from its address (shared `origin.ts`), never stored, under 2 ms the first time. To the rules and the
+  database all are one glyph, 41 (`OWN_ORIGIN`), that no address holds: so every such gate reaches every other, both ways. Migration 8 gave it to the gates already there; no address
+  changed. **Only the worlds whose the show tells keep theirs** (the owner; `lore.ts` `poo`, `originGlyph`): Earth, Abydos, Tollan, Chulak and nine more. Where that is one of
+  the 38 shared glyphs, the addresses that hold it stay out of reach from there, one way back: 1.6 % of the pairs of the address book's worlds.
+- **In the glyphs' own style** (the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
+  families; one in six with a small piece apart, one in twenty-five a rarer picture. Drawn again while like one of the 40 (0.7 as it stands, 0.85 any way round, as on the ring: they are up to
+  0.83 to one another), like a cross with bent arms, or where an outline would fold over itself once cut in stone. How it was settled: docs/point-of-origin/ (draft.html, a page to open).
+- **Anywhere among the others** (the owner: "randomly on the ring and the DHD, not always at the same place"; "Rotate the ring [...] to make sure the POO is always the one on top"): shared
+  `ring.ts`, by the gate's address. The ring keeps the others' usual order, round, from another one on each gate; its slot 0, on top at rest, is always its point of origin. The dialling turns the
+  ring by the same list (`ringAngleOf`), the DHD has its key at any of 38 places (`originKey`). Earth's ring is the show's. On the SGC's keyboard it is on Q.
+- Where it is drawn: `gate3d/signs.ts` `originSign` (carved, its strokes brought down to the other signs' bars), `dhd/symbols.ts` (the keys), `keyboard/prints.ts`, features/OwnSign.tsx (in the
+  page's text, in outline as the font's), features/gate/RingSigns.tsx (the old art's ring).
+- Tests: shared `origin.test.ts`, server `db.test.ts` and `lore.test.ts`, web `gate3d.test.ts` and `dhd.test.ts`. Dialled in the 2D game from a DHD and by the turning ring, in 3D by itself.
 
 ## Not settled, not verified
 

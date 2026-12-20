@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_WORLD, TIMINGS, glyphByLetter, nextWakeAt, ringAngle, ringAngleAt, step } from '../src/index.js';
+import { EMPTY_WORLD, TIMINGS, glyphByLetter, nextWakeAt, ringAngleAt, ringAngleOf, step } from '../src/index.js';
 import { ABYDOS, EARTH, P4, P5, PLANETS, Sim, TOLLAN, toAbydosFromEarth, toEarthFromAbydos } from './fixtures.js';
 
-const angleOf = (letter: string) => ringAngle(glyphByLetter(letter)!);
+const angleOf = (letter: string, gate = EARTH) => ringAngleOf(gate, glyphByLetter(letter)!.id);
 
 /** Abydos (DHD mode) dials Earth up to a lock, ready for the red button. */
 function lockAbydosToEarth(sim: Sim): void {

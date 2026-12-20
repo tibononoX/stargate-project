@@ -165,8 +165,8 @@ The owner's choices, wired in by `packages/shared/src/loreWorlds.ts`, `loreFit.t
   Hathor's planet, Vyus, M4C-862, Madrona, Orban and P9J-333: Earth's or Abydos's glyph changed (the new glyph drawn
   from the world's seed). Pangar keeps its address, its point of origin moved out of it. Of the worlds sharing an
   address, Abydos, Altair and Hanka keep it; P4G-881, P5C-353, Juna and P3X-116 draw theirs from their seeds, as do
-  the worlds whose address the series never shows. A world with no canon point of origin takes the glyph in the
-  fewest canon addresses (the fewest routes blocked).
+  the worlds whose address the series never shows. A world with no canon point of origin has one of its own, as a
+  player's planet has (since 2026-12-17: docs/GATE_PLAN.md).
 - **Gone:** Vorash is listed, but its gate is gone: dialling it fails.
 - **The built-in planets:** Abydos and Tollan are the canon ones (migration 6), given their canon seeds; Tollana is
   added beside them.

@@ -1,9 +1,9 @@
 // The DHD of the show (the owner's request, 2026-12-07; docs/DHD_PLAN.md): its measures and where each key is. Places in
 // metres from the middle of its dish, the dish's own way up (y out of it, x to the right, z towards who stands at it).
 // The keys are in the prop's own order, each symbol turned as it is there. A symbol no other gate has (shared glyphs.ts
-// `exclusive`: the planet's own point of origin) has the point of origin's place, the outer ring making room for it: Abydos's
-// today, every planet's once each has its own (docs/BACKLOG.md). Pure.
-import type { Glyph } from '@stargate/shared';
+// `exclusive`: the planet's own point of origin) is anywhere among the others, by its gate's address (shared ring.ts `originKey`), its ring
+// making room for it; Earth's has the place it has on the prop. Pure.
+import { originKey, type Glyph } from '@stargate/shared';
 
 type V3 = [number, number, number];
 
@@ -66,17 +66,16 @@ const PROP: Record<'outer' | 'inner', readonly (readonly [string, number])[]> = 
     ['J', 174], ['g', 242], ['m', 198], ['Z', 108], ['W', 33], ['R', 252], ['N', 258], ['Q', 264], ['B', 153],
   ],
 };
-/** Whose place is the point of origin's on the prop: a planet's own symbol goes there, before it. */
+/** Whose place is the point of origin's on the prop: Earth's goes there, before it. */
 const ORIGIN = 'M';
 
 /** The keys of these symbols: the outer ring's, then the inner one's, clockwise from the front. */
 export function dhdKeys(glyphs: readonly Glyph[]): DhdKey[] {
   const own = glyphs.find((g) => g.exclusive);
+  const place = own && ((own.origin !== undefined && originKey({ address: own.origin, poo: own.id })) || { ring: 'outer', before: PROP.outer.findIndex(([letter]) => letter === ORIGIN) });
   return (['outer', 'inner'] as const).flatMap((ring) => {
-    const keys = PROP[ring].flatMap(([letter, turn]) => {
-      const here = glyphs.filter((g) => g.letter === letter).map((glyph) => ({ glyph, turn, own: false }));
-      return own && letter === ORIGIN ? [{ glyph: own, turn: 0, own: true }, ...here] : here;
-    });
+    const keys = PROP[ring].flatMap(([letter, turn]) => glyphs.filter((g) => g.letter === letter).map((glyph) => ({ glyph, turn, own: false })));
+    if (own && place?.ring === ring) keys.splice(place.before, 0, { glyph: own, turn: 0, own: true });
     const half = Math.PI / keys.length;
     return keys.map((k, i) => ({ ...k, ring, angle: (2 * i + 1) * half, half }));
   });

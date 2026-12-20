@@ -1,8 +1,8 @@
 // The 40 Milky Way glyphs, as the old app's `gateSymbols.js` and the `glyph` table define them.
 // `letter` is the character the sg1Glyph font draws, and what gate addresses are stored as.
-// `ringSlot` is the glyph's place on the inner ring (0 at the top, counted clockwise as the ring turns).
-// Glyph 1 (Earth) and glyph 40 (Abydos) share slot 0 and are `exclusive`: a DHD only shows an exclusive
-// glyph on the planet whose point of origin it is, and no address may use one.
+// `ringSlot` is the glyph's place on Earth's ring (0 at the top, counted clockwise as the ring turns); on another gate's, see ring.ts.
+// Glyph 1 (Earth), glyph 40 (Abydos) and glyph 41 (every other gate's own point of origin, each drawn its own way: origin.ts) are
+// `exclusive`: a DHD only shows an exclusive glyph on the planet whose point of origin it is, and no address may use one.
 
 export type GlyphId = number;
 
@@ -12,6 +12,8 @@ export interface Glyph {
   readonly label: string;
   readonly ringSlot: number;
   readonly exclusive: boolean;
+  /** On a gate's DHD, its own point of origin: the gate's address, which says where it is among the others (ring.ts) and, for glyph 41, what it looks like (origin.ts). */
+  readonly origin?: string;
 }
 
 /** Number of glyph slots on the ring. */
@@ -24,9 +26,13 @@ const LABELS = [
   'Scutum', 'Sagittarius', 'Aquila', 'Mic', 'Capricorn', 'Pisces Austrinus', 'Equuleus', 'Aquarius', 'Pegasus',
   'Sculptor', 'Pisces', 'Andromeda', 'Triangulum', 'Aries', 'Perseus', 'Cetus', 'Taurus', 'Auriga', 'Eridanus',
   'Orion', 'Canis Minor', 'Monoceros', 'Gemini', 'Hydra', 'Lynx', 'Cancer', 'Sextans', 'Leo Minor', 'Leo', 'Abydos',
+  'Point of origin',
 ] as const;
 
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno';
+
+/** A gate's own point of origin, on every world but those whose the show tells: one glyph to the rules, each gate's drawn its own way (origin.ts). */
+export const OWN_ORIGIN: GlyphId = 41;
 
 export const GLYPHS: readonly Glyph[] = LABELS.map((label, index) => {
   const id = index + 1;
@@ -34,8 +40,8 @@ export const GLYPHS: readonly Glyph[] = LABELS.map((label, index) => {
     id,
     letter: LETTERS.charAt(index),
     label,
-    ringSlot: id === 40 ? 0 : index,
-    exclusive: id === 1 || id === 40,
+    ringSlot: id >= 40 ? 0 : index,
+    exclusive: id === 1 || id >= 40,
   };
 });
 
@@ -48,15 +54,6 @@ export function glyphById(id: GlyphId): Glyph | undefined {
 
 export function glyphByLetter(letter: string): Glyph | undefined {
   return byLetter.get(letter);
-}
-
-/**
- * The ring's rotation, in degrees, that brings this glyph to the top chevron. Same values as the old
- * app (slot 0 at 0°, slot 1 at 350.77°, ..., slot 38 at 9.23°): the ring never wraps past 0°, so a roll
- * from glyph 1 to glyph 2 goes nearly all the way round, exactly as it does today.
- */
-export function ringAngle(glyph: Glyph): number {
-  return glyph.ringSlot === 0 ? 0 : 360 - glyph.ringSlot * DEGREES_PER_SLOT;
 }
 
 /** Whether a DHD on a planet whose point of origin is `poo` shows this glyph. */

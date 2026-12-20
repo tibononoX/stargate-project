@@ -1,9 +1,11 @@
 // The inner ring with its 39 glyphs. It turns with a CSS transition, as in the live app; GateArt sets
 // the target angle and the duration.
 // Art copied unchanged from the live app (branch dev, frontend/src/components/graphics/Stargate).
+import type { GateSymbols } from '@stargate/shared';
 import { memo } from 'react';
+import { RingSigns } from '../RingSigns.tsx';
 
-const Ring = memo(function Ring({ angle, durationMs }: { angle: number; durationMs: number }) {
+const Ring = memo(function Ring({ angle, durationMs, symbols }: { angle: number; durationMs: number; symbols?: GateSymbols | undefined }) {
   return (
     <g
       style={{
@@ -22,6 +24,7 @@ const Ring = memo(function Ring({ angle, durationMs }: { angle: number; duration
         strokeWidth="0.58"
         transform="translate(-13.983 -14.018) scale(1.03486)"
       >
+        <RingSigns symbols={symbols}>
         <g strokeWidth="0.58">
           <path
             strokeWidth="0.687"
@@ -453,6 +456,7 @@ const Ring = memo(function Ring({ angle, durationMs }: { angle: number; duration
             d="M391.741 105.325l2.25-1.5-1.5-2.25 2.25-5.25c5.25 6 10.5 8.25 16.5 9.75l1.5-.75-.75 3-.75-.75c-3.75-1.5-12-3.75-15.75-8.25l-.75.75.75 3.75 6.75 3.75h2.25l-2.25 2.25-.75-1.5-6.75-3.75-3 2.25-5.25-1.5.75-3z"
           />
         </g>
+        </RingSigns>
       </g>
       <path
         fill="none"

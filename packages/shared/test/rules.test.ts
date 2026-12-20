@@ -8,31 +8,32 @@ import {
   glyphByLetter,
   isOnDhd,
   matchDestinations,
-  ringAngle,
+  OWN_ORIGIN,
+  ringAngleOf,
   routeKind,
 } from '../src/index.js';
 import { ABYDOS, EARTH, P4, P5, P6, P7, PLANETS, TOLLAN } from './fixtures.js';
 
 describe('glyph catalog', () => {
-  it('has the 40 glyphs of the old app, letters A-Z then a-n', () => {
-    expect(GLYPHS).toHaveLength(40);
-    expect(GLYPHS.map((g) => g.letter).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn');
-    expect(GLYPHS.map((g) => g.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+  it('has the 40 glyphs of the old app, letters A-Z then a-n, and one for a gate\'s own point of origin', () => {
+    expect(GLYPHS).toHaveLength(41);
+    expect(GLYPHS.map((g) => g.letter).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno');
+    expect(GLYPHS.map((g) => g.id)).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
     expect(glyphById(1)?.label).toBe('Earth');
     expect(glyphById(40)?.label).toBe('Abydos');
     expect(glyphByLetter('d')?.label).toBe('Orion');
   });
 
-  it('keeps the ring angles of gateSymbols.js', () => {
+  it('keeps the ring angles of gateSymbols.js on Earth', () => {
     // Values copied from legacy/frontend/src/services/gateSymbols.js.
-    const legacy: Record<number, number> = { 1: 0, 2: 350.7692307692308, 14: 240, 27: 120.00000000000003, 39: 9.230769230769287, 40: 0 };
+    const legacy: Record<number, number> = { 1: 0, 2: 350.7692307692308, 14: 240, 27: 120.00000000000003, 39: 9.230769230769287 };
     for (const [id, angle] of Object.entries(legacy)) {
-      expect(ringAngle(glyphById(Number(id))!)).toBeCloseTo(angle, 9);
+      expect(ringAngleOf(EARTH, Number(id))).toBeCloseTo(angle, 9);
     }
   });
 
   it('only shows the exclusive glyphs on their own planet', () => {
-    expect(GLYPHS.filter((g) => g.exclusive).map((g) => g.id)).toEqual([1, 40]);
+    expect(GLYPHS.filter((g) => g.exclusive).map((g) => g.id)).toEqual([1, 40, OWN_ORIGIN]);
     expect(isOnDhd(glyphById(1)!, EARTH.poo)).toBe(true);
     expect(isOnDhd(glyphById(1)!, ABYDOS.poo)).toBe(false);
     expect(isOnDhd(glyphById(40)!, ABYDOS.poo)).toBe(true);
@@ -47,6 +48,8 @@ describe('checkAddress', () => {
   it('accepts six distinct ordinary glyphs and a point of origin outside them', () => {
     expect(checkAddress('MNOPQR', B)).toEqual([]);
     expect(checkAddress(TOLLAN.address, TOLLAN.poo)).toEqual([]);
+    expect(checkAddress('MNOPQR', OWN_ORIGIN)).toEqual([]);
+    expect(checkAddress('MNOPQo', B)).toEqual(['exclusive_glyph']);
   });
 
   it('names every problem', () => {
@@ -78,6 +81,11 @@ describe('routes', () => {
     expect(routeKind(P7, EARTH)).toBe('unreachable');
   });
 
+  it('goes both ways between any two gates with a point of origin of their own', () => {
+    const gates = Array.from({ length: 60 }, (_, i) => ({ id: 100 + i, ...seededAddress(i * 31 + 5), dialMode: 'dhd' as const, hasIris: false }));
+    for (const a of [...gates, EARTH, ABYDOS]) for (const b of gates) if (a !== b) expect(routeKind(a, b)).toBe('twoWay');
+  });
+
   it('gives the sequence to press, ending with our point of origin', () => {
     expect(dialSequence(EARTH, ABYDOS)).toBe('aGOfLdA');
     expect(dialSequence(ABYDOS, EARTH)).toBe('bZEjKcn');
@@ -104,6 +112,7 @@ describe('seeded gate addresses', () => {
     for (const seed of [1, 42, 145908, 999_999_937]) {
       const { address, poo } = seededAddress(seed);
       expect(checkAddress(address, poo)).toEqual([]);
+      expect(poo).toBe(OWN_ORIGIN);
       expect(seededAddress(seed)).toEqual({ address, poo });
     }
     // Different seeds, different addresses (almost always).
