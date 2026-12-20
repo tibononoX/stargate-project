@@ -14,6 +14,7 @@ Today's GLSL turned into WGSL modules, so that the land is drawn as it is now fr
 - `tools/today/kinds.mjs`
 - `tools/today/blocks.mjs`
 - `tools/today/modules.mjs`
+- `tools/today/nearPacked.mjs`
 - `tools/today/places.ts`
 
 **Door**: `node rust/tools/today/modules.mjs`, from the views written out.
@@ -30,7 +31,7 @@ In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sourc
 
 ## What is modular
 
-What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes.
+What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes (`TAKEN`: `pass/classify`, and `pass/copy`, gone). `nearPacked.mjs` makes one module from two of those: today's near program with its numbers read from the packed picture as the far colour's are (`made/near_packed`), run at the end of `modules.mjs`.
 
 ## What must hold
 

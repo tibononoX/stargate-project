@@ -41,6 +41,8 @@ pub struct Programs {
     pub slots: Vec<Slot>,
     pub shared: [wgpu::BindGroupLayout; 3],
     pub own: HashMap<&'static str, wgpu::BindGroupLayout>,
+    /// What each binds of its own: all that any of its kinds does, so that one group serves them all.
+    pub binds: HashMap<&'static str, Arc<[Bind]>>,
     screen: wgpu::TextureFormat,
 }
 
@@ -62,7 +64,7 @@ struct Order {
     entry: &'static str,
     texts: Texts,
     layout: wgpu::PipelineLayout,
-    own: &'static [Bind],
+    own: Arc<[Bind]>,
     tile: Option<u32>,
     screen: wgpu::TextureFormat,
     trust: Trust,
@@ -90,13 +92,19 @@ impl Programs {
             })
             .collect();
         let shared = core::array::from_fn(|g| groups::layout(device, "shared", made::SHARED[g]));
-        let own = slots.iter().map(|s| (s.base, groups::layout(device, s.base, s.program.own))).collect();
-        Programs { slots, shared, own, screen }
+        let mut binds: HashMap<&'static str, Vec<Bind>> = HashMap::new();
+        for s in &slots {
+            let all = binds.entry(s.base).or_default();
+            all.extend(s.program.own.iter().filter(|b| !all.iter().any(|a| a.at == b.at)).copied().collect::<Vec<_>>());
+            all.sort_by_key(|b| b.at);
+        }
+        let own = binds.iter().map(|(base, all)| (*base, groups::layout(device, base, all))).collect();
+        Programs { slots, shared, own, binds: binds.into_iter().map(|(base, all)| (base, all.into())).collect(), screen }
     }
 
     /// Asked for again wherever its text is not the one it was made from. Answers how many.
     pub fn ask(&mut self, device: &wgpu::Device, pool: &Pool, trust: &Trust, texts: Option<&dyn Fn(&str) -> Option<Texts>>) -> usize {
-        let (shared, own, screen) = (&self.shared, &self.own, self.screen);
+        let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut asked = 0;
         for s in &mut self.slots {
             let new = texts.and_then(|f| f(s.program.name)).filter(|t| *t != s.texts);
@@ -113,7 +121,7 @@ impl Programs {
                 entry: s.program.entry,
                 texts: s.texts.clone(),
                 layout,
-                own: s.program.own,
+                own: binds.get(s.base).cloned().unwrap_or_else(|| s.program.own.into()),
                 tile: s.tile,
                 screen,
                 trust: trust.clone(),
@@ -168,13 +176,18 @@ impl Order {
     fn made(&self) -> Result<(Made, u64), String> {
         let from = web_time::Instant::now();
         let scopes = [wgpu::ErrorFilter::Validation, wgpu::ErrorFilter::Internal].map(|f| self.device.push_error_scope(f));
-        let made = if let Some(run) = &self.texts.run { self.runs(run)? } else { self.draws()? };
+        let made = if let Some(run) = &self.texts.run { self.runs(run) } else { self.draws() };
+        // (Each scope closed, the last opened first, whatever came of it: left to close by themselves they do in the other order, which wgpu refuses.)
+        let mut said = None;
         for s in scopes.into_iter().rev() {
             if let Some(Some(e)) = now_there(s.pop()) {
-                return Err(format!("{}: {e}", self.name));
+                said.get_or_insert(format!("{}: {e}", self.name));
             }
         }
-        Ok((made, from.elapsed().as_nanos() as u64))
+        match (made, said) {
+            (Err(e), _) | (Ok(_), Some(e)) => Err(e),
+            (Ok(made), None) => Ok((made, from.elapsed().as_nanos() as u64)),
+        }
     }
 
     /// A text and its own constants made into a module: by the code kept for it if there is some, its constants then in it.
@@ -182,7 +195,7 @@ impl Order {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
         let constants = self.constants(&text);
         if let Some(of) = &self.trust.dxil {
-            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: self.own, unchecked: self.trust.unchecked }.code(&**of)?;
+            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
             return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
         }
         let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };

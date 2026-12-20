@@ -226,7 +226,8 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
     let mut own = HashMap::new();
     for s in &p.slots {
         if !own.contains_key(s.base) {
-            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], s.program.own)?, s.program.own.iter().any(|b| b.what == What::Draw)));
+            let binds = &p.binds[s.base];
+            own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));
         }
     }
     Ok(Groups { shared: [shared(0)?, shared(1)?, shared(2)?], sky: None, own })

@@ -155,7 +155,10 @@ const run = new Set();
   }
 }
 const SUMS = /(?<![\w.])(exp2|exp|log|pow|sin|cos|sinh|asinh|tanh|atan2|acos|asin)\(/g;
+/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses. */
+const TAKEN = ['pass/classify', 'pass/copy'];
 for (const [m, list] of modules) {
+  if (TAKEN.includes(m)) continue;
   const uses = usesOf.get(m);
   const missing = list.flatMap((i) => (i.text.match(/\b(?:look|lookBy|lookHere|fetch|shade|size)_u_\w+/g) ?? []).filter((w) => !home.has(w)));
   if (missing.length) throw new Error(`${m}: not in shaders/bound.wgsl: ${[...new Set(missing)]}`);
@@ -168,3 +171,5 @@ for (const [m, list] of modules) {
 }
 writeFileSync(join(made, 'inputs.txt'), `${passes.map((p) => `${p.name} in ${p.t.inputs.map((i) => `${i.name}:${i.type}${i.flat ? ':flat' : ''}`).join(' ')}`).join('\n')}\n`);
 console.log([...modules].map(([m, l]) => `${m} ${l.length}, ${l.reduce((n, i) => n + i.text.split('\n').length, 0)} lines`).join('; '));
+// (The near land's colour from the packed picture follows the two it is made of.)
+await import('./nearPacked.mjs');

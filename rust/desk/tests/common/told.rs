@@ -15,13 +15,14 @@ thread_local! {
 }
 
 /// Ours, if a function of ours is the first after the standard library's own. (`Times::sent` gives wgpu what it is to call once the times are there, which it
-/// takes in a box: its own way, and the profiler's alone.)
+/// takes in a box: its own way, and the profiler's alone. `Coming::ask` does the same for a table read back: by how the compiler folds wgpu's call into
+/// ours, that box is told as ours or as its own.)
 fn ours(trace: &str) -> bool {
     let calls = trace.lines().filter_map(|l| l.trim().split_once(": ").map(|(_, f)| f));
     let first = calls
         .skip_while(|f| !f.contains("Told"))
         .find(|f| ["draw::", "base::", "desk::", "packet::", "world::", "wgpu", "naga"].iter().any(|c| f.trim_start_matches('<').starts_with(c)));
-    first.is_some_and(|f| !["wgpu", "naga", "Times>::sent"].iter().any(|n| f.contains(n)))
+    first.is_some_and(|f| !["wgpu", "naga", "Times>::sent", "Coming>::ask"].iter().any(|n| f.contains(n)))
 }
 
 // SAFETY: the system's own, counted.

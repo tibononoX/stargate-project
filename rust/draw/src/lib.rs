@@ -30,6 +30,8 @@ pub fn limits(has: &wgpu::Limits) -> wgpu::Limits {
     wgpu::Limits {
         max_texture_array_layers: 2048.min(has.max_texture_array_layers),
         max_color_attachment_bytes_per_sample: 128.min(has.max_color_attachment_bytes_per_sample),
+        // (The near land's colour reads the ground's textures beside all the far land's does: 17 pictures, where a page is promised 16.)
+        max_sampled_textures_per_shader_stage: 24.min(has.max_sampled_textures_per_shader_stage),
         ..wgpu::Limits::default()
     }
 }

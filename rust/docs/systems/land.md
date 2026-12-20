@@ -41,17 +41,17 @@ In: the land's pieces and their pages, its maps, the frame's numbers. Out: the l
 
 ## How it is built
 
-1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129. 2. `classify`: each square of four pixels that crosses an edge, or nearer than `u_nearTo`, is marked 2.
-3. `sort`: tiles of eight pixels, each told whether any of it is far or sea, and which volcanoes reach it. 4. `mark`: each kind of tile into the marks. 5. `colour`: a program a kind.
-6. `edges`: the squares marked 2, by their own triangles: the near ones' ground has its textures there. After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
+1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129. 2. `classify`: each square of four pixels that crosses an edge is marked 2.
+3. `sort`: tiles of eight pixels, each told whether any of it is far or sea, which volcanoes reach it, and whether any of it is near (within `u_nearTo`: there the ground has its textures and their depth). 4. `mark`: each kind of tile into the marks. 5. `colour`: a program a kind.
+6. `edges`: the squares marked 2, by their own triangles (`near` where they are near, `far` elsewhere): how fast the ground's place changes from a pixel to the next cannot be told from the packed picture across an edge. After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
 
 **The marks**, a byte a pixel beside its depth:
 
 | Written by | Value | Read by |
 |---|---|---|
 | `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits) |
-| `classify` | 2: its square of four crosses an edge, or is near | `edges` (2): `near` draws the near pieces there, `far` the others |
-| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach | `colour`, a program a kind |
+| `classify` | 2: its square of four crosses an edge | `edges` (2): `near` draws the near pieces there, `far` the others |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture (`made/near_packed`) |
 
 A square at the sky's edge is marked whole; no land is drawn on its sky.
 
@@ -68,6 +68,8 @@ A kind of tile: a bit in `sort.wgsl`, its rows in `programs.txt`, `KINDS`. A gro
 The picture is held to today's by eye and by figure, with `compare.mjs` ([benches and pictures](benches-and-pictures.md)): its views are too large to keep here.
 
 ## Why so
+
+- **The near land is coloured from the packed picture too**, since 2026-12-20 (plan, part 08, 3): by its own triangles it took 9.3 ms standing, of which 7.3 were neither its textures nor their depth. Now, 2560 x 1440, Direct3D 12: standing 9.1 ms where it was 11.0, 300 m up 7.95 where it was 12.2; 1 km up as before. The same pictures: 0.01 to 0.05 of 255 from those before on three worlds, 0.33 % of pixels over 3 at most (the rivers drawn over the near ground come from the packed picture now, a hair coarser).
 
 - By tiles in place of one program for all: a third quicker than today's land from 1 to 2.5 km up. Edges by kind too: slower ([programs](programs-and-shaders.md)).
 - The nearest the greatest in depth: a 32-bit number is finest near 0, so far land has as much of it as near. Today draws its land twice, in two ranges.
