@@ -21,3 +21,5 @@ skylight in
 skyview in 
 aurora in v_at:vec2
 paint in 
+trees_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2 a_place:vec4 a_how:vec4 a_how2:vec4
+trees in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_how:vec4:flat v_at:vec3 v_k_trees:float:flat v_h:int:flat v_air_trees:vec4 v_shine_trees:vec4

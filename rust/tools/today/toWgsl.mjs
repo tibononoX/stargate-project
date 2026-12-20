@@ -70,6 +70,8 @@ function byTexture(functions) {
  * Answers its parts: what it uses of the uniforms, the blocks and the textures, its code, its inputs and outputs.
  */
 export function translated(text, { stage, frame = 'fr', perDraw = [], computed = false } = {}) {
+  // (Numbers told once a draw: in the draws' block, `dr`; or each in the block named for it, `{ u_fit: 'tr' }`.)
+  const ownOf = Array.isArray(perDraw) ? Object.fromEntries(perDraw.map((n) => [n, 'dr'])) : perDraw;
   const top = tree(text);
   const warned = [];
   top.functions = byTexture(top.functions);
@@ -211,7 +213,7 @@ export function translated(text, { stage, frame = 'fr', perDraw = [], computed =
       used.globals.add(name);
       if (top.structOf.has(g.type)) used.structs.add(g.type);
       const n = countOf(g.n);
-      if (g.role === 'uniform') return { ...r(g.type, `${perDraw.includes(name) ? 'dr' : frame}.${name}`, n, true), padded: n !== null && sizeOf(g.type) < 3 && !(g.type in MAT) };
+      if (g.role === 'uniform') return { ...r(g.type, `${ownOf[name] ?? frame}.${name}`, n, true), padded: n !== null && sizeOf(g.type) < 3 && !(g.type in MAT) };
       if (g.role === 'block') return r(g.type, `${g.block.name.toLowerCase()}.${name}`, n, true);
       return r(g.type, safe(name), n, true);
     }

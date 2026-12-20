@@ -27,7 +27,7 @@ In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sourc
 
 ## How it is built
 
-`toWgsl.mjs` reads GLSL into its parts and writes them anew. `modules.mjs` puts side by side the same function of every program: one text for all where they agree, a program's own where they do not; what a world has or lacks, once a `#define`, is asked of its numbers.
+`toWgsl.mjs` reads GLSL into its parts and writes them anew. The forest's programs come after the land's (`FOREST`: the trees' corners and pixels, `pass/trees_corners` and `pass/trees`, from the texts `shots.mjs` writes): what only they tell goes in `made/flora`; what they name as the land's passes do and tell otherwise (a corner's `landOpen`, the lamps' light since lava lights too, `v_k`), or name as the land's passes name a number of their own (`h`, `cut`, `year`), is told under a name of its own, ending in `_trees`, so that no module of the land's or of the rules' moves. What a tree's draw is told of its own (`TREE`) is in a block apart, `Tree`, as `tr`. `modules.mjs` puts side by side the same function of every program: one text for all where they agree, a program's own where they do not; what a world has or lacks, once a `#define`, is asked of its numbers.
 
 ## What is modular
 

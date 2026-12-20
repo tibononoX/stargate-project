@@ -11,6 +11,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/game.mjs`
 - `tools/today/inPage.js`
 - `tools/today/writeOut.mjs`
+- `tools/today/shots.mjs`
 - `tools/today/cards.mjs`
 - `tools/today/whole.mjs`
 - `tools/today/told.mjs`
@@ -30,7 +31,7 @@ A view is a folder of `rust/worlds/`: what the game gave its card (`frame.json`,
 
 ## How it is built
 
-`writeOut.mjs` opens today's game at a view and takes down each call it makes to its card; `cards.mjs` lays them out by the shaders' own block; `desk --shot` draws; `compare.mjs` tells how far apart, and writes the two side by side. `timed`:
+`shots.mjs` takes a view's picture again with more than the land in it: `trees.rgba` (the land, the sky and the forest's programs alone: what the Rust's trees are held to) and `all.rgba` (all the game draws), and writes the forest's programs' texts as the game compiles them (`worlds/places/forest-*`). `writeOut.mjs` opens today's game at a view and takes down each call it makes to its card; `cards.mjs` lays them out by the shaders' own block; `desk --shot` draws; `compare.mjs` tells how far apart, and writes the two side by side. `timed`:
 so many frames, two on their way at once, the middle time of each pass.
 
 **`whole.mjs`** is the one to use: each view made wholly by us, from its seed, its place and its hour, and compared; `told.mjs` then says which of the numbers told differ from today's. Only the woods' colours are borrowed from the view (phase 4).

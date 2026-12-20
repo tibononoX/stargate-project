@@ -197,6 +197,26 @@ struct Frame {
   u_zero: i32,
 }
 
+struct Tree {
+  u_bark: vec3f,
+  u_barkA: vec4f,
+  u_barkB: vec4f,
+  u_barkC: vec4f,
+  u_blooms: array<vec4f, 2>,
+  u_budsOf: array<vec4f, 2>,
+  u_crown: vec3f,
+  u_crownSize: vec3f,
+  u_early: bool,
+  u_fit: vec4f,
+  u_fruits: array<vec4f, 2>,
+  u_leafA: vec4f,
+  u_leafB: vec4f,
+  u_leafC: vec4f,
+  u_shares: array<vec4f, 2>,
+  u_toneAs: array<vec3f, 2>,
+  u_toneBs: array<vec3f, 2>,
+}
+
 @group(0) @binding(0) var<uniform> fr: Frame;
 
 struct Gate_ {
