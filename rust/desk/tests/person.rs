@@ -73,3 +73,67 @@ fn the_jumper_is_drawn_by_the_gate() {
         std::fs::write(format!("{to}/jumper.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
     }
 }
+
+/// Up the jumper's ramp into its cockpit: from behind it, the use key on its ramp lowers it; walked up it and along, the use key on the pilot's
+/// seat sets him down into it, then he flies it; up from it, he stands aboard.
+#[test]
+fn he_walks_aboard_and_sits_down() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let mut turned = |f: &mut Flown, foot: [f64; 2], (yaw, pitch): (f64, f64), does: u8| {
+        f.step(&Asked { walks: true, foot, yaw, pitch, does, pace: 0, ..Asked::default() });
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    };
+    let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
+    // (To its ramp's end, then the use key on it, looking down at it.)
+    let (mut k, mut lowered, mut pressed) = (0, false, 0);
+    while k < 900 && !lowered {
+        let near = chart_z(&f) < 7.2;
+        // (Pressed again only if a second went by and nothing moved: what is looked at may be missed.)
+        let press = near && k >= pressed;
+        if press {
+            pressed = k + 150;
+        }
+        turned(&mut f, if near { [0.0; 2] } else { [0.0, -1.0] }, (0.0, 0.5), if press { sim::beat::USE } else { 0 });
+        lowered = f.boarding.as_ref().is_some_and(|b| b.look(&f.ship.as_ref().unwrap().flying.ship).turn > 0.1);
+        k += 1;
+    }
+    assert!(lowered, "its ramp lowered, {:.2} m from the gate's plane", chart_z(&f));
+    for _ in 0..400 {
+        turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
+    }
+    // (Up it and along, then the use key now and then on what is ahead and a little down, till he sits.)
+    let mut k = 0;
+    while k < 1200 && !f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
+        // (Inside, turned to the pilot's seat, the use key on it.)
+        // (Down the middle to beside it, then turned to it.)
+        let inside = chart_z(&f) < 0.85;
+        let aim = if inside {
+            let b = f.ship.as_ref().unwrap().flying.ship;
+            let spot = sim::seated::places()[sim::seated::pilot()].spot;
+            let seat = forms::jumper::told::out_of_ship(&desk::boarding::parked_of(&b), core::array::from_fn(|k| 0.5 * (spot.lo[k] + spot.hi[k])));
+            let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+            let (dx, dz) = (seat[0] - x, seat[2] - z);
+            ((-dx).atan2(-dz), (f.at.y - seat[1]).atan2(dx.hypot(dz)), dx.hypot(dz))
+        } else {
+            (0.0, 0.35, 9.0)
+        };
+        let by = aim.2 < 1.2;
+        turned(&mut f, if by { [0.0; 2] } else { [0.0, -1.0] }, (aim.0, aim.1), if by && k % 10 == 0 { sim::beat::USE } else { 0 });
+        k += 1;
+    }
+    let (b, ship) = (f.boarding.as_ref().expect("at its ramp"), f.ship.as_ref().expect("parked").flying.ship);
+    println!("sitting down after {k} beats; he went up to {:.2} m over its foot", f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]));
+    assert!(b.sitting.is_some(), "sat down in its pilot's seat");
+    for _ in 0..150 {
+        turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
+    }
+    assert!(f.seated, "its pilot once set down");
+    turned(&mut f, [0.0; 2], (0.0, 0.0), sim::beat::LEAVE);
+    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+    println!("up from it at {x:.2}, {z:.2}, eyes {:.2} m over its foot", f.at.y - sim::views::foot_of(&ship)[1]);
+    assert!(!f.seated && f.walks && (x - 11.0).abs() < 1.5 && (z - 2.0).abs() < 3.0, "standing aboard");
+}

@@ -53,13 +53,22 @@ impl Walking {
     pub fn behind(&self) -> bool {
         self.view != View::Eyes
     }
+    /// Where his feet are, on the chart.
+    pub fn feet(&self) -> Option<[f64; 3]> {
+        self.walker.map(|m| [m.x, m.y, m.z])
+    }
+    /// How he stands now, for sitting down from it.
+    pub fn stood_at(&self) -> Option<sim::seated::Stood> {
+        let m = self.walker?;
+        self.person.as_ref()?.standing(forms::person::pose::Spot { x: m.x, y: m.y, z: m.z, facing: m.facing })
+    }
     /// The next way of seeing (today's V): near, middle, far behind him, through his eyes.
     pub fn next_view(&mut self) {
         self.view = View::ALL[(self.view as usize + 1) % View::ALL.len()];
     }
     /// A beat of `s` seconds: where the eye is after it. `things`: what lies among the trees, if any is drawn; `asked`: the way he is asked
     /// to go as he faces (to his right, back), how fast, a jump, a crouch.
-    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), things: Option<&crate::lying::Lying>, at: &At, asked: &Input, s: f64) -> At {
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (things, ship): (Option<&crate::lying::Lying>, Option<&crate::boarding::ShipGround>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
         let [x, z] = chart.flat(at.up, r);
         let under = RefCell::new(under);
@@ -80,12 +89,19 @@ impl Walking {
             }
         }
         let rocks = &self.rocks;
-        let earth = |x: f64, z: f64| land(x, z).max(rocks_top(rocks, x, z)) + OVER_GROUND;
-        let was = self.walker.take().unwrap_or_else(|| Mover::standing([x, earth(x, z), z], 0.0));
+        // (Where the jumper stands turned off square, its floors are the ground there.)
+        let floor = |x: f64, z: f64| ship.map_or(f64::NEG_INFINITY, |g| g.floor(x, z));
+        let earth = |x: f64, z: f64| land(x, z).max(rocks_top(rocks, x, z)).max(floor(x, z)) + OVER_GROUND;
         let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
         let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
-        let ground = Ground { earth: &earth, solids: &[], blocks: &self.blocks };
+        let blocks: Vec<Solid> = match ship {
+            Some(g) => self.blocks.iter().chain(&g.blocks).cloned().collect(),
+            None => Vec::new(),
+        };
+        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.solids), blocks: if ship.is_some() { &blocks } else { &self.blocks } };
+        // (Stood anew: on what is under his feet there, the jumper's floors too.)
+        let was = self.walker.take().unwrap_or_else(|| Mover::standing([x, ground.surface_at(x, z, at.y - EYES + 0.3), z], 0.0));
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
         if let Some(p) = &mut self.person {

@@ -18,9 +18,6 @@ pub const SPOT: ([f64; 2], f64) = ([11.0, 2.0], core::f64::consts::PI);
 /// The pilot's eyes in its own frame (port, up, nose), m: his hips on the seat as today's has them, and so far over them till his body is
 /// moved.
 const EYES: [f64; 3] = [0.56, 0.778_917_164_687_865_8 + 0.62, 1.586_673_821_927_888_6 + 0.05];
-/// One sits in it from so near its middle, m; standing up, one is so far behind its ramp's end.
-pub const REACH: f64 = 8.0;
-const BEHIND: f64 = LONG / 2.0 + 2.42 + 3.0;
 /// The earth's pull, m/s².
 const G: f64 = 9.806_65;
 
@@ -65,12 +62,6 @@ impl Piloting {
     pub fn off(&self, [x, z]: [f64; 2]) -> f64 {
         let at = self.flying.ship.at;
         (x - at[0]).hypot(z - at[2])
-    }
-    /// Where one stands up from it: behind its ramp's end, down its middle, on the chart.
-    pub fn beside(&self) -> [f64; 2] {
-        let b = &self.flying.ship;
-        let p = out_of(&sim::ship::matrix_of(b.q), [0.0, 0.0, -BEHIND]);
-        [b.at[0] + p[0], b.at[2] + p[2]]
     }
     /// A beat of it: `ask`, what is asked of it (none unless one pilots it), its throttle's setting; `still`: its world's clock held.
     pub fn beat(&mut self, over: &mut Over, squares: &Squares, (ask, throttle): (Ask, f64), still: bool, step: f64) {

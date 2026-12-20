@@ -1,14 +1,13 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
-use sim::beat::{Asked, Beats, LEAVE, MODE, POWER, USE, VIEW};
+use sim::beat::{Asked, Beats, MODE, POWER, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::{Ask, FLIGHT};
-use world::moment::At;
 
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
-use crate::piloting::{Piloting, REACH};
+use crate::piloting::Piloting;
 
 /// A beat, s.
 pub const BEAT: f64 = sim::beat::BEAT;
@@ -59,6 +58,7 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         self.parked();
+        let moves = self.board(a, BEAT);
         self.seats(a);
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
@@ -83,6 +83,9 @@ impl Flown {
         }
         (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
         if self.walks {
+            if !moves {
+                return;
+            }
             return self.afoot(a);
         }
         if a.go != [0.0; 3] {
@@ -121,11 +124,7 @@ impl Flown {
         }
         let Some(ship) = &mut self.ship else { return self.uses |= uses };
         if !self.seated {
-            if uses && ship.off(chart.flat(self.at.up, r)) < REACH {
-                self.seated = true;
-            } else {
-                self.uses |= uses;
-            }
+            self.uses |= uses;
             return;
         }
         let b = &mut ship.flying.ship;
@@ -139,12 +138,6 @@ impl Flown {
                 squares.and_then(|s| under.floor(way, s)).unwrap_or_else(|| under.coarse(way))
             };
             *b = b.flight_mode(!b.flies, &radio, &FLIGHT);
-        }
-        if a.does & LEAVE != 0 {
-            let [x, z] = ship.beside();
-            (self.seated, self.walks, self.chased) = (false, true, None);
-            self.at = At { up: chart.way([x, z], r), roll: 0.0, ..self.at };
-            self.walking.stood();
         }
     }
     /// Sat in its pilot's seat, wherever one is: for what is tried without walking to it.
@@ -163,7 +156,9 @@ impl Flown {
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
         let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
-        self.at = self.walking.step((&place, squares, &mut self.over.under), things, &self.at, &asked, BEAT);
+        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
+        let ship = self.boarding.as_ref().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship.as_ref()), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {

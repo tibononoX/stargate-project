@@ -3,7 +3,7 @@
 ## Job
 
 The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at four levels of detail (hull, cockpit and aft cabin, ramp, drive pods, weapon bays, glass, glows, the windshield's signs), the draw list its one program is given (its own sun picture, its shadow in the scene's maps, the solid, the glass, the glows), and what one walks on in it.
-**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); sitting in it (to come); its HUD and nav panes.
+**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); the rules of walking aboard and of seats (`sim::aboard`, `sim::seated`: [play](play.md)); its HUD and nav panes.
 
 ## Owns
 
@@ -72,10 +72,12 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `desk/src/shipped.rs`
 - `desk/src/jumpered.rs`
 - `desk/src/chased.rs`
+- `desk/src/boarding.rs`
+- `desk/src/aboarding.rs`
 
-**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`).
+**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`); `desk::boarding`: `Boarding` (`beat`, `ramp`, `look`, `ground`, `used`), `Sitting`, `ShipGround` (`floor`), `parked_of`.
 
-Door sum: `2128c351`
+Door sum: `8f901b9a`
 
 ## In and out
 
@@ -93,6 +95,7 @@ Another shape: a `Shape` in the place of `SHAPE`.
 
 - Its shape, model, drawing and what one walks on are today's: `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`.
 - Drawn parked by the gate, and seen from outside it 22 m off once sat in and the view key pressed: `the_jumper_is_drawn_by_the_gate`.
+- Walked to, its ramp lowered by the use key, walked up and along, its pilot's seat sat down in by the use key, flown, stood up from: `he_walks_aboard_and_sits_down`.
 - Its pods, weapons and cabin pieces are today's: `its_meshes_are_today_s`, `its_rules_are_today_s`.
 
 ## Why so
@@ -105,4 +108,4 @@ Some 31 million numbers over its four levels, made once a level; a sun picture o
 
 ## State
 
-Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Drawn since: seen parked by the gate of world 3000 from 11 m behind it, its rear door open onto its cabin. Sat in, the view key goes from one's eyes to outside it and back, as today's (`chased.rs`: round a point 2.4 m over it, 22 m off, chasing it as it turns, back behind it by itself as it goes ahead, one's head in free view turning the view round it). The windshield's signs' picture is filled here as a browser's canvas fills it (even-odd, its edges by four rows of samples a pixel): not compared with today's canvas. Not yet: compared with today's picture (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.
+Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Drawn since: seen parked by the gate of world 3000 from 11 m behind it, its rear door open onto its cabin. As today's, one walks to it, lowers its ramp and opens or shuts its door by the use key on them, walks up into it on its floors (`boarding.rs`, `aboarding.rs`: its ramp and door on their way, its lamps as who is near asks), and sits down in its pilot's seat by the use key on it, set down over 0.6 s, then flies it; left, one stands up where one sat. Its other seats are not sat in yet. Sat in, the view key goes from one's eyes to outside it and back, as today's (`chased.rs`: round a point 2.4 m over it, 22 m off, chasing it as it turns, back behind it by itself as it goes ahead, one's head in free view turning the view round it). The windshield's signs' picture is filled here as a browser's canvas fills it (even-odd, its edges by four rows of samples a pixel): not compared with today's canvas. Not yet: compared with today's picture (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.

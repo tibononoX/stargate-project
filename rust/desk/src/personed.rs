@@ -44,6 +44,16 @@ impl Personed {
     pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
     }
+    /// How he stands now, for sitting down from it.
+    pub fn standing(&self, at: forms::person::pose::Spot) -> Option<sim::seated::Stood> {
+        self.walker.as_ref().map(|w| sim::seated::Stood::of(w, at))
+    }
+    /// Him set down so far (0 to 1) into a seat from how he stood: his body there.
+    pub fn sat(&mut self, from: &sim::seated::Stood, seat: &sim::seated::Seat, t: f64) {
+        if let Some(w) = &self.walker {
+            self.walker = Some(sim::seated::seated(w, &self.model, from, seat, t));
+        }
+    }
     /// Stood elsewhere: his body made anew there.
     pub fn stood(&mut self) {
         self.walker = None;

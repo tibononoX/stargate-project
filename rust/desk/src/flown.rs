@@ -41,6 +41,8 @@ pub struct Flown {
     /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
     shipped: crate::shipped::Shipped,
     pub(crate) chased: Option<crate::chased::Chased>,
+    /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
+    pub boarding: Option<crate::boarding::Boarding>,
     pub seated: bool,
     pub(crate) controls: crate::controls::Controls,
     /// The worlds of its system beside its own, made ahead as the jumper nears them; what a scene of another is opened with.
@@ -94,7 +96,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: Default::default(), chased: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: Default::default(), chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -177,7 +179,8 @@ impl Flown {
             let drawn = self.jumper_beat(&mut shipped, card, scene, &seen, focal);
             self.shipped = shipped;
             drawn?;
-            let (here, behind) = (self.walks && !self.seated && !self.trip.going(), self.walking.behind());
+            let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
+            let (here, behind) = ((self.walks || sits) && !self.trip.going(), self.walking.behind() || self.chased.is_some());
             if let Some(p) = &mut self.walking.person {
                 p.beat(card, scene, here, behind)?;
             }
