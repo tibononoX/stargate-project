@@ -21,7 +21,7 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 
 **Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `light`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `78efc204`
+Door sum: `3b63752d`
 
 ## In and out
 
@@ -54,4 +54,4 @@ Sums each frame; no memory asked but the DHD's look (a short list).
 
 ## State
 
-Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. The chevrons' light on the land is there, dimmed; not yet: the horizon's own glow in it (its picture is not made); a server.
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. The chevrons' light on the land is there, dimmed; with the horizon's own (the default look's, till it is measured); not yet: a server.

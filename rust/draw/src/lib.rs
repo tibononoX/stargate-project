@@ -7,6 +7,7 @@ pub use packet::eye;
 mod frame;
 pub mod gate;
 pub mod given;
+pub mod horizon;
 pub mod grass;
 pub mod ground;
 mod groups;

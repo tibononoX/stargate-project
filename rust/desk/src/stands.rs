@@ -51,7 +51,9 @@ impl crate::flown::Flown {
             }
             (gated.doing, dhd.look) = dialled.beat(&dhd.keys, now);
         }
-        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
+        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
+        let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
+        gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));
         gated.beat(card, scene, now, here.as_ref(), in_view);
         let by = here.as_ref().zip(gated.dhd_high).map(|(s, high)| (s, high, three(f.u_groundLight)));
         if let Some(dhd) = &mut gated.dhd {

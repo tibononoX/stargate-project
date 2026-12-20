@@ -15,7 +15,7 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 
 **Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md), and the things' with those far off by the tile, [things drawn](things-drawn.md); before the things' pass it has the card work out the grass's tufts, [grass](grass.md)), `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`.
 
-Door sum: `d4802a96`
+Door sum: `f0d0ec8f`
 
 ## In and out
 

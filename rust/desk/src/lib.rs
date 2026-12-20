@@ -19,6 +19,7 @@ pub mod dhded;
 pub mod dialled;
 pub mod dialling;
 pub mod gated;
+pub mod horizoned;
 pub mod meadowed;
 pub mod made;
 pub mod open;

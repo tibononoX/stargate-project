@@ -44,6 +44,9 @@ static CUTS: [Laid; 1] = [laid(40, Instance, &CUT)];
 // (A corner of the DHD, eight numbers: its place, its way out, its part and its key.)
 const KEYED: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
 static DHD: [Laid; 1] = [laid(32, Vertex, &KEYED)];
+// (A corner of the horizon's sheet: how far out, how far round.)
+const OUT_ROUND: [Attribute; 1] = attributes![0 => Float32x2];
+static SHEET: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
@@ -63,6 +66,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "gate" | "gateshade" => &GATE,
         "gateLines" => &CUTS,
         "dhd" | "dhdshade" => &DHD,
+        "sheet" | "sheetdeep" => &SHEET,
         _ => &[],
     }
 }

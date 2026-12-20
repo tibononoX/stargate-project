@@ -217,6 +217,11 @@ impl Scene {
                     self.dhd.draw(p);
                 }
             }
+            "sheet" | "sheetdeep" => {
+                if self.with(p, base, None).is_some() {
+                    self.horizon.draw(p, base == "sheetdeep");
+                }
+            }
             "gateLines" => {
                 if self.with(p, base, None).is_some() {
                     self.gate.cut(p);

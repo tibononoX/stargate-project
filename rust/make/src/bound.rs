@@ -51,7 +51,7 @@ pub fn shared(p: &Programs) -> Result<String, String> {
     let whole = parsed("bound.wgsl", &(all + &p.library.tables.block()))?;
     let mut of = BTreeMap::new();
     binds(&whole, 0..3, &mut of)?;
-    let mut s = crate::structs::written(&whole, &["Frame", "Gate_", "Torch_", "Mounds_", "Draw", "Tree", "Bake", "Afar", "Dots", "Painted", "Specks", "Gate", "Dhd"])?;
+    let mut s = crate::structs::written(&whole, &["Frame", "Gate_", "Torch_", "Mounds_", "Draw", "Tree", "Bake", "Afar", "Dots", "Painted", "Specks", "Gate", "Dhd", "Horizon", "Sheet"])?;
     for g in 0..3 {
         let list: Vec<&str> = of.iter().filter(|((n, _), _)| *n == g).map(|(_, b)| b.as_str()).collect();
         writeln!(s, "const SHARED{g}: &[Bind] = &[{}];", list.join(", ")).ok();

@@ -79,3 +79,9 @@ run sort pass/sort.tiles_
 run heights pass/make.heights world
 run fine pass/make.fine world
 run slopes pass/make.slopes world
+# The event horizon: its map of moments and its picture, each a whole square (draw/src/horizon.rs); its sheet in the gate, its depth first where
+# it is calm water.
+draw horizonPhase pass/square_corners pass/horizonPhase
+draw horizon pass/square_corners pass/horizon
+draw sheetdeep pass/sheet_corners pass/sheet world
+draw sheet pass/sheet_corners pass/sheet world

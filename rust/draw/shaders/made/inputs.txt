@@ -57,3 +57,7 @@ gateLines_corners in a_ends:vec4 a_how:vec4 a_far:float
 gateLines in v_how_gateLines:vec2:flat v_off:float v_half:float v_air_gateLines:vec4 v_shine_gateLines:vec4 v_world:vec3
 dhd_corners in a_at:vec3 a_out:vec3 a_part:vec2
 dhd in v_at:vec3 v_out:vec3 v_part_dhd:int:flat v_key:int:flat v_air_dhd:vec4 v_shine_dhd:vec4 v_world:vec3
+horizon in v_p_horizon:vec2
+horizonPhase in v_p_horizonPhase:vec2
+sheet_corners in a_st:vec2
+sheet in v_unit:vec2 v_lit:float v_st:vec2 v_air_sheet:vec4 v_shine_sheet:vec4

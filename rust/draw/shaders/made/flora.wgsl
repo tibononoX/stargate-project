@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dhd, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
+//! uses: afar, bound, dhd, horizon, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
 
 var<private> p_at: vec4f;
 
@@ -4108,4 +4108,406 @@ fn aged_dhd(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
   let crust: f32 = dh.u_aged.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
   c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
   return c;
+}
+
+var<private> v_p_horizon: vec2f;
+
+// A random gradient for each corner of the noise_horizon's lattice.
+fn hash3(p_in: vec3f) -> vec3f {
+  var p = p_in;
+  p = fract(p * vec3f(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return -1.0 + 2.0 * fract((p.xxy + p.yxx) * p.zyx);
+}
+
+// Gradient noise_horizon in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise_horizon, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise_horizon was (its thresholds keep their meaning).
+fn noise_horizon(x: vec3f) -> f32 {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a: f32 = dot(hash3(i), f);
+  let b: f32 = dot(hash3(i + vec3f(1.0, 0.0, 0.0)), f - vec3f(1.0, 0.0, 0.0));
+  let c: f32 = dot(hash3(i + vec3f(0.0, 1.0, 0.0)), f - vec3f(0.0, 1.0, 0.0));
+  let d: f32 = dot(hash3(i + vec3f(1.0, 1.0, 0.0)), f - vec3f(1.0, 1.0, 0.0));
+  let e: f32 = dot(hash3(i + vec3f(0.0, 0.0, 1.0)), f - vec3f(0.0, 0.0, 1.0));
+  let g: f32 = dot(hash3(i + vec3f(1.0, 0.0, 1.0)), f - vec3f(1.0, 0.0, 1.0));
+  let k: f32 = dot(hash3(i + vec3f(0.0, 1.0, 1.0)), f - vec3f(0.0, 1.0, 1.0));
+  let l: f32 = dot(hash3(i + vec3f(1.0, 1.0, 1.0)), f - vec3f(1.0, 1.0, 1.0));
+  let n: f32 = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
+}
+
+// The same noise_horizon and how it slopes (xyz; the noise_horizon itself, about -0.9 to 0.9, in w).
+fn sloped(x: vec3f) -> vec4f {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let du: vec3f = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  var sum: vec4f = vec4f(0.0);
+  for (var c: i32 = 0; c < 8 + fr.u_zero; c++) {
+    let at: vec3f = vec3f(f32(c & 1), f32((c >> 1u) & 1), f32(c >> 2u));
+    let g: vec3f = hash3(i + at);
+    let v: f32 = dot(g, f - at);
+    let w: vec3f = mix(1.0 - u, u, at);
+    let dw: vec3f = du * (2.0 * at - 1.0);
+    sum += vec4f(g * w.x * w.y * w.z + v * dw * w.yxx * w.zzy, v * w.x * w.y * w.z);
+  }
+  return sum;
+}
+
+// at: from the disc's middle, in its radius, z out of it; px: how much of that a pixel is; base, mist, spread: as u_behind's.
+// over: how far the white it begins under has broken up, from the ring (0: all white) to the middle (1: none left); how white its middle is as the vortex goes back in. bright: that white.
+fn deepWater(at: vec3f, px: f32, clock: f32, seed: f32, base: f32, mist: f32, spread: f32, over: vec2f, bright: vec3f) -> vec3f {
+  let r: f32 = length(at.xy);
+  let white: f32 = max(1.0 - smoothstep(0.0, 1.0, 2.0 * over.x - max(0.0, 1.0 - r)), over.y * (1.0 - smoothstep(0.0, 1.15, r)));
+  // (All white there: nothing more to work out.)
+  if (white >= 1.0) {
+    return bright;
+  }
+  var q: vec3f = at * 2.7 + vec3f(0.0, 0.0, 0.55 * clock) + seed * 33.0;
+  // (Its small water never goes through that turmoil: it was drawn out into hairs.)
+  var s: vec3f = q * 3.3 + vec3f(0.0, 0.0, 0.5 * clock);
+  q += 0.22 * (vec3f(noise_horizon(q * 1.9 + 3.1), noise_horizon(q * 1.9 + 11.7), noise_horizon(q * 1.9 + 23.3)) - 0.5);
+  let big: f32 = 0.6 * noise_horizon(q) + 0.4 * noise_horizon(q * 2.2 + 5.3);
+  var slope: vec3f = vec3f(0.0);
+  var small: f32 = 0.0;
+  var a: f32 = 0.5;
+  var cell: f32 = px * 2.7 * 3.3;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    // (Smaller than a pixel: none.)
+    let shown: f32 = 1.0 - smoothstep(0.35, 0.8, cell);
+    if (shown <= 0.0) {
+      break;
+    }
+    let w: vec4f = sloped(s);
+    slope += a * shown * w.xyz;
+    small += a * shown * w.w;
+    s = vec3f(0.8 * s.x + 0.6 * s.y, 0.8 * s.y - 0.6 * s.x, s.z + 0.25 * clock) * 2.05 + 7.1;
+    cell *= 2.05;
+    a *= 0.72;
+  }
+  let near: f32 = 1.0 - smoothstep(base - 0.06, base + max(0.04, spread), r - 0.25 * (big - 0.5));
+  // How much foam there is: patches of it, more by the vortex, torn by the small water.
+  let foam: f32 = big + 0.5 * small + 0.16 * mist * near + 0.05 * smoothstep(0.6, 1.0, r);
+  let lit: f32 = dot(slope, vec3f(-0.3, 0.8, 0.25));
+  var c: vec3f = mix(vec3f(0.09, 0.14, 0.31), vec3f(0.18, 0.27, 0.49), smoothstep(0.2, 0.46, foam));
+  c = mix(c, vec3f(0.34, 0.46, 0.7), smoothstep(0.42, 0.62, foam));
+  c = mix(c, vec3f(0.58, 0.69, 0.86), smoothstep(0.57, 0.78, foam));
+  c = mix(c, vec3f(0.85, 0.91, 0.975), smoothstep(0.76, 0.98, foam));
+  c *= 1.0 + clamp(0.34 * lit, -0.35, 0.4);
+  // Fine specks of foam over it, small dark pits in it.
+  let speck: f32 = small + 0.22 * lit;
+  c = mix(c, vec3f(0.86, 0.92, 1.0), 0.75 * smoothstep(0.5, 0.66, speck) * smoothstep(0.3, 0.55, foam));
+  c = mix(c, vec3f(0.1, 0.17, 0.38), 0.5 * smoothstep(0.42, 0.62, -small) * smoothstep(0.35, 0.6, big));
+  c = mix(c, c * 0.55 + vec3f(0.3, 0.38, 0.45), 0.55 * mist * near);
+  // (The white goes as foam does: torn by the same water, its thickest patches last.)
+  return mix(c, bright, smoothstep(0.0, 0.5, 2.0 * white - 1.0 + 1.7 * (foam - 0.45) * (1.0 - white * white)));
+}
+
+fn bentAt(r: f32, bent: vec3f) -> f32 {
+  return bent.x * pow(max(0.0, 1.0 - r * r) / (1.0 - bent.y * bent.y), bent.z);
+}
+
+// Ripples from clicks: a ring of small waves runs out from each click, longer behind its front than ahead, and
+// dies away in about two seconds. It is not drawn on its own: it moves the surface's own waves. It lifts and
+// lowers them where it passes (so glints flare up where it meets a crest and go out in its troughs, and the
+// ripples on the blue swell with it), and bends them a little, as light through moving water.
+fn touchedAt(p: vec2f, high: ptr<function, f32>) -> vec4f {
+  *high = 0.0;
+  var bend: vec2f = vec2f(0.0);
+  var crest: f32 = 0.0;
+  var swell: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let w: vec4f = hzn.u_waves[i];
+    if (w.w <= 0.0) {
+      continue;
+    }
+    let d: vec2f = p - w.xy;
+    let dist: f32 = length(d);
+    let dir: vec2f = select(vec2f(1.0, 0.0), d / dist, dist > 0.0001);
+    // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
+    // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
+    let seed: f32 = w.x * 13.1 + w.y * 7.7;
+    // (One noise_horizon written out, not four: each takes the compiler 30 to 60 ms.)
+    var stirred: vec4f = vec4f(0.0);
+    for (var j: i32 = 0; j < 4 + fr.u_zero; j++) {
+      let at: vec3f = select(select(select(vec3f(dir * 2.2 + seed + 9.0, w.z * 0.6), vec3f(p * 9.0 + seed, w.z * 1.5), j == 2), vec3f(dir * 2.6 + seed + 4.0, w.z * 1.2), j == 1), vec3f(dir * 1.2 + seed, w.z * 0.8), j == 0);
+      stirred += noise_horizon(at) * vec4f(f32(j == 0), f32(j == 1), f32(j == 2), f32(j == 3));
+    }
+    let wobble: f32 = stirred.x - 0.5 + (stirred.y - 0.5) * 0.25;
+    let eddy: f32 = stirred.z - 0.5;
+    let x: f32 = dist - w.z * hzn.u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * hzn.u_waveTurb;
+    let band: f32 = exp(-x * x / select(0.004, 0.03, x < 0.0));
+    let arcs: f32 = mix(1.0, clamp(0.2 + 1.6 * stirred.w, 0.0, 1.6), min(hzn.u_waveTurb, 1.0));
+    let fade: f32 = w.w * hzn.u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
+    let wave: f32 = sin(x * 6.2832 / hzn.u_waveLength) * band * fade;
+    // Bent outward, and a little sideways where it wobbles.
+    bend += (dir + vec2f(-dir.y, dir.x) * wobble * hzn.u_waveTurb) * wave * 0.05;
+    crest += wave;
+    swell += band * fade;
+    *high -= 3.5 * cos(x * 6.2832 / hzn.u_waveLength) * hzn.u_waveLength / 6.2832 * band * fade;
+  }
+  return vec4f(bend, crest, swell);
+}
+
+fn calmWater(ps: vec2f, r: f32, outward: vec2f, t: f32, phase: f32) -> vec4f {
+  // (Near the ring it curves away: its waves closer and closer there, seen from the side.)
+  let by: f32 = min(length(ps), 0.985);
+  let bent: vec2f = ps * mix(1.0, asin(by) / max(by, 0.001) + 0.35 * max(0.0, hzn.u_curve - 1.0) * by * by * by * by, min(1.0, hzn.u_curve));
+  var g: vec2f = vec2f(0.0);
+  var broad: f32 = 0.0;
+  var high: f32 = 0.0;
+  for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
+    let n: f32 = f32(i);
+    let a: f32 = 0.6 + 2.2 * n;
+    let m: mat2x2f = mat2x2f(cos(a), sin(a), -sin(a), cos(a));
+    let size: f32 = hzn.u_water * select(select(5.1, 2.3, i == 1), 1.0, i == 0);
+    let much: f32 = select(select(0.6 * hzn.u_small, 0.6, i == 1), 0.55, i == 0);
+    let s: vec4f = sloped(vec3f(m * bent * size + 9.0 * n, t * (0.07 + 0.05 * n) + 0.35 * phase + 3.0 * n));
+    g += (s.xy * m) * much;
+    // (The noise_horizon's slope is size times its own: its height, that much smaller.)
+    high += much * s.w / size;
+    if (i == 0) {
+      broad = s.w;
+    }
+  }
+  // Rings round the middle, uneven, drifting.
+  let ringed: f32 = hzn.u_rings * (0.75 + 0.5 * broad) * smoothstep(0.02, 0.22, r);
+  let wave: f32 = r * 6.2832 * hzn.u_ringCount + 5.0 * broad - t * hzn.u_drift;
+  g += outward * ringed * cos(wave);
+  high += ringed * sin(wave) / (6.2832 * hzn.u_ringCount);
+  return vec4f(g, broad, high);
+}
+
+// The wave s behind its front: a few broad crests, each lower than the one before it.
+fn rings_horizon(s: f32) -> f32 {
+  return sin(s * 17.0 * hzn.u_ring.x) * exp(-2.6 * s * hzn.u_ring.y) * smoothstep(0.0, 0.16, s * hzn.u_ring.x);
+}
+
+var<private> v_p_horizonPhase: vec2f;
+
+// Gradient noise_horizonPhase in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise_horizonPhase, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise_horizonPhase was (its thresholds keep their meaning).
+fn noise_horizonPhase(x: vec3f) -> f32 {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a: f32 = dot(hash3(i), f);
+  let b: f32 = dot(hash3(i + vec3f(1.0, 0.0, 0.0)), f - vec3f(1.0, 0.0, 0.0));
+  let c: f32 = dot(hash3(i + vec3f(0.0, 1.0, 0.0)), f - vec3f(0.0, 1.0, 0.0));
+  let d: f32 = dot(hash3(i + vec3f(1.0, 1.0, 0.0)), f - vec3f(1.0, 1.0, 0.0));
+  let e: f32 = dot(hash3(i + vec3f(0.0, 0.0, 1.0)), f - vec3f(0.0, 0.0, 1.0));
+  let g: f32 = dot(hash3(i + vec3f(1.0, 0.0, 1.0)), f - vec3f(1.0, 0.0, 1.0));
+  let k: f32 = dot(hash3(i + vec3f(0.0, 1.0, 1.0)), f - vec3f(0.0, 1.0, 1.0));
+  let l: f32 = dot(hash3(i + vec3f(1.0, 1.0, 1.0)), f - vec3f(1.0, 1.0, 1.0));
+  let n: f32 = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
+}
+
+fn phaseAt(p: vec2f) -> f32 {
+  return noise_horizonPhase(vec3f(p * 1.9 + 20.0, 0.0)) * 7.0 + noise_horizonPhase(vec3f(p * 4.3 + 31.0, 2.0)) * 3.0;
+}
+
+var<private> v_unit: vec2f;
+
+var<private> v_st: vec2f;
+
+var<private> v_lit: f32;
+
+var<private> v_air_sheet: vec4f;
+
+var<private> v_shine_sheet: vec4f;
+
+fn seen_sheet(at: vec3f) -> vec4f {
+  return dr.u_see * vec4f(at - fr.u_eyeAt, 1.0);
+}
+
+fn landOpen_sheet(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__sheet(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_sheet = airAt(at, way, off, 1.0, &through);
+  v_shine_sheet = vec4f(through, landOpen_sheet(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+// Gradient noise_sheet in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise_sheet, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise_sheet was (its thresholds keep their meaning).
+fn noise_sheet(x: vec3f) -> f32 {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a: f32 = dot(hash3(i), f);
+  let b: f32 = dot(hash3(i + vec3f(1.0, 0.0, 0.0)), f - vec3f(1.0, 0.0, 0.0));
+  let c: f32 = dot(hash3(i + vec3f(0.0, 1.0, 0.0)), f - vec3f(0.0, 1.0, 0.0));
+  let d: f32 = dot(hash3(i + vec3f(1.0, 1.0, 0.0)), f - vec3f(1.0, 1.0, 0.0));
+  let e: f32 = dot(hash3(i + vec3f(0.0, 0.0, 1.0)), f - vec3f(0.0, 0.0, 1.0));
+  let g: f32 = dot(hash3(i + vec3f(1.0, 0.0, 1.0)), f - vec3f(1.0, 0.0, 1.0));
+  let k: f32 = dot(hash3(i + vec3f(0.0, 1.0, 1.0)), f - vec3f(0.0, 1.0, 1.0));
+  let l: f32 = dot(hash3(i + vec3f(1.0, 1.0, 1.0)), f - vec3f(1.0, 1.0, 1.0));
+  let n: f32 = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
+}
+
+// Ripples from clicks: a ring of small waves runs out from each click, longer behind its front than ahead, and
+// dies away in about two seconds. It is not drawn on its own: it moves the surface's own waves. It lifts and
+// lowers them where it passes (so glints flare up where it meets a crest and go out in its troughs, and the
+// ripples on the blue swell with it), and bends them a little, as light through moving water.
+fn touchedAt_sheet(p: vec2f, high: ptr<function, f32>) -> vec4f {
+  *high = 0.0;
+  var bend: vec2f = vec2f(0.0);
+  var crest: f32 = 0.0;
+  var swell: f32 = 0.0;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let w: vec4f = sht.u_waves[i];
+    if (w.w <= 0.0) {
+      continue;
+    }
+    let d: vec2f = p - w.xy;
+    let dist: f32 = length(d);
+    let dir: vec2f = select(vec2f(1.0, 0.0), d / dist, dist > 0.0001);
+    // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
+    // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
+    let seed: f32 = w.x * 13.1 + w.y * 7.7;
+    // (One noise_sheet written out, not four: each takes the compiler 30 to 60 ms.)
+    var stirred: vec4f = vec4f(0.0);
+    for (var j: i32 = 0; j < 4 + fr.u_zero; j++) {
+      let at: vec3f = select(select(select(vec3f(dir * 2.2 + seed + 9.0, w.z * 0.6), vec3f(p * 9.0 + seed, w.z * 1.5), j == 2), vec3f(dir * 2.6 + seed + 4.0, w.z * 1.2), j == 1), vec3f(dir * 1.2 + seed, w.z * 0.8), j == 0);
+      stirred += noise_sheet(at) * vec4f(f32(j == 0), f32(j == 1), f32(j == 2), f32(j == 3));
+    }
+    let wobble: f32 = stirred.x - 0.5 + (stirred.y - 0.5) * 0.25;
+    let eddy: f32 = stirred.z - 0.5;
+    let x: f32 = dist - w.z * sht.u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * sht.u_waveTurb;
+    let band: f32 = exp(-x * x / select(0.004, 0.03, x < 0.0));
+    let arcs: f32 = mix(1.0, clamp(0.2 + 1.6 * stirred.w, 0.0, 1.6), min(sht.u_waveTurb, 1.0));
+    let fade: f32 = w.w * sht.u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
+    let wave: f32 = sin(x * 6.2832 / sht.u_waveLength) * band * fade;
+    // Bent outward, and a little sideways where it wobbles.
+    bend += (dir + vec2f(-dir.y, dir.x) * wobble * sht.u_waveTurb) * wave * 0.05;
+    crest += wave;
+    swell += band * fade;
+    *high -= 3.5 * cos(x * 6.2832 / sht.u_waveLength) * sht.u_waveLength / 6.2832 * band * fade;
+  }
+  return vec4f(bend, crest, swell);
+}
+
+fn calmWater_sheet(ps: vec2f, r: f32, outward: vec2f, t: f32, phase: f32) -> vec4f {
+  // (Near the ring it curves away: its waves closer and closer there, seen_sheet from the side.)
+  let by: f32 = min(length(ps), 0.985);
+  let bent: vec2f = ps * mix(1.0, asin(by) / max(by, 0.001) + 0.35 * max(0.0, sht.u_curve - 1.0) * by * by * by * by, min(1.0, sht.u_curve));
+  var g: vec2f = vec2f(0.0);
+  var broad: f32 = 0.0;
+  var high: f32 = 0.0;
+  for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
+    let n: f32 = f32(i);
+    let a: f32 = 0.6 + 2.2 * n;
+    let m: mat2x2f = mat2x2f(cos(a), sin(a), -sin(a), cos(a));
+    let size: f32 = sht.u_water * select(select(5.1, 2.3, i == 1), 1.0, i == 0);
+    let much: f32 = select(select(0.6 * sht.u_small, 0.6, i == 1), 0.55, i == 0);
+    let s: vec4f = sloped(vec3f(m * bent * size + 9.0 * n, t * (0.07 + 0.05 * n) + 0.35 * phase + 3.0 * n));
+    g += (s.xy * m) * much;
+    // (The noise_sheet's slope is size times its own: its height, that much smaller.)
+    high += much * s.w / size;
+    if (i == 0) {
+      broad = s.w;
+    }
+  }
+  // Rings round the middle, uneven, drifting.
+  let ringed: f32 = sht.u_rings * (0.75 + 0.5 * broad) * smoothstep(0.02, 0.22, r);
+  let wave: f32 = r * 6.2832 * sht.u_ringCount + 5.0 * broad - t * sht.u_drift;
+  g += outward * ringed * cos(wave);
+  high += ringed * sin(wave) / (6.2832 * sht.u_ringCount);
+  return vec4f(g, broad, high);
+}
+
+fn phaseAt_sheet(p: vec2f) -> f32 {
+  return noise_sheet(vec3f(p * 1.9 + 20.0, 0.0)) * 7.0 + noise_sheet(vec3f(p * 4.3 + 31.0, 2.0)) * 3.0;
+}
+
+fn rings_sheet(s: f32) -> f32 {
+  return sin(s * 17.0 * sht.u_swell.z) * exp(-2.6 * s * sht.u_swell.w) * smoothstep(0.0, 0.16, s * sht.u_swell.z);
+}
+
+// How high its wave and its ripples stand there, in its radius, and how the ripples move its water (bend); none at the ring, which holds it.
+fn waved(p: vec2f, bend: ptr<function, vec2f>) -> f32 {
+  let r: f32 = length(p);
+  var t1_: f32;
+  if (sht.u_swell.y > 0.0) {
+    t1_ = 0.045 * sht.u_swell.y * (rings_sheet(sht.u_swell.x - r) + sht.u_backwash * rings_sheet(sht.u_swell.x - 2.0 + r));
+  } else {
+    t1_ = 0.0;
+  }
+  let high: f32 = t1_;
+  // (The very ripples its picture shows, where they show: the same function.)
+  var touched: f32;
+  *bend = touchedAt_sheet(p, &touched).xy;
+  return sht.u_ripple.x * (high + touched) * (1.0 - smoothstep(0.86, 1.0, r));
+}
+
+// The whirlpool's water, after the owner's picture of the movie and their clip of the show: white flecks drawn out along its twist, in clusters, over a very deep
+// blue; or (u_whirled.w) fine wisps curving round it, a deep indigo, darker at its neck, its tail lost in a pale mist.
+fn whirled(st: vec2f) -> vec4f {
+  let soft: f32 = sht.u_whirled.w;
+  let f: f32 = 1.0 - st.x;
+  let wide: f32 = max(0.06, st.x);
+  let spun: f32 = 6.2831853 * st.y - 2.4 * sht.u_whirled.z * sht.u_whirl.w;
+  let round__sheet: vec2f = vec2f(cos(spun), sin(spun));
+  // Where it is on it, in space, so that they are as big everywhere; the way its water goes there.
+  let at: vec3f = vec3f(round__sheet * wide, sht.u_whirl.x * f - 0.7 * sht.u_whirl.w) * 20.0;
+  let along: vec3f = normalize(vec3f(vec2f(round__sheet.y, -round__sheet.x) * wide * 2.6 * sht.u_whirled.x, max(0.3, sht.u_whirl.x)));
+  var flecks: f32 = 0.0;
+  if (soft < 1.0) {
+    for (var i: i32 = 0; i < 4; i++) {
+      flecks += 0.25 * noise_sheet(at + along * (1.1 * f32(i) - 1.65));
+    }
+  }
+  flecks += 0.3 * (noise_sheet(at * 2.3 + 7.0) - 0.5);
+  // Their clusters, winding with it.
+  let turn: f32 = spun + 6.2831853 * sht.u_whirled.x * f;
+  let broad: f32 = 0.65 * noise_sheet(vec3f(vec2f(cos(turn), sin(turn)) * 1.3, 1.6 * f + 0.5 * sht.u_whirl.w)) + 0.35 * noise_sheet(at * 0.16 + 3.0);
+  let cover: f32 = 0.72 - 0.21 * sht.u_whirled.y * smoothstep(0.32, 0.72, broad + 0.1 * st.x);
+  var c: vec3f = vec3f(0.0);
+  if (soft < 1.0) {
+    c = mix(vec3f(0.07, 0.1, 0.21), vec3f(0.18, 0.26, 0.45), smoothstep(0.35, 0.65, flecks));
+    c = mix(c, vec3f(0.42, 0.53, 0.8), smoothstep(cover - 0.07, cover, flecks));
+    c = mix(c, vec3f(0.95, 0.97, 1.0), smoothstep(cover - 0.005, cover + 0.03, flecks));
+  }
+  var tail: f32 = 0.0;
+  var wisp: f32 = 0.5;
+  if (soft > 0.0) {
+    // (Long strands round it, slanting as they wind, hardly bent: more, and they were marbled.)
+    let lean: f32 = 2.2 * sht.u_whirled.x * f;
+    let z: f32 = sht.u_whirl.x * f - 0.35 * sht.u_whirl.w + 0.16 * wide * dot(round__sheet, vec2f(cos(lean), sin(lean))) + 0.03 * (noise_sheet(at * 0.14 + 11.0) - 0.5);
+    wisp = 0.55 * noise_sheet(vec3f(round__sheet * 3.0 * wide, 24.0 * z)) + 0.45 * noise_sheet(vec3f(round__sheet * 7.5 * wide + 4.0, 66.0 * z));
+    wisp = 0.5 + 1.5 * (wisp - 0.5);
+    tail = smoothstep(0.68, 0.95, f + 0.35 * (broad - 0.5) + 0.25 * (wisp - 0.5));
+    var s: vec3f = mix(vec3f(0.09, 0.12, 0.33), vec3f(0.2, 0.27, 0.55), smoothstep(0.2, 0.75, 0.55 * wisp + 0.45 * broad));
+    s *= 1.0 - 0.4 * smoothstep(0.3, 0.7, f);
+    let lit: f32 = sht.u_whirled.y * smoothstep(0.46, 0.72, broad + 0.1 * st.x);
+    s = mix(s, vec3f(0.5, 0.6, 0.88), 0.75 * smoothstep(0.52, 0.85, wisp) * min(1.0, 0.3 + lit));
+    s = mix(s, vec3f(0.9, 0.94, 1.0), smoothstep(0.72, 0.98, wisp) * min(1.0, lit));
+    s = mix(s, mix(vec3f(0.45, 0.52, 0.8), vec3f(0.68, 0.75, 0.94), smoothstep(0.1, 0.9, wisp)), tail);
+    c = mix(c, s, soft);
+  }
+  return vec4f(c, 1.0 - soft * smoothstep(0.84, 1.0, f + 0.06 * (wisp - 0.5)));
 }
