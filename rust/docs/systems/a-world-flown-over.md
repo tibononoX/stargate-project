@@ -17,9 +17,9 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/forest.rs`
 - `desk/tests/whole.rs`
 
-**Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `now`, `since`, `settled`), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`, `waits`); `start::From`; `shot::whole`; `tour::flown`; `live::made`; `forest::Forest` (`new`, `beat`, `taken`, `waits`, `layer`: its trees, [trees drawn](trees-drawn.md)), `pool::Grown` (`new`, `taken`, `looks`, `model`, `waits`; `layer`: which of the trees' pictures is one of the pool's, each made as it comes onto the card), `pool::Model`.
+**Door**: `Flown` (`new`, `again`, `beat`, `go`, `walk`, `later`, `turn`, `high`, `now`, `since`, `settled`; `bare`: its land alone), `Hands`; `Made` (`new`, `beat`, `squares`, `stars`, `waits`); `start::From`; `shot::whole`; `tour::flown`; `live::made`; `forest::Forest` (`new`, `beat`, `taken`, `waits`, `layer`: its trees, [trees drawn](trees-drawn.md)), `pool::Grown` (`new`, `taken`, `looks`, `model`, `waits`; `layer`: which of the trees' pictures is one of the pool's, each made as it comes onto the card; `near`, `want`: the larger pictures of those standing nearest; `afar`: what the trees drawn by their pictures are told), `pool::Model`.
 
-Door sum: `9d5471fc`
+Door sum: `4ab34068`
 
 ## In and out
 

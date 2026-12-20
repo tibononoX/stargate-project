@@ -2,7 +2,9 @@
 //! as the season moves.
 use base::jobs::{Asked, Need, Pool, State};
 use base::num::{Pad, V3, V4};
-use draw::bound::made::Tree;
+use base::bytemuck::Zeroable;
+use draw::bound::made::{Afar, Tree};
+use draw::pictured::NEAR_LAYERS;
 use draw::scene::Scene;
 use forms::age::AGES;
 use forms::mesh::packed::Packed;
@@ -15,6 +17,9 @@ pub struct Model {
     pub centre: [f64; 3],
     pub radius: f64,
     pub lies: bool,
+    /// How high its top is; how its larger pictures are stretched to fill them.
+    pub top: f64,
+    pub squash: [f64; 3],
     numbers: Tree,
 }
 /// A world's pool: each kind's species and the kind whose trees it is drawn as (its own, or another's that has the same); those still being grown; each of
@@ -28,6 +33,11 @@ pub struct Grown {
     /// Those whose pictures are still to be made, and each one's layer of them once it has one.
     unpictured: Vec<usize>,
     layers: Vec<Option<u32>>,
+    /// What those drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.
+    afar: Box<Afar>,
+    /// The larger pictures' layers: which of the pool each holds, and the beat it was last wanted at.
+    near: [(Option<usize>, u64); NEAR_LAYERS as usize],
+    beat: u64,
 }
 
 fn three(v: [f64; 3]) -> V3<f32> {
@@ -88,7 +98,12 @@ impl Grown {
         }
         let models = (0..species.len() * AGES.len()).map(|_| None).collect();
         let layers = vec![None; species.len() * AGES.len()];
-        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers }
+        let mut afar = Box::new(Afar::zeroed());
+        afar.u_pool.fill(V4::new(-1.0, -1.0, 0.0, 0.0));
+        afar.u_squashes.fill(Pad { v: V3::from([1.0; 3]), pad: 0.0 });
+        // (No flower, no fruit: a kind's own are not told yet.)
+        afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
+        Grown { species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0 }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -112,7 +127,7 @@ impl Grown {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
-                    self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), numbers });
+                    self.models[which] = Some(Model { centre: p.centre, radius: p.radius, lies: p.end.is_some(), top: p.top, squash: p.squash, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }
@@ -123,9 +138,14 @@ impl Grown {
             && let Some(Some(m)) = self.models.get(which)
         {
             let (layer, all) = (self.layers.iter().flatten().count() as u32, (self.species.iter().filter(|s| s.as_ref().is_some_and(|s| s.1 < usize::MAX)).count() * AGES.len()) as u32);
-            if scene.tree_pictured(card, (which, layer), all, (m.centre, m.radius), [1.0; 3]) {
+            if scene.tree_pictured(card, (which, layer, false), all, (m.centre, m.radius), [1.0; 3]) {
                 self.layers[which] = Some(layer);
                 self.unpictured.pop();
+                if which < self.afar.u_pool.len() {
+                    self.afar.u_spheres[which] = V4::new(m.centre[0] as f32, m.centre[1] as f32, m.centre[2] as f32, m.radius as f32);
+                    self.afar.u_pool[which] = V4::new(-1.0, -1.0, m.top as f32, if m.lies { 1.0 } else { 0.0 });
+                    self.afar.u_squashes[which] = Pad { v: three(m.squash), pad: 0.0 };
+                }
             }
         }
     }
@@ -145,6 +165,55 @@ impl Grown {
             }
             scene.tree_told(queue, which, &m.numbers);
         }
+    }
+    /// Whether one of the pool has its larger pictures now: only then is it drawn by them.
+    pub fn near(&self, which: usize) -> bool {
+        self.afar.u_pool.get(which).is_some_and(|p| p.x >= 0.0)
+    }
+    /// Those of the pool standing nearest among the trees past their middle level, nearest first (no more than there are layers): each wanted this beat;
+    /// the first that has no larger pictures given the layer wanted least lately, and made (`all`: every one of them now).
+    pub fn want(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, wanted: &[usize], all: bool) {
+        self.beat += 1;
+        for which in wanted.iter().take(NEAR_LAYERS as usize) {
+            if let Some(l) = self.near.iter_mut().find(|l| l.0 == Some(*which)) {
+                l.1 = self.beat;
+            }
+        }
+        for which in wanted.iter().copied().take(NEAR_LAYERS as usize) {
+            if self.near(which) || self.layers.get(which).copied().flatten().is_none() {
+                continue;
+            }
+            let Some(Some(m)) = self.models.get(which) else { continue };
+            let Some(layer) = (0..self.near.len()).min_by_key(|l| self.near[*l].1).filter(|l| self.near[*l].1 < self.beat) else { return };
+            if !scene.tree_pictured(card, (which, layer as u32, true), 0, (m.centre, m.radius), m.squash) {
+                return;
+            }
+            if let Some(was) = self.near[layer].0 {
+                (self.afar.u_pool[was].x, self.afar.u_pool[was].y) = (-1.0, -1.0);
+            }
+            self.near[layer] = (Some(which), self.beat);
+            (self.afar.u_pool[which].x, self.afar.u_pool[which].y) = (layer as f32, layer as f32);
+            if !all {
+                return;
+            }
+        }
+    }
+    /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, m; each kind's look at
+    /// this moment of its year.
+    pub fn afar(&mut self, queue: &wgpu::Queue, scene: &Scene, zoom: f64, reach: f64, (phase, later): (f64, f64)) {
+        (self.afar.u_zoom, self.afar.u_reach) = (zoom as f32, reach as f32);
+        for (kind, s) in self.species.iter().enumerate() {
+            let Some((whole, _)) = s else { continue };
+            for (h, at) in [phase, phase + later].into_iter().enumerate() {
+                // (A living one's: the dead of its kind have no leaf in their pictures.)
+                let look = whole.look(at, AGES[AGES.len() / 2]);
+                let mean: [f64; 3] = core::array::from_fn(|k| (look.tone[0][k] + look.tone[1][k]) / 2.0);
+                if let Some(l) = self.afar.u_looks.get_mut(kind * 2 + h) {
+                    *l = V4::new(mean[0] as f32, mean[1] as f32, mean[2] as f32, look.leaves as f32);
+                }
+            }
+        }
+        scene.trees_afar(queue, &self.afar);
     }
     /// The one of the pool a standing tree is drawn as (its kind's species may be another kind's), and its model, once it is there.
     pub fn model(&self, tree: usize) -> Option<(usize, &Model)> {

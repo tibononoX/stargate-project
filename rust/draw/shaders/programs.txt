@@ -36,6 +36,8 @@ draw colour pass/window pass/colour world tile
 # The trees by their corners, near and in the middle distance: draw/src/trees.rs.
 draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
+# The trees drawn by their pictures: draw/src/pictured.rs.
+draw afar pass/afar_corners pass/afar
 # A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
 draw bake pass/bake_corners pass/bake
 draw bake_twigs pass/bake_twigs_corners pass/bake

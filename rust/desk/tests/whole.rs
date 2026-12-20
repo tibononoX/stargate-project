@@ -97,7 +97,7 @@ fn apart(ours: &[u8], theirs: &[u8], by: u8) -> (f64, f64) {
 /// Within the plan's bounds: 0.2 of 255 on average; today's pictures have four samples a pixel, ours one, so at the land's edges two pixels in a thousand
 /// may be over 3 with the edges not smoothed (measured: 0.16 % at most, over a moon), and, smoothed over several frames, which also takes the grain of
 /// a pixel's own middle away, 0.35 on average and twelve in a thousand (measured: 0.28 over a moon, 0.9 % a kilometre up). Only the woods' colours
-/// from afar are the view's (phase 4).
+/// from afar are the view's (phase 4). The land alone: today's pictures here are taken without its trees.
 #[test]
 fn whole_worlds_are_drawn_as_today() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -106,6 +106,7 @@ fn whole_worlds_are_drawn_as_today() {
         let Some((which, from, today, size)) = view(name) else { continue };
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
+        flown.bare = true;
         flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
         flown.settled(&card, &pool, &mut scene).expect("settled");
         for (edges, most, many) in [(Edges::Off, 0.2, 2e-3), (Edges::Frames, 0.35, 12e-3)] {

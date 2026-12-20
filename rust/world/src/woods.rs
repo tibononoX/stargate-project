@@ -15,7 +15,7 @@ pub const AGES: usize = 7;
 const SIZE_STEP: f64 = 0.01;
 const CLIMB: (f64, f64) = (64.0, 128.0);
 /// How many tiles are kept: those round the eye, and a few it has just left.
-const KEPT: usize = 12;
+const KEPT: usize = 40;
 
 /// What a gate keeps clear, m from it (x to its right, z towards who faces it): its ring's room, its DHD's (and where it stands), where the kawoosh comes
 /// out (as wide and as long as the owner's numbers make it at the most: today's `lib/vortex.ts` `roomiest`, 2026-12-20) and so much more all round, the
@@ -57,6 +57,9 @@ pub struct Standing {
     pub climb: [f64; 2],
     pub turn: f64,
     pub light: f64,
+    /// A chance of its own, 0 to 1; how thick its wood is round it, 0 to 1.
+    pub chance: f64,
+    pub thick: f64,
 }
 /// One of a tree's own draws, by its first number (today's `drawOf`).
 pub fn draw_of(h: u32, k: u32) -> u32 {
@@ -81,6 +84,8 @@ impl Standing {
             climb: [climb(c.w >> 8), climb(c.w >> 16)],
             turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
+            chance: f64::from(h >> 20) / 4096.0,
+            thick: f64::from(c.w >> 24) / 255.0,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -137,9 +142,10 @@ impl Woods {
         let (half, by, tiles) = (f64::from(TILE) / 2.0, reach / (0.9 * CELL) + 1.0, p.lattice.cells / TILE);
         self.near.clear();
         // (Its own face's alone: across a face's edge none is listed yet.)
-        for dj in -1..=1 {
-            for di in -1..=1 {
-                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { half - c * f64::from(d) };
+        let out = (by / f64::from(TILE)).ceil() as i32;
+        for dj in -out..=out {
+            for di in -out..=out {
+                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { f64::from((d.abs() - 1) * TILE) + half - c * f64::from(d.signum()) };
                 let t = Tile { i: tile.i + di, j: tile.j + dj, ..tile };
                 if far(ci, di) < by && far(cj, dj) < by && (0..tiles).contains(&t.i) && (0..tiles).contains(&t.j) {
                     self.near.push(t);

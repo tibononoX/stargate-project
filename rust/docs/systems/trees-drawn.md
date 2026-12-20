@@ -3,7 +3,7 @@
 ## Job
 
 A world's trees on the card and in the picture: each tree of its pool (a kind at an age) at two levels, those standing in view drawn by their corners on the land's colour, lit and painted by today's own shaders.
-**Not its job**: growing and meshing a tree ([a tree grown](a-tree-grown.md), [meshed](a-tree-meshed.md)); where trees stand ([where things stand](where-things-stand.md)); drawing them from afar by their pictures, their dots, their shadows (to come: plan, part 06, the trees' steps f and g).
+**Not its job**: growing and meshing a tree ([a tree grown](a-tree-grown.md), [meshed](a-tree-meshed.md)); where trees stand ([where things stand](where-things-stand.md)); their dots from farther still, their shadows (to come: plan, part 06, the trees' steps f and g).
 
 ## Owns
 
@@ -13,6 +13,9 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/pass/trees_corners.wgsl`
 - `draw/shaders/pass/trees_early.wgsl`
 - `draw/src/pictured.rs`
+- `draw/shaders/afar.wgsl`
+- `draw/shaders/pass/afar.wgsl`
+- `draw/shaders/pass/afar_corners.wgsl`
 - `draw/shaders/bake.wgsl`
 - `draw/shaders/means.wgsl`
 - `draw/shaders/pass/bake.wgsl`
@@ -21,9 +24,9 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/pass/mean2.wgsl`
 - `draw/shaders/pass/mean4.wgsl`
 
-**Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`. Their pictures (`pictured.rs`): `Scene::tree_pictured` (one of the pool's, into its layer), `Scene::trees_pictures`; `frame_at`, `FRAMES`, `PX`, `SIZES`, `FORMAT`.
+**Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`. Their pictures (`pictured.rs`): `Scene::tree_pictured` (one of the pool's, into its layer; or its larger ones), `Scene::trees_pictures`, `Scene::trees_afar` (what those drawn by their pictures are told: `made::Afar`), `Trees::stand_far` (those standing farther this frame); `frame_at`, `FRAMES`, `PX`, `SIZES`, `NEAR_PX`, `NEAR_LAYERS`, `FORMAT`, `NAMES`, `AFAR`, `FINE`.
 
-Door sum: `aee62725`
+Door sum: `b25b0ef2`
 
 ## In and out
 
@@ -37,13 +40,15 @@ Who puts them there is a world flown over ([its page](a-world-flown-over.md): `d
 
 A tree's pictures from all sides (`pictured.rs`, as today's `bakeImpostor`): the full tree drawn flat from 12 by 12 ways over the ground (`frame_at`), its ball filling each, by today's own program for it (`made/pass_bake*`, its pass 2; a side's numbers in a list, `bakesOf`, the draw's own number saying which), into two pictures: its colour and cover, and its surface (its way in the picture's frame, its depth in its ball, the light left in its crown). Its wood and leaves first; then its twigs as far as can be, drawn only where the depth is still as it was begun, each adding what it covers. Drawn four times finer each way, then each point the mean of sixteen (`mean4`) into the tree's layer, 32 points a side of a picture, and each half size from the one before (`mean2`). The pictures' rows are today's turned over: a tree's foot is in the first rows, as where today's are read. One tree's a call, as the pool comes onto the card (`desk/src/pool.rs`).
 
+Past its middle level a tree is drawn by its pictures (the pass `afar`, after the trees by their corners; today's `forest-impostor`, `made/pass_afar*`, `made/afar`): a square turned to the eye, as wide as its ball, each pixel read off the three pictures round the eye's way, at the depth its picture has there (the pixel's own depth, written), lit as a near tree's. Today's text reads a tree off the card's own lists; here the processor lists it (`Stood` again: its foot and size; its turn, light, chance and thickness; its ground's way up and its half of the planet; which of the pool), so `tools/today/modules.mjs` gives the text those whole and leaves out what is no longer asked for (`given`). What each of the pool is told is one block (`Afar`, `fa`: its ball, its layer, its top, its stretch; each kind's mean tone and leaves now; how big trees are seen, how far they are drawn). They are read off the **larger pictures** (64 points a side of a picture, the tree stretched to fill them: `Packed::squash`), which only 32 of the pool have at a time: those standing nearest among the trees past their middle level, one more made a beat, the layer wanted least lately given up (`desk/src/pool.rs` `want`); one that has none is not drawn by its pictures that beat. The fade from the middle level and the end where trees end are the card's (`u_zoom`, `u_reach`).
+
 ## What is modular
 
 A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by corners with numbers of its own: as this, a list and a wrapper.
 
 ## What must hold
 
-- With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`).
+- With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`: `Flown.bare`, since the far trees show in its views).
 - A beat of the forest asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory` (in `desk`).
 
 ## Why so
@@ -56,4 +61,4 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 
 ## State
 
-2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus).
+2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Past their middle level they are drawn by their pictures, as far as the processor lists them (some 880 m at this view's zoom). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; their dots farther still (from 1 km up the land shows bare of them); their flowers and fruit; a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus).

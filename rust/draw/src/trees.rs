@@ -44,6 +44,9 @@ pub struct Trees {
     made: Vec<Option<[Level; 2]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
+    /// Those standing farther, drawn by their pictures: how many.
+    far: Option<wgpu::Buffer>,
+    far_count: u32,
 }
 
 fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize)) -> Level {
@@ -102,6 +105,28 @@ impl Trees {
         let made = &self.made;
         self.runs.clear();
         self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
+    }
+    /// Those standing farther this frame, each drawn by its pictures: its foot and its size; its turn, its light, its own chance, how thick its wood is
+    /// round it; its ground's way up and its half of the planet; which of the pool.
+    pub fn stand_far(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood]) {
+        let bytes: &[u8] = bytemuck::cast_slice(all);
+        if self.far.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
+            self.far = Some(device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("the trees standing far"),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 12),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        if let Some(b) = self.far.as_ref().filter(|_| !bytes.is_empty()) {
+            queue.write_buffer(b, 0, bytes);
+        }
+        self.far_count = all.len() as u32;
+    }
+    pub(crate) fn draw_far(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(far) = self.far.as_ref().filter(|_| self.far_count > 0) else { return };
+        p.set_vertex_buffer(0, far.slice(..u64::from(self.far_count) * size_of::<Stood>() as u64));
+        p.draw(0..6, 0..self.far_count);
     }
     /// How many stand drawn, and in how many draws.
     pub fn count(&self) -> (u32, usize) {

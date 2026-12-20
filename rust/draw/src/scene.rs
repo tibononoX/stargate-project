@@ -114,14 +114,21 @@ impl Scene {
         Ok(s)
     }
 
+    pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
+        Ok(())
+    }
+
     /// Another view's numbers in the place of this one's.
     pub fn give(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, given: Given) -> Result<(), String> {
         if given.kind != self.given.kind || given.has_near() != self.given.has_near() {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let data = Data::new(device, queue, &given)?;
-        self.groups = grouped(device, &self.programs, &Source { data: &data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
         (self.given, self.data) = (given, data);
+        // (The trees' pictures are another world's: made again as its own come.)
+        self.pictured = None;
+        self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
         }

@@ -12,10 +12,11 @@ Made from the code by `tools docs`, never by hand.
 | 6 | colour | colour | Packed, Normal, Burning, FarAir, Depth | Colour | Depth, read | Always |
 | 7 | early | trees_early |  |  | Depth, gone on with | Always |
 | 8 | trees | trees |  | Colour, as it was left | Depth, read | Always |
-| 9 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 10 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
-| 11 | keep | keep | Smoothed | History |  | Always |
-| 12 | show | show | View | Screen |  | Shown |
+| 9 | afar | afar |  | Colour, as it was left | Depth, gone on with | Always |
+| 10 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 11 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
+| 12 | keep | keep | Smoothed | History |  | Always |
+| 13 | show | show | View | Screen |  | Shown |
 
 ## What they make
 

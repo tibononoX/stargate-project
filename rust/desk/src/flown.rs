@@ -45,6 +45,8 @@ pub struct Flown {
     forest: crate::forest::Forest,
     /// Every tree near made at once: while all of it is waited for.
     whole: bool,
+    /// Its land alone, no tree on it: for what is told of the land.
+    pub bare: bool,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -71,7 +73,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false }, scene))
+        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -153,7 +155,9 @@ impl Flown {
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
-        self.forest.beat((card, scene), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
+        if !self.bare {
+            self.forest.beat((card, scene), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
+        }
         Ok(there)
     }
     /// The seconds since it was last asked.
@@ -167,7 +171,7 @@ impl Flown {
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
         // (Its trees first, grown on the pool's threads: no beat goes by meanwhile, each is a second of its clock here.)
-        while self.forest.waits() && from.elapsed() < LONG {
+        while !self.bare && self.forest.waits() && from.elapsed() < LONG {
             self.forest.taken(card, scene);
             std::thread::sleep(Duration::from_millis(1));
         }

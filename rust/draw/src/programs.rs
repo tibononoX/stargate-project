@@ -274,6 +274,7 @@ impl Order {
                     "pack" | "pages" | "shade" => &buffers,
                     "trees" | "trees_early" => &of_trees,
                     "bake" | "bake_twigs" => &of_trees[..1],
+                    "afar" => &of_trees[1..],
                     _ => &[],
                 },
             },

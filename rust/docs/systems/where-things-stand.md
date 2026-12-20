@@ -22,9 +22,9 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/src/woods.rs`
 - `world/tests/woods.rs`
 
-**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). The trees standing near an eye, read apart: `woods::Woods` (`hold`, `standing`), `Standing` (`way`, `on` a chart), `draw_of`, `AGES`. All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`).
+**Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). The trees standing near an eye, read apart: `woods::Woods` (`hold`, `standing`), `Standing` (`way`, `on` a chart; its turn, its light, a chance of its own, how thick its wood is round it), `draw_of`, `AGES`. All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`).
 
-Door sum: `d8471197`
+Door sum: `3973cb79`
 
 ## In and out
 

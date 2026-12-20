@@ -216,6 +216,18 @@ struct Tree {
   u_toneBs: array<vec3f, 2>,
 }
 
+struct Afar {
+  u_albedo: f32,
+  u_kindYears: array<vec4f, 124>,
+  u_looks: array<vec4f, 62>,
+  u_pool: array<vec4f, 217>,
+  u_reach: f32,
+  u_spheres: array<vec4f, 217>,
+  u_squashes: array<vec3f, 217>,
+  u_toSun: f32,
+  u_zoom: f32,
+}
+
 struct Bake {
   u_bloom: vec4f,
   u_buds: f32,

@@ -95,6 +95,8 @@ pub const FRAME: &[Pass] = &[
     // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
     drawn("early", &["trees_early"], &[], &[], Some((Res::Depth, Deep::On))),
     drawn("trees", &["trees"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
+    drawn("afar", &["afar"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),

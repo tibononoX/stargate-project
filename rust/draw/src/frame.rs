@@ -187,6 +187,11 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
+            "afar" => {
+                if self.with(p, base, None).is_some() {
+                    self.trees.draw_far(p);
+                }
+            }
             "over" if !self.northern => {}
             _ => {
                 if self.with(p, base, None).is_some() {

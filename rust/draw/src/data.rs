@@ -48,6 +48,8 @@ impl Data {
         }
         // (Where pieces are made: room for it only where a world's are, `Ground`.)
         buffers.insert("making".into(), buffer("making", &[], wgpu::BufferUsages::STORAGE));
+        // (What the trees drawn by their pictures are told: `Scene::trees_afar`.)
+        buffers.insert(crate::pictured::AFAR.into(), buffer(crate::pictured::AFAR, &vec![0; size_of::<made::Afar>()], wgpu::BufferUsages::UNIFORM));
         // (A tree's sides as its pictures are made: `Pictured`.)
         buffers.insert(crate::pictured::LIST.into(), buffer(crate::pictured::LIST, &vec![0; (crate::pictured::FRAMES * crate::pictured::FRAMES) as usize * size_of::<made::Bake>()], wgpu::BufferUsages::STORAGE));
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
@@ -67,7 +69,7 @@ impl Data {
             pictures.insert(p.name.clone(), view);
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
-        for name in crate::pictured::FINE {
+        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES) {
             let t = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(name),
                 size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
@@ -79,7 +81,8 @@ impl Data {
                 view_formats: &[],
                 texture_binding_view_dimension: None,
             });
-            pictures.insert(name.to_string(), t.create_view(&Default::default()));
+            let dimension = crate::pictured::NAMES.contains(&name).then_some(wgpu::TextureViewDimension::D2Array);
+            pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
         // (The rings' pictures: a point each where no whole world has its own.)
         for (k, name) in crate::rings::NAMES.iter().enumerate() {
