@@ -15,6 +15,7 @@ pub mod groups;
 pub mod kept;
 pub mod live;
 pub mod lying;
+pub mod gated;
 pub mod meadowed;
 pub mod made;
 pub mod open;

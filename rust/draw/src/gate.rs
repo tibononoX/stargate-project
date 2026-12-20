@@ -1,0 +1,184 @@
+//! The gate, on the card: its model's four pieces (a ninth of its frame, that ninth's side, its ring of signs, a ninth of its back) laid once, each
+//! drawn as many times as it goes round; then the lines engraved in them, four corners a line. What it is told each frame is one block: its front's
+//! numbers and its back's, then each thing drawn's own (`gate.wgsl`).
+use base::bytemuck::{self, Pod, Zeroable};
+use wgpu::util::DeviceExt;
+
+use crate::bound::made;
+use crate::data::Data;
+
+/// The block, as the shaders name it; so many things are drawn at the most.
+pub const BLOCK: &str = "gatesOf";
+pub const DRAWN: usize = 28;
+/// A corner's numbers, and a line's (forms::gate).
+const CORNER: usize = 9;
+const LINE: usize = 9;
+
+/// What the gate is told: its front's and its back's; each thing drawn's turn (cosine, sine) and its chevron's slide (its V's, its wedge's); which
+/// ninth it is, how its chevron is lit, which side it is of (1 the front, 0 the back).
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+#[repr(C)]
+pub struct Told {
+    pub front: made::Gate,
+    pub back: made::Gate,
+    pub turned: [[f32; 4]; DRAWN],
+    pub which: [[f32; 4]; DRAWN],
+}
+
+/// Room for its block among a scene's numbers.
+fn room(device: &wgpu::Device, data: &mut Data) {
+    let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Told>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+    data.buffers.insert(BLOCK.into(), device.create_buffer(&d));
+    data.bytes += d.size;
+}
+impl Told {
+    /// A uniform's numbers written where a side's block has them, by today's name. (Its place, four columns of three, is a whole matrix here; how deep
+    /// it is carved has the name `u_carved`: tools/today/modules.mjs.)
+    pub fn put(&mut self, back: bool, name: &str, v: &[f32]) {
+        let name = if name == "u_relief" { "u_carved" } else { name };
+        let Some(&base::num::Part { at, each, many, step, whole, .. }) = made::Gate::PARTS.iter().find(|p| p.name == name) else { return };
+        let bytes = bytemuck::bytes_of_mut(if back { &mut self.back } else { &mut self.front });
+        let mut write = |to: usize, x: f32| {
+            let four = if whole { (x as i32).to_le_bytes() } else { x.to_le_bytes() };
+            if let Some(b) = bytes.get_mut(to..to + 4) {
+                b.copy_from_slice(&four);
+            }
+        };
+        if name == "u_place" {
+            for (c, column) in v.chunks_exact(3).enumerate() {
+                for (r, x) in column.iter().enumerate() {
+                    write(at + (c * 4 + r) * 4, *x);
+                }
+                write(at + (c * 4 + 3) * 4, if c == 3 { 1.0 } else { 0.0 });
+            }
+            return;
+        }
+        for (k, x) in v.iter().enumerate().take(each * many) {
+            write(at + k / each * step + k % each * 4, *x);
+        }
+    }
+}
+
+/// A piece as its model has it: its corners, its triangles, its lines; and as how many of those drawn it stands, the first of them.
+pub struct Piece<'a> {
+    pub corners: &'a [f32],
+    pub triangles: &'a [u16],
+    pub lines: &'a [f32],
+    pub first: u32,
+    pub many: u32,
+}
+struct Laid {
+    corners: wgpu::Buffer,
+    triangles: wgpu::Buffer,
+    count: u32,
+    /// Its lines, once for each time it is drawn, each with which that is.
+    lines: wgpu::Buffer,
+    cut: u32,
+    first: u32,
+    many: u32,
+}
+
+/// Which lines are drawn: those of the front (the ninths', the ring's), of the sides, of the back.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Cuts {
+    pub front: bool,
+    pub side: bool,
+    pub back: bool,
+}
+
+#[derive(Default)]
+pub struct Gate {
+    /// Its pieces, in the order they are drawn: the ninth, its side, the ring, the back.
+    pieces: Vec<Laid>,
+    /// The numbers of those drawn, one after another.
+    numbers: Option<wgpu::Buffer>,
+    /// Whether it is drawn this frame, and which of its lines.
+    shown: bool,
+    cuts: Cuts,
+}
+impl Gate {
+    /// Its pieces given, in the order they are drawn.
+    pub fn put(&mut self, device: &wgpu::Device, pieces: &[Piece]) {
+        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
+        let numbers: Vec<f32> = (0..DRAWN).map(|i| i as f32).collect();
+        self.numbers = Some(buffer("the gate's drawn", bytemuck::cast_slice(&numbers), wgpu::BufferUsages::VERTEX));
+        self.pieces = pieces
+            .iter()
+            .map(|p| {
+                let each = p.lines.chunks_exact(LINE);
+                let cut = each.len() as u32 * p.many;
+                let lines: Vec<f32> = (0..p.many).flat_map(|k| each.clone().flat_map(move |l| l.iter().copied().chain([(p.first + k) as f32]))).collect();
+                // (An empty list has no room on the card: one line's, never drawn.)
+                let lines = if lines.is_empty() { vec![0.0; LINE + 1] } else { lines };
+                let mut triangles: Vec<u16> = p.triangles.to_vec();
+                triangles.resize(triangles.len().next_multiple_of(2), 0);
+                Laid {
+                    corners: buffer("a gate's corners", bytemuck::cast_slice(p.corners), wgpu::BufferUsages::VERTEX),
+                    triangles: buffer("a gate's triangles", bytemuck::cast_slice(&triangles), wgpu::BufferUsages::INDEX),
+                    count: p.triangles.len() as u32,
+                    lines: buffer("a gate's lines", bytemuck::cast_slice(&lines), wgpu::BufferUsages::VERTEX),
+                    cut,
+                    first: p.first,
+                    many: p.many,
+                }
+            })
+            .collect();
+        debug_assert!(pieces.iter().all(|p| p.corners.len() % CORNER == 0 && (p.first + p.many) as usize <= DRAWN));
+    }
+    /// This frame: whether it is drawn (none: it is out of the view, or there is none here), with what it is told and which of its lines.
+    pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<(&Told, Cuts)>) {
+        self.shown = now.is_some();
+        let (Some((told, cuts)), Some(b)) = (now, data.buffers.get(BLOCK)) else { return };
+        self.cuts = cuts;
+        queue.write_buffer(b, 0, bytemuck::bytes_of(told));
+    }
+    /// How many triangles and lines of it are drawn this frame.
+    pub fn count(&self) -> (u32, u32) {
+        if !self.shown {
+            return (0, 0);
+        }
+        let cut = |k: usize| self.pieces.get(k).map_or(0, |p| p.cut);
+        let lines = if self.cuts.front { cut(0) + cut(2) } else { 0 } + if self.cuts.side { cut(1) } else { 0 } + if self.cuts.back { cut(3) } else { 0 };
+        (self.pieces.iter().map(|p| p.count / 3 * p.many).sum(), lines)
+    }
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(numbers) = self.numbers.as_ref().filter(|_| self.shown) else { return };
+        for piece in &self.pieces {
+            p.set_vertex_buffer(0, piece.corners.slice(..));
+            p.set_vertex_buffer(1, numbers.slice(u64::from(piece.first) * 4..u64::from(piece.first + piece.many) * 4));
+            p.set_index_buffer(piece.triangles.slice(..), wgpu::IndexFormat::Uint16);
+            p.draw_indexed(0..piece.count, 0, 0..piece.many);
+        }
+    }
+    /// Its lines: the ninths' and the ring's, the sides', the back's, as today's draws them.
+    pub(crate) fn cut(&self, p: &mut wgpu::RenderPass<'_>) {
+        if !self.shown {
+            return;
+        }
+        let Cuts { front, side, back } = self.cuts;
+        for (k, _) in [front, side, front, back].iter().enumerate().filter(|(_, on)| **on) {
+            let order = [0, 2, 1, 3];
+            let Some(piece) = order.get(k).and_then(|k| self.pieces.get(*k)).filter(|p| p.cut > 0) else { continue };
+            p.set_vertex_buffer(0, piece.lines.slice(..));
+            p.draw(0..4, 0..piece.cut);
+        }
+    }
+}
+
+impl crate::scene::Scene {
+    /// The gate's pieces given (`Gate::put`), and room made for what it is told: from then on its programs have their block.
+    pub fn gate_put(&mut self, device: &wgpu::Device, pieces: &[Piece]) -> Result<(), String> {
+        self.gate.put(device, pieces);
+        room(device, &mut self.data);
+        self.regroup(device)
+    }
+    /// Whether they are, in the numbers it has now.
+    pub fn gate_has(&self) -> bool {
+        !self.gate.pieces.is_empty() && self.data.buffers.contains_key(BLOCK)
+    }
+    /// This frame's gate: `Gate::tell`.
+    pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>) {
+        self.gate.tell(queue, &self.data, now);
+    }
+}

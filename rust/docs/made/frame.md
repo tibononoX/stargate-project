@@ -10,7 +10,7 @@ Made from the code by `tools docs`, never by hand.
 | 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
 | 6 | colour | colour | Packed, Normal, Burning, FarAir, Depth | Colour | Depth, read | Always |
-| 7 | things | things, plant, specks, blades, cards |  | Colour, as it was left | Depth, gone on with | Always |
+| 7 | things | gate, gateLines, things, plant, specks, blades, cards |  | Colour, as it was left | Depth, gone on with | Always |
 | 8 | early | trees_early |  |  | Depth, gone on with | Always |
 | 9 | trees | trees |  | Colour, as it was left | Depth, read | Always |
 | 10 | afar | afar |  | Colour, as it was left | Depth, gone on with | Always |

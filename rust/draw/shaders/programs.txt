@@ -46,6 +46,9 @@ draw plant pass/plant_corners pass/plant world
 # The things past their models' reach, by their pictures; those pictures made, a rock's or a plant's: draw/src/specks.rs.
 draw specks pass/specks_corners pass/specks world
 draw painter pass/painter_corners pass/painter
+# The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
+draw gate pass/gate_corners pass/gate world
+draw gateLines pass/gateLines_corners pass/gateLines world
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world

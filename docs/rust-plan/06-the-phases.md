@@ -172,6 +172,8 @@ Next, in this order (phase 4's row):
 
    The table's 3 to 5 h were guessed before g was given to this phase; g alone is the largest piece of the whole conversion after the land. If a to f are done and g would take the phase past half again its highest hours, that is said on the status page before it is begun.
 
+   **Where phase 6 stands, 2026-12-20**: a done but for a canon world's address (a seed's own is used); of b, the gate is drawn where it stands (`rust/docs/systems/the-gate-drawn.md`: what its two programs are told is today's to the bit over 60 drawings, the programs today's translated, its side and back made; seen on world 3000 in the same tone as today's picture of the ground view), its ring and chevrons move as they are told but nothing tells them yet, and its light on the land round it (`gateLight.ts`, the lamps) is not begun; of e, the rules alone (`sim::vortex`, `sim::horizon`). c, d, f, g, h not begun. Play in 3D's gate is `camera/gateWorld.ts` `GateWorld`, not `glGate3d.ts`'s renderer (the 2D page's and the model viewer's: not moved).
+
 (Dropped by the owner, 2026-12-17: "this is to be disregarded". A moon by Vulkan had 0.165 % of its pixels over 3 of 255, the bound being 0.1. Phase 5b's flight looks at the same place for anything the eye would see.)
 
 **Phase 4's trees are today's latest** (the owner, 2026-12-20): each world's own species, grown from its seed, as [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) has them, its part 09 (into the game) above all. The old hand-made trees, whose code is still in today's game, are not moved. That plan's phases 5 to 7 (glowing trees, no twins, all that grows) were never built: not in phase 4.

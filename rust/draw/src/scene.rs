@@ -58,6 +58,8 @@ pub struct Scene {
     pub grass: crate::grass::Grass,
     /// The grass far off: its cards.
     pub meadow: crate::meadow::Meadow,
+    /// The gate: its model's pieces and what it is told.
+    pub gate: crate::gate::Gate,
     /// The sun's maps of the trees, once they are drawn.
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
@@ -114,6 +116,7 @@ impl Scene {
             far_things: Default::default(),
             grass: Default::default(),
             meadow: Default::default(),
+            gate: Default::default(),
             land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
@@ -261,6 +264,10 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
     for s in &p.slots {
         if !own.contains_key(s.base) {
             let binds = &p.binds[s.base];
+            // (A program whose own block has no room yet waits for it, drawing nothing: the gate's, till its pieces are given.)
+            if binds.iter().any(|b| b.what == What::Numbers && b.name == "gatesOf" && !from.data.buffers.contains_key(b.name)) {
+                continue;
+            }
             own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));
         }
     }

@@ -61,6 +61,10 @@ if (first === 'world') {
 } else if (first === 'rocks') {
   // (Its rocks: `... main.ts rocks [folder]`. Some seconds.)
   (await import('./rocks.ts')).rocks(new Out(resolve(top, folder)));
+} else if (first === 'gateDrawn') {
+  // (What the card is told as Play in 3D draws its gate: `... main.ts gateDrawn [folder]`. Some seconds. Its modules read the page's world as they load.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  await (await import('./gateDrawn.ts')).gateDrawn(new Out(resolve(top, folder)));
 } else if (first === 'vortex') {
   // (The wormhole as it opens and closes, and its surface's pure parts: `... main.ts vortex [folder]`. Some seconds.)
   (await import('./vortex.ts')).vortex(new Out(resolve(top, folder)));
@@ -70,6 +74,17 @@ if (first === 'world') {
 } else if (first === 'gate3d') {
   // (Its gate's meshes: `... main.ts gate3d [folder]`. A second or two.)
   (await import('./gate3d.ts')).gate3d(new Out(resolve(top, folder)));
+} else if (first === 'gateBack') {
+  // (Its gate's side and back, a mesh each: `... main.ts gateBack [folder]`. A second.)
+  (await import('./gateBack.ts')).gateBack(new Out(resolve(top, folder)));
+} else if (first === 'gateFoot') {
+  // (The ground at its gate's foot and what its years laid on it, on the eight worlds whose places are kept: `... main.ts gateFoot [folder]`. A process a world, some ten seconds each.)
+  if (seed) {
+    (globalThis as { location?: unknown }).location = { search: `?seed=${seed}&still`, href: `http://localhost/?seed=${seed}&still` };
+    (await import('./gateFoot.ts')).gateFoot(new Out(resolve(top, folder)));
+    process.exit();
+  }
+  for (const s of STORED) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'gateFoot', folder, String(s)], { cwd: top, stdio: 'inherit' });
 } else if (first === 'origin') {
   // (Some 200 gates' rings and points of origin, twenty rings' meshes: `... main.ts origin [folder]`. Some seconds.)
   (await import('./origin.ts')).origin(new Out(resolve(top, folder)));

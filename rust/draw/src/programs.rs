@@ -242,6 +242,11 @@ impl Order {
             }
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
+            // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
+            "gateLines" => {
+                let over = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::SrcAlpha, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
+                targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
+            }
             _ => targets(colours, self.screen),
         };
         let samples = colours.iter().filter_map(|(r, _)| pictures::made(*r)).map(|m| m.samples).next().unwrap_or(1);
@@ -249,7 +254,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards");
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -342,7 +347,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && base != "over"),
+        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines")),
         depth_compare: Some(if base == "over" {
             C::Less
         } else if base == "trees" {

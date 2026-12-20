@@ -1,6 +1,7 @@
 //! Our own gate's faces and engraved lines (today's `gate3d/mesh.ts`), from its measures (`layout`): a ninth of the frame and the inner rim with its
 //! chevron, drawn nine times round; the symbol ring, which turns; a blade of the iris. Only what shows from in front. In radii. Held to today's to
 //! the bit: `tests/gate.rs`.
+pub mod back;
 pub mod blade;
 pub mod build;
 pub mod carving;
@@ -12,8 +13,10 @@ pub mod maze;
 pub mod rim;
 pub mod ring;
 pub mod signs;
+pub mod told;
 pub mod triangulate;
 
+pub use back::{back_mesh, side_mesh};
 pub use blade::{blade_edges, blade_mesh};
 pub use build::Build;
 pub use frame::{cut_angle, past_edge};

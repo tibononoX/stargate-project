@@ -1,0 +1,65 @@
+# The gate drawn
+
+## Job
+
+The gate where it stands on its world, drawn as today's Play in 3D draws it (`tuner/camera/gateWorld.ts` `GateWorld.draw`): its model's faces in the land's light and air, under its trees' shade, its foot in its ground; then the lines engraved in it, while the eye is within 90 m. With the things, on the land's colour, at their depth.
+**Not its job**: its shapes ([the gate and its DHD made](the-gate-made.md)); what it does (the machine: to come); its DHD, its event horizon, its kawoosh, the light it casts (phase 6, steps c to e: to come).
+
+## Owns
+
+- `draw/src/gate.rs`
+- `draw/shaders/gate.wgsl`
+- `draw/shaders/pass/gate_corners.wgsl`
+- `draw/shaders/pass/gate.wgsl`
+- `draw/shaders/pass/gateLines_corners.wgsl`
+- `draw/shaders/pass/gateLines.wgsl`
+- `desk/src/gated.rs`
+- `forms/src/gate/told.rs`
+- `forms/src/gate/told/stone.rs`
+- `forms/src/gate/told/lamps.rs`
+- `forms/tests/gate_told.rs`
+- `world/src/moment/gate_foot.rs`
+- `world/tests/gate_foot.rs`
+
+**Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_put` (its pieces, and room for its block: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`. `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `foot`), `Doing`, `Seen`, `BALL`; `Flown::gate_beat`. `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
+
+Door sum: `58a24456`
+
+## In and out
+
+In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`: its ring's turn, its locking chevron, how many are lit); the eye in its land's frame, the window, the land's light, its ground at its foot. Out: two draws of the things' pass, `gate` and `gateLines`.
+
+## How it is built
+
+**What it is told is today's, by today's names.** `forms::gate::told::draws` gives every draw call `GateWorld.draw` makes, in its order, each with every uniform its program has been told by then: nine ninths of the frame (the top one's chevron slid as it locks), their nine sides, the ring turned, nine ninths of the back; then the lines of each, those of the front left out from behind, those of the back from before, all of them past 90 m. The stone's 44 colours, its patches and its worn edges' are the owner's saved ones (`told/stone.rs`); the chevrons' lamps come on and go out by the clock (`told/lamps.rs`).
+
+**On the card it is one block** (`gate.wgsl` `Gates`), where today's sets uniforms before each of some thirty draws: all its front is told, all its back is, then for each of the 28 things drawn its turn and its chevron's slide, which it is and how it is lit. A thing drawn bears its number: a piece's corners are drawn once for each time it goes round, each time with the next number (`gate` : four draws in all); a piece's lines are laid on the card once for each time it goes round, each with its number (`gateLines`: four draws at the most). `desk::gated` lays the draw list in the block by the uniforms' names (`made::Gate::PARTS`).
+
+**The two programs are today's, translated** (`tools/today/modules.mjs`, from `worlds/places/gate-faces` and `gate-lines`, written out by `programs.mjs`), but: its place is a whole matrix; it is seen from the eye as all is here; `u_relief` is `u_carved` (the rocks' grain has the name). The lines are blended over the stone and tell no depth.
+
+**Its foot is its ground's** (`world::moment::gate_foot`, today's `groundAtGate`): the colour the land draws for its covers at the gate, how high the land is under its legs, and what its years laid on it (moss and lichens where anything lives, varnish in deserts), read once from its land; the colours follow the season each frame.
+
+**Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn.
+
+## What is modular
+
+Another gate's ring: `Gated::new` with its address and point of origin. Another stone: `stone::Numbers`.
+
+## What must hold
+
+- What it is told is what today's tells: 60 drawings (ring turned, chevron locking, lamps, eyes before, behind, beside and past 90 m, lights, footings), 2,632 draw calls, 45,528 uniforms, to the bit: `the_card_is_told_what_today_s_is`.
+- Its foot's colours are today's: 376 feet on 8 worlds to the bit from today's inputs, and the world's own inputs at 8 gates to the bit, the height under its legs within 0.2 mm (world 66 apart: today's headless run reads its land 320 m off, and its seven outputs are not compared): `the_ground_at_a_gate_s_foot_is_today_s`, `a_world_reads_its_own_gate_s_foot`.
+- A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
+- With it in the frame, the ten views of worlds still match today's: `whole_worlds_are_drawn_as_today`.
+
+## Why so
+
+One block and numbered instances, not thirty small blocks: one write a frame, eight draws.
+
+## Cost
+
+Some 75,000 triangles and, near, some 33,000 lines; eight draws.
+
+## State
+
+Written on 2026-12-20 (phase 6, step b). Seen on world 3000 from 14 m and 6 m: the gate stands with its signs, its chevrons and its engraved lines. **Not compared with a picture of today's yet.** Frozen lakes under its legs are not read; a canon world's address is not known here (its seed's own is used); its footing is always the buried one; nothing makes it dial yet.

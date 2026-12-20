@@ -105,7 +105,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
 | a rule of today's, to be moved | [moving a rule](recipes/moving-a-rule-of-todays.md) |
 | what today's rules answer | [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
-| the gate's shape, the DHD's, a ring's signs; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the wormhole opening and closing](systems/the-wormhole-opening.md) |
+| the gate's shape, the DHD's, a ring's signs; the gate drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md) |
 | the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
 | these docs, a limit, a new system or library | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md) |
 | a test of the card | [a test against the card](recipes/a-test-against-the-card.md) |

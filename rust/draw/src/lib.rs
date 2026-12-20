@@ -4,6 +4,7 @@ pub mod data;
 pub mod dxil;
 pub use packet::eye;
 mod frame;
+pub mod gate;
 pub mod given;
 pub mod grass;
 pub mod ground;

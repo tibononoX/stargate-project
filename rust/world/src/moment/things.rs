@@ -9,7 +9,7 @@ use crate::given::Frame;
 use crate::worlds::Placed;
 
 /// How habitable a world must be for all that grows on a rock to grow.
-const LIVES: f64 = 0.1;
+pub(super) const LIVES: f64 = 0.1;
 /// Each bedrock's own grain (how flecked with crystals, how pitted, how uneven its broad patches are, how much it rusts) and its beds, or the cracks
 /// it splits along (how far apart, m; how unlike one another; how dark the line between two): today's `rocks/paint.ts`.
 fn paint_of(rock: rules::environment::Rock) -> ([f32; 4], [f32; 3]) {

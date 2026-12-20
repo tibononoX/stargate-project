@@ -36,6 +36,12 @@ static CARDS: [Laid; 2] = [laid(8, Vertex, &CARD), laid(64, Instance, &TUFT)];
 const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
 
+// (A corner of the gate, nine numbers, and which of those drawn it is of; a line engraved in it, nine, and which.)
+const DRAWN: [Attribute; 1] = attributes![3 => Float32];
+static GATE: [Laid; 2] = [laid(36, Vertex, &THING), laid(4, Instance, &DRAWN)];
+const CUT: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 3 => Float32];
+static CUTS: [Laid; 1] = [laid(40, Instance, &CUT)];
+
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
@@ -51,6 +57,8 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "painter" => &THINGS[..1],
         "sprigged" => &PLANTS[..1],
         "grouper" => &GROUP,
+        "gate" => &GATE,
+        "gateLines" => &CUTS,
         _ => &[],
     }
 }

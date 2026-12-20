@@ -51,3 +51,7 @@ blades_corners in a_root:vec3 a_blade:vec4 a_tuftRoot:vec4 a_form:vec4 a_tone:ve
 blades in v_at:vec3 v_out:vec3 v_color:vec3 v_thin_blades:float v_fade:float v_ground_blades:vec3 v_air_blades:vec4 v_shine_blades:vec4 v_blue:vec3 v_orange:vec3
 cards_corners in a_corner:vec2 a_tuftRoot:vec4 a_form:vec4 a_tone:vec4 a_lie:vec4
 cards in v_at:vec3 v_out:vec3 v_color:vec3 v_card:vec3 v_grain:float v_seen:vec2 v_fade:float v_ground_cards:vec3 v_air_cards:vec4 v_shine_cards:vec4 v_blue:vec3 v_orange:vec3
+gate_corners in a_at:vec3 a_out:vec3 a_what:vec3
+gate in v_at:vec3 v_own_gate:vec2 v_grain_gate:vec2 v_color:vec3:flat v_out:vec3 v_part:ivec2:flat v_air_gate:vec4 v_shine_gate:vec4 v_world:vec3
+gateLines_corners in a_ends:vec4 a_how:vec4 a_far:float
+gateLines in v_how_gateLines:vec2:flat v_off:float v_half:float v_air_gateLines:vec4 v_shine_gateLines:vec4 v_world:vec3

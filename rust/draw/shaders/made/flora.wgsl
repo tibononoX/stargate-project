@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/airNear, made/blocks, made/crowns, made/globe, made/groundPaint, made/lamps
+//! uses: afar, bound, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps
 
 var<private> p_at: vec4f;
 
@@ -3537,4 +3537,361 @@ fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
     return true;
   }
   return cut_plantshade(m, uv);
+}
+
+var<private> v_own_gate: vec2f;
+
+// Where it is on the face it is on.
+var<private> v_grain_gate: vec2f;
+
+var<private> v_part: vec2i;
+
+var<private> v_world: vec3f;
+
+var<private> v_air_gate: vec4f;
+
+var<private> v_shine_gate: vec4f;
+
+fn seen_gate(at: vec3f) -> vec4f {
+  return dr.u_see * vec4f(at - fr.u_eyeAt, 1.0);
+}
+
+fn slid(p: vec2f, moves: i32) -> vec2f {
+  return p + vec2f(0.0, select(select(0.0, gt.u_slid.y, moves == 2), gt.u_slid.x, moves == 1));
+}
+
+fn turned_gate(p: vec2f) -> vec2f {
+  return vec2f(p.x * gt.u_turn.x + p.y * gt.u_turn.y, p.y * gt.u_turn.x - p.x * gt.u_turn.y);
+}
+
+fn placed_gate(p: vec3f) -> vec4f {
+  return seen_gate((gt.u_place * vec4f(p * 3.300, 1.0)).xyz);
+}
+
+fn swung(p: vec2f) -> vec2f {
+  return vec2f(p.x * gt.u_swung.x + p.y * gt.u_swung.y, p.y * gt.u_swung.x - p.x * gt.u_swung.y);
+}
+
+// (As lib/gateSpill.ts discOn.)
+fn discOn(p: vec3f, n: vec3f) -> f32 {
+  var e: f32 = 0.0;
+  for (var i: i32 = 0; i < 7; i++) {
+    let r: f32 = sqrt((f32(i) + 0.5) / 7.0) * 2.600;
+    let a: f32 = f32(i) * 2.39996;
+    var v: vec3f = vec3f(cos(a) * r, gt.u_disc.w + sin(a) * r, 0.0);
+    let shows: f32 = step(gt.u_low, v.y);
+    v -= p;
+    let d2: f32 = dot(v, v) + 0.5;
+    e += shows * max(0.0, dot(n, v)) * (abs(v.z) + 0.35) / (d2 * d2);
+  }
+  return min(1.0, e * 0.9661);
+}
+
+// The event horizon's and the kawoosh's light (times shimmer there), then the chevrons'.
+fn spillAt(p: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
+  *blue = gt.u_disc.xyz * discOn(p, n);
+  if (gt.u_plume.y > 0.0) {
+    let v: vec3f = vec3f(0.0, gt.u_disc.w, gt.u_plume.x) - p;
+    let d2: f32 = dot(v, v);
+    // (A big soft lamp: it reaches a little round what faces away. The ring and its disc hide half of it from behind them.)
+    let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
+    *blue += gt.u_plumeLight * faces * gt.u_plume.y * gt.u_plume.y / (gt.u_plume.y * gt.u_plume.y + d2) * select(1.0, 0.5, p.z < 0.0);
+  }
+  *blue *= 12.0;
+  *orange = vec3f(0.0);
+  for (var i: i32 = 0; i < gt.u_lampCount; i++) {
+    let v: vec3f = gt.u_lamps[i] - p;
+    let d2: f32 = dot(v, v);
+    *orange += gt.u_orange * max(0.0, 0.3 + 0.7 * dot(n, v) / sqrt(d2 + 0.01)) / (1.0 + d2 / (0.35 * gt.u_shares.x));
+  }
+}
+
+fn landOpen_gate(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__gate(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_gate = airAt(at, way, off, 1.0, &through);
+  v_shine_gate = vec4f(through, landOpen_gate(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+fn hash_gate(n: f32) -> f32 {
+  return fract(sin(n * 127.1) * 43758.5453);
+}
+
+fn past_gate(v: f32, edge: f32) -> f32 {
+  let w: f32 = max(fwidth(v), 1e-5);
+  return smoothstep(edge - 0.5 * w, edge + 0.5 * w, v);
+}
+
+// How much of the light a place has: none under the frame's lip, or where a chevron stands before it.
+fn open__gate(p: vec3f, from_: vec3f) -> f32 {
+  let way: vec2f = from_.xy / from_.z;
+  // (The lip's is short: the sky's light is broad.)
+  let under: f32 = past_gate(length(p.xy + way * 0.6 * (0.04550 - p.z)), 0.91100) * step(p.z, 0.04450) * step(length(p.xy), 0.91100);
+  // (The V leans: how high its edge is, so far out.)
+  let high: f32 = 0.03950 + (length(p.xy) - 0.87260) * 0.24300;
+  let q: vec2f = p.xy + way * max(0.0, high - p.z);
+  let ninth: f32 = 0.69813;
+  var a: f32 = atan2(q.x, q.y);
+  let which: f32 = floor(a / ninth + 0.5);
+  a -= ninth * which;
+  let c: vec2f = length(q) * vec2f(abs(sin(a)), cos(a)) + vec2f(0.0, select(0.0, gt.u_down, which == 0.0));
+  let edge: f32 = 0.02000 + (c.y - 0.87260) * 0.60461;
+  let behind: f32 = past_gate(edge - c.x, 0.0) * past_gate(c.y, 0.87260) * step(c.y, 1.03) * step(length(p.xy), 1.0) * step(p.z, high - 0.003) * step(0.82660, length(p.xy));
+  return 1.0 - max(under, behind);
+}
+
+// Up to three straight-cut patches, as on the DHD's keys, fainter.
+fn patina(c_in: vec3f, q: vec2f, seed: f32, size: f32, much: f32) -> vec3f {
+  var c = c_in;
+  let w: f32 = 0.5 * (fwidth(q.x) + fwidth(q.y));
+  for (var i: i32 = 0; i < 3; i++) {
+    let h: f32 = seed + f32(i) * 11.3;
+    let a: f32 = hash_gate(h + 0.1) * 6.2832;
+    let which: f32 = hash_gate(h + 0.3);
+    c *= mix(vec3f(1.0), gt.u_patch[select(select(2, 1, which < 0.7), 0, which < 0.45)], much * smoothstep(-w, w, dot(q, vec2f(cos(a), sin(a))) - size * (0.1 + hash_gate(h + 0.5))));
+  }
+  return c;
+}
+
+// Little patches cut straight, each its own tone, as on galvanised steel: 0 to 1; w: how much of one a pixel is.
+fn spangle(p: vec2f, w: f32) -> f32 {
+  let c: vec2f = floor(p);
+  var near: vec2f = vec2f(9.0);
+  var tone: vec2f = vec2f(0.5);
+  for (var i: i32 = 0; i < 9; i++) {
+    let g: vec2f = c + vec2f(f32(i % 3), f32(i / 3)) - 1.0;
+    let h: f32 = hash_gate(g.x * 1.31 + g.y * 17.17);
+    let d: f32 = length(g + vec2f(h, hash_gate(h * 61.7 + 0.3)) - p);
+    if (d < near.x) {
+      near = vec2f(d, near.x);
+      tone = vec2f(h, tone.x);
+    } else if (d < near.y) {
+      near.y = d;
+      tone.y = h;
+    }
+  }
+  return mix(0.5 * (tone.x + tone.y), tone.x, smoothstep(0.0, 1.4 * w, near.y - near.x));
+}
+
+fn openAt_gate(at: vec3f, n: vec3f) -> f32 {
+  var open__gate: f32 = 1.0;
+  mapped_ = 0.0;
+  if (fr.u_shaded < 0.5) {
+    return open__gate;
+  }
+  let q: vec3f = (fr.u_sunsee * vec4f(at + n * 0.03, 1.0)).xyz * 0.5 + 0.5;
+  let in1: f32 = smoothstep(0.0, 0.06, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y))) * step(q.z, 1.0);
+  if (in1 < 1.0) {
+    let q2: vec3f = (fr.u_sunsee2 * vec4f(at + n * 0.15, 1.0)).xyz * 0.5 + 0.5;
+    let in2: f32 = smoothstep(0.0, 0.08, min(min(q2.x, q2.y), min(1.0 - q2.x, 1.0 - q2.y))) * step(q2.z, 1.0);
+    if (in2 > 0.0) {
+      open__gate = mix(1.0, shadowAt_sunMap2(q2, 1.0 / 2048.0, 0.0012), in2);
+    }
+    mapped_ = in2;
+  }
+  mapped_ = max(mapped_, in1);
+  if (in1 > 0.0) {
+    open__gate = mix(open__gate, shadowAt_sunMap(q, 1.0 / 4096.0, 0.00012), in1);
+  }
+  let q3: vec3f = (fr.u_sunsee3 * vec4f(at + n * 0.02, 1.0)).xyz * 0.5 + 0.5;
+  if (all((q3 > vec3f(0.01))) && all((q3 < vec3f(0.99)))) {
+    open__gate = min(open__gate, shadowAt_sunMap3(q3, 1.0 / 1024.0, 0.0003));
+  }
+  return open__gate;
+}
+
+fn stone_gate(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open__gate: f32, sky_: f32) -> vec3f {
+  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
+  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
+  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
+  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
+  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
+  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
+  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
+  let shaded: vec3f = fr.u_ambient * shade * sky_ + fr.u_groundLight * (0.5 - 0.5 * n.y);
+  return c * (shaded + fr.u_direct * 0.725 * sun * open__gate * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
+}
+
+fn lampsOn_1_gate(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}
+
+fn footHash(p: vec2f) -> f32 {
+  var q: vec3f = fract(vec3f(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+fn footNoise(p: vec2f) -> f32 {
+  let i: vec2f = floor(p);
+  var f: vec2f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(footHash(i), footHash(i + vec2f(1.0, 0.0)), f.x), mix(footHash(i + vec2f(0.0, 1.0)), footHash(i + vec2f(1.0, 1.0)), f.x), f.y);
+}
+
+// (Read across its faces whichever way they stand: the sideways and the height together, never in streaks down a wall.)
+fn footAt(at: vec3f, size: f32) -> f32 {
+  return 0.5 * footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * size) + 0.5 * footNoise(vec2f(at.z - 0.6 * at.x, at.y - 0.3 * at.x) * size + 17.0);
+}
+
+// (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the wind and rain leave there stays.)
+fn footed_gate(c: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
+  let over: f32 = at.y - gt.u_foot.w;
+  // (Wholly its ground at the very base; up from it less and less, ragged at every size, higher in its hollows; a few flecks higher, splashed.)
+  let e: f32 = over / high + 0.35 * (footAt(at, 3.0) - 0.5) + 0.175 * (footAt(at, 11.0) - 0.5) - 0.6 * hollow;
+  var k: f32 = pow(1.0 - clamp(e, 0.0, 1.0), 1.6);
+  k = max(k, (1.0 - smoothstep(0.0, 0.25 * high, over)));
+  k = max(k, 0.6 * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, 1.3 * high, over)));
+  // (Darker where it is thickest, as packed soil is; uneven as the ground.)
+  let ground: vec3f = gt.u_foot.xyz * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
+  // (Darker still where it meets the ground, shut in there: CONTACT_STONE; the ground's own, bulges.ts contactAt.)
+  return mix(c, ground, 0.97 * k) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, over)));
+}
+
+fn aged(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32) -> vec3f {
+  var c = c_in;
+  let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - gt.u_foot.w);
+  let patches: f32 = footAt(at, 1.7);
+  let facing: f32 = max(up, 0.0);
+  // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
+  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
+  c = mix(c, gt.u_foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.6 * grime);
+  // A desert's dark skin, on what faces the sky.
+  c *= 1.0 - 0.2 * gt.u_aged.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
+  // Dust and soil settled on what faces up, more low down.
+  c = mix(c, gt.u_foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
+  // Moss: only low down, from its foot and up its corners, in patches.
+  let moss: f32 = gt.u_aged.x * low * smoothstep(0.55, 0.65, 0.35 * patches + 0.15 * footAt(at, 6.0) + 0.4 * low + 0.35 * hollow + 0.1 * facing);
+  c = mix(c, gt.u_moss * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
+  // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
+  // (On its open faces, where the light is: not down in its hollows.)
+  let crust: f32 = gt.u_aged.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
+  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
+  return c;
+}
+
+fn gateFace(r: f32) -> f32 {
+  if (r < 0.779) {
+    return -1.0;
+  }
+  if (r < 0.8200) {
+    return mix(0.0140, 0.0340, (r - 0.7790) / 0.0410);
+  }
+  if (r < 0.8266) {
+    return mix(0.0340, 0.0290, (r - 0.8200) / 0.0066);
+  }
+  if (r < 0.9110) {
+    return mix(0.0240, 0.0373, (r - 0.8266) / 0.0844);
+  }
+  if (r < 0.9255) {
+    return mix(0.0455, 0.0552, (r - 0.9110) / 0.0145);
+  }
+  if (r < 1.0000) {
+    return mix(0.0553, 0.0715, (r - 0.9255) / 0.0745);
+  }
+  return -1.0;
+}
+
+fn gateHollow(p: vec3f, n: vec3f) -> f32 {
+  let r: f32 = length(p.xy);
+  // (Along its two steps up, on the face below them.)
+  var k: f32 = (1.0 - smoothstep(0.0, 0.006, abs(r - 0.8266))) * (1.0 - smoothstep(0.0, 0.002, abs(p.z - 0.0240)));
+  k = max(k, (1.0 - smoothstep(0.0, 0.006, abs(r - 0.911))) * (1.0 - smoothstep(0.0, 0.002, abs(p.z - 0.0373))));
+  // (A wall's foot: the face it looks onto, a little way out, as high as it is there.)
+  if (abs(n.z) < 0.6) {
+    let out_: f32 = r + dot(p.xy / max(r, 1e-4), n.xy) * 0.004;
+    let face: f32 = gateFace(out_);
+    if (face > 0.0) {
+      k = max(k, 1.0 - smoothstep(0.0, 0.004, abs(p.z - face)));
+    }
+  }
+  return k;
+}
+
+var<private> v_air_gateLines: vec4f;
+
+var<private> v_shine_gateLines: vec4f;
+
+var<private> v_how_gateLines: vec2f;
+
+var<private> v_off: f32;
+
+var<private> v_half: f32;
+
+fn seen_gateLines(at: vec3f) -> vec4f {
+  return dr.u_see * vec4f(at - fr.u_eyeAt, 1.0);
+}
+
+fn turned_gateLines(p: vec2f) -> vec2f {
+  return vec2f(p.x * gt.u_turn.x + p.y * gt.u_turn.y, p.y * gt.u_turn.x - p.x * gt.u_turn.y);
+}
+
+fn placed_gateLines(p: vec3f) -> vec4f {
+  return seen_gateLines((gt.u_place * vec4f(p * 3.300, 1.0)).xyz);
+}
+
+fn landOpen_gateLines(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__gateLines(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_gateLines = airAt(at, way, off, 1.0, &through);
+  v_shine_gateLines = vec4f(through, landOpen_gateLines(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+fn lined(world: vec3f) {
+  v_world = world;
+  round__gateLines(world);
+}
+
+fn airSeen(air: vec4f, through: vec3f) -> vec3f {
+  return sqrt(1.0 - exp(-air.xyz / max(vec3f(1e-3), 1.0 - through)));
+}
+
+fn lampsOn_1_gateLines(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}
+
+fn lampsOn_2_gateLines(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  return lampsOn_1_gateLines(rel, n, wrap, gateLight_2(at, n));
 }

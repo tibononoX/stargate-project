@@ -207,6 +207,16 @@ impl Scene {
                     self.trees.draw_far(p);
                 }
             }
+            "gate" => {
+                if self.with(p, base, None).is_some() {
+                    self.gate.draw(p);
+                }
+            }
+            "gateLines" => {
+                if self.with(p, base, None).is_some() {
+                    self.gate.cut(p);
+                }
+            }
             "cards" => {
                 if self.with(p, base, None).is_some() {
                     self.meadow.draw(p, &self.data);

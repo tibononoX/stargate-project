@@ -86,15 +86,16 @@ impl Sky {
 }
 
 /// How the bare ground of a cover is drawn.
-#[derive(Clone, Copy, PartialEq)]
-enum Lays {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lays {
     Litter,
     Grass,
     Rock,
     Snow,
     Soil,
 }
-fn lays(c: Cover) -> Lays {
+/// Today's `foot.ts` `landsGround`.
+pub fn lays(c: Cover) -> Lays {
     match c {
         Cover::Map(Q::Ice) => Lays::Snow,
         Cover::Map(Q::BareRock) => Lays::Rock,

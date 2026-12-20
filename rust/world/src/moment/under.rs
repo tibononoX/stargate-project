@@ -83,16 +83,7 @@ impl Under {
     }
     /// The land itself there, under its sea where it has one: what a ship's legs come down on.
     pub fn bed(&mut self, way: V3, squares: &Squares) -> Option<f64> {
-        let p = &*self.place;
-        if !self.reader.hold(p, way, |k| squares.get(k)) {
-            return None;
-        }
-        let whole = f64::from(GRID * across(LEAF));
-        let (face, s, t) = way_face(p.globe.to_map(way));
-        let (x, y) = (s * whole, t * whole);
-        let (i, j) = (x.floor(), y.floor());
-        let at = |a: f64, b: f64| self.reader.bed(p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
-        Some(on_triangles([x - i, y - j], at))
+        drawn(&mut self.reader, &self.place, way, squares)
     }
 
     /// `now`: s, for what comes in by and by.
@@ -127,6 +118,19 @@ impl Under {
         }
         core::array::from_fn(|k| ((now - self.came[k].1) / FADE).min(1.0) as f32)
     }
+}
+/// The land itself at a way, over the gate's ground, m: on the very triangles its finest pieces are drawn by, by a reader of one's own. None: its squares
+/// are not there yet.
+pub(super) fn drawn(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
+    if !reader.hold(p, way, |k| squares.get(k)) {
+        return None;
+    }
+    let whole = f64::from(GRID * across(LEAF));
+    let (face, s, t) = way_face(p.globe.to_map(way));
+    let (x, y) = (s * whole, t * whole);
+    let (i, j) = (x.floor(), y.floor());
+    let at = |a: f64, b: f64| reader.bed(p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
+    Some(on_triangles([x - i, y - j], at))
 }
 /// A height on a grid's two triangles a cell, as they are drawn: cut from its first corner to its last.
 fn on_triangles([u, v]: [f64; 2], at: impl Fn(f64, f64) -> f64) -> f64 {
