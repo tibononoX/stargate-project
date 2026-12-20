@@ -8,6 +8,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 ## Owns
 
 - `world/rules/relief.wgsl`
+- `world/rules/fromHigh.wgsl`
 - `world/rules/craters.wgsl`
 - `world/tests/today.rs`
 

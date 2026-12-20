@@ -32,7 +32,7 @@ In: the shaders a view's programs had (`rust/worlds/<view>/`), and today's sourc
 
 ## What is modular
 
-One thing is changed in what it writes (`lean.mjs`, plan part 11, B6): where today's picks how the air's steps lean along a ray by whether the eye is inside the air, in one frame, the lean goes from the one to the other through even steps as the eye rises from a quarter of the air's height to its top; under that and outside the air it is today's.
+Two things are changed in what it writes (`lean.mjs`). From high up, behind a switch (part 11, A2 and A3): the planet's ground from afar asks `world/rules/fromHigh.wgsl` for the bare rock of steep sides a wide pixel no longer shows, and for the shade its slopes throw on one another under a low star. And (part 11, B6): where today's picks how the air's steps lean along a ray by whether the eye is inside the air, in one frame, the lean goes from the one to the other through even steps as the eye rises from a quarter of the air's height to its top; under that and outside the air it is today's.
 
 What it does not know stops it and is said: a line where it is named. A module taken over by hand moves out of `made/`, and its name out of what `modules.mjs` writes (`TAKEN`: `pass/classify`, and `pass/copy`, gone). `nearPacked.mjs` makes one module from two of those: today's near program with its numbers read from the packed picture as the far colour's are (`made/near_packed`), and from it the near ground painted from above (`made/ring_paint`) and the near colour that reads the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)); run at the end of `modules.mjs`.
 

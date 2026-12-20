@@ -10,8 +10,16 @@ const leanOf = (high) => {
   const s = `(1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, ${high}))`;
   return `(select(-1.0, 1.0, ${s} >= 0.0) * mix(1.0, 1.7, abs(${s})))`;
 };
+// And, from high up (part 11, A2 and A3; world/rules/fromHigh.wgsl, behind a switch): the planet's ground from afar keeps the bare rock of the steep
+// sides a wide pixel no longer shows, and the shade its slopes throw on one another under a low star.
+const HIGH = [
+  ['made/relief, made/turf, made/wetGround, relief, world', 'made/relief, made/turf, made/wetGround, relief, world, fromHigh'],
+  ['  let steep: f32 = smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_));', '  let steep: f32 = max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));'],
+  ['  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;',
+   '  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);'],
+];
 export const leant = (text) =>
-  text
+  HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
     .replaceAll('select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z)', leanOf('fr.u_globe.y'))
     .replaceAll('select(-1.7, 1.7, length(o) - 1.0 < fr.u_airs.z)', leanOf('(length(o) - 1.0)'))
     .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'));

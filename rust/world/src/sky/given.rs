@@ -98,6 +98,7 @@ impl Sky {
     pub fn give_own(&self, h: &Hour, eye: &Eye, seen: &Seen, f: &mut Frame) {
         f.u_star = three(self.star.map(|c| c * (1.0 - 0.98 * h.eclipsed)));
         f.u_globe = self.globe(eye, eye.aloft.unwrap_or(0.0), self.exposure * seen.adapt);
+        f.u_globe.w += if self.from_high { 2.0 } else { 0.0 };
     }
     fn globe(&self, eye: &Eye, space: f64, open: f64) -> V4<f32> {
         fours([space, eye.y / self.radius, open, smooth(15_000.0, 300_000.0, eye.high)])
@@ -107,6 +108,8 @@ impl Sky {
         f.u_frame = eye.frame.map(pad);
         f.u_eyeTurn = f.u_frame;
         f.u_globe = eye.aloft.map_or(V4::new(0.0, 0.0, 0.0, 0.0), |space| self.globe(eye, space, open));
+        // (Its fourth, 2 more: the look from high up as the plan's part 11 has it, where shaders are asked; none reads what it was.)
+        f.u_globe.w += if self.from_high { 2.0 } else { 0.0 };
         f.u_adapted = two(seen.adapt, SUN_CD / open);
         f.u_eye = open as f32;
         f.u_skyHdr = two(1.0, seen.adapt / seen.drawn_at);

@@ -13,5 +13,5 @@ Made from the code by `tools docs`, never by hand.
 | `rules` | `base` | `today` | 57 | 12104 |
 | `sim` | `base`, `rules`, `forms` | `today` | 20 | 3905 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 56 | 5232 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20164 |
+| `tools` | `draw`, `make` |  | 56 | 5240 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 131 | 20195 |
