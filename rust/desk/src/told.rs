@@ -26,6 +26,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
+  --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
+  --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
@@ -60,6 +62,9 @@ pub struct Told {
     pub crowns: Option<String>,
     pub bare: bool,
     pub sunmap: Option<f64>,
+    /// What is asked kept beat by beat in this file as the window closes; or such a file played before a picture is taken.
+    pub keep: Option<std::path::PathBuf>,
+    pub play: Option<std::path::PathBuf>,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
     pub from: From,
@@ -132,6 +137,8 @@ impl Told {
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
+                "--keep" => t.keep = Some(value.into()),
+                "--play" => t.play = Some(value.into()),
                 "--lights" => {
                     let (a, b) = value.split_once(',').ok_or_else(wrong)?;
                     t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);

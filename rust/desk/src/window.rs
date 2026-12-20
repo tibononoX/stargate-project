@@ -112,7 +112,10 @@ impl Running {
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some(which) = o.told.world {
-            let (f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
+            let (mut f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
+            if o.told.keep.is_some() {
+                f.keep();
+            }
             (Some(f), s)
         } else {
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
@@ -359,6 +362,12 @@ impl ApplicationHandler for App {
         }
     }
 
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        // (What was asked, written as it closes.)
+        if let (Some(file), Some(f)) = (&self.o.told.keep, self.running.as_ref().and_then(|r| r.flown.as_ref())) {
+            let _ = std::fs::write(file, f.kept());
+        }
+    }
     fn about_to_wait(&mut self, _: &ActiveEventLoop) {
         if let Some(r) = &self.running {
             r.window.request_redraw();

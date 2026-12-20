@@ -61,6 +61,12 @@ if (first === 'world') {
 } else if (first === 'rocks') {
   // (Its rocks: `... main.ts rocks [folder]`. Some seconds.)
   (await import('./rocks.ts')).rocks(new Out(resolve(top, folder)));
+} else if (first === 'ship') {
+  const ships = await import('./ship.ts');
+  ships.ship(new Out(resolve(top, folder)));
+  ships.aloft(new Out(resolve(top, folder)));
+} else if (first === 'binds') {
+  (await import('./binds.ts')).binds(new Out(resolve(top, folder)));
 } else if (first === 'grown') {
   // (Its trees' skeletons, from the species written whole: `... main.ts grown [folder]`, after `trees`. Some minutes.)
   (await import('./grown.ts')).grown(new Out(resolve(top, folder)), resolve(top, folder));

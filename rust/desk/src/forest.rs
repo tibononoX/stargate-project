@@ -2,7 +2,7 @@
 //! the screen asks for.
 use std::sync::Arc;
 
-use base::jobs::Pool;
+use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::trees::{Run, Stood};
 use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
@@ -46,13 +46,50 @@ pub struct Forest {
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many tiles of near trees have been made: a number that changes as they come.
     made: u64,
+    /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
+    tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
     /// What lies among them: its rocks, its stones.
     things: crate::lying::Lying,
 }
 
+/// Where a near tile's trees are made, by a hand of the jobs': the world and the tile asked, the woods it makes them with, its own, and the trees.
+#[derive(Default)]
+struct Tiling {
+    of: Option<(Arc<Placed>, world::patch::trees::Tile)>,
+    woods: Option<Woods>,
+    trees: Vec<world::woods::Standing>,
+}
+fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
+    let Some((p, t)) = &room.of else { return };
+    room.trees = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size)).tile(p, *t);
+}
+
 impl Forest {
+    /// The nearest tile of near trees not there yet asked of the jobs, one at a time; the one made taken.
+    fn tile(&mut self, pool: &Pool, p: &Arc<Placed>, up: [f64; 3], reach: f64) {
+        let (hand, at) = &mut self.tiler;
+        if at.is_some() {
+            match hand.take(|r| r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| o.1).map(|t| (t, std::mem::take(&mut r.trees)))) {
+                Hold::Working => return,
+                Hold::Done(Some((t, trees))) => self.woods.put(t, trees),
+                Hold::Done(None) | Hold::Free | Hold::Failed => {}
+            }
+            *at = None;
+        }
+        if let Some(t) = self.woods.wants(p, up, reach)
+            && hand.ask(pool, Need::Ahead, |r| {
+                // (Another world's woods are not this one's.)
+                if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
+                    r.woods = None;
+                }
+                r.of = Some((p.clone(), t));
+            })
+        {
+            *at = Some(t);
+        }
+    }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, things: crate::lying::Lying::new(p, pool) }
+        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool) }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -128,7 +165,11 @@ impl Forest {
         // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)
         let reach = REACH.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
         let held = self.woods.held();
-        self.woods.hold(p, at.up, most + 2.0, if all { 9 } else { 1 });
+        if all {
+            self.woods.hold(p, at.up, most + 2.0, 9);
+        } else {
+            self.tile(pool, p, at.up, most + 2.0);
+        }
         self.made += (self.woods.held() != held) as u64;
         let [ex, ez] = chart.flat(at.up, p.globe.radius);
         let eye = [ex, at.y, ez];

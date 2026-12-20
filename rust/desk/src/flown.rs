@@ -32,6 +32,8 @@ pub struct Flown {
     pub walks: bool,
     /// Who walks, while on foot.
     walking: crate::walking::Walking,
+    /// Its beats, and what was asked in each while that is kept.
+    paced: crate::walking::Paced,
     wide: f32,
     when: When,
     pace: f64,
@@ -73,7 +75,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, walking: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { made, over, at, walks: false, walking: Default::default(), paced: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -103,8 +105,32 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
-    /// Carried on: on foot along the ground; flying as fast as it is high.
+    /// Carried on, by whole beats of 1/120 s however long the frame was: on foot along the ground; flying as fast as it is high.
     pub fn go(&mut self, h: &Hands, speed: f64, s: f64) {
+        for _ in 0..self.paced.due(s) {
+            self.paced.note(h, &self.at, (speed, self.walks));
+            self.one(h, speed, crate::walking::BEAT);
+        }
+    }
+    /// What is asked kept from now on, beat by beat; and what was kept, as a file's bytes.
+    pub fn keep(&mut self) {
+        self.paced.keep();
+    }
+    pub fn kept(&self) -> Vec<u8> {
+        self.paced.written()
+    }
+    /// Asks kept before played again, beat by beat: the same from the same place ends at the same place, to the bit.
+    pub fn play(&mut self, bytes: &[u8]) {
+        for (h, [yaw, pitch], (speed, walks)) in crate::walking::asked(bytes) {
+            if walks != self.walks {
+                self.walk();
+            }
+            (self.at.yaw, self.at.pitch) = (yaw, pitch);
+            self.one(&h, speed, crate::walking::BEAT);
+        }
+    }
+    /// One beat.
+    fn one(&mut self, h: &Hands, speed: f64, s: f64) {
         if self.walks {
             self.over.follow(&mut self.at);
             return self.afoot(h, s);

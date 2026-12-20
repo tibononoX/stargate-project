@@ -134,7 +134,7 @@ pub struct Woods {
 impl Woods {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::new(), near: Vec::new(), crowns: None }
+        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), near: Vec::with_capacity(4 * KEPT), crowns: None }
     }
     /// Another world's forgotten.
     pub fn clear(&mut self) {
@@ -159,15 +159,30 @@ impl Woods {
             }
             made += 1;
             let trees = self.made(p, t);
-            if self.held.len() >= KEPT {
-                let near = &self.near;
-                if let Some(old) = self.held.iter().position(|h| !near.contains(&h.0)) {
-                    self.held.swap_remove(old);
-                }
-            }
-            self.held.push((t, trees));
+            self.put(t, trees);
         }
         true
+    }
+    /// The tiles within `reach` m of the way `d` listed, and the nearest of them not held yet: for whoever has it made elsewhere (`tile`), then held
+    /// (`put`), so that a beat makes none itself.
+    pub fn wants(&mut self, p: &Placed, d: V3, reach: f64) -> Option<Tile> {
+        let mut near = std::mem::take(&mut self.near);
+        Woods::round(p, d, reach, &mut near);
+        self.near = near;
+        self.near.iter().copied().find(|t| !self.held.iter().any(|h| h.0 == *t))
+    }
+    /// A tile's trees, made elsewhere, held from now on: one no longer asked for let go once too many are kept.
+    pub fn put(&mut self, t: Tile, trees: Vec<Standing>) {
+        if self.held.iter().any(|h| h.0 == t) {
+            return;
+        }
+        if self.held.len() >= KEPT {
+            let near = &self.near;
+            if let Some(old) = self.held.iter().position(|h| !near.contains(&h.0)) {
+                self.held.swap_remove(old);
+            }
+        }
+        self.held.push((t, trees));
     }
     /// One tile's trees, whoever asks: for a thread of its own.
     pub fn tile(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {

@@ -31,6 +31,10 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     scene.smoothing().edges = t.edges.unwrap_or_default();
     reports.watch(&mut scene);
     flown.settled(&card, &pool, &mut scene)?;
+    if let Some(file) = &t.play {
+        flown.play(&std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?);
+        flown.settled(&card, &pool, &mut scene)?;
+    }
     reports.at(&flown);
     reports.black.say(format_args!("its world drawn, {:.0} m up", flown.high()));
     match t.fault.as_deref() {

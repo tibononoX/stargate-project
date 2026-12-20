@@ -212,3 +212,35 @@ fn one_walks_on_the_ground() {
     // (A minute at a sprint, 6.2 m/s on the level, less what stops him on the way.)
     assert!((300.0..375.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
 }
+
+/// What is asked, kept beat by beat and played again from the same place, ends at the same place to the bit: a minute on foot among the rocks,
+/// turning, jumping and sprinting, then a flight up and away.
+#[test]
+fn a_recorded_walk_and_flight_end_at_the_same_place() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let begun = |card: &desk::card::Card| {
+        let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+        let (mut f, mut scene) = Flown::new(card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+        f.settled(card, &pool, &mut scene).expect("settled");
+        f
+    };
+    let mut f = begun(&card);
+    f.keep();
+    f.walk();
+    for k in 0..3600u32 {
+        if k == 2700 {
+            f.walk();
+        }
+        f.at.yaw += 0.004 * f64::from(k % 500) / 500.0;
+        let hands = Hands { go: [if k % 700 < 100 { 0.6 } else { 0.0 }, if k % 240 < 3 || k > 2700 { 1.0 } else { 0.0 }, 1.0], fast: if k % 900 < 300 { 5.0 } else { 1.0 } };
+        f.go(&hands, 0.5, 1.0 / 60.0);
+    }
+    let (kept, first) = (f.kept(), f.at);
+    assert_eq!(kept.len(), 7200 * 49, "two beats a frame, kept");
+    let mut again = begun(&card);
+    again.play(&kept);
+    println!("{:.1} m up at its end, {:.0} m from the gate", first.y, again.over.radius() * (1.0 - first.up[1] * first.up[1]).max(0.0).sqrt());
+    assert_eq!((again.at.up.map(f64::to_bits), again.at.y.to_bits()), (first.up.map(f64::to_bits), first.y.to_bits()), "played again, it ends elsewhere");
+    assert!(first.y > 20.0, "it flew up");
+}
