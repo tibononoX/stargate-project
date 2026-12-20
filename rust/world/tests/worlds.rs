@@ -85,6 +85,17 @@ fn a_world_s_ground_is_today_s() {
             put("rain", real(&c["rain"]), f64::from(g.rain));
             put("half", real(&c["half"]), f64::from(g.half));
             put("summer", real(&c["summer"]) - real(&c["lapse"]) * (over + sea), f64::from(g.summer));
+            // (Its covers as the grass on it reads them, their borders soft over half a metre and over ten: where today's place is not under water,
+            // which today tells bare rock.)
+            if dry || real(&water["depth"]) < -0.5 {
+                for (k, wide) in [(0, 0.5), (1, 10.0)] {
+                    let (today, ours) = (&p["covers"][k], ground.covers(w, d, wide));
+                    let off = (0..32).map(|c| (real(&today["shares"][c]) - f64::from(ours.shares[c])).abs()).fold(0.0, f64::max);
+                    put(if k == 0 { "covers over 0.5 m" } else { "covers over 10 m" }, 0.0, off);
+                    put("north", real(&today["north"]), f64::from(ours.north));
+                    put("thin", real(&today["thin"]), f64::from(ours.thin));
+                }
+            }
             let shares = p["covers"][0]["shares"].as_array().unwrap();
             let most = (0..32).fold(0, |m, k| if real(&shares[k]) > real(&shares[m]) { k } else { m });
             // (Under water today tells the grass bare rock: no cover is asked there.)
@@ -100,6 +111,11 @@ fn a_world_s_ground_is_today_s() {
     }
     println!("  other covers: {covers:?}");
     assert!(covers.len() * 100 < many as usize);
+    // (The covers the grass reads: but for the few places whose cover is another, as above, today's; how far north and how thinned, today's.)
+    for (name, most) in [("covers over 0.5 m", 0.05), ("covers over 10 m", 0.1)] {
+        assert!(apart[name][apart[name].len() / 100 + 1].0 < most, "{name}");
+    }
+    assert!(apart["north"][0].0 < 1e-5 && apart["thin"][0].0 < 1e-3, "north, thin");
     for (name, most) in [("height", 0.08), ("depth", 0.08), ("salt", 0.01), ("rain", 0.01), ("half", 0.01), ("summer", 0.05)] {
         assert!(apart[name][0].0 < 2.0 * most, "{name}");
         assert!(apart[name][many as usize / 100].0 < most, "{name}");

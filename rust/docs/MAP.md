@@ -64,7 +64,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |
 | a world made, kept, let go; several at once | [worlds](systems/worlds.md) |
-| the ground at a place: its height, its water, its cover | [worlds](systems/worlds.md) (`Ground`), [the ground](systems/ground.md) |
+| the ground at a place: its height, its water, its cover; the patch of it the grass stands on | [worlds](systems/worlds.md) (`Ground`), [the ground](systems/ground.md); [grass](systems/grass.md) |
 | where a tree or a stone stands | [where things stand](systems/where-things-stand.md) |
 | a planet's map, the order it is made in | [a planet's map](systems/a-planets-map.md) |
 | a tile of its finer levels, its streams | [the map's tiles](systems/tiles-of-the-map.md) |

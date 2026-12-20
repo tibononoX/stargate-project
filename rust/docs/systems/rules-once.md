@@ -22,9 +22,9 @@ A rule of the world written once, in the card's language: the card runs it as it
 - `world/tests/rules.rs`
 - `world/tests/card.rs`
 
-**Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `world/build.rs` (`ASKED`); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
+**Door**: `rules::written` and `Entry` (the generator); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `world/build.rs` (`ASKED`: the ground's `groundHere`, `groundCovers`, `heightAt`, `bedAt` among them); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
 
-Door sum: `ce75411b`
+Door sum: `67e991b5`
 
 ## In and out
 

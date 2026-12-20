@@ -12,6 +12,16 @@ struct Ground_ {
   cover: vec4f,
 }
 var<private> ground_: Ground_;
+// A place's covers, for the grass on it: each one's share (the covers' order, four by four); then how far north it is (1 the north's seasons, 0 the
+// south's), how many of its woods' trees are left, and the only cover there (-1: more than one).
+struct Covered_ {
+  s0: vec4f, s1: vec4f, s2: vec4f, s3: vec4f, s4: vec4f, s5: vec4f, s6: vec4f, s7: vec4f,
+  by: vec4f,
+}
+var<private> covered_: Covered_;
+// (How high it is over its sea, how its year's warmth and its water stand, its choosing field: what `groundCovers` goes on with.)
+var<private> groundAbove_: f32;
+var<private> groundGrows_: vec4f;
 
 // Its height alone, its water's top where that is over it, over its tile's level; its water and its map left in `lastWater`, `lastMap`, `lastShape`.
 fn heightAt(e: vec2f, px: f32) -> f32 {
@@ -29,6 +39,10 @@ fn bedAt(e: vec2f) -> f32 {
 }
 
 fn groundHere(e: vec2f) {
+  groundBy(e, 0.0);
+}
+// The same, its covers' borders as soft as its choosing field changes over `wide` m (0: crisp), its fires read so wide.
+fn groundBy(e: vec2f, wide: f32) {
   let d: vec3f = normalize(fr.u_middle + stepIn(e));
   let q: vec3f = stepTo(stepIn(e));
   // Its big forms a cell either way along its face's two ways: how it slopes.
@@ -78,11 +92,53 @@ fn groundHere(e: vec2f) {
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0 && craterNear(above)) {
     craterUnder_ = cratersOf2(q, d, map.x, 0.0, 0.0, 3, false).x * smoothstep(20.0, 50.0, world_.R_ * angleOf(length(d.xz), d.y));
   }
-  coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, 0.0, above);
-  fireAt(q, 0.0);
+  var soft: f32 = 0.0;
+  if (wide > 0.0) {
+    // (So many cells of the lattice: 5.6 m each.)
+    let by: f32 = wide / 5.6;
+    soft = 0.6 * (abs(choiceAt(stepTo(stepIn(e + vec2f(by, 0.0))), 0.0) - field) + abs(choiceAt(stepTo(stepIn(e + vec2f(0.0, by))), 0.0) - field)) + 0.002;
+  }
+  coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, soft, above);
+  fireAt(q, wide);
+  groundAbove_ = above;
+  groundGrows_ = vec4f(growingWarmth(warm, k.x), wets, field, north);
   fired(warm, wets, field, above);
   let most: vec2f = mostCover();
   ground_ = Ground_(vec4f(bed, water.x, water.z, water.w), vec4f(summer, map.z, k.x, k.y), vec4f(warm, wets, shape.x, shape.y), vec4f(most.x, most.y, steep, select(0.0, 1.0, tides)));
+}
+
+// A place's covers as the grass on it reads them (today's `coversAt`): their borders soft over `wide` m; bare rock in a hot springs' field, and
+// where water bars grass: in its lakes and its rivers, on their salt and their gravel (a wet cover's, down to its water's edge), and where a
+// river's water comes within 0.7 `wide`.
+fn groundCovers(e: vec2f, wide: f32) {
+  groundBy(e, wide);
+  let most: f32 = ground_.cover.x;
+  let water: vec4f = ground_.bed;
+  let thin: f32 = 0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z);
+  var bare: bool = fireField_ > 0.0 && groundAbove_ > 0.0;
+  if (!bare && isDry() <= 0.5 && water.y > -60.0) {
+    let wet: bool = most >= 24.0 && most <= 29.0;
+    bare = (wet && water.y > -0.03) || (!wet && (water.y > -0.4 || water.z > 0.3 || water.w > 0.45));
+    if (!bare) {
+      let by: f32 = 0.7 * wide / 5.6;
+      for (var i: i32 = 0; i < 4; i++) {
+        let side: f32 = select(-by, by, (i & 1) == 1);
+        heightAt(e + select(vec2f(0.0, side), vec2f(side, 0.0), i < 2), 0.0);
+        bare = bare || (lastWater.x > -0.03 && lastWater.y >= 0.011811023622047244);
+      }
+    }
+  }
+  var only: f32 = -1.0;
+  if (bare) {
+    covered_ = Covered_(vec4f(0.0, 1.0, 0.0, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
+    only = 1.0;
+  } else {
+    covered_ = Covered_(vec4f(cw0_, cw1_, cw2_, cw3_), vec4f(cw4_, cw5_, cw6_, cw7_), vec4f(cw8_, cw9_, cw10_, cw11_), vec4f(cw12_, cw13_, cw14_, cw15_),
+      vec4f(cw16_, cw17_, cw18_, cw19_), vec4f(cw20_, cw21_, cw22_, cw23_), vec4f(cw24_, cw25_, cw26_, cw27_), vec4f(cw28_, cw29_, cw30_, cw31_), vec4f(0.0));
+    let found: vec2f = mostCover();
+    if (found.y > 0.999) { only = found.x; }
+  }
+  covered_.by = vec4f(smoothstep(-0.05, 0.05, groundGrows_.w), thin, only, 0.0);
 }
 
 // The cover that has the most of a spot, and how much.

@@ -39,6 +39,15 @@ pub struct Here {
     pub cover: Cover,
     pub slope: f32,
 }
+/// A place's covers, as the grass on it reads them: each one's share; the only one where there is but one (-1: none); how far north it is (1 the
+/// north's seasons, 0 the south's); how many of its woods' trees are left.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Covered {
+    pub shares: [f32; 32],
+    pub only: i32,
+    pub north: f32,
+    pub thin: f32,
+}
 impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
@@ -96,6 +105,15 @@ impl Ground {
     pub fn bed(&self, p: &Placed, d: V3) -> f64 {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
+    }
+    /// Its covers there, their borders soft over `wide` m: as the grass on it reads them (`world/rules/ground.wgsl` `groundCovers`).
+    pub fn covers(&self, p: &Placed, d: V3, wide: f64) -> Covered {
+        let (e, _) = self.on(p, d);
+        let mut s = self.state(p);
+        s.groundCovers(e, wide as f32);
+        let c = s.covered_;
+        let fours = [c.s0, c.s1, c.s2, c.s3, c.s4, c.s5, c.s6, c.s7];
+        Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y }
     }
     pub fn here(&self, p: &Placed, d: V3) -> Here {
         let (e, level) = self.on(p, d);
