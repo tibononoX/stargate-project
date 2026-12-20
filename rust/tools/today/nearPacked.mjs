@@ -93,16 +93,26 @@ swap(
 );
 swap(uses(s)[0], uses(s)[0].replace('//! uses: ', '//! uses: rings, '));
 swap(
+  '  coversHere(q_, v_at.y, mesh, px);\n',
+  `  // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above, away from what stands up from it near the gate. Its
+  // covers are in what is kept: they are worked out only where no ring is read.)
+  kdx_ = dpdx(v_at.xz);
+  kdy_ = dpdy(v_at.xz);
+  let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
+  let kGate: vec2f = v_at.xz - fr.u_gateAt;
+  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
+    ring_ = ringFor(v_at.xz, kNarrow);
+  }
+  if (ring_ < 0) {
+    coversHere(q_, v_at.y, mesh, px);
+  }
+`,
+);
+// (Nor its ground's own tones, which only what is worked out reads.)
+swap('    basesAt(q_, nrm, off, px);\n', '    if (ring_ < 0) {\n      basesAt(q_, nrm, off, px);\n    }\n');
+swap(
   '    var wood: f32 = 0.0;\n    if (off < fr.u_nearGround.y) {',
   `    var wood: f32 = 0.0;
-    // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above, away from what stands up from it near the gate.)
-    kdx_ = dpdx(v_at.xz);
-    kdy_ = dpdy(v_at.xz);
-    let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
-    let kGate: vec2f = v_at.xz - fr.u_gateAt;
-    if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
-      ring_ = ringFor(v_at.xz, kNarrow);
-    }
     if (ring_ >= 0) {
       wood = ringMore(ring_, v_at.xz).y;
     }

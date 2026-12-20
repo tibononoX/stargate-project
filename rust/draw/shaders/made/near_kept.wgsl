@@ -47,7 +47,18 @@ fn main_() {
       craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
-  coversHere(q_, v_at.y, mesh, px);
+  // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above, away from what stands up from it near the gate. Its
+  // covers are in what is kept: they are worked out only where no ring is read.)
+  kdx_ = dpdx(v_at.xz);
+  kdy_ = dpdy(v_at.xz);
+  let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
+  let kGate: vec2f = v_at.xz - fr.u_gateAt;
+  if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
+    ring_ = ringFor(v_at.xz, kNarrow);
+  }
+  if (ring_ < 0) {
+    coversHere(q_, v_at.y, mesh, px);
+  }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);
   if (waterKept()) {
@@ -102,16 +113,10 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    basesAt(q_, nrm, off, px);
-    var wood: f32 = 0.0;
-    // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above, away from what stands up from it near the gate.)
-    kdx_ = dpdx(v_at.xz);
-    kdy_ = dpdy(v_at.xz);
-    let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
-    let kGate: vec2f = v_at.xz - fr.u_gateAt;
-    if (fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0) {
-      ring_ = ringFor(v_at.xz, kNarrow);
+    if (ring_ < 0) {
+      basesAt(q_, nrm, off, px);
     }
+    var wood: f32 = 0.0;
     if (ring_ >= 0) {
       wood = ringMore(ring_, v_at.xz).y;
     }

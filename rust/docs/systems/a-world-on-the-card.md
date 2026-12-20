@@ -41,7 +41,7 @@ Door sum: `df2e0fd5`
 **The near ground, kept** (`rings.rs`; plan, part 08, 3): what the ground looks like at a place hangs on the place and the season, not on the frame. So it is painted once, from straight above, into six rings round whoever walks, each twice as wide and half as fine (4 m each way at 3.9 mm a point, to 128 m at 12.5 cm), 2,048 points a side: its colour, how its bumps tilt and stand and how deep, how wet it is, how much of a wood stands over it.
 - **Painted by the land's own passes**: a tile of 512 points is seen from above (`pack` told another way of seeing, into a small picture of its own), then coloured by today's near program, stopped once the ground has its colour (`made/ring_paint`, made by `nearPacked.mjs`): no light, no air, nothing that hangs on the eye. Four tiles a frame, the finest ring's and the nearest first.
 - **Each tile at its own place of the chart**, wrapped round its ring's picture: as one walks only the tiles that come in at a ring's edge are painted; the shader is told the widest part of each ring that is whole (`Ring::held`).
-- **Read** (`rings.wgsl`, in `made/near_kept`, the near kinds' colour): the finest ring that holds the place and whose points are no finer than half the pixel's narrow way, along its long way by the sampler; its depth stepped through the kept height, one reading a step. None for the place (over 130 m off, steep ground, round the gate's berm and the rocks' lips, not painted yet): worked out as before.
+- **Read** (`rings.wgsl`, in `made/near_kept`, the near kinds' colour): the finest ring that holds the place and whose points are no finer than half the pixel's narrow way, along its long way by the sampler; its depth stepped through the kept height, one reading a step. None for the place (over 130 m off, steep ground, round the gate's berm and the rocks' lips, not painted yet): worked out as before. Where a ring is read, the place's covers and its ground's own tones are not worked out at all: they are in what is kept.
 
 ## What is modular
 
@@ -63,7 +63,7 @@ A texture of the ground more: its branch among those of `u_paint_material == k` 
 
 ## Cost
 
-The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 5.6 on world 3000 (5.0 to 5.1 elsewhere on it and on two other worlds); 300 m up, out of the rings' reach, 7.1. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames.
+The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 4.05 on world 3000 (3.4 to 3.6 elsewhere on it and on two other worlds, 2.95 on a cold one); 300 m up, out of the rings' reach, 7.1. Of the 4.05: `pack` 1.3, the colour 2.25, the rest 0.5. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames.
 
 2026-12-17: the tables and the sky's picture under 0.3 ms (guessed, not timed apart); the textures 22 beats. Reading the sky's picture back: 0.1 ms of the processor's, one beat in six.
 
