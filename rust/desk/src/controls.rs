@@ -9,6 +9,8 @@ use world::moment::{At, LOOKS};
 
 use crate::flown::Hands;
 
+/// How far a pixel of the mouse turns one's head in free view, radians (today's `LOOKS`).
+const HEAD: f64 = 0.0035;
 /// What uses what one stands by: today's own key.
 const USE_KEY: Key = Key::of("KeyF");
 /// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
@@ -79,7 +81,7 @@ impl Controls {
         if piloting && !looking {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if looking {
-            self.look = self.look.moved(mouse, each / zoom_by(self.zoom));
+            self.look = self.look.moved(mouse, HEAD / zoom_by(self.zoom));
         } else if !pilots && held.looking {
             (yaw, pitch) = (yaw - mouse[0] * each, (pitch + mouse[1] * each).clamp(-LOOKS, LOOKS));
         }

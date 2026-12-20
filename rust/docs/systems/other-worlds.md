@@ -12,7 +12,7 @@ Another planet of a gate's star system, or a moon, as a world of its own: its se
 
 **Door**: `Which` (`gate`, `named`), `Body`, `MoonId`; `world_of`, `world_of_planet`, `own_moon`, `OwnWorld`; `system_of_planet`, `way_on_planet`, `lat_lon_on_planet`; `neighbour_seed`, `moon_seed`.
 
-Door sum: `e3912922`
+Door sum: `faaccb94`
 
 ## In and out
 

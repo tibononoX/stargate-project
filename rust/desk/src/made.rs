@@ -7,6 +7,8 @@ use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 
+/// The most other worlds held beside its own, made ahead as a ship nears them.
+pub const OTHERS: usize = 2;
 /// A world not there in so long never will be.
 pub const LONG: Duration = Duration::from_secs(60);
 
@@ -19,7 +21,7 @@ impl Made {
     /// Waited for, with room for so many squares.
     pub fn new(which: Which, gate: Stand, squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
-        let mut worlds = Worlds::new(1, squares, pool.threads());
+        let mut worlds = Worlds::new(1 + OTHERS, squares, pool.threads());
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {
@@ -36,6 +38,23 @@ impl Made {
     pub fn beat(&mut self, on: Eye, waited: &[world::tiles::TileKey], pool: &Pool) {
         self.worlds.also(self.id, waited);
         self.worlds.beat(&[(self.id, on)], pool);
+    }
+    /// Another world of its system made ahead, unseen: none where there is no room for one more, or no such world to stand on.
+    pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.ask(which, Need::Ahead, pool)
+    }
+    /// One of them, once it is placed.
+    pub fn placed(&self, id: Id<World>) -> Option<Arc<Placed>> {
+        self.worlds.get(id).filter(|w| w.ready()).and_then(World::placed).cloned()
+    }
+    pub fn let_go(&mut self, id: Id<World>) {
+        if id != self.id {
+            self.worlds.let_go(id);
+        }
+    }
+    /// One made ahead its own from now on; the one it was, which stays held.
+    pub fn enter(&mut self, id: Id<World>) -> Id<World> {
+        std::mem::replace(&mut self.id, id)
     }
     pub fn squares(&self) -> Option<&Squares> {
         self.worlds.get(self.id).map(|w| &w.squares)

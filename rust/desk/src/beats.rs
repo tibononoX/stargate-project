@@ -62,7 +62,9 @@ impl Flown {
         self.seats(a);
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
-            ship.beat(&mut self.over, squares, (if self.seated { ask } else { Ask::default() }, a.throttle), self.still, BEAT);
+            // (Left in flight mode, it holds the throttle it was set.)
+            let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
+            ship.beat(&mut self.over, squares, (if self.seated { ask } else { alone }, a.throttle), self.still, BEAT);
             if self.seated {
                 self.at = ship.eye(&self.over.under.chart, self.over.radius(), a.head);
                 return;
@@ -115,7 +117,10 @@ impl Flown {
         }
         if a.does & MODE != 0 && b.on {
             let (under, squares) = (core::cell::RefCell::new(&mut self.over.under), self.made.squares());
-            let radio = |x: f64, z: f64| squares.and_then(|s| under.borrow_mut().floor(chart.way([x, z], r), s)).unwrap_or(f64::NEG_INFINITY);
+            let radio = |x: f64, z: f64| {
+                let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
+                squares.and_then(|s| under.floor(way, s)).unwrap_or_else(|| under.coarse(way))
+            };
             *b = b.flight_mode(!b.flies, &radio, &FLIGHT);
         }
         if a.does & LEAVE != 0 {

@@ -5,7 +5,7 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `base` |  |  | 16 | 2691 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `world` |  | 45 | 5187 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `world` |  | 47 | 5520 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 116 | 6841 |
 | `forms` | `base`, `rules` | `today` | 45 | 9541 |
 | `make` |  |  | 13 | 2111 |
@@ -14,4 +14,4 @@ Made from the code by `tools docs`, never by hand.
 | `sim` | `base`, `rules`, `forms` | `today` | 20 | 3905 |
 | `today` | `base` |  | 1 | 162 |
 | `tools` | `draw`, `make` |  | 55 | 5199 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20137 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20158 |

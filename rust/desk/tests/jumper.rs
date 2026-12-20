@@ -100,3 +100,91 @@ fn it_flies_up_into_space() {
     assert!(stages.iter().all(Option::is_some) && most > 1e5, "{stages:?}");
     assert!(f.at.y > 29.0 * f.over.radius(), "the eye went with it");
 }
+
+/// A hand that steers its nose at a way (the land's frame), wings level if asked: what it asks of the jumper's turns.
+fn steered(f: &Flown, to: [f64; 3], level: bool) -> [f64; 3] {
+    let fl = &f.ship.as_ref().unwrap().flying;
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (q, d, up) = match fl.aloft {
+        Some(a) => (a.q, to, a.p),
+        None => {
+            let frame = f.over.under.chart.frame(f.over.under.chart.way([fl.ship.at[0], fl.ship.at[2]], f.over.radius()));
+            (fl.ship.q, [dot(frame[0], to), dot(frame[1], to), dot(frame[2], to)], [0.0, 1.0, 0.0])
+        }
+    };
+    let (r, long) = (sim::ship::matrix_of(q), dot(up, up).sqrt());
+    let (d, up) = (sim::ship::into(&r, d), sim::ship::into(&r, up.map(|c| c / long)));
+    [(-2.0 * d[0].atan2(d[2])).clamp(-1.0, 1.0), (2.0 * d[1].atan2(d[0].hypot(d[2]))).clamp(-1.0, 1.0), if level { (-2.0 * up[0]).clamp(-1.0, 1.0) } else { 0.0 }]
+}
+
+/// The phase's measure, in the program: from the gate's world up into space, to its biggest moon, whose own world is made ahead as it is
+/// neared; its frame takes the jumper, which comes down and lands on it.
+#[test]
+fn it_flies_to_a_moon_and_lands_on_it() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: POWER, ..sat });
+    let (began, mut landed, mut said) = (std::time::Instant::now(), None, Vec::new());
+    for k in 0..90_000usize {
+        let s = f.ship.as_ref().unwrap();
+        let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
+        let at = fl.aloft.map_or_else(|| f.over.under.chart.way([b.at[0], b.at[2]], r).map(|c| c * (r + b.at[1])), |a| a.p);
+        let high = (at[0] * at[0] + at[1] * at[1] + at[2] * at[2]).sqrt() - r;
+        let up = at.map(|c| c / (r + high));
+        let over = s.high;
+        let kept = if fl.far.is_some() { "among the stars" } else if fl.aloft.is_some() { "from its middle" } else { "on the chart" };
+        let mut a = sat;
+        if f.others.gone == 0 {
+            // (Up, into flight mode, then at its biggest moon.)
+            let moon = s.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Moon(_))).max_by(|x, y| x.radius.total_cmp(&y.radius)).copied();
+            match moon.filter(|_| b.flies) {
+                Some(m) => {
+                    // (Straight up till clear of its world, then at the moon.)
+                    let to = if high < 1.5 * r { up } else { [m.at[0] - at[0], m.at[1] - at[1], m.at[2] - at[2]] };
+                    let [yaw, pitch, roll] = steered(&f, to, false);
+                    (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], 1.0);
+                }
+                None => (a.fly[2], a.does) = (1.0, if high > 12.0 && !b.flies { MODE } else { 0 }),
+            }
+        } else if b.flies && s.high.is_none_or(|h| h > 150.0) {
+            // (Down at its middle; from three kilometres, along its ground and sinking, wings level.)
+            let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
+            let far = s.high.is_none_or(|h| h > 3000.0);
+            let to = if far { up.map(|c| -c) } else { [0, 1, 2].map(|i| ahead[i] - 0.4 * up[i]) };
+            let [yaw, pitch, roll] = steered(&f, to, !far);
+            (a.fly, a.throttle) = ([0.0, 0.0, 0.0, yaw, pitch, roll], if far { 1.0 } else { 0.0 });
+        } else {
+            let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
+            let [yaw, pitch, roll] = steered(&f, ahead, true);
+            (a.fly, a.does) = ([0.0, 0.0, -1.0, yaw, pitch, roll], if b.flies { MODE } else { 0 });
+            if b.touching && b.on {
+                landed = Some(k);
+                break;
+            }
+        }
+        f.step(&a);
+        if k % 8 == 0 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            if f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat") {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            scene.sent(&mut f.over.back);
+            card.device.poll(wgpu::PollType::Poll).expect("drawn");
+        }
+        if k % 6000 == 0 {
+            said.push(format!("{:4.0} s: {:.3e} m up ({:.0?} over the ground), on {:?}, {}", k as f64 / 120.0, high, over, f.over.place().mapped.facts.which.body, kept));
+        }
+    }
+    println!("{}\nin {:.0} s of the clock", said.join("\n"), began.elapsed().as_secs_f64());
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    assert_eq!(f.others.gone, 1, "its moon's frame took it once");
+    assert!(matches!(f.over.place().mapped.facts.which.body, world::other_world::Body::Moon(_)), "on its moon");
+    assert!(landed.is_some() && b.touching, "landed: {b:?}");
+}

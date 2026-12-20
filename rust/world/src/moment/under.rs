@@ -77,6 +77,10 @@ impl Under {
     pub fn sea(&self) -> Option<f64> {
         (!self.dry()).then_some(self.place.globe.land[0])
     }
+    /// The land there as its whole map has it, over the gate's ground, m: what is known of it where its squares are not at hand (from high up).
+    pub fn coarse(&self, way: V3) -> f64 {
+        self.place.high(way) + self.place.globe.land[0]
+    }
     /// The land itself there, under its sea where it has one: what a ship's legs come down on.
     pub fn bed(&mut self, way: V3, squares: &Squares) -> Option<f64> {
         let p = &*self.place;

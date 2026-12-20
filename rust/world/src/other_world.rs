@@ -58,6 +58,23 @@ impl Which {
         Some(Which { seed, body: Body::Moon(MoonId { planet: planet.parse().ok()?, own, nth: nth.parse().ok()? }) })
     }
 }
+impl Which {
+    /// The world a body of the system's map is (its place there): none where it is no planet or moon of it.
+    pub fn of_map(seed: u32, map: &SystemBodies, body: usize) -> Option<Which> {
+        let b = map.bodies.get(body)?;
+        if b.gate && b.role != Role::Star {
+            return Some(Which::gate(seed));
+        }
+        match b.role {
+            Role::Planet => {
+                let id = &b.planet.as_ref()?.id;
+                Some(Which { seed, body: Body::Planet(map.system.planets.iter().position(|p| p.id == *id)? as u8) })
+            }
+            Role::Moon => Which::named(seed, &b.id),
+            _ => None,
+        }
+    }
+}
 impl MoonId {
     /// None: the system has no such moon.
     pub fn of(self, map: &SystemBodies) -> Option<&SystemBody> {

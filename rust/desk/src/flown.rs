@@ -38,8 +38,12 @@ pub struct Flown {
     pub ship: Option<crate::piloting::Piloting>,
     pub seated: bool,
     pub(crate) controls: crate::controls::Controls,
+    /// The worlds of its system beside its own, made ahead as the jumper nears them; what a scene of another is opened with.
+    pub others: crate::switching::Others,
+    pub(crate) screen: wgpu::TextureFormat,
+    pub(crate) trust: Trust,
     wide: f32,
-    when: When,
+    pub(crate) when: When,
     pace: f64,
     pub(crate) still: bool,
     pub moment: Moment,
@@ -69,7 +73,7 @@ impl Flown {
         let (made, place) = Made::new(which, from.gate, SQUARES, pool)?;
         let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        let scene = scene_of(card, pool, &over, window, trust)?;
+        let scene = scene_of(card, pool, &over, window, trust.clone())?;
         let [x, z, high, yaw, pitch] = from.place;
         let at = match from.at {
             Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch, roll: 0.0 },
@@ -79,7 +83,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), others: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -114,6 +118,7 @@ impl Flown {
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others(card, pool, scene)?;
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
