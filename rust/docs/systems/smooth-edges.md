@@ -49,7 +49,7 @@ What moves by itself (leaves in the wind, ships, people, a gate) will say how it
 
 ## Cost
 
-Not timed yet (2026-12-20: the card was taken by another program). Nine reads of the frame, five of its depth, one of the past, a pixel; the copy after it.
+2026-12-20, 2560 x 1440, RTX 4060 Ti, Direct3D 12: `smooth` 0.17 ms (0.10 not smoothing), `keep` 0.07; the pass that filled the four samples took 0.30, and the sky is 0.06 quicker with one. The land, before and after, one run after the other: standing 11.0 and 11.0 ms, 1 km up 7.4 and 7.3, 37 km 8.65 and 8.55. On the card: 16 bytes a pixel less (59 MB at that size).
 
 ## State
 
