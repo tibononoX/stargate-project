@@ -34,6 +34,7 @@ try {
     if (view === views[0]) {
       dir = resolve(out, 'places');
       console.log('the forest:', await game.evaluate(`writeOut.forest(${JSON.stringify(to)}).then((t) => t.join(' '))`));
+      console.log('the things and the grass:', await game.evaluate(`writeOut.things(${JSON.stringify(to)}).then((t) => t.join(' '))`));
     }
   }
 } finally {

@@ -362,6 +362,30 @@
     }
     return told;
   };
+  /** The programs' texts of what lies among the trees and of the grass, each by what it draws: `things-<which>.vert` and `.frag` (glThings.ts, glTrial.ts: a
+   *  thing's model and its speck, what paints its pictures, a plant's model and its picture's, the grass's tufts, blades and cards; `-depth`: into the sun's maps). */
+  cap.things = async (to) => {
+    cap.want = { to };
+    const told = [];
+    for (const ref of programs) {
+      const [v = '', f = ''] = shadersOf.get(ref.deref()) ?? [];
+      const depth = f.includes('u_direct') ? '' : '-depth';
+      const which = v.includes('in uvec4 a_thing;') ? 'speck'
+        : (v + f).includes('uniform ivec2 u_pair;') ? 'painter'
+        : (v + f).includes('uniform vec3 u_meanLeaf;') ? 'plant-picture'
+        : v.includes('in vec3 a_mat;') && v.includes('in vec4 a_own;') ? `plant${depth}`
+        : v.includes('in vec3 a_color;') && v.includes('in vec4 a_own;') ? `model${depth}`
+        : v.includes('in vec4 a_tuft;') && v.includes('a_toGrid') ? 'tufts'
+        : v.includes('in vec4 a_blade;') ? `blades${depth}`
+        : v.includes('in vec2 a_corner;') && v.includes('a_tuftRoot') ? `cards${depth}`
+        : null;
+      if (!which || told.includes(which)) continue;
+      told.push(which);
+      await post(`things-${which}.vert`, v);
+      await post(`things-${which}.frag`, f);
+    }
+    return told;
+  };
   cap.take = (to, only = true) => {
     cap.want = { to };
     cap.done = false;
