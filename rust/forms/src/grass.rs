@@ -182,3 +182,31 @@ pub fn card_pictures(first: usize, end: usize) -> Vec<u8> {
     }
     out
 }
+
+/// Pictures half as wide and half as high (one texel at the least each way): each texel the mean of those it stands for, layer by layer.
+pub fn smaller(of: &[u8], wide: usize, high: usize) -> Vec<u8> {
+    let (w, h, layers) = ((wide / 2).max(1), (high / 2).max(1), of.len() / (wide * high * 4));
+    let mut out = vec![0u8; w * h * layers * 4];
+    for layer in 0..layers {
+        let from = &of[layer * wide * high * 4..];
+        for y in 0..h {
+            for x in 0..w {
+                for c in 0..4 {
+                    let at = |dx: usize, dy: usize| u32::from(from[(((2 * y + dy).min(high - 1)) * wide + (2 * x + dx).min(wide - 1)) * 4 + c]);
+                    out[((layer * h + y) * w + x) * 4 + c] = ((at(0, 0) + at(1, 0) + at(0, 1) + at(1, 1) + 2) / 4) as u8;
+                }
+            }
+        }
+    }
+    out
+}
+/// All of them with their smaller ones, down to one texel: what the card is given.
+pub fn card_sizes() -> Vec<Vec<u8>> {
+    let mut sizes = vec![card_pictures(0, LAYERS)];
+    let (mut w, mut h) = (WIDE, HIGH);
+    while w > 1 || h > 1 {
+        sizes.push(smaller(&sizes[sizes.len() - 1], w, h));
+        (w, h) = ((w / 2).max(1), (h / 2).max(1));
+    }
+    sizes
+}

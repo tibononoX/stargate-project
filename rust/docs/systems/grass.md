@@ -2,7 +2,7 @@
 
 ## Job
 
-The grass a world's ground grows: near, blades round the eye, patch by patch, in its ground's colour, bending in the wind and under whoever walks there; farther, cards of painted tufts (not yet).
+The grass a world's ground grows: near, blades round the eye, patch by patch, in its ground's colour, bending in the wind and under whoever walks there; farther, as far as 750 m, cards of painted tufts in rings each twice as far out.
 
 **Not its job**: the ground's own colour and relief ([ground](ground.md)); the tuft among the things, a model ([things drawn](things-drawn.md)); where trees and things stand ([where things stand](where-things-stand.md)).
 
@@ -18,10 +18,13 @@ The grass a world's ground grows: near, blades round the eye, patch by patch, in
 - `draw/shaders/pass/tufts.wgsl`
 - `draw/shaders/pass/blades.wgsl`
 - `draw/shaders/pass/blades_corners.wgsl`
+- `draw/src/meadow.rs`
+- `draw/shaders/pass/cards.wgsl`
+- `draw/shaders/pass/cards_corners.wgsl`
 
-**Door**: the grasses and their far cards' pictures (`forms::grass`): `GRASSES` (`Grass`), `KINDS` (`Kind`), `card_pictures`, `EACH`, `WIDE`, `HIGH`, `PER_GRASS`, `LAYERS`. `turf::Turf` (`new`, `patch`: a patch's numbers, none while its ground's squares are not there), `PATCH`, `BLOCK`, `NUMBERS`; `turf::pack_covers` (a square's covers in the two numbers its tufts read). On the card (`draw::grass`): `Scene.grass` (`Grass`: `given`, `count`), `Scene::grass_given` (a tuft's blades, bent and plain, and the table of a patch's tufts, once), `Scene::grass_told` (the patches in view this frame, by bands); `TUFTS`, `PATCHES`, `ROOM`, `MANY`, and the lists' names. On the desk, [a world flown over](a-world-flown-over.md)'s `turfed::Turfed`.
+**Door**: the grasses and their far cards' pictures (`forms::grass`): `GRASSES` (`Grass`), `KINDS` (`Kind`), `card_pictures`, `EACH`, `WIDE`, `HIGH`, `PER_GRASS`, `LAYERS`. `turf::Turf` (`new`, `patch`: a patch's numbers, none while its ground's squares are not there), `PATCH`, `BLOCK`, `NUMBERS`; `turf::pack_covers` (a square's covers in the two numbers its tufts read); `turf::ring` (`Ring`: a ring of the far grass), `Turf::cell` (a cell of it: its cards), `CARD`, `CARDS_FROM`; `forms::grass::card_sizes`, `smaller` (the pictures with their smaller ones). On the card (`draw::meadow`): `Scene.meadow` (`Meadow`: `count`), `Scene::meadow_pictured`, `meadow_cell`, `meadow_told`; `RINGS`, `ACROSS`, `CELLS`, `CARDS`, `WORKED`, `each`, `first`, and the lists' names. On the card (`draw::grass`): `Scene.grass` (`Grass`: `given`, `count`), `Scene::grass_given` (a tuft's blades, bent and plain, and the table of a patch's tufts, once), `Scene::grass_told` (the patches in view this frame, by bands); `TUFTS`, `PATCHES`, `ROOM`, `MANY`, and the lists' names. On the desk, [a world flown over](a-world-flown-over.md)'s `turfed::Turfed` and `meadowed::Meadowed`.
 
-Door sum: `aca9f267`
+Door sum: `c16825d9`
 
 ## In and out
 
@@ -38,6 +41,8 @@ Its covers at its corners are read by a rule of the ground's own (`world/rules/g
 What the frame tells them is the moment's (`moment/meadow.rs`): the climate at the chart's middle, read once at the gate (`u_here`: its summer, its rain, how much colder a metre up, its dry edge), how much colder than its summer it is now (`u_drop`), the wind (`u_wind`: steady and light while a world has no weather, phase 7), who walks (`u_whoAt`: the eye's place on its ground on foot, nowhere in flight), the ship parked by the gate (nowhere: there is none yet), the world's grass colour (`u_grass`, the sky's).
 
 **The far cards' pictures** (`forms/src/grass.rs`; today's `grassCards.ts` `cardPictures`, `stemsOf`), painted by the processor: nine grasses (a meadow's, an alpine turf, a wood's floor, an open woodland's, a steppe's, a savanna's, a tundra's, a wet meadow's, a salt marsh's), four kinds of picture each (one for each ring of cards: a patch one to eight metres wide seen from the side, one to eight rows of tufts), eight of each: 288 pictures of 128 by 64 texels, four bytes a texel (its blades' brightness, how far up its blade it is, how straw, each times its cover, and that cover). A picture's blades by the near ones' own rules (their width, their lean, their seed stems and their dead by their grass's numbers), those behind first, each one's edges worked out along four lines a texel high; each picture as bright on the whole.
+
+**Far, cards** (today's `grassCards.ts` `FarGrass`). Past 32 m the grass is cards: squares turned to the eye, each a patch of painted tufts, in five rings (from 32, 64, 128, 256 and 512 m, each ending where the next begins, the last at 750 m), a ring's cells twice as wide as the last's (8 m in the first) and its cards twice as wide, so that as much grass stands on its ground at any distance for the same cost. The desk (`meadowed.rs`) keeps each ring's cells round the eye, 17 across at the most, each in the place its rows put it (one that comes takes the place of one left behind), made a few a beat, the rings taking turns, each one's nearest first (3 ms a beat). A cell is the processor's (`Turf::cell`): its ground read at 5 or 9 places a side, its covers at 2 or 4, then 256 cards (168 past the first ring), each anywhere in its share of the cell, on its ground, with its slope there and its one cover (most cells have but one: the rest of their places are left unread). The card works a cell's cards' numbers out once (the near tufts' pass, told they are far ones: `pass/tufts.wgsl` `far`), and again when the year has moved or the ground's textures have come; a cell told waits till a frame is really drawn. Those in view are drawn, side by side cells together (`pass/cards*.wgsl`, today's `things-cards`): each card with one of its grass's pictures for its ring, leaning with the gusts, coming and going between rings a part of each pixel at a time; a pixel of it under 0.45 of cover is left out (today's own cut where a pixel has one sample). What a ring is told (where it comes and goes, its pictures, how deep its patches) is in one block for all five: a card's ring is read off its width.
 
 ## What is modular
 
@@ -56,8 +61,8 @@ On the processor, as today: a patch's ground is the land's rule read at a few do
 
 ## Cost
 
-86 µs a patch on one thread (256 patches round a gate in 22 ms). The 288 pictures: 0.14 s on one thread. On the card, at 2560 x 1440 on the ground: the things' pass with the blades 0.68 ms (0.41 without).
+86 µs a patch on one thread (256 patches round a gate in 22 ms). The 288 pictures: 0.14 s on one thread. On the card, at 2560 x 1440 on the ground: the things' pass with the blades 0.68 ms (0.41 without), 0.77 with the cards too.
 
 ## State
 
-2026-12-20: the blades near are drawn, as today's (the ground view beside today's taken with all it draws: the same grass, its seed heads, its bare patches, as far as 32 m). Not yet (plan, part 06, step h, 4): the cards farther off (past 32 m the ground is bare of grass), the grass's shadows; the tufts' pass is not timed apart yet (it runs before the things' pass, outside the frame's list); the chart's move (`u_unrolled`) is told as none.
+2026-12-20: the blades near are drawn, as today's (the ground view beside today's taken with all it draws: the same grass, its seed heads, its bare patches, as far as 32 m). The cards farther off are drawn too (the meadow goes on among the trees, as today's). Not yet (plan, part 06, step h, 4): the grass's shadows; a cell's ground is not handed on from its neighbours (each reads its own) and its covers' slopes are the ground's rule's own, not read off its big forms 8 to 32 m apart; the tufts' pass is not timed apart yet (it runs before the things' pass, outside the frame's list); the chart's move (`u_unrolled`) is told as none.

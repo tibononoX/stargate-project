@@ -98,6 +98,100 @@ impl Turf {
     }
 }
 
+/// A ring of the grass far off (today's `grassCards.ts` `ringOf`): where it begins, m (it ends twice as far); its cells' side, m; how wide its
+/// cards are, m; how many cards a cell of it has, along x and along z; at how many places a side its ground is read, and its covers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ring {
+    pub inner: f64,
+    pub cell: f64,
+    pub across: f64,
+    pub along: [usize; 2],
+    reads: usize,
+    covers: usize,
+}
+/// Where blades end and cards begin, m.
+pub const CARDS_FROM: f64 = 32.0;
+/// Numbers a card is told in: where it stands on the chart, its ground's height there, how wide it is; its ground's slope along x and z, its
+/// covers (two numbers).
+pub const CARD: usize = 8;
+pub fn ring(r: usize) -> Ring {
+    let by = f64::from(1u32 << r);
+    Ring { inner: CARDS_FROM * by, cell: 8.0 * by, across: by, along: if r > 0 { [14, 12] } else { [16, 16] }, reads: if r < 3 { 5 } else { 9 }, covers: if r > 0 { 4 } else { 2 } }
+}
+impl Ring {
+    /// How many cards a cell of it has.
+    pub fn cards(&self) -> usize {
+        self.along[0] * self.along[1]
+    }
+}
+
+impl Turf {
+    /// A cell of a ring of far grass, (i, j) cells from the chart's middle: its cards written into `cards` (emptied first; `CARD` numbers each),
+    /// each anywhere in its share of the cell, on its ground, with its covers there; its middle (x, y, z on the chart) and how far round it its
+    /// cards reach, m. None: its ground's squares are not there yet. Today's `FarGrass.make`.
+    pub fn cell(&mut self, p: &Placed, chart: &Chart, squares: &Squares, r: usize, (i, j): (i32, i32), cards: &mut Vec<f32>) -> Option<[f64; 4]> {
+        let of = ring(r);
+        let (cell, radius) = (of.cell, p.globe.radius);
+        let (x0, z0) = (f64::from(i) * cell, f64::from(j) * cell);
+        // (Its ground at so many places a side: within some centimetres of the ground drawn.)
+        let n = of.reads;
+        let step = cell / (n - 1) as f64;
+        let mut high = [0f32; 81];
+        for b in 0..n {
+            for a in 0..n {
+                high[b * n + a] = self.bed(p, chart.way([x0 + a as f64 * step, z0 + b as f64 * step], radius), squares)? as f32;
+            }
+        }
+        // (The height at a place in it, shares of its side, and its slope there along x and z.)
+        let height_in = |u: f64, v: f64| -> [f64; 3] {
+            let (a, b) = (((u * (n - 1) as f64).floor() as usize).min(n - 2), ((v * (n - 1) as f64).floor() as usize).min(n - 2));
+            let (s, t) = (u * (n - 1) as f64 - a as f64, v * (n - 1) as f64 - b as f64);
+            let at = |k: usize| f64::from(high[k]);
+            let (h00, h10, h01, h11) = (at(b * n + a), at(b * n + a + 1), at((b + 1) * n + a), at((b + 1) * n + a + 1));
+            [(h00 * (1.0 - s) + h10 * s) * (1.0 - t) + (h01 * (1.0 - s) + h11 * s) * t, ((h10 - h00) * (1.0 - t) + (h11 - h01) * t) / step, ((h01 - h00) * (1.0 - s) + (h11 - h10) * s) / step]
+        };
+        // (Its covers at its squares' corners, each read as it is asked for: each card's own between them. One alone, where the cell's corners and its
+        // middle have no other: most cells, the rest of their places left unread.)
+        let m = of.covers;
+        let mut read: [Option<Covered>; 25] = [None; 25];
+        let mut covers = |turf: &mut Turf, a: usize, b: usize| -> Option<Covered> {
+            let k = b * (m + 1) + a;
+            if read[k].is_none() {
+                let way = chart.way([x0 + a as f64 * cell / m as f64, z0 + b as f64 * cell / m as f64], radius);
+                if !turf.reader.hold(p, way, |k| squares.get(k)) {
+                    return None;
+                }
+                read[k] = Some(turf.reader.covers(p, way, cell / m as f64));
+            }
+            read[k]
+        };
+        let ends = [covers(self, 0, 0)?, covers(self, m, 0)?, covers(self, 0, m)?, covers(self, m, m)?];
+        let middle = covers(self, m / 2, m / 2)?;
+        let one = (ends.iter().chain([&middle]).all(|c| c.only >= 0 && c.only == ends[0].only)).then(|| pack_covers([&ends[0], &ends[1], &ends[2], &ends[3]], Some([0.5, 0.5])));
+        let seed = (i.wrapping_mul(73_856_093) ^ j.wrapping_mul(19_349_663) ^ (r as i32 + 1).wrapping_mul(83_492_791)).unsigned_abs() % 2_147_483_647;
+        let mut random = base::stream::Stream::new(seed, 4);
+        let [nx, nz] = of.along;
+        cards.clear();
+        for t in 0..of.cards() {
+            let (u, v) = (((t % nx) as f64 + random.share()) / nx as f64, ((t / nx) as f64 + random.share()) / nz as f64);
+            let [y, dx, dz] = height_in(u, v);
+            let (a, b) = (((u * m as f64).floor() as usize).min(m - 1), ((v * m as f64).floor() as usize).min(m - 1));
+            let cover = match one {
+                Some(c) => c,
+                None => {
+                    let four = [covers(self, a, b)?, covers(self, a + 1, b)?, covers(self, a, b + 1)?, covers(self, a + 1, b + 1)?];
+                    pack_covers([&four[0], &four[1], &four[2], &four[3]], Some([u * m as f64 - a as f64, v * m as f64 - b as f64]))
+                }
+            };
+            let wide = of.across * (0.8 + 0.4 * random.share());
+            cards.extend([(x0 + u * cell) as f32, (z0 + v * cell) as f32, y as f32, wide as f32, dx as f32, dz as f32, cover[0], cover[1]]);
+        }
+        let (low, top) = high[..n * n].iter().fold((f32::INFINITY, f32::NEG_INFINITY), |(l, t), h| (l.min(*h), t.max(*h)));
+        let (low, top) = (f64::from(low), f64::from(top));
+        Some([x0 + cell / 2.0, (low + top) / 2.0, z0 + cell / 2.0, base::sums::length([cell * core::f64::consts::FRAC_1_SQRT_2, (top - low) / 2.0]) + of.across])
+    }
+}
+
 /// A square's covers in two numbers a card keeps whole (under 2^24), read by its tufts: its two most, how far north it is, how many of its trees
 /// are left, and how much of the first at each corner (x, then z), in 31sts. At a place in the square (`place`: a far card's own), the one cover
 /// there. Today's `packCovers`.

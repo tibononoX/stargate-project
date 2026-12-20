@@ -56,13 +56,9 @@ impl Data {
         // (A thing's sides as its pictures are made, and what the things seen by them are told: `Specks`.)
         buffers.insert(crate::specks::LIST.into(), buffer(crate::specks::LIST, &vec![0; (crate::specks::FRAMES * crate::specks::FRAMES) as usize * size_of::<made::Painted>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::specks::OWN.into(), buffer(crate::specks::OWN, &vec![0; size_of::<made::Specks>()], wgpu::BufferUsages::UNIFORM));
-        // (The grass near: a patch's tufts, the patches in view, the bands, every tuft's numbers, which its blades read one a tuft: `Grass`.)
-        {
-            use crate::grass::{BANDS, PATCH, PATCHES, PATCHES_OF, ROOM, TABLE, TUFT, TUFTS, TUFTS_OF};
-            buffers.insert(TABLE.into(), buffer(TABLE, &vec![0; TUFTS * 16], wgpu::BufferUsages::STORAGE));
-            buffers.insert(PATCHES_OF.into(), buffer(PATCHES_OF, &vec![0; PATCHES * PATCH], wgpu::BufferUsages::STORAGE));
-            buffers.insert(BANDS.into(), buffer(BANDS, &[0; 64], wgpu::BufferUsages::UNIFORM));
-            buffers.insert(TUFTS_OF.into(), buffer(TUFTS_OF, &vec![0; ROOM * TUFT], wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::VERTEX));
+        // (The grass, near and far: its lists and blocks, `Grass` and `Meadow`.)
+        for (name, bytes, usage) in crate::grass::lists().into_iter().chain(crate::meadow::lists()) {
+            buffers.insert(name.into(), buffer(name, &vec![0; bytes], usage));
         }
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
@@ -81,7 +77,7 @@ impl Data {
             pictures.insert(p.name.clone(), view);
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
-        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES) {
+        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::meadow::PICTURES]) {
             let t = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(name),
                 size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },

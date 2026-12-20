@@ -160,7 +160,7 @@ impl Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);

@@ -32,3 +32,19 @@ fn work(@builtin(global_invocation_id) id: vec3u) {
   main_();
   tuftsOf[bands.from_[band] + n] = Tuft(t_root, t_form, t_tone, t_lie);
 }
+
+// One far card's numbers: of the cells to be worked out this frame, which by its place in the run (256 a cell at the most), which card of it.
+@compute @workgroup_size(64)
+fn far(@builtin(global_invocation_id) id: vec3u) {
+  let cell: u32 = id.x / 256u;
+  if (cell >= faring.cells) { return; }
+  let its: vec2u = farWork[cell];
+  let t: u32 = id.x % 256u;
+  if (t >= its.y) { return; }
+  let c: Card = cardsOf[its.x + t];
+  a_far0 = c.far0;
+  a_far1 = c.far1;
+  tf.u_far = 1.0;
+  main_();
+  farTuftsOf[its.x + t] = Tuft(t_root, t_form, t_tone, t_lie);
+}

@@ -84,6 +84,7 @@ impl Scene {
             // (The grass's tufts' numbers first, before anything is drawn of them.)
             if pass.name == "things" {
                 self.grass.work(encoder, &self.programs, &self.groups);
+                self.meadow.work(encoder, &self.programs, &self.groups);
             }
             match pass.into {
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
@@ -204,6 +205,11 @@ impl Scene {
             "afar" => {
                 if self.with(p, base, None).is_some() {
                     self.trees.draw_far(p);
+                }
+            }
+            "cards" => {
+                if self.with(p, base, None).is_some() {
+                    self.meadow.draw(p, &self.data);
                 }
             }
             "blades" => {

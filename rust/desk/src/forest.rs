@@ -116,7 +116,7 @@ impl Forest {
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m; `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, seen): (&At, &Chart, &Seen), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns): (bool, &[Option<Draws>; 2])) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, seen): (&At, &Chart, &Seen), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns, painted): (bool, &[Option<Draws>; 2], bool)) {
         self.grown.taken((&card.device, &card.queue), scene);
         self.grown.looks(&card.queue, scene, phase, later);
         let zoom = SEEN_AT / focal.max(1.0);
@@ -178,7 +178,7 @@ impl Forest {
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
         // (What lies among them, near enough for its model.)
         let window = scene.size().map(|v| v as f32);
-        self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), &in_view, (all, phase, later));
+        self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), &in_view, (all, phase, later, painted));
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
         let size = scene.size();
         self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);

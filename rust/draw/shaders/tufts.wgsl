@@ -35,3 +35,46 @@ struct Bladed {
   @location(6) v_blue: vec3f,
   @location(7) v_orange: vec3f,
 }
+
+// The grass far off: cards of painted tufts, in rings each twice as far out. Each card's own numbers as the processor tells it (where it stands, its
+// ground's height there, how wide it is; its ground's slope, its covers), in a list; which of them are to be worked out this frame (each cell's
+// first card and how many it has); and their tufts' numbers, kept: the same sixteen as a near tuft's.
+struct Card { far0: vec4f, far1: vec4f }
+struct Faring { cells: u32 }
+@group(3) @binding(64) var<storage, read> cardsOf: array<Card>;
+@group(3) @binding(65) var<storage, read> farWork: array<vec2u>;
+@group(3) @binding(66) var<uniform> faring: Faring;
+@group(3) @binding(67) var<storage, read_write> farTuftsOf: array<Tuft>;
+// What each ring's cards are told: where it comes and where it goes (m: from, to, then from, to); then which of its grass's pictures it is drawn
+// with, how deep its patches are, and under how much cover a pixel of it is left out. The ring a card is of is read off its width.
+struct Carding { u_ring: vec4f, u_picture: f32, u_deep: f32, u_cut: f32 }
+var<private> crd: Carding;
+struct Cardings { rings: array<vec4f, 8>, pictures: array<vec4f, 8> }
+@group(3) @binding(68) var<uniform> cardings: Cardings;
+@group(3) @binding(69) var u_cards: texture_2d_array<f32>;
+fn lookHere_u_cards(p: vec3f, bias: f32) -> vec4f { return textureSampleBias(u_cards, held, p.xy, i32(round(p.z)), bias); }
+fn ringOf_(wider: f32) -> u32 { return u32(clamp(floor(log2(wider / 0.8) + 1e-4), 0.0, 7.0)); }
+fn cardingOf_(ring: u32) -> Carding { return Carding(cardings.rings[ring], cardings.pictures[ring].x, cardings.pictures[ring].y, cardings.pictures[ring].z); }
+
+// A card's corner (which side, how far up), then its tuft's numbers; and what a corner passes to its pixels.
+struct CardIn {
+  @location(0) a_corner: vec2f,
+  @location(2) a_tuftRoot: vec4f,
+  @location(3) a_form: vec4f,
+  @location(4) a_tone: vec4f,
+  @location(5) a_lie: vec4f,
+}
+struct Carded {
+  @invariant @builtin(position) at: vec4f,
+  @location(0) v_at: vec3f,
+  @location(1) v_out: vec3f,
+  @location(2) v_color: vec4f,
+  @location(3) v_card: vec3f,
+  @location(4) v_seen: vec3f,
+  @location(5) v_ground: vec3f,
+  @location(6) v_air: vec4f,
+  @location(7) v_shine: vec4f,
+  @location(8) v_blue: vec3f,
+  @location(9) v_orange: vec3f,
+  @location(10) @interpolate(flat) ring: u32,
+}

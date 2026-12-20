@@ -29,6 +29,9 @@ static SPECKS: [Laid; 1] = [laid(64, Instance, &SPECK)];
 const BLADE: [Attribute; 2] = attributes![0 => Float32x3, 1 => Float32x4];
 const TUFT: [Attribute; 4] = attributes![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
 static BLADES: [Laid; 2] = [laid(28, Vertex, &BLADE), laid(64, Instance, &TUFT)];
+// (A card's corner, two numbers; its tuft's as a blade's.)
+const CARD: [Attribute; 1] = attributes![0 => Float32x2];
+static CARDS: [Laid; 2] = [laid(8, Vertex, &CARD), laid(64, Instance, &TUFT)];
 // (A tree of a group's picture: pictured.rs.)
 const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
@@ -44,6 +47,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "plant" | "plantshade" => &PLANTS,
         "specks" => &SPECKS,
         "blades" => &BLADES,
+        "cards" => &CARDS,
         "painter" => &THINGS[..1],
         "sprigged" => &PLANTS[..1],
         "grouper" => &GROUP,

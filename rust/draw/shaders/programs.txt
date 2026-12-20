@@ -49,6 +49,9 @@ draw painter pass/painter_corners pass/painter
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world
+# The grass far off: its cards' numbers worked out once, then the cards: draw/src/meadow.rs.
+run tufts_far pass/tufts.far world
+draw cards pass/cards_corners pass/cards world
 draw sprigged pass/sprigged_corners pass/sprigged
 # The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
 draw shady pass/shady_corners pass/shady

@@ -36,12 +36,13 @@ pub struct Lying {
     cast: [(Vec<Lain>, Vec<Lot>); 2],
     /// The grass near.
     turf: crate::turfed::Turfed,
+    meadow: crate::meadowed::Meadowed,
 }
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p) }
+        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool) }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -49,7 +50,7 @@ impl Lying {
     }
     /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
     pub fn waits_far(&self) -> bool {
-        self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits()
+        self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits() || self.meadow.waits()
     }
     /// Its rocks, once made, onto the card, with their grain and the tuft.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
@@ -58,9 +59,10 @@ impl Lying {
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
     /// the picture's size; `in_view`: whether a ball of the chart is; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later): (bool, f64, f64)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later, painted): (bool, f64, f64, bool)) {
         self.taken(card, scene);
         self.turf.beat((card, scene), (p, squares), (chart, eye, high), in_view, all);
+        self.meadow.beat((card, scene), (p, squares), (chart, eye, high), in_view, ((phase, painted), all));
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
         // (Those far off: none from higher than any of its kind is drawn.)

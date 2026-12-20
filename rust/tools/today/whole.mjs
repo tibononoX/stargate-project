@@ -25,6 +25,8 @@ for (const view of views) {
   const stood = !url.has('body') && existsSync(places) ? JSON.parse(readFileSync(places, 'utf8').split('\n')[0]).place : null;
   const args = [`--world=${world}`, ...(stood ? [`--gate=${[...stood.up, stood.facing].join(',')}`] : []), `--from=${[x, z, y, deg(Math.atan2(back[0], back[2])), deg(Math.asin(Math.max(-1, Math.min(1, back[1]))))].join(',')}`, `--hour=${url.get('hour') ?? 10}`, `--now=${url.get('now')}`, `--wide=${wide}`, '--clear', ...(frame.aurora ? [`--lights=${frame.aurora.u_time.join(',')}`] : []), ...(frame.draws.some((d) => d.uniforms.u_sunsee) ? [`--sunmap=${(1 / Math.hypot(...[0, 4, 8].map((k) => of('u_sunsee')[k])) / 1.1).toFixed(3)}`] : []), ...(more.includes('--bare') ? [`--crowns=${existsSync(join(root, 'worlds', view, 'card/view.txt')) ? view : '1km'}`] : []), `--size=${frame.size.join('x')}`, `--shot=out/${view}-whole.rgba`, ...more];
   const done = spawnSync(join(root, 'target/release/desk.exe'), args, { cwd: root, encoding: 'utf8' });
+  // (What the game itself said, the lines holding a word: `SAID=word node whole.mjs ...`; their first and their last three.)
+  if (process.env.SAID) console.log(((l) => [...l.slice(0, 1), ...l.slice(-3)])(done.stderr.split('\n').filter((l) => l.includes(process.env.SAID))).join('\n'));
   if (done.status !== 0) console.log(`${view}: ${(done.stderr || done.stdout).slice(0, 600)}`);
   else {
     console.log(done.stdout.split('\n').filter((l) => /all of it|^land|^  [a-z]+ .* ms/.test(l)).join('; '));

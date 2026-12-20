@@ -22,6 +22,13 @@ pub const TUFTS_OF: &str = "tuftsOf";
 /// How many bands.
 pub const MANY: usize = 3;
 
+/// Its lists and its block on the card, each so many bytes: a patch's tufts, the patches in view, the bands, every tuft's numbers (which its
+/// blades read one a tuft).
+pub(crate) fn lists() -> [(&'static str, usize, wgpu::BufferUsages); 4] {
+    use wgpu::BufferUsages as U;
+    [(TABLE, TUFTS * 16, U::STORAGE), (PATCHES_OF, PATCHES * PATCH, U::STORAGE), (BANDS, 64, U::UNIFORM), (TUFTS_OF, ROOM * TUFT, U::STORAGE | U::VERTEX)]
+}
+
 /// The bands this frame: where each one's patches begin among those told, how many they are, how many tufts of each are worked out, where its
 /// tufts' numbers begin.
 #[repr(C)]

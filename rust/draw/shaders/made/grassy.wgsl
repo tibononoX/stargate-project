@@ -158,3 +158,77 @@ fn lampsOn_1_blades(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   }
   return torchOn(rel, n, wrap) + gate;
 }
+
+const SEEN0_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.636, 0.384), vec2f(0.809, 0.184), vec2f(1.0, 0.0), vec2f(0.515, 0.504), vec2f(0.842, 0.15), vec2f(0.463, 0.549), vec2f(0.888, 0.1), vec2f(0.738, 0.266), vec2f(0.67, 0.342));
+
+const SEEN1_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.628, 0.391), vec2f(0.792, 0.207), vec2f(1.0, 0.0), vec2f(0.511, 0.506), vec2f(0.832, 0.161), vec2f(0.459, 0.554), vec2f(0.877, 0.113), vec2f(0.738, 0.265), vec2f(0.66, 0.355));
+
+const SEEN2_: array<vec2f, 9> = array<vec2f, 9>(vec2f(0.675, 0.355), vec2f(0.828, 0.187), vec2f(1.0, 0.0), vec2f(0.56, 0.467), vec2f(0.844, 0.154), vec2f(0.503, 0.525), vec2f(0.898, 0.096), vec2f(0.791, 0.217), vec2f(0.718, 0.308));
+
+// Its place in its picture, and which; how much of its picture's light and dark shows.
+var<private> v_card: vec3f;
+
+var<private> v_grain: f32;
+
+// How much of its ground's colour and of straw its grass is seen as, so steeply (grassSeen.ts): the flat colour it melts into far off.
+var<private> v_seen: vec2f;
+
+var<private> v_ground_cards: vec3f;
+
+var<private> v_air_cards: vec4f;
+
+var<private> v_shine_cards: vec4f;
+
+fn seenBy_(type_: i32, up: f32) -> vec2f {
+  let a: vec2f = mix(SEEN0_[type_], SEEN1_[type_], clamp((up - 0.19) / 0.41, 0.0, 1.0));
+  return mix(a, SEEN2_[type_], clamp((up - 0.6) / 0.4, 0.0, 1.0));
+}
+
+fn landOpen_cards(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__cards(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_cards = airAt(at, way, off, 1.0, &through);
+  v_shine_cards = vec4f(through, landOpen_cards(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+// (A card: its tuft lit as blades are.)
+const v_kind_cards: i32 = 6;
+
+var<private> v_thin_cards: f32;
+
+fn stone_cards(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
+  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
+  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
+  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
+  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
+  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
+  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
+  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
+  let shaded: vec3f = fr.u_ambient * shade * sky_ + fr.u_groundLight * (0.5 - 0.5 * n.y);
+  return c * (shaded + fr.u_direct * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
+}
+
+fn lampsOn_1_cards(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}

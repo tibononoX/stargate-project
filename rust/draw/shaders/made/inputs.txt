@@ -49,3 +49,5 @@ plantshade in v_mat:int:flat v_uv:vec2 v_k_plantshade:float:flat v_h:int:flat
 tufts_corners in a_tuft:vec4 a_patch:vec4 a_toGrid:vec4 a_g0:vec4 a_g1:vec4 a_g2:vec4 a_g3:vec4 a_g4:vec4 a_g5:vec4 a_g6:vec4 a_g7:vec4 a_g8:vec4 a_g9:vec4 a_far0:vec4 a_far1:vec4
 blades_corners in a_root:vec3 a_blade:vec4 a_tuftRoot:vec4 a_form:vec4 a_tone:vec4 a_lie:vec4
 blades in v_at:vec3 v_out:vec3 v_color:vec3 v_thin_blades:float v_fade:float v_ground_blades:vec3 v_air_blades:vec4 v_shine_blades:vec4 v_blue:vec3 v_orange:vec3
+cards_corners in a_corner:vec2 a_tuftRoot:vec4 a_form:vec4 a_tone:vec4 a_lie:vec4
+cards in v_at:vec3 v_out:vec3 v_color:vec3 v_card:vec3 v_grain:float v_seen:vec2 v_fade:float v_ground_cards:vec3 v_air_cards:vec4 v_shine_cards:vec4 v_blue:vec3 v_orange:vec3
