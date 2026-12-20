@@ -24,7 +24,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 
 **Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
 
-Door sum: `ee5e650d`
+Door sum: `d29340dd`
 
 ## In and out
 

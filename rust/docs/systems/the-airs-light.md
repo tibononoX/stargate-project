@@ -52,3 +52,5 @@ An airless world has layers of a made-up height that hold nothing: divided by no
 ## State
 
 Works. Measured from above on 2026-12-20 (plan, part 11, A1): the air's strength is no fault. World 3000's own air has haze (0.06: straight up it scatters 0.11, 0.18, 0.29, beside its gas's 0.04, 0.10, 0.24), as the Earth's on a hazy day: from over it at noon its air sends up 0.038, 0.072, 0.137 where a wood's ground gives 0.062, 0.050, 0.032. The light scattered many times counts a ground that sends back a quarter of its light everywhere (`many_value`): over dark woods and seas that is some 15 % too much in the veil. Both are for phase 5b (haze by place; the ground's own share).
+
+From high up (plan, part 11), behind `Sky::from_high` till the owner has seen it: the eye metered by the planet itself, not with the black round it (`eye.rs` `wanted`).

@@ -124,7 +124,10 @@ impl Sky {
             eye_for(&Metered { sky: read.sky + m.aurora, below: 0.0, ground, land: m.land, sun: m.sun * h.sun.light }, eye.high, cd)
         } else {
             let ground = out.filter(|p| p.moon.is_some()).map(|p| self.disc(p)).fold(m.ground, f64::max);
-            eye_for(&Metered { sky: read.sky + m.giants + m.aurora, below: read.below, ground, land: m.land, sun: m.sun }, eye.high, cd)
+            // (From high up the planet no longer fills what is under the horizon: metered by itself, not with the black round it, which opened
+            // the eye by half again at 3,000 km and paled it all. Part 11, A1.)
+            let fills = if self.from_high { 1.0 - (1.0 - pow(self.radius / (self.radius + eye.y.max(0.0)), 2.0)).max(0.0).sqrt() } else { 1.0 };
+            eye_for(&Metered { sky: read.sky + m.giants + m.aurora, below: read.below / fills.max(0.02), ground, land: m.land, sun: m.sun }, eye.high, cd)
         };
         let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;
         if let Some(room) = round.room.filter(|r| r.share > 0.0) {

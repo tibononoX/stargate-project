@@ -27,6 +27,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
+  --high-look       from high up as the plan's part 11 has it, where that is not today's (the eye metered by the planet, not the black round it)
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
@@ -70,6 +71,8 @@ pub struct Told {
     pub tour: Option<f64>,
     pub pops: Option<(f64, Option<f64>)>,
     pub pops_see: Vec<usize>,
+    /// The look from high up as part 11 has it.
+    pub high_look: bool,
     pub from: From,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
@@ -153,6 +156,7 @@ impl Told {
                 }
                 "--clear" => t.from.clear = true,
                 "--bare" => t.bare = true,
+                "--high-look" => t.high_look = true,
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
                 "--pace" => t.from.pace = value.parse().map_err(|_| wrong())?,
