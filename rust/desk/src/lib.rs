@@ -1,5 +1,6 @@
 pub mod bench;
 pub mod canopy;
+pub mod blossom;
 pub mod card;
 pub mod crowns;
 pub mod files;
