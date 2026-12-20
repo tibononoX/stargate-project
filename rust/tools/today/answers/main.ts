@@ -65,6 +65,7 @@ if (first === 'world') {
   const ships = await import('./ship.ts');
   ships.ship(new Out(resolve(top, folder)));
   ships.aloft(new Out(resolve(top, folder)));
+  ships.views(new Out(resolve(top, folder)));
 } else if (first === 'binds') {
   (await import('./binds.ts')).binds(new Out(resolve(top, folder)));
 } else if (first === 'space') {

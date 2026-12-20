@@ -116,7 +116,8 @@ pub struct Body {
     pub ahead: f64,
     pub flies: bool,
     pub pods: Way,
-    pub felt: V3,
+    /// (None till it has been flown a beat.)
+    pub felt: Option<V3>,
     pub drove: V3,
 }
 /// What is asked of it, each from -1 to 1: ahead, aside, up; turned round, nose up or down, rolled.
@@ -175,17 +176,17 @@ pub(crate) fn dot(a: V3, b: V3) -> f64 {
 pub fn matrix_of([w, x, y, z]: Q) -> [f64; 9] {
     [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + w * z), 2.0 * (x * z - w * y), 2.0 * (x * y - w * z), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + w * x), 2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y)]
 }
-pub(crate) fn out_of(r: &[f64; 9], p: V3) -> V3 {
+pub fn out_of(r: &[f64; 9], p: V3) -> V3 {
     [r[0] * p[0] + r[3] * p[1] + r[6] * p[2], r[1] * p[0] + r[4] * p[1] + r[7] * p[2], r[2] * p[0] + r[5] * p[1] + r[8] * p[2]]
 }
-pub(crate) fn into(r: &[f64; 9], p: V3) -> V3 {
+pub fn into(r: &[f64; 9], p: V3) -> V3 {
     [r[0] * p[0] + r[1] * p[1] + r[2] * p[2], r[3] * p[0] + r[4] * p[1] + r[5] * p[2], r[6] * p[0] + r[7] * p[1] + r[8] * p[2]]
 }
 /// Turned round the chart's up, so far, radians.
 pub fn round_up(yaw: f64) -> Q {
     [cos(yaw / 2.0), 0.0, sin(yaw / 2.0), 0.0]
 }
-pub(crate) fn times(a: Q, b: Q) -> Q {
+pub fn times(a: Q, b: Q) -> Q {
     [
         a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
         a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
@@ -204,7 +205,7 @@ pub(crate) fn unit(q: Q) -> Q {
 impl Body {
     /// Asleep where it is parked: level, its floor so high over the ground there (`at`: its foot), turned so far round.
     pub fn parked(at: V3, yaw: f64) -> Body {
-        Body { at: [at[0], at[1] + STANDS, at[2]], v: [0.0; 3], q: round_up(yaw), w: [0.0; 3], on: false, drive: 0.0, asleep: true, touching: true, ahead: 0.0, flies: false, pods: Way::default(), felt: [0.0; 3], drove: [0.0; 3] }
+        Body { at: [at[0], at[1] + STANDS, at[2]], v: [0.0; 3], q: round_up(yaw), w: [0.0; 3], on: false, drive: 0.0, asleep: true, touching: true, ahead: 0.0, flies: false, pods: Way::default(), felt: None, drove: [0.0; 3] }
     }
     /// Its power on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
     pub fn powered(&self, on: bool) -> Body {
@@ -444,7 +445,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     }
     let still = touching && length(now.v) < 0.05 && length(now.w) < 0.02 && !(drive > 0.0 && ask.lift > 0.02);
     let rest = |v: V3| if still { [0.0; 3] } else { v };
-    Body { at: now.at, v: rest(now.v), q: now.q, w: rest(now.w), on: b.on, drive, asleep: still && (!b.on || b.asleep), touching, felt, drove, flies: b.flies, pods, ahead: if drive > 0.0 && !still { ahead } else { 0.0 } }
+    Body { at: now.at, v: rest(now.v), q: now.q, w: rest(now.w), on: b.on, drive, asleep: still && (!b.on || b.asleep), touching, felt: Some(felt), drove, flies: b.flies, pods, ahead: if drive > 0.0 && !still { ahead } else { 0.0 } }
 }
 
 /// Newton's on the chart (today's `chartField`): its planet's pull towards its middle, as the square of how far it is (`gravity` at its `radius`);

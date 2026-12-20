@@ -12,3 +12,4 @@ pub mod met;
 pub mod near;
 pub mod ship;
 pub mod space;
+pub mod views;
