@@ -13,4 +13,4 @@ Made from the code by `tools docs`, never by hand.
 | `rules` | `base` | `today` | 57 | 12104 |
 | `today` | `base` |  | 1 | 162 |
 | `tools` | `draw`, `make` |  | 50 | 4649 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 124 | 19278 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 126 | 19534 |

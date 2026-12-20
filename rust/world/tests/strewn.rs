@@ -1,0 +1,51 @@
+//! What lies and grows among the trees near an eye, from a world's seed alone.
+#![allow(clippy::unwrap_used)]
+use std::sync::Arc;
+
+use base::jobs::Pool;
+use world::map::crew::Crew;
+use world::patch::trees::{What, tile_at};
+use world::strewn::Strewn;
+use world::tiles::{Lists, TileNumbers};
+use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
+
+#[test]
+fn the_things_near_a_gate_lie_on_its_ground() {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let (up, chart) = ([0.0, 1.0, 0.0], world::moment::Chart::default());
+    let (mut ground, mut lists, mut keys) = (Ground::new(p.mapped.map.size), Lists::default(), Vec::new());
+    for (what, reach) in [(What::Big, 150.0), (What::Small, 40.0)] {
+        let mut strewn = Strewn::new(p.mapped.map.size, what);
+        assert!(strewn.hold(&p, up, reach, 99));
+        let all: Vec<_> = strewn.lying().copied().collect();
+        let near: Vec<_> = all.iter().filter(|t| t.on(&p, &chart).0.iter().fold(0.0, |s, v| s + v * v) < reach * reach).collect();
+        assert!(near.len() > 20, "{what:?}: things lie round the gate of world 3000 ({})", near.len());
+        let (mut worst, mut kinds, mut nearest) = (0f64, std::collections::BTreeMap::new(), f64::INFINITY);
+        for t in &near {
+            let way = t.way(&p);
+            let (tile, _) = tile_at(p.lattice, p.globe.to_map(way));
+            p.lattice.reads(tile, &mut keys);
+            let squares: Vec<_> = keys
+                .iter()
+                .map(|key| {
+                    let mut n = TileNumbers::default();
+                    p.mapped.tile(*key, &mut lists, &mut n);
+                    (*key, n)
+                })
+                .collect();
+            assert!(ground.hold(&p, way, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)));
+            worst = worst.max((ground.bed(&p, way) - t.foot).abs());
+            *kinds.entry(forms::things::name(t.kind)).or_insert(0) += 1;
+            let [least, more] = forms::things::sized(t.kind);
+            assert!(t.kind < forms::things::MANY && (least - 1e-9..=least + more + 1e-9).contains(&t.size), "{t:?}");
+            assert_eq!(forms::things::room(t.kind).is_some(), what == What::Big, "{t:?}: a big thing in the big ones' tiles, a small one in theirs");
+            let [x, z] = t.on(&p, &chart).0;
+            nearest = nearest.min((x * x + z * z).sqrt());
+        }
+        println!("{what:?}: {} within {reach} m of the gate, {} in its tiles; their feet {worst:.3} m from their ground at most; the nearest {nearest:.1} m from the gate; {kinds:?}", near.len(), all.len());
+        assert!(worst < 0.6, "{worst}");
+        // (The gate's own room: its ring's, 3.6 m, and none small in it.)
+        assert!(nearest > 3.6, "{nearest}");
+    }
+}

@@ -35,11 +35,15 @@ fn before(x: f64, z: f64, room: f64) -> bool {
 }
 /// Whether a tree whose crown reaches so far keeps clear of the gate: half its crown over the edges of what stands there, none of it in front of the gate.
 fn clear_of_gate(x: f64, z: f64, reach: f64) -> bool {
-    let room = 0.5 * reach;
+    clear_by(x, z, 0.5 * reach) && !before(x, z, reach)
+}
+/// Whether something so wide (its room, m) x and z m from the gate keeps clear of it, of the DHD, of where the kawoosh comes out and of the jumper
+/// parked by it: what lies among the trees.
+pub(crate) fn clear_by(x: f64, z: f64, room: f64) -> bool {
     let (ship, [half, nose, ramp], [side, behind]) = SHIP;
     let on_ship = (x - ship[0]).abs() < half + side + room && z > ship[1] - nose - side - room && z < ship[1] + ramp + behind + room;
     let off = |a: f64, b: f64| (a * a + b * b).sqrt();
-    off(x, z) > GATE_ROOM + room && off(x - DHD.0[0], z - DHD.0[1]) > DHD.1 + room && !before(x, z, room) && !on_ship && !before(x, z, reach)
+    off(x, z) > GATE_ROOM + room && off(x - DHD.0[0], z - DHD.0[1]) > DHD.1 + room && !before(x, z, room) && !on_ship
 }
 
 /// A tree standing: its first number (its place in its block, what its chances are drawn from); where it is among its face's cells; its foot over the gate's
