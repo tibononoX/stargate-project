@@ -11,7 +11,7 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::paint::Paint;
-use crate::scene::{Scene, grouped};
+use crate::scene::{Scene, Standing, grouped};
 use crate::shade::Shade;
 use crate::tables::Tables;
 
@@ -19,7 +19,7 @@ use crate::tables::Tables;
 pub(crate) struct Whole {
     tables: Tables,
     airs: wgpu::Texture,
-    sky: wgpu::Buffer,
+    pub(crate) sky: wgpu::Buffer,
     paint: Paint,
     shade: Shade,
     aurora: Aurora,
@@ -79,6 +79,7 @@ impl Scene {
             }
         }
         queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
+        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood) });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         self.climbed |= m.frame.u_farAir.w > 0.5;

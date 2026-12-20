@@ -1,0 +1,132 @@
+//! Edges smoothed over several frames: each frame seen from a hair aside, laid over the ones before, moved to where things are now.
+use base::bytemuck::{Pod, Zeroable};
+use packet::Stood;
+
+/// How edges are smoothed: not at all; in this frame alone; over several frames.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Edges {
+    Off,
+    Simple,
+    #[default]
+    Frames,
+}
+
+/// What the pass is told (`pass/smooth.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
+/// right, up and back; how (0 not, 1 in this frame alone, 2 over the frames before, 3 with no frame before); the tangents of half the window, now and then.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Block {
+    turn: [[f32; 4]; 3],
+    went: [f32; 3],
+    mode: f32,
+    wide: [f32; 2],
+    was: [f32; 2],
+}
+
+/// So many places within a pixel, one a frame, round and round.
+const PLACES: u32 = 16;
+/// A place of Halton's run by 2 and 3: from -0.5 to 0.5 of a pixel.
+fn place(k: u32) -> [f32; 2] {
+    let run = |mut i: u32, by: u32| {
+        let (mut f, mut out) = (1.0, 0.0);
+        while i > 0 {
+            f /= by as f32;
+            out += f * (i % by) as f32;
+            i /= by;
+        }
+        out - 0.5
+    };
+    [run(k % PLACES + 1, 2), run(k % PLACES + 1, 3)]
+}
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+#[derive(Default)]
+pub struct Smooth {
+    pub edges: Edges,
+    frame: u32,
+    /// Where the last frame was drawn from, on a window so large, smoothed so.
+    last: Option<(Stood, [u32; 2], Edges)>,
+}
+impl Smooth {
+    /// The next way of smoothing, as a key goes through them; its name.
+    pub fn turned(&mut self) -> &'static str {
+        let (next, name) = match self.edges {
+            Edges::Frames => (Edges::Simple, "in each frame alone"),
+            Edges::Simple => (Edges::Off, "not at all"),
+            Edges::Off => (Edges::Frames, "over several frames"),
+        };
+        self.edges = next;
+        name
+    }
+    /// Its past thrown away: a jump (a gate's trip, another camera, another world).
+    pub fn anew(&mut self) {
+        self.last = None;
+    }
+    /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
+    pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
+        let mut b = Block::zeroed();
+        (b.turn[0][0], b.turn[1][1], b.turn[2][2]) = (1.0, 1.0, 1.0);
+        let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
+            self.last = None;
+            b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
+            return ([0.0; 2], b);
+        };
+        (b.mode, b.wide, b.was) = (3.0, now.wide, now.wide);
+        if let Some((was, _, _)) = self.last.filter(|l| l.1 == size && l.2 == self.edges) {
+            let gone: [f64; 3] = core::array::from_fn(|k| now.at[k] - was.at[k]);
+            for c in 0..3 {
+                for r in 0..3 {
+                    b.turn[c][r] = dot(was.axes[r], now.axes[c]) as f32;
+                }
+                b.went[c] = dot(was.axes[c], gone) as f32;
+            }
+            (b.mode, b.was) = (2.0, was.wide);
+        }
+        self.last = Some((now, size, self.edges));
+        self.frame = self.frame.wrapping_add(1);
+        let p = place(self.frame);
+        ([2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32], b)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const STILL: Stood = Stood { at: [0.0, 10.0, 0.0], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0, 0.5] };
+
+    #[test]
+    fn the_places_within_a_pixel_fill_it_evenly() {
+        let all: Vec<[f32; 2]> = (0..PLACES).map(place).collect();
+        for axis in 0..2 {
+            let mean = all.iter().map(|p| p[axis]).sum::<f32>() / PLACES as f32;
+            assert!(mean.abs() < 0.06 && all.iter().all(|p| p[axis].abs() <= 0.5), "{mean}");
+        }
+        // (No two in the same sixteenth across.)
+        let mut across: Vec<u32> = all.iter().map(|p| ((p[0] + 0.5) * PLACES as f32) as u32).collect();
+        across.sort_unstable();
+        across.dedup();
+        assert_eq!(across.len(), PLACES as usize);
+    }
+
+    #[test]
+    fn a_frame_is_carried_to_where_the_last_one_saw_it() {
+        let mut s = Smooth::default();
+        let (shift, first) = s.step(Some(STILL), [200, 100]);
+        assert!(first.mode == 3.0 && shift[0].abs() <= 0.005 && shift[1].abs() <= 0.01, "no frame before, a pixel's half at most");
+        // Gone 2 m to its right and turned a quarter to its left: what was ahead is now to the right, and the last eye is 2 m to the left.
+        let now = Stood { at: [2.0, 10.0, 0.0], axes: [[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]], ..STILL };
+        let (_, b) = s.step(Some(now), [200, 100]);
+        assert_eq!(b.mode, 2.0);
+        // (A point 5 m ahead of the new eye: at -5 along its back, which is the old right: 5 m to the old eye's right, and the 2 m gone.)
+        let carried: Vec<f32> = (0..3).map(|r| b.turn[2][r] * -5.0 + b.went[r]).collect();
+        assert!((carried[0] - -3.0).abs() < 1e-6 && carried[1].abs() < 1e-6 && carried[2].abs() < 1e-6, "{carried:?}");
+        // Another size, or not smoothed so: no frame before.
+        assert_eq!(s.step(Some(now), [100, 100]).1.mode, 3.0);
+        s.edges = Edges::Simple;
+        assert_eq!(s.step(Some(now), [100, 100]), ([0.0; 2], Block { mode: 1.0, ..s.step(None, [1, 1]).1 }));
+    }
+}

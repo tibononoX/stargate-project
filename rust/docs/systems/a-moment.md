@@ -13,9 +13,9 @@ Where an eye is over a world, which way it looks, and every number the shaders a
 - `world/src/moment/light.rs`
 - `world/tests/moment.rs`
 
-**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment`, `Crowns`, `LAYERS`.
+**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
 
-Door sum: `e16f7b42`
+Door sum: `47c7a237`
 
 ## In and out
 

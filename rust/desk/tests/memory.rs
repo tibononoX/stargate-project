@@ -29,7 +29,7 @@ fn a_frame_asks_for_no_memory() {
             ON.set(k >= 15);
             s.look(&card.queue, &Packet { eye });
             let mut encoder = card.device.create_command_encoder(&Default::default());
-            s.draw(&mut encoder, None, times.as_mut());
+            s.draw(&card.queue, &mut encoder, None, times.as_mut());
             card.queue.submit([encoder.finish()]);
             times.as_mut().map(Times::sent);
             ON.set(false);
@@ -87,7 +87,7 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         let there = f.beat(&card, &pool, &mut s, &mut encoder, 1.0 / 60.0).expect("a beat");
         if there {
-            s.draw(&mut encoder, None, None);
+            s.draw(&card.queue, &mut encoder, None, None);
         }
         card.queue.submit([encoder.finish()]);
         s.sent(&mut f.over.back);

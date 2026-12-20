@@ -8,6 +8,7 @@ use desk::flown::{Flown, Hands};
 use desk::open;
 use desk::start::From;
 use desk::told::By;
+use draw::smooth::Edges;
 use serde_json::Value;
 use world::moment::Crowns;
 use world::worlds::{Stand, Which};
@@ -82,7 +83,21 @@ fn crowns(name: &str) -> Option<Crowns> {
     base::bytemuck::try_pod_read_unaligned(&data).ok().map(|f| Crowns(Box::new(f)))
 }
 
-/// Within the plan's bounds: 0.2 of 255 on average, 3 for 99.9 % of the pixels. Only the woods' colours from afar are the view's (phase 4).
+/// How far two pictures are apart: on average, of 255; the share of their pixels further than so much.
+fn apart(ours: &[u8], theirs: &[u8], by: u8) -> (f64, f64) {
+    let (mut sum, mut over, pixels) = (0u64, 0usize, theirs.len() / 4);
+    for (a, b) in ours.chunks_exact(4).zip(theirs.chunks_exact(4)) {
+        let apart = [0, 1, 2].map(|k| a[k].abs_diff(b[k]));
+        sum += apart.iter().map(|v| u64::from(*v)).sum::<u64>();
+        over += usize::from(apart.iter().any(|v| *v > by));
+    }
+    (sum as f64 / (3 * pixels) as f64, over as f64 / pixels as f64)
+}
+
+/// Within the plan's bounds: 0.2 of 255 on average; today's pictures have four samples a pixel, ours one, so at the land's edges two pixels in a thousand
+/// may be over 3 with the edges not smoothed (measured: 0.16 % at most, over a moon), and, smoothed over several frames, which also takes the grain of
+/// a pixel's own middle away, 0.35 on average and twelve in a thousand (measured: 0.28 over a moon, 0.9 % a kilometre up). Only the woods' colours
+/// from afar are the view's (phase 4).
 #[test]
 fn whole_worlds_are_drawn_as_today() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -93,20 +108,51 @@ fn whole_worlds_are_drawn_as_today() {
         let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
         flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
         flown.settled(&card, &pool, &mut scene).expect("settled");
-        let ours = desk::bench::picture(&card, &mut scene).expect("a picture");
-        let (mut sum, mut over, pixels) = (0u64, 0usize, today.len() / 4);
-        for (a, b) in ours.chunks_exact(4).zip(today.chunks_exact(4)) {
-            let apart = [0, 1, 2].map(|k| a[k].abs_diff(b[k]));
-            sum += apart.iter().map(|v| u64::from(*v)).sum::<u64>();
-            over += usize::from(apart.iter().any(|v| *v > 3));
-        }
-        let (mean, share) = (sum as f64 / (3 * pixels) as f64, over as f64 / pixels as f64);
-        println!("{name}: {mean:.4} of 255, {:.3} % over 3", 100.0 * share);
-        if mean > 0.2 || share > 1e-3 {
-            wrong.push(name);
+        for (edges, most, many) in [(Edges::Off, 0.2, 2e-3), (Edges::Frames, 0.35, 12e-3)] {
+            scene.smoothing().edges = edges;
+            let ours = desk::bench::picture(&card, &mut scene).expect("a picture");
+            let (mean, share) = apart(&ours, &today, 3);
+            println!("{name}, {edges:?}: {mean:.4} of 255, {:.3} % over 3", 100.0 * share);
+            if mean > most || share > many {
+                wrong.push((name, edges));
+            }
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+/// Flying fast and turning, low over hills against the sky: the frame as it is smoothed over those before is the frame drawn alone, but for its edges
+/// and a pixel's grain. A past carried to the wrong place, or kept where it should not be, would show as trails. Measured, of 255: 0.9 on average standing
+/// still against the same, and the same flying.
+#[test]
+fn a_moving_eye_leaves_no_trail() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 300.0, 30.0, 12.0], hour: Some(10.0), now: Some(0.0), clear: true, ..From::default() };
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let mut told = Vec::new();
+    for (name, hands, turn) in [("still", Hands::default(), 0.0), ("flying", Hands { go: [1.0, 0.0, 0.6], fast: 1.0 }, 6.0)] {
+        scene.smoothing().edges = Edges::Frames;
+        for _ in 0..40 {
+            f.go(&hands, 0.5, 1.0 / 60.0);
+            f.turn(turn, 0.0, 640);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            let there = f.beat(&card, &pool, &mut scene, &mut encoder, 1.0 / 60.0).expect("a beat");
+            assert!(there && scene.draw(&card.queue, &mut encoder, None, None));
+            card.queue.submit([encoder.finish()]);
+            scene.sent(&mut f.over.back);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        }
+        let smoothed = desk::bench::seen(&card, &scene).expect("seen");
+        scene.smoothing().edges = Edges::Off;
+        let alone = desk::bench::picture(&card, &mut scene).expect("a picture");
+        let (mean, share) = apart(&smoothed, &alone, 24);
+        println!("{name}: {mean:.3} of 255 from the frame alone, {:.3} % of its pixels over 24", 100.0 * share);
+        told.push((mean, share));
+    }
+    let [still, flying] = [told[0], told[1]];
+    assert!(still.0 < 2.0 && flying.0 < still.0 + 1.0 && flying.1 < still.1 + 0.01, "{told:?}");
 }
 
 /// On foot over a world's land for a minute: always as high over the ground, never a jump.

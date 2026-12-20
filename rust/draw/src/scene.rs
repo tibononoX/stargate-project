@@ -4,12 +4,13 @@ use base::arena::Arena;
 use base::bytemuck;
 use base::jobs::Pool;
 use base::num::{Pad, V3, V4};
-use packet::{Eye, Packet};
+use packet::{Eye, Packet, Stood};
 
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::eye;
 pub use crate::frame::Marks;
+pub(crate) use crate::frame::{Aside, Standing};
 use crate::given::{Given, Piece};
 use crate::ground::Ground;
 use crate::groups::{Groups, Source};
@@ -45,6 +46,8 @@ pub struct Scene {
     pub(crate) whole: Option<Whole>,
     /// Told which pass is being drawn.
     pub marks: Marks,
+    /// How each frame is seen a hair aside from the last, its edges smoothed.
+    pub(crate) aside: Aside,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -86,6 +89,7 @@ impl Scene {
             ground: None,
             whole: None,
             marks: Marks::default(),
+            aside: Aside::default(),
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
@@ -94,9 +98,9 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size, marks) = (self.eye, self.pictures.size, self.marks);
+        let (eye, size, marks, edges) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
-        s.marks = marks;
+        (s.marks, s.aside.smooth.edges) = (marks, edges);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -175,7 +179,10 @@ impl Scene {
         self.arena.empty();
         let climbed = was != Some(p.eye.at);
         let mut frame = *self.given.frame;
-        let moved = moved(&self.arena, &self.given, &p.eye, size[1] as f32 / size[0] as f32, climbed, &mut frame);
+        let tall = size[1] as f32 / size[0] as f32;
+        let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
+        let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
+        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood) });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));

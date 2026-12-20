@@ -20,9 +20,9 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/timeGame.mjs`
 - `tools/today/compileGame.mjs`
 
-**Door**: `bench::timed`, `bench::picture`; the scripts, each told at its head.
+**Door**: `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
-Door sum: `95224745`
+Door sum: `68e99763`
 
 ## In and out
 

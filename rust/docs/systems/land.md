@@ -2,7 +2,7 @@
 
 ## Job
 
-The land on the screen, each pixel coloured once: its pieces packed with their relief, its edges found, its colours by what a place needs, its edges again by their own triangles, all laid into four samples.
+The land on the screen, each pixel coloured once: its pieces packed with their relief, its edges found, its colours by what a place needs, its edges again by their own triangles. One sample a pixel: [smooth edges](smooth-edges.md) come after.
 **Not its job**: its heights ([relief](relief.md)), which pieces ([theirs](the-lands-pieces.md)), where they come from ([the land on the card](the-land-on-the-card.md)), the air before it ([sky and air](sky-and-air.md)).
 
 ## Owns
@@ -26,26 +26,24 @@ The land on the screen, each pixel coloured once: its pieces packed with their r
 - `draw/shaders/pass/near.wgsl`
 - `draw/shaders/pass/far.wgsl`
 - `draw/shaders/pass/land_corners.wgsl`
-- `draw/shaders/pass/copy.wgsl`
-- `draw/shaders/pass/copy_corners.wgsl`
 - `draw/shaders/pass/window.wgsl`
 - `draw/shaders/pass/show.wgsl`
 
 Its ground, covers, waters and fires are modules of `draw/shaders/made/`: today's game's, turned into WGSL ([today's shaders](todays-shaders.md)) till phase 10 may make them its own.
 
-**Door**: the passes pack to copy of [the list](../made/frame.md).
+**Door**: the passes pack to edges of [the list](../made/frame.md).
 
 Door sum: `4fd0bfc1`
 
 ## In and out
 
-In: the land's pieces and their pages, its maps, the frame's numbers. Out: the land in the four samples, the sky's place left empty.
+In: the land's pieces and their pages, its maps, the frame's numbers. Out: the land in `Colour`, the sky's place left empty.
 
 ## How it is built
 
 1. `pack`: the pieces drawn once, into what their colour needs, their finer slopes read from their pages; `coarse` works out the coarsest pieces', marked 129. 2. `classify`: each square of four pixels that crosses an edge, or nearer than `u_nearTo`, is marked 2.
 3. `sort`: tiles of eight pixels, each told whether any of it is far or sea, and which volcanoes reach it. 4. `mark`: each kind of tile into the marks. 5. `colour`: a program a kind.
-6. `edges`: the squares marked 2, by their own triangles: the near ones' ground has its textures there. 7. `copy`: into four samples. After the sky, `show` turns it over: rows are kept from the lowest, as today's game has them.
+6. `edges`: the squares marked 2, by their own triangles: the near ones' ground has its textures there. After the sky and the smoothing, `show` turns it over: rows are kept from the lowest, as today's game has them.
 
 **The marks**, a byte a pixel beside its depth:
 
@@ -55,7 +53,7 @@ In: the land's pieces and their pages, its maps, the frame's numbers. Out: the l
 | `classify` | 2: its square of four crosses an edge, or is near | `edges` (2): `near` draws the near pieces there, `far` the others |
 | `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach | `colour`, a program a kind |
 
-A square at the sky's edge is marked whole; no land is drawn on its sky. `FourDepth` has none in use.
+A square at the sky's edge is marked whole; no land is drawn on its sky.
 
 ## What is modular
 

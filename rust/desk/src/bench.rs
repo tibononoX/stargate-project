@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 use std::time::Instant;
 
 use draw::scene::Scene;
+use draw::smooth::Edges;
 use draw::times::Times;
 
 use crate::card::Card;
@@ -43,7 +44,7 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
             started = Instant::now();
         }
         let mut encoder = card.device.create_command_encoder(&Default::default());
-        scene.draw(&mut encoder, None, Some(&mut times));
+        scene.draw(&card.queue, &mut encoder, None, Some(&mut times));
         let sent = card.queue.submit([encoder.finish()]);
         let before = times.read;
         times.sent();
@@ -65,12 +66,23 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
     Ok(Timed { passes, frames: n as f64 / started.elapsed().as_secs_f64() })
 }
 
-/// The view drawn once and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
+/// The view as it was last drawn, read back: a frame of a flight, as the eye had it.
+pub fn seen(card: &Card, scene: &Scene) -> Result<Vec<u8>, String> {
+    draw::pictures::read(&card.device, &card.queue, scene.picture())
+}
+
+/// How many frames a still picture is drawn over, its edges smoothed over several.
+pub const SETTLES: usize = 48;
+
+/// The view drawn and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
 pub fn picture(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
-    let mut encoder = card.device.create_command_encoder(&Default::default());
-    if !scene.draw(&mut encoder, None, None) {
-        return Err("a program is missing".into());
+    // (As many frames as its edges are smoothed over, and some: each is seen a hair aside from the last.)
+    for _ in 0..if scene.smoothing().edges == Edges::Frames { SETTLES } else { 1 } {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        if !scene.draw(&card.queue, &mut encoder, None, None) {
+            return Err("a program is missing".into());
+        }
+        card.queue.submit([encoder.finish()]);
     }
-    card.queue.submit([encoder.finish()]);
     draw::pictures::read(&card.device, &card.queue, scene.picture())
 }

@@ -30,7 +30,8 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 7] = [
+        let blocks: [(&str, &[u8]); 8] = [
+            ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),

@@ -14,9 +14,9 @@ pub enum Res {
     Tiles,
     Drawn,
     Burning,
-    /// Four samples a pixel.
-    Four,
-    FourDepth,
+    /// The frame smoothed, as the next one reads it back; and that, kept from frame to frame.
+    Smoothed,
+    History,
     View,
     /// Kept from frame to frame, drawn again as the eye climbs.
     FarAir,
@@ -36,6 +36,8 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
         "burning" => Res::Burning,
         "u_farAirs" => Res::FarAir,
         "u_view" => Res::View,
+        "u_smoothed" => Res::Smoothed,
+        "u_before" => Res::History,
         _ => return None,
     })
 }
@@ -91,11 +93,9 @@ pub const FRAME: &[Pass] = &[
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
     drawn("edges", &["near", "far"], &[Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
-    drawn("copy", &["copy"], &[Res::Colour, Res::Depth], &[(Res::Four, true)], Some((Res::FourDepth, Deep::New))),
-    Pass {
-        into: Into::Colours { colours: &[(Res::Four, false)], depth: Some((Res::FourDepth, Deep::On)), one: Some(Res::View) },
-        ..drawn("sky", &["sky", "over"], &[], &[], None)
-    },
+    drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
+    drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];
 
@@ -130,11 +130,14 @@ impl Pass {
 pub fn needed(list: &[Pass], wanted: &[Res]) -> Vec<bool> {
     let mut wanted = wanted.to_vec();
     let mut out = vec![false; list.len()];
-    for (k, p) in list.iter().enumerate().rev() {
-        if p.writes().any(|w| wanted.contains(&w)) {
-            out[k] = true;
-            wanted.extend(p.reads);
-            wanted.extend(p.goes_on());
+    // (Twice: what is kept for the next frame is read before the pass that makes it.)
+    for _ in 0..2 {
+        for (k, p) in list.iter().enumerate().rev() {
+            if !out[k] && p.writes().any(|w| wanted.contains(&w)) {
+                out[k] = true;
+                wanted.extend(p.reads);
+                wanted.extend(p.goes_on());
+            }
         }
     }
     out
@@ -152,7 +155,7 @@ mod tests {
 
     #[test]
     fn each_pass_reads_what_is_already_made() {
-        let mut made = vec![Res::FarAir];
+        let mut made = vec![Res::FarAir, Res::History];
         for p in FRAME {
             for r in p.reads.iter().copied().chain(p.goes_on()) {
                 assert!(made.contains(&r), "{} reads {r:?}, not made yet", p.name);

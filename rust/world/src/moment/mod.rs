@@ -8,7 +8,7 @@ use std::sync::Arc;
 use base::bytemuck::{self, Zeroable};
 use base::num::{Pad, V4};
 use base::sums::smooth;
-use packet::eye;
+use packet::{Stood, eye};
 
 use crate::given::{Frame, Lattices};
 use crate::pieces::shade::{By, Shade};
@@ -52,6 +52,8 @@ pub struct Moment {
     pub lattices: Lattices,
     /// How the window sees the pieces (packet::eye `see`).
     pub see: [f32; 16],
+    /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
+    pub stood: Stood,
     /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
     pub adapt: f64,
     pub opened: f64,
@@ -126,6 +128,10 @@ impl Over {
         let (see, way) = sees(at.yaw, at.pitch, v.wide, v.tall);
         (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
         let of_eye = self.seen(at, v);
+        // (Its right, up and back as the land lies under it, told in the frame that stays.)
+        let own = eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, at: [0.0; 3], wide: v.wide });
+        let axes = own.map(|a| core::array::from_fn(|i| (0..3).map(|k| f64::from(a[k]) * of_eye.axes[k][i]).sum()));
+        out.stood = Stood { at: at.up.map(|c| c * (self.radius() + at.y)), axes, wide: [v.wide, v.wide * v.tall] };
         self.land.give(&self.under.place, &of_eye, f, &mut out.lattices);
         if let Some(l) = light {
             let [x, z] = self.under.chart.flat(at.up, self.radius());
@@ -143,7 +149,16 @@ impl Over {
 }
 impl Default for Moment {
     fn default() -> Moment {
-        Moment { frame: Box::new(Frame::zeroed()), sky: Box::new(Frame::zeroed()), lattices: Lattices::zeroed(), see: [0.0; 16], adapt: 1.0, opened: 1.0, airs: planet_airs(&[]) }
+        Moment {
+            frame: Box::new(Frame::zeroed()),
+            sky: Box::new(Frame::zeroed()),
+            lattices: Lattices::zeroed(),
+            see: [0.0; 16],
+            stood: Stood { at: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0; 2] },
+            adapt: 1.0,
+            opened: 1.0,
+            airs: planet_airs(&[]),
+        }
     }
 }
 /// An eye's ways, as the packet has them.

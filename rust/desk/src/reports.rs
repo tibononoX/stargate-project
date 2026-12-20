@@ -139,6 +139,7 @@ impl Reports {
     }
     /// A scene's passes told to it as they are drawn.
     pub fn watch(&self, scene: &mut draw::scene::Scene) {
+        self.black.fact("edges", format!("{:?}", scene.smoothing().edges));
         self.black.passes(draw::list::FRAME.iter().map(|p| p.name));
         scene.marks = Marks(Some(self.black.clone()));
     }

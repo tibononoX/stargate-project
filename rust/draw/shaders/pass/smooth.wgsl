@@ -1,0 +1,81 @@
+//! uses: bound, piece
+
+// Edges smoothed. Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was then
+// (from the eye alone: the land and the sky do not move); what the past shows that no neighbour here does is not taken, which keeps trails away.
+// In this frame alone: a pixel on an edge takes some of what lies across it.
+struct Smoothing {
+  // From this frame's eye to the last one's: its turn, and how far it went, m, as the last eye had its right, up and back.
+  turn: mat3x3f,
+  went: vec3f,
+  // 0 nothing; 1 this frame alone; 2 over the frames before; 3 the same, with no frame before.
+  mode: f32,
+  // The tangents of half the window's width and height, now and then.
+  wide: vec2f,
+  was: vec2f,
+}
+@group(3) @binding(40) var<uniform> smoothing: Smoothing;
+// The picture before, smoothed: kept from frame to frame.
+@group(3) @binding(41) var u_before: texture_2d<f32>;
+
+// How much of the past a frame keeps.
+const KEPT_ = 0.9;
+
+struct Smoothed { @location(0) view: vec4f, @location(1) kept: vec4f }
+
+fn here(p: vec2i, last: vec2i) -> vec3f { return textureLoad(u_onceColor, clamp(p, vec2i(0), last), 0).rgb; }
+fn deep(p: vec2i, last: vec2i) -> f32 { return textureLoad(u_onceDepth, clamp(p, vec2i(0), last), 0); }
+fn bright(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+
+@fragment
+fn pixels(@builtin(position) at: vec4f) -> Smoothed {
+  let p = vec2i(at.xy);
+  let size = vec2i(textureDimensions(u_onceColor));
+  let last = size - 1;
+  let c = here(p, last);
+  if (smoothing.mode < 0.5) { return Smoothed(vec4f(c, 1.0), vec4f(c, 1.0)); }
+  let n = here(p + vec2i(0, -1), last);
+  let s = here(p + vec2i(0, 1), last);
+  let w = here(p + vec2i(-1, 0), last);
+  let e = here(p + vec2i(1, 0), last);
+  if (smoothing.mode < 1.5) {
+    // (Where its neighbours differ enough to be an edge: across it, the two on either side; the more, the stronger it is.)
+    let l = vec4f(bright(n), bright(s), bright(w), bright(e));
+    let m = bright(c);
+    let most = max(m, max(max(l.x, l.y), max(l.z, l.w)));
+    let least = min(m, min(min(l.x, l.y), min(l.z, l.w)));
+    let range = most - least;
+    if (range < max(0.03, 0.125 * most)) { return Smoothed(vec4f(c, 1.0), vec4f(c, 1.0)); }
+    let upright = abs(l.z + l.w - 2.0 * m) > abs(l.x + l.y - 2.0 * m);
+    let sides = select(0.5 * (n + s), 0.5 * (w + e), upright);
+    let k = 0.5 * smoothstep(0.0, 1.0, range / max(most, 1e-3));
+    let out = mix(c, sides, k);
+    return Smoothed(vec4f(out, 1.0), vec4f(out, 1.0));
+  }
+  // What the past may show here: nothing its eight neighbours and itself do not hold.
+  let nw = here(p + vec2i(-1, -1), last);
+  let ne = here(p + vec2i(1, -1), last);
+  let sw = here(p + vec2i(-1, 1), last);
+  let se = here(p + vec2i(1, 1), last);
+  let lo = min(min(min(c, n), min(s, w)), min(min(e, nw), min(min(ne, sw), se)));
+  let hi = max(max(max(c, n), max(s, w)), max(max(e, nw), max(max(ne, sw), se)));
+  // Where it was: by the nearest of it and its four neighbours, so that an edge is carried with what stands in front.
+  let d = max(max(deep(p, last), deep(p + vec2i(0, -1), last)), max(max(deep(p + vec2i(0, 1), last), deep(p + vec2i(-1, 0), last)), deep(p + vec2i(1, 0), last)));
+  // (The window from -1 to 1, its rows from the lowest: piece.wgsl `placed`.)
+  let g = 2.0 * at.xy / vec2f(size) - 1.0;
+  let far = d <= 0.0;
+  let ahead = select(NEAREST_ / max(d, 1e-30), 1.0, far);
+  let from_eye = vec3f(g * smoothing.wide * ahead, -ahead);
+  var then = smoothing.turn * from_eye;
+  if (!far) { then += smoothing.went; }
+  var keeps = 0.0;
+  var past = c;
+  if (smoothing.mode < 2.5 && then.z < 0.0) {
+    let uv = 0.5 * then.xy / (smoothing.was * -then.z) + 0.5;
+    if (all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))) {
+      past = clamp(textureSampleLevel(u_before, held, uv, 0.0).rgb, lo, hi);
+      keeps = KEPT_;
+    }
+  }
+  let out = mix(c, past, keeps);
+  return Smoothed(vec4f(out, 1.0), vec4f(out, 1.0));
+}

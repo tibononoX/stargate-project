@@ -43,6 +43,17 @@ pub fn way(e: &Eye, tall: f32) -> [f32; 12] {
     out
 }
 
+/// Both with what is seen moved by so much of the window's half width and half height: a share of a pixel, for edges smoothed over several frames.
+pub fn shifted(see: &mut [f32; 16], way: &mut [f32; 12], by: [f32; 2]) {
+    for k in 0..4 {
+        see[4 * k] += by[0] * see[4 * k + 3];
+        see[4 * k + 1] += by[1] * see[4 * k + 3];
+    }
+    for k in 0..3 {
+        way[8 + k] -= by[0] * way[k] + by[1] * way[4 + k];
+    }
+}
+
 /// Carried on: so far to its right, up as the land has it, and ahead, m.
 pub fn go(e: &mut Eye, right: f32, up: f32, ahead: f32) {
     let [r, _, b] = axes(e);
@@ -80,6 +91,18 @@ mod tests {
         let again = of(&see);
         assert!(near(&[again.yaw, again.pitch, again.wide], &[0.7, 0.3, 1.0]));
         assert!(near(&super::see(&again, 0.5), &see));
+    }
+
+    #[test]
+    fn a_shift_moves_the_land_and_the_sky_alike() {
+        let eye = Eye { yaw: 0.7, pitch: 0.3, ..of(&FIRST) };
+        let (mut see, mut ways) = (see(&eye, 0.5), way(&eye, 0.5));
+        shifted(&mut see, &mut ways, [0.02, -0.01]);
+        // The sky's way through a place of the window, taken as a point far off, is seen at that place.
+        let at = [0.3f32, -0.4];
+        let p: Vec<f32> = (0..3).map(|k| (ways[k] * at[0] + ways[4 + k] * at[1] + ways[8 + k]) * if k == 2 { -1.0 } else { 1.0 }).collect();
+        let out: Vec<f32> = (0..4).map(|r| see[r] * p[0] + see[4 + r] * p[1] + see[8 + r] * p[2]).collect();
+        assert!(near(&[out[0] / out[3], out[1] / out[3]], &at), "{out:?}");
     }
 
     #[test]

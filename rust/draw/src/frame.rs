@@ -1,7 +1,12 @@
+use base::bytemuck;
+use packet::Stood;
+
+use crate::bound::made;
 use crate::list::{Deep, FRAME, Into, Pass, Res, When, life};
 use crate::pictures::KINDS;
 use crate::programs::Made;
 use crate::scene::Scene;
+use crate::smooth::Smooth;
 use crate::times::Times;
 
 /// What the coarsest pieces are marked by besides.
@@ -10,7 +15,6 @@ const COARSE: u32 = 0x80;
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
 #[derive(Clone, Copy, PartialEq)]
 enum Pieces {
-    All,
     Fine,
     Coarse,
     Near,
@@ -28,13 +32,52 @@ impl Marks {
     }
 }
 
+/// How the eye sees for a frame, before it is seen a hair aside: the pieces' way, the sky's (and the sky's own pass's, over a whole world), and where it stands.
+#[derive(Clone, Copy)]
+pub(crate) struct Standing {
+    pub see: [f32; 16],
+    pub way: [f32; 12],
+    pub sky: Option<[f32; 12]>,
+    pub stood: Option<Stood>,
+}
+/// How its edges are smoothed, and from where its last frame was drawn.
+#[derive(Default)]
+pub struct Aside {
+    pub smooth: Smooth,
+    pub(crate) standing: Option<Standing>,
+}
+
 impl Scene {
+    /// How its edges are smoothed: changed between two frames.
+    pub fn smoothing(&mut self) -> &mut Smooth {
+        &mut self.aside.smooth
+    }
+    /// This frame seen a hair aside from the last (`smooth`): the eye's ways told again so, the land's and the sky's alike, and its smoothing told where
+    /// the last frame stood.
+    fn aside(&mut self, queue: &wgpu::Queue) {
+        let Some(s) = self.aside.standing else { return };
+        let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
+        let (mut see, mut way) = (s.see, s.way);
+        packet::eye::shifted(&mut see, &mut way, by);
+        let at = core::mem::offset_of!(made::Frame, u_way) as u64;
+        queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&see));
+        for (name, data) in [("fr", bytemuck::bytes_of(&way)), ("smoothing", bytemuck::bytes_of(&block))] {
+            if let Some(b) = self.data.buffers.get(name) {
+                queue.write_buffer(b, if name == "fr" { at } else { 0 }, data);
+            }
+        }
+        if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
+            packet::eye::shifted(&mut see, &mut sky, by);
+            queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
+        }
+    }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
-    pub fn draw(&mut self, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
+    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
         let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed);
         if !(0..FRAME.len()).all(|k| !runs(self, k) || self.programs.ready(&FRAME[k])) {
             return false;
         }
+        self.aside(queue);
         for (k, pass) in FRAME.iter().enumerate() {
             if !runs(self, k) {
                 continue;
@@ -80,7 +123,9 @@ impl Scene {
     fn colours(&self, encoder: &mut wgpu::CommandEncoder, k: usize, pass: &Pass, screen: Option<&wgpu::TextureView>, times: Option<&mut Times>) {
         let Into::Colours { colours, depth, one } = pass.into else { return };
         // (What nobody reads after this pass is not kept.)
-        let kept = |r: Res| if life(FRAME, r).is_some_and(|(_, last)| last > k) || matches!(r, Res::Screen | Res::FarAir) { wgpu::StoreOp::Store } else { wgpu::StoreOp::Discard };
+        let kept = |r: Res| {
+            if life(FRAME, r).is_some_and(|(_, last)| last > k) || matches!(r, Res::Screen | Res::FarAir | Res::History) { wgpu::StoreOp::Store } else { wgpu::StoreOp::Discard }
+        };
         let onto = |view, new: bool, r| wgpu::RenderPassColorAttachment {
             view,
             depth_slice: None,
@@ -130,7 +175,6 @@ impl Scene {
             "coarse" if self.given.fine == self.given.all => {}
             "near" => self.pieces(p, base, 2, Pieces::Near),
             "far" => self.pieces(p, base, 2, Pieces::Far),
-            "copy" => self.pieces(p, base, 0, Pieces::All),
             "mark" | "colour" => {
                 for kind in 0..KINDS {
                     let Some(of_tiles) = self.with(p, base, Some(kind)) else { continue };
@@ -167,7 +211,6 @@ impl Scene {
 
     fn pieces(&self, p: &mut wgpu::RenderPass<'_>, base: &str, mark: u32, which: Pieces) {
         let these = match which {
-            Pieces::All => 0..self.given.all,
             Pieces::Fine => 0..self.given.fine,
             Pieces::Coarse => self.given.fine..self.given.all,
             Pieces::Near => 0..self.given.near,

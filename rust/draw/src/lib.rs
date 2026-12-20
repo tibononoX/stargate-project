@@ -14,6 +14,7 @@ pub mod pictures;
 pub mod programs;
 pub mod scene;
 pub mod shade;
+pub mod smooth;
 pub mod tables;
 pub mod times;
 pub mod whole;

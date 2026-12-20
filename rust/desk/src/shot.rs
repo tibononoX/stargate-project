@@ -25,6 +25,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
     }
     flown.over.light.still = t.lights;
+    scene.smoothing().edges = t.edges.unwrap_or_default();
     reports.watch(&mut scene);
     flown.settled(&card, &pool, &mut scene)?;
     reports.at(&flown);

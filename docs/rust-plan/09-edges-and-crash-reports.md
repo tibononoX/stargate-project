@@ -1,6 +1,6 @@
 # 09. Smooth edges, DLSS, crash reports, menus
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Agreed by the owner, 2026-12-17: "Yes add it to the plan. And today's method must go anyway". Nothing here is built yet; hours are guesses.
+Part of [RUST_PLAN](../RUST_PLAN.md). Agreed by the owner, 2026-12-17: "Yes add it to the plan. And today's method must go anyway". **Built on 2026-12-20: 1 (crash reports) and 2 with its setting (3), for the land and the sky**: what came is in part 06, "Where it stands", and in `rust/docs/systems/crash-reports.md` and `smooth-edges.md`. 4 and 5 are not begun; hours are guesses.
 
 | | What | When | Time |
 |---|---|---|---|

@@ -20,21 +20,19 @@ pub struct Made {
 pub fn made(r: Res) -> Option<Made> {
     use wgpu::{TextureFormat as F, TextureUsages as U};
     let one = |format, each| Made { format, layers: 1, samples: 1, each, usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING };
-    let four = |format| Made { samples: 4, usage: U::RENDER_ATTACHMENT, ..one(format, 4) };
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
         Res::OneOverW => one(F::R32Uint, 4),
         Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
-        Res::Four => four(COLOUR),
-        Res::FourDepth => four(DEEP),
+        Res::Smoothed | Res::History => one(F::Rgba16Float, 8),
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 8] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::Four, Res::FourDepth, Res::View];
+const PICTURES: [Res; 8] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History];
 
 /// Which memory each thing lies in: two that are never in use at once, and alike, share one.
 pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
@@ -42,7 +40,8 @@ pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
     let mut taken: Vec<Vec<Res>> = Vec::new();
     for r in PICTURES {
         let Some((from, to)) = life(list, r) else { continue };
-        let apart = |o: &Res| life(list, *o).is_none_or(|(a, b)| b < from || to < a);
+        // (What is kept from frame to frame shares its memory with nothing.)
+        let apart = |o: &Res| r != Res::History && *o != Res::History && life(list, *o).is_none_or(|(a, b)| b < from || to < a);
         let free = taken.iter().position(|all| all.iter().all(|o| made(*o) == made(r) && apart(o)));
         let k = free.unwrap_or(taken.len());
         if k == taken.len() {

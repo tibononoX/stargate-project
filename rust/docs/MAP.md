@@ -28,7 +28,7 @@ How large each is: [crates](made/crates.md). To come, when a phase needs them: `
 2. `Flown::beat`: the eye carried on (`At`); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
 3. `Scene::land`: the squares that came put on the card, the pieces and pages that are wanting made there.
 4. `Over::at`: the `Moment`: where the sun and the moons are, how open the eye is, every number the shaders read. `Scene::told` writes it, and draws what hangs on it alone: the hills' shadow, the northern lights, the sky's picture.
-5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, classify, sort, mark, colour, edges, copy, sky, show.
+5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, classify, sort, mark, colour, edges, sky, smooth, keep, show.
 6. Sent; what the card read back (the sky's light, the passes' times) comes some beats later, never waited for.
 
 A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye.
@@ -73,7 +73,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | where the gate stands, what biome it is there | [the gate's place](systems/the-gates-place.md) |
 | which pieces are drawn, how fine | [the land's pieces](systems/the-lands-pieces.md) |
 | how a piece is made, its finer relief kept | [the land on the card](systems/the-land-on-the-card.md) |
-| the land's colours, its passes | [land](systems/land.md), [a pass](recipes/a-pass.md) |
+| the land's colours, its passes; how edges are smoothed | [land](systems/land.md), [a pass](recipes/a-pass.md); [smooth edges](systems/smooth-edges.md) |
 | the hills' shadow | [the land's shadow](systems/the-lands-shadow.md) |
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |

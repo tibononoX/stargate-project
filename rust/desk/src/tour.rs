@@ -24,7 +24,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
         let mut encoder = card.device.create_command_encoder(&Default::default());
         let there = f.beat(card, pool, scene, &mut encoder, BEAT)?;
         if there {
-            scene.draw(&mut encoder, None, None);
+            scene.draw(&card.queue, &mut encoder, None, None);
         }
         took.push(from.elapsed().as_secs_f64() * 1000.0);
         card.queue.submit([encoder.finish()]);
@@ -35,7 +35,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
         std::thread::sleep(std::time::Duration::from_secs_f64((BEAT - from.elapsed().as_secs_f64()).max(0.0)));
         if let Some((to, _)) = seen.filter(|_| k % each == each / 2) {
             let name = format!("{to}-{}.rgba", k / each);
-            std::fs::write(&name, bench::picture(card, scene)?).map_err(|e| format!("{name}: {e}"))?;
+            std::fs::write(&name, bench::seen(card, scene)?).map_err(|e| format!("{name}: {e}"))?;
             println!("{name}: {:.1} km up, {left} pieces waiting", f.high() / 1000.0);
         }
     }

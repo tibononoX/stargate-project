@@ -23,7 +23,7 @@ use crate::reports::Reports;
 use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
-F: on foot, or flying again; PageUp and PageDown: an hour later, or sooner (a whole world's alone); V: no waiting for the screen; P: what the last frames took; K: lose the card; F11; Escape.";
+F: on foot, or flying again; PageUp and PageDown: an hour later, or sooner (a whole world's alone); V: no waiting for the screen; P: what the last frames took; E: edges smoothed over several frames, in each alone, or not; K: lose the card; F11; Escape.";
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
@@ -118,6 +118,7 @@ impl Running {
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
+        scene.smoothing().edges = o.told.edges.unwrap_or_default();
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         if o.told.full {
@@ -222,7 +223,7 @@ impl Running {
             true
         };
         if there {
-            scene.draw(&mut encoder, Some(&into), s.times.as_mut());
+            scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
         s.card.queue.submit([encoder.finish()]);
         if let Some(f) = &mut self.flown {
@@ -269,6 +270,11 @@ impl Running {
             KeyCode::PageDown => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::KeyK => s.card.lose(),
+            KeyCode::KeyE => {
+                if let Some(scene) = &mut self.scene {
+                    println!("edges smoothed {}", scene.smoothing().turned());
+                }
+            }
             KeyCode::KeyP => {
                 let each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));

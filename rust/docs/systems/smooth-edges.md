@@ -1,0 +1,56 @@
+# Smooth edges
+
+## Job
+
+One sample a pixel for everything, its edges smoothed: over several frames (the default), in each frame alone, or not at all, changed while it runs. Today's four samples a pixel are gone.
+**Not its job**: what is drawn into the frame ([land](land.md), [sky and air](sky-and-air.md)); DLSS (phase 9: it will take what this makes).
+
+## Owns
+
+- `draw/src/smooth.rs`
+- `draw/shaders/pass/smooth.wgsl`
+- `draw/shaders/pass/keep.wgsl`
+
+**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`), `Block`; `Scene::smoothing`; `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
+
+Door sum: `9ffec93a`
+
+## In and out
+
+In: each frame, where the eye stands (`Stood`: its place and its right, up and back in a frame that stays, the tangents of half its window), told with the frame's numbers (`Scene::look` for a view of today's, `Scene::told` from a `Moment` for a whole world). Out: `View`, the frame as it is shown; `History`, the same in 16-bit floats, kept from frame to frame.
+
+## How it is built
+
+- **A hair aside** (`Scene::aside`, as a frame is drawn): one of sixteen places within a pixel (Halton's run by 2 and 3), by which the eye's ways are told again, the pieces' and the sky's alike (`eye::shifted`): no shader knows of it.
+- **`smooth`** reads the frame (`Colour`, the sky in it), its depth, and the picture before. Where a pixel was a frame ago is worked out from the eye alone, by its depth (the nearest of its four neighbours and itself, so that an edge goes with what stands in front): the land and the sky do not move. The past is taken at nine parts in ten, held within what the pixel's eight neighbours show now: what came into sight, or changed, does not keep the old picture. No past where the place was off the window, at a first frame, after a window's size changed or the setting did.
+- **`keep`** copies the smoothed frame for the next one. `Simple`: a pixel whose four neighbours differ enough to be an edge takes up to half of the two across it. `Off`: the frame as it is.
+- Colours are smoothed as they are shown, after the eye's curve: till phase 10, when the scene is in linear light.
+
+## What is modular
+
+What moves by itself (leaves in the wind, ships, people, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes (phases 4 to 6). Rain, sparks and glass are to be marked so that the new frame counts for more.
+
+## What must hold
+
+- The places within a pixel fill it evenly: `the_places_within_a_pixel_fill_it_evenly`.
+- A frame is carried to where the last one saw it: `a_frame_is_carried_to_where_the_last_one_saw_it`.
+- The shift moves the land and the sky alike: `a_shift_moves_the_land_and_the_sky_alike`.
+- Ten whole views are today's, not smoothed (0.2 of 255 on average, two pixels in a thousand over 3, at the land's edges) and smoothed over several frames (0.35, twelve in a thousand): `whole_worlds_are_drawn_as_today`.
+- Flying fast and turning, the smoothed frame is the frame alone but for its edges and a pixel's grain: `a_moving_eye_leaves_no_trail`.
+
+## Why so
+
+- **The four samples go** (the owner, 2026-12-17: "today's method must go anyway"): 32 bytes a pixel less, 16 more for the two kept pictures; and all that comes after (woods, grass, people) is drawn once a pixel.
+- The shift is told in the eye's own matrices on the processor, not added in each shader: forty shaders taken from today's game would each have had to know.
+- A copy (`keep`) and not two pictures taken in turn: the frame's list stays a fixed list, and the copy is one read and one write a pixel.
+- 16-bit floats for what is kept: in 8 bits a tenth of a difference of under five levels rounds to nothing, and the picture never settles.
+- Measured against today's pictures, which have four samples: without smoothing 0.01 to 0.19 of 255 on average, 0.16 % of pixels over 3 at most (a moon's edges); over several frames 0.04 to 0.28, and 0.9 % a kilometre up, where the grain of the ground and the dither are smoothed too.
+- Tried with the past not carried: flying, the frame was 1.9 of 255 from the frame alone and 1.7 % of its pixels over 24, where it is 1.0 and 0.4 % carried (0.4 and 0.06 % standing still): the test fails then.
+
+## Cost
+
+Not timed yet (2026-12-20: the card was taken by another program). Nine reads of the frame, five of its depth, one of the past, a pixel; the copy after it.
+
+## State
+
+Works for the land and the sky, by Direct3D 12. To come with what moves by itself: how each thing moved. Not yet: films in motion looked at by the owner (leaves in the wind, a ridge in fast flight, rain, the land past the cockpit: there is nothing of those to film before the woods and play); Vulkan tried by the tests.
