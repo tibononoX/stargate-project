@@ -3,7 +3,7 @@
 use std::f64::consts::PI;
 
 use base::sums::{cos, sin};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::place::{Four, TreePlace, clamp, within};
 
@@ -38,7 +38,7 @@ pub struct Asks {
     coldest: f64,
 }
 /// What a species does with its leaves: keeps them, sheds them for the cold, or for the dry.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Habit {
     Keeps,
@@ -90,7 +90,7 @@ impl Asks {
 }
 
 /// Its leaves step by step: how many are on it, how fresh they are (1 just open), how far turned (1 wholly).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LeafYear {
     pub leaves: Vec<f64>,
     pub fresh: Vec<f64>,

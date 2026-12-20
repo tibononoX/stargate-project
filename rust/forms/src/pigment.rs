@@ -6,7 +6,7 @@ use base::stream::Stream;
 use base::sums::{cos, sin};
 use rules::color::rgb;
 use rules::palette::{in_pigment, plant_color};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::bark::{V3, mix, times};
 use crate::place::{TreePlace, TreeWorld, clamp, within};
@@ -48,7 +48,7 @@ pub fn green_of(straw: f64) -> V3 {
 }
 
 /// What sets a species' leaves apart from its world's others: wax, silver hairs, another colour all year; or nothing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Guise {
     Plain,
@@ -56,7 +56,7 @@ pub enum Guise {
     Silver,
     Red,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Autumn {
     Gold,
@@ -64,14 +64,14 @@ pub enum Autumn {
     Brown,
 }
 /// Degrees round the wheel, and how much lighter.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Shade {
     pub hue: f64,
     pub light: f64,
 }
 pub type Tones = [V3; 2];
 /// Its leaves' two tones; what each is multiplied by as they open, as they turn, and dead; how many dead ones it holds all winter.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Colours {
     pub cols: Tones,
     pub guise: Guise,

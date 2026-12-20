@@ -126,12 +126,21 @@ impl Spire {
     pub fn at(&self, age: Age) -> Spire {
         let s = *self;
         match age {
-            Age::Young => {
-                Spire { gap: 0.62 * s.gap, low: 0.25f64.max(s.low + 0.4), high: 0.8f64.max(s.high), sag: 0.3 * s.sag, hang: 0.2 * s.hang, ragged: 0.2 * s.ragged, between: 0.6 * s.between, ..s }
-            }
+            Age::Young => Spire {
+                gap: 0.62 * s.gap,
+                low: 0.25f64.max(s.low + 0.4),
+                high: 0.8f64.max(s.high),
+                sag: 0.3 * s.sag,
+                hang: 0.2 * s.hang,
+                ragged: 0.2 * s.ragged,
+                between: 0.6 * s.between,
+                ..s
+            },
             Age::Half => Spire { gap: 0.85 * s.gap, low: s.low + 0.18, sag: 0.7 * s.sag, hang: 0.65 * s.hang, ragged: 0.5 * s.ragged, ..s },
             Age::Old => Spire { low: s.low - 0.08, hang: 1f64.min(1.15 * s.hang), ragged: 0.8f64.min(s.ragged + 0.14), taper: 0.88 * s.taper, ..s },
-            Age::Ancient | Age::Relic => Spire { gap: 1.12 * s.gap, low: s.low - 0.14, hang: 1f64.min(1.2 * s.hang), ragged: 0.9f64.min(s.ragged + 0.3), taper: 0.75 * s.taper, ..s },
+            Age::Ancient | Age::Relic => {
+                Spire { gap: 1.12 * s.gap, low: s.low - 0.14, hang: 1f64.min(1.2 * s.hang), ragged: 0.9f64.min(s.ragged + 0.3), taper: 0.75 * s.taper, ..s }
+            }
             _ => s,
         }
     }

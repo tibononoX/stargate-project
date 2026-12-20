@@ -2,13 +2,13 @@
 // tree of sword leaves), each with its numbers (SEEDED_TREES_PLAN, part 08).
 use base::stream::Stream;
 use base::sums::{pow, round};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::leaf::{NeedleMake, Needles};
 use crate::place::{Mark, TreePlace, clamp, lerp, within};
 use crate::species::{Form, Sort};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FrondMake {
     Feather,
@@ -18,7 +18,7 @@ pub enum FrondMake {
 }
 /// A tuft: what its leaves are; how many, how long, m, the new ones' lift over level and the old ones', radians; how far each arches over; how far its leaflets
 /// droop (0 level, 1 hanging), how long they are against it (a sword's width, a fan's breadth); how many dead ones hang under it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Frond {
     pub make: FrondMake,
     pub many: f64,
@@ -37,14 +37,14 @@ impl Frond {
     }
 }
 /// A palm's stem: how far its top leans off its foot, a share of its height; how much its foot is swollen.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Plume {
     pub lean: f64,
     pub swell: f64,
 }
 /// A forked tree: how many times it has divided, where the first time (a share of its height), in how many each time; how wide its forks open, radians; each
 /// length against the one before.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Forked {
     pub forks: f64,
     pub first: f64,
@@ -97,7 +97,8 @@ impl Tuft {
     }
     fn forked(mark: &Mark, wet: f64, [size, a, b, c, d, e, f, g, h]: [f64; 9]) -> Tuft {
         let tall = lerp(3.5, 11.0, size) * (0.75 + 0.35 * wet) * mark.height;
-        let forked = Forked { forks: 2.0 + round(1.6 * a), first: lerp(0.28, 0.52, b), split: if c < 0.6 { 2.0 } else { 3.0 }, spread: lerp(0.42, 0.75, d), shorter: lerp(0.7, 0.88, e) };
+        let forked =
+            Forked { forks: 2.0 + round(1.6 * a), first: lerp(0.28, 0.52, b), split: if c < 0.6 { 2.0 } else { 3.0 }, spread: lerp(0.42, 0.75, d), shorter: lerp(0.7, 0.88, e) };
         let frond = Frond {
             make: FrondMake::Sword,
             many: round(lerp(24.0, 42.0, f)),
@@ -153,7 +154,7 @@ impl Tuft {
 /// A straight stem in rings of boughs: between two rings, m; how many boughs in one; how many small ones between two rings, for each of theirs; how its boughs
 /// leave the stem at its foot and at its top, radians over level; how much they sag by the metre; how far their ends turn up; its outline (1 a straight cone,
 /// less a fuller one, more a thin spike); how far its twigs hang (0 flat to either side, 1 straight down); how ragged it is (0 a drawn cone, 1 a storm's leavings).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Spire {
     pub gap: f64,
     pub many: f64,

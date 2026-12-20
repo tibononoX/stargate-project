@@ -2,7 +2,7 @@
 // how steep they stand and how they hang (SEEDED_TREES_PLAN, part 06, its figures and where they come from).
 use base::stream::Stream;
 use base::sums::{log, pow, round};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::place::{clamp, lerp, within};
 
@@ -48,7 +48,15 @@ impl LeafPlace {
             most = most.min((3.5 * p.wind * pow(0f64.max(46.0 - p.hottest) / 8.0, 3.0)) / pow(p.light, 2.0) / ratio);
         }
         let long = within(long, if p.tall < 100.0 { 200.0 / (104.0 - p.tall) - 2.0 } else { 18.0 }, 1.5f64.max(most));
-        let smooth = 41.0 + 2.84 * (p.mean - 13.0) + if p.mean >= 16.0 { 0.0 } else if p.kept { 15.0 } else { -12.0 };
+        let smooth = 41.0
+            + 2.84 * (p.mean - 13.0)
+            + if p.mean >= 16.0 {
+                0.0
+            } else if p.kept {
+                15.0
+            } else {
+                -12.0
+            };
         let dry = if p.moist < 0.65 && p.mean > 18.0 { 0.08 } else { 0.0 };
         let thick = if p.kept { 130.0 } else { 80.0 };
         let rained = pow(1f64.min(p.moist / if p.kept { 2.0 } else { 1.1 }), 0.8);
@@ -68,7 +76,7 @@ impl LeafPlace {
 
 /// Needles, in place of blades: along shoots, each standing off it (a spruce's); in brushes at the ends of its shoots (a pine's); in little rosettes along them (a
 /// larch's); or scales pressed to cords that fork flat (a cypress's).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NeedleMake {
     Comb,
@@ -77,7 +85,7 @@ pub enum NeedleMake {
     Cord,
 }
 /// How long one is in life, m; how close they stand (0 to 1).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Needles {
     pub make: NeedleMake,
     pub needle: f64,
@@ -85,7 +93,7 @@ pub struct Needles {
 }
 /// Its leaf as a species has it: its width over its length; widest low (under 1) or high; lobes and how deep, teeth and a long tip (0 to 1); leaflets a side, or
 /// none; its length in life, m; how thick (g/m²), how many over the ground, how steep on top, how far it hangs (0 to 1).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Leaf {
     pub long: f64,
     pub ratio: f64,
@@ -99,7 +107,7 @@ pub struct Leaf {
     pub area: f64,
     pub tilt: f64,
     pub hang: f64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needles: Option<Needles>,
 }
 impl Leaf {

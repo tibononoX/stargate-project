@@ -29,5 +29,8 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
+# (Growing a tree is long sums: at the slow setting its test takes minutes.)
+[profile.dev.package.forms]
+opt-level = 3
 [profile.dev.build-override]
 opt-level = 2

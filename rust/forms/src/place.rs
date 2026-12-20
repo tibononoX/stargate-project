@@ -2,7 +2,7 @@ use base::sums::{log10, pow};
 use rules::environment::{Environment, mean_molar_mass, normalized_gases};
 use rules::palette::usable_light;
 use rules::system::{PlanetBody, StarSystem, star_winds};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub fn clamp(x: f64) -> f64 {
     within(x, 0.0, 1.0)
@@ -16,7 +16,7 @@ pub fn lerp(a: f64, b: f64, t: f64) -> f64 {
 
 /// A world as its trees feel it: g; bar, g/mol, oxygen's share, carbon dioxide in millionths of a bar; its star (K) and its light (the Earth's 1); how much of
 /// its star's flares come down, 0 to 1.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TreeWorld {
     pub gravity: f64,
     pub pressure: f64,
@@ -56,7 +56,7 @@ impl TreeWorld {
 /// A year's four moments, from its summer's middle on.
 pub type Four = [f64; 4];
 /// Where a kind grows: °C and m a year then; what its air could dry up, m a year; m/s; how far apart its trees stand, 0 a closed wood.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TreePlace {
     pub warmth: Four,
     pub rain: Four,
@@ -109,7 +109,7 @@ fn between_fires(oxygen: f64) -> f64 {
 
 /// What a world makes of its trees there, the Earth's 1: how high, how stout (its young more), how far their boughs reach; the tallest any could be, m; how much
 /// fire shapes them, how mossy they grow old, 0 to 1; their bark, cm; how dim it is.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mark {
     pub height: f64,
     pub stout: f64,

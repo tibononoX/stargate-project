@@ -2,7 +2,7 @@
 // what goes together in real trees goes together here; its colours are its world's, its year its place's (SEEDED_TREES_PLAN).
 use base::stream::Stream;
 use base::sums::{log, pow, round};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub use crate::bark::BarkSort;
 use crate::bark::{Bark, V3, mix, times};
@@ -47,14 +47,14 @@ impl Want {
 }
 
 /// How it stands among others: the shade it bears, whether it comes first on open ground, how much of it stands in the roof.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Ways {
     pub shade: f64,
     pub first: f64,
     pub roof: f64,
 }
 /// Its size, m (`foot`: its trunk's radius there); how flat its top, how swollen, how much on props or on planks; its trunks.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Size {
     pub tall: f64,
     pub wide: f64,
@@ -65,7 +65,7 @@ pub struct Size {
     pub stilts: f64,
     pub planks: f64,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Form {
     Broad,
@@ -78,7 +78,7 @@ pub enum Form {
     Fern,
     Forked,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LeafSort {
     Whole,
@@ -87,7 +87,7 @@ pub enum LeafSort {
     Needles,
 }
 /// A species as a world's numbers need it, and as two are told apart: a few of its numbers (`Whole::told`).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Species {
     pub seed: u32,
     pub ways: Ways,
@@ -108,7 +108,7 @@ pub struct Species {
 /// its side shoots (0.5: neither); the angle a side shoot leaves at, radians; how much a shoot turns to the free room, and up, its side shoots apart; how
 /// little light a bough may have before it falls; its trunks from one foot; how swollen with water, how high on props, how high its planks climb (0 to 1); how
 /// it wanders, how bent its trunk, how lopsided its crown; how many years it grows, how much it has to give each year.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Genes {
     pub tall: f64,
@@ -142,7 +142,7 @@ impl Genes {
     }
 }
 /// How its trees are built: a crown grown bud by bud, a straight stem in rings of boughs, a tuft of leaves on a stem or on each of its forks.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "as", rename_all = "lowercase")]
 pub enum Build {
     Crown,
@@ -150,7 +150,7 @@ pub enum Build {
     Plume { plume: Plume, forked: Forked },
 }
 /// What its trees are made of: whether never bare; its bark; its leaves' two tones, its twigs' colour; its leaf; its fronds, in place of any other leaf.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Matter {
     pub kept: bool,
@@ -158,12 +158,12 @@ pub struct Matter {
     pub cols: [V3; 2],
     pub twig_col: V3,
     pub leaf: Leaf,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frond: Option<Frond>,
 }
 /// A species whole: all its trees are grown, meshed and coloured by. `young`: how much stouter than the grown its young stand; `most`: the tallest any could be
 /// there, m; `early`: its own pace, -1 to 1, some weeks before others or after.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Whole {
     pub seed: u32,
     pub ways: Ways,
@@ -492,7 +492,17 @@ impl Drawing<'_> {
     fn leaf(&self, s: &Shape, habit: Habit) -> Leaf {
         let (p, w) = (self.p, self.w);
         let hottest = p.warmth.iter().fold(f64::NEG_INFINITY, |most, t| most.max(*t)) + 5.0;
-        let place = LeafPlace { mean: self.c.mean, hottest, moist: self.c.moist, wind: p.wind, air: w.density(self.c.mean), gravity: w.gravity, light: w.light(), tall: s.tall, kept: habit == Habit::Keeps };
+        let place = LeafPlace {
+            mean: self.c.mean,
+            hottest,
+            moist: self.c.moist,
+            wind: p.wind,
+            air: w.density(self.c.mean),
+            gravity: w.gravity,
+            light: w.light(),
+            tall: s.tall,
+            kept: habit == Habit::Keeps,
+        };
         let blade = Leaf::of(&place, &mut Stream::new(self.seed, 13));
         let plain = Leaf { lobes: 0.0, teeth: 0.0, tip: 0.0, leaflets: 0.0, ..blade };
         match (&self.cone, &self.tuft) {

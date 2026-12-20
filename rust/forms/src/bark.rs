@@ -1,7 +1,7 @@
 // A species' bark, from its place and its world, in numbers: cork where it burns, paper and white in the cold and the sun, smooth or shedding in the warm wet,
 // plates where it is dry, ridges else (SEEDED_TREES_PLAN, part 03).
 use base::stream::Stream;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::place::{Mark, TreePlace, clamp, lerp};
 
@@ -14,7 +14,7 @@ pub fn times(a: V3, k: f64) -> V3 {
 }
 
 /// `Ringed`: a palm's stem; `Shaggy`: a tree fern's, matted with roots (never a broad tree's).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BarkSort {
     Ridged,
@@ -29,7 +29,7 @@ pub enum BarkSort {
 /// Its colour, and what shows in its furrows and where it has peeled; how deep its furrows are (0 to 1), how far apart, m, how many times longer than wide its
 /// ridges; how much of it has peeled; how many dashes lie across it (a birch's); moss at its foot, lichen on it (each 0 to 1); a palm's rings: how far apart, m,
 /// how deep.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Bark {
     pub kind: BarkSort,
     pub col: V3,
@@ -41,7 +41,7 @@ pub struct Bark {
     pub dashes: f64,
     pub moss: f64,
     pub lichen: f64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rings: Option<[f64; 2]>,
 }
 
@@ -129,7 +129,18 @@ impl Bark {
         let [shade, tint, ring, deep]: [f64; 4] = std::array::from_fn(|_| r.share());
         if shaggy {
             let col = mix([0.2, 0.145, 0.105], [0.31, 0.22, 0.15], shade);
-            return Bark { kind: BarkSort::Shaggy, col, under: [0.12, 0.09, 0.07], furrow: 0.95, wide: 0.022, long: 9.0, peel: 0.0, dashes: 0.0, moss: 1f64.min(self.moss + 0.25), ..self };
+            return Bark {
+                kind: BarkSort::Shaggy,
+                col,
+                under: [0.12, 0.09, 0.07],
+                furrow: 0.95,
+                wide: 0.022,
+                long: 9.0,
+                peel: 0.0,
+                dashes: 0.0,
+                moss: 1f64.min(self.moss + 0.25),
+                ..self
+            };
         }
         let col = mix(mix([0.36, 0.34, 0.3], [0.5, 0.46, 0.39], shade), WARM, 0.35 * tint);
         let rings = Some([lerp(0.09, 0.24, ring), lerp(0.5, 1.0, deep)]);

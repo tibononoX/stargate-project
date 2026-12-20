@@ -46,6 +46,9 @@ if (first === 'world') {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', 'web/src/tuner/trees', 'web/src/tuner/camera/worldTrees.ts'], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the trees are not those of ${COMMIT}:\n${changed}`);
   (await import('./trees.ts')).trees(new Out(resolve(top, folder)), 60);
+} else if (first === 'grown') {
+  // (Its trees' skeletons, from the species written whole: `... main.ts grown [folder]`, after `trees`. Some minutes.)
+  (await import('./grown.ts')).grown(new Out(resolve(top, folder)), resolve(top, folder));
 } else {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', ...RULES], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the rules are not those of ${COMMIT}:\n${changed}`);

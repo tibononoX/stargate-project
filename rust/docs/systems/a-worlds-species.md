@@ -3,7 +3,7 @@
 ## Job
 
 What grows on a world, from its seed: each species that fills a kind's place there, all the numbers its trees are grown, meshed and coloured by (today's seeded trees: SEEDED_TREES_PLAN, in the docs at the root of the repository).
-**Not its job**: which kind grows where, and a world's block of numbers ([a world's numbers](a-worlds-numbers.md)); where a tree stands ([where things stand](where-things-stand.md)).
+**Not its job**: growing one of its trees ([a tree grown](a-tree-grown.md)); which kind grows where, and a world's block of numbers ([a world's numbers](a-worlds-numbers.md)); where a tree stands ([where things stand](where-things-stand.md)).
 
 ## Owns
 
@@ -19,7 +19,7 @@ What grows on a world, from its seed: each species that fills a kind's place the
 
 **Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`; `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort`, `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`.
 
-Door sum: `9fb970da`
+Door sum: `d561ef5e`
 
 ## In and out
 
@@ -47,4 +47,4 @@ A crate of its own, under `world`: the land asks a species' size for its numbers
 
 ## State
 
-Moved here from `world` on 2026-12-20; a species whole, and at its seven ages, since the same day. To come, in this order (plan, part 06): its trees grown; meshed.
+Moved here from `world` on 2026-12-20; a species whole, and at its seven ages, since the same day. Its trees are grown by [a tree grown](a-tree-grown.md); to come (plan, part 06): meshed.

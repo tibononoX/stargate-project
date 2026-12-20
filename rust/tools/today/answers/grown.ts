@@ -1,88 +1,59 @@
-// What the rule of trees and stones is given for a tile of their lattice (web/src/tuner/camera/glLattice.ts): every number its programs are told, taken down as they
-// would be told to the card, and the finest tiles of the map it reads.
-import { LEVELS, aside, facePoint, TILE_WATER, tileOf, type TileKey, type V3 } from '../../../../web/src/tuner/camera/globeMap.ts';
-import { planet } from '../../../../web/src/tuner/camera/globe.ts';
-import { landFrom } from '../../../../web/src/tuner/camera/glTerrain.ts';
-import { points } from '../../../../web/src/tuner/camera/land.ts';
-import { tilesUnder } from '../../../../web/src/tuner/camera/lod.ts';
-import { LOOK_COUNT, lookCells, lookPoint } from '../../../../web/src/tuner/camera/look.ts';
-import { SEED } from '../../../../web/src/tuner/camera/planet.ts';
-import { SHAPE } from '../../../../web/src/tuner/camera/relief.ts';
-import { exactOf } from '../../../../web/src/tuner/camera/terrain.ts';
-import { FINE } from '../../../../web/src/tuner/camera/thingPlaces.ts';
-import { alongOf, CELL, CELLS, TILE, tileFrame } from '../../../../web/src/tuner/camera/treePlaces.ts';
-import { inLeaf, readAt } from '../../../../web/src/tuner/camera/treePlacesGlsl.ts';
-import { worldMap } from '../../../../web/src/tuner/camera/worldMap.ts';
+// Today's trees as they are grown: a species' skeleton at an age, by its own number, as `makeGrown` grows it (species.ts) before it is meshed. Read from the
+// species written whole (`species.jsonl`), so that each is grown from the very numbers the Rust side is held to. `grown.jsonl`: what a skeleton tells of itself,
+// the sums of its joints and sixteen of them whole; too many joints to write each.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { agedBy } from '../../../../web/src/tuner/trees/ageing.ts';
+import { faults, grow, stream, type Genes, type Skeleton } from '../../../../web/src/tuner/trees/growth.ts';
+import { growForked, growPlume, plumeFaults } from '../../../../web/src/tuner/trees/plume.ts';
+import { genesAt, spireAt, spireGenes, type Species } from '../../../../web/src/tuner/trees/species.ts';
+import { growSpire, spireFaults } from '../../../../web/src/tuner/trees/spire.ts';
+import { tuftAt } from '../../../../web/src/tuner/trees/tufts.ts';
 import type { Out } from './out.ts';
 
-const WHAT = ['trees', 'big', 'small'] as const;
+const AGE_NAMES = ['Young', 'Half', 'Grown', 'Old', 'Ancient', 'Dead', 'Relic'];
+const TRIES = 6;
 
-/** The finest tiles of the map under a tile of the lattice (as far round it as its land is read), made and held by the page's own map. */
-export function finest(out: Out, face: number, ti: number, tj: number, fine = 1, wider = 0): TileKey[] {
-  const { lod, map } = planet();
-  const { plan } = worldMap(SEED);
-  const round = SHAPE.ring / (0.69 * CELL) + 16 + wider;
-  const at = (i: number, k: number) => (alongOf((i * TILE) / fine - round + (k / 4) * (TILE / fine + 2 * round)) + 1) / 2;
-  const ways: V3[] = [];
-  for (let a = 0; a <= 4; a++)
-    for (let c = 0; c <= 4; c++) {
-      const q = facePoint(face, at(ti, a), at(tj, c));
-      const n = Math.hypot(...q);
-      ways.push(aside([q[0] / n, q[1] / n, q[2] / n], map.radiusKm));
+/** `makeGrown`, as far as its skeleton (species.ts: said again here, its mesh left out). */
+function skeleton(species: Species, tree: number, age: number): { t: Skeleton; tries: number } {
+  const { build } = species, tuft = build.as === 'plume' ? tuftAt(species.genes, species.matter.frond!, build.plume, build.forked, age) : null;
+  const at = tuft ? tuft.genes : build.as === 'spire' ? spireGenes(species.genes, age, species.young, species.most) : genesAt(species.genes, age, species.young, species.most);
+  const spire = build.as === 'spire' ? spireAt(build.spire, age) : null;
+  let best: Skeleton | null = null;
+  let tries = 0;
+  while (tries < TRIES) {
+    const seed = Math.imul(species.seed, 7919) + tree * 101 + tries * 100003;
+    const r = stream(seed, 31);
+    const bell = () => (r() + r() + r()) / 1.5 - 1;
+    const v = bell();
+    const g: Genes = tree === 0 && tries === 0 ? at : { ...at, tall: at.tall * Math.exp(0.15 * v), wide: at.wide * Math.exp(-0.06 * v + 0.16 * bell()), foot: at.foot * Math.exp(0.2 * v + 0.08 * bell()), base: at.base * Math.exp(0.15 * bell()), lop: at.lop * (0.4 + 1.5 * r()), crook: at.crook * (0.4 + 1.3 * r()) };
+    const t = tuft ? (build.as === 'plume' && build.forked.forks ? growForked(seed, g, tuft.forked) : growPlume(seed, g, tuft.plume)) : spire ? growSpire(seed, g, spire) : grow(seed, g);
+    tries++;
+    const bad = (tuft ? plumeFaults : spire ? spireFaults : faults)(t, g);
+    if (!best || !bad.length) best = t;
+    if (!bad.length) break;
+  }
+  return { t: agedBy(best!, age, species.seed * 31 + tree), tries };
+}
+
+function told(t: Skeleton) {
+  const { joints, ...rest } = t, n = joints.length;
+  const sum = (f: (j: Skeleton['joints'][number]) => number) => joints.reduce((s, j) => s + f(j), 0);
+  const sums = [sum((j) => j.p[0]), sum((j) => j.p[1]), sum((j) => j.p[2]), sum((j) => j.r), sum((j) => j.parent), sum((j) => j.main), sum((j) => j.order), sum((j) => j.far), sum((j) => Number(!!j.bare)), sum((j) => Number(!!j.broke)), sum((j) => j.head ?? 0), sum((j) => j.sides.length)];
+  const some = Array.from({ length: 16 }, (_, k) => Math.floor((k * (n - 1)) / 15)).map((i) => ({ i, bare: false, broke: false, head: 0, ...joints[i]! }));
+  return { ...rest, n, sums, some };
+}
+
+export function grown(out: Out, folder: string): void {
+  const put = out.lines('grown');
+  const all = readFileSync(join(folder, 'species.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { world: number; kind: string; species: Species });
+  all.forEach(({ world, kind, species }, nth) => {
+    // (Each as it is described, grown; one in eight at every age, another tree of it, and a third where age breaks it.)
+    const which: [number, number][] = [[2, 0]];
+    if (nth % 8 === 0) for (let age = 0; age < 7; age++) which.push([age, 1], ...(age >= 4 ? ([[age, 2]] as [number, number][]) : []));
+    for (const [age, tree] of which) {
+      const { t, tries } = skeleton(species, tree, age);
+      put({ world, kind, age: AGE_NAMES[age], tree, tries, ...told(t) });
     }
-  const keys = tilesUnder(LEVELS, ways);
-  // (One held from before may be let go for another of them: then made again.)
-  for (let n = 0; n < 3 && !lod.holdsAll(keys); n++) for (const key of keys) {
-    if (lod.holdsAll([key])) continue;
-    if (n) console.log(`${key.level}-${key.face}-${key.i}-${key.j} made again`);
-    const water = new Float32Array(TILE_WATER);
-    const land = tileOf(plan, map, key, water);
-    if (!lod.add(key, land, -Infinity, water)) throw new Error('no room for a tile');
-    const name = `places/${SEED}/map/${key.level}-${key.face}-${key.i}-${key.j}`;
-    out.raw(`${name}.land`, land);
-    out.raw(`${name}.water`, water);
-  }
-  // (Seen at once, not faded in.)
-  lod.tick(0);
-  return keys;
-}
-
-/** A card that only takes down what it is told. */
-function taken(told: Record<string, unknown>) {
-  const put = (name: string, v: ArrayLike<number>) => (told[name] = Array.from(v));
-  return new Proxy({}, {
-    get: (_, how: string) => {
-      const m = /^uniform(\d|Matrix\d)(f|i|ui)v?$/.exec(how);
-      if (!m) throw new Error(`the card is asked ${how}`);
-      return (name: string, ...v: unknown[]) => {
-        if (how.startsWith('uniformMatrix')) return put(name, v[1] as number[]);
-        return put(name, how.endsWith('v') ? (v[0] as ArrayLike<number>) : (v as number[]));
-      };
-    },
-  }) as unknown as WebGL2RenderingContext;
-}
-const NAMES = new Proxy({}, { get: (_, name: string) => name }) as Record<string, WebGLUniformLocation>;
-
-/** The numbers told for a tile, for trees, big things and small ones. */
-export function given(out: Out, face: number, i: number, j: number, k: number): void {
-  const { map, turn, sea, ridges } = planet();
-  for (const [what, name] of WHAT.entries()) {
-    const fine = what === 2 ? FINE : 1;
-    const [ti, tj] = [Math.floor((i * fine) / TILE), Math.floor((j * fine) / TILE)];
-    const told: Record<string, unknown> = {};
-    const gl = taken(told);
-    const keys = finest(out, face, ti, tj, fine);
-    const f = tileFrame(face, ti, tj, fine);
-    const ways = readAt(face, ti, tj, fine);
-    landFrom(gl, NAMES, f.middle, ways[4]!, exactOf(ways, map.radiusKm, turn), 3000);
-    const n = Math.hypot(...f.middle);
-    const [look, lookIn] = [new Int32Array(3 * LOOK_COUNT), new Float32Array(3 * LOOK_COUNT)];
-    lookCells(lookPoint([f.middle[0] / n, f.middle[1] / n, f.middle[2] / n], points.radius), look, lookIn);
-    Object.assign(told, {
-      u_face: [face], u_first: [ti * TILE, tj * TILE], u_tile: [(ti + 0.5) * TILE, (tj + 0.5) * TILE], u_level: [LEVELS], u_what: [what], u_side: [1 / fine], u_cells: [CELLS * fine],
-      u_area: [Math.sqrt(f.metric[0] * f.metric[2] - f.metric[1] ** 2) / (fine * fine)], u_inLeaf: inLeaf(f.at), u_a: f.a, u_b: f.b, u_at: f.at,
-      u_lookCell: Array.from(look), u_lookIn: Array.from(lookIn), u_toMap: turn, u_land: [sea, ridges, map.land.lapse / 1000], u_sea: [sea],
-    });
-    out.parted(`places/${SEED}/${k}.${name}.numbers`, { ti, tj, metric: f.metric, tiles: keys.map((t) => [t.level, t.face, t.i, t.j]), told: Object.fromEntries(Object.entries(told).map(([a, b]) => [a, Array.from(b as number[])])) });
-  }
+  });
 }
