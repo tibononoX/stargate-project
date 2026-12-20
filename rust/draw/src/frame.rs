@@ -187,6 +187,8 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
+            // (Nothing lies drawn yet: its lists come with its drawing.)
+            "things" => {}
             "afar" => {
                 if self.with(p, base, None).is_some() {
                     self.trees.draw_far(p);

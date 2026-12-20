@@ -19,11 +19,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
@@ -204,7 +204,9 @@ for (const [n, { notes, texts }] of all) {
   const afar = [...texts.values()].flat().every((p) => p.startsWith('afar'));
   const dots = [...texts.values()].flat().every((p) => p.startsWith('dots'));
   const shadow = [...texts.values()].flat().every((p) => p.startsWith('shadow'));
-  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : shadow ? 'shadow' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
+  // (What only the things among the trees are drawn with, apart: their rocks' grain is theirs alone.)
+  const things = [...texts.values()].flat().every((p) => p.startsWith('things'));
+  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : shadow ? 'shadow' : things ? 'strewn' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
   else for (const [text, who] of texts) for (const p of who) put(`pass/${p}`, n, notes, parted(n, p, text));
 }
 
@@ -235,7 +237,7 @@ put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 const home = new Map();
 for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
 for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|ground|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
-for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet', 'afar', 'dots'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet', 'afar', 'dots', 'things'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
 
 for (const d of [made, ruled]) for (const f of readdirSync(d).filter((f) => f.endsWith('.wgsl'))) rmSync(join(d, f));
 const usesOf = new Map([...modules].map(([m, list]) => [m, new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`))]));

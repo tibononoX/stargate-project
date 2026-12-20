@@ -91,6 +91,8 @@ pub const FRAME: &[Pass] = &[
     Pass { name: "sort", programs: &["sort"], reads: &[Res::Packed, Res::Depth], into: Into::Lists(&[Res::Tiles, Res::Drawn, Res::Burning]), when: When::Always },
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
+    // (What lies among the trees, by its model's corners, on the land's colour.)
+    drawn("things", &["things"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (The trees by their corners, on the land's colour: where they are the nearest.)
     // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
     drawn("early", &["trees_early"], &[], &[], Some((Res::Depth, Deep::On))),

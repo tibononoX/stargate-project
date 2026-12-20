@@ -1,6 +1,7 @@
 // Today's rocks as they are made: `rocksOf` itself (rocks/make.ts), for some seeds in each bedrock. `rocks.jsonl`: what each mesh tells of itself, whole and in
 // few faces (how many numbers, each column's sum, a number made of all its bytes, eight corners whole; its triangles' count and a number made of them all).
 import { rocksOf, FORMS, CORNER, type Mesh } from '../../../../web/src/tuner/rocks/make.ts';
+import { grainBlocks } from '../../../../web/src/tuner/rocks/grain.ts';
 import type { Out } from './out.ts';
 
 const ROCKS = ['granite', 'basalt', 'sandstone', 'limestone', 'slate', 'quartz'] as const;
@@ -23,6 +24,9 @@ function told(m: Mesh | undefined) {
 
 export function rocks(out: Out): void {
   const put = out.lines('rocks');
+  // (Their grain: the two blocks, a number made of all the bytes of each.)
+  const g = grainBlocks();
+  out.lines('grain')({ relief: fnv(g.relief), marks: fnv(g.marks), n: g.relief.length });
   for (const seed of SEEDS)
     for (const rock of ROCKS) {
       const tint = 3 + ROCKS.indexOf(rock);

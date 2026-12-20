@@ -33,3 +33,5 @@ shady_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2 a_place:vec4 a_
 shady in v_mat:int:flat v_uv:vec2 v_k_shady:float:flat v_h:int:flat
 shadow_corners in a_corner:vec2 a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float
 shadow in v_p:vec3 v_centre:vec3 v_low:float v_how:vec4:flat v_radius:float:flat v_toward:vec3:flat v_gone:float:flat v_look_shadow:vec4:flat v_year:int:flat v_squash:vec3:flat
+things_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_place:vec4 a_how:vec4 a_own:vec4
+things in v_at:vec3 v_out:vec3 v_color:vec3 v_snow:float:flat v_shown:vec2:flat v_ground:vec4:flat v_over:vec2 v_spot:vec3 v_rocky:vec3 v_grows:vec4:flat v_moss:vec4:flat v_to:mat3:flat v_thin_things:float v_air_things:vec4 v_shine_things:vec4 v_blue:vec3 v_orange:vec3

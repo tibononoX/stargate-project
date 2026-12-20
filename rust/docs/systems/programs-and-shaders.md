@@ -23,9 +23,9 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 - `desk/src/watch.rs`
 - `desk/src/weigh.rs`
 
-**Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`; `Dxil`; `bound::made` (the blocks' structs, what each program binds); `Watch`, `Kept`, `weighed`.
+**Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`; `Dxil`; `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
 
-Door sum: `9e61d7c9`
+Door sum: `15b6bb95`
 
 ## In and out
 

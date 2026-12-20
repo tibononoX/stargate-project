@@ -12,11 +12,12 @@ A world's rocks and stones, as today's game makes them: ten forms in the world's
 - `forms/src/rocks/skin.rs`
 - `forms/src/rocks/breaks.rs`
 - `forms/src/rocks/whole.rs`
+- `forms/src/rocks/grain.rs`
 - `forms/tests/rocks.rs`
 
-**Door**: `rocks::whole`: `rocks_of` (a world's: `Quarried`, its `full` and `rough` meshes), `rock_mesh`, `rough_mesh`, `Mesh`, `CORNER`, `BED`; `rocks`: `Form`, `FORMS`, `STONES`, `BALLS`, `Style`, `style_of`.
+**Door**: `rocks::whole`: `rocks_of` (a world's: `Quarried`, its `full` and `rough` meshes), `rock_mesh`, `rough_mesh`, `Mesh`, `CORNER`, `BED`; `rocks`: `Form`, `FORMS`, `STONES`, `BALLS`, `Style`, `style_of`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `e4ad327c`
+Door sum: `7a25628b`
 
 ## In and out
 
@@ -33,12 +34,15 @@ As rocks are made (today's `rocks/make.ts`, moved line for line):
 
 Every sum is in today's order, and what today's code leaves to how its lists are kept is kept the same way (the corners round a corner in the order they are first met, a sort that leaves level ones as they came): one last place moves a corner.
 
+5. **Their grain** (`grain.rs`, today's `rocks/grain.ts`): two blocks of 64 numbers a side, four bytes a place, the same for every rock of every world: a soft noise and how it climbs along each axis; round spots strewn in space, a fleck's own number, two more soft noises. Each goes on past its sides. The card reads them in place of some forty sums a pixel, their smaller ones farther off (`smaller`: each place the mean of the eight over it).
+
 ## What is modular
 
 A bedrock: an arm of `style_of` and, where it breaks its own way, of `pieces_of` and `bedrock`. A form: one more of `Form`, its ball and its arm.
 
 ## What must hold
 
+- The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.
 - Five seeds' rocks in each of the six bedrocks, 540 meshes whole and in few faces, are today's to the bit: `a_world_s_rocks_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts rocks rust/answers`, from the repository's top).
 
 ## Why so
@@ -47,7 +51,7 @@ To the bit, as the trees: a rock is the same rock in both games, and a likeness 
 
 ## Cost
 
-33 ms for a world's ten rocks and eight rough ones, on one thread (measured over the test's 30 worlds).
+33 ms for a world's ten rocks and eight rough ones, on one thread (measured over the test's 30 worlds); the grain 30 ms, once.
 
 ## State
 

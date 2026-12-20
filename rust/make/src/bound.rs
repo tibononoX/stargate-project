@@ -19,6 +19,7 @@ fn binds(p: &Parsed, groups: std::ops::Range<u32>, into: &mut BTreeMap<(u32, u32
                     (ImageDimension::Cube, false) => "Cube",
                     (ImageDimension::D2, true) => "D2Array",
                     (ImageDimension::D2, false) => "D2",
+                    (ImageDimension::D3, false) => "D3",
                     _ => return Err(format!("{name}: a picture of {dim:?}")),
                 };
                 let of = match class {

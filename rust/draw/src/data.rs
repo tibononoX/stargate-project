@@ -85,6 +85,10 @@ impl Data {
             let dimension = (!crate::pictured::FINE.contains(&name)).then_some(wgpu::TextureViewDimension::D2Array);
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
+        // (The rocks' grain: a point each, till it is given, `Scene::grain`.)
+        for name in crate::strewn::GRAIN {
+            pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));
+        }
         // (The rings' pictures: a point each where no whole world has its own.)
         for (k, name) in crate::rings::NAMES.iter().enumerate() {
             let t = device.create_texture(&wgpu::TextureDescriptor {
@@ -177,6 +181,8 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         ("shaded", one("shaded", [Held, Held], Mip::Nearest, Some(wgpu::CompareFunction::LessEqual), 1)),
         ("paint", one("paint", [Repeat, Repeat], Mip::Linear, None, 8)),
         ("turned", one("turned", [Repeat, Repeat], Mip::Linear, None, 1)),
+        // (Round every way: a block of noise goes on past its sides.)
+        ("grained", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("grained"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
     ])
 }
 

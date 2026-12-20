@@ -62,3 +62,17 @@ fn a_world_s_rocks_are_today_s() {
     assert!(wrong.is_empty(), "{} of {meshes}:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
     assert_eq!(same as usize, meshes, "not all are today's to the bit");
 }
+
+/// The rocks' grain: its two blocks, to the byte.
+#[test]
+fn the_rocks_grain_is_today_s() {
+    let Some(all) = lines("grain.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let began = std::time::Instant::now();
+    let [relief, marks] = forms::rocks::grain::grain_blocks();
+    println!("the grain in {:.0} ms", 1000.0 * began.elapsed().as_secs_f64());
+    assert_eq!(json!({ "relief": bytes(relief.iter().copied()), "marks": bytes(marks.iter().copied()), "n": relief.len() }), all[0]);
+    assert_eq!(forms::rocks::grain::smaller(&relief, 64).len(), 4 * 32 * 32 * 32);
+}

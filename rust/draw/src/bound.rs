@@ -22,6 +22,8 @@ pub enum Shape {
     D2,
     D2Array,
     Cube,
+    /// A block: the rocks' grain.
+    D3,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {

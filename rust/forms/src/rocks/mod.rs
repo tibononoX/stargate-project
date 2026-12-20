@@ -2,6 +2,7 @@
 //! one another; its corners and its edges break off; then weather rounds it. Each bedrock breaks its own way, and each world has its own of them, by
 //! its seed: ten forms, four worn round, four as they broke, two of stones. Held to today's to the last place: `tests/rocks.rs`.
 pub mod breaks;
+pub mod grain;
 pub mod skin;
 pub mod solid;
 pub mod whole;

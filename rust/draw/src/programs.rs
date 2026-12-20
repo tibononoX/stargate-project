@@ -262,6 +262,13 @@ impl Order {
             Some(wgpu::VertexBufferLayout { array_stride: crate::trees::CORNER, step_mode: wgpu::VertexStepMode::Vertex, attributes: &corner }),
             Some(wgpu::VertexBufferLayout { array_stride: size_of::<crate::trees::Stood>() as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &stood }),
         ];
+        // (A thing's corner, nine numbers; a thing lying, twelve: draw/src/strewn.rs.)
+        let thing = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x3];
+        let lying = wgpu::vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
+        let of_things = [
+            Some(wgpu::VertexBufferLayout { array_stride: 36, step_mode: wgpu::VertexStepMode::Vertex, attributes: &thing }),
+            Some(wgpu::VertexBufferLayout { array_stride: 48, step_mode: wgpu::VertexStepMode::Instance, attributes: &lying }),
+        ];
         // (A tree of a group's picture: draw/src/pictured.rs.)
         let grouped = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4];
         let of_group = [Some(wgpu::VertexBufferLayout { array_stride: 32, step_mode: wgpu::VertexStepMode::Instance, attributes: &grouped })];
@@ -278,6 +285,7 @@ impl Order {
                     "trees" | "trees_early" | "shady" => &of_trees,
                     "bake" | "bake_twigs" => &of_trees[..1],
                     "afar" | "dots" | "shadow" => &of_trees[1..],
+                    "things" => &of_things,
                     "grouper" => &of_group,
                     _ => &[],
                 },
