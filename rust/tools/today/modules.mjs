@@ -19,11 +19,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf', painter: 'vf', sprigged: 'vf', specks: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant', painter: 'things-painter', sprigged: 'things-plant-picture', specks: 'things-speck' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
@@ -37,6 +37,12 @@ OWN_BY.afar = { ...OWN_OF, ...Object.fromEntries(AFAR.map((n) => [n, 'fa'])) };
 /** The trees seen as dots are told the same, and these of their own (forest.ts draw): in a block, `dts`. */
 const DOTS = ['u_window', 'u_cut', 'u_groupPage', 'u_kindTones'];
 OWN_BY.shadow = OWN_BY.afar;
+/** What a thing's picture is told as it is made (glThings.ts paint): how it is seen flat from one way, and its kind's own; in a block, `pn`. */
+const PAINT = ['u_view', 'u_right', 'u_up', 'u_pair', 'u_bush', 'u_rocky', 'u_wide', 'u_scale', 'u_meanLeaf', 'u_toneA', 'u_toneB', 'u_leaves', 'u_bloom', 'u_fruit', 'u_buds'];
+OWN_BY.painter = OWN_BY.sprigged = { ...OWN_OF, ...Object.fromEntries(PAINT.map((n) => [n, 'pn'])) };
+/** What the things seen by their pictures are told (glThings.ts draw): the plants' looks now, how far they are drawn, the window; in a block, `sp`. */
+const SPECKS = ['u_plantLooks', 'u_window', 'u_smooth'];
+OWN_BY.specks = { ...OWN_OF, ...Object.fromEntries(SPECKS.map((n) => [n, 'sp'])) };
 OWN_BY.dots = { ...OWN_BY.afar, ...Object.fromEntries(DOTS.map((n) => [n, 'dts'])) };
 /** A tree standing is told to the card by the processor here (world/src/woods.rs), not read by the card off its own lists: what today's text reads of
  *  `a_tree` is given whole, and what is no longer asked for is left out of the text (its lists, its windows). */
@@ -58,6 +64,18 @@ const GIVEN_DOTS = [[/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /,
   [/^const bool CONIFER_OF\[31\] = bool\[31\]\(([^)]*)\);/m, (_, list) => `const int CONIFER_OF[31] = int[31](${list.replace(/true/g, '1').replace(/false/g, '0')});`], [/CONIFER_OF\[kind \/ 7\] \? 1 : 0/, 'CONIFER_OF[kind / 7]'],
   // (Seen from the eye, as our own `u_see` takes it.)
   [/u_see \* vec4\(centre, 1\.0\)/, 'u_see * vec4(centre - u_eyeAt, 1.0)'], [/u_see \* vec4\(centre \+ cross\(toward, side\) \* r, 1\.0\)/, 'u_see * vec4(centre + cross(toward, side) * r - u_eyeAt, 1.0)']];
+/** A thing far off is told to the card by the processor (world/src/strewn.rs), as a thing near is: its foot and size, its turn, light and ground's slope,
+ *  its kind, cover and year's warmth, then its chance, how thick its wood is and how far its like are drawn. A speck is a square of our own, as a dot is; its depth, its ball's near
+ *  side's: how far that is, told in the place of today's depth. Seen from the eye, as our own `u_see` takes it. */
+const GIVEN_SPECKS = [[/layout\(location = 4\) in uvec4 a_thing;/, 'in vec4 a_place; in vec4 a_how; in vec4 a_own; in vec4 a_more;'], [/int kind = int\(a_thing\.y >> 24\);/, 'int kind = int(a_own.x + 0.5);'],
+  [/float size = sized\.x \+ sized\.y \* float\(\(a_thing\.y >> 16\) & 255u\) \/ 255\.0;/, 'float size = a_place.w;'], [/treeAt\(a_thing\.xyz\)/g, 'a_place.xyz'], [/treeSeen\(a_thing\.xyz\)/g, 'a_place.xyz'],
+  [/treeTurn\(a_thing\.xyz\)/g, 'vec3(a_how.x, a_how.y, a_more.x)'], [/treeGround\(a_thing\.xyz\)/g, 'normalize(vec3(-a_how.z, 1.0, -a_how.w))'], [/treeThick\(a_thing\.xyz\)/g, 'a_more.y'],
+  [/float south = float\(\(a_thing\.z >> 29\) & 1u\);/, 'int where = int(a_own.y + 0.5); float south = float((where >> 5) & 1);'], [/int cover = int\(\(a_thing\.z >> 24\) & 31u\);/, 'int cover = where & 31;'],
+  [/warmNow\(float\(a_thing\.w & 1023u\) \/ 8\.0 \+ -64\.0, float\(\(a_thing\.w >> 10\) & 255u\) \/ 8\.0, south\)/, 'warmNow(a_own.z, a_own.w, south)'], [/int\(\(a_thing\.w >> 18\) & 3u\)/, '(where >> 6)'],
+  // (How far they are drawn: the big ones and the small ones each their own, told with each.)
+  [/^uniform float u_reach;\n/m, ''], [/\bu_reach\b/g, 'a_more.z'],
+  [/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /, 'v_px = '], [/^flat out vec3 v_centre;/m, 'flat out vec3 v_centre; flat out float v_px;'], [/gl_PointCoord/g, 'v_on'], [/^flat in vec3 v_centre;/m, 'flat in vec3 v_centre; in vec2 v_on;'],
+  [/near\.z \/ max\(near\.w, 0\.01\) \* clip\.w/, 'max(near.w, 0.01)'], [/u_see \* vec4\(([^,()]+(?:\([^()]*\))?[^,()]*), 1\.0\)/g, 'u_see * vec4($1 - u_eyeAt, 1.0)']];
 const given = (text, more) => {
   let t = [...GIVEN, ...more].reduce((t, [a, b]) => t.replace(a, b), text);
   // Each function told at the head of a line, to its closing brace; those `main` never comes to, and then the uniforms nothing names, left out.
@@ -83,7 +101,7 @@ const textOf = (name, s) =>
   readFileSync(name === 'air' ? airText() : FOREST[name] ? join(root, 'worlds/places', `${FOREST[name]}.${s === 'v' ? 'vert' : 'frag'}`) : TOLD.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
     // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
     .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt')
-    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : name === 'shadow' ? given(t, GIVEN_SHADOW) : t));
+    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : name === 'shadow' ? given(t, GIVEN_SHADOW) : name === 'specks' ? given(t, GIVEN_SPECKS) : t));
 const passOf = (name, s, text) => ({ name: `${name}${s === 'v' ? '_corners' : ''}`, stage: s === 'v' ? 'vertex' : 'fragment', t: translated(text, { stage: s === 'v' ? 'vertex' : 'fragment', frame: 'fr', perDraw: OWN_BY[name] ?? OWN_OF }) });
 const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(([name, stages]) => [...stages].map((s) => passOf(name, s, textOf(name, s))));
 // The forest's, after the others: what one of its texts names as another's and tells otherwise (a corner's `landOpen` reads the land's shadow a point at a
@@ -205,13 +223,16 @@ for (const [n, { notes, texts }] of all) {
   const dots = [...texts.values()].flat().every((p) => p.startsWith('dots'));
   const shadow = [...texts.values()].flat().every((p) => p.startsWith('shadow'));
   // (What only the things among the trees are drawn with, apart: their rocks' grain is theirs alone.)
-  const things = [...texts.values()].flat().every((p) => p.startsWith('things'));
-  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : shadow ? 'shadow' : things ? 'strewn' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
+  const things = [...texts.values()].flat().every((p) => /^(?:things|painter|specks)/.test(p));
+  // (What only their pictures are made with, or only drawn with: each reads its own block.)
+  const painted = [...texts.values()].flat().every((p) => /^(?:painter|sprigged)/.test(p));
+  const specked = [...texts.values()].flat().every((p) => p.startsWith('specks'));
+  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : shadow ? 'shadow' : painted ? 'painted' : specked ? 'specked' : things ? 'strewn' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
   else for (const [text, who] of texts) for (const p of who) put(`pass/${p}`, n, notes, parted(n, p, text));
 }
 
 // The frame's numbers, all the passes' in one block; the game's own blocks.
-const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots|shadow)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
+const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots|shadow)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)) && !(/^(?:painter|sprigged)/.test(p.name) && PAINT.includes(u.name)) && !(p.name.startsWith('specks') && SPECKS.includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
 // (Ours: as far as the ground's textures are laid, m, whatever its edges: today's game draws its land another way low down, glTrial.ts ONCE_FROM.)
 uniforms.set('u_nearTo', { ...uniforms.get('u_parallax'), name: 'u_nearTo' });
 const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
@@ -227,6 +248,11 @@ put('blocks', 'Afar', '', laidOut('Afar', [...ofAfar.values()].sort((a, b) => a.
 // (A picture's own: bound by shaders/bake.wgsl; which of the pool it is of, with it.)
 const ofBake = new Map(passes.filter((p) => p.name.startsWith('bake')).flatMap((p) => p.t.uniforms).filter((u) => BAKE.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Bake', '', laidOut('Bake', [...ofBake.values()].sort((a, b) => a.name.localeCompare(b.name))).text.replace(/\n\}/, '\n  which: u32,\n}'));
+// (A thing's picture's own: bound by shaders/painted.wgsl; which kind it is of, with it. The specks' own: by shaders/specks.wgsl.)
+const ofPaint = new Map(passes.filter((p) => /^(?:painter|sprigged)/.test(p.name)).flatMap((p) => p.t.uniforms).filter((u) => PAINT.includes(u.name)).map((u) => [u.name, u]));
+put('blocks', 'Painted', '', laidOut('Painted', [...ofPaint.values()].sort((a, b) => a.name.localeCompare(b.name))).text.replace(/\n\}/, '\n  which: u32,\n}'));
+const ofSpecks = new Map(passes.filter((p) => p.name.startsWith('specks')).flatMap((p) => p.t.uniforms).filter((u) => SPECKS.includes(u.name)).map((u) => [u.name, u]));
+put('blocks', 'Specks', '', laidOut('Specks', [...ofSpecks.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 [...blocks.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => {
   put('blocks', b.name, '', blockText(b));
@@ -237,7 +263,7 @@ put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 const home = new Map();
 for (const [m, list] of modules) if (!m.startsWith('pass/')) for (const i of list) home.set(i.n, `made/${m}`);
 for (const f of readdirSync(join(root, 'world/rules')).filter((f) => f.endsWith('.wgsl') && !/^(?:tile|cube|noise|boundLists|kit_airless|places|roof|under|lies|ground|sums_card)/.test(f))) for (const n of items(readFileSync(join(root, 'world/rules', f), 'utf8')).keys()) home.set(n, f.replace('.wgsl', ''));
-for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet', 'afar', 'dots', 'things'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
+for (const f of readdirSync(join(root, 'draw/shaders')).filter((f) => f.endsWith('.wgsl'))) for (const n of items(readFileSync(join(root, 'draw/shaders', f), 'utf8')).keys()) if (['bound', 'planet', 'afar', 'dots', 'things', 'specks', 'painted', 'plants'].includes(f.replace('.wgsl', ''))) home.set(n, f.replace('.wgsl', ''));
 
 for (const d of [made, ruled]) for (const f of readdirSync(d).filter((f) => f.endsWith('.wgsl'))) rmSync(join(d, f));
 const usesOf = new Map([...modules].map(([m, list]) => [m, new Set(list.flatMap((i) => (i.text.replace(/\/\/[^\n]*/g, '').match(/(?<!\.)\b[A-Za-z_]\w*/g) ?? []).map((w) => home.get(w))).filter((h) => h && h !== `made/${m}`))]));

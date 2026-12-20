@@ -114,6 +114,18 @@ impl Things {
     pub fn count(&self) -> (u32, usize) {
         (self.lots.iter().map(|l| l.count).sum(), self.lots.len())
     }
+    /// A kind's model once, as one of its pictures' sides.
+    pub(crate) fn draw_side(&self, p: &mut wgpu::RenderPass<'_>, kind: usize, side: u32) {
+        let Some(Some(m)) = self.models.get(kind) else { return };
+        p.set_vertex_buffer(0, m.corners.slice(..));
+        match &m.index {
+            Some((index, format)) => {
+                p.set_index_buffer(index.slice(..), *format);
+                p.draw_indexed(0..m.count, 0, side..side + 1);
+            }
+            None => p.draw(0..m.count, side..side + 1),
+        }
+    }
     /// Those drawn by the things' program, or the plants.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, plants: bool) {
         let Some(lying) = &self.lying else { return };

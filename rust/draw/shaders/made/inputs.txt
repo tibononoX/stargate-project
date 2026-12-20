@@ -37,3 +37,9 @@ things_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_place:vec4 a_how:vec4 a_ow
 things in v_at:vec3 v_out:vec3 v_color:vec3 v_snow:float:flat v_shown:vec2:flat v_ground:vec4:flat v_over:vec2 v_spot:vec3 v_rocky:vec3 v_grows:vec4:flat v_moss:vec4:flat v_to:mat3:flat v_thin_things:float v_air_things:vec4 v_shine_things:vec4 v_blue:vec3 v_orange:vec3
 plant_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_mat:vec3 a_place:vec4 a_how:vec4 a_own:vec4
 plant in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_how:vec4:flat v_at:vec3 v_k_plant:float:flat v_h:int:flat v_leaf:vec3:flat v_air_plant:vec4 v_shine_plant:vec4
+painter_corners in a_at:vec3 a_out:vec3 a_color:vec3
+painter in v_out:vec3 v_color:vec3 v_spot:vec3
+sprigged_corners in a_at:vec3 a_normal:vec3 a_colour:vec3 a_mat:vec3
+sprigged in v_local:vec3 v_normal:vec3 v_colour:vec3 v_mat:int:flat v_uv:vec2 v_k_sprigged:float:flat v_high:float
+specks_corners in a_place:vec4 a_how:vec4 a_own:vec4 a_more:vec4
+specks in v_centre:vec3:flat v_on:vec2 v_ball:vec4:flat v_to:mat3:flat v_right:vec3:flat v_up:vec3:flat v_cell:vec4:flat v_lies:vec2:flat v_tintA:vec3:flat v_tintB:vec3:flat v_much:vec2:flat v_snow:float:flat v_shown:vec2:flat v_air_specks:vec4 v_shine_specks:vec4 v_blue:vec3 v_orange:vec3

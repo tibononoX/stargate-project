@@ -23,6 +23,8 @@ pub struct Quarry {
     asked: Option<Asked<Quarried>>,
     /// The plants among them: their years.
     pub sprigs: crate::sprigs::Sprigs,
+    /// The kinds whose pictures are still to be painted, once their models are on the card.
+    unpainted: Vec<usize>,
 }
 
 impl Quarry {
@@ -40,11 +42,27 @@ impl Quarry {
             });
             Quarried { rocks: rocks_of(rock, seed, ROCK_TINT).full, grain, plants: crate::sprigs::made() }
         });
-        Quarry { asked: Some(asked), sprigs: crate::sprigs::Sprigs::new(seed) }
+        Quarry { asked: Some(asked), sprigs: crate::sprigs::Sprigs::new(seed), unpainted: Vec::new() }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
         self.asked.is_some()
+    }
+    /// Whether some kinds' pictures are still to be painted.
+    pub fn unpainted(&self) -> bool {
+        !self.unpainted.is_empty()
+    }
+    /// Its kinds' pictures painted, `most` of them at a time, once what paints them is there. True: none is left.
+    pub fn paint(&mut self, card: &Card, scene: &mut Scene, most: usize) -> bool {
+        for _ in 0..most {
+            let Some(kind) = self.unpainted.last().copied() else { break };
+            let plant = matches!(things::model_of(kind), Model::Plant(_));
+            if !scene.thing_pictured((&card.device, &card.queue), (kind, plant), things::MANY as u32, &self.sprigs.painted(kind), self.sprigs.ball(kind)) {
+                break;
+            }
+            self.unpainted.pop();
+        }
+        self.asked.is_none() && self.unpainted.is_empty()
     }
     /// Its rocks, once made, onto the card, with their grain and the tuft.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
@@ -62,6 +80,7 @@ impl Quarry {
                     }
                 }
                 self.sprigs.put(card, scene, &q.plants);
+                self.unpainted = (0..things::MANY).rev().collect();
                 let sizes = |k: usize| -> Vec<&[u8]> { q.grain[k].iter().map(Vec::as_slice).collect() };
                 let _ = scene.grain(&card.device, &card.queue, SIDE as u32, [&sizes(0), &sizes(1)]);
             }

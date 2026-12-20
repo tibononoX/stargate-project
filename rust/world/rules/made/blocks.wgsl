@@ -270,6 +270,31 @@ struct Bake {
   which: u32,
 }
 
+struct Painted {
+  u_bloom: vec4f,
+  u_buds: f32,
+  u_bush: f32,
+  u_fruit: vec4f,
+  u_leaves: f32,
+  u_meanLeaf: vec3f,
+  u_pair: vec2i,
+  u_right: vec3f,
+  u_rocky: f32,
+  u_scale: f32,
+  u_toneA: vec3f,
+  u_toneB: vec3f,
+  u_up: vec3f,
+  u_view: mat4x4f,
+  u_wide: f32,
+  which: u32,
+}
+
+struct Specks {
+  u_plantLooks: array<vec4f, 86>,
+  u_smooth: f32,
+  u_window: vec2f,
+}
+
 @group(0) @binding(0) var<uniform> fr: Frame;
 
 struct Gate_ {

@@ -10,8 +10,6 @@ const CONIFER_OF: array<i32, 31> = array<i32, 31>(1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 
 // picture (1); how it lies on the screen; the sun's way in its frame; its leaves' tint.
 var<private> v_its: vec4u;
 
-var<private> v_px: f32;
-
 // Its light in the shade; how much more in the sun; the air's own; how high in it its neighbours' shade begins (8 bits, of its ball: -1.5 to 1), how much of the
 // sun's light it has wherever it faces, the light let through its leaves (8, to 2), its kind's place by its half of the planet (8: YEAR_PIXEL_GLSL), how
 // many of its leaves are on it (8).
@@ -127,8 +125,6 @@ fn in30(c: vec3f) -> u32 {
   let k: vec3u = vec3u(sqrt(clamp(c * 0.25, vec3f(0.0), vec3f(1.0))) * 1023.0 + 0.5);
   return (k.x | (k.y << 10u)) | (k.z << 20u);
 }
-
-var<private> v_on: vec2f;
 
 // Three numbers, 0 to 4, in one of 30 bits, by their roots: as fine in the dark.
 fn from30(v: u32) -> vec3f {

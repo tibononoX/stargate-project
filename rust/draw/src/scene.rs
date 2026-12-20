@@ -50,8 +50,10 @@ pub struct Scene {
     pub(crate) aside: Aside,
     /// A world's trees on the card, and those standing in view.
     pub trees: crate::trees::Trees,
-    /// What lies among the trees: the kinds' models, those lying this frame.
+    /// What lies among the trees: the kinds' models, those lying this frame; their pictures, once made; those far off, by the tile.
     pub things: crate::strewn::Things,
+    pub(crate) specks: Option<crate::specks::Specks>,
+    pub far_things: crate::specks::Tiles,
     /// The sun's maps of the trees, once they are drawn.
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
@@ -104,6 +106,8 @@ impl Scene {
             pictured: None,
             suns: None,
             things: Default::default(),
+            specks: None,
+            far_things: Default::default(),
             land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
@@ -137,6 +141,7 @@ impl Scene {
         (self.given, self.data) = (given, data);
         // (The trees' pictures are another world's: made again as its own come.)
         self.pictured = None;
+        self.specks = None;
         self.suns = None;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {

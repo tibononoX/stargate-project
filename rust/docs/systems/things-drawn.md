@@ -14,10 +14,19 @@ What lies and grows among the trees, on the card and in the picture: rocks, bush
 - `draw/shaders/plants.wgsl`
 - `draw/shaders/pass/plant.wgsl`
 - `draw/shaders/pass/plant_corners.wgsl`
+- `draw/src/specks.rs`
+- `draw/shaders/specks.wgsl`
+- `draw/shaders/pass/specks.wgsl`
+- `draw/shaders/pass/specks_corners.wgsl`
+- `draw/shaders/painted.wgsl`
+- `draw/shaders/pass/painter.wgsl`
+- `draw/shaders/pass/painter_corners.wgsl`
+- `draw/shaders/pass/sprigged.wgsl`
+- `draw/shaders/pass/sprigged_corners.wgsl`
 
-**Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`; `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, whether it is a plant), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`, its two programs (`things`: rocks, stones, the tuft; `plant`: the plants, each kind's own numbers in the trees' list from `trees::PLANTS_AT` on).
+**Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`; `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, whether it is a plant), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`, its two programs (`things`: rocks, stones, the tuft; `plant`: the plants, each kind's own numbers in the trees' list from `trees::PLANTS_AT` on; `specks`: those past their models' reach, by their pictures). Their pictures (`specks.rs`): `Scene::thing_pictured` (a kind's, painted into its layer: its own numbers, `made::Painted`, its ball), `Scene::things_specks` (what the specks are told, `made::Specks`), `Scene::things_pictures`; `Scene.far_things` (`specks::Tiles`): `put`, `gone`, `show`, `count`; `specks::Far` (a thing far off), `FRAMES`, `PX`, `SIZES`, `LIST`, `NAMES`, `OWN`, `painted`.
 
-Door sum: `200b8f22`
+Door sum: `7ee07524`
 
 ## In and out
 
@@ -30,6 +39,8 @@ A thing's model is drawn by today's own program for it (`things-model`, through 
 Who puts them there is a world flown over ([its page](a-world-flown-over.md): `desk/src/quarry.rs`, `desk/src/lying.rs`): the world's ten rocks made on a job's thread with the grain's blocks, put on the card with the tuft's model as they come; each beat the big things and the small ones of the tiles near (`world::strewn`) that are in view and near enough to be a model (its ball some 22 px across; 10 for what is thin) listed, sorted into a draw a kind. What the frame tells the program is the moment's (`world/src/moment/things.rs`: the rocks' paint by bedrock, how much grows on them, which side is shaded at this latitude, a metre's pixels, the eye's frame for the look's noises).
 
 The 32 plants are drawn by a program of their own (today's `things-plant`: `made/pass_plant*`; `shaders/plants.wgsl`, `pass/plant*.wgsl`), a tree's but for where it stands: a plant's corner is as its maker leaves it (twelve numbers), it lies as any thing does, and its kind's own numbers (its bark, its crown, its year's look now in each half of the planet, its flowers in its world's colour) are read in the trees' list after the trees' own, told again as the season goes on (`desk/src/sprigs.rs`: the models made on the rocks' job, each corner told once; the small plants in their fewer faces, today's `FEWER`). The frame tells it the world's leaves against the flora's (`u_leaves`, `Seasons::leaves`).
+
+Past where its model is drawn a thing is drawn by its pictures (the program `specks`, in the same pass; today's `things-speck`, `made/pass_specks*`, `made/specked`): a square turned to the eye, as wide as its ball is seen, at its ball's near side's depth, each pixel read off the three pictures round the eye's way and lit as the model is; it fades in where the model gives way, and out as it gets under a pixel or nears the end of its kind's reach (3 km for the big ones, 250 m for the small: told with each thing). Today's text reads a thing off the card's own lists; here the processor tells it whole (`tools/today/modules.mjs` `GIVEN_SPECKS`), and its point is a square of four corners, as a tree's dot is. The pictures (`specks.rs`): a layer a kind, 8 by 8 ways of 32 px, five sizes, painted once a world on the card, four times as fine then made smaller (the trees' `mean4`, `mean2`): a rock, a stone or the tuft by `painter` (with the rocks' grain), a plant by `sprigged` (today's `things-painter`, `things-plant-picture`), each side's own numbers in a list (`paintsOf`). Who tells: `desk/src/quarry.rs` paints two kinds a beat once the models are on the card; `desk/src/specked.rs` keeps the tiles of the things far off, the big ones' and the small ones', each made on a job's thread and kept on the card, shown while in view ([a world flown over](a-world-flown-over.md)).
 
 ## What is modular
 
@@ -49,4 +60,4 @@ Not measured: nothing is drawn with it yet.
 
 ## State
 
-2026-12-20: a world's rocks and stones and the grass tuft lie drawn near, where today's do (the ground view beside today's taken with all it draws: the same stones at the same places). Not yet (plan, part 06, step h, 3): the plants are drawn too (the ground view: a bush and shrubs where today's stand; small ones are hidden by today's grass in the picture it is compared with); their pictures and specks farther off (a thing is gone past its model's reach), their shadows.
+2026-12-20: a world's rocks and stones, the grass tuft and the 32 plants lie drawn near, where today's do (the ground view beside today's taken with all it draws: the same stones at the same places, a bush and shrubs where today's stand), and past their models' reach by their pictures (stones and rocks far among the trees); the `things` pass takes 0.41 ms at 2560 x 1440. The small plants and the specks are not yet compared closely with today's: today's grass hides most of them in the picture taken with all it draws. Not yet (plan, part 06, step h, 3): their shadows on the sun's maps; a thing hidden behind hills or thick woods is still drawn where it is in view.

@@ -16,6 +16,7 @@ pub mod strewn;
 pub mod suns;
 pub mod pictures;
 pub mod programs;
+pub mod specks;
 pub mod rings;
 pub mod scene;
 pub mod shade;

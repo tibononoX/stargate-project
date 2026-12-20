@@ -60,7 +60,11 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 /// The way a picture of the grid is seen from, and its frame: its right and its up.
 pub fn frame_at(i: u32, j: u32) -> [[f64; 3]; 3] {
-    let at = |k: u32| -1.0 + 2.0 * f64::from(k) / f64::from(FRAMES - 1);
+    frame_of(i, j, FRAMES)
+}
+/// The same among so many ways a side.
+pub fn frame_of(i: u32, j: u32, frames: u32) -> [[f64; 3]; 3] {
+    let at = |k: u32| -1.0 + 2.0 * f64::from(k) / f64::from(frames - 1);
     let (u, v) = (at(i), at(j));
     let (x, z) = (0.5 * (u + v), 0.5 * (u - v));
     let way = unit([x, 1.0 - x.abs() - z.abs(), z]);
@@ -69,7 +73,7 @@ pub fn frame_at(i: u32, j: u32) -> [[f64; 3]; 3] {
     [way, right, cross(way, right)]
 }
 /// A picture drawn into, begun anew.
-fn onto(view: &wgpu::TextureView) -> Option<wgpu::RenderPassColorAttachment<'_>> {
+pub(crate) fn onto(view: &wgpu::TextureView) -> Option<wgpu::RenderPassColorAttachment<'_>> {
     let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
     Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops })
 }
@@ -167,47 +171,48 @@ impl Pictured {
                 }
             }
         }
-        self.smaller(device, encoder, (programs, shared, data), (into, layer), 0..sizes);
+        smaller(device, encoder, (programs, shared, data), &self.first, (into, layer), 0..sizes);
     }
+}
 
-    /// A layer's sizes made: the first (0) from what was drawn fine, each point the mean of sixteen; each of the others from the one before.
-    fn smaller(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, (programs, shared, data): (&Programs, &[wgpu::BindGroup; 3], &Data), (into, layer): (&[wgpu::Texture; 2], u32), sizes: core::ops::Range<u32>) {
-        let get = |name| match programs.get(name, None) {
-            Some(Made::Draws(p)) => Some(p),
-            _ => None,
+/// A layer's sizes made: the first (0) from what was drawn fine (`first`: the group that reads it), each point the mean of sixteen; each of the others
+/// from the one before.
+pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, (programs, shared, data): (&Programs, &[wgpu::BindGroup; 3], &Data), first: &wgpu::BindGroup, (into, layer): (&[wgpu::Texture; 2], u32), sizes: core::ops::Range<u32>) {
+    let get = |name| match programs.get(name, None) {
+        Some(Made::Draws(p)) => Some(p),
+        _ => None,
+    };
+    let (Some(mean4), Some(mean2)) = (get("mean4"), get("mean2")) else { return };
+    let layer_at = |t: &wgpu::Texture, size: u32| {
+        t.create_view(&wgpu::TextureViewDescriptor {
+            dimension: Some(wgpu::TextureViewDimension::D2),
+            base_mip_level: size,
+            mip_level_count: Some(1),
+            base_array_layer: layer,
+            array_layer_count: Some(1),
+            ..Default::default()
+        })
+    };
+    let Some(own) = made::PROGRAMS.iter().find(|p| p.name == "mean2").map(|p| p.own) else { return };
+    for size in sizes {
+        let onto_these = [layer_at(&into[0], size), layer_at(&into[1], size)];
+        let from = (size > 0).then(|| {
+            let views = [layer_at(&into[0], size - 1), layer_at(&into[1], size - 1)];
+            let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
+            Source { data, pictures: None, draws: None, own: None, but: &but }.group(device, "a size of a tree's pictures", &programs.own["mean2"], own)
+        });
+        let group = match &from {
+            None => first,
+            Some(Ok(g)) => g,
+            Some(Err(_)) => return,
         };
-        let (Some(mean4), Some(mean2)) = (get("mean4"), get("mean2")) else { return };
-        let layer_at = |t: &wgpu::Texture, size: u32| {
-            t.create_view(&wgpu::TextureViewDescriptor {
-                dimension: Some(wgpu::TextureViewDimension::D2),
-                base_mip_level: size,
-                mip_level_count: Some(1),
-                base_array_layer: layer,
-                array_layer_count: Some(1),
-                ..Default::default()
-            })
-        };
-        let Some(own) = made::PROGRAMS.iter().find(|p| p.name == "mean2").map(|p| p.own) else { return };
-        for size in sizes {
-            let onto_these = [layer_at(&into[0], size), layer_at(&into[1], size)];
-            let from = (size > 0).then(|| {
-                let views = [layer_at(&into[0], size - 1), layer_at(&into[1], size - 1)];
-                let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-                Source { data, pictures: None, draws: None, own: None, but: &but }.group(device, "a size of a tree's pictures", &programs.own["mean2"], own)
-            });
-            let group = match &from {
-                None => &self.first,
-                Some(Ok(g)) => g,
-                Some(Err(_)) => return,
-            };
-            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a tree's pictures, smaller"), color_attachments: &[onto(&onto_these[0]), onto(&onto_these[1])], ..Default::default() });
-            p.set_pipeline(if size == 0 { mean4 } else { mean2 });
-            for (g, shared) in shared.iter().enumerate() {
-                p.set_bind_group(g as u32, shared, &[]);
-            }
-            p.set_bind_group(3, group, &[]);
-            p.draw(0..3, 0..1);
+        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a tree's pictures, smaller"), color_attachments: &[onto(&onto_these[0]), onto(&onto_these[1])], ..Default::default() });
+        p.set_pipeline(if size == 0 { mean4 } else { mean2 });
+        for (g, shared) in shared.iter().enumerate() {
+            p.set_bind_group(g as u32, shared, &[]);
         }
+        p.set_bind_group(3, group, &[]);
+        p.draw(0..3, 0..1);
     }
 }
 
@@ -294,7 +299,7 @@ impl crate::scene::Scene {
                 let to = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..into.as_image_copy() };
                 encoder.copy_texture_to_texture(from.as_image_copy(), to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
             }
-            p.smaller(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data), (&p.far, layer), 1..SIZES);
+            smaller(device, &mut encoder, (&self.programs, &self.groups.shared, &self.data), &p.first, (&p.far, layer), 1..SIZES);
             queue.submit([encoder.finish()]);
         }
         true

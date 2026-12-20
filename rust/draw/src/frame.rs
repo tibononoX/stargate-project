@@ -202,6 +202,11 @@ impl Scene {
                     self.trees.draw_far(p);
                 }
             }
+            "specks" => {
+                if self.with(p, base, None).is_some() {
+                    self.far_things.draw(p);
+                }
+            }
             "dots" => {
                 if self.with(p, base, None).is_some() {
                     self.trees.draw_tiles(p);

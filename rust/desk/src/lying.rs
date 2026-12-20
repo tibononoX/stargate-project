@@ -8,10 +8,15 @@ use world::patch::trees::What;
 use world::strewn::Strewn;
 use world::worlds::Placed;
 
+use std::sync::Arc;
+
 use crate::card::Card;
+use crate::specked::{Asks, Specked};
 
 /// How many lying things there is room for from the first.
 const MOST: usize = 8192;
+/// How far the big things and the small ones are drawn at all, by their pictures, m (today's `things` of its detail, 3 km; `SMALL_REACH`).
+const FAR: [f64; 2] = [3000.0, 250.0];
 /// How far the big things and the small ones are looked for at the most, m.
 const REACH: [f64; 2] = [420.0, 60.0];
 
@@ -24,27 +29,42 @@ pub struct Lying {
     lists: Vec<(usize, Lain)>,
     lain: Vec<Lain>,
     lots: Vec<Lot>,
+    /// Those far off, the big ones and the small ones, by the tile; the tiles shown this beat.
+    far: [Specked; 2],
+    shown: Vec<u64>,
 }
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY) }
+        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096) }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
         self.quarry.waits()
+    }
+    /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
+    pub fn waits_far(&self) -> bool {
+        self.quarry.unpainted() || self.far.iter().any(Specked::waits)
     }
     /// Its rocks, once made, onto the card, with their grain and the tuft.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
         self.quarry.taken(card, scene);
     }
 
-    /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away; `in_view`: whether a ball of the chart is; `all`: every tile
-    /// near made now, none left for later.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, (at, chart, eye): (&At, &Chart, [f64; 3]), focal: f64, in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later): (bool, f64, f64)) {
+    /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
+    /// the picture's size; `in_view`: whether a ball of the chart is; `all`: every tile near made now, none left for later.
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later): (bool, f64, f64)) {
         self.taken(card, scene);
-        self.quarry.sprigs.looks(&card.queue, scene, phase, later);
+        self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
+        self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
+        // (Those far off: none from higher than any of its kind is drawn.)
+        self.shown.clear();
+        for (far, most) in self.far.iter_mut().zip(FAR) {
+            let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, in_view, &mut self.shown);
+        }
+        scene.far_things.show(&self.shown);
         // (No farther than the widest of each may still be its model.)
         let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
         let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
@@ -60,15 +80,7 @@ impl Lying {
             if off > self.far(t.kind, t.size, focal) || !in_view(middle, ball.radius * t.size) {
                 continue;
             }
-            let place = (u32::from(t.cover) | u32::from(t.south) << 5 | u32::from(t.snow) << 6) as f32;
-            lists.push((
-                t.kind,
-                Lain {
-                    place: [x as f32, t.foot as f32, z as f32, t.size as f32],
-                    how: [t.turn as f32, t.light as f32, lean[0] as f32, lean[1] as f32],
-                    own: [t.kind as f32, place, t.warm[0] as f32, t.warm[1] as f32],
-                },
-            ));
+            lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
         }
         lists.sort_unstable_by_key(|l| l.0);
         self.lain.clear();

@@ -2123,6 +2123,10 @@ fn frameOf(d: vec3f, right: ptr<function, vec3f>, up: ptr<function, vec3f>) {
   *up = cross(d, (*right));
 }
 
+var<private> v_px: f32;
+
+var<private> v_on: vec2f;
+
 // Each leaf's own number (make.ts treeOf, loose: when it falls, whether it flowers or fruits: its year, treeYear.ts), its half of the planet.
 var<private> v_k_shady: f32;
 

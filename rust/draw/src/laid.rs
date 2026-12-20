@@ -22,6 +22,9 @@ static THINGS: [Laid; 2] = [laid(36, Vertex, &THING), laid(48, Instance, &LYING)
 const SPRIG: [Attribute; 4] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x3];
 const SPRUNG: [Attribute; 3] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4];
 static PLANTS: [Laid; 2] = [laid(48, Vertex, &SPRIG), laid(48, Instance, &SPRUNG)];
+// (A thing seen by its pictures: lying as any, then its chance and how thick its wood is. A thing's corners as its pictures are made.)
+const SPECK: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
+static SPECKS: [Laid; 1] = [laid(64, Instance, &SPECK)];
 // (A tree of a group's picture: pictured.rs.)
 const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
@@ -35,6 +38,9 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "afar" | "dots" | "shadow" => &TREES[1..],
         "things" => &THINGS,
         "plant" => &PLANTS,
+        "specks" => &SPECKS,
+        "painter" => &THINGS[..1],
+        "sprigged" => &PLANTS[..1],
         "grouper" => &GROUP,
         _ => &[],
     }

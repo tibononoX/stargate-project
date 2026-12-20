@@ -1,0 +1,25 @@
+//! uses: bound, piece, specks, made/pass_specks_corners
+
+const SPECK_SQUARE_: array<vec2f, 4> = array<vec2f, 4>(vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(1.0, 1.0));
+
+// A thing lying far, seen by its pictures: all it can know worked out here, once a corner; its square as wide as today's point, so many pixels, at
+// its ball's near side's depth (how far that is, told in the place of today's depth).
+@vertex
+fn corners(s: Speck) -> Specked {
+  a_place = s.a_place;
+  a_how = s.a_how;
+  a_own = s.a_own;
+  a_more = s.a_more;
+  main_();
+  let c: vec2f = SPECK_SQUARE_[s.corner];
+  var at: vec4f = gl_Position;
+  if (all(at == vec4f(2.0, 2.0, 2.0, 1.0))) {
+    at = vec4f(2.0, 2.0, NEAREST_, 1.0);
+  } else {
+    at = vec4f(at.x + c.x * v_px / sp.u_window.x * at.w, -(at.y + c.y * v_px / sp.u_window.y * at.w), NEAREST_ * at.w / at.z, at.w);
+  }
+  // (Where a pixel is on it: as today's point has it, from its left, from its top.)
+  let on: vec2f = vec2f(0.5 + 0.5 * c.x, 0.5 - 0.5 * c.y);
+  return Specked(at, v_centre, v_ball, v_to[0], v_to[1], v_to[2], v_right, v_up, v_cell, vec4f(v_lies, v_much), vec4f(v_tintA, v_snow), v_tintB, v_shown, v_air_specks, v_shine_specks, vec4f(v_blue, on.x), vec4f(v_orange, on.y));
+}
+var<private> gl_Position: vec4f;
