@@ -49,6 +49,8 @@ draw painter pass/painter_corners pass/painter
 draw sprigged pass/sprigged_corners pass/sprigged
 # The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
 draw shady pass/shady_corners pass/shady
+draw rockshade pass/rockshade_corners pass/rockshade
+draw plantshade pass/plantshade_corners pass/plantshade
 draw shadow pass/shadow_corners pass/shadow
 # A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
 draw bake pass/bake_corners pass/bake

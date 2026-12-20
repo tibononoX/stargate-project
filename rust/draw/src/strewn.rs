@@ -129,8 +129,12 @@ impl Things {
     /// Those drawn by the things' program, or the plants.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, plants: bool) {
         let Some(lying) = &self.lying else { return };
+        self.draw_with(p, plants, lying, &self.lots);
+    }
+    /// Some of them, told in a list of their own (`lying`, by `lots`): those the things' program draws, or the plants.
+    pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, plants: bool, lying: &wgpu::Buffer, lots: &[Lot]) {
         let each = size_of::<Lain>() as u64;
-        for l in &self.lots {
+        for l in lots.iter().filter(|l| l.count > 0) {
             let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.plant == plants)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
             p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));

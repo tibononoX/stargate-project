@@ -89,11 +89,13 @@ impl Forest {
                 }
                 stood.push(s);
             }
-            scene.trees_shade_near(card, points, &d.see, (stood, runs));
+            let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach + ROUND), false) } else { (&[][..], &[][..]) };
+            scene.trees_shade_near(card, points, &d.see, (stood, runs), lying);
         }
         if let Some(d) = &draws[1] {
             self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
-            scene.trees_shade_far(card, points, &d.see, tiles);
+            let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach), true) } else { (&[][..], &[][..]) };
+            scene.trees_shade_far(card, points, &d.see, tiles, lying);
         }
     }
     /// What the land is told of the woods' crowns, when it has changed: once.

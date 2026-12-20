@@ -403,3 +403,27 @@ fn litLight_things(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: 
 fn litBy_things(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
   return richer(litLight_things(col, litFacing(facing, foliage), up, foliage, ao, through, open_));
 }
+
+var<private> v_thin_rockshade: f32;
+
+// From its own frame to the world's: turned, then laid_rockshade as its ground lies (g: its way up), if it lies (laidOf: the same for whoever walks; A CHANGE TO ONE IS A
+// CHANGE TO THE OTHER). A rock came to rest a little aslant, each its own way; where
+// the bedrock itself shows, its beds lie the same way all round there, and lean with the slope by half.
+fn laid_rockshade(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
+  var turn = turn_in;
+  var g = g_in;
+  if (kind == 8) {
+    g = normalize(g + vec3f(0.0, 1.0, 0.0));
+    turn *= 0.05;
+  } else if ((kind >= 1 && kind <= 8)) {
+    g = normalize(g + 0.16 * vec3f(sin(7.0 * turn), 0.0, cos(7.0 * turn)));
+  }
+  let c: f32 = cos(turn);
+  let s: f32 = sin(turn);
+  let spin: mat3x3f = mat3x3f(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
+  if (!(kind == 1 || kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 11 || kind == 12)) {
+    return spin;
+  }
+  let x: vec3f = normalize(vec3f(g.y, -g.x, 0.0));
+  return mat3x3f(x, g, cross(x, g)) * spin;
+}

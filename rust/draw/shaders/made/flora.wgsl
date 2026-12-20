@@ -3248,3 +3248,270 @@ fn lampsOn_1_plant(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
 fn lampsOn_2_plant(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   return lampsOn_1_plant(rel, n, wrap, gateLight_2(at, n));
 }
+
+// How many pixels a metre is, a metre from the eye (0: all of it drawn, however far).
+var<private> v_k_plantshade: f32;
+
+// From its own frame to the world's: turned, then laid_plantshade as its ground lies (g: its way up), if it lies (laidOf: the same for whoever walks; A CHANGE TO ONE IS A
+// CHANGE TO THE OTHER). A rock came to rest a little aslant, each its own way; where
+// the bedrock itself shows, its beds lie the same way all round there, and lean with the slope by half.
+fn laid_plantshade(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
+  var turn = turn_in;
+  var g = g_in;
+  if (kind == 8) {
+    g = normalize(g + vec3f(0.0, 1.0, 0.0));
+    turn *= 0.05;
+  } else if ((kind >= 1 && kind <= 8)) {
+    g = normalize(g + 0.16 * vec3f(sin(7.0 * turn), 0.0, cos(7.0 * turn)));
+  }
+  let c: f32 = cos(turn);
+  let s: f32 = sin(turn);
+  let spin: mat3x3f = mat3x3f(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
+  if (!(kind == 1 || kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 11 || kind == 12)) {
+    return spin;
+  }
+  let x: vec3f = normalize(vec3f(g.y, -g.x, 0.0));
+  return mat3x3f(x, g, cross(x, g)) * spin;
+}
+
+fn h_plantshade(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+
+// Each leaf card cut_plantshade to its leaf: u along it, v across (-1 to 1).
+fn cut_plantshade(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 12) {
+    var w: f32 = pow(max(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.0), 0.75) * (1.0 - 0.35 * u);
+    w *= 0.86 + 0.14 * abs(sin(u * 21.0));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 15) {
+    let x: f32 = clamp((u - 0.08) / 0.92, 0.0, 1.0);
+    var w: f32 = pow(max(sin(3.1416 * x), 0.0), 0.6) * (1.0 - 0.25 * x) * (0.62 + 0.38 * pow(abs(sin(x * 3.1416 * 3.5)), 0.6));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 17) {
+    let x: f32 = clamp((u - 0.1) / 0.9, 0.0, 1.0);
+    var w: f32 = min(x * 2.2, (1.0 - x) * 1.35) * 0.95;
+    w *= 0.88 + 0.12 * abs(sin(x * 30.0));
+    return select(v > w, v > 0.06, u < 0.1);
+  }
+  if (m == 13) {
+    var w: f32 = (1.0 - pow(u, 1.4)) * 0.95 + 0.05;
+    let s: f32 = fract(u * 6.5 - v * 1.1);
+    return v > w || (v > 0.22 && s > 0.58) || u > 0.98;
+  }
+  return false;
+}
+
+fn leafy_plantshade(m: i32) -> bool {
+  return m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
+}
+
+// What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
+fn yearOf_plantshade(m: i32, k: f32) -> i32 {
+  if (!leafy_plantshade(m)) {
+    return 0;
+  }
+  // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
+  // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
+  let bud: bool = m == 34 || head(m);
+  // (Beards of moss stay all year, on a bare tree too.)
+  if (m == 51) {
+    return 0;
+  }
+  if (!bud && (m == 38 || m == 39 || m == 46 || m == 48 || m == 51 || tr.u_budsOf[v_h].x > 0.5)) {
+    return select(-1, 0, k < tr.u_shares[v_h].x);
+  }
+  if (k < tr.u_fruits[v_h].w) {
+    return 2;
+  }
+  if (k < tr.u_fruits[v_h].w + tr.u_blooms[v_h].w) {
+    return 1;
+  }
+  return select(-1, 0, !bud && k < tr.u_shares[v_h].x);
+}
+
+// Round heads_plantshade of flowers, or of berries, in cells along the card.
+fn heads_plantshade(uv: vec2f, cells: vec2f, r: f32) -> bool {
+  let g: vec2f = vec2f(uv.x, uv.y * 0.5 + 0.5) * cells;
+  let i: vec2f = floor(g);
+  let f: vec2f = fract(g) - 0.5;
+  let c: vec2f = (vec2f(h_plantshade(i + 1.3), h_plantshade(i + 7.9)) - 0.5) * 0.35;
+  return length(f - c) > r * (0.8 + 0.4 * h_plantshade(i + 3.1));
+}
+
+fn leafOf_plantshade(m: i32, uv: vec2f) -> i32 {
+  let p: vec2f = vec2f(uv.x, uv.y * 0.42);
+  if (abs(p.y) < 0.012 * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.8) {
+    return 9;
+  }
+  let oak: bool = m == 15;
+  // (The pairs' feet along the twig at 0.06, 0.22, 0.38, 0.54; a leaf reaches some 0.22 further along: this pair and the one before.)
+  let last: f32 = clamp(floor((uv.x - 0.06) / 0.16), 0.0, 3.0);
+  for (var dj: i32 = 0; dj < 2; dj++) {
+    let j: f32 = last - f32(dj);
+    if (j < 0.0) {
+      break;
+    }
+    for (var s: i32 = 0; s < 2; s++) {
+      let i: i32 = i32(j) * 2 + s;
+      let h1: f32 = h_plantshade(vec2f(f32(i), 4.1));
+      let h2: f32 = h_plantshade(vec2f(f32(i), 9.3));
+      let d: vec2f = normalize(vec2f(0.62 + 0.3 * (h1 - 0.5), select(-1.0, 1.0, s == 0) * (0.72 + 0.2 * (h2 - 0.5))));
+      let l: f32 = 0.36 * (0.88 + 0.24 * h2) * select(1.0 - 0.15 * j / 3.0, 0.9 + 0.2 * j / 3.0, oak);
+      if (inLeaf(m, p, vec2f(0.06 + 0.16 * j + 0.05 * f32(s), 0.0), d, l)) {
+        return i;
+      }
+    }
+  }
+  return select(-1, 8, inLeaf(m, p, vec2f(0.62, 0.0), vec2f(1.0, 0.0), 0.38));
+}
+
+// The jungle's big leaves, one a card (the flora's): a feather palm's frond, its leaflets combed forwards from a bare stalk; a fan palm's fan, pleated,
+// cut_plantshade into points to half way; a tree fern's frond, cut_plantshade three times over into lace; cecropia's hand of deep lobes. Whether a point is off it.
+fn offBigLeaf_plantshade(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 22) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.5);
+    return u < 0.08 || v > w || fract(u * 34.0 - v * 2.2) > 0.5;
+  }
+  if (m == 25) {
+    if (v < 0.035) {
+      return false;
+    }
+    let w: f32 = 0.9 * pow(sin(3.1416 * clamp((u - 0.05) / 0.95, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    return u < 0.05 || v > w || fract(u * 26.0 - v * 0.8) > 0.46 || fract(v * 17.0 + u * 9.0) > 0.68;
+  }
+  let p: vec2f = vec2f(u, uv.y * 0.8);
+  let r: f32 = length(p);
+  let a: f32 = atan2(p.y, p.x);
+  if (m == 24) {
+    return r > 0.95 || abs(a) > 1.4 || (r > 0.5 && fract(a * 5.2 + 0.5) < 0.12);
+  }
+  // (Cecropia's hand round the card's middle, its stalk under it: nine lobes cut_plantshade nearly to the centre.)
+  let c: vec2f = vec2f((u - 0.5) * 2.0, uv.y);
+  let rc: f32 = length(c);
+  let ac: f32 = atan2(c.y, c.x);
+  if (m == 27) {
+    return rc > 0.95 * (0.3 + 0.7 * pow(abs(cos(ac * 4.5)), 0.5));
+  }
+  if (m == 49) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.03) / 0.97, 0.0, 1.0)), 0.35);
+    let tear: f32 = floor(u * 11.0);
+    return v > w || (v > 0.2 + 0.5 * h_plantshade(vec2f(tear, 5.0)) && abs(fract(u * 11.0) - 0.5) < 0.04);
+  }
+  if (m == 50) {
+    return v > 0.95 * pow(sin(3.1416 * (0.1 + 0.9 * u)), 0.65) * (1.0 - 0.3 * u) || (u < 0.16 && v < 0.3 * (1.0 - u / 0.16));
+  }
+  return false;
+}
+
+// A banana's paddle, rounded at both ends, torn from its edge towards its midrib in strips; an elephant ear's heart, its two lobes either side of
+// the stalk; a beard of moss, strands hanging, ragged at their ends; cast-up weed, forked straps with bladders.
+fn offStrips_plantshade(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 51) {
+    return fract(uv.y * 4.0 + 0.3 * sin(u * 9.0)) > 0.55 || u > 0.55 + 0.45 * h_plantshade(vec2f(floor(uv.y * 4.0 + 0.3 * sin(u * 9.0)), 2.0));
+  }
+  let x: f32 = clamp(u * 5.0, 0.0, 5.0);
+  let cell: f32 = floor(x);
+  let strap: f32 = abs(uv.y - (h_plantshade(vec2f(cell, 1.0)) - 0.5) * 1.2) * 4.0;
+  return (strap > 0.5 && length(vec2f(fract(x) - 0.5, strap - 0.9)) > 0.3) || u > 0.98;
+}
+
+fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
+  if (is < 0) {
+    return true;
+  }
+  if (head(m)) {
+    return offHead(m, uv, is);
+  }
+  // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
+  if (m == 34 && is > 0) {
+    return heads_plantshade(uv, vec2f(3.0, 1.0), select(0.32, 0.44, is == 1));
+  }
+  if (is == 1) {
+    return uv.x < 0.05 || heads_plantshade(uv, vec2f(5.0, 2.0), 0.4);
+  }
+  if (is == 2) {
+    return uv.x < 0.12 || heads_plantshade(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (smallLeaves(m)) {
+    return leafOf_plantshade(m, uv) < 0;
+  }
+  if (m == 51 || m == 52) {
+    return offStrips_plantshade(m, uv);
+  }
+  // (A lily's pad: round, a notch cut_plantshade into it from its edge to its middle.)
+  if (m == 53) {
+    let p: vec2f = vec2f((uv.x - 0.5) * 2.0, uv.y);
+    return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01);
+  }
+  if (bigLeaf(m)) {
+    return offBigLeaf_plantshade(m, uv);
+  }
+  if (m == 38 || m == 39) {
+    return offBlade(m, uv);
+  }
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
+  // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
+  if (m == 18) {
+    if (abs(uv.y) < 0.035 * (1.0 - 0.5 * u) && u < 0.95) {
+      return false;
+    }
+    let tile: f32 = floor(u * 3.0);
+    let uu: f32 = fract(u * 3.0);
+    let side: f32 = select(-1.0, 1.0, (tile - 2.0 * floor(tile / 2.0)) < 0.5);
+    let vv: f32 = abs((uv.y - side * 0.38) * 1.9);
+    let w: f32 = 0.96 * smoothstep(0.0, 0.42, uu) * (1.0 - 0.28 * uu);
+    let s: f32 = fract(uu * 6.5 - vv * 1.3);
+    return vv > w || (vv > 0.06 && s > 0.42) || uu > 0.985;
+  }
+  // Larch: soft tufts of needles in a row along a thin twig.
+  // (Twelve small tufts on short spurs either side of a thin twig: a larch's, a few centimetres across, not five the card's width.)
+  if (m == 19) {
+    if (v < 0.03 && u < 0.97) {
+      return false;
+    }
+    let n: f32 = 10.0;
+    var i: f32 = floor(u * n);
+    let c: f32 = (i + 0.5) / n;
+    let side: f32 = select(-1.0, 1.0, (i - 2.0 * floor(i / 2.0)) < 0.5);
+    let p: vec2f = vec2f((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05);
+    return length(p) > 0.5 + 0.12 * sin(atan2(p.y, p.x) * 13.0);
+  }
+  // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
+  // are: laid_plantshade flat on the ground, a card's pixels are no measure.)
+  if (m == 20) {
+    let p: vec2f = vec2f(u, uv.y * 0.34);
+    let aa: f32 = select(0.45 * fwidth(p.y), 0.0, 1 == 1);
+    // (Thinner while its leaves are on, far off too: under them, twigs are hardly seen; bare, they are a haze.)
+    let bare: f32 = 1.0 - 0.6 * tr.u_shares[v_h].x;
+    if (abs(p.y) < max(mix(0.014, 0.004, u), aa) * bare && u < 0.97) {
+      return false;
+    }
+    for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+      let u0: f32 = 0.16 + 0.19 * f32(i);
+      let a: vec2f = vec2f(u0, 0.0);
+      let b: vec2f = vec2f(min(u0 + 0.32, 0.98), select(-0.26, 0.26, i % 2 == 0) * (0.8 + 0.4 * h_plantshade(vec2f(f32(i), 2.0))));
+      if (toSegment(p, a, b) < max(mix(0.008, 0.0025, (u - u0) / 0.32), aa) * bare) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return cut_plantshade(m, uv);
+}

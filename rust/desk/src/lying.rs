@@ -32,12 +32,14 @@ pub struct Lying {
     /// Those far off, the big ones and the small ones, by the tile; the tiles shown this beat.
     far: [Specked; 2],
     shown: Vec<u64>,
+    /// Those that throw a shadow into each of the sun's maps, as they were listed last.
+    cast: [(Vec<Lain>, Vec<Lot>); 2],
 }
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096) }
+        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))) }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -94,6 +96,38 @@ impl Lying {
         }
         self.lists = lists;
         scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
+    }
+    /// Those that throw a shadow into one of the sun's maps (`far`: the second), listed: what is big within `reach` m of a place of the chart, in the
+    /// far one what is wide alone (today's `FAR_WIDE`), in the near one the ferns within 50 m too.
+    pub fn cast(&mut self, scene: &Scene, p: &Placed, chart: &Chart, (at, reach): ([f64; 3], f64), far: bool) -> (&[Lain], &[Lot]) {
+        let mut lists = std::mem::take(&mut self.lists);
+        lists.clear();
+        let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach;
+        for t in self.big.lying().filter(|t| scene.things.has(t.kind) && (!far || 2.0 * self.balls[t.kind].radius * t.size > 0.9)) {
+            let ([x, z], lean) = t.on(p, chart);
+            if within(x, z, reach) {
+                lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
+            }
+        }
+        for t in self.small.lying().filter(|t| !far && things::name(t.kind) == "fern" && scene.things.has(t.kind)) {
+            let ([x, z], lean) = t.on(p, chart);
+            if within(x, z, reach.min(50.0)) {
+                lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
+            }
+        }
+        lists.sort_unstable_by_key(|l| l.0);
+        let (lain, lots) = &mut self.cast[usize::from(far)];
+        lain.clear();
+        lots.clear();
+        for (kind, l) in lists.iter().copied() {
+            match lots.last_mut() {
+                Some(lot) if lot.kind == kind => lot.count += 1,
+                _ => lots.push(Lot { kind, first: lain.len() as u32, count: 1 }),
+            }
+            lain.push(l);
+        }
+        self.lists = lists;
+        (lain, lots)
     }
     /// How far off a thing so big of its kind is still drawn as its model, m.
     fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {

@@ -270,7 +270,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "shade" | "shady" | "shadow") {
+            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,

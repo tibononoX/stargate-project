@@ -23,6 +23,10 @@ What lies and grows among the trees, on the card and in the picture: rocks, bush
 - `draw/shaders/pass/painter_corners.wgsl`
 - `draw/shaders/pass/sprigged.wgsl`
 - `draw/shaders/pass/sprigged_corners.wgsl`
+- `draw/shaders/pass/rockshade.wgsl`
+- `draw/shaders/pass/rockshade_corners.wgsl`
+- `draw/shaders/pass/plantshade.wgsl`
+- `draw/shaders/pass/plantshade_corners.wgsl`
 
 **Door**: `Scene::grain` (the rocks' grain given: its two blocks with their smaller ones), `strewn::GRAIN`; `Scene.things` (`Things`): `put` (a kind's model: its corners, its `Triangles`, whether it is a plant), `has`, `lie` (those lying this frame, by lots of a kind), `count`; `Lain`, `Lot`; the pass `things`, its two programs (`things`: rocks, stones, the tuft; `plant`: the plants, each kind's own numbers in the trees' list from `trees::PLANTS_AT` on; `specks`: those past their models' reach, by their pictures). Their pictures (`specks.rs`): `Scene::thing_pictured` (a kind's, painted into its layer: its own numbers, `made::Painted`, its ball), `Scene::things_specks` (what the specks are told, `made::Specks`), `Scene::things_pictures`; `Scene.far_things` (`specks::Tiles`): `put`, `gone`, `show`, `count`; `specks::Far` (a thing far off), `FRAMES`, `PX`, `SIZES`, `LIST`, `NAMES`, `OWN`, `painted`.
 
@@ -42,6 +46,8 @@ The 32 plants are drawn by a program of their own (today's `things-plant`: `made
 
 Past where its model is drawn a thing is drawn by its pictures (the program `specks`, in the same pass; today's `things-speck`, `made/pass_specks*`, `made/specked`): a square turned to the eye, as wide as its ball is seen, at its ball's near side's depth, each pixel read off the three pictures round the eye's way and lit as the model is; it fades in where the model gives way, and out as it gets under a pixel or nears the end of its kind's reach (3 km for the big ones, 250 m for the small: told with each thing). Today's text reads a thing off the card's own lists; here the processor tells it whole (`tools/today/modules.mjs` `GIVEN_SPECKS`), and its point is a square of four corners, as a tree's dot is. The pictures (`specks.rs`): a layer a kind, 8 by 8 ways of 32 px, five sizes, painted once a world on the card, four times as fine then made smaller (the trees' `mean4`, `mean2`): a rock, a stone or the tuft by `painter` (with the rocks' grain), a plant by `sprigged` (today's `things-painter`, `things-plant-picture`), each side's own numbers in a list (`paintsOf`). Who tells: `desk/src/quarry.rs` paints two kinds a beat once the models are on the card; `desk/src/specked.rs` keeps the tiles of the things far off, the big ones' and the small ones', each made on a job's thread and kept on the card, shown while in view ([a world flown over](a-world-flown-over.md)).
 
+Their shadows: what is big within a sun's map's reach is drawn into it after the trees, its depth alone (the programs `rockshade` and `plantshade`: today's `things-model-depth` and `things-plant-depth`, told no focal, so that a thing is its model there however far the eye is); in the near map the ferns within 50 m too, in the far one only what is wider than 0.9 m ([trees drawn](trees-drawn.md), "Their shadows": `Scene::trees_shade_near`, `trees_shade_far` take them; `desk/src/lying.rs` `cast` lists them).
+
 ## What is modular
 
 A kind of thing: its model and its number; nothing here.
@@ -60,4 +66,4 @@ Not measured: nothing is drawn with it yet.
 
 ## State
 
-2026-12-20: a world's rocks and stones, the grass tuft and the 32 plants lie drawn near, where today's do (the ground view beside today's taken with all it draws: the same stones at the same places, a bush and shrubs where today's stand), and past their models' reach by their pictures (stones and rocks far among the trees); the `things` pass takes 0.41 ms at 2560 x 1440. The small plants and the specks are not yet compared closely with today's: today's grass hides most of them in the picture taken with all it draws. Not yet (plan, part 06, step h, 3): their shadows on the sun's maps; a thing hidden behind hills or thick woods is still drawn where it is in view.
+2026-12-20: a world's rocks and stones, the grass tuft and the 32 plants lie drawn near, where today's do (the ground view beside today's taken with all it draws: the same stones at the same places, a bush and shrubs where today's stand), and past their models' reach by their pictures (stones and rocks far among the trees); the `things` pass takes 0.41 ms at 2560 x 1440. The small plants and the specks are not yet compared closely with today's: today's grass hides most of them in the picture taken with all it draws. They throw their shadows (tried with things made five times as big: the shadows fall from them as the trees' do). Not yet: a thing hidden behind hills or thick woods is still drawn where it is in view.

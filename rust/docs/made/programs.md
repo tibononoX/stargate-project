@@ -60,6 +60,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | painter | 465 | bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/painted, made/pass_painter, made/pass_painter_corners, made/strewn, painted, pass/painter, pass/painter_corners, things |
 | sprigged | 1048 | bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/painted, made/pass_sprigged, made/pass_sprigged_corners, painted, pass/sprigged, pass/sprigged_corners, plants, trees |
 | shady | 939 | bound, made/blocks, made/flora, made/ground, made/groundPaint, made/pass_shady, made/pass_shady_corners, pass/shady, pass/shady_corners, shades, trees |
+| rockshade | 392 | bound, made/blocks, made/cover, made/flora, made/inputs, made/look, made/pass_rockshade_corners, made/strewn, made/turf, pass/rockshade, pass/rockshade_corners, shades, tables |
+| plantshade | 939 | bound, made/blocks, made/flora, made/ground, made/groundPaint, made/pass_plantshade, made/pass_plantshade_corners, pass/plantshade, pass/plantshade_corners, plants, shades, tables, trees |
 | shadow | 534 | afar, bound, dots, made/blocks, made/crowns, made/flora, made/pass_shadow, made/pass_shadow_corners, made/shadow, pass/shadow, pass/shadow_corners, relief, shades, tables |
 | bake | 1488 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_corners, trees |
 | bake_twigs | 1488 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_twigs_corners, trees |

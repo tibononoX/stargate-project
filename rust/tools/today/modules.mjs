@@ -19,11 +19,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf', painter: 'vf', sprigged: 'vf', specks: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf', painter: 'vf', sprigged: 'vf', specks: 'vf', rockshade: 'v', plantshade: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant', painter: 'things-painter', sprigged: 'things-plant-picture', specks: 'things-speck' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant', painter: 'things-painter', sprigged: 'things-plant-picture', specks: 'things-speck', rockshade: 'things-model-depth', plantshade: 'things-plant-depth' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
@@ -76,6 +76,8 @@ const GIVEN_SPECKS = [[/layout\(location = 4\) in uvec4 a_thing;/, 'in vec4 a_pl
   [/^uniform float u_reach;\n/m, ''], [/\bu_reach\b/g, 'a_more.z'],
   [/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /, 'v_px = '], [/^flat out vec3 v_centre;/m, 'flat out vec3 v_centre; flat out float v_px;'], [/gl_PointCoord/g, 'v_on'], [/^flat in vec3 v_centre;/m, 'flat in vec3 v_centre; in vec2 v_on;'],
   [/near\.z \/ max\(near\.w, 0\.01\) \* clip\.w/, 'max(near.w, 0.01)'], [/u_see \* vec4\(([^,()]+(?:\([^()]*\))?[^,()]*), 1\.0\)/g, 'u_see * vec4($1 - u_eyeAt, 1.0)']];
+/** In the sun's maps a thing is its model however far the eye is: today's game tells its depth programs no focal. */
+const GIVEN_SHADE = [[/^uniform float u_focal;\n/m, ''], [/\bu_focal\b/g, '0.0']];
 const given = (text, more) => {
   let t = [...GIVEN, ...more].reduce((t, [a, b]) => t.replace(a, b), text);
   // Each function told at the head of a line, to its closing brace; those `main` never comes to, and then the uniforms nothing names, left out.
@@ -101,7 +103,7 @@ const textOf = (name, s) =>
   readFileSync(name === 'air' ? airText() : FOREST[name] ? join(root, 'worlds/places', `${FOREST[name]}.${s === 'v' ? 'vert' : 'frag'}`) : TOLD.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
     // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
     .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt')
-    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : name === 'shadow' ? given(t, GIVEN_SHADOW) : name === 'specks' ? given(t, GIVEN_SPECKS) : t));
+    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : name === 'shadow' ? given(t, GIVEN_SHADOW) : name === 'specks' ? given(t, GIVEN_SPECKS) : /^(?:rock|plant)shade$/.test(name) ? GIVEN_SHADE.reduce((t, [a, b]) => t.replace(a, b), t) : t));
 const passOf = (name, s, text) => ({ name: `${name}${s === 'v' ? '_corners' : ''}`, stage: s === 'v' ? 'vertex' : 'fragment', t: translated(text, { stage: s === 'v' ? 'vertex' : 'fragment', frame: 'fr', perDraw: OWN_BY[name] ?? OWN_OF }) });
 const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(([name, stages]) => [...stages].map((s) => passOf(name, s, textOf(name, s))));
 // The forest's, after the others: what one of its texts names as another's and tells otherwise (a corner's `landOpen` reads the land's shadow a point at a
@@ -223,7 +225,7 @@ for (const [n, { notes, texts }] of all) {
   const dots = [...texts.values()].flat().every((p) => p.startsWith('dots'));
   const shadow = [...texts.values()].flat().every((p) => p.startsWith('shadow'));
   // (What only the things among the trees are drawn with, apart: their rocks' grain is theirs alone.)
-  const things = [...texts.values()].flat().every((p) => /^(?:things|painter|specks)/.test(p));
+  const things = [...texts.values()].flat().every((p) => /^(?:things|painter|specks|rockshade)/.test(p));
   // (What only their pictures are made with, or only drawn with: each reads its own block.)
   const painted = [...texts.values()].flat().every((p) => /^(?:painter|sprigged)/.test(p));
   const specked = [...texts.values()].flat().every((p) => p.startsWith('specks'));
