@@ -37,9 +37,9 @@ nothing of the last one: what is not written, or not checked, is lost. So the do
 | `rules`, `world` | facts · map and plan · tiles · relief · water · climate and covers · fire · places · rules once (the generator) · a world's life (made, kept, let go) |
 | `forms` | trees · rocks · jumper · gate and DHD · people: rig and motion |
 | `sim` | the beat and asks · meeting the world · walking · flight · space and moons · cameras · using things · gate and trips |
-| `packet`, `draw` | the packet · the frame list · programs and shaders · memory on the card · land · sky and air · shadows · light · what is picked · leaves and grass · people and ships · gate's effects · tone and eye |
+| `packet`, `draw` | the packet · the frame list · programs and shaders · memory on the card · land · sky and air · shadows · light · what is picked · leaves and grass · people and ships · gate's effects · smoothing and its setting · tone and eye |
 | `sound` | what is heard · ways and echoes · the mixer |
-| `ui`, `net`, `game`, `desk`, `tools` | painter and menus · star map · messages (when its time comes) · the loop and loading · settings and defaults · devices · benches and pictures |
+| `ui`, `net`, `game`, `desk`, `tools` | painter and menus · star map · messages (when its time comes) · the loop and loading · settings and defaults · devices · crash reports · the developer's panel · benches and pictures |
 
 **Recipes**, at least: a rule of land, a cover, a biome, a kind of tree or thing, a pass, a material, a light, a sound, a ship, something one can use, a camera, a setting, a menu, an event, a test against the card.
 

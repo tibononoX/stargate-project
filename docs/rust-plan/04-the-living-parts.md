@@ -12,6 +12,9 @@ step(&mut State, &Asked, &Worlds, dt = 1/120)          // same state + same asks
 - Ships take two steps a beat (1/240 s, today's longest), people one. The picture stands between the last two beats, so it moves evenly at any frame rate. A late frame does at most 8 beats, then time slips: no spiral.
 - Each thing is in one table by kind, with shared tables beside it: motion, solids, lights, sounds it makes, what can be used on it. A new kind of thing is a row in those, not a branch in the loop.
 - What happened goes out as events (stepped, landed, door moved, chevron locked), read by sound, hints, network and the log.
+- **The worlds' clock goes as in life** (the owner, 2026-12-17: "1day on earth = real day on earth, so that the rest follows"; phase 5). At 1x, the default, a day on Earth lasts 24 hours, and each world's day, year and moons what they really would: the rules hold real lengths, no minutes that stand for hours.
+  The moment at 1x is the real date, so Earth's sky is the one outside now, and every player's is the same. Faster is one number over it (10x, 60x as today's game had it, 300x), or held, or an hour picked by hand; a day never passes in under 4 s. What flies and falls always goes by real lengths, whatever the clock's pace (today's `spinOf`).
+- **The ground is asked by place and height** (phase 5; [part 08](08-better-land.md), 7): what is under me from here, how steep, and which surface (land, rock, floor, deck). Walking, landing and footsteps ask nothing else, so a cave or a bridge is one more surface later.
 - Today's beat, cut: input · asks · aboard and seats · walking · flight · bodies and worlds near · gate · cameras · hands (DHD, nav, dimmers) · events. Each a function of some 100 lines at most, of its own state.
 
 **Meeting the world.** The ground by the rules, at the finest, on the processor. Solids as today (boxes, sloped tops, outlines), found through one grid a frame: land's stones and trunks, a ship's inside, a building's. Today a
@@ -30,6 +33,8 @@ ship meets the ground by six points alone; the same grid lets it meet trees and 
 
 ## Sound
 
+**[Part 10](10-sound.md) says how it is made and what phase 7 holds (2026-12-17)**; where the two differ, it wins. No weather sounds in phase 7.
+
 - **What is heard** (pure): the place's beds, hits, weather, plants, steps, ship, gate; ways round hills, echoes, air by height, none in a vacuum but through one's own body. Carried over. Gaps of today to fill once it stands: under the
   sea by where the ear is, walls and rooms.
 - **The mixer**, ours: 48 kHz, blocks of 128, 32-bit floats, eight voices at a time. A voice is a source (loop, shot, tone), four filters, a gain, a place. Far fewer kinds of node than the browser's graph: all 22 beds are made of these.
@@ -42,6 +47,7 @@ ship meets the ground by six points alone; the same grid lets it meet trees and 
 
 - **In the world** (HUD, nav, marks, DHD's hints): our own painter of shapes and letters, sharp at any size, the same colours.
 - **Menus, settings, binds, star map's panels**: as [UI_STYLE](../UI_STYLE.md) says (the owner's baseline since 2026-12-17): egui only where it can be drawn so, else our own painter. The first one made is shown to the owner. Its debug panel and tuners: egui.
+- **Streamlined, not moved as they are** (the owner, 2026-12-17; [part 09](09-edges-and-crash-reports.md), 5): four pages (Game, Graphics, Sound, Controls), a setting kept only if a player would change it and notice. What we tune goes to a developer's panel on its own key, in development builds alone.
 - Hints bottom right, explanations behind "?", no blocks of text: today's rules hold.
 
 ## Network

@@ -52,6 +52,8 @@ A control room's screen, made to be read from across the room. Black glass lit b
 | Bar | cut in segments like a level meter; two, one over the other, to compare |
 | Button | cyan, dark letters, two corners cut; a lesser one is faint text that lights when pointed at |
 | Status strip | a row of tiles along the bottom: times, counts |
+| Control hint | in the view's bottom right corner: "Press", the key in dark letters on a filled cyan rectangle, what it does. Flat: no shadow nor outline, on the key or the words (the owner, 2026-12-17: every control hint is made so) |
+| Where one is | top right of the screen while a menu is open: the world's name large (Michroma, 2.5), under it the hour there (1.6), then the coordinates (1.25). Off a planet, "In space" in the place of both (the owner, 2026-12-17) |
 
 **The gate** is drawn from our own gate's measures (`web/src/lib/gate3d/layout.ts`: `BAND`, `ARM`, `WEDGE`, `SHOULDER`) and its 39 signs (`signs.ts` `signOf`, at `mesh.ts` `SIGN`), never by eye: the owner, "Respect the gate's
 proportions". Its chevrons lock in the order 1 to 3 down the right, 4 to 6 up the left, 7 and 8 at the bottom, 9, the last, at the top. Its ring stands still: the owner, "Don't make the ring spin".
@@ -59,6 +61,8 @@ proportions". Its chevrons lock in the order 1 to 3 down the right, 4 to 6 up th
 ## What moves
 
 Little, slowly, and for a reason: what is in hand breathes (2.2 s); a chevron comes down, locks and goes back up lit as a step is passed (2.2 s). Nothing turns or scrolls for show. All of it stops where the player asks for less motion.
+
+**A screen opens and shuts as one that is switched on** (the owner, 2026-12-17: "Can we have it animate when opening or closing"): a bright line drawn across, opened up and down (0.3 s), then its words, one block after another (0.2 s); shut the other way, quicker (0.17 s). A page changed: its rows slide in (0.16 s). What is pressed counts at once: nothing waits for it to end, and it can be turned back midway. At once, with no motion, where the player asks for less.
 
 ## Red alert
 

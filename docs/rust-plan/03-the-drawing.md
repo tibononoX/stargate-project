@@ -37,17 +37,16 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 | 4 | Depth and surface: land, then solid things | one depth, 32-bit float reversed, no end: cockpit to other planets, with a stencil for the kinds. Done in phase 3: the land is drawn once for it, not twice |
 | 5 | Sort: each square of 8 pixels by what it has (ground, snow, water, lava, near, edge, nothing) | compute, then marked in the stencil |
 | 6 | Land's relief, then its colour | a small program a kind, on its squares alone: drawn through the stencil, which the trial found quicker than compute (the colours at 37 km: 8.0 to 4.7 ms on Direct3D 12, 5.9 to 4.8 on Vulkan, the same pixels). Tried with four kinds: far colours or sea, volcanoes in reach; the others not yet |
-| 7 | Things, leaves, people, ships, gate | drawn, four samples, leaves by coverage as today |
+| 7 | Things, leaves, people, ships, gate | drawn, one sample, each saying how it moved (part 09) |
 | 8 | Sky, far bodies, other worlds | where depth is empty |
 | 9 | Horizon, water's see-through, steam, glass, panes | blended, sorted once, all of them |
 | 10 | Light's effects: shafts, bloom, kawoosh | half size and under, on linear light |
-| 11 | Smoothing over time, upscaling | a place kept for it: our own, or DLSS |
+| 11 | Smoothing over several frames, or DLSS | ours from phase 4, DLSS in phase 9; changed live by the setting (part 09). The HUD and menus after it |
 | 12 | Tone, the eye's curve, dither; then the screens | once |
 
-- **Scene in linear light** (16-bit floats), toned at the end. Today each shader tones its own colour, so four samples are mixed after tone and blends are in display light. To keep the picture: samples are resolved
-  weighted by their tone, and bloom, shafts and kawoosh are tuned against today's shots. **This is the step most likely to move the look**: it comes by itself, after parity, with the owner's eyes on it.
-- **Once a pixel**: the land as the trial does. Trees, people and ships stay with four samples at first. A visibility buffer for all, with smoothing over time in place of samples, suits many more
-  trees and DLSS, but changes edges. **Settled as phase 4 starts, not after**: both tried on one forest, timed, shown to the owner in motion; the woods are then built once, for the one chosen.
+- **Scene in linear light** (16-bit floats), toned at the end. Today each shader tones its own colour, and blends are in display light. To keep the picture: frames are laid over each other
+  weighted by their tone (part 09's smoothing, which till then works on toned colours), and bloom, shafts and kawoosh are tuned against today's shots. **This is the step most likely to move the look**: it comes by itself, after parity, with the owner's eyes on it.
+- **Once a pixel, all of it** (the owner, 2026-12-17): one sample a pixel, smoothed over several frames ([part 09](09-edges-and-crash-reports.md)); the four samples go, before the woods are built.
 - The surfaces' buffer: 80 bytes a pixel today, some 295 MB at 2560 x 1440. Aim: under 24, the rest read again from the piece.
 
 ## One light
@@ -60,9 +59,9 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 
 ## Land
 
-- The quadtree on the processor, split by **how big an error shows in pixels** (docs/DETAIL_PLAN.md), not by distance alone. Pieces made by compute from tiles and rules, kept 1,024 at first, their parent's shape beside them.
+- The quadtree on the processor, split by **how big an error shows in pixels** (docs/DETAIL_PLAN.md), not by distance alone: in phase 5b ([part 11](11-planets-from-space.md), C); by distance till then. Pieces made by compute from tiles and rules, kept 1,024 at first, their parent's shape beside them.
 - Where a thing stands on the land as drawn: the same windows, in a buffer, read by the things' vertex code.
-- Covers: no longer 32 by their bits. Each square says which it has; a new cover costs where it is.
+- Covers: no longer 32 by their bits. Each square says which it has; a pass of their own draws them, and a new one costs where it is: first in phase 4 ([part 08](08-better-land.md), 2), with standing on the ground made quicker (3).
 
 ## The land's surface, kept
 
@@ -86,7 +85,7 @@ One static list of passes, each saying what it reads and writes; barriers, memor
 
 - A closed list, made from a table at build time; none is asked for in play that is not in it. Aim: under 60, the longest under 1 s to compile from nothing. Far from it as translated: the colours 1.7 to 2.4 s on Vulkan and 2.7 to 4.3 on
   Direct3D 12, the near land 2.3 to 3.2 and 4.1 to 6.1. Phase 1 weighed them function by function: none is the fault, the covers are a third. Cutting the edges' two by kind made them quicker to compile and the frame 0.6 ms slower: put back. What is
-  left is the covers in a pass of their own: not done in phase 3, the kept relief having taken the most of what was to be gained.
+  left is the covers in a pass of their own: in phase 4 (part 08, 2), not done in phase 3, the kept relief having taken the most of what was to be gained.
 - **A variant holds only its own modules.** One whole text with constants fixed runs as fast but is compiled whole each time: four kinds took all the programs from 5-8 s to 9-17 s on Direct3D 12, from 3-4 to 4.5-6 on Vulkan.
 - **A table read by an index is in a buffer, never in the shader's text**: Direct3D's new compiler made the relief three times slower for it. Held by a check of the shaders.
 - Not by cutting text at run time: modules by name, joined by our own small tool (one module once); checked by naga in the build, so a wrong shader does not build.

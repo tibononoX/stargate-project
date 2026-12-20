@@ -9,14 +9,14 @@ Targets, not promises: on the owner's machine (RTX 4060 Ti, 16 threads), 2560 x 
 | | Today, measured | Aim |
 |---|---|---|
 | Frames | 60 in most places; low and fast in flight 40 on average, 20 at worst | 60 everywhere, the slowest in a hundred under 20 ms |
-| The card, a frame | land alone 5 to 13 ms; the trial's, sorted: 7.8 to 9 from 1 to 2.5 km, 13 at 37, 17 over a moon | 10 ms in all |
+| The card, a frame | land alone 5 to 13 ms. In Rust after phase 3: 7.3 at 1 km, 8.6 at 37, 4.7 over a moon, 10.8 standing on it | 10 ms in all; the land standing under 5, before grass (phase 4: [part 08](08-better-land.md), 3) |
 | The frame's thread | 4 to 5 ms (34 at worst in flight) | 2 ms, 4 at worst |
 | A sim beat | not apart | 0.3 ms |
 | Memory asked for in a frame | the browser's, with its pauses | none: held for our own code since phase 1; wgpu asks for some 260 small pieces a frame, its own way, left unless a bench names it |
 | First load, programs never compiled | 49 s (world 3000); the land's eight: 51 s in the game, 2.7 to 8 in the trial | 15 s |
 | Load again | 12.7 s, before later gains | 4 s |
 | To another world | 22 to 34 ms the longest frame, by ship; a page, by gate | no frame over 20 ms, either way |
-| Memory on the card | never counted whole: 295 MB the once-a-pixel buffers, up to 365 the trees' pictures | under 2.5 GB, counted by cache |
+| Memory on the card | never counted whole: 295 MB the once-a-pixel buffers, up to 365 the trees' pictures. In Rust after phase 3: 430 MB a frame's pictures, some 118 less once the four samples go (phase 4) | under 2.5 GB, counted by cache |
 | Sound | aim: a few percent of a core | 5 % of a core, never late |
 
 ## How the speed is got
@@ -46,7 +46,7 @@ Targets, not promises: on the owner's machine (RTX 4060 Ti, 16 threads), 2560 x 
 | A job never ends | Dropped by its time, asked again once, then given up and said |
 | The sound device goes away | The mixer goes on in silence, taken up by the next device |
 | A file is broken or from a newer version | Set aside, defaults, said once |
-| A crash | Its report beside the log: version, card, the last second's events. Nothing personal, nothing sent |
+| A crash | Its report beside the log, first thing in phase 4 ([part 09](09-edges-and-crash-reports.md), 1): the fault, the world and place, the card and driver, the log's last seconds. `desk --from-report` opens the game there. Nothing personal, nothing sent |
 
 Results that can fail say so in their type; no `unwrap` outside tests and start-up (a lint).
 

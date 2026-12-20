@@ -9,7 +9,7 @@ architecture to get the most out of the conversion)"; "Plan it for the code to b
 **What it covers** (the owner, 2026-12-17: "It's only for Play 3D, 2D game not part of it, also multiplayer isn't a focus for now, but the architecture will need to plan for it later on"): Play in 3D alone; playing
 together is planned for, not built.
 
-**Where it stands** (branch `rust-conversion`): the trial (phase 0: [WEBGPU_PLAN](WEBGPU_PLAN.md) section 9) and the ground floor (phase 1: part 06, "Phase 1, done") are done. What is there now, system by system: `rust/docs/MAP.md`.
+**Where it stands** (branch `rust-conversion`, 2026-12-17): the trial, the ground floor (phase 1), the worlds (2), the land and sky (3) are done, but for phase 3's fresh reader. Paused till Sunday 20 December, 05:30; then phase 4. Part 06 has each one's figures. What is there now, system by system: `rust/docs/MAP.md`.
 The owner, 2026-12-17: "And do all phases without asking me to continue if all goes well": from phase to phase to the end of 9, where part 06's end of each is met; what stops it is in part 06, "Going on".
 Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or a guess says so.
 
@@ -24,6 +24,10 @@ Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or
 | [05-fast-and-sound.md](rust-plan/05-fast-and-sound.md) | Budgets, what is measured by itself, how failures are met, the tests and what crosses over from today's |
 | [06-the-phases.md](rust-plan/06-the-phases.md) | The order, what each phase ends with, times, what runs side by side, risks, what the owner decides |
 | [07-the-docs.md](rust-plan/07-the-docs.md) | Every system of the game documented as our own framework: the pages, what each says, the tests that keep them true and the code from knotting, how a session works |
+| [08-better-land.md](rust-plan/08-better-land.md) | Better land and details (finer shapes, erosion, grounds, grass, lights, tracks, caves): how each fits, which come during the conversion, which after |
+| [09-edges-and-crash-reports.md](rust-plan/09-edges-and-crash-reports.md) | Crash reports; edges smoothed over several frames, today's four samples gone; DLSS; menus and options streamlined |
+| [10-sound.md](rust-plan/10-sound.md) | The sound's groundwork: how it gets to the ear, wide sounds, the mixer, the place kept for the weather, recordings and their terms |
+| [11-planets-from-space.md](rust-plan/11-planets-from-space.md) | Planets from space to the ground (phase 5b): their look from high up, the air, how detail changes unseen on the way down, how it is judged |
 
 **In short**
 1. **Nothing is global.** A world is a value one can have several of. Today it is 13 module variables that 9 modules follow by hand.

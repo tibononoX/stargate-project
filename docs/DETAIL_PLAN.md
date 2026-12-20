@@ -4,6 +4,8 @@ The owner, 2026-12-16, after a night flight over world 3000: "Switching LODs sho
 detail "will need full rework/enhancement at some point". Then: "do the Detail changing in sight plan". What was seen: rivers that pop into view, the tree line that drops on far ridges,
 cliffs in waves whose shape jumps (docs/BUGS.md).
 
+**Its phases 4 to 6 are done in the Rust game, not here** (the owner, 2026-12-17): [rust-plan/11](rust-plan/11-planets-from-space.md).
+
 **Where it stands:** phases 1 to 3 done (2026-12-16). Phase 4 put aside (the owner, 2026-12-16: "Woods are being reworked so put that aside for now"): the trees of
 [SEEDED_TREES_PLAN](SEEDED_TREES_PLAN.md) first. One phase at a time, each on the owner's OK.
 

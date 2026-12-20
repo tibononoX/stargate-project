@@ -27,11 +27,11 @@ button:hover{background:#fff}button:focus-visible{background:var(--lime)}
 #head{font-size:1.5rem;line-height:1.2;color:#fff;margin:0 0 .5rem}
 #now{font-size:1.12rem;line-height:1.4}
 #ask{border:2px solid var(--amber);color:var(--amber);padding:.6rem .8rem;margin-top:.8rem;font-size:1.1rem;font-weight:600}#ask span{display:block;font-size:.95rem;font-weight:500}
-#steps li{display:grid;grid-template-columns:1rem minmax(0,1fr) auto;gap:.7rem;align-items:baseline;padding:.36rem 0;border-bottom:1px solid #2aa9cf3d;font-size:1.08rem;color:var(--dim)}
-#steps i{width:.78rem;height:.78rem;border:2px solid var(--teal)}#steps small{font-size:.92rem}
-#steps .done{color:var(--text)}#steps .done i{background:var(--green);border-color:var(--green)}#steps .done small{color:var(--green)}
-#steps .now{color:#fff;font-weight:600}#steps .now i{background:var(--amber);border-color:var(--amber)}#steps .now small{color:var(--amber)}
-#steps .started{color:var(--text)}#steps .started i{background:linear-gradient(90deg,var(--line) 50%,transparent 50%);border-color:var(--line)}
+.steps li{display:grid;grid-template-columns:1rem minmax(0,1fr) auto;gap:.7rem;align-items:baseline;padding:.36rem 0;border-bottom:1px solid #2aa9cf3d;font-size:1.08rem;color:var(--dim)}
+.steps i{width:.78rem;height:.78rem;border:2px solid var(--teal)}.steps small{font-size:.92rem}
+.steps .done{color:var(--text)}.steps .done i{background:var(--green);border-color:var(--green)}.steps .done small{color:var(--green)}
+.steps .now{color:#fff;font-weight:600}.steps .now i{background:var(--amber);border-color:var(--amber)}.steps .now small{color:var(--amber)}
+.steps .started{color:var(--text)}.steps .started i{background:linear-gradient(90deg,var(--line) 50%,transparent 50%);border-color:var(--line)}
 #g{grid-area:g;display:grid;place-items:center}#gate{width:100%;height:100%;display:block}
 #figures li{margin-bottom:.75rem}#figures b{font-weight:500;font-size:1.06rem}
 .two{display:grid;grid-template-columns:3.2rem minmax(0,1fr) 4.6rem;gap:.22rem .6rem;align-items:center;font-size:.98rem;color:var(--dim);margin-top:.15rem}
@@ -47,6 +47,17 @@ button:hover{background:#fff}button:focus-visible{background:var(--lime)}
 #phases .done{background:#0d5a3c;border-color:var(--green)}#phases .done::before{background:#0f7a4e}#phases .now{border:2px solid var(--amber)}#phases .now .mi{color:var(--amber)}
 #b{grid-area:b;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr) minmax(0,1fr);gap:.4rem;border-top:3px solid var(--line);padding-top:.8rem}
 #b div{background:linear-gradient(#135a73,#0c3f55);border:1px solid var(--line);padding:.35rem .8rem}#b #eta{border-color:var(--lime)}#eta dd{color:var(--lime)}#b dt{color:#b5e3f2;font-size:.95rem}#b dd{font-size:1.2rem;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+#phases li:hover{border-color:var(--cyan)}#phases .pick{position:absolute;inset:0;min-height:0;padding:0;background:none;clip-path:none}#phases .pick:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}#phases .shown{border:2px solid #fff;box-shadow:inset .35rem 0 0 #fff}
+#p,#facts,#home{display:none}
+.open #l,.open #r{display:none}.open #g{grid-area:2/1/3/2;align-self:start;height:15rem;position:relative}.open #gate .far{display:none}
+.open #home{display:block;position:absolute;inset:0;background:none;clip-path:none;min-height:0}.open #home:focus-visible{outline:3px solid var(--lime)}
+.open #facts{display:block;grid-area:2/1/3/2;margin-top:16.2rem;align-self:start}#facts div{display:flex;justify-content:space-between;gap:1rem;padding:.42rem 0;border-bottom:1px solid #2aa9cf3d}#facts dt{color:var(--dim)}#facts dd{font-weight:600;text-align:right}
+.open #p{display:flex;flex-direction:column;gap:1rem;grid-area:2/2/3/4;min-height:0}
+#p .top{display:flex;align-items:flex-start;gap:1.2rem}#back{margin-left:auto;flex:none}#p .mi{font-size:1.75rem;line-height:1.2;color:#fff}#p .plain{font-size:1.15rem;margin-top:.35rem}
+#ptag{font-weight:600}#ptag.done{color:var(--green)}#ptag.now{color:var(--amber)}#ptag.todo{color:var(--dim)}
+#cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 2rem;align-items:start}#cols>div:empty{display:none}#cols section+section{margin-top:1.3rem}
+#p .list li{padding:.38rem 0 .38rem 1.2rem;border-bottom:1px solid #2aa9cf3d;font-size:1.06rem;position:relative}#p .list li::before{content:"";position:absolute;left:0;top:.95em;width:.45rem;height:.45rem;background:var(--line)}#p .came li::before{background:var(--green)}#p .left li::before{background:var(--amber)}
+#p .log li{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.6rem;padding:.34rem 0;border-bottom:1px solid #2aa9cf3d}#p .log time{color:var(--lime);font-size:.95rem}
 .locking{animation:lock 2.2s ease-in-out}@keyframes lock{0%,100%{transform:none}25%,60%{transform:translateY(16px)}}
 .glow{animation:p 2.2s ease-in-out infinite}@keyframes p{50%{opacity:.35}}
 /* Red alert: an answer is needed. Slow, never a flash. */
@@ -54,14 +65,15 @@ button:hover{background:#fff}button:focus-visible{background:var(--lime)}
 .alert .frame{animation:p 2.4s ease-in-out infinite;animation-name:red}@keyframes red{50%{background:#5c0b0b}}
 .alert .glass{background:radial-gradient(ellipse at 45% 45%,#5a0d0d,#2a0606 62%,#120202)}
 .alert .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#ff1f1f14 30%,#ff1f1f78 100%);animation:light 2.4s ease-in-out infinite}@keyframes light{0%,100%{opacity:1}50%{opacity:.08}}
+.standby{--in:#020a12;--teal:#0b4557;--line:#17586c;--cyan:#5fa9bb;--text:#8fb4c2;--dim:#55808f;--lime:#b98a2a;--green:#2aa765}.standby .glass{background:radial-gradient(ellipse at 45% 45%,#051a2a,#020a12 62%,#01060b)}.standby #desk svg{opacity:.8}.standby #lock{color:#ffb02e;fill:#ffb02e;animation:p 5s ease-in-out infinite}.standby #eta dd{color:#ffb02e}
 .alert h2{color:#ff9a8c}.alert #ask{background:#d81f1f;border-color:#ffd23f;color:#fff;font-size:1.7rem;line-height:1.25;padding:1rem 1.1rem}.alert #ask span{font-size:1.1rem;color:#ffe9a8}
 .alert #note{background:#d81f1f;color:#fff;padding:.3rem 1rem;font-family:Michroma,sans-serif;font-size:1.05rem}
 .alert #b div{background:linear-gradient(#7a1616,#4a0b0b)}.alert #b dt,.alert #phases small{color:#ffc9bf}.alert #phases li{background:#4a0d0d}.alert #phases li::before{background:#8f1d1d}.alert #phases .done{background:#0d5a3c}.alert #phases .done::before{background:#0f7a4e}
-.alert #steps li,.alert #log li{border-color:#e0413a4d}
+.alert .steps li,.alert #log li{border-color:#e0413a4d}
 .alert svg [stroke="#7fe9ff"]{stroke:#ff9a8c}.alert svg [stroke="#2c7dff"],.alert svg [stroke="#1c62d6"],.alert svg [stroke="#3f9dff"]{stroke:#e0413a}.alert svg [fill="#062341"],.alert svg [fill="#0a2f55"],.alert svg [fill="#0b3564"],.alert svg [fill="#082642"]{fill:#3d0909}.alert svg [fill="#3dff8f"]{fill:#ff5a4a}.alert svg [fill="#03180d"]{fill:#1a0303}.alert svg [stroke="#2a9a63"]{stroke:#a02a22}.alert svg [stroke="#0c3048"]{stroke:#3d0909}.alert svg [fill="#7fe9ff"],.alert svg [fill="#7fb6cb"]{fill:#ffb3a6}
-@media(prefers-reduced-motion:reduce){.locking,.glow,.alert .frame,.alert .glass::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.locking,.glow,.alert .frame,.alert .glass::after,.standby #lock{animation:none}}
 @media(max-width:899px),(max-aspect-ratio:11/10){:root{font-size:15px}body{overflow:auto}.frame{position:relative;inset:auto;margin:.4rem;clip-path:none;padding:3px}.glass{position:relative;inset:auto;clip-path:none}#desk{position:relative;padding:1rem;grid-template:"h" "g" "l" "s" "r" "b"/minmax(0,1fr);gap:1.5rem}
-header{flex-wrap:wrap;gap:.6rem 1rem}#note{margin-left:0}#full{display:none}#gate{max-width:30rem;height:auto}#s{border:0;padding:0}#phases{grid-auto-rows:auto}#phases li{padding:.5rem .7rem}#b{grid-template-columns:repeat(2,minmax(0,1fr))}#eta{grid-column:1/-1}#log ol{overflow:visible}}
+header{flex-wrap:wrap;gap:.6rem 1rem}#note{margin-left:0}#full{display:none}#gate{max-width:30rem;height:auto}#s{border:0;padding:0}#phases{grid-auto-rows:auto}.open #desk{grid-template:"h" "g" "f" "p" "s" "b"/minmax(0,1fr)}.open #g{grid-area:g;justify-self:center;width:15rem}.open #facts{grid-area:f;margin:0;align-self:auto}.open #p{grid-area:p}#cols{grid-template-columns:minmax(0,1fr)}#phases li{padding:.5rem .7rem}#b{grid-template-columns:repeat(2,minmax(0,1fr))}#eta{grid-column:1/-1}#log ol{overflow:visible}}
 </style></head><body><!-- The interface's baseline, as a page that runs alone (docs/UI_STYLE.md): open it in a browser. Its data below are a sample; window.__set('status/now',{ask:'A question?'}) in the console puts it in red alert. -->
 <script>{const D=new Map([
 ["status/now",{"phase":1,"state":"working","doing":"Building the rule translator: each land rule written once, then run by both the processor and the card. It already works on small rules; the hardest one comes next.","ask":"","at":"2026-12-17T00:49:00Z"}],
@@ -96,13 +108,14 @@ header{flex-wrap:wrap;gap:.6rem 1rem}#note{margin-left:0}#full{display:none}#gat
 ]);const snap=p=>({id:p.split('/')[1],exists:D.has(p),data:()=>D.get(p),metadata:{fromCache:false}});const L=[];const col=c=>{const q={orderBy:()=>q,limit:()=>q,onSnapshot(f){const g=()=>f({docs:[...D.keys()].filter(k=>k.startsWith(c+'/')).map(snap),metadata:{fromCache:false}});L.push(g);setTimeout(g,50)}};return q};window.claude={use:async()=>({doc:p=>({onSnapshot(f){const g=()=>f(snap(p));L.push(g);setTimeout(g,50)}}),collection:col})};window.__set=(p,v)=>{D.set(p,{...D.get(p),...v});L.forEach(g=>g())}}</script><div class="frame"><div class="glass"><div id="desk">
 <header><h1>Stargate Galaxy // Rust conversion</h1><span id="note" role="status">Connecting…</span><button id="test" type="button" aria-pressed="false">Test alert</button><button id="full" type="button">Full screen</button></header>
 <section id="l"><div><h2>Current operation</h2><p id="head" class="mi">Standing by</p><p id="now"></p><div id="ask" hidden><span>Answer in the Claude app</span><b id="asked"></b></div></div>
-<div id="steps"><h2 id="stepshead">Steps</h2><ol></ol></div></section>
+<div id="steps" class="steps"><h2 id="stepshead">Steps</h2><ol></ol></div></section>
 <section id="g"><svg id="gate" viewBox="10 10 980 980" role="img" aria-label="Nine phases">
 <g id="frame"></g><circle cx="500" cy="500" r="366" fill="#01060b" stroke="#7fe9ff" stroke-width="2.5"/><circle cx="500" cy="500" r="351" fill="none" stroke="#0c3048" stroke-width="10"/><circle id="bar" cx="500" cy="500" r="351" fill="none" stroke="#3dff8f" stroke-width="10" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 500 500)"/>
 <g id="ring"></g><g id="chevrons"></g>
-<text id="arctext" x="500" y="376" text-anchor="middle" font-family="Michroma,sans-serif" font-size="27" fill="#7fe9ff"></text>
-<text id="share" x="500" y="528" text-anchor="middle" fill="#fff" font-family="Michroma,sans-serif" font-size="118">–</text><text x="500" y="584" text-anchor="middle" fill="#7fe9ff" font-family="Chakra Petch,sans-serif" font-size="33">of the planned hours</text>
-<text id="lock" x="500" y="650" text-anchor="middle" fill="#cbe83a" font-family="Chakra Petch,sans-serif" font-size="29"></text></svg></section>
+<text id="arctext" class="far" x="500" y="376" text-anchor="middle" font-family="Michroma,sans-serif" font-size="27" fill="#7fe9ff"></text>
+<text id="share" x="500" y="528" text-anchor="middle" fill="#fff" font-family="Michroma,sans-serif" font-size="118">–</text><text class="far" x="500" y="584" text-anchor="middle" fill="#7fe9ff" font-family="Chakra Petch,sans-serif" font-size="33">of the planned hours</text>
+<text id="lock" class="far" x="500" y="650" text-anchor="middle" fill="#cbe83a" font-family="Chakra Petch,sans-serif" font-size="29"></text></svg><button id="home" type="button" aria-label="Back to the overview" title="Back to the overview"></button></section>
+<dl id="facts"></dl><section id="p" aria-live="off"><div class="top"><div><h2 id="ptag"></h2><p class="mi" id="pname" tabindex="-1"></p><p class="plain" id="pplain"></p></div><button id="back" type="button">‹ Overview</button></div><div id="cols"><div></div><div></div></div></section>
 <section id="r"><div id="figures"><h2>Rust against today's game</h2><ul></ul></div><div id="log"><h2>Event log</h2><ol></ol></div></section>
 <section id="s"><h2>Nine phases</h2><ol id="phases"></ol></section>
 <dl id="b"><div><dt>Last report</dt><dd id="f-at">–</dd></div><div><dt>Phase began</dt><dd id="f-began">–</dd></div><div><dt>Planned, this phase</dt><dd id="f-plan">–</dd></div><div><dt>Planned, all</dt><dd id="f-all">–</dd></div><div id="eta"><dt>Estimated completion time</dt><dd id="f-end">–</dd></div><div><dt>Local time</dt><dd id="f-time">–</dd></div></dl>
@@ -133,37 +146,60 @@ const part=p=>{if(p.state==='done')return 1;const s=data.steps.filter(x=>num(x.p
 const share=()=>{const all=data.phases.reduce((a,p)=>a+mid(p),0);return all?data.phases.reduce((a,p)=>a+mid(p)*part(p),0)/all:null};
 // When it should end: the planned hours left, at the pace so far. (The pace is the hours taken for those earned, the plan's own weighing as nine hours more: at first it is mostly the plan's.) To the half hour.
 function finish(ph){let earned=0,taken=0,all=0;for(const p of ph){all+=mid(p);earned+=mid(p)*part(p);const a=when(p.startedAt);if(p.state==='done')taken+=p.took!=null?num(p.took):mid(p);else if(p.state==='now'&&a)taken+=Math.max(0,(Date.now()-a)/36e5)}
-if(!all||earned>=all)return null;const t=Date.now()+(all-earned)*(taken+9)/(earned+9)*36e5;return new Date(Math.round(t/18e5)*18e5)}
-const tick=()=>$('f-time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+if(!all||earned>=all)return null;const t=Math.max(Date.now(),data.status?.state==='standby'&&when(data.status.until)||0)+(all-earned)*(taken+9)/(earned+9)*36e5;return new Date(Math.round(t/18e5)*18e5)}
+// On standby: how long till the work goes on.
+const rest=()=>{const s=data.status||{},u=when(s.until);if(s.state!=='standby')return;const m=Math.ceil((u-Date.now())/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);$('lock').textContent=!u?'Standby':m<=0?'Due to start now':`Resumes in ${d?d+' d ':''}${d||h?h+' h ':''}${d?'':m%60+' min'}`.trim()};
+const tick=()=>{rest();$('f-time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})};
 // The whole on one screen, whatever its shape: the letters a little smaller until the side columns hold.
 const root=document.documentElement,tall=matchMedia('(max-width:899px),(max-aspect-ratio:11/10)');
-function fit(){root.style.fontSize='';if(tall.matches)return;let f=parseFloat(getComputedStyle(root).fontSize);const over=()=>$('l').scrollHeight>$('l').clientHeight+1||$('figures').offsetHeight+6*f>$('r').clientHeight||$('phases').scrollHeight>$('phases').clientHeight+1;while(f>9&&over())root.style.fontSize=`${f-=.4}px`}
-let live=false,testing=false;
+function fit(){root.style.fontSize='';if(tall.matches)return;let f=parseFloat(getComputedStyle(root).fontSize);const over=()=>shown?$('p').scrollHeight>$('p').clientHeight+1||$('facts').offsetTop+$('facts').offsetHeight>$('p').offsetTop+$('p').clientHeight+1||$('phases').scrollHeight>$('phases').clientHeight+1:$('l').scrollHeight>$('l').clientHeight+1||$('figures').offsetHeight+6*f>$('r').clientHeight||$('phases').scrollHeight>$('phases').clientHeight+1;while(f>9&&over())root.style.fontSize=`${f-=.4}px`}
+let live=false,testing=false,shown=0,was=false;
+// One phase on the main screen, the gate small in the corner; 0, the overview.
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function show(n){if(n===shown)return;const g=$('gate'),a=g.getBoundingClientRect();shown=n;root.classList.toggle('open',!!n);draw();const b=g.getBoundingClientRect();
+if(!calm.matches&&a.width&&b.width){const side=r=>Math.min(r.width,r.height);g.animate([{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${side(a)/side(b)})`},{transform:'none'}],{duration:550,easing:'cubic-bezier(.3,.7,.2,1)'});if(n)$('p').animate([{opacity:0,transform:'translateX(2rem)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})}
+if(tall.matches)scrollTo({top:0})}
+const day=d=>d.toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+const stepList=m=>m.map(x=>el('li',st(x.state),el('i',x.state==='now'?'glow':''),el('span','',x.name),el('small','',WORDS[st(x.state)])));
+const WORDS={done:'Done',now:'In progress',started:'Started',todo:''};
+function phase(p){const x=st(p.state),mine=data.steps.filter(q=>num(q.phase)===num(p.n)).sort((a,b)=>num(a.k)-num(b.k)),from=when(p.startedAt),to=when(p.endedAt),list=q=>Array.isArray(q)?q.filter(Boolean):[];
+$('ptag').className=x;$('ptag').textContent=`Phase ${p.n} of 9, ${x==='done'?'locked':x==='now'?'in progress':'to come'}`;$('pname').textContent=p.name;$('pplain').textContent=p.plain||'';
+const facts=[[x==='done'?'Took':'Planned',x==='done'?(p.took!=null?`${p.took} h`:'–'):`${num(p.lo)} to ${num(p.hi)} h`],...(p.guess&&x==='done'?[['First planned',p.guess]]:[]),...(from?[['Began',day(from)]]:[]),...(to?[['Ended',day(to)]]:[]),...(mine.length?[['Steps done',`${mine.filter(q=>q.state==='done').length} of ${mine.length}`]]:[])];
+$('facts').replaceChildren(...facts.map(([a,b])=>el('div','',el('dt','',a),el('dd','',b))));
+const box=(t,c,k)=>k.length?[el('section','',el('h2','',t),el('ul',c,...k))]:[],li=q=>list(q).map(t=>el('li','',t));
+const told=from?data.log.filter(q=>{const t=when(q.at);return t&&t>=from&&(!to||t<=+to+6e4)}).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,6):[];
+const [a,b]=$('cols').children;a.replaceChildren(...box('Steps','steps',stepList(mine)),...(x==='done'?[]:box('What it brings','list',li(p.brings))));
+b.replaceChildren(...box('What came of it','list came',li(p.results)),...box(x==='done'?'Left for later':'To watch','list left',li(p.left)),...box('Events','log',told.map(q=>el('li','',el('time','',when(q.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})),el('span','',q.text)))));
+// (Nothing to say on the left yet: its list is drawn there, not beside an empty place.)
+if(!a.children.length&&b.children.length)a.append(b.firstChild)}
 function draw(){
 const s=data.status||{},ph=[...data.phases].sort((a,b)=>num(a.n)-num(b.n)),cur=ph.find(p=>num(p.n)===num(s.phase)),k=share(),locked=ph.filter(p=>p.state==='done').length;
 $('share').textContent=k===null?'–':`${Math.round(k*100)}%`;$('bar').setAttribute('stroke-dasharray',`${100*(k||0)} 100`);
-$('arctext').textContent=cur?`PHASE ${cur.n} ${s.state==='done'?'COMPLETE':s.ask||s.state==='waiting'?'ON HOLD':'ACTIVE'}`:'';
+$('arctext').textContent=cur?`PHASE ${cur.n} ${s.state==='done'?'COMPLETE':s.ask||s.state==='waiting'?'ON HOLD':s.state==='standby'?'ON STANDBY':'ACTIVE'}`:'';
 $('lock').textContent=locked?`Chevron ${locked} locked`:cur?`Chevron ${cur.n} engaging`:'';
 chev.forEach((c,i)=>{const [o,w,t,moves,was]=c,p=ph.find(p=>num(p.n)===i+1),x=st(p?.state),on=x==='done',is=x==='now';
 // (A phase passed while the page is open: its chevron comes down, locks, goes back up lit.)
 if(on&&was&&was!=='done'){moves.setAttribute('class','locking');setTimeout(()=>moves.setAttribute('class',''),2300)}if(p)c[4]=x;w.setAttribute('fill',on?'#ff6a2a':is?'#ffb02e':'#0a2f55');o.setAttribute('fill',on?'#c2410c':is?'#8a5a08':'#0a2f55');w.setAttribute('class',is&&s.state==='working'?'glow':'');t.setAttribute('fill',on?'#ff8a55':is?'#ffb02e':'#7fb6cb')});
 $('gate').setAttribute('aria-label',`Phase ${s.phase??'?'} of 9, ${k===null?'?':Math.round(k*100)} percent of the planned hours done`);
-const real=!!s.ask||s.state==='waiting',alert=real||testing;$('test').hidden=real;document.documentElement.classList.toggle('alert',alert);document.title=real?'Red alert: answer needed':'Stargate Galaxy status';
-if(cur)$('head').textContent=`${cur.n}. ${cur.name}`;$('now').textContent=s.doing||'';$('ask').hidden=!alert;$('asked').textContent=s.ask||(real?'The work has stopped: see the Claude app':'This is only a test. Nothing needs you.');$('ask').querySelector('span').textContent=real?'Answer in the Claude app':'Test';
+const real=!!s.ask||s.state==='waiting',alert=real||testing;
+// (Needed: the question is on the overview, so back to it, once.)
+if(real&&!was&&shown){shown=0;root.classList.remove('open')}was=real;const one=ph.find(p=>num(p.n)===shown);if(one)phase(one);$('test').hidden=real;document.documentElement.classList.toggle('alert',alert);const sb=s.state==='standby';document.documentElement.classList.toggle('standby',sb&&!alert);rest();document.title=real?'Red alert: answer needed':'Stargate Galaxy status';
+if(cur)$('head').textContent=sb?'Standby':`${cur.n}. ${cur.name}`;$('now').textContent=s.doing||'';$('ask').hidden=!alert;$('asked').textContent=s.ask||(real?'The work has stopped: see the Claude app':'This is only a test. Nothing needs you.');$('ask').querySelector('span').textContent=real?'Answer in the Claude app':'Test';
 const at=when(s.at),b=cur&&when(cur.startedAt);$('f-at').textContent=at?ago(at):'–';$('f-began').textContent=b?ago(b):'–';$('f-plan').textContent=cur?`${num(cur.lo)} to ${num(cur.hi)} h`:'–';
 $('f-all').textContent=ph.length?`${ph.reduce((a,p)=>a+num(p.lo),0)} to ${ph.reduce((a,p)=>a+num(p.hi),0)} h`:'–';const end=finish(ph);$('f-end').textContent=real?'On hold':locked===9?'Finished':end?end.toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}):'–';$('eta').title='If the work goes on without stopping: the hours still planned, at the pace so far.';
-if(at&&live)$('note').textContent=!alert&&s.state==='working'&&Date.now()-at>45*6e4?`No report for ${ago(at).replace(' ago','')}: a long step, or stopped`:real?'Red alert: you are needed':alert?'Red alert: test':s.state==='done'?'Phase complete: the next waits for you':'Live';
-const mine=data.steps.filter(x=>num(x.phase)===num(s.phase)).sort((a,b)=>num(a.k)-num(b.k)),words={done:'Done',now:'In progress',started:'Started',todo:''};
+if(at&&live)$('note').textContent=!alert&&s.state==='working'&&Date.now()-at>45*6e4?`No report for ${ago(at).replace(' ago','')}: a long step, or stopped`:real?'Red alert: you are needed':alert?'Red alert: test':sb?'Standby':s.state==='done'?'Phase complete: the next waits for you':'Live';
+const mine=data.steps.filter(x=>num(x.phase)===num(s.phase)).sort((a,b)=>num(a.k)-num(b.k));
 $('steps').hidden=!mine.length;$('stepshead').textContent=`Steps: ${mine.filter(x=>x.state==='done').length} of ${mine.length} done`;
-$('steps').querySelector('ol').replaceChildren(...mine.map(x=>el('li',st(x.state),el('i',x.state==='now'?'glow':''),el('span','',x.name),el('small','',words[st(x.state)]))));
-$('phases').replaceChildren(...ph.map(p=>{const l=el('li',st(p.state),el('span','mi',p.n),el('b','',p.name),el('small','',p.state==='done'?(p.took!=null?`Locked, took ${p.took} h`:'Locked'):`${num(p.lo)} to ${num(p.hi)} h${p.state==='now'?`, ${Math.round(100*part(p))}% done`:''}`));l.style.setProperty('--p',`${100*part(p)}%`);l.title=p.plain||'';return l}));
+$('steps').querySelector('ol').replaceChildren(...stepList(mine));
+const held=document.activeElement?.dataset?.n;$('phases').replaceChildren(...ph.map(p=>{const n=num(p.n),go=el('button','pick');go.type='button';go.dataset.n=n;go.setAttribute('aria-label',`Phase ${n}, ${p.name}`);go.setAttribute('aria-pressed',n===shown);go.onclick=()=>show(n===shown?0:n);const l=el('li',st(p.state)+(n===shown?' shown':''),go,el('span','mi',p.n),el('b','',p.name),el('small','',p.state==='done'?(p.took!=null?`Locked, took ${p.took} h`:'Locked'):`${num(p.lo)} to ${num(p.hi)} h${p.state==='now'?`, ${Math.round(100*part(p))}% done`:''}`));l.style.setProperty('--p',`${100*part(p)}%`);l.title=p.plain||'';return l}));if(held)$('phases').querySelector(`[data-n="${held}"]`)?.focus();
 const figs=[...data.figures].sort((a,b)=>num(a.k)-num(b.k)).slice(0,6);$('figures').hidden=!figs.length;
 $('figures').querySelector('ul').replaceChildren(...figs.map(f=>{const m=Math.max(num(f.today),num(f.rust),1e-9),row=(w,v,c)=>{const i=el('i');i.style.width=`${Math.max(2,100*num(v)/m)}%`;i.style.setProperty('--c',c);return[el('span','',w),el('span','seg',i),el('span','',`${v} ${f.unit||''}`)]};const l=el('li','',el('b','',f.name),el('div','two',...row('Today',f.today,'#2c7dff'),...row('Rust',f.rust,'#3dff8f')));l.title=f.note||'';return l}));
 const ol=$('log').querySelector('ol'),lg=[...data.log].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30);
 fit();ol.replaceChildren(...lg.map(x=>{const d=when(x.at);return el('li','',el('time','',d?d.toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}):''),el('span','',x.text))}));
 if(getComputedStyle(ol).overflow==='hidden')while(ol.children.length>1&&ol.scrollHeight>ol.clientHeight+1)ol.lastChild.remove()}
 draw();tick();setInterval(tick,1000);setInterval(draw,30000);let wait;addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(draw,120)});document.fonts?.ready.then(draw);
-$('test').addEventListener('click',()=>{testing=!testing;$('test').textContent=testing?'End test':'Test alert';$('test').setAttribute('aria-pressed',testing);draw()});
+$('back').onclick=$('home').onclick=()=>show(0);addEventListener('keydown',e=>{if(e.key==='Escape'&&shown)show(0)});
+$('test').addEventListener('click',()=>{testing=!testing;if(testing)show(0);$('test').textContent=testing?'End test':'Test alert';$('test').setAttribute('aria-pressed',testing);draw()});
 const full=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').textContent='Press F11'}};
 $('full').addEventListener('click',full);addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey)full()});document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Leave full screen':'Full screen');
 (async()=>{const late=setTimeout(()=>{if(!live)$('note').textContent='No answer yet: still trying'},10000);

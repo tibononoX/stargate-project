@@ -1,0 +1,91 @@
+# 11. Planets from space to the ground
+
+Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-17: "look into how we can drastically improve the planets look from space, down to the ground, I mean their LODs and how smooth it switches and how detail is kept all the way from and to space, and should we
+include it during the rework too?" **Agreed the same day** ("Yes, add it"), the air with it. It takes in [DETAIL_PLAN](../DETAIL_PLAN.md)'s phases 4 to 6 and item 6 of [part 08](08-better-land.md). Nothing here is built; hours are guesses.
+
+## What one sees today
+
+World 3000, today's own pictures kept for comparing (`rust/worlds/space`, `37km`, `fly-5km`), which Rust now draws the same. Causes marked **?** are guesses, to be measured first.
+
+| From | Seen | Cause |
+|---|---|---|
+| 3,000 km | Pale flat patches, a colour a biome, with a hard line round each | One mean colour a cover; covers chosen one or the other, with nothing between |
+| | No mountains, no valleys | A pixel is wider than they are: their slopes are averaged to flat |
+| | All under a blue-white veil | The air's light too strong, or toned twice **?** |
+| | A yellowish disc under the eye | Known ([BUGS](../BUGS.md)); in its light or its air |
+| | Ice with edges in steps | The map's cells showing |
+| | No clouds | Taken out by the owner, 2026-12-11, till the weather comes |
+| 37 km | Hardly anything: one blue-green | The same veil; nothing between the size of a biome and that of a tree |
+| 5 km | Haze on all sides, pale specks in rows | The veil; far trees drawn by groups, alone against the painted ground **?** |
+| On the way | Ponds gone between 25 and 80 km; tree line dropping on ridges; crests that move; relief ending at a line at 220 km | Each thing has its own distance at which it goes |
+
+So there are two troubles: **what is drawn from high up is poor**, and **how one becomes the other shows**. The second cannot be mended alone: a smooth way down to a flat picture is still flat.
+
+## The rule
+
+DETAIL_PLAN's, made a law: **a thing keeps its place, its width, its height and its mean colour at every distance; coming nearer only adds to it.** And for what is smaller than a pixel: **it is not dropped, its effect is kept** (how much light it sends back, how much shade it holds, how much of the pixel is water).
+
+## A. The look from high up
+
+1. **The air, measured first.** Light through and light added, looking straight down from 5, 37 and 400 km, at noon and at evening, held to what the Earth's air gives; then each world's own by its air. If the veil is a fault, this alone changes the most, for an hour's work.
+2. **Mountains one can see from orbit.** Each square of the map keeps, with its mean height, **how its slopes are spread**: how steep, which way they face. A far pixel is lit by that spread, not by its mean: ranges have a bright and a dark side, and a texture. At low sun they throw shade, from a map of horizons made once with the world.
+3. **Colours with something between.** Between a biome (hundreds of km) and a tree: bare rock where it is steep, darker valleys where it is wet, lighter dry slopes, sand by the rivers, soils by their rock, burnt and new growth. From the world's own numbers, the same rule from one's feet to space.
+4. **Borders as they are.** One cover gives way to the next over kilometres, by height, slope and wet, in patches; no line. Ice ends in tongues down valleys, in floes on the sea.
+5. **Water.** Rivers and ponds keep their share of a pixel when thinner than one; the sun's glint on seas by the wind; shallow and deep.
+6. **Clouds**: not here. Their place is kept (a layer between the land and the eye, its shade on the land), for the weather's plan. **Without them a world like the Earth will still look bare from space**: they are half of what one sees of it.
+
+## B. The air
+
+The owner, the same day: "Can that include atmosphere improvements?" **What is there is sound, and stays**: each world's air worked out from its gases, dust, haze and ozone by height, light scattered many times, six bodies that light it, eclipses, northern lights
+(`rust/docs/systems/the-airs-light.md`). What is missing is how it lies on the land and how it is seen from outside:
+
+1. **Its strength, first** (A1): the veil. Also looked at: the eye's opening, which from high up may lift the air's blue with the dark land **?**.
+2. **Haze by place.** Today one air lies over a whole world. Thicker and whiter over warm seas and wet lowland, tan over deserts, clear over cold high ground, lying in valleys with the peaks out of it. It is the climate's, steady: not weather, no fog banks, no storms.
+3. **Shade in the air.** Mountains and the world's own edge cut the light in it: rays between peaks at a low sun, a valley's air dark while its ridges burn, the world's shadow rising at dusk. At half size, smoothed over several frames.
+4. **The edge of the world from space.** Its air in its true thinness: a sharp blue line, layers of haze seen edge on, the night's faint glow; a sunset as a band of red to blue along the line between day and night, and the land under it lit red.
+5. **Depth.** Far ridges one behind the other, each paler and bluer, down to the horizon: finer steps in the air's table where one looks along the ground, so that no band shows.
+6. **One air from outside to inside**: the same sum from 3,000 km to the ground, with no change of rule on the way in.
+
+Left for later: clouds and their shade, fog, dust storms (the weather); the glow of a ship coming in (with play, or after).
+The law holds: **no light comes from nowhere**, and a world without air has none of it.
+
+## C. The way down
+
+1. **Detail by what the eye would see** (part 08, 6): a piece is split when its error is over a pixel, not at a distance. Told for height, and also for colour, water and the line against the sky.
+2. **Fades the eye cannot find.** With smoothing over several frames ([part 09](09-edges-and-crash-reports.md)) one level gives way to the next pixel by pixel, over half a second, for next to nothing. Never a cut, never two levels changed at once in the same place; coming back, a level holds a little longer, so that nothing flickers.
+3. **Asked for ahead.** Pieces, pages and trees along the way one flies, as far as two seconds on. A tile takes 3.7 ms where it took 55 to 90: there is room now.
+4. **Woods that keep their height** (DETAIL_PLAN phase 4): past the last tree drawn, the land rises by the crowns' height and has their colour and their shade. The groups of far trees and the painted wood are made from the same trees.
+5. **One budget** for pieces, pages, trees and things: short of time, all get a little coarser together, the farthest first, instead of one thing dropping.
+
+## How it is judged
+
+- **A flight, always the same**: from 3,000 km to standing, and back, by day, at evening, over five worlds (wooded, dry, cold, an airless moon, one of seas). Each frame is compared with the same one drawn as fine as can be, and with the frame before: **a pop is a peak**, and has a place and a name.
+- **Aims**: no point moves by more than a pixel from one frame to the next but by one's own flight; mean colour within 3 ΔE all the way; no more time a frame than today's Rust.
+- **The last judge is the owner**: pictures at 3,000, 400, 37 and 5 km beside today's, and beside photographs of the Earth from the same heights; then they fly it.
+
+Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say what is there and how strong, not how it is painted.
+
+## When: during, as a phase of its own after play
+
+**Phase 5b, between Play (5) and the Gate (6).**
+
+- **Not before**: the way down can only be judged in flight, with the trees in. Until then today's pictures are what holds phases 4 and 5.
+- **Not after phase 9**: gate, sound and screens do not look at the land from high up, so nothing is compared twice; and what comes after (erosion, finer shapes, the weather's clouds) is built on this.
+- **A1 (and B1) sooner**: the air is measured at the start of phase 4, as it may be a plain fault. If it is one, it is mended there and said.
+
+| | Step | Ends when | Time |
+|---|---|---|---|
+| 1 | The flight and what tells pops | today's Rust has its list of pops | 1 h |
+| 2 | C1 to C3, C5 | the list is empty but for woods and water | 2 to 4 h |
+| 3 | C4, and water's share | five ridges' lines move by under a pixel | 1 to 2 h |
+| 4 | A1 to A3 | **shown to the owner: the first pictures** | 2 to 3 h |
+| 5 | A4, A5 | the same, on five worlds | 1 to 2 h |
+| 6 | B2 to B6 | the same, at noon, evening and dusk; the air under 0.5 ms more a frame | 2 to 4 h |
+
+**In all 9 to 16 h**, 1 h of it already counted in phase 5 (part 08, 6, which moves here). After it, the views from high up that phase 9 compares are the new ones the owner has seen, no longer today's.
+
+**The owner's eyes**: at steps 4 and 6 the pictures are made, the question put on the status page in `ask`, and the work goes on with phase 6 meanwhile. What they want otherwise is mended when they have answered.
+
+**On the status page** it is part of phase 5 (nine phases, nine chevrons): its steps there, after play's.
+
+**Risks**: spreads of slopes that glitter (kept wide, and smoothed over time); more contrast that shows faults of the map hidden by the veil till now (likely: they go in the list, and the worst wait for erosion, part 08, 9); memory for the spreads (two numbers a cell: some MB).

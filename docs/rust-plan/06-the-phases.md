@@ -17,13 +17,16 @@ Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 gu
 | **1. Ground floor: done, 2026-12-17** (below) | The crates; `base`; jobs; one position; the rules' generator; shader structs from one writing; the passes' list; window, reload, profiler; today's answers; the docs' checks and limits, `MAP.md`; GitHub's checks | one rule runs on both sides and agrees; the trial's land drawn by the new frame list; a file too long or without a page fails the tests | guessed 7 to 11 h, took 1 h 50 |
 | **2. Worlds: done, 2026-12-17** (below) | `rules`, `world`: facts to tiles, relief, water, climate, covers, places | today's answers met for the 8 stored worlds and 1,000 seeds' facts; a tile's time known | guessed 5 to 8 h, took 1 h 30 |
 | **3. Land and sky: done, 2026-12-17** (below) | Pieces, land near to far, sea, sky, air, aurora, shadows | the land's surface kept, tried first; a free camera from the ground to space over any seed, and one walks on it, plainly; pictures as today | guessed 3 to 5 h, took 2 h 30 |
-| **4. What grows and lies** | Trees, stones, grass, things; the card's picking | edges settled first (four samples, or smoothing over time); a forest as today, faster, nothing read back to draw | 3 to 5 h |
-| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 3 to 6 h |
-| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing | dial, go through, come out, no load seen | 2 to 4 h |
-| **7. Sound** | `sound`, its mixer, every sound | side by side with today's, the owner's ears | 3 to 5 h |
-| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks | everything today's menus do | 3 to 4 h |
-| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer | the owner plays it in place of today's | 3 to 5 h |
-| **In all, 3 to 9** | | | **20 to 34 h** |
+| **4. What grows and lies** | Trees, stones, grass, things; the card's picking; before them crash reports (part 09, 1), the air measured (part 11, A1), grounds that cost only where they are and standing made quicker (08, 2 and 3), smoothing over several frames (09, 2 and 3) | the four samples gone; a forest as today, faster, nothing read back to draw | 9 to 14 h |
+| **5. Play** | `sim`: walking, people, cameras, jumper, space, moons, from world to world; the worlds' clock as in life (part 04); the ground asked by place and height (08, 7) | one walks, flies, lands on a moon; a recorded flight ends at the same place each time | 3 to 7 h |
+| **5b. Planets from space** | [Part 11](11-planets-from-space.md): a flight that tells pops; detail by what the eye would see, with fades one cannot find; woods that keep their height; mountains, colours, borders and water from high up; the air | the flight has no pop left; the owner has seen the pictures from 3,000, 400, 37 and 5 km | 9 to 16 h |
+| **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing; each gate's own point of origin, ring and DHD (below, "What today's game has gained") | dial, go through, come out, no load seen | 3 to 5 h |
+| **7. Sound** | `sound`: the groundwork of [part 10](10-sound.md): its mixer, the ways to the ear, wide sounds; on it today's gate, jumper, steps, screens, each biome's wind and animals. No weather | side by side with today's, the owner's ears | 6 to 10 h |
+| **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks; streamlined (09, 5) | all a player needs of today's menus, the list of what is kept and dropped seen by the owner with the first one | 3 to 4 h |
+| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer; DLSS (09, 4) | the owner plays it in place of today's | 5 to 9 h |
+| **In all, 4 to 9** | | | **38 to 65 h** |
+
+**Likely, at the pace so far** (the owner, 2026-12-17: "taking into account the actual time the done phases took in comparison of their planned time"): phases 1 to 3 took 5.5 h of the 19.5 planned for them as each began (1.7 of 7 to 11, 1.5 of 5 to 8, 2.3 of 3 to 5), 28 %. At that pace 4 to 9 take **11 to 18 h**. The status page works it out the same way after each phase: keep each phase's `lo` and `hi` as planned when it began, and write `took`.
 | 10. Gains that move the look | One tone at the end, the same light on all, smoothing over time, more trees; each shown alone | the owner's yes on each | apart |
 | 11. The web | `site`: WebAssembly in Chromium; today's 3D code removed, its viewers on `world` | the site plays it | 4 to 6 h |
 | Later | Playing together; missions; buildings and caves; volume in clouds | plans of their own | |
@@ -77,7 +80,7 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Not checked**: a world by its look (nothing draws one yet: phase 3); the card making tiles or places by these rules; a world without air among the eight.
 
-**Two rules are still written twice**, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
+(**To be made one at once, the owner, 2026-12-17**: see "Where it stands".) **Two rules are still written twice**, against law 4: the relief in 64 bits that judges a gate's ground (`map/own.rs`), and the covers' chain of the gate's biome (`map/covers.rs`, with the lava). In 32 bits three cells of 442,000 tip over the limit of a slope, and a whole world's gate moves. Both go when today's game need no longer be matched.
 
 ## Phase 3, done (2026-12-17)
 
@@ -100,9 +103,11 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 Phase 3 is done and committed on `rust-conversion`; phase 4 is not begun. To take it up again:
 
+-1. **`rebuild` is merged in first** (tried 2026-12-17 at 56a2dc10: no conflict), then the plan copied over. What it brings, and what to do of it: "What today's game has gained", below. Today's answers are read from there from now on; those of the land are as they were.
+0. **The two rules written twice become one** (phase 2: the relief that judges a gate's ground, `map/own.rs`; the covers' chain of the gate's biome, `map/covers.rs`, with the lava). The owner, 2026-12-17: "if this can be avoided and unified, do it. We want as little repetition as possible and keep things clean". The 32-bit rule of `world/rules/` is kept, the 64-bit ones go. What moves by it (gates, covers at a limit) is said in the commit, and our own answers are kept in place of today's for it. Then the code is looked through once for any other rule held twice for today's sake: made one too, or its reason written here.
 1. Phase 3's fresh reader, put off to spare usage: someone who knows nothing of it tries its seven new pages (`rust/docs/systems/`: the-lands-pieces, the-land-on-the-card, a-moment, the-lands-shadow, a-world-on-the-card, a-world-flown-over, a-sky-at-an-hour) and its recipes; their faults mended.
-2. A moon by Vulkan has 0.165 % of its pixels over 3 of 255, where the bound is 0.1 (Direct3D 12 is within): small craters, where a piece turns into its parent.
-3. Then phase 4 (its `startedAt` and steps on the status page). **It begins with a question to the owner, shown in motion: how edges are smoothed** (four samples, or smoothing over time): the woods are built once, for the one chosen.
+2. (Dropped by the owner, 2026-12-17: "this is to be disregarded". A moon by Vulkan had 0.165 % of its pixels over 3 of 255, the bound being 0.1. Phase 5b's flight looks at the same place for anything the eye would see.)
+3. Then phase 4 (its `startedAt` and steps on the status page), in the order of its row above. How edges are smoothed is no longer asked: over several frames (the owner, 2026-12-17; part 09).
 
 To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/today/whole.mjs all` (the views are in `rust/worlds/`, out of git, on this machine).
 
@@ -114,15 +119,32 @@ To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/to
 | 5 | Two worlds drawn at once, near a moon (today's `otherWorld.ts`); other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
 | 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
 | 8 | The graphics options' own numbers (`world/src/moment/under.rs`); the glyphs' labels; the map's numbers set by hand |
-| 9 | What today's game changes after 0f9e809b: nothing yet. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
+| 9 | What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
+
+## What today's game has gained since 0f9e809b
+
+Read at 56a2dc10 (2026-12-17). More may come before Sunday: `git log 56a2dc10..rebuild`, each read and given its row here.
+
+| Commit | What | In Rust |
+|---|---|---|
+| 7659c158, 56a2dc10 | **Each gate its own point of origin**, drawn from its address (`packages/shared/src/origin.ts`, `originGlyphs.ts`), one glyph to the rules (41), in no address; where each symbol is on a gate's ring and DHD, by its address (`ring.ts`), read by the dialling too; the ring stands with it on top. Worlds whose own the show tells keep it. Every gate reaches every other | `rules` was moved before it: `address.rs`, `glyphs.rs`, `gate.rs` and `gate/run.rs` put right, `origin` and `ring` added, the dialling's answers written again. First thing in phase 6. Its symbol drawn on the ring in relief, on the DHD and in the address book |
+| 0818cf13 | **1x on the clock is real life**, and the default; its moment the real date's; Held, 1x, 10x, 60x, 300x | As part 04 has it: `dayClock.ts` is what to hold it to (phase 5) |
+| 2c6074d2 | **The star map counts its speeds from real life**, up to a hundred years a second; days and rounds told in life's own lengths (`maps/mapSpeeds.ts`, `lightWords.ts`) | With the star map, phase 8 |
+| 59da32f5 | The land spiky at take-off: the HUD's picture left on a unit the land reads | Nothing: pictures are bound by name, none is shared |
+| eeede8d5 | The ground gone coming down from space: a choice kept from the beat before | Nothing of its code. The case is kept: phase 5b's flight comes down over K'Tau too, from space to under 1,000 m |
+| Docs alone | Naming the planets in the show's way, kept for later ([PLANET_NAMES](../PLANET_NAMES.md)); how the points of origin are drawn (`docs/point-of-origin/`) | Names: not begun; they will come from a world's address, so leave them one place to be asked from (`rules`) |
 
 ## Going on (the owner, 2026-12-17)
 
 **By itself to the next phase, to the end of 9**, when what the table says is there, tested, its figures here, its pages and recipes made, the fresh reader's faults mended, all committed; the picture today's within its bounds, nothing slower than today's game; no bet failed
 beyond what "Risks" answers. Then the next hours put right, its part of the plan read again.
 
-**Stopped, and the owner asked**, when a law or what a phase holds would change; the look would change where it can be seen, or the choice is their eyes' or ears' (the edges as phase 4 starts; left and right of sound; the first menu, once); a phase takes over half again its
+**Stopped, and the owner asked**, when a law or what a phase holds would change; the look would change where it can be seen (but as parts 08, 09 and 11 say, agreed), or the choice is their eyes' or ears' (trails of the new smoothing that cannot be mended; left and right of sound; the first menu, once); a phase takes over half again its
 highest hours; a permission is refused; money, another computer, or work that could be lost. 10 and 11 are not in it.
+
+**The status page** shows each phase by itself (the owner, 2026-12-17). Its `phases/pN` holds `plain`, `lo`, `hi`, `startedAt`, `endedAt`, `took`, and three lists of short plain sentences: `brings` (before), `results` (what came, with figures) and `left` (to watch, or left for later). As a phase ends, write `results`, `left` and `guess` (the hours first planned).
+
+**Effort** (the owner, 2026-12-17: "if you deem it's necessary to switch to High, inform me on the dashboard"): the work starts on medium. Where it struggles, write in `status/now` the field `advice`, one plain sentence with its reason, e.g. "Switch the Rust session to High effort: smoothing over several frames has failed its checks three times." It shows in amber, not red, and nothing waits for it: go on meanwhile. Clear it (`advice: ""`) once the effort is changed or the trouble is past. When: the same step failing its checks three times, a phase past its highest hours, or a fault one cannot find the cause of after an hour. Not for a step that is merely long. Switching back to medium afterwards: advised the same way.
 
 **Screens** are made as `docs/UI_STYLE.md` says (the gate room's computer, the owner's baseline since 2026-12-17); the HUD and the nav on the jumper's glass stay as they are.
 
@@ -160,6 +182,7 @@ and flight wait for Rust or are done before.
   The game's own systems stay ours.
 - **Every system documented, as our own framework**: part 07.
 - **Play in 3D alone; playing together planned for, not built.**
+- **A result that differs from today's is no fault by itself**: "we're converting our engine, if the result differ it's not important" (of a gate that stands elsewhere). Today's answers and pictures are a means to find mistakes: a difference is understood, then kept if ours is as good. Never a rule twice, nor code made worse, to match them.
 
 ## Is it the most efficient? (asked by the owner, 2026-12-17)
 
