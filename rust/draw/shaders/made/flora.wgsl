@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dhd, horizon, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, trip
+//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/lamps, made/light, made/sky, ship, trip, world
 
 var<private> p_at: vec4f;
 
@@ -1104,12 +1104,12 @@ fn litLight_trees(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f
   return c + col * fr.u_groundLight * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
 }
 
-fn litBy(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
+fn litBy_trees(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
   return richer(litLight_trees(col, litFacing(facing, foliage), up, foliage, ao, through, open_));
 }
 
 fn litTree(col: vec3f, n: vec3f, foliage: f32, ao: f32, way: vec3f, open_: f32) -> vec3f {
-  return litBy(col, dot(n, fr.u_sunTo), n.y, foliage, ao, max(dot(way, fr.u_sunTo), 0.0), open_);
+  return litBy_trees(col, dot(n, fr.u_sunTo), n.y, foliage, ao, max(dot(way, fr.u_sunTo), 0.0), open_);
 }
 
 // (Its light through the air before it, as the land's: what the air leaves of it by colour and adds of its own, before the eye's curve: glsl.ts airAt.)
@@ -5186,3 +5186,566 @@ fn person_person(n: vec3f, eye: vec3f, all_: vec3f, open_: f32) -> vec3f {
 var<private> v_paint_personShade: vec4f;
 
 var<private> v_look_personShade: vec2f;
+
+var<private> v_hull: vec3f;
+
+var<private> v_local_ship: vec4f;
+
+var<private> v_how_ship: vec3f;
+
+var<private> v_chart: vec3f;
+
+var<private> v_air_ship: vec4f;
+
+var<private> v_shine_ship: vec4f;
+
+// The air between the eye and a place (docs/real-sky_ship-plan/05 phase 6): what it leaves of the light from it, by colour (Beer's law, all the air along
+// the way, as thick as it is at each height, the way straight from the eye's height to the place's over the planet's round: its fall over so far
+// undone; the mist low in the valleys with it, mist: as much as there is of it, none without air), in through_ship; what it adds of its own, before the eye's curve: the
+// light the air scatters towards the eye along the way, as much as it takes from behind (Koschmieder's law by colour: the air's own light along a
+// way to the horizon, the sky_ship's there, as the land far enough fades into it; the weather's fog and dust with it, each its own light, by how much each
+// takes: MIST_GLSL), and the sun's glare in the eye; in its fourth how much it takes on
+// the whole (what glows, drawn as it is seen_ship, reads it). Before, the land seen_ship was mixed towards the sky_ship's colour as the eye sees it, by one share for
+// every colour, the glare laid over as a screen.
+fn airAt_ship(at: vec3f, way: vec3f, off: f32, mist: f32, through_ship: ptr<function, vec3f>) -> vec4f {
+  let behind: vec3f = skyLight_(normalize(vec3f(way.x, max(0.015, way.y * 0.5), -way.z)));
+  let h0: f32 = max(-2000.0, fr.u_hazeEye);
+  let h1: f32 = max(-2000.0, at.y + off * off / world_.twiceR_);
+  let e0: vec3f = exp(-h0 / fr.u_hazeHigh);
+  let thick: vec3f = select(fr.u_hazeHigh * (e0 - exp(-h1 / fr.u_hazeHigh)) / (h1 - h0), e0, abs(h1 - h0) < 1.0);
+  let low: f32 = select(0.0, mist * exp(-max(0.0, at.y + 110.0) / 120.0), fr.u_hazeGas.z > 0.0);
+  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + max(0.0, off - 220.0) * low / 4200.0;
+  let weather: vec2f = mistAlong(off, h1 - h0);
+  let all_: vec3f = clear + weather.x + weather.y;
+  *through_ship = exp(-all_);
+  let own: vec3f = (behind * clear + fr.u_mistFog * weather.x + fr.u_mistDust * weather.y) / max(all_, vec3f(1e-7));
+  return vec4f(own * (1.0 - (*through_ship)) + glareAt(vec3f(way.x, way.y, -way.z)), 1.0 - dot((*through_ship), vec3f(0.2126, 0.7152, 0.0722)));
+}
+
+fn landOpen_ship(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__ship(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through_ship: vec3f;
+  v_air_ship = airAt_ship(at, way, off, 1.0, &through_ship);
+  v_shine_ship = vec4f(through_ship, landOpen_ship(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+fn turned_ship(d: vec3f) -> vec3f {
+  return vec3f(d.x, d.y * shp.u_turn.z + d.z * shp.u_turn.w, d.z * shp.u_turn.z - d.y * shp.u_turn.w);
+}
+
+const WAY: array<vec3f, 6> = array<vec3f, 6>(vec3f(-0.78, 0.1689, -2.6228), vec3f(0.78, 0.1689, -2.6228), vec3f(0.78, 1.9763, -3.635), vec3f(0.5606, 2.1626, -3.7393), vec3f(-0.5606, 2.1626, -3.7393), vec3f(-0.78, 1.9763, -3.635));
+
+const GLASS: array<vec3f, 6> = array<vec3f, 6>(vec3f(-1.08, 1.1227, 2.8958), vec3f(1.08, 1.1227, 2.8958), vec3f(1.08, 1.669, 2.1806), vec3f(0.6, 2.0333, 1.7038), vec3f(-0.6, 2.0333, 1.7038), vec3f(-1.08, 1.669, 2.1806));
+
+const BACK: array<vec3f, 9> = array<vec3f, 9>(vec3f(1.55, 0.0, -2.597), vec3f(1.8, 0.63, -3.2498), vec3f(1.72, 1.4, -3.481), vec3f(0.98, 2.46, -4.555), vec3f(0.0, 2.75, -4.555), vec3f(-0.98, 2.46, -4.555), vec3f(-1.72, 1.4, -3.481), vec3f(-1.8, 0.63, -3.2498), vec3f(-1.55, 0.0, -2.597));
+
+const SPOT: array<vec3f, 4> = array<vec3f, 4>(vec3f(0.318, 2.1159, 0.1342), vec3f(-0.318, 2.1159, 0.1342), vec3f(0.36, 2.1189, -3.3228), vec3f(-0.36, 2.1189, -3.3228));
+
+// The side_ship lamps' light: a warm white, warmer than the lamps overhead (the owner: "make the side_ship lights a tad warmer").
+const SIDE_WARM: vec3f = vec3f(1.0, 0.8, 0.57);
+
+fn asSeen_ship(x_in: vec3f) -> vec3f {
+  var x = x_in;
+  x = max(x, vec3f(0.0));
+  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
+  if (cd < 3.1623) {
+    let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
+    // (What the rods see of it, blue-green the most, as a blue-grey.)
+    x = mix(x, dot(x, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods);
+  }
+  let m: f32 = max(x.x, max(x.y, x.z));
+  let kept: vec3f = x * ((1.0 - exp(-m)) / max(m, 1e-6));
+  // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
+  let t: vec3f = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
+  // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within_ship 0.007 of it: the light itself is linear, the
+  // screen's numbers are not; shown as they were, every colour came out darker and more saturated than it is (docs/real-sky_ship-plan/05 phase 2).)
+  let s1: vec3f = sqrt(t);
+  let s2: vec3f = sqrt(s1);
+  return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, vec3f(0.0), vec3f(1.0));
+}
+
+fn gateOn_ship(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
+  *blue = vec3f(0.0);
+  *orange = vec3f(0.0);
+  let off: f32 = length(at);
+  if (gate_.gateOn_.x < 0.5 || off > 100.0) {
+    return;
+  }
+  // (The disc: what of it is over what it stands on, each point of it as bright, both its faces; on a face as square as it is to it, as square as the disc
+  // is to the way between them, over the square of their distance. At most as much as a sky_ship of it would give.)
+  var e: f32 = 0.0;
+  for (var i: i32 = 0; i < 12; i++) {
+    let r: f32 = sqrt((f32(i) + 0.5) / 12.0) * gate_.gateDisc_.w;
+    let a: f32 = f32(i) * 2.39996;
+    var v: vec3f = vec3f(cos(a) * r, gate_.gateOn_.w + sin(a) * r, 0.0);
+    let shows: f32 = step(gate_.gateOn_.z, v.y);
+    v -= at;
+    let d2: f32 = dot(v, v) + 0.5;
+    e += shows * max(0.0, dot(n, v)) * abs(v.z) / (d2 * d2);
+  }
+  *blue = gate_.gateDisc_.xyz * min(3.1415927, e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0);
+  // (The kawoosh: a big soft ball of the same light, a little round what faces away; the ring and its disc hide half of it from behind them.)
+  if (gate_.gatePlume_.y > 0.0) {
+    var v: vec3f = vec3f(0.0, gate_.gateOn_.w, gate_.gatePlume_.x) - at;
+    let d2: f32 = dot(v, v);
+    let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
+    *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / (gate_.gatePlume_.y * gate_.gatePlume_.y + d2) * select(1.0, 0.5, at.z < 0.0);
+  }
+  *blue *= (1.0 - hidden(at)) * (1.0 - smoothstep(60.0, 100.0, off));
+  // (Each lit chevron: a small lamp, its candela over the square of the distance.)
+  for (var i: i32 = 0; i < 9; i++) {
+    if (f32(i) >= gate_.gateChevrons_.w) {
+      break;
+    }
+    var v: vec3f = gate_.gateLamps_[i].xyz - at;
+    let d2: f32 = dot(v, v);
+    *orange += gate_.gateChevrons_.xyz * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / (d2 + 0.05);
+  }
+}
+
+fn lampsOn_1_ship(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}
+
+fn gateLight_2_ship(at: vec3f, n: vec3f) -> vec3f {
+  if (gate_.gateOn_.x < 0.5 || length(at) > 100.0) {
+    return vec3f(0.0);
+  }
+  var blue: vec3f;
+  var orange: vec3f;
+  gateOn_ship(at, n, &blue, &orange);
+  return blue * shimmer(at) + orange;
+}
+
+fn lampsOn_2_ship(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  return lampsOn_1_ship(rel, n, wrap, gateLight_2_ship(at, n));
+}
+
+// The place's lamps on a face of it, as on all else (lamps.ts: his flashlight, the gate's light), the way it faces turned_ship into the chart's; the gate's light
+// where it truly is on the chart, far out too.
+fn lamps_(n: vec3f) -> vec3f {
+  return lampsOn_2_ship(v_chart + shp.u_away, v_chart - fr.u_eyeAt, mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz) * n, 0.0);
+}
+
+fn seen__ship(x: vec3f, shows: f32) -> vec3f {
+  return dithered(asSeen_ship(x * v_shine_ship.xyz + v_air_ship.xyz * shows));
+}
+
+fn h_ship(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+
+fn vn2_ship(p: vec2f) -> f32 {
+  let i: vec2f = floor(p);
+  var f: vec2f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h_ship(i), h_ship(i + vec2f(f32(1), f32(0))), f.x), mix(h_ship(i + vec2f(f32(0), f32(1))), h_ship(i + vec2f(f32(1), f32(1))), f.x), f.y);
+}
+
+fn fbm_ship(p: vec2f) -> f32 {
+  return 0.55 * vn2_ship(p) + 0.3 * vn2_ship(p * 2.03 + 7.1) + 0.15 * vn2_ship(p * 4.1 + 3.3);
+}
+
+fn h3_ship(p: vec3f) -> f32 {
+  return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+fn vn3_ship(p: vec3f) -> f32 {
+  let i: vec3f = floor(p);
+  var f: vec3f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3_ship(i), h3_ship(i + vec3f(f32(1), f32(0), f32(0))), f.x), mix(h3_ship(i + vec3f(f32(0), f32(1), f32(0))), h3_ship(i + vec3f(f32(1), f32(1), f32(0))), f.x), f.y), mix(mix(h3_ship(i + vec3f(f32(0), f32(0), f32(1))), h3_ship(i + vec3f(f32(1), f32(0), f32(1))), f.x), mix(h3_ship(i + vec3f(f32(0), f32(1), f32(1))), h3_ship(i + vec3f(f32(1), f32(1), f32(1))), f.x), f.y), f.z);
+}
+
+fn fbm3_ship(p: vec3f) -> f32 {
+  return 0.55 * vn3_ship(p) + 0.3 * vn3_ship(p * 2.03 + 7.1) + 0.15 * vn3_ship(p * 4.1 + 3.3);
+}
+
+// The sky_ship a way looks at, and the ground under the skyline, as bright as each lights level ground (a white ground's radiance: the sky_ship's as even).
+fn sky_ship(d: vec3f) -> vec3f {
+  return mix(shp.u_groundLight, shp.u_ambient, smoothstep(-0.04, 0.04, d.y));
+}
+
+// The light a face open all round takes: the sky_ship's as much as it looks up, the sunlit ground's as much as it looks down.
+fn open__ship(n: vec3f) -> vec3f {
+  return shp.u_ambient * (0.5 + 0.5 * n.y) + shp.u_groundLight * (0.5 - 0.5 * n.y);
+}
+
+// Its paint_ship in the world's light: what it reflects of the sky_ship's, the ground's and the star's where it falls, a dull gloss of the star and of the sky_ship.
+fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
+  let v: vec3f = normalize(shp.u_shipEye - v_world);
+  let nl: f32 = dot(n, shp.u_sun);
+  var lit: vec3f = reflects(col) * (open__ship(n) + shp.u_direct * max(nl, 0.0) * v_shine_ship.w + lamps_(n));
+  lit += sheen * (shp.u_direct * 0.07 * pow(max(dot(n, normalize(v + shp.u_sun)), 0.0), 36.0) * step(0.0, nl) * v_shine_ship.w + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  return seen__ship(lit, 1.0);
+}
+
+// Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn_ship pale, a seam a thin line.
+fn marked(col: vec3f, kind: f32, gap: f32, fine: f32) -> vec3f {
+  // (A carved line: dark at its bottom, a pale lip just beside it.)
+  if (kind > 2.5) {
+    return col * (1.0 - 0.8 * fine * smoothstep(0.024, 0.01, gap)) * (1.0 + 0.14 * fine * smoothstep(0.024, 0.034, gap) * smoothstep(0.058, 0.034, gap));
+  }
+  if (kind > 1.5) {
+    return col * (1.0 + 0.2 * mix(0.4, 1.0, fine) * smoothstep(0.028, 0.004, gap));
+  }
+  if (kind > 0.5) {
+    return col * (1.0 - 0.46 * smoothstep(0.055, 0.0, gap));
+  }
+  return col;
+}
+
+fn edged(col_in: vec3f) -> vec3f {
+  var col = col_in;
+  var f: f32 = v_how_ship.y;
+  if (f < -0.5) {
+    return col * mix(0.6, 0.95, clamp(v_local_ship.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
+  }
+  var corners: f32 = floor(f / 4096.0);
+  f -= corners * 4096.0;
+  let way: f32 = floor(f / 1024.0);
+  f -= way * 1024.0;
+  let at: vec2f = v_local_ship.xy;
+  let to: vec2f = v_local_ship.zw - v_local_ship.xy;
+  let across_ship: f32 = select(abs(at.x * v_local_ship.w + at.y * v_local_ship.z - v_local_ship.z * v_local_ship.w), abs(at.x * v_local_ship.w - at.y * v_local_ship.z), way < 1.5);
+  let span: f32 = length(v_local_ship.zw);
+  var gap: array<f32, 5> = array<f32, 5>(at.x, to.x, at.y, to.y, across_ship / span);
+  // (Thin lines fade where a pixel is wider than they are.)
+  let fine: f32 = clamp(0.03 / max(fwidth(v_local_ship.x) + fwidth(v_local_ship.y), 1e-5), 0.0, 1.0);
+  for (var k: i32 = 0; k < 5; k++) {
+    col = marked(col, f - 4.0 * floor(f / 4.0), gap[k], fine);
+    f = floor(f / 4.0);
+  }
+  // A slanted wall through_ship a corner of the cell: bottom left, bottom right, top right, top left.
+  var slant: array<f32, 4> = array<f32, 4>(at.x * v_local_ship.w + at.y * v_local_ship.z, to.x * v_local_ship.w + at.y * v_local_ship.z, to.x * v_local_ship.w + to.y * v_local_ship.z, at.x * v_local_ship.w + to.y * v_local_ship.z);
+  for (var k: i32 = 0; k < 4; k++) {
+    col = marked(col, corners - 4.0 * floor(corners / 4.0), slant[k] / span, fine);
+    corners = floor(corners / 4.0);
+  }
+  return col;
+}
+
+// How big a pixel is on the ship here, m.
+fn pixel() -> f32 {
+  return max(length(dpdx(v_at)), length(dpdy(v_at)));
+}
+
+// A grain, so much of it: a fine one close by, a coarser one that still shows from a few metres; each fading where a pixel is wider than it.
+fn grained_ship(col_in: vec3f, much: f32) -> vec3f {
+  var col = col_in;
+  let px: f32 = pixel();
+  col *= 1.0 + 0.16 * much * (vn3_ship(v_at * 60.0) - 0.5) * smoothstep(0.012, 0.004, px);
+  return col * (1.0 + 0.07 * much * (vn3_ship(v_at * 17.0 + 4.0) - 0.5) * smoothstep(0.04, 0.014, px));
+}
+
+// The hull's paint_ship, as the show's films of the set piece have it, kept clean (`PAINT`): an olive brown gone a little verdigris in places and rusty in
+// others, in broad soft patches, brushed on in smaller ones, grained_ship; a little grimier low down.
+fn worn_ship(col_in: vec3f) -> vec3f {
+  var col = col_in;
+  let green: f32 = fbm3_ship(v_at * 1.3 + 3.1);
+  let rust: f32 = fbm3_ship(v_at * 1.7 + 17.3);
+  let brush: f32 = fbm3_ship(v_at * vec3f(6.0, 11.0, 7.0) + 5.0);
+  col *= mix(vec3f(1.0), vec3f(0.87, 0.97, 0.95), 0.25 * smoothstep(0.44, 0.72, green + 0.4 * (brush - 0.5)));
+  col *= mix(vec3f(1.0), vec3f(1.09, 1.0, 0.9), 0.25 * smoothstep(0.46, 0.72, rust + 0.5 * (brush - 0.5)));
+  col *= 1.0 + 0.08 * (brush - 0.5);
+  col = grained_ship(col, 0.7);
+  return col * mix(0.972, 1.0, smoothstep(0.0, 1.1, v_at.y));
+}
+
+// The inside's metal, as the films of the set have it, kept clean (`METAL`): a dull bronze gone a little green in soft patches and golden in others,
+// brushed on, grained_ship.
+fn patina_ship(col_in: vec3f) -> vec3f {
+  var col = col_in;
+  let brush: f32 = fbm3_ship(v_at * vec3f(9.0, 15.0, 9.0) + 5.0);
+  let green: f32 = fbm3_ship(v_at * 2.3 + 11.0) + 0.35 * (brush - 0.5);
+  let gold: f32 = fbm3_ship(v_at * 2.9 + 23.0) + 0.4 * (brush - 0.5);
+  col *= mix(vec3f(1.0), vec3f(0.89, 0.97, 0.94), 0.2 * smoothstep(0.42, 0.7, green));
+  col *= mix(vec3f(1.0), vec3f(1.08, 1.0, 0.87), 0.2 * smoothstep(0.45, 0.72, gold));
+  return grained_ship(col * (1.0 + 0.096 * (brush - 0.5)), 0.6);
+}
+
+// A plate's edge so far in from it (m): its paint_ship rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
+fn rubbed(paint_ship: vec3f, in_: f32) -> vec3f {
+  let px: f32 = pixel();
+  let much: f32 = mix(0.5, vn3_ship(v_at * 5.0), 0.4);
+  let fine: f32 = mix(0.5, vn3_ship(v_at * 45.0), 0.4);
+  let wide: f32 = mix(0.0015, 0.006, much * much) * (0.6 + 0.8 * fine);
+  let line: f32 = smoothstep(wide + 0.5 * px, wide - 0.5 * px - 0.0005, in_) * min(1.0, 1.6 * wide / px);
+  let bare: vec3f = vec3f(0.6, 0.53, 0.39);
+  return mix(paint_ship, bare, 0.6 * clamp(line * (0.45 + 0.5 * much) + 0.16 * smoothstep(0.014, 0.0, in_) * (0.3 + much), 0.0, 1.0));
+}
+
+// The ground of what is sunk in the hull: hammered, bumps of a centimetre or two (`fine` 1), or a paint_ship's own, so many times smaller; so much. How high
+// it is, then the way out of it.
+fn beaten(p: vec3f) -> f32 {
+  return 0.65 * vn3_ship(p * 62.0) + 0.35 * vn3_ship(p * 125.0 + 9.0);
+}
+
+fn hammered(n: vec3f, fine: f32, much: f32) -> vec3f {
+  let there: f32 = smoothstep(0.011 / fine, 0.003 / fine, pixel());
+  if (there <= 0.0) {
+    return n;
+  }
+  let p: vec3f = v_at * fine;
+  let e: f32 = 0.004;
+  let at: f32 = beaten(p);
+  var slope: vec3f = vec3f(beaten(p + vec3f(e, 0.0, 0.0)), beaten(p + vec3f(0.0, e, 0.0)), beaten(p + vec3f(0.0, 0.0, e))) - at;
+  slope -= n * dot(slope, n);
+  return normalize(n - slope * there * much);
+}
+
+// The light of an even sky_ship over an outline seen_ship from a place: one edge's part of it, then how much of all that a surface faces that is, 0 to 1
+// (where the outline dips under what it faces, as a ball as big would, cut by its horizon).
+fn edgeLight(a_in: vec3f, b_in: vec3f) -> vec3f {
+  var a = a_in;
+  var b = b_in;
+  a = normalize(a);
+  b = normalize(b);
+  let c: f32 = clamp(dot(a, b), -0.9999, 0.9999);
+  return cross(a, b) * (acos(c) / (6.2832 * sqrt(1.0 - c * c)));
+}
+
+fn faced(light: vec3f, n: vec3f) -> f32 {
+  let l: f32 = length(light);
+  return max((l * l + dot(light, n)) / (l + 1.0), 0.0);
+}
+
+fn through_ship(which: i32, p: vec3f) -> vec3f {
+  var sum: vec3f = vec3f(0.0);
+  var mid: vec3f = vec3f(0.0);
+  let n: i32 = select(6, 9, which == 2);
+  for (var k: i32 = 0; k < n + fr.u_zero; k++) {
+    let j: i32 = (k + 1) % n;
+    let a: vec3f = select(select(select(shp.u_lid[k], BACK[k], which == 2), GLASS[k], which == 1), WAY[k], which == 0);
+    let b: vec3f = select(select(select(shp.u_lid[j], BACK[j], which == 2), GLASS[j], which == 1), WAY[j], which == 0);
+    sum += edgeLight(a - p, b - p);
+    mid += a - p;
+  }
+  return select(sum, -sum, dot(sum, mid) < 0.0);
+}
+
+fn dialTop(col: vec3f, p: vec3f) -> vec3f {
+  var at_: array<vec3f, 3> = array<vec3f, 3>(vec3f(0.95632, 1.0213575856276882, 2.0356464860310104), vec3f(0.95632, 1.0046052351338686, 2.0015213276176747), vec3f(0.95632, 1.092065558491212, 2.1796812455678185));
+  var out_: array<vec3f, 3> = array<vec3f, 3>(vec3f(0.0, 0.8976676105617704, -0.4406731906394147), vec3f(0.0, 0.8976676105617704, -0.4406731906394147), vec3f(0.0, 0.8976676105617704, -0.4406731906394147));
+  var across_: array<vec3f, 3> = array<vec3f, 3>(vec3f(1.0, 0.0, 0.0), vec3f(1.0, 0.0, 0.0), vec3f(1.0, 0.0, 0.0));
+  for (var k: i32 = 0; k < 3; k++) {
+    let d: vec3f = p - at_[k];
+    if (dot(d, d) > 0.00009125999999999999) {
+      continue;
+    }
+    let x: f32 = dot(d, across_[k]);
+    let y: f32 = dot(d, cross(out_[k], across_[k]));
+    let t1_: f32 = atan2(y, x) - shp.u_dials[k] + 3.14159265;
+    let off: f32 = abs((t1_ - 6.2831853 * floor(t1_ / 6.2831853)) - 3.14159265);
+    let pointer: f32 = (1.0 - smoothstep(0.16, 0.3, off)) * smoothstep(0.00156, 0.00273, length(vec2f(x, y)));
+    return mix(col, vec3f(0.95, 0.92, 0.8), pointer);
+  }
+  return col;
+}
+
+fn sunny_ship(p: vec3f, n: vec3f) -> f32 {
+  let graze: f32 = sqrt(max(0.0, 1.0 - dot(n, shp.u_sun) * dot(n, shp.u_sun)));
+  let q: vec3f = (shp.u_light * vec4f(p + n * (0.004 + 0.012 * graze), 1.0)).xyz * 0.5 + 0.5;
+  var sum: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    sum += shade_u_sunDeep(vec3f(q.xy + vec2f(f32(k % 3 - 1), f32(k / 3 - 1)) * 0.00078125, q.z + 0.0002));
+  }
+  return clamp(sum / 3.6 - 1.5, 0.0, 1.0);
+}
+
+// Its place in the rear's own numbers: across_ship, up it, out of it.
+fn onRear(p: vec3f) -> vec3f {
+  let d: vec3f = p - vec3f(0.0, 0.0, -2.5969999999999995);
+  return vec3f(p.x, dot(d, vec3f(0.0, 0.87250601594972, -0.4886033689318432)), dot(d, vec3f(0.0, -0.4886033689318432, -0.87250601594972)));
+}
+
+// How far fore of the middle of the wall between its two rooms a place is.
+fn fore(p: vec3f) -> f32 {
+  return (p.z + 0.325 * (p.y - 0.1689171646878658) - 0.2976) * 0.951;
+}
+
+// How much a place facing `n` sees of what is on the other side_ship of that wall: all on its own side_ship, else only through_ship its doorway, as far as its door is open
+// (its leaves slide apart from the middle). In the wall (its lining, its leaves) the side_ship it faces is the side_ship it is on. Each room keeps its own light.
+fn side_ship(p: vec3f, n: vec3f) -> f32 {
+  let a: f32 = fore(p);
+  return select(a, dot(n, vec3f(0.0, 0.3091, 0.951)), abs(a) < 0.0625);
+}
+
+// How far its side_ship lamps (the lamps of its bays and their grooves, in both rooms; the cockpit's white panels) and its dashboard (its desks, its console,
+// the dash) are lit, apart from its lamps overhead (ShipLook panels; the owner: "Side lamps from the aft should be part of the same group as cockpit side_ship
+// lights"); the aft cabin has no dashboard: its pale light, as its own lamps overhead.
+fn panels(p: vec3f, n: vec3f) -> vec2f {
+  return select(vec2f(shp.u_panels.x, shp.u_power.y), shp.u_panels, side_ship(p, n) >= 0.0);
+}
+
+// The second channel of the light near the walls: in the cockpit its desks' pale blue; in the aft cabin its grooves', warm, with its lamps overhead.
+fn paleOf(p: vec3f, n: vec3f) -> vec3f {
+  return select(vec3f(1.0, 0.9, 0.74), vec3f(0.72, 0.95, 1.1), side_ship(p, n) >= 0.0);
+}
+
+// How far what glows there is lit: up in its roof with the lamps overhead of its room; in the cockpit low and forward with its dashboard; else with its
+// side_ship lamps.
+fn glowing(p: vec3f, n: vec3f) -> f32 {
+  let fore: bool = side_ship(p, n) >= 0.0;
+  if (p.y > 1.9189) {
+    return select(shp.u_power.y, shp.u_power.x, fore);
+  }
+  return select(shp.u_panels.x, shp.u_panels.y, fore && p.z > 1.6372 && p.y < 1.2689);
+}
+
+// What glows there tinted: the side_ship lamps' warmer, the rest as they are.
+fn glowTint(p: vec3f, n: vec3f) -> vec3f {
+  let fore: bool = side_ship(p, n) >= 0.0;
+  let roof: bool = p.y > 1.9189;
+  let dash: bool = fore && p.z > 1.6372 && p.y < 1.2689;
+  return select(vec3f(1.0, 0.94, 0.84), vec3f(1.0), roof || dash);
+}
+
+fn across_ship(p: vec3f, n: vec3f, to: vec3f) -> f32 {
+  let a: f32 = fore(p);
+  let b: f32 = fore(to);
+  if (side_ship(p, n) * b >= 0.0) {
+    return 1.0;
+  }
+  let by: vec3f = mix(p, to, clamp(a / (a - b), 0.0, 1.0));
+  let gap: f32 = clamp(0.396 * shp.u_door - 0.012, 0.0, 0.362);
+  return smoothstep(0.02, -0.02, abs(by.x) - gap) * smoothstep(0.02, -0.02, by.y - 2.0549);
+}
+
+// How much of a lamp in its aft cabin a place sees: all inside, outside only through_ship the doorway.
+fn seen_ship(lamp: vec3f) -> f32 {
+  let at: vec3f = onRear(v_hull);
+  let to: vec3f = onRear(lamp);
+  let by: vec3f = mix(at, to, clamp(at.z / (at.z - to.z), 0.0, 1.0));
+  let way: f32 = smoothstep(0.08, -0.08, abs(by.x) - 0.78) * smoothstep(-0.08, 0.08, by.y - 0.16) * smoothstep(0.08, -0.08, by.y - 2.445);
+  return mix(way, 1.0, smoothstep(0.03, -0.049999999999999996, at.z));
+}
+
+// Its lamps overhead, fore and aft, as far as a place inside sees them, the other room's through_ship the door between them, or one outside through_ship the doorway.
+fn lamps(n: vec3f, inside: f32) -> f32 {
+  var l: f32 = 0.0;
+  for (var k: i32 = 0; k < 2; k++) {
+    let lamp: vec3f = select(vec3f(0.0, 2.068917164687866, -1.4168261780721112), vec3f(0.0, 2.068917164687866, 0.6941738219278887), k == 0);
+    let d: vec3f = lamp - v_hull;
+    l += select(shp.u_power.y, shp.u_power.x, k == 0) * seen_ship(lamp) * across_ship(v_hull, n, lamp) * (0.25 * inside + 0.75 * max(dot(n, normalize(d)), 0.0)) / (0.7 + 0.3 * dot(d, d));
+  }
+  return l;
+}
+
+// The small lamps hung overhead, each a beam straight down: the cockpit's two, the two by the ramp; each room's in the other only through_ship the door between them.
+fn beams(n: vec3f) -> f32 {
+  var l: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let d: vec3f = SPOT[k] - v_hull;
+    let far: f32 = dot(d, d);
+    let down: f32 = d.y / sqrt(far);
+    if (down < 0.866) {
+      continue;
+    }
+    var t1_: f32;
+    if (k > 1) {
+      t1_ = shp.u_power.y * seen_ship(SPOT[k]);
+    } else {
+      t1_ = shp.u_power.x;
+    }
+    let see: f32 = t1_ * across_ship(v_hull, n, SPOT[k]);
+    l += select(0.6, 1.3, k > 1) * see * smoothstep(0.866, 0.8988, down) * max(dot(n, d), 0.0) / sqrt(far) / (0.1 + far);
+  }
+  return l;
+}
+
+// How much of the headlight's beam falls on the ground so far from under its middle: within_ship its cone, as square to it as it falls, the less the further.
+fn pool_ship(g: vec3f) -> f32 {
+  let d: vec3f = g - (vec3f(0.0, 0.265, 3.838) + vec3f(0.0, shp.u_lift, 0.0));
+  let far: f32 = length(d);
+  return shp.u_head * smoothstep(0.866, 0.9703, dot(d / far, vec3f(0.0, -0.2149, 0.9766))) * max(-d.y / far, 0.0) * 4.5 / (1.0 + 0.25 * far * far);
+}
+
+// What can be shut in, the cabin and the ramp's inner side_ship: the day as far as it reaches, and the lamps, those overhead and those near by. On the ramp, the
+// open sky_ship but for what the hull's back hides of it, and none once it is shut.
+fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec3f {
+  var t1_: f32;
+  if (ramp) {
+    t1_ = smoothstep(-0.06, 0.12, onRear(v_hull).z);
+  } else {
+    t1_ = 0.0;
+  }
+  let outside: f32 = t1_;
+  var day: f32 = 0.8 * faced(through_ship(1, v_hull), n) * across_ship(v_hull, n, vec3f(0.0, 1.578, 2.3));
+  if (ramp) {
+    day += outside * (1.0 - faced(through_ship(2, v_hull), n));
+  } else {
+    day += max(faced(through_ship(0, v_hull), n) - faced(through_ship(3, v_hull), n), 0.0) * across_ship(v_hull, n, vec3f(0.0, 1.436, -3.332));
+  }
+  // (The sky_ship's and the ground's light as much as it sees of them through_ship the openings; the star's where it falls through_ship them, as square as it falls;
+  // its lamps', lux.)
+  let nl: f32 = dot(n, shp.u_sun);
+  var t2_: f32;
+  if (nl > 0.0) {
+    t2_ = nl * sunny_ship(v_hull, n) * v_shine_ship.w;
+  } else {
+    t2_ = 0.0;
+  }
+  let sun: f32 = t2_;
+  let v: vec3f = normalize(shp.u_shipEye - v_world);
+  let lamp: vec3f = vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y;
+  var lit: vec3f = reflects(col) * (open__ship(n) * min(day, 1.0) + shp.u_direct * sun + (lamp * 318.3098861837907 * shp.u_cd) + lamps_(n));
+  lit += sheen * (shp.u_direct * 0.07 * pow(max(dot(n, normalize(v + shp.u_sun)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  return seen__ship(lit, 1.0);
+}
+
+// How much of a pixel so wide lies on the bars of a grid, one unit apart, so wide themselves.
+fn bars(x: f32, wide: f32, px: f32) -> f32 {
+  let w: f32 = max(px, 1e-4);
+  let e: vec2f = vec2f(x - 0.5 * w, x + 0.5 * w);
+  let on: vec2f = floor(e) * wide + min(fract(e), vec2f(wide));
+  return (on.y - on.x) / w;
+}
+
+// A lamp behind a sheet full of holes, row over row; at: along it from its post and round it, m; how long it is. White hot in its middle, dying out aft.
+fn grille(col: vec3f, at: vec2f, span: f32) -> vec3f {
+  let q: vec2f = at / vec2f(0.0037, 0.0043);
+  let px: vec2f = fwidth(q);
+  let u: f32 = clamp(at.x / span, 0.0, 1.0);
+  let glow: f32 = mix(0.34, 1.0, smoothstep(1.0, 0.6, u)) * mix(0.8, 1.0, smoothstep(0.0, 0.3, u));
+  let light: vec3f = mix(col * 0.75, vec3f(1.0, 0.92, 0.74), glow * glow) * (0.3 + 0.82 * glow);
+  return light * (1.0 - vec3f(0.5, 0.58, 0.68) * bars(q.y, 0.17, px.y)) * (1.0 - vec3f(0.16, 0.22, 0.3) * bars(q.x, 0.3, px.x));
+}
+
+// A rubber mat in tiles, full of holes set in fives; at: across_ship it and along it, m. (Its holes run into one grey where they are too small to see.)
+fn holed(col: vec3f, at: vec2f) -> vec3f {
+  let tile: vec2f = at - 0.305 * floor(at / 0.305);
+  let q: vec2f = (tile - 0.0125) / 0.035;
+  let px: f32 = max(length(dpdx(at)), length(dpdy(at))) / 0.035;
+  var a: vec2f = abs(fract(q) - 0.25);
+  var b: vec2f = abs(fract(q) - 0.75);
+  a = min(a, 1.0 - a);
+  b = min(b, 1.0 - b);
+  var hole: f32 = smoothstep(0.31 + 0.5 * px, 0.31 - 0.5 * px, min(length(a), length(b))) * step(0.0, min(q.x, q.y)) * step(max(q.x, q.y), 8.0);
+  hole = mix(hole, 0.5, smoothstep(0.45, 1.1, px));
+  let side_ship: vec2f = min(tile, 0.305 - tile);
+  let seam: f32 = smoothstep(0.004 + px * 0.02, 0.002, min(side_ship.x, side_ship.y)) * (1.0 - smoothstep(0.45, 1.1, px));
+  return col * (1.0 - 0.88 * hole) * (1.0 - 0.45 * seam);
+}

@@ -60,6 +60,8 @@ pub struct Scene {
     pub meadow: crate::meadow::Meadow,
     /// The gate: its model's pieces and what it is told.
     pub gate: crate::gate::Gate,
+    /// The puddle jumper.
+    pub ship: crate::ship::Ship,
     /// The person one plays.
     pub person: crate::person::Person,
     pub dhd: crate::dhd::Dhd,
@@ -126,6 +128,7 @@ impl Scene {
             meadow: Default::default(),
             gate: Default::default(),
             person: Default::default(),
+            ship: Default::default(),
             dhd: Default::default(),
             horizon: Default::default(),
             kawoosh: Default::default(),
@@ -273,7 +276,7 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 22] = ["gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was", "u_halved", "whitened", "prs"];
+const WAITED: [&str; 25] = ["gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was", "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs"];
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);

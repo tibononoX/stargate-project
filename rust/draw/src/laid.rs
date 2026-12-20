@@ -60,6 +60,9 @@ const BODY: [Attribute; 7] = [
     Attribute { format: wgpu::VertexFormat::Uint8x4, offset: 28, shader_location: 5 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 32, shader_location: 6 },
 ];
+// (A corner of the jumper: its place, its way out, its colour, four numbers of its own, its material: forms::jumper::told.)
+const HULL: [Attribute; 5] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x4, 4 => Float32x3];
+static SHIP: [Laid; 1] = [laid(64, Vertex, &HULL)];
 static PERSON: [Laid; 1] = [laid(36, Vertex, &BODY)];
 static TRIP_TUBE: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF)];
@@ -86,6 +89,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "puffs0" | "puffs1" => &PUFFS,
         "tripTube" => &TRIP_TUBE,
         "person" | "personshade" => &PERSON,
+        "ship" | "shipGlass" | "shipGlow" | "shipSun" | "shipShade" => &SHIP,
         _ => &[],
     }
 }

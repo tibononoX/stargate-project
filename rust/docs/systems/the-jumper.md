@@ -3,7 +3,7 @@
 ## Job
 
 The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at four levels of detail (hull, cockpit and aft cabin, ramp, drive pods, weapon bays, glass, glows, the windshield's signs), the draw list its one program is given (its own sun picture, its shadow in the scene's maps, the solid, the glass, the glows), and what one walks on in it.
-**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); drawing it on the card and sitting in it (to come); its HUD and nav panes.
+**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); sitting in it (to come); its HUD and nav panes.
 
 ## Owns
 
@@ -63,10 +63,18 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `forms/tests/jumper_told/walked.rs`
 - `forms/tests/jumper_pods.rs`
 - `forms/tests/jumper_cabin.rs`
+- `draw/src/ship.rs`
+- `draw/shaders/ship.wgsl`
+- `draw/shaders/pass/ship_corners.wgsl`
+- `draw/shaders/pass/ship.wgsl`
+- `draw/shaders/pass/shipSun_corners.wgsl`
+- `draw/shaders/pass/shipShade_corners.wgsl`
+- `desk/src/shipped.rs`
+- `desk/src/jumpered.rs`
 
-**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`.
+**Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`.
 
-Door sum: `829cd6ea`
+Door sum: `f03e38e9`
 
 ## In and out
 
@@ -74,7 +82,7 @@ In: its level of detail, where it is parked or flown (a place and a turn), how i
 
 ## How it is built
 
-Today's makers ported one by one, each mesh compared raw, as corners once and as the triangles the card is given. Its sines and cosines are V8's own (`trig`): the workspace's (musl's) differ by a last place in one of a hundred angles, which changed the corners a mesh keeps.
+Its one program translated (block `shp`; its sun picture `u_lit` is `u_sunDeep` here, a gate's number having that name; a local `painted` is `coated`), drawn as five: `ship` (solid), `shipGlass` and `shipGlow` (over what is there, after the things), `shipSun` into its own picture of the sun's depth (kept as today's keeps it, 0 to 1), `shipShade` into the sun's near map. Each of today's draw calls is a block of its own and a group of its own, its view `see × parked` by today's view matrix from the chart. The desk gives it its body each frame (`jumpered.rs`: parked at its foot, raised by `STANDS`, its ramp down while it is not powered as today's parks it, its pods as its body has them). Today's makers ported one by one, each mesh compared raw, as corners once and as the triangles the card is given. Its sines and cosines are V8's own (`trig`): the workspace's (musl's) differ by a last place in one of a hundred angles, which changed the corners a mesh keeps.
 
 ## What is modular
 
@@ -83,6 +91,7 @@ Another shape: a `Shape` in the place of `SHAPE`.
 ## What must hold
 
 - Its shape, model, drawing and what one walks on are today's: `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`.
+- Drawn parked by the gate (given to the scene): `the_jumper_is_drawn_by_the_gate`.
 - Its pods, weapons and cabin pieces are today's: `its_meshes_are_today_s`, `its_rules_are_today_s`.
 
 ## Why so
@@ -95,4 +104,4 @@ Some 31 million numbers over its four levels, made once a level; a sun picture o
 
 ## State
 
-Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Not yet: drawn on the card (its program translated), the glyphs' picture filled (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.
+Written on 2026-12-20 (phase 6, step g), ported by a helper and two of its own, their tests run here: all to the bit, the worst 0 (31.8 million numbers of its model and solid, 738,782 told in 5,262 draws over 64 frames). Today's four nozzle glows and the headlight's glow draw nothing (their triangles are left out as having all corners at one place): ported so, a fault of today's for the owner. Drawn since: seen parked by the gate of world 3000 from 11 m behind it, its rear door open onto its cabin. Not yet: compared with today's picture; the glyphs' picture filled (blank: the windshield's signs are not drawn) (today's fills it by a browser's canvas: outlines, box and pixels are ported), its lamps' dimming, sitting in it.

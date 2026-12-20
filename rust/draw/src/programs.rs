@@ -247,6 +247,11 @@ impl Order {
                 let over = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::SrcAlpha, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
                 targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
             }
+            // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
+            "shipGlass" | "shipGlow" => {
+                let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+                targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: over, alpha: over }), ..t })).collect()
+            }
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, self.screen)).unwrap_or_default(),
             _ => targets(colours, self.screen),
         };
@@ -287,7 +292,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "gateshade" | "dhdshade" | "personshade") {
+            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "gateshade" | "dhdshade" | "personshade" | "shipSun" | "shipShade") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,
@@ -359,7 +364,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay")),
+        depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow")),
         depth_compare: Some(if base == "over" {
             C::Less
         } else if base == "trees" {

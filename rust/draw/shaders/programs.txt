@@ -53,6 +53,12 @@ draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
 draw dhd pass/dhd_corners pass/dhd world
 draw dhdshade pass/dhdshade_corners pass/rockshade
+# The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
+draw ship pass/ship_corners pass/ship world
+draw shipGlass pass/ship_corners pass/ship world
+draw shipGlow pass/ship_corners pass/ship world
+draw shipSun pass/shipSun_corners pass/rockshade
+draw shipShade pass/shipShade_corners pass/rockshade
 # The person one plays, and his shadow: draw/src/person.rs.
 draw person pass/person_corners pass/person world
 draw personshade pass/personShade_corners pass/rockshade

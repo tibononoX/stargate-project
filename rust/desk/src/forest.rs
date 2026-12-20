@@ -129,9 +129,7 @@ impl Forest {
             let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach + ROUND), false) } else { (&[][..], &[][..]) };
             scene.trees_shade_near(card, points, &d.see, (stood, runs), lying);
             if d.shines {
-                scene.gate_cast(card, &d.see);
-                scene.dhd_cast(card, &d.see);
-                scene.person_cast(card, &d.see);
+                scene.casts(card, &d.see);
             }
         }
         if let Some(d) = &draws[1] {

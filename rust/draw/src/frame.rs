@@ -215,13 +215,12 @@ impl Scene {
                     self.gate.draw(p);
                 }
             }
-            "dhd" | "person" => {
-                match self.with(p, base, None) {
-                    Some(_) if base == "dhd" => self.dhd.draw(p),
-                    Some(_) => self.person.draw(p),
-                    None => {}
-                }
-            }
+            "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
+                Some(_) if base == "dhd" => self.dhd.draw(p),
+                Some(_) if base == "person" => self.person.draw(p),
+                Some(_) => self.ship.draw(p, base),
+                None => {}
+            },
             "sheet" | "sheetdeep" => {
                 if self.with(p, base, None).is_some() {
                     self.horizon.draw(p, base == "sheetdeep");

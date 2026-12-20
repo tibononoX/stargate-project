@@ -203,6 +203,14 @@ impl crate::scene::Scene {
     pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
         self.gate.tell(queue, &self.data, now, seen);
     }
+    /// What stands by the gate added to the sun's near map, just drawn again as the light sees by `see`: the gate, its DHD, the person, the
+    /// jumper.
+    pub fn casts(&mut self, card: (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {
+        self.gate_cast(card, see);
+        self.dhd_cast(card, see);
+        self.person_cast(card, see);
+        self.ship_sent(card, crate::ship::Onto::Cast, false);
+    }
     /// The gate's shadow added to the sun's near map, just drawn again as the light sees by `see`: where it stands, as it was last told. Nothing
     /// where there is none, or before the maps or its program are there.
     pub fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {

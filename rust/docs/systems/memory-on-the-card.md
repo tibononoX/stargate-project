@@ -14,7 +14,7 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 
 **Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things` and its `far_things`: [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)).
 
-Door sum: `71ff2628`
+Door sum: `d13d4ecb`
 
 ## In and out
 

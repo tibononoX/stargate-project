@@ -510,6 +510,33 @@ struct Person {
   u_there: f32,
 }
 
+struct Ship {
+  u_ambient: vec3f,
+  u_away: vec3f,
+  u_cd: f32,
+  u_dials: vec3f,
+  u_direct: vec3f,
+  u_door: f32,
+  u_drive: f32,
+  u_glow: f32,
+  u_groundLight: vec3f,
+  u_head: f32,
+  u_lid: array<vec3f, 6>,
+  u_lift: f32,
+  u_light: mat4x4f,
+  u_panels: vec2f,
+  u_park: mat4x4f,
+  u_pass: i32,
+  u_place: mat4x4f,
+  u_power: vec2f,
+  u_right: vec3f,
+  u_shipEye: vec3f,
+  u_sun: vec3f,
+  u_turn: vec4f,
+  u_up: vec3f,
+  u_view: mat4x4f,
+}
+
 struct Bake {
   u_bloom: vec4f,
   u_buds: f32,
