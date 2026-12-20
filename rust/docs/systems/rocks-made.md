@@ -3,7 +3,7 @@
 ## Job
 
 A world's rocks and stones, as today's game makes them: ten forms in the world's own bedrock, by its seed, four worn round by weather, four as they broke (the last its bedrock showing), two of stones; each whole, and (but the stones) in as few faces as its outline takes, for the sun's far shadows.
-**Not its job**: which bedrock a world has ([what a seed is](a-seeds-world.md): `rules::environment::rock_of`); where rocks lie ([where things stand](where-things-stand.md)); their grain and paint, drawing them, what whoever walks meets of them (to come: plan, part 06, step h).
+**Not its job**: which bedrock a world has ([what a seed is](a-seeds-world.md): `rules::environment::rock_of`); where rocks lie ([where things stand](where-things-stand.md)); drawing them and their paint by bedrock ([things drawn](things-drawn.md)); what whoever walks meets of them (to come: phase 5).
 
 ## Owns
 
@@ -55,4 +55,4 @@ To the bit, as the trees: a rock is the same rock in both games, and a likeness 
 
 ## State
 
-Written on 2026-12-20. Not yet called by the game: where they lie near an eye, their paint and their drawing come next (plan, part 06, step h).
+Written on 2026-12-20; made on a job's thread and drawn by the game since (`desk/src/quarry.rs`). Their shapes as whoever walks meets them are made (`solid.rs`) but asked by nobody yet.

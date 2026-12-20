@@ -3,7 +3,7 @@
 ## Job
 
 The plants that grow among the trees and the stones, as today's game makes them: 32 of them (a bush, a stump, a fern, cup, globe and umbel flowers and a spike of them, a mushroom, shrubs, a tussock, big leaves, driftwood, cotton and feather grass, earth hummocks, bracken, heather, gorse, glasswort, a lily pad, a reed, a cattail, papyrus, an iris, breathing roots, a termite mound), each in full and at its middle level, with its bounds and its crown, and how many times smaller it is drawn than it is made.
-**Not its job**: the forest's trees, grown another way ([a tree grown](a-tree-grown.md)); where plants stand ([where things stand](where-things-stand.md)); their year and their colours, drawing them (to come: plan, part 06, step h); a world's rocks ([rocks made](rocks-made.md)).
+**Not its job**: the forest's trees, grown another way ([a tree grown](a-tree-grown.md)); where plants stand ([where things stand](where-things-stand.md)); drawing them ([things drawn](things-drawn.md)); a world's rocks ([rocks made](rocks-made.md)).
 
 ## Owns
 
@@ -22,7 +22,7 @@ Door sum: `53710c28`
 
 ## In and out
 
-In: nothing but what is written here: a plant is the same in every world, but for its colours. Out: a `Plant`: two lists of corners, twelve 32-bit numbers each as a tree's (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size (none where it has no leaf), the sphere round it.
+In: nothing but what is written here, and for its year its world's flowers' colours (`Blooms`): a plant's model is the same in every world. Out: a `Plant`: two lists of corners, twelve 32-bit numbers each as a tree's (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size (none where it has no leaf), the sphere round it.
 
 ## How it is built
 
@@ -30,7 +30,7 @@ Today's flora makers (`trees/make.ts`), moved line for line: each a short functi
 
 Which maker makes which plant, with what seed and numbers, is `kinds.rs`: **written by `tools/today/answers/plants.ts`**, which reads today's own `trees/kinds.ts` with its makers swapped for ones that say what they were asked, so that no number is typed by hand. Today's game has three ages of each; the things use the grown one.
 
-**The things' kinds** (`things.rs`; today's `camera/things.ts` and `thingPlaces.ts`): 43 kinds, a number each as the land's rules write it: a bush, a world's eight rocks, a stump, a fern, its two stones, the grass tuft, the flora's plants. For each: which model it is drawn as, how big it is (its least and how much more, in a byte), the room a big one keeps round it, the ball it fills over its ground (a rock's its form's own, a plant's and the tuft's from their models at their size), and which of 28 classes of width it is of (the widest are drawn the farthest). The tuft's model is made here (26 blades of two faces).
+**The things' kinds** (`things.rs`; today's `camera/things.ts` and `thingPlaces.ts`): 43 kinds, a number each as the land's rules write it: a world's eight rocks, its two stones, the grass tuft, and the flora's 32 plants (the bush, the stump and the fern among them). For each: which model it is drawn as, how big it is (its least and how much more, in a byte), the room a big one keeps round it, the ball it fills over its ground (a rock's its form's own, a plant's and the tuft's from their models at their size), and which of 28 classes of width it is of (the widest are drawn the farthest). The tuft's model is made here (26 blades of two faces).
 
 ## What is modular
 
@@ -38,6 +38,7 @@ A plant: a line of `kinds.rs` (from today's text) and, if its maker is new, the 
 
 ## What must hold
 
+- Each plant's look through its year, north and south, its pictures' numbers far off, its leaves' mean colour and the look its picture is painted in are today's to 1e-12: `the_plants_year_is_today_s`.
 - Every kind's ball, size, room and class of width are today's, and the tuft's model to the bit: `the_things_kinds_are_today_s`.
 - The 32 plants are today's to the bit, in full and at their middle level, with their bounds, their crowns and their scales: `the_plants_among_the_things_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts plants rust/answers`, from the repository's top; it writes `kinds.rs` again too).
 
@@ -51,4 +52,4 @@ To the bit, as the trees and the rocks. The kinds' numbers read off today's text
 
 ## State
 
-Written on 2026-12-20. Not yet called by the game. Not moved: a palm's mast and its robe of dead leaves (no plant among the things has them).
+Written on 2026-12-20; made and drawn by the game since (`desk/src/sprigs.rs`). Not moved: a palm's mast and its robe of dead leaves (no plant among the things has them).
