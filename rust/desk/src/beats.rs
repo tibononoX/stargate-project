@@ -115,7 +115,8 @@ impl Flown {
         let under = core::cell::RefCell::new(&mut self.over.under);
         self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)));
     }
-    /// What is done at its seat: sat in from beside it, on foot; its power and its mode; left, to stand behind its ramp.
+    /// What is done at its seat: its power and its mode (sitting down and standing up: `aboarding.rs`); on foot, the view key and the use key
+    /// kept for the gate.
     fn seats(&mut self, a: &Asked) {
         let (chart, r) = (self.over.under.chart, self.over.radius());
         let uses = a.does & USE != 0 && self.walks && !self.seated;

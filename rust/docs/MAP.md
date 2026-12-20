@@ -2,7 +2,7 @@
 
 Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
 
-**Today (end of phase 3)**: `desk --world=<seed>` makes any seed's world and draws it whole, its land, its air, its sky and its light, at any hour, from its ground to space; one flies over it or walks on it, plainly. No tree, no grass, no stone, no gate, nobody (phases 4 to 6).
+**Today (end of phase 6)**: `desk --world=<seed>` makes any seed's world and draws it whole, its land, its air, its sky and its light, its trees, grass, plants and stones, at any hour, from its ground to space. Its gate is dialled by its DHD, opens with its kawoosh and takes one through its tunnel to the world dialled; one walks as today's man, seen through his eyes or from behind him, walks up into the jumper by its ramp, sits in its pilot's seat and flies it.
 
 ## The crates
 
@@ -25,15 +25,13 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 ## A frame, from key to picture
 
 1. `desk`, window: the keys held, the files that changed (`Watch`), a lost card met. From its start a fault on any thread leaves its report ([crash reports](systems/crash-reports.md)).
-2. `Flown::beat`: the eye carried on (`At`); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
+2. `Flown::beat`: what was made taken in, the trip through the gate on (`Flown::trip`: the tunnel drawn in the place of the frame while it covers); the eye carried on (`At`), the frame drawn from where the camera is (`Walking::drawn`: behind him, or his eyes with his head's bob); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
 3. `Scene::land`: the squares that came put on the card, the pieces and pages that are wanting made there.
 4. `Over::at`: the `Moment`: where the sun and the moons are, how open the eye is, every number the shaders read. `Scene::told` writes it, and draws what hangs on it alone: the hills' shadow, the northern lights, the sky's picture.
-5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, sort, mark, colour, sky, smooth, keep, show.
+5. Before it, the gate's horizon and kawoosh pictures and the jumper's sun picture are drawn, and the casts by the gate (gate, DHD, person, jumper) go into the sun's near map. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, sort, mark, colour (with the things: the gate, the DHD, the person, the jumper, its glass and glows, the horizon's sheet, the kawoosh laid), sky, smooth, keep, show.
 6. Sent; what the card read back (the sky's light, the passes' times) comes some beats later, never waited for.
 
-A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye.
-
-Beside it, on the pool: a world's stages, its squares, its stars, programs made, files read.
+A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye. Beside it, on the pool: a world's stages, its squares, its stars, programs made, files read.
 
 When it is built: `make` joins the modules of `draw/shaders/` and `world/rules/` into [the programs](made/programs.md), checks each, writes their structs; and turns the rules of `world/rules/land.wgsl` into Rust.
 
@@ -106,6 +104,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | a rule of today's, to be moved | [moving a rule](recipes/moving-a-rule-of-todays.md) |
 | what today's rules answer | [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
 | the gate's shape, the DHD's, a ring's signs; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
+| the person one plays and the cameras on foot; the jumper drawn, walked aboard, its seats, its lamps | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`) |
 | the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
 | these docs, a limit, a new system or library | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md) |
 | a test of the card | [a test against the card](recipes/a-test-against-the-card.md) |

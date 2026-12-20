@@ -57,7 +57,7 @@ Door sum: `bf2f4138`
 
 ## In and out
 
-In: a figure's two files (its model, its recorded motion: bytes, `web/src/assets/characters/`), the rules' mover each frame, the ground, the time gone by. Out: each joint's place for the card (12 numbers a joint), his bones' places (for the lamp on his chest, his eyes), cues, and what his programs are told.
+In: a figure's two files (its model, its recorded motion: bytes; the program has the man's built in, `desk/src/personed.rs` `MODEL`, `MOTION`, by `include_bytes!` from `web/src/assets/characters/`; the tests read them there through `FIGURES`), the rules' mover each frame, the ground, the time gone by. Out: each joint's place for the card (12 numbers a joint), his bones' places (for the lamp on his chest, his eyes), cues, and what his programs are told.
 
 ## How it is built
 
@@ -65,7 +65,7 @@ A frame as today's: the mover the rules move is first `driven` by the body (a pu
 
 ## What is modular
 
-Another figure: its two files and its line in `FIGURES`, a manner in `holds`.
+Another figure: its two files and its line in `FIGURES`, a manner in `holds`. **Playing the woman** (no option yet): in `desk/src/personed.rs`, `MODEL` from `woman.pack`, `MOTION` from `motion.pack` (hers is not `motion-woman`), and `holds::WOMAN` (or `manner_of("woman")`) in place of `MAN`. **The cameras on foot** are `sim::rig` ([play](play.md)): the first view is `View::Eyes` in `Walking::default` (`desk/src/walking.rs`; `View::Far` there starts it far back); V goes through `View::ALL` (near, middle, far, eyes: `desk/src/controls.rs`, `beats.rs`); set on foot anew (`Flown::walk`), the view is the first again.
 
 ## What must hold
 
