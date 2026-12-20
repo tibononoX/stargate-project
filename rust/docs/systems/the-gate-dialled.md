@@ -19,9 +19,9 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
 
-**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`), `pool_at`, `shines`, `lamps_now`, `glow`.
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `31498e84`
+Door sum: `b4f9d51c`
 
 ## In and out
 
@@ -39,6 +39,7 @@ Another book: `Dialling::new`'s seeds. A server's states in the place of the loc
 
 - A world of the book dialled opens, its other end dialled to: `a_world_of_the_book_dialled_opens`.
 - A gate dialled long ago shows its chevrons, its wormhole and its lit dome: `a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole`.
+- The use key, on foot within the DHD's reach, presses the key or the dome in the middle of the view: `a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar`.
 - Whole dials are shown as today's to the bit, 8 trips, 16,575 frames: `whole_dials_are_shown_as_today`; the top chevron: `the_top_chevron_as_today`.
 - The DHD's part under a point is today's: `the_part_under_a_point_as_today`.
 - The gate's light is today's to the bit, 8,004 numbers: `the_gates_light_is_todays`.
@@ -53,4 +54,4 @@ Sums each frame; no memory asked but the DHD's look (a short list).
 
 ## State
 
-Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Not yet: keys pressed by the player; the light's block filled and dimmed; a server.
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. Not yet: the light's block filled and dimmed; a server.

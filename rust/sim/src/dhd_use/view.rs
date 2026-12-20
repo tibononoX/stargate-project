@@ -69,8 +69,12 @@ const COLLAR: f64 = HEAD.inner.y0 + 0.02;
 
 /// Which part of the DHD standing there is at a point of the view. No press falls between two keys of a ring: each takes its whole share.
 pub fn part_at(eye: &Eye, focal: f64, size: Size, place: &DhdPlace, keys: &[DhdKey], x: f64, y: f64) -> Option<Spot> {
-    let from = to_head(place.turn, [eye.x - place.x, eye.y - place.y - STANDS, eye.z - place.z]);
-    let way = to_head(place.turn, way_at(eye, focal, size, x, y));
+    part_on([eye.x, eye.y, eye.z], way_at(eye, focal, size, x, y), place, keys)
+}
+/// Which part of it a way from an eye there comes to first (both in its land's frame).
+pub fn part_on(eye: V3, way: V3, place: &DhdPlace, keys: &[DhdKey]) -> Option<Spot> {
+    let from = to_head(place.turn, [eye[0] - place.x, eye[1] - place.y - STANDS, eye[2] - place.z]);
+    let way = to_head(place.turn, way);
     // (Only from above its dial.)
     if way[1] > -1e-4 || from[1] < HEAD.inner.y0 {
         return None;

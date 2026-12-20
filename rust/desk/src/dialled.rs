@@ -38,6 +38,17 @@ impl Dialled {
         self.moves = Some(moves);
         (doing, look_of(keys, gate.as_ref(), ""))
     }
+    /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
+    /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
+    pub fn press(&mut self, keys: &[DhdKey], high: f64, eye: [f64; 3], ahead: [f64; 3], now: f64) {
+        let place = forms::dhd::told::place_at(high);
+        if !forms::dhd::place::at_dhd(&place, [eye[0], eye[1] - sim::foot::TALL - high, eye[2]]) {
+            return;
+        }
+        if let Some(event) = sim::dhd_use::part_on(eye, ahead, &place, keys).and_then(|part| sim::dhd_use::pressed(part, keys, HERE)) {
+            self.machine.act(&event, now);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -55,5 +66,20 @@ mod tests {
         assert!(doing.lit >= 6, "its chevrons are lit: {doing:?}");
         assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
         assert_eq!(look.dome, forms::dhd::look::DomeLight::Lit, "its dome is lit");
+    }
+
+    #[test]
+    fn a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar() {
+        let mut d = Dialled::new(3000, None);
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let [x, z, _] = forms::dhd::told::SPOT;
+        let dialled = |d: &Dialled| d.machine.gate(HERE).map_or(0, |g| g.dialed.len());
+        d.press(&keys, 0.0, [x + 30.0, 1.7, z], [0.0, -1.0, 0.0], 1000.0);
+        assert_eq!(dialled(&d), 0, "out of reach");
+        let pressed = (1..12).any(|k| {
+            d.press(&keys, 0.0, [x + f64::from(k) * 0.04, 1.7, z], [0.0, -1.0, 0.0], 1000.0);
+            dialled(&d) == 1
+        });
+        assert!(pressed, "a key under the eye");
     }
 }

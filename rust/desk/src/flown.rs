@@ -55,6 +55,8 @@ pub struct Flown {
     pub(crate) gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
     pub(crate) dialled: Option<f64>,
+    /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
+    pub(crate) uses: bool,
     /// Every tree near made at once: while all of it is waited for.
     whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
@@ -87,7 +89,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), others: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), others: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -154,6 +156,7 @@ impl Flown {
             let mut gated = self.gated.take();
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.gated = gated;
+            self.uses = false;
             self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {

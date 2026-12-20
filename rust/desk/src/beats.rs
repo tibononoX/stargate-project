@@ -104,10 +104,13 @@ impl Flown {
     /// What is done at its seat: sat in from beside it, on foot; its power and its mode; left, to stand behind its ramp.
     fn seats(&mut self, a: &Asked) {
         let (chart, r) = (self.over.under.chart, self.over.radius());
-        let Some(ship) = &mut self.ship else { return };
+        let uses = a.does & USE != 0 && self.walks && !self.seated;
+        let Some(ship) = &mut self.ship else { return self.uses |= uses };
         if !self.seated {
-            if a.does & USE != 0 && self.walks && ship.off(chart.flat(self.at.up, r)) < REACH {
+            if uses && ship.off(chart.flat(self.at.up, r)) < REACH {
                 self.seated = true;
+            } else {
+                self.uses |= uses;
             }
             return;
         }

@@ -10,7 +10,7 @@ use forms::dhd::place::DhdPlace;
 pub use forms::dhd::told::Spot;
 use rules::gate::{Direction, GateEvent, GatePhase, GateState};
 
-pub use view::{Eye, Place, Size, aside_of, between, book_aside, book_beside, over_dial, part_at, seen_at, way_at};
+pub use view::{Eye, Place, Size, aside_of, between, book_aside, book_beside, over_dial, part_at, part_on, seen_at, way_at};
 
 /// Held longer than this, its key asks for the mouse where one is; let go sooner, it is tapped, ms.
 pub const HOLD: f64 = 220.0;
