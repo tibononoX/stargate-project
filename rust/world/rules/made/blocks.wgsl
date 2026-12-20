@@ -390,6 +390,34 @@ struct Sheet {
   u_whirled: vec4f,
 }
 
+struct Foam {
+  u_alpha: f32,
+  u_azure: f32,
+  u_churn: f32,
+  u_fleck: vec4f,
+  u_fleckLong: f32,
+  u_flecks: f32,
+  u_form: vec3f,
+  u_long: f32,
+  u_mask: vec4f,
+  u_middle: vec2f,
+  u_patch: f32,
+  u_px: f32,
+  u_seed: f32,
+  u_side: vec2f,
+  u_time: f32,
+  u_veil: vec4f,
+  u_white: vec2f,
+}
+
+struct Smear {
+  u_disc: vec4f,
+  u_edge: f32,
+  u_grows: vec3f,
+  u_size: vec2f,
+  u_soft: f32,
+}
+
 struct Bake {
   u_bloom: vec4f,
   u_buds: f32,

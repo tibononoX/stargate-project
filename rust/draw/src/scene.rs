@@ -263,7 +263,7 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 7] = ["gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_"];
+const WAITED: [&str; 10] = ["gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn"];
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);

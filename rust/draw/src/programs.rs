@@ -248,7 +248,12 @@ impl Order {
                 targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
             }
             // (The event horizon's picture and its map of moments: a byte a colour.)
-            "horizon" | "horizonPhase" => vec![Some(crate::horizon::FORMAT.into())],
+            "horizon" | "horizonPhase" | "smear" => vec![Some(crate::horizon::FORMAT.into())],
+            // (The foam of the opening over the surface, in the picture: its colour told times how much of it there is.)
+            "foam" => {
+                let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+                vec![Some(wgpu::ColorTargetState { format: crate::horizon::FORMAT, blend: Some(wgpu::BlendState { color: c, alpha: c }), write_mask: wgpu::ColorWrites::ALL })]
+            }
             // (Its sheet over what is drawn, its colour told times how much of it there is; before it, where it is calm water, its depth alone.)
             "sheet" => {
                 let c = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
@@ -262,7 +267,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase");
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),

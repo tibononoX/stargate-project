@@ -11,6 +11,12 @@
 fn look_u_phaseMap(p: vec2f, level: f32) -> vec4f { return textureLoad(u_phaseMap, min(vec2i(p * vec2f(textureDimensions(u_phaseMap))), vec2i(textureDimensions(u_phaseMap)) - 1), 0); }
 fn lookHere_u_disc_(p: vec2f) -> vec4f { return textureSample(u_disc_, surfaced, p); }
 
+// The foam of the opening, laid over the surface in the picture; and what smears the picture as the opening grows, read from one drawn aside.
+@group(3) @binding(80) var<uniform> fom: Foam;
+@group(3) @binding(81) var<uniform> blr: Smear;
+@group(3) @binding(82) var u_drawn: texture_2d<f32>;
+fn look_u_drawn(p: vec2f, level: f32) -> vec4f { return textureSampleLevel(u_drawn, surfaced, p, 0.0); }
+
 // A corner of a picture's whole square, and what it passes on.
 struct SquareSeen {
   @builtin(position) at: vec4f,

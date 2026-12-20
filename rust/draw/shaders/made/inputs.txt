@@ -61,3 +61,5 @@ horizon in v_p_horizon:vec2
 horizonPhase in v_p_horizonPhase:vec2
 sheet_corners in a_st:vec2
 sheet in v_unit:vec2 v_lit:float v_st:vec2 v_air_sheet:vec4 v_shine_sheet:vec4
+foam in v_p_foam:vec2
+smear in v_at:vec2

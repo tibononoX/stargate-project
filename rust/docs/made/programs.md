@@ -97,6 +97,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | slopes.airless | 1962 | bound, craters, hash, kit_airless, lattice, made/blocks, made/cover, made/fire, made/foot, made/globe, made/inputs, made/pass_maker, made/pieces, made/relief, made/riverBends, made/rivers, made/sky, made/turf, pass/make, relief, sums_card, tables, world |
 | horizonPhase | 52 | horizon, made/flora, made/pass_horizonPhase, pass/horizonPhase, pass/square_corners |
 | horizon | 615 | horizon, made/blocks, made/crowns, made/flora, made/pass_horizon, pass/horizon, pass/square_corners |
+| foam | 348 | horizon, lattice, made/blocks, made/crowns, made/fire, made/flora, made/pass_foam, pass/foam, pass/square_corners, sums_card |
+| smear | 296 | horizon, made/blocks, made/flora, made/pass_smear, pass/smear, pass/triangle_corners |
 | sheetdeep.living | 1010 | bound, horizon, made/air, made/airNear, made/blocks, made/flora, made/light, made/pass_sheet, made/pass_sheet_corners, made/sky, pass/sheet, pass/sheet_corners, piece, world |
 | sheetdeep.airless | 874 | bound, horizon, made/blocks, made/flora, made/pass_sheet, made/pass_sheet_corners, made/sky, no_air, pass/sheet, pass/sheet_corners, piece |
 | sheet.living | 1010 | bound, horizon, made/air, made/airNear, made/blocks, made/flora, made/light, made/pass_sheet, made/pass_sheet_corners, made/sky, pass/sheet, pass/sheet_corners, piece, world |

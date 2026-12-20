@@ -20,11 +20,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf', painter: 'vf', sprigged: 'vf', specks: 'vf', rockshade: 'v', plantshade: 'vf', tufts: 'v', blades: 'vf', cards: 'vf', gate: 'vf', gateLines: 'vf', dhd: 'vf', horizon: 'f', horizonPhase: 'f', sheet: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf', things: 'vf', plant: 'vf', painter: 'vf', sprigged: 'vf', specks: 'vf', rockshade: 'v', plantshade: 'vf', tufts: 'v', blades: 'vf', cards: 'vf', gate: 'vf', gateLines: 'vf', dhd: 'vf', horizon: 'f', horizonPhase: 'f', sheet: 'vf', foam: 'f', smear: 'f' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant', painter: 'things-painter', sprigged: 'things-plant-picture', specks: 'things-speck', rockshade: 'things-model-depth', plantshade: 'things-plant-depth', tufts: 'things-tufts', blades: 'things-blades', cards: 'things-cards', gate: 'gate-faces', gateLines: 'gate-lines', dhd: 'dhd', horizon: 'horizon', horizonPhase: 'horizon-phase', sheet: 'vortex-seen' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth', things: 'things-model', plant: 'things-plant', painter: 'things-painter', sprigged: 'things-plant-picture', specks: 'things-speck', rockshade: 'things-model-depth', plantshade: 'things-plant-depth', tufts: 'things-tufts', blades: 'things-blades', cards: 'things-cards', gate: 'gate-faces', gateLines: 'gate-lines', dhd: 'dhd', horizon: 'horizon', horizonPhase: 'horizon-phase', sheet: 'vortex-seen', foam: 'vortex-disc', smear: 'horizon-blur' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
@@ -61,6 +61,12 @@ const HORIZON = ['u_alpha', 'u_behindClock', 'u_curve', 'u_drift', 'u_glints', '
 const SHEET = ['u_gain', 'u_solid', 'u_centre', 'u_bent', 'u_swell', 'u_backwash', 'u_waves', 'u_ripple', 'u_whirl', 'u_whirled', 'u_calm', 'u_waveSpeed', 'u_waveTurb', 'u_waveLength', 'u_waveStrength', 'u_water', 'u_curve', 'u_small', 'u_rings', 'u_ringCount', 'u_drift'];
 OWN_BY.horizon = { ...OWN_OF, ...Object.fromEntries(HORIZON.map((n) => [n, 'hzn'])) };
 OWN_BY.sheet = { ...OWN_OF, ...Object.fromEntries(SHEET.map((n) => [n, 'sht'])) };
+/** What the foam of the opening is told (the picture's too, laid over the surface: lib/glHorizon.ts, its `FOAM_SHADER`), in a block, `fom`; and
+ *  what smears the picture as the opening grows (lib/glBlur.ts), in a block, `blr`. */
+const FOAM = ['u_time', 'u_px', 'u_alpha', 'u_patch', 'u_seed', 'u_side', 'u_middle', 'u_long', 'u_mask', 'u_white', 'u_azure', 'u_flecks', 'u_form', 'u_churn', 'u_fleck', 'u_fleckLong', 'u_veil'];
+const SMEAR = ['u_size', 'u_grows', 'u_disc', 'u_soft', 'u_edge'];
+OWN_BY.foam = { ...OWN_OF, ...Object.fromEntries(FOAM.map((n) => [n, 'fom'])) };
+OWN_BY.smear = { ...OWN_OF, ...Object.fromEntries(SMEAR.map((n) => [n, 'blr'])) };
 /** The sheet's too: seen from the eye, as the gate is. */
 /** (A thing of theirs named `turb`, as a rule of the sky's is: named anew.) */
 const GIVEN_HORIZON = [[/\bturb\b/g, 'stirred']];
@@ -267,14 +273,14 @@ for (const [n, { notes, texts }] of all) {
 }
 
 // The frame's numbers, all the passes' in one block; the game's own blocks.
-const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('gate') && GATE.includes(u.name)) && !(p.name.startsWith('dhd') && DHD.includes(u.name)) && !(p.name.startsWith('horizon') && HORIZON.includes(u.name)) && !(p.name.startsWith('sheet') && SHEET.includes(u.name)) && !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots|shadow)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)) && !(/^(?:painter|sprigged)/.test(p.name) && PAINT.includes(u.name)) && !(p.name.startsWith('specks') && SPECKS.includes(u.name)) && !(p.name.startsWith('tufts') && u.name === 'u_far') && !(p.name.startsWith('cards') && CARDS.includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
+const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('gate') && GATE.includes(u.name)) && !(p.name.startsWith('dhd') && DHD.includes(u.name)) && !(p.name.startsWith('horizon') && HORIZON.includes(u.name)) && !(p.name.startsWith('sheet') && SHEET.includes(u.name)) && !(p.name.startsWith('foam') && FOAM.includes(u.name)) && !(p.name.startsWith('smear') && SMEAR.includes(u.name)) && !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots|shadow)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)) && !(/^(?:painter|sprigged)/.test(p.name) && PAINT.includes(u.name)) && !(p.name.startsWith('specks') && SPECKS.includes(u.name)) && !(p.name.startsWith('tufts') && u.name === 'u_far') && !(p.name.startsWith('cards') && CARDS.includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
 // (Ours: as far as the ground's textures are laid, m, whatever its edges: today's game draws its land another way low down, glTrial.ts ONCE_FROM.)
 uniforms.set('u_nearTo', { ...uniforms.get('u_parallax'), name: 'u_nearTo' });
 const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
 const blocks = new Map(passes.flatMap((p) => p.t.blocks).filter((b) => b.name !== 'World_').map((b) => [b.name, b]));
 put('blocks', 'Frame', '', struct);
 // (A tree's own: bound by shaders/trees.wgsl.)
-const ofTree = new Map(passes.filter((p) => !/^(?:gate|dhd|horizon|sheet)/.test(p.name)).flatMap((p) => p.t.uniforms).filter((u) => TREE.includes(u.name) && u.name !== 'u_early').map((u) => [u.name, u]));
+const ofTree = new Map(passes.filter((p) => !/^(?:gate|dhd|horizon|sheet|foam|smear)/.test(p.name)).flatMap((p) => p.t.uniforms).filter((u) => TREE.includes(u.name) && u.name !== 'u_early').map((u) => [u.name, u]));
 put('blocks', 'Tree', '', laidOut('Tree', [...ofTree.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 const ofDots = new Map(passes.filter((p) => p.name.startsWith('dots')).flatMap((p) => p.t.uniforms).filter((u) => DOTS.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Dots', '', laidOut('Dots', [...ofDots.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
@@ -289,6 +295,10 @@ const ofHorizon = new Map(passes.filter((p) => p.name.startsWith('horizon')).fla
 put('blocks', 'Horizon', '', laidOut('Horizon', [...ofHorizon.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 const ofSheet = new Map(passes.filter((p) => p.name.startsWith('sheet')).flatMap((p) => p.t.uniforms).filter((u) => SHEET.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Sheet', '', laidOut('Sheet', [...ofSheet.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
+const ofFoam = new Map(passes.filter((p) => p.name.startsWith('foam')).flatMap((p) => p.t.uniforms).filter((u) => FOAM.includes(u.name)).map((u) => [u.name, u]));
+put('blocks', 'Foam', '', laidOut('Foam', [...ofFoam.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
+const ofSmear = new Map(passes.filter((p) => p.name.startsWith('smear')).flatMap((p) => p.t.uniforms).filter((u) => SMEAR.includes(u.name)).map((u) => [u.name, u]));
+put('blocks', 'Smear', '', laidOut('Smear', [...ofSmear.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 const ofBake = new Map(passes.filter((p) => p.name.startsWith('bake')).flatMap((p) => p.t.uniforms).filter((u) => BAKE.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Bake', '', laidOut('Bake', [...ofBake.values()].sort((a, b) => a.name.localeCompare(b.name))).text.replace(/\n\}/, '\n  which: u32,\n}'));
 // (A thing's picture's own: bound by shaders/painted.wgsl; which kind it is of, with it. The specks' own: by shaders/specks.wgsl.)

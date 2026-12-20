@@ -12,6 +12,10 @@ pub const BLOCK: &str = "hzn";
 pub const SHEET: &str = "sht";
 pub const PHASE: &str = "u_phaseMap";
 pub const DISC: &str = "u_disc_";
+/// The foam's block and the smear's, and the picture drawn aside that the smear reads.
+pub const FOAM: &str = "fom";
+pub const SMEAR: &str = "blr";
+pub const ASIDE: &str = "u_drawn";
 /// What the picture and its map are kept in: a byte a colour, as today's.
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
@@ -19,15 +23,28 @@ pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 pub fn put(block: &mut made::Horizon, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Horizon::PARTS, name, v, false);
 }
+pub fn put_foam(block: &mut made::Foam, name: &str, v: &[f32]) {
+    crate::gate::lay(bytemuck::bytes_of_mut(block), made::Foam::PARTS, name, v, false);
+}
+pub fn put_smear(block: &mut made::Smear, name: &str, v: &[f32]) {
+    crate::gate::lay(bytemuck::bytes_of_mut(block), made::Smear::PARTS, name, v, false);
+}
 pub fn put_sheet(block: &mut made::Sheet, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Sheet::PARTS, name, v, false);
 }
 
-/// The picture at a size: what is drawn into, and what the surface's program reads.
+/// The picture at a size: what is drawn into (itself, and one aside while it is smeared), and what its three programs read.
 struct Picture {
     size: u32,
     disc: wgpu::TextureView,
-    group: wgpu::BindGroup,
+    aside: wgpu::TextureView,
+    groups: [wgpu::BindGroup; 3],
+}
+/// A step of the picture's drawing, with what its program is told: the surface, the foam of the opening over it, the picture aside smeared into it.
+pub enum Step<'a> {
+    Surface(&'a made::Horizon),
+    Foam(&'a made::Foam),
+    Smear(&'a made::Smear),
 }
 #[derive(Default)]
 pub struct Horizon {
@@ -53,7 +70,7 @@ impl crate::scene::Scene {
         let buffer = |label, contents, usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let laid = (buffer("the horizon's sheet", bytemuck::cast_slice(corners), wgpu::BufferUsages::VERTEX), buffer("the sheet's triangles", bytemuck::cast_slice(triangles), wgpu::BufferUsages::INDEX));
         self.horizon.sheet = Some((laid.0, laid.1, triangles.len() as u32));
-        for (name, size) in [(BLOCK, size_of::<made::Horizon>()), (SHEET, size_of::<made::Sheet>())] {
+        for (name, size) in [(BLOCK, size_of::<made::Horizon>()), (SHEET, size_of::<made::Sheet>()), (FOAM, size_of::<made::Foam>()), (SMEAR, size_of::<made::Smear>())] {
             let d = wgpu::BufferDescriptor { label: Some(name), size: size as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
             self.data.buffers.insert(name.into(), device.create_buffer(&d));
             self.data.bytes += size as u64;
@@ -84,7 +101,8 @@ impl crate::scene::Scene {
             };
             device.create_texture(&d).create_view(&Default::default())
         };
-        let (phase, disc) = (made(PHASE), made(DISC));
+        let (phase, disc, aside) = (made(PHASE), made(DISC), made(ASIDE));
+        self.data.pictures.insert(ASIDE.to_string(), aside.clone());
         self.data.pictures.insert(PHASE.to_string(), phase.clone());
         self.data.pictures.insert(DISC.to_string(), disc.clone());
         let source = Source { data: &self.data, pictures: None, draws: None, own: None, but: &[] };
@@ -92,32 +110,40 @@ impl crate::scene::Scene {
             let (Some(layout), Some(binds)) = (self.programs.own.get(name), self.programs.binds.get(name)) else { return Err(format!("{name}: no such program")) };
             source.group(device, name, layout, binds)
         };
-        let (of_phase, group) = (group("horizonPhase")?, group("horizon")?);
-        self.horizon.picture = Some(Picture { size, disc, group });
-        self.squared((device, queue), "horizonPhase", &phase, &of_phase);
+        let (of_phase, groups) = (group("horizonPhase")?, [group("horizon")?, group("foam")?, group("smear")?]);
+        self.horizon.picture = Some(Picture { size, disc, aside, groups });
+        self.squared((device, queue), "horizonPhase", &phase, &of_phase, (true, 4));
         self.regroup(device)
     }
-    /// A whole square drawn into `to` by a program of no corners of its own.
-    fn squared(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), name: &str, to: &wgpu::TextureView, group: &wgpu::BindGroup) {
+    /// A whole picture drawn into `to` by a program of no corners of its own: over nothing or over what is there, by so many corners.
+    fn squared(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), name: &str, to: &wgpu::TextureView, group: &wgpu::BindGroup, (clear, corners): (bool, u32)) {
         let Some(Made::Draws(program)) = self.programs.get(name, None) else { return };
         let mut encoder = device.create_command_encoder(&Default::default());
         {
-            let colour = wgpu::RenderPassColorAttachment { view: to, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
+            let colour = wgpu::RenderPassColorAttachment { view: to, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load }, store: wgpu::StoreOp::Store } };
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: &[Some(colour)], ..Default::default() });
             p.set_pipeline(program);
             for (g, shared) in self.groups.shared.iter().enumerate() {
                 p.set_bind_group(g as u32, shared, &[]);
             }
             p.set_bind_group(3, group, &[]);
-            p.draw(0..4, 0..1);
+            p.draw(0..corners, 0..1);
         }
         queue.submit([encoder.finish()]);
     }
-    /// This frame's picture drawn, as its surface's program is told (today's `HorizonRenderer`'s surface draw).
-    pub fn horizon_pictured(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), told: &made::Horizon) {
-        let (Some(picture), Some(block)) = (&self.horizon.picture, self.data.buffers.get(BLOCK)) else { return };
-        queue.write_buffer(block, 0, bytemuck::bytes_of(told));
-        self.squared((device, queue), "horizon", &picture.disc, &picture.group);
+    /// A step of this frame's picture drawn, as its program is told (today's `HorizonRenderer`'s draws, in its order): the surface over nothing,
+    /// the foam over it, both into the picture or `aside`, over nothing where `clear`; the smear from aside into the picture.
+    pub fn horizon_pictured(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), step: &Step, (aside, clear): (bool, bool)) {
+        let Some(picture) = &self.horizon.picture else { return };
+        let (name, block, bytes, group, how): (_, _, &[u8], _, _) = match step {
+            Step::Surface(told) => ("horizon", BLOCK, bytemuck::bytes_of(*told), 0, (clear, 4)),
+            Step::Foam(told) => ("foam", FOAM, bytemuck::bytes_of(*told), 1, (clear, 4)),
+            Step::Smear(told) => ("smear", SMEAR, bytemuck::bytes_of(*told), 2, (true, 3)),
+        };
+        let Some(block) = self.data.buffers.get(block) else { return };
+        queue.write_buffer(block, 0, bytes);
+        let to = if aside && !matches!(step, Step::Smear(_)) { &picture.aside } else { &picture.disc };
+        self.squared((device, queue), name, to, &picture.groups[group], how);
     }
     /// This frame's sheet: what it is told (none: no wormhole, or out of the view); `solid`: calm water, what lies behind it hidden.
     pub fn horizon_told(&mut self, queue: &wgpu::Queue, now: Option<&made::Sheet>, solid: bool) {

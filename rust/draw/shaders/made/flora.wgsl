@@ -4511,3 +4511,42 @@ fn whirled(st: vec2f) -> vec4f {
   }
   return vec4f(c, 1.0 - soft * smoothstep(0.84, 1.0, f + 0.06 * (wisp - 0.5)));
 }
+
+var<private> v_p_foam: vec2f;
+
+// Gradient noise_foam in 3D (as Perlin's): smooth round hills and hollows with no flat cells, so shapes cut out of it
+// are wobbly and round, not square (value noise_foam, used first, left blocky glints along its grid). Around 0.5,
+// spread as the value noise_foam was (its thresholds keep their meaning).
+fn noise_foam(x: vec3f) -> f32 {
+  let i: vec3f = floor(x);
+  let f: vec3f = fract(x);
+  let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a: f32 = dot(hash3(i), f);
+  let b: f32 = dot(hash3(i + vec3f(1.0, 0.0, 0.0)), f - vec3f(1.0, 0.0, 0.0));
+  let c: f32 = dot(hash3(i + vec3f(0.0, 1.0, 0.0)), f - vec3f(0.0, 1.0, 0.0));
+  let d: f32 = dot(hash3(i + vec3f(1.0, 1.0, 0.0)), f - vec3f(1.0, 1.0, 0.0));
+  let e: f32 = dot(hash3(i + vec3f(0.0, 0.0, 1.0)), f - vec3f(0.0, 0.0, 1.0));
+  let g: f32 = dot(hash3(i + vec3f(1.0, 0.0, 1.0)), f - vec3f(1.0, 0.0, 1.0));
+  let k: f32 = dot(hash3(i + vec3f(0.0, 1.0, 1.0)), f - vec3f(0.0, 1.0, 1.0));
+  let l: f32 = dot(hash3(i + vec3f(1.0, 1.0, 1.0)), f - vec3f(1.0, 1.0, 1.0));
+  let n: f32 = mix(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), mix(mix(e, g, u.x), mix(k, l, u.x), u.y), u.z);
+  return 0.5 + 1.05 * n;
+}
+
+// Broken at every size, its small pieces as strong as its big ones: about -0.7 to 0.7.
+fn torn(p_in: vec3f, gain: f32) -> f32 {
+  var p = p_in;
+  var s: f32 = 0.0;
+  var a: f32 = 0.62;
+  for (var i: i32 = 0; i < 5 + fr.u_zero; i++) {
+    s += a * (noise_foam(p) - 0.5);
+    p = vec3f(mat2x2f(1.48, 1.35, -1.35, 1.48) * p.xy, p.z * 1.4) + 7.3;
+    a *= gain;
+  }
+  return s;
+}
+
+// Whether there_smear is any of it there_smear (its clear water too).
+fn there_smear(c: vec4f) -> f32 {
+  return min(1.0, c.w * 4.0);
+}

@@ -6,6 +6,7 @@ use draw::scene::Scene;
 use forms::gate::told::Footing;
 use sim::horizon::HORIZON_DEFAULTS;
 use sim::horizon::told::picture::{Step, Target};
+use draw::horizon::Step as Drawn;
 use sim::horizon::told::{HORIZON_RADIUS, Now, Room, Start, Way, clear_of, disc, prepare, sheet};
 use sim::vortex::behind::Vortex;
 use sim::vortex::{Passage, VORTEX_DEFAULTS};
@@ -16,6 +17,8 @@ use crate::gated::Seen;
 pub struct Horizoned {
     room: Room,
     picture: Box<made::Horizon>,
+    foam: Box<made::Foam>,
+    smear: Box<made::Smear>,
     sheet: Box<made::Sheet>,
     /// The frames' own clock, ms: what its picture fades in and its water runs by, whatever the world's clock does (a picture's stands still).
     clock: f64,
@@ -23,7 +26,7 @@ pub struct Horizoned {
 impl Default for Horizoned {
     fn default() -> Horizoned {
         // (Its water's clock begins at 0, where today's begins at a chance's moment; its light is not measured yet.)
-        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0 }
+        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0 }
     }
 }
 impl Horizoned {
@@ -32,7 +35,7 @@ impl Horizoned {
         self.room.shown().then(|| sim::gate_light::glow::Glow { color: sim::gate_light::glow::DEFAULT_GLOW_COLOR, level: self.room.alpha() })
     }
     /// A frame at `beat`, the world's clock's ms, `since` seconds after the last: `wormhole`, the gate's passage and what shows of its opening (none: shut); `seen`: how the gate is
-    /// seen, none out of the view. Not yet drawn of today's: the foam of its opening, its blur, the small copy its light is measured on.
+    /// seen, none out of the view. Not drawn of today's: the small copy its light is measured on.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, wormhole: Option<(Passage, Option<Vortex>)>, (beat, since): (f64, f64), seen: Option<&Seen>) {
         self.clock += since * 1000.0;
         let clock = self.clock;
@@ -47,17 +50,27 @@ impl Horizoned {
                 return;
             }
         }
-        let picture = &mut *self.picture;
+        let (picture, foam, smear) = (&mut *self.picture, &mut *self.foam, &mut *self.smear);
         let surface = prepare(&mut self.room, &now, clock, across, &mut |laid, told| {
-            if laid.step != Step::Surface || laid.target == Target::Meter {
+            if laid.target == Target::Meter || laid.target == Target::Phases || scene.horizon_sized(by, laid.size as u32).is_err() {
                 return;
             }
-            for (name, v) in told {
-                draw::horizon::put(picture, name, v);
-            }
-            if scene.horizon_sized(by, laid.size as u32).is_ok() {
-                scene.horizon_pictured(by, picture);
-            }
+            let step = match laid.step {
+                Step::Surface => {
+                    told.iter().for_each(|(name, v)| draw::horizon::put(picture, name, v));
+                    Drawn::Surface(picture)
+                }
+                Step::Foam => {
+                    told.iter().for_each(|(name, v)| draw::horizon::put_foam(foam, name, v));
+                    Drawn::Foam(foam)
+                }
+                Step::Blur => {
+                    told.iter().for_each(|(name, v)| draw::horizon::put_smear(smear, name, v));
+                    Drawn::Smear(smear)
+                }
+                Step::Phase | Step::Meter => return,
+            };
+            scene.horizon_pictured(by, &step, (laid.target == Target::Aside, laid.cleared));
         });
         let Some((surface, s)) = surface.zip(seen) else { return scene.horizon_told(&card.queue, None, false) };
         let (block, mut solid) = (&mut *self.sheet, false);
@@ -99,6 +112,23 @@ mod tests {
             lost.extend(told.iter().map(|t| t.0).filter(|n| !made::Sheet::PARTS.iter().any(|p| p.name == *n)));
         });
         assert!(draws >= 1, "its sheet is drawn");
+        // (And through an opening: its foam over the surface, the picture smeared as it grows.)
+        let (mut room, mut seen) = (Room::new(Start { clock: 0.0, still: false, measure: false }), [0; 2]);
+        for frame in 0..80 {
+            let ms = f64::from(frame) * 50.0;
+            let now = Now { ms, ..now };
+            prepare(&mut room, &now, ms, 300.0, &mut |laid, told| {
+                let parts = match laid.step {
+                    Step::Foam => made::Foam::PARTS,
+                    Step::Blur => made::Smear::PARTS,
+                    _ => return,
+                };
+                seen[usize::from(laid.step == Step::Blur)] += 1;
+                lost.extend(told.iter().map(|t| t.0).filter(|n| !parts.iter().any(|p| p.name == *n)));
+            });
+        }
+        // (No smear with the numbers the game runs by: its haze and its motion are too little to show.)
+        assert!(seen[0] > 0, "its foam is drawn as it opens: {seen:?}");
         assert!(lost.is_empty(), "told, with no place in a block: {lost:?}");
     }
 }
