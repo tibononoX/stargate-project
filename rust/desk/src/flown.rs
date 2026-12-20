@@ -156,7 +156,7 @@ impl Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
-            self.forest.beat((card, scene), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
+            self.forest.beat((card, scene, pool), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
         }
         Ok(there)
     }
@@ -184,8 +184,13 @@ impl Flown {
             card.queue.submit([encoder.finish()]);
             scene.sent(&mut self.over.back);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-            let waits =
-                !there || self.made.waits() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none() || self.over.back.ground.is_none();
+            // (Its far trees' tiles come from the jobs' threads: given a moment, so that few beats go by meanwhile.)
+            let afield = !self.bare && self.forest.waits_afield();
+            if afield {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let waits = afield
+                || !there || self.made.waits() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none() || self.over.back.ground.is_none();
             still = if waits { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 return Err(format!("{} pieces still wait", self.over.land.waiting()));

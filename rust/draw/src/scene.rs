@@ -50,6 +50,8 @@ pub struct Scene {
     pub(crate) aside: Aside,
     /// A world's trees on the card, and those standing in view.
     pub trees: crate::trees::Trees,
+    /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
+    pub(crate) land_whole: bool,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
 }
@@ -96,6 +98,7 @@ impl Scene {
             aside: Aside::default(),
             trees: Default::default(),
             pictured: None,
+            land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));

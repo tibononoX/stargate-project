@@ -13,10 +13,11 @@ Made from the code by `tools docs`, never by hand.
 | 7 | early | trees_early |  |  | Depth, gone on with | Always |
 | 8 | trees | trees |  | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar |  | Colour, as it was left | Depth, gone on with | Always |
-| 10 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 11 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
-| 12 | keep | keep | Smoothed | History |  | Always |
-| 13 | show | show | View | Screen |  | Shown |
+| 10 | dots | dots |  | Colour, as it was left | Depth, gone on with | Always |
+| 11 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 12 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
+| 13 | keep | keep | Smoothed | History |  | Always |
+| 14 | show | show | View | Screen |  | Shown |
 
 ## What they make
 

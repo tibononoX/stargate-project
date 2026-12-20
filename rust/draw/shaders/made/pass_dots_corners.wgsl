@@ -1,0 +1,155 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: afar, bound, dots, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
+
+fn main_() {
+  gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+  v_px = 1.0;
+  v_its = vec4u(0u);
+  v_light = vec4u(0u);
+  v_group = vec2u(0u);
+  let kind: i32 = i32(a_which + 0.5);
+  let layer_: i32 = i32(fa.u_pool[kind].x);
+  if (layer_ < 0) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  let sphere: vec4f = fa.u_spheres[kind];
+  let own: vec3f = a_how.xyz;
+  let size: f32 = a_place.w;
+  var centre: vec3f = a_place.xyz + spin(sphere.xyz, own.x) * size;
+  var r: f32 = sphere.w * size;
+  var toward: vec3f = fr.u_eyeAt - centre;
+  var off: f32 = length(toward);
+  toward /= off;
+  // (Gathered far off: left by its own chance, standing for its neighbours, drawn as a group of its wood's trees, or not at all: forestGroups.ts.)
+  let far_: f32 = off * fa.u_zoom / size;
+  let big_: f32 = size * seenBig(sphere.w);
+  if (!leftAt(far_, own.z)) {
+    return;
+  }
+  var t1_: i32;
+  if (off * fa.u_zoom / big_ < 400.0) {
+    t1_ = -1;
+  } else {
+    t1_ = groupOf(far_, fract(own.z * 91.7 + own.y * 13.1));
+  }
+  let group_: i32 = t1_;
+  if (group_ >= 0) {
+    centre = a_place.xyz + vec3f(0.0, 8.0 * size, 0.0);
+    r = GROUP_REACH[group_] * size;
+    toward = fr.u_eyeAt - centre;
+    off = length(toward);
+    toward /= off;
+  }
+  // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
+  // where trees end, each a little its own.
+  let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), clamp((off * fa.u_zoom / big_ - 54.0) / 12.0, 0.0, 1.0), fa.u_pool[kind].y < 0.0);
+  let to: f32 = 1.0 * (1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0));
+  let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
+  let px: f32 = 2.0 * r * 900.0 / fa.u_zoom / max(clip.w, 0.01);
+  // (Out of the view: none of the rest is worked out.)
+  let edge: vec2f = clip.w + 2.0 * px / dts.u_window * clip.w;
+  if (min(from_, to) <= 0.0 || clip.w <= 0.0 || any((abs(clip.xy) > edge))) {
+    return;
+  }
+  gl_Position = clip;
+  v_px = max(1.0, px);
+  // The picture of it the eye's way is nearest, and the way that one's up lies on the screen.
+  let local: vec3f = spin(toward, -own.x);
+  let cell: vec2f = floor((octOf_dots(local) * 0.5 + 0.5) * 11.0 + 0.5);
+  var d: vec3f = wayOf(-1.0 + 2.0 * cell / 11.0);
+  var right: vec3f;
+  var up: vec3f;
+  frameOf(d, &right, &up);
+  // (A group's picture: its wood's cover's, its size's, the nearest of their heights, one of its variants; the frame the group's way, in the world's.)
+  let view_: i32 = i32(clamp(toward.y, 0.0, 1.0) * 3.0 + 0.5);
+  var index_: u32 = 0u;
+  if (group_ >= 0) {
+    let sinV: f32 = f32(view_) / 3.0;
+    let h_: vec2f = select(normalize(toward.xz), vec2f(0.0, 1.0), length(toward.xz) < 1e-4);
+    d = vec3f(h_.x * sqrt(1.0 - sinV * sinV), sinV, h_.y * sqrt(1.0 - sinV * sinV));
+    right = normalize(cross(vec3f(0.0, 1.0, 0.0), select(d, vec3f(0.0, 0.0, 1.0), length(d.xz) < 1e-3)));
+    up = cross(d, right);
+    let cover_: i32 = GROUP_COVER[(i32(a_ground.w + 0.5) >> 1u) * 31 + kind / 7];
+    let led_: i32 = CONIFER_OF[kind / 7];
+    index_ = u32((((cover_ * 2 + led_) * 3 + group_) * 4 + view_) * 2 + i32(fract(own.y * 7.7) * 2.0));
+  }
+  var side: vec3f = cross(vec3f(0.0, 1.0, 0.0), toward);
+  side = select(normalize(side), vec3f(1.0, 0.0, 0.0), length(side) < 1e-4);
+  let tip: vec4f = dr.u_see * vec4f(centre + cross(toward, side) * r - fr.u_eyeAt, 1.0);
+  var lies: vec2f = (tip.xy / tip.w - clip.xy / clip.w) * dts.u_window;
+  lies = select(normalize(lies), vec2f(0.0, 1.0), length(lies) < 1e-4);
+  let small: f32 = clamp(log2(select(32.0, 64.0, group_ >= 0) / max(px, 1.0)) - 0.5, 0.0, 5.0);
+  var t2_: vec3f;
+  if (group_ >= 0) {
+    t2_ = fr.u_sunTo;
+  } else {
+    t2_ = spin(fr.u_sunTo, -own.x);
+  }
+  var sun: vec3f = t2_;
+  sun = vec3f(dot(sun, right), dot(sun, up), dot(sun, d));
+  // (Its leaves' colour now, its wood's and its own tint: its year, treeYear.ts.)
+  var look_: vec4f = fa.u_looks[kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)];
+  // (The dead: none, ever.)
+  if (kind % 7 >= 5) {
+    look_.w = 0.0;
+  }
+  // (A group's: each pixel's kind tells its own.)
+  if (group_ >= 0) {
+    v_group = vec2u((1u | (u32(view_) << 1u)) | (u32((i32(a_ground.w + 0.5) & 1)) << 3u), 0u);
+  }
+  v_its = vec4u(((select((u32(cell.x) | (u32(cell.y) << 4u)) | (u32(layer_) << 8u), index_, group_ >= 0) | (u32(small * 25.4 + 0.5) << 16u)) | (u32(min(from_, to) * 255.0 + 0.5) << 23u)) | select(0u, 1u << 31u, sun.z < 0.0), pack2x16snorm(lies), pack2x16snorm(sun.xy), in30(look_.xyz));
+  // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
+  round__dots(centre);
+  let behind: f32 = max(-dot(toward, fr.u_sunTo), 0.0);
+  var shade: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, 0.0);
+  let from__: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w);
+  var more: vec3f = litLight_dots(vec3f(own.y), 1.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w) - from__;
+  let always: f32 = dot(from__ - shade, vec3f(1.0)) / max(dot(more, vec3f(1.0)), 1e-5);
+  // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
+  shade += lampsOn_2_dots(centre, centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6);
+  let line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z)) / r;
+  // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
+  var left: vec3f = v_shine_dots.xyz;
+  var added: vec3f = v_air_dots.xyz;
+  let g: f32 = fr.u_globe.x;
+  if (g > 0.0) {
+    var through: vec3f;
+    var shines: vec3f;
+    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), fr.u_frame * -toward, 0.0, off / world_.R_, 8, select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z), &through, &shines);
+    shines *= fr.u_globe.z;
+    // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
+    // phase 3.)
+    left = mix(left, through, g);
+    added = mix(added, shines, g);
+  }
+  // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
+  // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1
+  // as in30 holds it (the light itself is up to some ten times that): docs/real-sky-plan/05 phase 2.)
+  // (Its pictures' mean colour, its firs' or its broadleaves' (canopy.ts crownsOf, from the eye a little up), times its leaves' tint now, as many of
+  // them as are on it, its bare branches seen through the rest (its year, treeYear.ts): what it reflects on the whole. An estimate of a dark crown had
+  // made every far tree glow, the curve's share over it, 2026-12-14.)
+  let bright_: f32 = max(dot(reflects(mix(vec3f(0.17, 0.15, 0.13), dts.u_kindTones[kind / 7].xyz * look_.xyz, look_.w)), vec3f(0.2126, 0.7152, 0.0722)), 1e-4);
+  // (Its light through the air, the air's own with it: the curve's share at their mean.)
+  let mean_: f32 = bright_ * dot((shade + 0.5 * more) * left, vec3f(0.2126, 0.7152, 0.0722)) + dot(added, vec3f(0.2126, 0.7152, 0.0722));
+  // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)
+  let curve_: f32 = (1.0 - exp(-mean_)) / max(mean_, 1e-6);
+  let seenAs_: f32 = bright_ * curve_;
+  shade *= seenAs_;
+  more *= seenAs_;
+  added *= curve_;
+  v_tone = 1.0 / bright_;
+  // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
+  // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
+  let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  v_rods = select(0.0, 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)), cd_ < 3.1623);
+  v_light = vec4u(in30(shade * left), in30(more * left), in30(added), ((u32(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (u32(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8u)) | (u32(kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)) << 16u)) | (u32(look_.w * 255.0 + 0.5) << 24u));
+}
+
+var<private> a_place: vec4f;
+
+var<private> a_how: vec4f;
+
+var<private> a_ground: vec4f;
+
+var<private> a_which: f32;

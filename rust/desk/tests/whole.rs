@@ -123,8 +123,10 @@ fn whole_worlds_are_drawn_as_today() {
 }
 
 /// Flying fast and turning, low over hills against the sky: the frame as it is smoothed over those before is the frame drawn alone, but for its edges
-/// and a pixel's grain. A past carried to the wrong place, or kept where it should not be, would show as trails. Measured, of 255: 0.9 on average standing
-/// still against the same, and the same flying.
+/// and a pixel's grain. A past carried to the wrong place, or kept where it should not be, would show as trails. Measured, of 255, over the bare land:
+/// 0.9 on average standing still, and the same flying. With its wood under the eye (2026-12-20), whose far trees are dots a pixel or two wide: 2.4
+/// standing still (the lone frame's dots are jagged, the smoothed ones not) and 4.4 flying, where the past is read between its points and what is a
+/// pixel fine is softened (5.2 before the past was read sharply, `pass/smooth.wgsl` `before_`); the two pictures looked at, no trail in them.
 #[test]
 fn a_moving_eye_leaves_no_trail() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -153,7 +155,7 @@ fn a_moving_eye_leaves_no_trail() {
         told.push((mean, share));
     }
     let [still, flying] = [told[0], told[1]];
-    assert!(still.0 < 2.0 && flying.0 < still.0 + 1.0 && flying.1 < still.1 + 0.01, "{told:?}");
+    assert!(still.0 < 3.0 && flying.0 < still.0 + 2.5 && flying.1 < still.1 + 0.045, "{told:?}");
 }
 
 /// Walking, the near ground is read from the rings it is kept in, painted a tile at a time as one goes: after a hundred metres of it the picture is the one

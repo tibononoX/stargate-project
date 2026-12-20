@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks
+//! uses: bound, world, made/blocks
 
 // The trees drawn by their pictures: what each of the pool's is (its ball, its layer of the pictures, its stretch), each kind's year, in a block; the
 // pictures themselves, a layer a tree (`pictured.rs`).
@@ -37,4 +37,11 @@ struct Sided {
 struct SidedPixel {
   @location(0) colour: vec4f,
   @builtin(frag_depth) depth: f32,
+}
+
+// A far tree's foot as it is seen: on its chart it stands as high as its ground is over the sea; from the eye, the planet's round has it lower by so
+// much, so far off.
+fn fallen_(place: vec4f) -> vec4f {
+  let by: vec2f = place.xz - fr.u_eyeAt.xz;
+  return vec4f(place.x, place.y - dot(by, by) / world_.twiceR_, place.z, place.w);
 }

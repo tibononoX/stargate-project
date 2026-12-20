@@ -111,7 +111,7 @@ impl Scene {
         if m.frame.u_groundOn > 0.5 {
             let (data, fine, triangles) = (&self.data, self.given.fine, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            w.rings.beat(&by, encoder, [f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], |p| {
+            w.rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole), |p| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
                 p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);

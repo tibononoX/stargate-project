@@ -25,6 +25,30 @@ struct Smoothed { @location(0) view: vec4f, @location(1) kept: vec4f }
 fn here(p: vec2i, last: vec2i) -> vec3f { return textureLoad(u_onceColor, clamp(p, vec2i(0), last), 0).rgb; }
 fn deep(p: vec2i, last: vec2i) -> f32 { return textureLoad(u_onceDepth, clamp(p, vec2i(0), last), 0); }
 fn bright(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+// The picture before, read sharply: by the curve through its points round the place (Catmull and Rom's, in five readings, its four corners left out).
+// Read plainly between its four nearest, each frame of flying blurs it a little more, and what is a pixel fine (a far tree's dot) is smeared in a few
+// frames (seen 2026-12-20, 300 m over a wood). Standing still, the place is a point's own middle, and this is that point.
+fn before_(uv: vec2f) -> vec3f {
+  let size = vec2f(textureDimensions(u_before));
+  let at = uv * size;
+  let mid = floor(at - 0.5) + 0.5;
+  let f = at - mid;
+  let w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  let w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  let w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  let w3 = f * f * (-0.5 + 0.5 * f);
+  let w12 = w1 + w2;
+  let t0 = (mid - 1.0) / size;
+  let t3 = (mid + 2.0) / size;
+  let t12 = (mid + w2 / w12) / size;
+  let sum = textureSampleLevel(u_before, held, vec2f(t12.x, t0.y), 0.0).rgb * (w12.x * w0.y)
+    + textureSampleLevel(u_before, held, vec2f(t0.x, t12.y), 0.0).rgb * (w0.x * w12.y)
+    + textureSampleLevel(u_before, held, t12, 0.0).rgb * (w12.x * w12.y)
+    + textureSampleLevel(u_before, held, vec2f(t3.x, t12.y), 0.0).rgb * (w3.x * w12.y)
+    + textureSampleLevel(u_before, held, vec2f(t12.x, t3.y), 0.0).rgb * (w12.x * w3.y);
+  let all = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
+  return max(sum / all, vec3f(0.0));
+}
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> Smoothed {
@@ -72,7 +96,7 @@ fn pixels(@builtin(position) at: vec4f) -> Smoothed {
   if (smoothing.mode < 2.5 && then.z < 0.0) {
     let uv = 0.5 * then.xy / (smoothing.was * -then.z) + 0.5;
     if (all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))) {
-      past = clamp(textureSampleLevel(u_before, held, uv, 0.0).rgb, lo, hi);
+      past = clamp(before_(uv), lo, hi);
       keeps = KEPT_;
     }
   }

@@ -10,6 +10,8 @@ pub const LIST: &str = "treesOf";
 pub const MOST: usize = 512;
 /// A corner's bytes, as it is kept (`forms::mesh::packed`).
 pub const CORNER: u64 = 20;
+/// So many tiles of far trees kept at the most.
+const TILES: usize = 4096;
 
 /// A tree standing: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its share of the dither (from, to); whether it
 /// lies, its half of the planet, its ground's slope along x and z; which of the pool it is.
@@ -44,9 +46,11 @@ pub struct Trees {
     made: Vec<Option<[Level; 2]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
-    /// Those standing farther, drawn by their pictures: how many.
-    far: Option<wgpu::Buffer>,
-    far_count: u32,
+    /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots), and those of them near enough for
+    /// their trees to be drawn by their pictures.
+    tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32)>,
+    shown: Vec<u64>,
+    near: Vec<u64>,
 }
 
 fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize)) -> Level {
@@ -106,27 +110,45 @@ impl Trees {
         self.runs.clear();
         self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
     }
-    /// Those standing farther this frame, each drawn by its pictures: its foot and its size; its turn, its light, its own chance, how thick its wood is
-    /// round it; its ground's way up and its half of the planet; which of the pool.
-    pub fn stand_far(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood]) {
-        let bytes: &[u8] = bytemuck::cast_slice(all);
-        if self.far.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
-            self.far = Some(device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("the trees standing far"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 12),
-                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }));
+    /// A tile's trees, kept on the card under its number; let go; those shown this frame.
+    pub fn tile_put(&mut self, device: &wgpu::Device, key: u64, all: &[Stood]) {
+        use wgpu::util::DeviceExt;
+        if all.is_empty() {
+            return;
         }
-        if let Some(b) = self.far.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+        // (Room for them all at the first: none asked for as they come and go.)
+        if self.tiles.capacity() == 0 {
+            self.tiles.reserve(TILES);
+            self.shown.reserve(TILES);
+            self.near.reserve(TILES);
         }
-        self.far_count = all.len() as u32;
+        let b = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tile's trees"), contents: bytemuck::cast_slice(all), usage: wgpu::BufferUsages::VERTEX });
+        self.tiles.insert(key, (b, all.len() as u32));
+    }
+    pub fn tile_gone(&mut self, key: u64) {
+        self.tiles.remove(&key);
+    }
+    pub fn tiles_show(&mut self, keys: &[u64], near: &[u64]) {
+        self.shown.clear();
+        self.shown.extend(keys.iter().filter(|k| self.tiles.contains_key(k)));
+        self.near.clear();
+        self.near.extend(near.iter().filter(|k| self.tiles.contains_key(k)));
+    }
+    /// How many trees are told to the card as dots, in how many tiles.
+    pub fn dots(&self) -> (u32, usize) {
+        (self.shown.iter().filter_map(|k| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
+    }
+    pub(crate) fn draw_tiles(&self, p: &mut wgpu::RenderPass<'_>) {
+        for (b, count) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
+            p.set_vertex_buffer(0, b.slice(..));
+            p.draw(0..4, 0..*count);
+        }
     }
     pub(crate) fn draw_far(&self, p: &mut wgpu::RenderPass<'_>) {
-        let Some(far) = self.far.as_ref().filter(|_| self.far_count > 0) else { return };
-        p.set_vertex_buffer(0, far.slice(..u64::from(self.far_count) * size_of::<Stood>() as u64));
-        p.draw(0..6, 0..self.far_count);
+        for (b, count) in self.near.iter().filter_map(|k| self.tiles.get(k)) {
+            p.set_vertex_buffer(0, b.slice(..));
+            p.draw(0..6, 0..*count);
+        }
     }
     /// How many stand drawn, and in how many draws.
     pub fn count(&self) -> (u32, usize) {

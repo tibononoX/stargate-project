@@ -3,7 +3,7 @@
 
 fn main_() {
   let kind: i32 = i32(a_which + 0.5);
-  let layer_: i32 = i32(fa.u_pool[kind].x);
+  let layer_: i32 = i32(fa.u_pool[kind].y);
   if (layer_ < 0) {
     gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
     return;
@@ -34,7 +34,7 @@ fn main_() {
     return;
   }
   v_how = vec4f(own.x, own.y, f32(layer_), k);
-  v_year = kind / 7 * 2 + i32(a_ground.w + 0.5);
+  v_year = kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1);
   v_look_afar = fa.u_looks[v_year];
   v_squash = fa.u_squashes[kind];
   v_p = (right * a_corner.x + up * a_corner.y) * r;

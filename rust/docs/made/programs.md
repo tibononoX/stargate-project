@@ -50,13 +50,15 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | trees_early.airless | 1904 | bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/pass_trees, made/pass_trees_corners, made/sky, no_air, pass/trees_corners, pass/trees_early, piece, sums_card, trees |
 | trees.living | 1979 | bound, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/pass_trees, made/pass_trees_corners, made/sky, pass/trees, pass/trees_corners, piece, sums_card, trees, world |
 | trees.airless | 1911 | bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/pass_trees, made/pass_trees_corners, made/sky, no_air, pass/trees, pass/trees_corners, piece, sums_card, trees |
-| afar | 1139 | afar, bound, made/afar, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_afar, made/pass_afar_corners, made/sky, pass/afar, pass/afar_corners, piece, relief, tables, world |
+| afar | 1143 | afar, bound, made/afar, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_afar, made/pass_afar_corners, made/sky, pass/afar, pass/afar_corners, piece, relief, tables, world |
+| dots | 1080 | afar, bound, dots, made/air, made/airFar, made/airNear, made/blocks, made/crowns, made/dots, made/flora, made/globe, made/lamps, made/light, made/pass_dots, made/pass_dots_corners, made/sky, pass/dots, pass/dots_corners, piece, relief, tables, world |
 | bake | 1480 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_corners, trees |
 | bake_twigs | 1480 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_twigs_corners, trees |
+| grouper | 39 | bound, groups, pass/grouper, pass/grouper_corners, tables |
 | mean4 | 25 | means, pass/mean4, pass/window |
 | mean2 | 25 | means, pass/mean2, pass/window |
 | sky | 1161 | bound, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
-| smooth | 78 | bound, pass/smooth, pass/window, piece |
+| smooth | 99 | bound, pass/smooth, pass/window, piece |
 | keep | 9 | pass/keep, pass/window |
 | show | 13 | pass/show, pass/window |
 | sort | 289 | bound, made/blocks, pass/sort, world |

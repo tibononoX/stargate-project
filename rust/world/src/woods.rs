@@ -60,6 +60,8 @@ pub struct Standing {
     /// A chance of its own, 0 to 1; how thick its wood is round it, 0 to 1.
     pub chance: f64,
     pub thick: f64,
+    /// How full its wood is there, of eight.
+    pub grove: u8,
 }
 /// One of a tree's own draws, by its first number (today's `drawOf`).
 pub fn draw_of(h: u32, k: u32) -> u32 {
@@ -86,6 +88,7 @@ impl Standing {
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
             thick: f64::from(c.w >> 24) / 255.0,
+            grove: ((c.z >> 16) & 7) as u8,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -138,20 +141,9 @@ impl Woods {
     /// The tiles within `reach` m of the way `d` (the gate's land's frame): so many of those not there yet made (a tile is some 15 ms of one thread).
     /// True: all are there.
     pub fn hold(&mut self, p: &Placed, d: V3, reach: f64, most: usize) -> bool {
-        let (tile, [ci, cj]) = tile_at(p.lattice, p.globe.to_map(d));
-        let (half, by, tiles) = (f64::from(TILE) / 2.0, reach / (0.9 * CELL) + 1.0, p.lattice.cells / TILE);
-        self.near.clear();
-        // (Its own face's alone: across a face's edge none is listed yet.)
-        let out = (by / f64::from(TILE)).ceil() as i32;
-        for dj in -out..=out {
-            for di in -out..=out {
-                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { f64::from((d.abs() - 1) * TILE) + half - c * f64::from(d.signum()) };
-                let t = Tile { i: tile.i + di, j: tile.j + dj, ..tile };
-                if far(ci, di) < by && far(cj, dj) < by && (0..tiles).contains(&t.i) && (0..tiles).contains(&t.j) {
-                    self.near.push(t);
-                }
-            }
-        }
+        let mut near = std::mem::take(&mut self.near);
+        Woods::round(p, d, reach, &mut near);
+        self.near = near;
         let mut made = 0;
         for k in 0..self.near.len() {
             let t = self.near[k];
@@ -172,6 +164,29 @@ impl Woods {
             self.held.push((t, trees));
         }
         true
+    }
+    /// One tile's trees, whoever asks: for a thread of its own.
+    pub fn tile(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
+        self.made(p, t)
+    }
+    /// The tiles within `reach` of a place, the nearest first.
+    pub fn round(p: &Placed, d: V3, reach: f64, near: &mut Vec<Tile>) {
+        let (tile, [ci, cj]) = tile_at(p.lattice, p.globe.to_map(d));
+        let (half, by, tiles) = (f64::from(TILE) / 2.0, reach / (0.9 * CELL) + 1.0, p.lattice.cells / TILE);
+        near.clear();
+        // (Its own face's alone: across a face's edge none is listed yet.)
+        let out = (by / f64::from(TILE)).ceil() as i32;
+        for dj in -out..=out {
+            for di in -out..=out {
+                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { f64::from((d.abs() - 1) * TILE) + half - c * f64::from(d.signum()) };
+                let t = Tile { i: tile.i + di, j: tile.j + dj, ..tile };
+                let (a, b) = (far(ci, di), far(cj, dj));
+                if a * a + b * b < by * by && (0..tiles).contains(&t.i) && (0..tiles).contains(&t.j) {
+                    near.push(t);
+                }
+            }
+        }
+        near.sort_unstable_by_key(|t| (t.i - tile.i).pow(2) + (t.j - tile.j).pow(2));
     }
     fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
         p.lattice.reads(t, &mut self.keys);

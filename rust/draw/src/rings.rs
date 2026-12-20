@@ -36,6 +36,8 @@ pub struct Block {
 #[derive(Clone, Copy, Default)]
 struct Ring {
     has: [Option<[i64; 2]>; (ACROSS * ACROSS) as usize],
+    /// Those painted while some of the land was still waited for: holes may be in them, and they are painted again once it is whole.
+    rough: [bool; (ACROSS * ACROSS) as usize],
     /// Its first tile, as it is wanted now.
     first: [i64; 2],
 }
@@ -140,7 +142,8 @@ impl Rings {
 
     /// A beat: the rings laid round an eye at that place of the chart, m; those it has walked out of begun again; a few tiles painted, the finest ring's
     /// first. `pieces`: how the near land's pieces are drawn (their buffers set, so many of them).
-    pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, eye: [f64; 2], pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
+    /// `whole`: none of the land is waited for; a tile painted without that is painted again once it is.
+    pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, (eye, whole): ([f64; 2], bool), pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
         for (k, r) in self.each.iter_mut().enumerate() {
             let wide = f64::from(TILE) * point(k);
             // (Its first tile: the one that puts the eye nearest its middle; held a little, so that a step to and fro paints nothing.)
@@ -154,7 +157,8 @@ impl Rings {
         let mut slot = 0;
         for k in 0..RINGS {
             for tile in self.each[k].wanted() {
-                if slot == A_FRAME || self.each[k].painted(tile) {
+                let again = whole && self.each[k].rough[Ring::slot(tile)];
+                if slot == A_FRAME || (self.each[k].painted(tile) && !again) {
                     continue;
                 }
                 let (l, wide) = (&self.laid[slot], f64::from(TILE) * point(k));
@@ -167,6 +171,7 @@ impl Rings {
                 self.lay(by, encoder, pack, slot, &pieces);
                 self.paint(by, encoder, ringed, slot, k as u32, Ring::slot(tile) as u32);
                 self.each[k].has[Ring::slot(tile)] = Some(tile);
+                self.each[k].rough[Ring::slot(tile)] = !whole;
                 slot += 1;
             }
         }
@@ -237,7 +242,7 @@ impl Rings {
     }
     /// Whether every ring is painted whole.
     pub fn whole(&self) -> bool {
-        self.each.iter().all(|r| r.wanted().iter().all(|t| r.painted(*t)))
+        self.each.iter().all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
     /// A ring's colours read back, waited for: for tools and tests.
     pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32) -> Result<Vec<u8>, String> {

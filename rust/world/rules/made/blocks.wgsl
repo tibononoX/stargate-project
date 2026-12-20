@@ -216,6 +216,13 @@ struct Tree {
   u_toneBs: array<vec3f, 2>,
 }
 
+struct Dots {
+  u_cut: f32,
+  u_groupPage: i32,
+  u_kindTones: array<vec4f, 31>,
+  u_window: vec2f,
+}
+
 struct Afar {
   u_albedo: f32,
   u_kindYears: array<vec4f, 124>,

@@ -28,10 +28,6 @@ var<private> v_air_afar: vec4f;
 
 var<private> v_shine_afar: vec4f;
 
-fn seenBig(radius: f32) -> f32 {
-  return clamp(radius / 10.0, 0.4, 1.1);
-}
-
 fn landOpen_afar(rel: vec3f, n: vec3f) -> f32 {
   if (fr.u_landShaded <= 0.0) {
     return 1.0;
@@ -57,42 +53,12 @@ fn round__afar(at: vec3f) {
   v_shine_afar = vec4f(through, landOpen_afar(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
 }
 
-// A tree: how far under its top its neighbours' shade begins, m (n: its ground's way up; thick: how thick its wood is, 0 to 1; chance: its own, 0 to 1).
-fn shadeUnder(n: vec3f, thick: f32, chance: f32) -> f32 {
-  return steepOn(n, fr.u_sunTo) * (4.0 - (7.7 / max(thick, 0.02) - 4.0) * log(1.0 - 0.999 * chance));
-}
-
-// How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
-const STEM_AO: f32 = 0.55;
-
 var<private> cover__afar: f32 = 1.0;
 
 var<private> o_clip: vec4f;
 
-fn yearPixel(at: i32, k: f32, leaves: f32) -> i32 {
-  let bloom: vec4f = fa.u_kindYears[at * 2];
-  let fruit: vec4f = fa.u_kindYears[at * 2 + 1];
-  if (k < fruit.w) {
-    return 2;
-  }
-  if (k < fruit.w + bloom.w) {
-    return 1;
-  }
-  return select(-1, 0, k < leaves);
-}
-
 fn yearColour(at: i32, is: i32, k: f32) -> vec3f {
   return select(fa.u_kindYears[at * 2].xyz * (0.86 + 0.2 * fract(k * 61.7)), fa.u_kindYears[at * 2 + 1].xyz * (0.82 + 0.36 * fract(k * 97.3)), is == 2);
-}
-
-// Its leaves' colour with its flowers and its fruit among them, on the whole, as it is seen from where none is told from the next: each a pixel alone, they were
-// white specks over the far crowns (the owner's video, 2026-12-15).
-fn yearMean(at: i32, leaf: vec3f, leaves: f32) -> vec3f {
-  let bloom: vec4f = fa.u_kindYears[at * 2];
-  let fruit: vec4f = fa.u_kindYears[at * 2 + 1];
-  let on: f32 = fruit.w + bloom.w;
-  let all_: f32 = max(max(leaves, on), 1e-3);
-  return (leaf * (all_ - on) + bloom.xyz * bloom.w * 0.96 + fruit.xyz * fruit.w) / all_;
 }
 
 fn octOf_afar(d_in: vec3f) -> vec2f {
@@ -100,18 +66,6 @@ fn octOf_afar(d_in: vec3f) -> vec2f {
   d.y = max(d.y, 0.0);
   d /= abs(d.x) + abs(d.y) + abs(d.z);
   return vec2f(d.x + d.z, d.x - d.z);
-}
-
-fn wayOf(uv: vec2f) -> vec3f {
-  let x: f32 = 0.5 * (uv.x + uv.y);
-  let z: f32 = 0.5 * (uv.x - uv.y);
-  return normalize(vec3f(x, 1.0 - abs(x) - abs(z), z));
-}
-
-fn frameOf(d: vec3f, right: ptr<function, vec3f>, up: ptr<function, vec3f>) {
-  let r: vec3f = cross(vec3f(0.0, 1.0, 0.0), d);
-  *right = select(normalize(r), vec3f(1.0, 0.0, 0.0), length(r) < 1e-4);
-  *up = cross(d, (*right));
 }
 
 fn litLight_afar(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {

@@ -235,7 +235,7 @@ impl Order {
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
-            "bake" | "mean4" | "mean2" => vec![Some(crate::pictured::FORMAT.into()); 2],
+            "bake" | "mean4" | "mean2" | "grouper" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {
                 let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
                 vec![Some(wgpu::ColorTargetState { format: crate::pictured::FORMAT, blend: Some(wgpu::BlendState { color: add, alpha: add }), write_mask: wgpu::ColorWrites::ALL }); 2]
@@ -262,7 +262,10 @@ impl Order {
             Some(wgpu::VertexBufferLayout { array_stride: crate::trees::CORNER, step_mode: wgpu::VertexStepMode::Vertex, attributes: &corner }),
             Some(wgpu::VertexBufferLayout { array_stride: size_of::<crate::trees::Stood>() as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &stood }),
         ];
-        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over");
+        // (A tree of a group's picture: draw/src/pictured.rs.)
+        let grouped = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4];
+        let of_group = [Some(wgpu::VertexBufferLayout { array_stride: 32, step_mode: wgpu::VertexStepMode::Instance, attributes: &grouped })];
+        let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -274,14 +277,15 @@ impl Order {
                     "pack" | "pages" | "shade" => &buffers,
                     "trees" | "trees_early" => &of_trees,
                     "bake" | "bake_twigs" => &of_trees[..1],
-                    "afar" => &of_trees[1..],
+                    "afar" | "dots" => &of_trees[1..],
+                    "grouper" => &of_group,
                     _ => &[],
                 },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-            depth_stencil: if matches!(self.base, "bake" | "bake_twigs") {
+            depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper") {
                 // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
-                let solid = self.base == "bake";
+                let solid = self.base != "bake_twigs";
                 Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
                     depth_write_enabled: Some(solid),

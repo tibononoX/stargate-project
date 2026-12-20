@@ -38,9 +38,11 @@ draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
 # The trees drawn by their pictures: draw/src/pictured.rs.
 draw afar pass/afar_corners pass/afar
+draw dots pass/dots_corners pass/dots
 # A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
 draw bake pass/bake_corners pass/bake
 draw bake_twigs pass/bake_twigs_corners pass/bake
+draw grouper pass/grouper_corners pass/grouper
 draw mean4 pass/window pass/mean4
 draw mean2 pass/window pass/mean2
 draw sky pass/sky_corners pass/sky

@@ -97,6 +97,8 @@ pub const FRAME: &[Pass] = &[
     drawn("trees", &["trees"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
     drawn("afar", &["afar"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
+    drawn("dots", &["dots"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
