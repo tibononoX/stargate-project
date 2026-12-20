@@ -49,6 +49,9 @@ if (first === 'world') {
 } else if (first === 'meshed') {
   // (Its trees' meshes, from the species written whole: `... main.ts meshed [folder]`, after `trees`. Some minutes.)
   (await import('./meshed.ts')).meshed(new Out(resolve(top, folder)), resolve(top, folder));
+} else if (first === 'plants') {
+  // (The plants among its things, and the Rust's numbers for them: `... main.ts plants [folder]`. Some seconds.)
+  await (await import('./plants.ts')).plants(new Out(resolve(top, folder)), top);
 } else if (first === 'rocks') {
   // (Its rocks: `... main.ts rocks [folder]`. Some seconds.)
   (await import('./rocks.ts')).rocks(new Out(resolve(top, folder)));

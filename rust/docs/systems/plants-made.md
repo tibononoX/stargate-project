@@ -1,0 +1,49 @@
+# Plants made
+
+## Job
+
+The plants that grow among the trees and the stones, as today's game makes them: 32 of them (a bush, a stump, a fern, cup, globe and umbel flowers and a spike of them, a mushroom, shrubs, a tussock, big leaves, driftwood, cotton and feather grass, earth hummocks, bracken, heather, gorse, glasswort, a lily pad, a reed, a cattail, papyrus, an iris, breathing roots, a termite mound), each in full and at its middle level, with its bounds and its crown, and how many times smaller it is drawn than it is made.
+**Not its job**: the forest's trees, grown another way ([a tree grown](a-tree-grown.md)); where plants stand ([where things stand](where-things-stand.md)); their year and their colours, drawing them (to come: plan, part 06, step h); a world's rocks ([rocks made](rocks-made.md)).
+
+## Owns
+
+- `forms/src/flora/mod.rs`
+- `forms/src/flora/parts.rs`
+- `forms/src/flora/makers.rs`
+- `forms/src/flora/more.rs`
+- `forms/src/flora/kinds.rs`
+- `forms/tests/plants.rs`
+
+**Door**: `flora::kinds`: `kinds` (all of them: `Kind`, its `name`, `seed`, `scale`, `made`; `Kind::plant`), `Made`; `flora`: `Plant`, `plant_of`, `Level`, `Mesh`, `Rng`, `STRIDE`, `mat`; the makers and their numbers (`flora::makers`, `flora::more`: `bush`, `palm`, `flower`, `domes`, `mushrooms`, `stump`, `tuft`, `twiggy`, `mound`, `log`, `beads`, `bracken`, `lilies`, `stalks`, `pencils`), their parts (`flora::parts`: `limb`, `path`, `card`, `clump`, `buds`, `rosette`, `turned`).
+
+Door sum: `095ca924`
+
+## In and out
+
+In: nothing but what is written here: a plant is the same in every world, but for its colours. Out: a `Plant`: two lists of corners, twelve 32-bit numbers each as a tree's (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size (none where it has no leaf), the sphere round it.
+
+## How it is built
+
+Today's flora makers (`trees/make.ts`), moved line for line: each a short function from a seed and a handful of numbers, drawing from a run of its own (`Rng`). They share a few parts (`parts.rs`): a limb along points, a card along a curve, a clump of leaf cards in an ellipsoid with bare twigs under them, buds round a point, a rosette of leaves or fronds, a shape turned round an upright axis. A plant is made twice from the same draws (`plant_of`): in full, then at its middle level, where a maker halves its counts and a clump keeps three leaves in ten, bigger; each leaf carries a number of its own, drawn as it is made, for what the season does to it.
+
+Which maker makes which plant, with what seed and numbers, is `kinds.rs`: **written by `tools/today/answers/plants.ts`**, which reads today's own `trees/kinds.ts` with its makers swapped for ones that say what they were asked, so that no number is typed by hand. Today's game has three ages of each; the things use the grown one.
+
+## What is modular
+
+A plant: a line of `kinds.rs` (from today's text) and, if its maker is new, the maker. A maker: a function, its numbers, an arm of `Made`.
+
+## What must hold
+
+- The 32 plants are today's to the bit, in full and at their middle level, with their bounds, their crowns and their scales: `the_plants_among_the_things_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts plants rust/answers`, from the repository's top; it writes `kinds.rs` again too).
+
+## Why so
+
+To the bit, as the trees and the rocks. The kinds' numbers read off today's text, not copied: 32 plants of a dozen numbers each are a few hundred chances of a slip.
+
+## Cost
+
+37 ms for all 32, at both levels, on one thread.
+
+## State
+
+Written on 2026-12-20. Not yet called by the game. Not moved: a palm's mast and its robe of dead leaves (no plant among the things has them), the tuft the things call by that name (today's `things.ts` `thingMesh`).
