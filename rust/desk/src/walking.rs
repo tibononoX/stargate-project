@@ -85,7 +85,7 @@ impl Walking {
         let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
         let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
-        let ground = Ground { earth: &earth, blocks: &self.blocks };
+        let ground = Ground { earth: &earth, solids: &[], blocks: &self.blocks };
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
         if let Some(p) = &mut self.person {

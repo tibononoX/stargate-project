@@ -1,7 +1,10 @@
 //! On foot (today's `camera/onFoot.ts` `moved`, with what it reads of `lib/character/ground.ts`): walking, running and sprinting over the ground,
-//! kept out of what stands in the way, bumped up onto what is near the ground, jumping, falling, crouching. As Play in 3D calls it: nothing to
-//! stand on but the ground itself (its rocks' tops and a ship's floor are in it), no screen's sides, no gate's ring in the way. Steps of 1/90 s at
-//! the most. Pure.
+//! kept out of what stands in the way, bumped up onto what is near the ground, jumping, falling, crouching. As Play in 3D calls it: the ground
+//! itself to stand on (its rocks' tops in it), and what is built on it (`Ground::solids`: a parked ship's floors and ramp, `steps`), no screen's
+//! sides, no gate's ring in the way, no getting up onto an edge with one's hands (today's acts). Steps of 1/90 s at the most. Pure.
+mod steps;
+mod walls;
+
 use std::sync::Arc;
 
 use base::sums::{atan2, cos, exp, length, sin};
@@ -49,6 +52,10 @@ const LEAD: f64 = 1.6;
 /// his way from outside it.
 const AHEAD: f64 = 0.2;
 const WITHIN_EDGE: f64 = 0.12;
+/// On steps, the share of his speed he takes them at, walking, running, sprinting (today's `stepsWalk`, `stepsRun`, `stepsSprint`); how fast he
+/// slows down onto them, m/s².
+pub const ON_STEPS: [f64; 3] = [0.58, 0.5, 0.4];
+const EDGE: f64 = 8.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace {
@@ -116,11 +123,11 @@ impl Solid {
     pub fn boxed([x0, x1]: [f64; 2], [z0, z1]: [f64; 2], top: f64) -> Solid {
         Solid { x0, x1, z0, z1, top0: top, top1: top, low: None, poly: None, surface: None }
     }
-    fn top_of(&self, z: f64) -> f64 {
+    pub fn top_of(&self, z: f64) -> f64 {
         self.top0 + (self.top1 - self.top0) * ((z - self.z0) / (self.z1 - self.z0)).max(0.0).min(1.0)
     }
     /// Its top near a place, as he meets it there: over it, where he is; from outside, a little within its edge; a box's by where he is along it.
-    fn top_near(&self, x: f64, z: f64) -> f64 {
+    pub fn top_near(&self, x: f64, z: f64) -> f64 {
         if self.poly.is_none() {
             return self.top_of(z.max(self.z0).min(self.z1));
         }
@@ -136,7 +143,7 @@ impl Solid {
         self.top_near(x, z) > y + step && self.low.is_none_or(|low| low < y + tall)
     }
     /// Where a place is against its outline: whether within it; the nearest point of its edge; the way out of it there, a unit way.
-    fn edge(&self, x: f64, z: f64) -> Edge {
+    pub fn edge(&self, x: f64, z: f64) -> Edge {
         let Some(p) = &self.poly else {
             let within = x > self.x0 && x < self.x1 && z > self.z0 && z < self.z1;
             if within {
@@ -182,114 +189,36 @@ impl Solid {
         Edge { within, x: b.0, z: b.1, nx: (x - b.0) / far, nz: (z - b.1) / far }
     }
 }
-struct Edge {
-    within: bool,
-    x: f64,
-    z: f64,
-    nx: f64,
-    nz: f64,
+/// Where a place is against an outline: whether within it; the nearest point of its edge; the way out of it there, a unit way.
+pub struct Edge {
+    pub within: bool,
+    pub x: f64,
+    pub z: f64,
+    pub nx: f64,
+    pub nz: f64,
 }
 
-/// The ground as he meets it: its height at a place (what he stands on: the land, a rock's top, a floor), and what he bumps into.
+/// The ground as he meets it: its height at a place (what he stands on: the land, a rock's top), what is built on it that he stands on (floors
+/// and steps, their tops level or sloping along z: a parked ship's, `aboard::floors_near`; none: `&[]`), and what he bumps into.
 pub struct Ground<'a> {
     pub earth: &'a dyn Fn(f64, f64) -> f64,
+    pub solids: &'a [Solid],
     pub blocks: &'a [Solid],
 }
-impl Ground<'_> {
-    /// The underside of the lowest thing over someone whose feet are at `y`, if it hangs over any of the room he takes.
-    fn ceiling(&self, x: f64, z: f64, y: f64, room: f64) -> f64 {
-        self.blocks.iter().filter_map(|s| s.low.filter(|low| *low > y + DUCK * 0.75 && x > s.x0 - room && x < s.x1 + room && z > s.z0 - room && z < s.z1 + room)).fold(f64::INFINITY, f64::min)
-    }
-    /// Kept out of what is too high to get up onto and too low to go under: a wall stops him; already within its reach as he was (`from`), he goes
-    /// no further into it, and out of it gently, `most` m at a time.
-    fn clear(&self, (mut x, mut z): (f64, f64), y: f64, tall: f64, from: (f64, f64), most: f64) -> (f64, f64) {
-        for s in self.blocks {
-            if s.poly.is_some() {
-                (x, z) = clear_of_outline(s, (x, z), y, tall, from, most);
-                continue;
-            }
-            let (nx, nz) = (x.max(s.x0).min(s.x1), z.max(s.z0).min(s.z1));
-            if !s.in_way(nz, y, tall, BUMP) {
-                continue;
-            }
-            let (dx, dz) = (x - nx, z - nz);
-            let off = length([dx, dz]);
-            let was = length([from.0 - from.0.max(s.x0).min(s.x1), from.1 - from.1.max(s.z0).min(s.z1)]);
-            let clear = RADIUS.min(was + most);
-            if off >= clear {
-                continue;
-            }
-            if off > 1e-6 {
-                x += (dx / off) * (clear - off);
-                z += (dz / off) * (clear - off);
-                continue;
-            }
-            // (Inside it: out by the nearest side.)
-            let mut ways = [(x - s.x0 + RADIUS, -1.0, 0.0), (s.x1 - x + RADIUS, 1.0, 0.0), (s.z1 - z + RADIUS, 0.0, 1.0)];
-            ways.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let push = most.min(ways[0].0);
-            x += ways[0].1 * push;
-            z += ways[0].2 * push;
-        }
-        (x, z)
-    }
-    /// Whether he would be in something there.
-    fn inside(&self, x: f64, z: f64, y: f64, tall: f64) -> bool {
-        self.blocks.iter().any(|s| if s.poly.is_some() { s.edge(x, z).within && s.in_way_at(x, z, y, tall, BUMP) } else { x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.in_way(z, y, tall, BUMP) })
-    }
-}
-/// The same against what has an outline of its own (a rock's: its sides as they are, its top where he meets it).
-fn clear_of_outline(s: &Solid, (x, z): (f64, f64), y: f64, tall: f64, from: (f64, f64), most: f64) -> (f64, f64) {
-    if !s.in_way_at(x, z, y, tall, BUMP) {
-        return up_its_top(s, (x, z), y, from);
-    }
-    let (e, f) = (s.edge(x, z), s.edge(from.0, from.1));
-    let was = if f.within { 0.0 } else { length([from.0 - f.x, from.1 - f.z]) };
-    let clear = RADIUS.min(was + most);
-    if !e.within {
-        let off = length([x - e.x, z - e.z]);
-        return if off >= clear { (x, z) } else { (x + e.nx * (clear - off), z + e.nz * (clear - off)) };
-    }
-    // (Inside it: out by its nearest side, gently.)
-    let push = most.min(length([e.x - x, e.z - z]) + RADIUS);
-    (x + e.nx * push, z + e.nz * push)
-}
-/// On something with a top of its own (a rock), going up it: no steeper than he walks, else along its face, as much of his way into it taken out.
-fn up_its_top(s: &Solid, (x, z): (f64, f64), y: f64, from: (f64, f64)) -> (f64, f64) {
-    let Some(surface) = s.surface.as_ref().filter(|_| s.edge(from.0, from.1).within) else { return (x, z) };
-    let (dx, dz) = (x - from.0, z - from.1);
-    let d = length([dx, dz]);
-    if d < 1e-6 {
-        return (x, z);
-    }
-    let (px, pz) = (x + (dx / d) * AHEAD, z + (dz / d) * AHEAD);
-    if !(surface(px, pz) > y + BUMP) {
-        return (x, z);
-    }
-    let e = 0.05;
-    let (gx, gz) = (surface(px + e, pz) - surface(px - e, pz), surface(px, pz + e) - surface(px, pz - e));
-    let g = length([gx, gz]);
-    if !g.is_finite() || g < 1e-6 {
-        return from;
-    }
-    let into = (dx * gx + dz * gz) / g;
-    if into > 0.0 { (x - (gx / g) * into, z - (gz / g) * into) } else { (x, z) }
-}
-
 /// The turn from one way to another, the short way round.
 pub fn turn_to(from: f64, to: f64) -> f64 {
     atan2(sin(to - from), cos(to - from))
 }
 
 /// The speed he is asked to go at, and his own a step later: towards what is asked, as fast as his legs can.
-fn sped(m: &Mover, (way, asked): ((f64, f64), f64), top: f64, dt: f64) -> ((f64, f64), (f64, f64)) {
+fn sped(m: &Mover, (way, asked): ((f64, f64), f64), top: f64, steep: f64, dt: f64) -> ((f64, f64), (f64, f64)) {
     let want = (way.0 * asked * top, way.1 * asked * top);
     // Towards what is asked, as fast as his legs can.
     let (ax, az) = (want.0 - m.vx, want.1 - m.vz);
     let gap = length([ax, az]);
     let along = want.0 * m.vx + want.1 * m.vz;
     let fast = length([m.vx, m.vz]);
-    let legs = if asked == 0.0 { MOVES.stop } else if along < -0.01 { MOVES.back } else if fast > top + 0.1 { MOVES.stop } else { MOVES.start };
+    let legs = if asked == 0.0 { MOVES.stop } else if along < -0.01 { MOVES.back } else if fast > top + 0.1 { if steep > 0.0 { EDGE } else { MOVES.stop } } else { MOVES.start };
     // (Both feet off the ground in a stride, he goes on as he went.)
     let pushes = if m.legs.is_some_and(|l| !l.1) { FLIES } else { 1.0 };
     let most = if m.grounded { legs * pushes } else if asked > 0.0 { MOVES.air } else { 0.0 } * dt;
@@ -321,17 +250,19 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     let way = if asked > 0.0 { (input.x / length([input.x, input.z]), input.z / length([input.x, input.z])) } else { (0.0, 0.0) };
     // (Under something low he stays down until he is clear of it; upright, it stops him.)
     let low = g.ceiling(m.x, m.z, m.y, if m.crouched { RADIUS + 0.01 } else { RADIUS - 0.03 }) < m.y + TALL;
+    let steep = if asked > 0.0 && m.grounded { g.steep_at(m.x, m.z, m.y, way) } else { 0.0 };
     let crouched = m.grounded && (input.crouch || low);
     let top = if crouched {
-        MOVES.crouch
+        MOVES.crouch * (1.0 - 0.3 * steep)
     } else {
-        match input.pace {
-            Pace::Walk => MOVES.walk,
-            Pace::Run => MOVES.run,
-            Pace::Sprint => MOVES.sprint,
-        }
+        let (pace, on_steps) = match input.pace {
+            Pace::Walk => (MOVES.walk, ON_STEPS[0]),
+            Pace::Run => (MOVES.run, ON_STEPS[1]),
+            Pace::Sprint => (MOVES.sprint, ON_STEPS[2]),
+        };
+        pace * (1.0 - (1.0 - on_steps) * steep)
     };
-    let (want, (mut vx, mut vz)) = sped(m, (way, asked), top, dt);
+    let (want, (mut vx, mut vz)) = sped(m, (way, asked), top, steep, dt);
     let free = (m.x + vx * dt, m.z + vz * dt);
     let tall = if crouched { DUCK } else { TALL };
     // A wall stops him at once; one he drops beside pushes him clear of it as he falls.
@@ -361,7 +292,7 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     if !input.jump {
         leap = false;
     }
-    let under = (g.earth)(at.0, at.1);
+    let under = g.surface_at(at.0, at.1, y + BUMP);
     if grounded {
         // (Risen onto what is higher than `EASED`, not at once.)
         if under > y + EASED {
@@ -380,7 +311,8 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
             y = m.y.max(over - TALL);
             vy = 0.0;
         }
-        let floor = (g.earth)(at.0, at.1);
+        // (At the top of a jump he steps up onto what his feet nearly reach, as he does from the ground.)
+        let floor = g.surface_at(at.0, at.1, m.y.max(y) + if vy < 1.0 { STEP } else { 0.02 });
         if y <= floor && vy <= 1.0 {
             (y, landed, vy, grounded, leap) = (floor, (-vy).max(0.0), 0.0, true, false);
         }

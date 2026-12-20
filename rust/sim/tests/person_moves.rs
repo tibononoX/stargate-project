@@ -184,7 +184,7 @@ fn walk(figure: usize, manner: Manner, model: &Model, motion: &Motion, lines: &[
     let list = |k: &str| format!("personMoves/{name}.{k}");
     let (movers, skins, poses, states) = (today::list::<f64>(&list("movers.f64")).unwrap(), today::list::<f32>(&list("skins.f32")).unwrap(), today::list::<f64>(&list("poses.f64")).unwrap(), today::list::<f64>(&list("states.f64")).unwrap());
     let earth = |x: f64, z: f64| 0.1 * (x - 3.0).abs() + 0.04 * (z - FAR) + if z - FAR > 8.0 { 0.3 * (z - FAR - 8.0) } else { 0.0 };
-    let ground = Ground { earth: &earth, blocks: &[] };
+    let ground = Ground { earth: &earth, solids: &[], blocks: &[] };
     let who = Who { model, motion: Some(motion), jogs: JOGS };
     let mut w = walker_at(&Mover::standing([0.0, earth(0.0, FAR), FAR], 0.0), &ground, model, manner, 1);
     let joints = w.skin.len();

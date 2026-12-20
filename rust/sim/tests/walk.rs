@@ -28,7 +28,7 @@ fn he_walks_as_today() {
         surface: Some(Arc::new(|x, z| 0.6 + 0.3 * (x + 3.0) + 0.0 * z)),
     };
     let blocks = [Solid::boxed([2.0, 2.6], [FAR - 3.0, FAR - 2.4], 99.0), Solid { low: Some(1.5), ..Solid::boxed([-3.0, 3.0], [FAR + 7.0, FAR + 7.4], 3.0) }, rock];
-    let ground = Ground { earth: &earth, blocks: &blocks };
+    let ground = Ground { earth: &earth, solids: &[], blocks: &blocks };
     let mut random = Stream::new(99, 7);
     let mut m = Mover::standing([0.0, earth(0.0, FAR), FAR], 0.0);
     let mut input = Input { x: 0.0, z: 0.0, pace: Pace::Run, jump: false, crouch: false };

@@ -99,6 +99,11 @@ if (first === 'world') {
 } else if (first === 'jumperDrawn') {
   // (The puddle jumper as Play in 3D draws it, its model, its draw list, what one walks on in it: `... main.ts jumperDrawn [folder]`. Some ten seconds.)
   await (await import('./jumperDrawn.ts')).jumperDrawn(new Out(resolve(top, folder)));
+} else if (first === 'aboard') {
+  // (Walking aboard the puddle jumper, its parts used, its lamps, sitting in it: `... main.ts aboard [folder]`. Some seconds. Its modules read the page's world as they load.)
+  (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
+  (await import('./aboard.ts')).aboard(new Out(resolve(top, folder)));
+  await (await import('./seats.ts')).seats(new Out(resolve(top, folder)), top);
 } else if (first === 'vortex') {
   // (The wormhole as it opens and closes, and its surface's pure parts: `... main.ts vortex [folder]`. Some seconds.)
   (await import('./vortex.ts')).vortex(new Out(resolve(top, folder)));
