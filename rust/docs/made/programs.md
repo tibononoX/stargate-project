@@ -52,6 +52,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | trees.airless | 1911 | bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/pass_trees, made/pass_trees_corners, made/sky, no_air, pass/trees, pass/trees_corners, piece, sums_card, trees |
 | afar | 1143 | afar, bound, made/afar, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_afar, made/pass_afar_corners, made/sky, pass/afar, pass/afar_corners, piece, relief, tables, world |
 | dots | 1080 | afar, bound, dots, made/air, made/airFar, made/airNear, made/blocks, made/crowns, made/dots, made/flora, made/globe, made/lamps, made/light, made/pass_dots, made/pass_dots_corners, made/sky, pass/dots, pass/dots_corners, piece, relief, tables, world |
+| shady | 931 | bound, made/blocks, made/flora, made/ground, made/groundPaint, made/pass_shady, made/pass_shady_corners, pass/shady, pass/shady_corners, shades, trees |
+| shadow | 526 | afar, bound, dots, made/blocks, made/crowns, made/flora, made/pass_shadow, made/pass_shadow_corners, made/shadow, pass/shadow, pass/shadow_corners, relief, shades, tables |
 | bake | 1480 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_corners, trees |
 | bake_twigs | 1480 | bake, bound, made/blocks, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/pass_bake, made/pass_bake_corners, pass/bake, pass/bake_twigs_corners, trees |
 | grouper | 39 | bound, groups, pass/grouper, pass/grouper_corners, tables |

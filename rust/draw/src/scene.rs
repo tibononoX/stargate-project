@@ -50,6 +50,8 @@ pub struct Scene {
     pub(crate) aside: Aside,
     /// A world's trees on the card, and those standing in view.
     pub trees: crate::trees::Trees,
+    /// The sun's maps of the trees, once they are drawn.
+    pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
     pub(crate) land_whole: bool,
     /// Their pictures from all sides, once the first is made.
@@ -98,6 +100,7 @@ impl Scene {
             aside: Aside::default(),
             trees: Default::default(),
             pictured: None,
+            suns: None,
             land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
@@ -131,6 +134,7 @@ impl Scene {
         (self.given, self.data) = (given, data);
         // (The trees' pictures are another world's: made again as its own come.)
         self.pictured = None;
+        self.suns = None;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });

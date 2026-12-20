@@ -39,6 +39,9 @@ draw trees pass/trees_corners pass/trees world
 # The trees drawn by their pictures: draw/src/pictured.rs.
 draw afar pass/afar_corners pass/afar
 draw dots pass/dots_corners pass/dots
+# The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
+draw shady pass/shady_corners pass/shady
+draw shadow pass/shadow_corners pass/shadow
 # A tree's pictures from all sides, made fine and brought to their size: draw/src/pictured.rs.
 draw bake pass/bake_corners pass/bake
 draw bake_twigs pass/bake_twigs_corners pass/bake

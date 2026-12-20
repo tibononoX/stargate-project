@@ -10,12 +10,13 @@ Where an eye is over a world, which way it looks, and every number the shaders a
 - `world/src/moment/mod.rs`
 - `world/src/moment/place.rs`
 - `world/src/moment/under.rs`
+- `world/src/moment/suns.rs`
 - `world/src/moment/light.rs`
 - `world/tests/moment.rs`
 
-**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
+**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`, `suns`); `suns::Suns` (`beat`, `give`; `on`, `stood`, `reach`, `draws`: the sun's maps of what stands on the land, where each is and when it is drawn again), `suns::Draws`, `NEAR_POINTS`, `FAR_POINTS`; `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
 
-Door sum: `47c7a237`
+Door sum: `845dbfd7`
 
 ## In and out
 

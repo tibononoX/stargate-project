@@ -1,6 +1,7 @@
 //! A moment over a world, seen from a place: every number the shaders are given of it, the land's, the sky's, the light's.
 mod light;
 mod place;
+pub mod suns;
 mod under;
 
 use std::sync::Arc;
@@ -79,11 +80,13 @@ pub struct Over {
     pub back: Back,
     /// Seconds told so far.
     clock: f64,
+    /// The sun's maps of what stands on its land: where and when they are drawn.
+    pub suns: suns::Suns,
 }
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0 })
+        Some(Over { light: Light::new(&place)?, under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -141,6 +144,8 @@ impl Over {
             let by = By { sun: l.from, bright, eye: [x, at.y, z], ground: self.under.high, pixel, now: self.clock };
             let (see, shows) = self.shade.beat(&mut self.land, &self.under.place, &of_eye, &by);
             (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), shows);
+            self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
+            self.suns.give(f);
         }
         *out.sky = *out.frame;
         self.light.give_own(&eye, &seen, &mut out.sky);

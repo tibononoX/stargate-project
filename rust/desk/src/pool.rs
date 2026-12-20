@@ -217,6 +217,10 @@ impl Grown {
         }
         trees
     }
+    /// How many of the pool are there, with their pictures: a number that changes as they come.
+    pub fn there(&self) -> usize {
+        self.models.iter().flatten().count() + self.layers.iter().flatten().count() + usize::from(self.grouped)
+    }
     /// The woods' crowns as its trees' pictures have them.
     pub fn canopy(&mut self) -> &mut crate::canopy::Canopy {
         &mut self.canopy

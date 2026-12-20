@@ -219,6 +219,10 @@ impl Woods {
         };
         self.cells.iter().filter(|c| c.w != 0).map(|c| Standing::of(c, t)).filter(keeps).collect()
     }
+    /// How many tiles are held, and which is the last: a number that changes as they are made.
+    pub fn held(&self) -> (usize, Option<Tile>) {
+        (self.held.len(), self.held.last().map(|h| h.0))
+    }
     /// Those of the tiles asked for last.
     pub fn standing(&self) -> impl Iterator<Item = &Standing> {
         self.held.iter().filter(|h| self.near.contains(&h.0)).flat_map(|h| h.1.iter())

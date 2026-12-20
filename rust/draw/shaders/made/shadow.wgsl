@@ -1,0 +1,92 @@
+// Made from the game's shaders by tools/today/modules.mjs.
+//! uses: dots, made/flora
+
+var<private> v_look_shadow: vec4f;
+
+var<private> cover__shadow: f32 = 1.0;
+
+fn octOf_shadow(d_in: vec3f) -> vec2f {
+  var d = d_in;
+  d.y = max(d.y, 0.0);
+  d /= abs(d.x) + abs(d.y) + abs(d.z);
+  return vec2f(d.x + d.z, d.x - d.z);
+}
+
+fn impostorAt_farColours_farSurfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f, col: ptr<function, vec3f>, n: ptr<function, vec3f>, depth: ptr<function, f32>, foliage: ptr<function, f32>, ao: ptr<function, f32>) -> bool {
+  let N: f32 = 12.0;
+  let g: vec2f = (octOf_shadow(toward) * 0.5 + 0.5) * (N - 1.0);
+  let cell: vec2f = min(floor(g), vec2f(N - 2.0));
+  let f: vec2f = g - cell;
+  var colour: vec4f = vec4f(0.0);
+  var way: vec3f = vec3f(0.0);
+  var rest: vec2f = vec2f(0.0);
+  // The three pictures round the eye's way, by how near each is: the nearest the most, the others only where the eye is between them (their weights cubed),
+  // a gap between boughs in one not filled by the boughs of the other two.
+  let lower: bool = f.x + f.y < 1.0;
+  var w: vec3f = select(vec3f(f.x + f.y - 1.0, 1.0 - f.y, 1.0 - f.x), vec3f(1.0 - f.x - f.y, f.x, f.y), lower);
+  w = w * w * w;
+  w /= max(w.x + w.y + w.z, 1e-6);
+  if (lower) {
+    take_farColours_farSurfaces(layer, radius, cell, w.x, p, toward, &colour, &way, &rest);
+    take_farColours_farSurfaces(layer, radius, cell + vec2f(f32(1), f32(0)), w.y, p, toward, &colour, &way, &rest);
+    take_farColours_farSurfaces(layer, radius, cell + vec2f(f32(0), f32(1)), w.z, p, toward, &colour, &way, &rest);
+  } else {
+    take_farColours_farSurfaces(layer, radius, cell + vec2f(f32(1), f32(1)), w.x, p, toward, &colour, &way, &rest);
+    take_farColours_farSurfaces(layer, radius, cell + vec2f(f32(1), f32(0)), w.y, p, toward, &colour, &way, &rest);
+    take_farColours_farSurfaces(layer, radius, cell + vec2f(f32(0), f32(1)), w.z, p, toward, &colour, &way, &rest);
+  }
+  *col = vec3f(0.0);
+  *n = vec3f(0.0, 1.0, 0.0);
+  *depth = 0.0;
+  *foliage = 0.0;
+  *ao = 1.0;
+  let bareness: f32 = rest.y / max(colour.w, 1e-4);
+  cover__shadow = mix(min(1.0, colour.w * 1.15), smoothstep(0.42, 0.62, colour.w), smoothstep(0.12, 0.3, bareness));
+  if (cover__shadow < 0.04) {
+    return false;
+  }
+  *col = colour.xyz / colour.w;
+  *n = normalize(way);
+  *depth = rest.x / colour.w * 2.0 - 1.0;
+  let kind: f32 = rest.y / colour.w;
+  *foliage = select(0.0, 1.0, kind > 0.3);
+  *ao = select(1.0, clamp((kind - 0.25) / 0.75, 0.0, 1.0), (*foliage) > 0.5);
+  return true;
+}
+
+// One picture's share: its colour, its cover, the surface's way (in the tree's own frame), its depth and shade, each times its weight. Read where the eye's
+// ray (along `toward`, through p on the middle plane) meets its surface by its own depth, not where it crosses the middle plane: its three pictures, some
+// 16 degrees apart, then show a bough where the eye sees it, not a metre apart from one another, their blend crisp. Read on the middle plane, as they first
+// were, a crown came out a soft lump and a spruce a cone (the owner saw them blocky, 2026-12-14).
+fn take_farColours_farSurfaces(layer: f32, radius: f32, cell: vec2f, w: f32, p: vec3f, toward: vec3f, colour: ptr<function, vec4f>, way: ptr<function, vec3f>, rest: ptr<function, vec2f>) {
+  if (w <= 0.0) {
+    return;
+  }
+  let N: f32 = 12.0;
+  let d: vec3f = wayOf(-1.0 + 2.0 * cell / (N - 1.0));
+  var right: vec3f;
+  var up: vec3f;
+  frameOf(d, &right, &up);
+  var f: vec2f = vec2f(dot(p, right), dot(p, up)) / radius;
+  let a0: vec2f = (cell + 0.5 + 0.5 * clamp(f, vec2f(-0.995), vec2f(0.995))) / N;
+  let c0: f32 = lookHere_u_farColours(vec3f(a0, layer)).w;
+  if (c0 > 0.05) {
+    let z: f32 = lookHere_u_farSurfaces(vec3f(a0, layer)).z / c0 * 2.0 - 1.0;
+    let q: vec3f = p + toward * ((z * radius - dot(p, d)) / max(dot(toward, d), 0.3));
+    f = vec2f(dot(q, right), dot(q, up)) / radius;
+  }
+  if (abs(f.x) > 0.995 || abs(f.y) > 0.995) {
+    return;
+  }
+  let at: vec2f = (cell + 0.5 + 0.5 * f) / N;
+  let c: vec4f = lookHere_u_farColours(vec3f(at, layer));
+  let s: vec4f = lookHere_u_farSurfaces(vec3f(at, layer));
+  if (c.w < 0.004) {
+    return;
+  }
+  let xy: vec2f = (s.xy / c.w) * 2.0 - 1.0;
+  let n: vec3f = right * xy.x + up * xy.y + d * sqrt(max(0.0, 1.0 - dot(xy, xy)));
+  *colour += w * c;
+  *way += w * c.w * n;
+  *rest += w * s.zw;
+}

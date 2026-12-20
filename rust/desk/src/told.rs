@@ -26,6 +26,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
+  --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
   --wide=1.0264     the tangent of half the window's width
@@ -58,6 +59,7 @@ pub struct Told {
     pub fault: Option<String>,
     pub crowns: Option<String>,
     pub bare: bool,
+    pub sunmap: Option<f64>,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
     pub from: From,
@@ -129,6 +131,7 @@ impl Told {
                 }
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
                 "--lights" => {
                     let (a, b) = value.split_once(',').ok_or_else(wrong)?;
                     t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);

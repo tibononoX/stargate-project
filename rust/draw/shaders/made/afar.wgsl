@@ -3,24 +3,6 @@
 
 var<private> v_look_afar: vec4f;
 
-// Its kind's place by its half of the planet (YEAR_PIXEL_GLSL).
-var<private> v_year: i32;
-
-var<private> v_squash: vec3f;
-
-var<private> v_p: vec3f;
-
-var<private> v_centre: vec3f;
-
-var<private> v_radius: f32;
-
-var<private> v_toward: vec3f;
-
-var<private> v_gone: f32;
-
-// How much higher its ground is there, under one that lies, m.
-var<private> v_low: f32;
-
 // Its leaves' tint, how high over it its neighbours' shade begins (canopy.ts SHADE).
 var<private> v_own: vec4f;
 
@@ -54,8 +36,6 @@ fn round__afar(at: vec3f) {
 }
 
 var<private> cover__afar: f32 = 1.0;
-
-var<private> o_clip: vec4f;
 
 fn yearColour(at: i32, is: i32, k: f32) -> vec3f {
   return select(fa.u_kindYears[at * 2].xyz * (0.86 + 0.2 * fract(k * 61.7)), fa.u_kindYears[at * 2 + 1].xyz * (0.82 + 0.36 * fract(k * 97.3)), is == 2);

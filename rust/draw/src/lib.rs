@@ -11,6 +11,7 @@ pub mod list;
 pub mod pages;
 pub mod paint;
 pub mod pictured;
+pub mod suns;
 pub mod pictures;
 pub mod programs;
 pub mod rings;

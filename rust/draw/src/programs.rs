@@ -275,9 +275,9 @@ impl Order {
                 compilation_options: options(&a),
                 buffers: match self.base {
                     "pack" | "pages" | "shade" => &buffers,
-                    "trees" | "trees_early" => &of_trees,
+                    "trees" | "trees_early" | "shady" => &of_trees,
                     "bake" | "bake_twigs" => &of_trees[..1],
-                    "afar" | "dots" => &of_trees[1..],
+                    "afar" | "dots" | "shadow" => &of_trees[1..],
                     "grouper" => &of_group,
                     _ => &[],
                 },
@@ -293,7 +293,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if self.base == "shade" {
+            } else if matches!(self.base, "shade" | "shady" | "shadow") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,

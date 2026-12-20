@@ -19,11 +19,11 @@ const rules = new Set(readdirSync(join(root, 'world/rules')).filter((f) => f.end
 
 const draws = {};
 for (const d of frame.draws) draws[d.kind === 'land' ? ('u_ground' in d.textures ? 'near' : 'far') : d.kind] ??= d;
-const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf' };
+const STAGES = { pack: 'vf', classify: 'f', relief: 'f', colour: 'f', near: 'f', far: 'vf', copy: 'vf', sky: 'vf', air: 'f', grown: 'f', roof: 'f', under: 'f', lies: 'f', maker: 'f', many: 'f', skylight: 'f', skyview: 'f', aurora: 'f', paint: 'f', trees: 'vf', bake: 'vf', afar: 'vf', dots: 'vf', shady: 'vf', shadow: 'vf' };
 /** Put together by places.ts; the others are as a view was drawn with them. */
 const TOLD = ['grown', 'roof', 'under', 'lies', 'maker', 'many', 'skylight', 'skyview', 'aurora', 'paint'];
 /** The forest's programs, as the game compiles them (shots.mjs writes their texts): a tree's corners, in full or at its middle level. */
-const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot' };
+const FOREST = { trees: 'forest-mesh', bake: 'forest-baker', afar: 'forest-impostor', dots: 'forest-dot', shady: 'forest-mesh-depth', shadow: 'forest-impostor-depth' };
 /** What a tree's draw is told of its own (forest.ts drawMeshes): in a block of its own, `tr`. */
 const TREE = ['u_fit', 'u_leafA', 'u_leafB', 'u_leafC', 'u_barkA', 'u_barkB', 'u_barkC', 'u_bark', 'u_crown', 'u_crownSize', 'u_toneAs', 'u_toneBs', 'u_shares', 'u_blooms', 'u_fruits', 'u_budsOf', 'u_early'];
 /** What a picture of a tree is told as it is made (glTrees.ts bakeImpostor): in a block of its own, `bk`. */
@@ -36,15 +36,20 @@ const AFAR = ['u_spheres', 'u_pool', 'u_squashes', 'u_looks', 'u_kindYears', 'u_
 OWN_BY.afar = { ...OWN_OF, ...Object.fromEntries(AFAR.map((n) => [n, 'fa'])) };
 /** The trees seen as dots are told the same, and these of their own (forest.ts draw): in a block, `dts`. */
 const DOTS = ['u_window', 'u_cut', 'u_groupPage', 'u_kindTones'];
+OWN_BY.shadow = OWN_BY.afar;
 OWN_BY.dots = { ...OWN_BY.afar, ...Object.fromEntries(DOTS.map((n) => [n, 'dts'])) };
 /** A tree standing is told to the card by the processor here (world/src/woods.rs), not read by the card off its own lists: what today's text reads of
  *  `a_tree` is given whole, and what is no longer asked for is left out of the text (its lists, its windows). */
 const GIVEN = [[/layout\(location = 4\) in uvec3 a_tree;/, 'in vec4 a_place; in vec4 a_how; in vec4 a_ground; in float a_which;'], [/treeKind\(a_tree\)/g, 'int(a_which + 0.5)'], [/treeTurn\(a_tree\)/g, 'a_how.xyz'], [/treeSize\(a_tree\)/g, 'a_place.w'],
   [/treeSeen\(a_tree\)/g, 'a_place.xyz'], [/treeGround\(a_tree\)/g, 'a_ground.xyz'], [/treeThick\(a_tree\)/g, 'a_how.w'], [/treeSouth\(a_tree\)/g, '(int(a_ground.w + 0.5) & 1)'], [/int\(\(a_tree\.z >> 24\) & 7u\)/g, '(int(a_ground.w + 0.5) >> 1)'], [/u_block\[3\]\.z/g, '1.0'],
-  // (Its depth: where it is seen from the eye, as our own `u_see` takes it; the wrapper makes the card's depth of it.)
-  [/vec4 clip = u_see \* vec4\(at, 1\.0\);/, 'vec4 clip = u_see * vec4(at - u_eyeAt, 1.0);'], [/gl_FragDepth = [^;]*;/, 'o_clip = clip;'], [/^out vec4 o;/m, 'out vec4 o; out vec4 o_clip;']];
+  // (Its depth: where it is seen from; the wrapper makes the card's depth of it.)
+  [/treeAt\(a_tree\)/g, 'a_place.xyz'], [/gl_FragDepth = [^;]*;/, 'o_clip = clip;'], [/^(layout\(location = 0\) )?out vec4 o;/m, 'out vec4 o; out vec4 o_clip;']];
 /** By its pictures a tree is drawn off the larger ones, whose layer is its second number here; the first, its layer of the small ones, a dot's. */
-const GIVEN_AFAR = [[/int\(u_pool\[kind\]\.x\)/, 'int(u_pool[kind].y)']];
+const GIVEN_AFAR = [[/int\(u_pool\[kind\]\.x\)/, 'int(u_pool[kind].y)'],
+  // (Seen from the eye, as our own `u_see` takes it.)
+  [/vec4 clip = u_see \* vec4\(at, 1\.0\);/, 'vec4 clip = u_see * vec4(at - u_eyeAt, 1.0);']];
+/** The far trees' shadows: their small pictures turned to the sun, as they are, seen as the sun's map sees (`u_see` its own, on the chart). */
+const GIVEN_SHADOW = [[/\bu_colours\b/g, 'u_farColours'], [/\bu_surfaces\b/g, 'u_farSurfaces'], [/u_squashes\[kind\]/, 'vec3(1.0)'], [/u_toSun > 0\.5/g, 'true']];
 /** A dot is a point as wide as its tree in today's game: here a square of our own, its size and where a pixel is on it told by the wrapper; its pictures,
  *  the small ones, under names of their own. */
 const GIVEN_DOTS = [[/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /, 'v_px = '], [/^flat out uvec4 v_its;/m, 'flat out uvec4 v_its; flat out float v_px;'], [/gl_PointCoord/g, 'v_on'], [/^flat in uvec4 v_its;/m, 'flat in uvec4 v_its; in vec2 v_on;'],
@@ -78,7 +83,7 @@ const textOf = (name, s) =>
   readFileSync(name === 'air' ? airText() : FOREST[name] ? join(root, 'worlds/places', `${FOREST[name]}.${s === 'v' ? 'vert' : 'frag'}`) : TOLD.includes(name) ? join(root, 'worlds/places', `${name}.frag`) : join(dir, `program${draws[name].program}.${s === 'v' ? 'vert' : 'frag'}`), 'utf8')
     // (Two of today's share a name: the rings' of a giant, and the map's round a place.)
     .replace(/\bringAt(?=\(float rho)|(?<=vec2 ringAt\(float rho[\s\S]*)\bringAt\b/g, 'ringsAt')
-    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : t));
+    .replace(/^[\s\S]*$/, (t) => (name === 'afar' ? given(t, GIVEN_AFAR) : name === 'dots' ? given(t, GIVEN_DOTS) : name === 'shadow' ? given(t, GIVEN_SHADOW) : t));
 const passOf = (name, s, text) => ({ name: `${name}${s === 'v' ? '_corners' : ''}`, stage: s === 'v' ? 'vertex' : 'fragment', t: translated(text, { stage: s === 'v' ? 'vertex' : 'fragment', frame: 'fr', perDraw: OWN_BY[name] ?? OWN_OF }) });
 const passes = Object.entries(STAGES).filter(([name]) => !FOREST[name]).flatMap(([name, stages]) => [...stages].map((s) => passOf(name, s, textOf(name, s))));
 // The forest's, after the others: what one of its texts names as another's and tells otherwise (a corner's `landOpen` reads the land's shadow a point at a
@@ -198,12 +203,13 @@ for (const [n, { notes, texts }] of all) {
   // (What only the trees' pictures are drawn with, apart: it reads them, and the program that makes them must not.)
   const afar = [...texts.values()].flat().every((p) => p.startsWith('afar'));
   const dots = [...texts.values()].flat().every((p) => p.startsWith('dots'));
-  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
+  const shadow = [...texts.values()].flat().every((p) => p.startsWith('shadow'));
+  if (texts.size === 1 && !inner) put(afar ? 'afar' : dots ? 'dots' : shadow ? 'shadow' : forest ? 'flora' : moduleOf(n), n, notes, own([...texts.keys()][0]));
   else for (const [text, who] of texts) for (const p of who) put(`pass/${p}`, n, notes, parted(n, p, text));
 }
 
 // The frame's numbers, all the passes' in one block; the game's own blocks.
-const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
+const uniforms = new Map(passes.flatMap((p) => p.t.uniforms.filter((u) => !(p.name.startsWith('bake') && BAKE.includes(u.name)) && !(/^(?:afar|dots|shadow)/.test(p.name) && [...AFAR, ...DOTS].includes(u.name)))).filter((u) => !['u_see', 'u_in', 'u_cell', ...TREE].includes(u.name)).map((u) => [u.name, u]));
 // (Ours: as far as the ground's textures are laid, m, whatever its edges: today's game draws its land another way low down, glTrial.ts ONCE_FROM.)
 uniforms.set('u_nearTo', { ...uniforms.get('u_parallax'), name: 'u_nearTo' });
 const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.localeCompare(b.name))).text;
@@ -214,7 +220,7 @@ const ofTree = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => TREE.in
 put('blocks', 'Tree', '', laidOut('Tree', [...ofTree.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 const ofDots = new Map(passes.filter((p) => p.name.startsWith('dots')).flatMap((p) => p.t.uniforms).filter((u) => DOTS.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Dots', '', laidOut('Dots', [...ofDots.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
-const ofAfar = new Map(passes.filter((p) => /^(?:afar|dots)/.test(p.name)).flatMap((p) => p.t.uniforms).filter((u) => AFAR.includes(u.name)).map((u) => [u.name, u]));
+const ofAfar = new Map(passes.filter((p) => /^(?:afar|dots|shadow)/.test(p.name)).flatMap((p) => p.t.uniforms).filter((u) => AFAR.includes(u.name)).map((u) => [u.name, u]));
 put('blocks', 'Afar', '', laidOut('Afar', [...ofAfar.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 // (A picture's own: bound by shaders/bake.wgsl; which of the pool it is of, with it.)
 const ofBake = new Map(passes.filter((p) => p.name.startsWith('bake')).flatMap((p) => p.t.uniforms).filter((u) => BAKE.includes(u.name)).map((u) => [u.name, u]));

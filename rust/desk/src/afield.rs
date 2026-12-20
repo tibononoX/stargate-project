@@ -185,6 +185,15 @@ impl Afield {
         }
         scene.trees.tiles_show(&self.shown, &self.near);
     }
+    /// The tiles whose trees may stand within `reach` of a place on the chart, each way.
+    pub fn within(&self, at: [f64; 3], reach: f64, into: &mut Vec<u64>) {
+        into.clear();
+        into.extend(self.there.iter().filter(|h| (0..3).step_by(2).all(|k| (h.middle[k] - at[k]).abs() < reach + h.radius)).map(|h| key(h.tile)));
+    }
+    /// How many are there: a number that changes as they come.
+    pub fn there(&self) -> usize {
+        self.there.len()
+    }
     /// Whether some of the tiles within reach are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.round.iter().any(|t| !self.there.iter().any(|h| h.tile == *t))

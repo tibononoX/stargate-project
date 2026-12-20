@@ -144,6 +144,13 @@ impl Trees {
             p.draw(0..4, 0..*count);
         }
     }
+    /// Those tiles' trees, each a square of six corners.
+    pub(crate) fn draw_tiles_of(&self, p: &mut wgpu::RenderPass<'_>, tiles: &[u64]) {
+        for (b, count) in tiles.iter().filter_map(|k| self.tiles.get(k)) {
+            p.set_vertex_buffer(0, b.slice(..));
+            p.draw(0..6, 0..*count);
+        }
+    }
     pub(crate) fn draw_far(&self, p: &mut wgpu::RenderPass<'_>) {
         for (b, count) in self.near.iter().filter_map(|k| self.tiles.get(k)) {
             p.set_vertex_buffer(0, b.slice(..));
@@ -167,8 +174,12 @@ impl Trees {
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
         let Some(places) = &self.places else { return };
+        self.draw_with(p, places, &self.runs);
+    }
+    /// Those of `places`, by `runs`: each run a draw of its tree at its level.
+    pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, places: &wgpu::Buffer, runs: &[Run]) {
         let each = size_of::<Stood>() as u64;
-        for r in &self.runs {
+        for r in runs {
             let Some(Some(levels)) = self.made.get(r.tree) else { continue };
             let l = &levels[usize::from(r.mid)];
             p.set_vertex_buffer(0, l.corners.slice(..));

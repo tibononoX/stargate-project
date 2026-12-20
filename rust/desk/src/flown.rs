@@ -152,13 +152,15 @@ impl Flown {
             self.when.time += s * 1000.0 * self.pace;
         }
         self.when.since = s;
+        // (The sun's maps of its trees: drawn again as they come.)
+        (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
-            self.forest.beat((card, scene, pool), &place, (&self.at, &self.over.under.chart, &seen), focal, year, self.whole);
+            self.forest.beat((card, scene, pool), &place, (&self.at, &self.over.under.chart, &seen), focal, year, (self.whole, &self.over.suns.draws));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);

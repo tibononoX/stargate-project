@@ -2057,6 +2057,24 @@ fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, 
   return t6_;
 }
 
+// Its kind's place by its half of the planet (YEAR_PIXEL_GLSL).
+var<private> v_year: i32;
+
+var<private> v_squash: vec3f;
+
+var<private> v_p: vec3f;
+
+var<private> v_centre: vec3f;
+
+var<private> v_radius: f32;
+
+var<private> v_toward: vec3f;
+
+var<private> v_gone: f32;
+
+// How much higher its ground is there, under one that lies, m.
+var<private> v_low: f32;
+
 fn seenBig(radius: f32) -> f32 {
   return clamp(radius / 10.0, 0.4, 1.1);
 }
@@ -2068,6 +2086,8 @@ fn shadeUnder(n: vec3f, thick: f32, chance: f32) -> f32 {
 
 // How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
 const STEM_AO: f32 = 0.55;
+
+var<private> o_clip: vec4f;
 
 fn yearPixel(at: i32, k: f32, leaves: f32) -> i32 {
   let bloom: vec4f = fa.u_kindYears[at * 2];
@@ -2101,4 +2121,441 @@ fn frameOf(d: vec3f, right: ptr<function, vec3f>, up: ptr<function, vec3f>) {
   let r: vec3f = cross(vec3f(0.0, 1.0, 0.0), d);
   *right = select(normalize(r), vec3f(1.0, 0.0, 0.0), length(r) < 1e-4);
   *up = cross(d, (*right));
+}
+
+// Each leaf's own number (make.ts treeOf, loose: when it falls, whether it flowers or fruits: its year, treeYear.ts), its half of the planet.
+var<private> v_k_shady: f32;
+
+fn h_shady(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+
+// Each leaf card cut_shady to its leaf: u along it, v across (-1 to 1).
+fn cut_shady(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 12) {
+    var w: f32 = pow(max(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.0), 0.75) * (1.0 - 0.35 * u);
+    w *= 0.86 + 0.14 * abs(sin(u * 21.0));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 15) {
+    let x: f32 = clamp((u - 0.08) / 0.92, 0.0, 1.0);
+    var w: f32 = pow(max(sin(3.1416 * x), 0.0), 0.6) * (1.0 - 0.25 * x) * (0.62 + 0.38 * pow(abs(sin(x * 3.1416 * 3.5)), 0.6));
+    return select(v > w, v > 0.07, u < 0.08);
+  }
+  if (m == 17) {
+    let x: f32 = clamp((u - 0.1) / 0.9, 0.0, 1.0);
+    var w: f32 = min(x * 2.2, (1.0 - x) * 1.35) * 0.95;
+    w *= 0.88 + 0.12 * abs(sin(x * 30.0));
+    return select(v > w, v > 0.06, u < 0.1);
+  }
+  if (m == 13) {
+    var w: f32 = (1.0 - pow(u, 1.4)) * 0.95 + 0.05;
+    let s: f32 = fract(u * 6.5 - v * 1.1);
+    return v > w || (v > 0.22 && s > 0.58) || u > 0.98;
+  }
+  return false;
+}
+
+// A bare twig's cover: its stem and four side twigs (as cutFlora_shady's), thinner while its leaves are on.
+fn twigCover_shady(uv: vec2f) -> f32 {
+  let p: vec2f = vec2f(uv.x, uv.y * 0.34);
+  let x: vec2f = dpdx(p);
+  let y: vec2f = dpdy(p);
+  // (Its card's own number: how thick its wood is against its length.)
+  let thick: f32 = select(1.0, v_k_shady, v_k_shady > 0.0);
+  var c: f32 = lineCover(p, vec2f(0.0), vec2f(0.97, 0.0), vec2f(0.014, 0.004) * thick, x, y);
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let u0: f32 = 0.16 + 0.19 * f32(i);
+    c = max(c, lineCover(p, vec2f(u0, 0.0), vec2f(min(u0 + 0.32, 0.98), select(-0.26, 0.26, i % 2 == 0) * (0.8 + 0.4 * h_shady(vec2f(f32(i), 2.0)))), vec2f(0.008, 0.0025) * thick, x, y));
+  }
+  // (None in full leaf: they stood round the crown as hairs.)
+  return c * (1.0 - smoothstep(0.35, 0.95, tr.u_shares[v_h].x));
+}
+
+// A tuft's leaves (fronds.ts, its numbers frondNumbers in u_leafA: which, how many leaflets along it, how broad each in its own room, how far they slant forwards): whether a point is off them.
+// uv: along the frond and from its rib out; a fan's, round it and out; a sword is whole.
+fn offPlume_shady(uv: vec2f) -> bool {
+  if (tr.u_leafA.x > 3.5 || uv.y < 0.03) {
+    return false;
+  }
+  let px: vec2f = fwidth(uv);
+  // (From further each leaflet stands for two, then four: never a shimmer, nor one flat blade.)
+  let lod: f32 = clamp(ceil(log2(max((px.x + px.y * tr.u_leafA.w / max(tr.u_leafA.y, 1.0)) * tr.u_leafA.y * 2.6, 1e-3))), 0.0, 2.0);
+  let n: f32 = tr.u_leafA.y * exp2(-lod);
+  let v: f32 = uv.y;
+  if (tr.u_leafA.x > 2.5) {
+    return v > 0.5 && abs(fract(uv.x * n) - 0.5) * 2.0 > 1.02 - 1.0 * pow((v - 0.5) / 0.5, 1.4);
+  }
+  let at: f32 = abs(fract(uv.x * n - v * tr.u_leafA.w * exp2(-lod)) - 0.5) * 2.0;
+  if (tr.u_leafA.x > 1.5) {
+    // (Lace: each leaflet a small frond, cut_shady again along its own length.)
+    let broad: f32 = tr.u_leafA.z * pow(max(0.0, 1.0 - v), 0.45);
+    return at > broad || (at > 0.2 && lod < 1.5 && abs(fract(v * 13.0 - at * 0.5) - 0.5) * 2.0 > 0.7);
+  }
+  return at > tr.u_leafA.z * min(1.0, 4.0 * v + 0.4) * pow(max(0.0, 1.0 - v * v * v), 0.8);
+}
+
+fn needlesOf_shady(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+  let p: vec2f = vec2f(uv.x, abs(uv.y) * tr.u_leafA.w);
+  let px: vec2f = fwidth(uv);
+  let side: f32 = select(1.0, 0.0, uv.y < 0.0);
+  let w: f32 = tr.u_leafA.z;
+  let fit: f32 = max(px.x, px.y * tr.u_leafA.w) * tr.u_leafB.z * select(1.0, 1.5, tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5);
+  let lod: f32 = clamp(ceil(log2(max(fit * 3.0, 1e-3))), 0.0, 2.0);
+  let dens: f32 = tr.u_leafB.z * exp2(-lod);
+  let fine: f32 = smoothstep(0.3, 0.6, fit * exp2(-lod));
+  *q = vec2f(p.x, p.y / w);
+  if (tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5) {
+    // (Brushes at the ends of its twig and of two side shoots: needles bursting forwards from the last of each, every one its own length; from afar their thick of it alone.)
+    for (var k: i32 = -1; k < 2 + fr.u_zero; k++) {
+      let i: f32 = f32(k);
+      var t1_: f32;
+      if (k < 0) {
+        t1_ = 0.0;
+      } else {
+        t1_ = tr.u_leafB.x * (0.8 + 0.5 * h_shady(vec2f(i, side + 2.0)));
+      }
+      let a: f32 = t1_;
+      var t2_: f32;
+      if (k < 0) {
+        t2_ = 1.0;
+      } else {
+        t2_ = 0.46 + 0.2 * h_shady(vec2f(i, side + 5.0));
+      }
+      let l: f32 = t2_;
+      let way: vec2f = vec2f(cos(a), sin(a));
+      let o: vec2f = p - vec2f(select(0.1 + 0.2 * i + 0.12 * side, 0.0, k < 0), 0.0);
+      let x: f32 = dot(o, way);
+      let e: f32 = abs(dot(o, vec2f(-way.y, way.x)));
+      let end: f32 = l - w * 0.92;
+      let start: f32 = end - min(0.42 * l, 1.9 * w);
+      if (x > 0.0 && x < end && e < 0.0065 * (1.4 - x / l)) {
+        *q = vec2f(0.0);
+        return 20;
+      }
+      let foot: f32 = x - 0.8 * e;
+      var n: f32 = foot * dens * 1.5;
+      var r: f32 = e * 1.28;
+      // (Past its end they fan round it.)
+      if (foot > end) {
+        let turn: f32 = atan2(e, x - end);
+        r = length(vec2f(x - end, e));
+        n = (end + turn * 0.16) * dens * 1.5 + 40.0;
+      }
+      if (foot < start || r > w * (0.72 + 0.4 * h_shady(vec2f(floor(n), side + i * 7.0)))) {
+        continue;
+      }
+      if (abs(fract(n) - 0.5) * 2.0 > (0.18 + 0.62 * r / w) * (1.1 - 0.35 * tr.u_leafB.y) * (1.0 - fine) && (fine < 0.5 || r < 0.8 * w)) {
+        *q = vec2f(clamp(r / w, 0.0, 1.0), 0.6);
+        return select(k * 2 + i32(side), 18, k < 0);
+      }
+    }
+    return -1;
+  }
+  if (amongNeedles(p.x, p.y, 1.0, w, fine, dens)) {
+    return select(18, 20, p.y < 0.006);
+  }
+  let gap: f32 = 0.82 / tr.u_leafA.x;
+  let last: f32 = floor((p.x - 0.08 - 0.5 * gap * side) / gap);
+  for (var d: i32 = 0; d < 5 + fr.u_zero; d++) {
+    let j: f32 = last - f32(d);
+    if (j < 0.0) {
+      break;
+    }
+    if (j >= tr.u_leafA.x) {
+      continue;
+    }
+    let i: f32 = j * 2.0 + side;
+    let foot: f32 = 0.08 + gap * (j + 0.5 * side + 0.5 * (h_shady(vec2f(i, 6.7)) - 0.5));
+    let a: f32 = tr.u_leafB.x * (0.8 + 0.4 * h_shady(vec2f(i, 4.1)));
+    // (Long and short as they come, not a fern's even taper; a cypress's fans even.)
+    var t3_: f32;
+    if (tr.u_leafC.w > 3.5) {
+      t3_ = (0.82 + 0.36 * h_shady(vec2f(i, 9.3))) * (1.0 - 0.78 * foot);
+    } else {
+      t3_ = (0.55 + 0.85 * h_shady(vec2f(i, 9.3))) * (1.0 - 0.5 * foot);
+    }
+    let l: f32 = tr.u_leafA.y * t3_;
+    let way: vec2f = vec2f(cos(a), sin(a));
+    let o: vec2f = p - vec2f(foot, 0.0);
+    let s: f32 = dot(o, way) / l;
+    let e: f32 = abs(dot(o, vec2f(-way.y, way.x)));
+    if (amongNeedles(s, e, l, w * (0.95 - 0.25 * foot), fine, dens)) {
+      *q = vec2f(s, e / w);
+      return i32(i);
+    }
+    // (Cords fork again: two or three small ones along each.)
+    if (tr.u_leafC.w > 3.5) {
+      for (var b: i32 = 0; b < 3; b++) {
+        let f: f32 = 0.28 + 0.2 * f32(b);
+        let s2: f32 = select(-1.0, 1.0, b % 2 == 0);
+        let w2: vec2f = vec2f(cos(a + 0.6 * s2), sin(a + 0.6 * s2));
+        let o2: vec2f = o - way * f * l;
+        if (amongNeedles(dot(o2, w2) / (0.42 * l), abs(dot(o2, vec2f(-w2.y, w2.x))), 0.42 * l, 0.85 * w, 1.0, dens)) {
+          *q = vec2f(s, 0.5);
+          return i32(i);
+        }
+      }
+    }
+  }
+  return -1;
+}
+
+// Which leaf of the card a point is in (20: its twig), or -1; q: where on it, along and across.
+fn sprayOf_shady(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+  if (tr.u_leafC.w > 0.5) {
+    return needlesOf_shady(uv, q);
+  }
+  let p: vec2f = vec2f(uv.x, abs(uv.y) * tr.u_leafA.w);
+  let each: f32 = tr.u_leafA.y;
+  let side: f32 = select(1.0, 0.0, uv.y < 0.0);
+  *q = vec2f(0.0);
+  // (The one at its end; then, of the pairs, only those on this side whose feet are near: a leaf stays on its own side of its twig.)
+  *q = vec2f((p.x - 1.0 + each) / each, p.y / each);
+  if (inBlade((*q).x, (*q).y)) {
+    return 18;
+  }
+  let gap: f32 = (0.9 - each) / tr.u_leafA.x;
+  let last: f32 = floor((p.x - 0.1 - 0.4 * gap * side) / gap);
+  for (var d: i32 = 0; d < 4 + fr.u_zero; d++) {
+    let j: f32 = last - f32(d);
+    if (j < 0.0) {
+      break;
+    }
+    if (j >= tr.u_leafA.x) {
+      continue;
+    }
+    let i: f32 = j * 2.0 + side;
+    let h1: f32 = h_shady(vec2f(i, 4.1));
+    let h2: f32 = h_shady(vec2f(i, 9.3));
+    let a: f32 = 0.94 + 0.24 * (h1 - 0.5);
+    let reach: f32 = each * (0.84 + 0.3 * h2) * select(1.0, 0.85, j < 0.5);
+    let way: vec2f = vec2f(cos(a), sin(a));
+    let o: vec2f = p - vec2f(0.1 + gap * (j + 0.4 * side), 0.0);
+    let along: f32 = dot(o, way) / reach;
+    let across: f32 = abs(dot(o, vec2f(-way.y, way.x))) / reach;
+    if (inBlade(along, across)) {
+      *q = vec2f(along, across);
+      return i32(i);
+    }
+  }
+  if (p.y < 0.0075 * (1.3 - p.x) && p.x < 1.0 - 0.8 * each) {
+    return 20;
+  }
+  return -1;
+}
+
+// What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
+fn yearOf_shady(m: i32, k: f32) -> i32 {
+  if (!leafy(m)) {
+    return 0;
+  }
+  // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
+  // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
+  let bud: bool = m == 34 || head(m);
+  // (Beards of moss stay all year, on a bare tree too.)
+  if (m == 51) {
+    return 0;
+  }
+  if (!bud && (m == 38 || m == 39 || m == 46 || m == 48 || m == 51 || tr.u_budsOf[v_h].x > 0.5)) {
+    return select(-1, 0, k < tr.u_shares[v_h].x);
+  }
+  if (k < tr.u_fruits[v_h].w) {
+    return 2;
+  }
+  if (k < tr.u_fruits[v_h].w + tr.u_blooms[v_h].w) {
+    return 1;
+  }
+  return select(-1, 0, !bud && k < tr.u_shares[v_h].x);
+}
+
+// Round heads_shady of flowers, or of berries, in cells along the card.
+fn heads_shady(uv: vec2f, cells: vec2f, r: f32) -> bool {
+  let g: vec2f = vec2f(uv.x, uv.y * 0.5 + 0.5) * cells;
+  let i: vec2f = floor(g);
+  let f: vec2f = fract(g) - 0.5;
+  let c: vec2f = (vec2f(h_shady(i + 1.3), h_shady(i + 7.9)) - 0.5) * 0.35;
+  return length(f - c) > r * (0.8 + 0.4 * h_shady(i + 3.1));
+}
+
+fn leafOf_shady(m: i32, uv: vec2f) -> i32 {
+  let p: vec2f = vec2f(uv.x, uv.y * 0.42);
+  if (abs(p.y) < 0.012 * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.8) {
+    return 9;
+  }
+  let oak: bool = m == 15;
+  // (The pairs' feet along the twig at 0.06, 0.22, 0.38, 0.54; a leaf reaches some 0.22 further along: this pair and the one before.)
+  let last: f32 = clamp(floor((uv.x - 0.06) / 0.16), 0.0, 3.0);
+  for (var dj: i32 = 0; dj < 2; dj++) {
+    let j: f32 = last - f32(dj);
+    if (j < 0.0) {
+      break;
+    }
+    for (var s: i32 = 0; s < 2; s++) {
+      let i: i32 = i32(j) * 2 + s;
+      let h1: f32 = h_shady(vec2f(f32(i), 4.1));
+      let h2: f32 = h_shady(vec2f(f32(i), 9.3));
+      let d: vec2f = normalize(vec2f(0.62 + 0.3 * (h1 - 0.5), select(-1.0, 1.0, s == 0) * (0.72 + 0.2 * (h2 - 0.5))));
+      let l: f32 = 0.36 * (0.88 + 0.24 * h2) * select(1.0 - 0.15 * j / 3.0, 0.9 + 0.2 * j / 3.0, oak);
+      if (inLeaf(m, p, vec2f(0.06 + 0.16 * j + 0.05 * f32(s), 0.0), d, l)) {
+        return i;
+      }
+    }
+  }
+  return select(-1, 8, inLeaf(m, p, vec2f(0.62, 0.0), vec2f(1.0, 0.0), 0.38));
+}
+
+// The jungle's big leaves, one a card (the flora's): a feather palm's frond, its leaflets combed forwards from a bare stalk; a fan palm's fan, pleated,
+// cut_shady into points to half way; a tree fern's frond, cut_shady three times over into lace; cecropia's hand of deep lobes. Whether a point is off it.
+fn offBigLeaf_shady(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 22) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.5);
+    return u < 0.08 || v > w || fract(u * 34.0 - v * 2.2) > 0.5;
+  }
+  if (m == 25) {
+    if (v < 0.035) {
+      return false;
+    }
+    let w: f32 = 0.9 * pow(sin(3.1416 * clamp((u - 0.05) / 0.95, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    return u < 0.05 || v > w || fract(u * 26.0 - v * 0.8) > 0.46 || fract(v * 17.0 + u * 9.0) > 0.68;
+  }
+  let p: vec2f = vec2f(u, uv.y * 0.8);
+  let r: f32 = length(p);
+  let a: f32 = atan2(p.y, p.x);
+  if (m == 24) {
+    return r > 0.95 || abs(a) > 1.4 || (r > 0.5 && fract(a * 5.2 + 0.5) < 0.12);
+  }
+  // (Cecropia's hand round the card's middle, its stalk under it: nine lobes cut_shady nearly to the centre.)
+  let c: vec2f = vec2f((u - 0.5) * 2.0, uv.y);
+  let rc: f32 = length(c);
+  let ac: f32 = atan2(c.y, c.x);
+  if (m == 27) {
+    return rc > 0.95 * (0.3 + 0.7 * pow(abs(cos(ac * 4.5)), 0.5));
+  }
+  if (m == 49) {
+    if (v < 0.05) {
+      return false;
+    }
+    let w: f32 = 0.95 * pow(sin(3.1416 * clamp((u - 0.03) / 0.97, 0.0, 1.0)), 0.35);
+    let tear: f32 = floor(u * 11.0);
+    return v > w || (v > 0.2 + 0.5 * h_shady(vec2f(tear, 5.0)) && abs(fract(u * 11.0) - 0.5) < 0.04);
+  }
+  if (m == 50) {
+    return v > 0.95 * pow(sin(3.1416 * (0.1 + 0.9 * u)), 0.65) * (1.0 - 0.3 * u) || (u < 0.16 && v < 0.3 * (1.0 - u / 0.16));
+  }
+  return false;
+}
+
+// A banana's paddle, rounded at both ends, torn from its edge towards its midrib in strips; an elephant ear's heart, its two lobes either side of
+// the stalk; a beard of moss, strands hanging, ragged at their ends; cast-up weed, forked straps with bladders.
+fn offStrips_shady(m: i32, uv: vec2f) -> bool {
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  if (m == 51) {
+    return fract(uv.y * 4.0 + 0.3 * sin(u * 9.0)) > 0.55 || u > 0.55 + 0.45 * h_shady(vec2f(floor(uv.y * 4.0 + 0.3 * sin(u * 9.0)), 2.0));
+  }
+  let x: f32 = clamp(u * 5.0, 0.0, 5.0);
+  let cell: f32 = floor(x);
+  let strap: f32 = abs(uv.y - (h_shady(vec2f(cell, 1.0)) - 0.5) * 1.2) * 4.0;
+  return (strap > 0.5 && length(vec2f(fract(x) - 0.5, strap - 0.9)) > 0.3) || u > 0.98;
+}
+
+fn cutFlora_shady(m: i32, uv: vec2f, is: i32) -> bool {
+  if (is < 0) {
+    return true;
+  }
+  if (head(m)) {
+    return offHead(m, uv, is);
+  }
+  // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
+  if (m == 34 && is > 0) {
+    return heads_shady(uv, vec2f(3.0, 1.0), select(0.32, 0.44, is == 1));
+  }
+  if (is == 1) {
+    return uv.x < 0.05 || heads_shady(uv, vec2f(5.0, 2.0), 0.4);
+  }
+  if (is == 2) {
+    return uv.x < 0.12 || heads_shady(uv, vec2f(7.0, 2.5), 0.22);
+  }
+  if (m == 55) {
+    var q: vec2f;
+    return sprayOf_shady(uv, &q) < 0;
+  }
+  if (m == 58) {
+    return offPlume_shady(uv);
+  }
+  if (smallLeaves(m)) {
+    return leafOf_shady(m, uv) < 0;
+  }
+  if (m == 51 || m == 52) {
+    return offStrips_shady(m, uv);
+  }
+  // (A lily's pad: round, a notch cut_shady into it from its edge to its middle.)
+  if (m == 53) {
+    let p: vec2f = vec2f((uv.x - 0.5) * 2.0, uv.y);
+    return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01);
+  }
+  if (bigLeaf(m)) {
+    return offBigLeaf_shady(m, uv);
+  }
+  if (m == 38 || m == 39) {
+    return offBlade(m, uv);
+  }
+  let u: f32 = uv.x;
+  let v: f32 = abs(uv.y);
+  // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
+  // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
+  if (m == 18) {
+    if (abs(uv.y) < 0.035 * (1.0 - 0.5 * u) && u < 0.95) {
+      return false;
+    }
+    let tile: f32 = floor(u * 3.0);
+    let uu: f32 = fract(u * 3.0);
+    let side: f32 = select(-1.0, 1.0, (tile - 2.0 * floor(tile / 2.0)) < 0.5);
+    let vv: f32 = abs((uv.y - side * 0.38) * 1.9);
+    let w: f32 = 0.96 * smoothstep(0.0, 0.42, uu) * (1.0 - 0.28 * uu);
+    let s: f32 = fract(uu * 6.5 - vv * 1.3);
+    return vv > w || (vv > 0.06 && s > 0.42) || uu > 0.985;
+  }
+  // Larch: soft tufts of needles in a row along a thin twig.
+  // (Twelve small tufts on short spurs either side of a thin twig: a larch's, a few centimetres across, not five the card's width.)
+  if (m == 19) {
+    if (v < 0.03 && u < 0.97) {
+      return false;
+    }
+    let n: f32 = 10.0;
+    var i: f32 = floor(u * n);
+    let c: f32 = (i + 0.5) / n;
+    let side: f32 = select(-1.0, 1.0, (i - 2.0 * floor(i / 2.0)) < 0.5);
+    let p: vec2f = vec2f((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05);
+    return length(p) > 0.5 + 0.12 * sin(atan2(p.y, p.x) * 13.0);
+  }
+  // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
+  // are: laid flat on the ground, a card's pixels are no measure.)
+  if (m == 20) {
+    let p: vec2f = vec2f(u, uv.y * 0.34);
+    let aa: f32 = select(0.45 * fwidth(p.y), 0.0, 1 == 1);
+    // (Thinner while its leaves are on, far off too: under them, twigs are hardly seen; bare, they are a haze.)
+    let bare: f32 = 1.0 - 0.6 * tr.u_shares[v_h].x;
+    if (abs(p.y) < max(mix(0.014, 0.004, u), aa) * bare && u < 0.97) {
+      return false;
+    }
+    for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+      let u0: f32 = 0.16 + 0.19 * f32(i);
+      let a: vec2f = vec2f(u0, 0.0);
+      let b: vec2f = vec2f(min(u0 + 0.32, 0.98), select(-0.26, 0.26, i % 2 == 0) * (0.8 + 0.4 * h_shady(vec2f(f32(i), 2.0))));
+      if (toSegment(p, a, b) < max(mix(0.008, 0.0025, (u - u0) / 0.32), aa) * bare) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return cut_shady(m, uv);
 }

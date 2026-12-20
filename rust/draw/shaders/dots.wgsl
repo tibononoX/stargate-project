@@ -8,6 +8,8 @@
 fn look_u_farColours(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_farColours, held, p.xy, i32(round(p.z)), lod); }
 fn look_u_farSurfaces(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_farSurfaces, held, p.xy, i32(round(p.z)), lod); }
 fn fetch_u_farSurfaces(p: vec3i, lod: i32) -> vec4f { return textureLoad(u_farSurfaces, p.xy, p.z, lod); }
+fn lookHere_u_farColours(p: vec3f) -> vec4f { return textureSample(u_farColours, held, p.xy, i32(round(p.z))); }
+fn lookHere_u_farSurfaces(p: vec3f) -> vec4f { return textureSample(u_farSurfaces, held, p.xy, i32(round(p.z))); }
 
 // A dot: a square as wide as its tree is seen, all at its middle's depth; what its corner worked out, in whole numbers; where a pixel is on it (0 to 1,
 // its first row the top).

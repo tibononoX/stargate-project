@@ -3,7 +3,7 @@
 ## Job
 
 A world's trees on the card and in the picture: each tree of its pool (a kind at an age) at two levels, those standing in view drawn by their corners on the land's colour, lit and painted by today's own shaders.
-**Not its job**: growing and meshing a tree ([a tree grown](a-tree-grown.md), [meshed](a-tree-meshed.md)); where trees stand ([where things stand](where-things-stand.md)); their shadows (to come: plan, part 06, the trees' step g).
+**Not its job**: growing and meshing a tree ([a tree grown](a-tree-grown.md), [meshed](a-tree-meshed.md)); where trees stand ([where things stand](where-things-stand.md)); where the sun's maps are and when they are drawn again ([a moment](a-moment.md): `world::moment::suns`).
 
 ## Owns
 
@@ -22,6 +22,12 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/groups.wgsl`
 - `draw/shaders/pass/grouper.wgsl`
 - `draw/shaders/pass/grouper_corners.wgsl`
+- `draw/src/suns.rs`
+- `draw/shaders/shades.wgsl`
+- `draw/shaders/pass/shady.wgsl`
+- `draw/shaders/pass/shady_corners.wgsl`
+- `draw/shaders/pass/shadow.wgsl`
+- `draw/shaders/pass/shadow_corners.wgsl`
 - `draw/shaders/bake.wgsl`
 - `draw/shaders/means.wgsl`
 - `draw/shaders/pass/bake.wgsl`
@@ -30,9 +36,9 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/pass/mean2.wgsl`
 - `draw/shaders/pass/mean4.wgsl`
 
-**Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`. Their pictures (`pictured.rs`): `Scene::tree_pictured` (one of the pool's, into its layer; or its larger ones), `Scene::trees_pictures`, `Scene::trees_afar` (what those drawn by their pictures are told: `made::Afar`), `Scene::trees_dots` (`made::Dots`), `Scene::trees_grouped` (the far groups' pictures made); `Trees::tile_put`, `tile_gone`, `tiles_show` (the far trees by the tile: each tile's kept on the card, those shown this frame and those of them near enough for their pictures), `dots` (how many are told); `frame_at`, `FRAMES`, `PX`, `SIZES`, `NEAR_PX`, `NEAR_LAYERS`, `FORMAT`, `NAMES`, `AFAR`, `FINE`, `FAR_NAMES`, `DOTS`, `SMALL`.
+**Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`. Their pictures (`pictured.rs`): `Scene::tree_pictured` (one of the pool's, into its layer; or its larger ones), `Scene::trees_pictures`, `Scene::trees_afar` (what those drawn by their pictures are told: `made::Afar`), `Scene::trees_dots` (`made::Dots`), `Scene::trees_grouped` (the far groups' pictures made); `Trees::tile_put`, `tile_gone`, `tiles_show` (the far trees by the tile: each tile's kept on the card, those shown this frame and those of them near enough for their pictures), `dots` (how many are told); `frame_at`, `FRAMES`, `PX`, `SIZES`, `NEAR_PX`, `NEAR_LAYERS`, `FORMAT`, `NAMES`, `AFAR`, `FINE`, `FAR_NAMES`, `DOTS`, `SMALL`. Their shadows (`suns.rs`): `Scene::trees_shade_near`, `Scene::trees_shade_far` (a sun's map drawn again), `suns::Suns`, `suns::NAMES`.
 
-Door sum: `48b30d67`
+Door sum: `7db2e063`
 
 ## In and out
 
@@ -54,6 +60,8 @@ The **far trees by the tile** (`desk/src/afield.rs`): every tile of trees within
 
 The **woods' colour from afar** (`desk/src/crowns.rs`, today's `canopy.ts` `crownsOf` and `coverCrowns`): once the pool's pictures and the groups' are made, each living tree's small pictures are read back smaller still (8 points a side of a picture, waited for: at loading), and summed: the firs' and the broadleaves' mean colour and light from four heights of the eye, how their faces turn, each kind's own and how much of a picture it covers. Each season's beat, each crown cover's colour is worked out from its kinds' by how often each stands there, as its year has it now, and the land is told (`world::moment::Crowns`): the land painted as woods far off, and a dot's own tone (`u_kindTones`). World 3000's, 2026-12-20: firs 0.215 0.244 0.153, broadleaves 0.277 0.322 0.173; today's game's 0.214 0.243 0.152 and 0.274 0.320 0.172.
 
+Their **shadows** (`suns.rs`; today's `glTrial.ts` `shade`): two squares of depths as the light sees them, which every shader that lights a place reads (`openAt`: the near one where the place is in it, the far one round it; `u_sunsee`, `u_sunsee2`, `u_shaded`). The near one, 4,096 points a side, 30 m round a point ahead of who walks (90 round a flying eye), holds the trees standing there, each drawn by its corners at its middle level (`shady`, today's `forest-mesh-depth`); the far one, 2,048 points, 170 m round the eye or half as far again as the near one, the tiles of trees in it, each tree by its small pictures turned to the sun (`shadow`, today's `forest-impostor-depth`). Each is drawn again only when it is old (`world::moment::suns`: the eye gone past its spare, the light turned, trees come), never both at one beat but the first. The third map of today's, one's own shadow, is told so that nothing is in it: there is no one yet. On the card 64 MB and 16 MB.
+
 ## What is modular
 
 A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by corners with numbers of its own: as this, a list and a wrapper.
@@ -73,4 +81,4 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 
 ## State
 
-2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Past their middle level they are drawn by their pictures, then as dots and groups, to where trees end (6.5 km): from 1 km up the wood is today's (`node tools/today/whole.mjs 1km`, compared with its `trees.rgba`: 3.3 of 255 on average, with no shadow yet). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; their flowers and fruit; tiles across a cube face's edge; their feet on the far land as it is drawn; a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus).
+2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Past their middle level they are drawn by their pictures, then as dots and groups, to where trees end (6.5 km): from 1 km up the wood is today's (`node tools/today/whole.mjs 1km`, compared with its `trees.rgba`: 3.3 of 255 on average, with no shadow yet). Their shadows are drawn (the ground view, with the sun's map as wide as today's had it: 11.3 of 255 from today's, 16.5 without them; what is left is the gate, the things and their shadows, not drawn yet). Not yet (plan, part 06): their flowers and fruit; tiles across a cube face's edge; their feet on the far land as it is drawn; a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus).

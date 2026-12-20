@@ -5,6 +5,7 @@ use std::sync::Arc;
 use base::jobs::Pool;
 use draw::scene::Scene;
 use draw::trees::{Run, Stood};
+use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
 use world::moment::{At, Chart};
 use world::pieces::Seen;
 use world::woods::Woods;
@@ -22,6 +23,8 @@ const FADE_OVER: [f64; 2] = [6.0, 12.0];
 const SEEN_BIG: [f64; 3] = [10.0, 0.4, 1.1];
 /// A tree's own size at the most: its model's times this.
 const BIGGEST: f64 = 0.75 + 0.45;
+/// A tree so far outside the sun's near map may still cast into it, m.
+const ROUND: f64 = 8.0;
 /// Past its middle level a tree is drawn by its pictures, till it is a dot: from so far, over so much (today's `DOTS`).
 const PICTURED: [f64; 2] = [400.0, 80.0];
 /// How far trees are drawn, m (today's `detail.trees`); those the processor lists, no farther than its tiles are kept.
@@ -39,15 +42,57 @@ pub struct Forest {
     wanted: Vec<usize>,
     /// Those farther still, by the tile: seen as dots.
     afield: crate::afield::Afield,
+    /// Those in the sun's near map, when it is drawn again, by runs; the tiles in its far one.
+    shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
+    /// How many tiles of near trees have been made: a number that changes as they come.
+    made: u64,
 }
 
 impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default() }
+        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0 }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
         self.grown.waits()
+    }
+    /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
+    pub fn stood(&self) -> u64 {
+        self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64
+    }
+    /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
+    /// the far one with the tiles of trees in it.
+    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
+        let (card, points) = ((&card.device, &card.queue), [NEAR_POINTS, FAR_POINTS]);
+        let (lists, stood, runs, tiles) = &mut self.shaded;
+        if let Some(d) = &draws[0] {
+            lists.clear();
+            for t in self.woods.standing().filter(|_| d.shines) {
+                let Some((which, m)) = self.grown.model(t.tree) else { continue };
+                let ([x, z], lean) = t.on(p, chart);
+                if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND {
+                    continue;
+                }
+                let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
+                let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
+                lists.push((which, Stood { place, how: [t.turn as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32 }));
+            }
+            lists.sort_unstable_by_key(|l| l.0);
+            stood.clear();
+            runs.clear();
+            for (which, s) in lists.iter().copied() {
+                match runs.last_mut() {
+                    Some(r) if r.tree == which => r.count += 1,
+                    _ => runs.push(Run { tree: which, mid: true, first: stood.len() as u32, count: 1 }),
+                }
+                stood.push(s);
+            }
+            scene.trees_shade_near(card, points, &d.see, (stood, runs));
+        }
+        if let Some(d) = &draws[1] {
+            self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
+            scene.trees_shade_far(card, points, &d.see, tiles);
+        }
     }
     /// What the land is told of the woods' crowns, when it has changed: once.
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
@@ -66,14 +111,16 @@ impl Forest {
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away; `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, seen): (&At, &Chart, &Seen), focal: f64, (phase, later): (f64, f64), all: bool) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, seen): (&At, &Chart, &Seen), focal: f64, (phase, later): (f64, f64), (all, suns): (bool, &[Option<Draws>; 2])) {
         self.grown.taken((&card.device, &card.queue), scene);
         self.grown.looks(&card.queue, scene, phase, later);
         let zoom = SEEN_AT / focal.max(1.0);
         let most = (LEVEL_AT[1] + FADE_OVER[1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
         // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)
         let reach = REACH.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
+        let held = self.woods.held();
         self.woods.hold(p, at.up, most + 2.0, if all { 9 } else { 1 });
+        self.made += (self.woods.held() != held) as u64;
         let [ex, ez] = chart.flat(at.up, p.globe.radius);
         let eye = [ex, at.y, ez];
         // (The eye's axes and the chart's there, both in the gate's land's frame: a ball of the chart told in the eye's.)
@@ -136,5 +183,6 @@ impl Forest {
         self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
         self.grown.want((&card.device, &card.queue), scene, &self.wanted, all);
         self.grown.afar(&card.queue, scene, zoom, REACH, (phase, later));
+        self.shade((card, scene), p, chart, suns);
     }
 }
