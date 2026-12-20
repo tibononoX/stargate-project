@@ -10,6 +10,7 @@ mod fold;
 mod fronds;
 mod lay;
 mod leaves;
+pub mod packed;
 pub mod tree;
 mod wood;
 

@@ -3,6 +3,7 @@
 // its bark's numbers; too many corners to write each.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { packed, type PackedLevel } from '../../../../web/src/tuner/trees/packed.ts';
 import { makeGrown, type Species } from '../../../../web/src/tuner/trees/species.ts';
 import type { Out } from './out.ts';
 
@@ -20,6 +21,14 @@ function told(a: Float32Array) {
   return { n: a.length, sums, hash: h, some };
 }
 
+const fnv = (bytes: Uint8Array) => {
+  let h = 0x811c9dc5;
+  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return h;
+};
+/** A level as the game keeps it (packed.ts): how many corners, how many in its index, where its twigs begin, a number of all its corners' bytes and one of its index (as 32 bits each). */
+const kept = (l: PackedLevel) => ({ corners: l.corners.byteLength / 20, index: l.index.length, twigs: l.twigs, hash: fnv(new Uint8Array(l.corners)), order: fnv(new Uint8Array(Uint32Array.from(l.index).buffer)) });
+
 export function meshed(out: Out, folder: string): void {
   const put = out.lines('meshed');
   const all = readFileSync(join(folder, 'species.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { world: number; kind: string; species: Species });
@@ -29,7 +38,8 @@ export function meshed(out: Out, folder: string): void {
     if (nth % 16 === 0) for (let age = 0; age < 7; age++) which.push([age, 1]);
     for (const [age, tree] of which) {
       const { tree: t, facts } = makeGrown(species, tree, age);
-      put({ world, kind, age: AGE_NAMES[age], tree, tries: facts.tries, tall: facts.tall, perch: facts.perch ?? null, end: facts.end ?? null, full: told(t.full), mid: told(t.mid), bark: t.bark, crown: t.crown, crownSize: t.crownSize, centre: t.centre, radius: t.radius, leaf: t.leaf, barks: t.barks });
+      const p = packed(t);
+      put({ world, kind, age: AGE_NAMES[age], tree, packed: { full: kept(p.full), mid: kept(p.mid), fit: p.fit, top: p.top, squash: p.squash }, tries: facts.tries, tall: facts.tall, perch: facts.perch ?? null, end: facts.end ?? null, full: told(t.full), mid: told(t.mid), bark: t.bark, crown: t.crown, crownSize: t.crownSize, centre: t.centre, radius: t.radius, leaf: t.leaf, barks: t.barks });
     }
   });
 }

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use forms::age::AGES;
 use forms::mesh::STRIDE;
+use forms::mesh::packed::{CORNER, Level};
 use forms::mesh::tree::made;
 use forms::species::Whole;
 use serde_json::{Value, json};
@@ -19,8 +20,16 @@ fn nums(v: &[f64]) -> Value {
     Value::Array(v.iter().map(|x| num(*x)).collect())
 }
 /// A number made of all a mesh's bytes: the same only where every corner is the same to the bit.
+fn bytes(all: impl Iterator<Item = u8>) -> u32 {
+    all.fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+}
 fn hash(a: &[f32]) -> u32 {
-    a.iter().flat_map(|v| v.to_le_bytes()).fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+    bytes(a.iter().flat_map(|v| v.to_le_bytes()))
+}
+/// A level as the game keeps it, told as today's is.
+fn kept(l: &Level) -> Value {
+    let order = bytes(l.index.iter().flat_map(|i| i.to_le_bytes()));
+    json!({ "corners": l.corners.len() / CORNER, "index": l.index.len(), "twigs": l.twigs, "hash": bytes(l.corners.iter().copied()), "order": order })
 }
 fn told(a: &[f32]) -> Value {
     let mut sums = [0f64; STRIDE];
@@ -57,12 +66,16 @@ fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
             let its = today[level.0].as_object_mut().unwrap().remove("hash");
             h.same[k] += u32::from(its == Some(json!(hash(level.1))));
         }
+        let p = ours.packed();
         let here = json!({
+            "packed": { "full": kept(&p.full), "mid": kept(&p.mid), "fit": p.fit, "top": p.top, "squash": p.squash },
             "tries": ours.tries, "tall": ours.tall, "perch": ours.perch, "end": ours.end, "full": told(&t.full), "mid": told(&t.mid), "bark": t.bark,
             "crown": nums(&t.crown), "crownSize": nums(&t.crown_size), "centre": t.centre, "radius": t.radius, "leaf": t.leaf, "barks": t.barks,
         });
         // (Corners are kept in 32 bits: a last place of the sums before is a seventh figure there.)
-        let found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
+        let mut found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
+        // (As the game keeps it: whole numbers and numbers made of bytes, the same or not.)
+        found.extend(apart(&today["packed"], &here["packed"], Within { share: 1e-12, much: 0.0 }));
         if !found.is_empty() {
             h.wrong.push(format!(
                 "{} {} {age:?} {:?} tree {}: {}",

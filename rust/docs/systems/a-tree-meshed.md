@@ -14,11 +14,12 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/mesh/fold.rs`
 - `forms/src/mesh/leaves.rs`
 - `forms/src/mesh/fronds.rs`
+- `forms/src/mesh/packed.rs`
 - `forms/tests/meshed.rs`
 
-**Door**: `mesh::tree`: `made`, `Made`, `tree_from`, `Tree`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
+**Door**: `mesh::tree`: `made`, `Made` (`packed`), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
 
-Door sum: `8768f5ee`
+Door sum: `3cc66ff3`
 
 ## In and out
 
@@ -32,6 +33,7 @@ In: a species whole, the tree's number in it, its age (`made`); or a skeleton an
 2. **Its thick wood** (`wood.rs`), once for both levels: a field on a grid near the wood alone (each limb a tapered capsule, blended into what is there: each joint filleted), its roots flaring in; what its breaks took cut out of the field, and bits left in the air removed; surface nets over it; then folded (`fold.rs`, Garland and Heckbert's edge collapse: the cheapest edge first, never one that turns a triangle over) down to the full level's share, and on from there to the middle one's. Each corner's normal from the field, its colour the way the wood runs. A triangle wholly on a break is flat, torn wood.
 3. **Its leaves**: a crown's (`leaves.rs`): its last shoots gathered in masses by their bough, each mass lit as one round heap; sprays in turn over all its shoots, as many as lie as deep as its leaf's area asks, each in a plane near level low and inside, steeper on top and outside. A spire's: a spray on each side twig, lit a bough at a time. A tuft's (`fronds.rs`): each frond a curve of its own, leaflets in two rows, a fan on its stalk, or a sword. Its bare twigs last.
 4. A dead tree's pieces not reached from the ground are taken away (`settle`).
+5. **As the game keeps it** (`packed.rs`, `Made::packed`): each corner once, in 20 bytes in place of 48 (its place 16 bits each way over the tree's own box, its own number with it; its normal 8 bits each way with its material; its colour 10 bits each; its place on its card two half floats), and which makes each corner of each triangle; where its twigs begin; how it is stretched to fill its pictures (`squash`).
 
 The field is kept in 32 bits and every sum is in today's order, as in the growing: the folding picks the cheapest edge each time, and one last place would pick another.
 
@@ -41,7 +43,7 @@ A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in 
 
 ## What must hold
 
-- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers: `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them: `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
 
 ## Why so
 
