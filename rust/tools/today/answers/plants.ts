@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PLANTS, plantOf, scaleOf, type Plant } from '../../../../web/src/tuner/camera/things.ts';
+import { ballOf, KINDS as THINGS, PLANTS, plantOf, scaleOf, thingMesh, type Plant } from '../../../../web/src/tuner/camera/things.ts';
+import { BIG, classOf, ROOMS, SIZED, wideOf } from '../../../../web/src/tuner/camera/thingPlaces.ts';
 import { STRIDE } from '../../../../web/src/tuner/trees/make.ts';
 import type { Out } from './out.ts';
 
@@ -93,6 +94,14 @@ export async function plants(out: Out, top: string): Promise<void> {
     put({ kind, flora: PLANTS[kind], maker: call.maker, seed: call.seed, scale: scaleOf(kind), full: told(tree.full), mid: told(tree.mid), bark: tree.bark, crown: tree.crown, crownSize: tree.crownSize, centre: tree.centre, radius: tree.radius });
     rows.push(`        Kind { name: "${kind}", seed: ${num(call.seed)}, scale: ${num(scaleOf(kind))}, made: Made::${shape.name}(${written(call.o, shape, kind)}) },`);
   }
+  // (Every kind of thing: the ball it fills, how big it is, the room a big one takes, which class its width is of at its least and at its most.)
+  const say = out.lines('things');
+  THINGS.forEach((kind, k) => {
+    const ball = ballOf(kind), room = (BIG as readonly string[]).includes(kind) ? ROOMS[kind as (typeof BIG)[number]] : null;
+    say({ kind, k, centre: ball.centre, radius: ball.radius, sized: SIZED[kind], room, classes: [0, 255].map((b) => classOf(wideOf(kind, SIZED[kind][0] + (SIZED[kind][1] * b) / 255))) });
+  });
+  const t = thingMesh('tuft');
+  say({ kind: 'tuft model', n: t.length, hash: fnv(new Uint8Array(t.buffer, t.byteOffset, t.byteLength)) });
   const text = `//! Each plant among the things: its maker, its seed and its numbers at its grown age, and how many times smaller it is drawn than it is made
 //! (today's \`camera/things.ts\` \`PLANTS\`, \`scaleOf\`; \`trees/kinds.ts\`). Written by \`tools/today/answers/plants.ts\` from today's own text: not by hand.
 // (Each is told the rest as it is when not said, whether or not it leaves any out.)

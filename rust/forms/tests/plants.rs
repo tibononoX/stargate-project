@@ -55,3 +55,27 @@ fn the_plants_among_the_things_are_today_s() {
     assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), all.len(), wrong.join("\n"));
     assert_eq!(same, [all.len() as u32; 2], "not all are today's to the bit");
 }
+
+/// Every kind of thing: its number, the ball it fills, how big it is, the room a big one takes, the class its width is of; the tuft's model.
+#[test]
+fn the_things_kinds_are_today_s() {
+    use forms::things::{KINDS, balls, class_of, room, size_of, sized, tuft};
+    let Some(all) = lines("things.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let (balls, mut wrong) = (balls(), Vec::new());
+    assert_eq!(all.len(), KINDS.len() + 1, "as many kinds as today's");
+    for (k, line) in all.iter().take(KINDS.len()).enumerate() {
+        let b = &balls[k];
+        let classes: Vec<usize> = [0u32, 127].iter().map(|w| class_of(2.0 * b.radius * size_of(k, *w))).collect();
+        let here = json!({ "kind": KINDS[k], "k": k, "centre": b.centre, "radius": b.radius, "sized": sized(k), "room": room(k), "classes": classes });
+        let found = apart(line, &here, Within { share: 1e-12, much: 1e-12 });
+        if !found.is_empty() {
+            wrong.push(format!("{}: {}", KINDS[k], found.join("; ")));
+        }
+    }
+    let model = tuft();
+    assert_eq!(json!({ "kind": "tuft model", "n": model.len(), "hash": hash(&model) }), all[KINDS.len()], "the tuft");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

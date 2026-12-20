@@ -12,11 +12,12 @@ The plants that grow among the trees and the stones, as today's game makes them:
 - `forms/src/flora/makers.rs`
 - `forms/src/flora/more.rs`
 - `forms/src/flora/kinds.rs`
+- `forms/src/things.rs`
 - `forms/tests/plants.rs`
 
-**Door**: `flora::kinds`: `kinds` (all of them: `Kind`, its `name`, `seed`, `scale`, `made`; `Kind::plant`), `Made`; `flora`: `Plant`, `plant_of`, `Level`, `Mesh`, `Rng`, `STRIDE`, `mat`; the makers and their numbers (`flora::makers`, `flora::more`: `bush`, `palm`, `flower`, `domes`, `mushrooms`, `stump`, `tuft`, `twiggy`, `mound`, `log`, `beads`, `bracken`, `lilies`, `stalks`, `pencils`), their parts (`flora::parts`: `limb`, `path`, `card`, `clump`, `buds`, `rosette`, `turned`).
+**Door**: `flora::kinds`: `kinds` (all of them: `Kind`, its `name`, `seed`, `scale`, `made`; `Kind::plant`), `Made`; `flora`: `Plant`, `plant_of`, `Level`, `Mesh`, `Rng`, `STRIDE`, `mat`; the makers and their numbers (`flora::makers`, `flora::more`: `bush`, `palm`, `flower`, `domes`, `mushrooms`, `stump`, `tuft`, `twiggy`, `mound`, `log`, `beads`, `bracken`, `lilies`, `stalks`, `pencils`), their parts (`flora::parts`: `limb`, `path`, `card`, `clump`, `buds`, `rosette`, `turned`). The things' kinds (`things`): `KINDS`, `MANY`, `name`, `model_of` (`Model`: a world's rock, a plant, the tuft), `sized`, `size_of`, `room`, `balls` (`Ball`), `class_of`, `CLASSES`, `tuft`.
 
-Door sum: `095ca924`
+Door sum: `b4681c5e`
 
 ## In and out
 
@@ -28,12 +29,15 @@ Today's flora makers (`trees/make.ts`), moved line for line: each a short functi
 
 Which maker makes which plant, with what seed and numbers, is `kinds.rs`: **written by `tools/today/answers/plants.ts`**, which reads today's own `trees/kinds.ts` with its makers swapped for ones that say what they were asked, so that no number is typed by hand. Today's game has three ages of each; the things use the grown one.
 
+**The things' kinds** (`things.rs`; today's `camera/things.ts` and `thingPlaces.ts`): 43 kinds, a number each as the land's rules write it: a bush, a world's eight rocks, a stump, a fern, its two stones, the grass tuft, the flora's plants. For each: which model it is drawn as, how big it is (its least and how much more, in a byte), the room a big one keeps round it, the ball it fills over its ground (a rock's its form's own, a plant's and the tuft's from their models at their size), and which of 28 classes of width it is of (the widest are drawn the farthest). The tuft's model is made here (26 blades of two faces).
+
 ## What is modular
 
 A plant: a line of `kinds.rs` (from today's text) and, if its maker is new, the maker. A maker: a function, its numbers, an arm of `Made`.
 
 ## What must hold
 
+- Every kind's ball, size, room and class of width are today's, and the tuft's model to the bit: `the_things_kinds_are_today_s`.
 - The 32 plants are today's to the bit, in full and at their middle level, with their bounds, their crowns and their scales: `the_plants_among_the_things_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts plants rust/answers`, from the repository's top; it writes `kinds.rs` again too).
 
 ## Why so
@@ -46,4 +50,4 @@ To the bit, as the trees and the rocks. The kinds' numbers read off today's text
 
 ## State
 
-Written on 2026-12-20. Not yet called by the game. Not moved: a palm's mast and its robe of dead leaves (no plant among the things has them), the tuft the things call by that name (today's `things.ts` `thingMesh`).
+Written on 2026-12-20. Not yet called by the game. Not moved: a palm's mast and its robe of dead leaves (no plant among the things has them).
