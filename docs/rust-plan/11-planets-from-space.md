@@ -115,7 +115,9 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 Not found by it, since they come by and by and not in a frame: ponds going between 25 and 80 km, the tree line on ridges, relief ending at 220 km (the table above). They need the other measure, each frame against the same drawn as fine as can be: not built. The list is of what is drawn once it is there; what comes late in a quick flight is not in it.
 
-**The owner's eyes**: at steps 4 and 6 the pictures are made, the question put on the status page in `ask`, and the work goes on with phase 6 meanwhile. What they want otherwise is mended when they have answered.
+**Step 2, measured on 2026-12-21, after phase 6**: the same flight, with the trees, grass, things, the gate and the jumper in: over 300 km 1 frame with a pop (a part by 7.5 of 255), 30 to 300 km 2 (5.5), 3 to 30 km none; 300 m to 3 km 103 frames, 123 parts (the far trees' dots dropped or turned into groups, each at its own distance: the woods, step 3); under 300 m 158 frames, 954 parts (crowns flown through at 25 m, the woods again). The list is empty but for woods, so step 2 ends here without C1 to C3 and C5 built: the land's own pieces show no pop. What comes by and by (ponds going between 25 and 80 km, the tree line on ridges, relief ending at 220 km) needs the other measure, each frame against the same drawn as fine as can be, still not built.
+
+**The owner's eyes**: at steps 4 and 6 the pictures are made, the question put on the status page in `ask`, and the work goes on with phase 6 meanwhile. (The owner, 2026-12-20: no pictures or side-by-sides for them; so what changes the look from high up stays behind `--high-look` and is said on the status page, not shown.) What they want otherwise is mended when they have answered.
 
 **On the status page** it is part of phase 5 (nine phases, nine chevrons): its steps there, after play's.
 
