@@ -62,6 +62,8 @@ The owner, the same day: "Can that include atmosphere improvements?" **What is t
 Left for later: clouds and their shade, fog, dust storms (the weather); the glow of a ship coming in (with play, or after).
 The law holds: **no light comes from nowhere**, and a world without air has none of it.
 
+**The veil stays true** (the owner, 2026-12-20, asked whether to clear it: "True to life, as long as it takes into account atmospheric composition, density etc realistically"): no clearing by hand; each world's air seen from outside follows its own gases, density, dust and haze, by place.
+
 ## C. The way down
 
 1. **Detail by what the eye would see** (part 08, 6): a piece is split when its error is over a pixel, not at a distance. Told for height, and also for colour, water and the line against the sky.
@@ -80,7 +82,7 @@ Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say w
 
 ## When: during, as a phase of its own after play
 
-**Phase 5b, between Play (5) and the Gate (6).**
+**Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) waits until after phase 9** (the owner, 2026-12-20: new looks, not conversion).
 
 - **Not before**: the way down can only be judged in flight, with the trees in. Until then today's pictures are what holds phases 4 and 5.
 - **Not after phase 9**: gate, sound and screens do not look at the land from high up, so nothing is compared twice; and what comes after (erosion, finer shapes, the weather's clouds) is built on this.
