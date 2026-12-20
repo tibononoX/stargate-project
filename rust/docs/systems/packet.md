@@ -12,7 +12,7 @@ An eye: how it is turned, how wide it sees, and what follows from that alone. Pl
 
 **Door**: `Packet`, `Eye`, `Stood` (where an eye stood for a frame: [smooth edges](smooth-edges.md)); `eye` (`of`, `see`, `way`, `shifted`, `go`, `air_reach`, `axes`).
 
-Door sum: `1e5603fa`
+Door sum: `700f7548`
 
 ## In and out
 
@@ -28,7 +28,7 @@ A new thing to draw: a field here, filled by who knows it, read by its pass.
 
 ## What must hold
 
-- An eye seen again from what it was seen by is the same: `the_eye_it_was_taken_by_sees_the_same`. What is ahead is in the middle of the window: `what_is_ahead_is_in_the_middle`.
+- An eye seen again from what it was seen by is the same: `the_eye_it_was_taken_by_sees_the_same`. What is ahead is in the middle of the window: `what_is_ahead_is_in_the_middle`. An eye rolled to its right (`Eye::roll`, since phase 5: in a ship that banks) looks the same way, its right dipped: `rolled_its_right_dips_and_it_looks_the_same_way`.
 
 ## Why so
 

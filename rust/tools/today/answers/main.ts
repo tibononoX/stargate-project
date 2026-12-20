@@ -67,6 +67,8 @@ if (first === 'world') {
   ships.aloft(new Out(resolve(top, folder)));
 } else if (first === 'binds') {
   (await import('./binds.ts')).binds(new Out(resolve(top, folder)));
+} else if (first === 'space') {
+  (await import('./space.ts')).space(new Out(resolve(top, folder)));
 } else if (first === 'grown') {
   // (Its trees' skeletons, from the species written whole: `... main.ts grown [folder]`, after `trees`. Some minutes.)
   (await import('./grown.ts')).grown(new Out(resolve(top, folder)), resolve(top, folder));

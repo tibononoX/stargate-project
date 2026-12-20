@@ -9,9 +9,9 @@ Made from the code by `tools docs`, never by hand.
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 116 | 6841 |
 | `forms` | `base`, `rules` | `today` | 45 | 9541 |
 | `make` |  |  | 13 | 2111 |
-| `packet` |  |  | 2 | 146 |
+| `packet` |  |  | 2 | 163 |
 | `rules` | `base` | `today` | 57 | 12104 |
-| `sim` | `base`, `rules`, `forms` | `today` | 12 | 2101 |
+| `sim` | `base`, `rules`, `forms` | `today` | 16 | 2851 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 54 | 5034 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20122 |
+| `tools` | `draw`, `make` |  | 55 | 5143 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 130 | 20123 |

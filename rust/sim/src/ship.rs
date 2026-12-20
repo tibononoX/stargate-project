@@ -244,6 +244,12 @@ struct Now {
     reach: f64,
     ease: f64,
 }
+/// Its ways' and turns' limits so high over the land and over the sea, its pods so far out, with nothing else limiting it; and its least speed
+/// ahead there.
+pub fn limits_of(f: &Flight, height: f64, altitude: f64, open: f64) -> (Limits, f64) {
+    let now = limits_at(f, height, altitude, open, f64::INFINITY, f64::INFINITY);
+    (now.l, now.least)
+}
 fn limits_at(f: &Flight, height: f64, altitude: f64, open: f64, fastest: f64, air: f64) -> Now {
     let (c, o) = (&f.closed, &f.open);
     let rad = core::f64::consts::PI / 180.0;

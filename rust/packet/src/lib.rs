@@ -6,6 +6,8 @@ pub mod eye;
 pub struct Eye {
     pub yaw: f32,
     pub pitch: f32,
+    /// Rolled to its right, radians: its right wing down.
+    pub roll: f32,
     pub at: [f32; 3],
     pub wide: f32,
 }

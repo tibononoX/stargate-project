@@ -68,7 +68,7 @@ impl Flown {
         let scene = scene_of(card, pool, &over, window, trust)?;
         let [x, z, high, yaw, pitch] = from.place;
         let at = match from.at {
-            Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch },
+            Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch, roll: 0.0 },
             None => At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), over.radius()),
         };
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);

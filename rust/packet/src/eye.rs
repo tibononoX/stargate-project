@@ -10,13 +10,18 @@ fn dot(a: V, b: V) -> f32 {
 pub fn of(see: &[f32; 16]) -> Eye {
     let row = |r: usize| [see[r], see[4 + r], see[8 + r]];
     let back = row(3).map(|v| -v);
-    Eye { yaw: back[0].atan2(back[2]), pitch: back[1].clamp(-1.0, 1.0).asin(), at: [0.0; 3], wide: 1.0 / dot(row(0), row(0)).sqrt() }
+    Eye { yaw: back[0].atan2(back[2]), pitch: back[1].clamp(-1.0, 1.0).asin(), roll: 0.0, at: [0.0; 3], wide: 1.0 / dot(row(0), row(0)).sqrt() }
 }
 
-/// Its right, its up and its back.
+/// Its right, its up and its back: turned round, tipped down, then rolled about its own way ahead (today's `eyeTurn`).
 pub fn axes(e: &Eye) -> [V; 3] {
     let ((s, c), (sa, ca)) = (e.pitch.sin_cos(), e.yaw.sin_cos());
-    [[ca, 0.0, -sa], [-sa * s, c, -ca * s], [sa * c, s, ca * c]]
+    let [right, up, back] = [[ca, 0.0, -sa], [-sa * s, c, -ca * s], [sa * c, s, ca * c]];
+    if e.roll == 0.0 {
+        return [right, up, back];
+    }
+    let (sr, cr) = e.roll.sin_cos();
+    [[0, 1, 2].map(|k| right[k] * cr - up[k] * sr), [0, 1, 2].map(|k| up[k] * cr + right[k] * sr), back]
 }
 
 /// How what is round it is seen on a window `tall` times as high as it is wide (a matrix's columns): across, up, nothing, and how far ahead: the depth is told
@@ -81,6 +86,16 @@ mod tests {
         a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5)
     }
 
+    /// Rolled to its right, its right dips and its way ahead stays; its axes still square to each other.
+    #[test]
+    fn rolled_its_right_dips_and_it_looks_the_same_way() {
+        let level = Eye { yaw: 0.7, pitch: 0.3, ..of(&FIRST) };
+        let ([r, u, b], [_, _, back]) = (axes(&Eye { roll: 0.4, ..level }), axes(&level));
+        assert!(near(&b, &back) && r[1] < -0.3, "{r:?}");
+        assert!(dot(r, u).abs() < 1e-6 && dot(r, b).abs() < 1e-6 && (dot(r, r) - 1.0).abs() < 1e-6 && (dot(u, u) - 1.0).abs() < 1e-6);
+        let cross = [r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0]];
+        assert!(near(&cross, &b), "its right, its up and its back in that order");
+    }
     #[test]
     fn the_eye_it_was_taken_by_sees_the_same() {
         let eye = of(&FIRST);

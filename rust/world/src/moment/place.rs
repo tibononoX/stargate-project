@@ -14,13 +14,14 @@ const HOME: [f64; 2] = [2500.0, 3000.0];
 const ANEW: f64 = 1500.0;
 
 /// An eye over a world: the way to it from its middle (the gate's land's frame), how high over the gate's ground, m; which way it looks, as the land lies
-/// there: round and down.
+/// there: round and down; and rolled to its right about its own way ahead (in a ship that banks).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct At {
     pub up: V3,
     pub y: f64,
     pub yaw: f64,
     pub pitch: f64,
+    pub roll: f64,
 }
 
 /// Where the near land's x and z begin: its right, its up and its back there, in the gate's land's frame.
@@ -100,7 +101,7 @@ impl Chart {
 impl At {
     /// Over the gate's world, on the gate's chart.
     pub fn on_chart(chart: &Chart, flat: [f64; 2], y: f64, yaw: f64, pitch: f64, radius: f64) -> At {
-        At { up: chart.way(flat, radius), y, yaw, pitch }
+        At { up: chart.way(flat, radius), y, yaw, pitch, roll: 0.0 }
     }
     fn look(&self) -> V3 {
         [-sin(self.yaw) * cos(self.pitch), -sin(self.pitch), -cos(self.yaw) * cos(self.pitch)]
@@ -125,7 +126,7 @@ impl At {
         let k = smooth(SPACE[0], SPACE[1], self.y);
         let ahead = told(&chart.frame(up), unit(core::array::from_fn(|i| round[i] + (look[i] - round[i]) * k)));
         let yaw = if length([ahead[0], ahead[2]]) < 1e-3 { self.yaw } else { atan2(-ahead[0], -ahead[2]) };
-        At { up, y: length(at) - radius, yaw, pitch: (-asin(ahead[1].min(1.0).max(-1.0))).min(LOOKS).max(-LOOKS) }
+        At { up, y: length(at) - radius, yaw, pitch: (-asin(ahead[1].min(1.0).max(-1.0))).min(LOOKS).max(-LOOKS), roll: self.roll }
     }
     /// Gone along the way it looks: right, up as the land has it, and ahead, m.
     pub fn flown(&self, chart: &Chart, [right, up, ahead]: V3, radius: f64) -> At {

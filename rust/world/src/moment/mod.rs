@@ -110,7 +110,7 @@ impl Over {
     }
     /// What its pieces are chosen by.
     pub fn seen(&self, at: &At, v: &View) -> Seen {
-        let (see, _) = sees(at.yaw, at.pitch, v.wide, v.tall);
+        let (see, _) = sees(at, v.wide, v.tall);
         let row = |r: usize| [0, 1, 2].map(|c| f64::from(see[4 * c + r]));
         let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
             let (w, a) = (row(3), row(axis));
@@ -132,11 +132,11 @@ impl Over {
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
         }
-        let (see, way) = sees(at.yaw, at.pitch, v.wide, v.tall);
+        let (see, way) = sees(at, v.wide, v.tall);
         (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
         let of_eye = self.seen(at, v);
         // (Its right, up and back as the land lies under it, told in the frame that stays.)
-        let own = eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, at: [0.0; 3], wide: v.wide });
+        let own = eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: v.wide });
         let axes = own.map(|a| core::array::from_fn(|i| (0..3).map(|k| f64::from(a[k]) * of_eye.axes[k][i]).sum()));
         out.stood = Stood { at: at.up.map(|c| c * (self.radius() + at.y)), axes, wide: [v.wide, v.wide * v.tall] };
         self.land.give(&self.under.place, &of_eye, f, &mut out.lattices);
@@ -171,7 +171,7 @@ impl Default for Moment {
     }
 }
 /// An eye's ways, as the packet has them.
-fn sees(yaw: f64, pitch: f64, wide: f32, tall: f32) -> ([f32; 16], [f32; 12]) {
-    let e = packet::Eye { yaw: yaw as f32, pitch: pitch as f32, at: [0.0; 3], wide };
+fn sees(at: &At, wide: f32, tall: f32) -> ([f32; 16], [f32; 12]) {
+    let e = packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide };
     (eye::see(&e, tall), eye::way(&e, tall))
 }

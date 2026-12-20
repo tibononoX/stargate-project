@@ -17,7 +17,7 @@ Where an eye is over a world, which way it looks, and every number the shaders a
 
 **Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`, `suns`); `suns::Suns` (`beat`, `give`; `on`, `stood`, `reach`, `draws`: the sun's maps of what stands on the land, where each is and when it is drawn again), `suns::Draws`, `NEAR_POINTS`, `FAR_POINTS`; what the things among the trees are told each beat (`things.rs`, inside it, its `Paint` worked out once a world; `Under.time`, the world's own time, which the wind in its grass goes by ([grass](grass.md), `meadow.rs`): the rocks' paint by bedrock, which side is shaded there, a metre's pixels, the eye's frame); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
 
-Door sum: `6936fe55`
+Door sum: `8e9b0e30`
 
 ## In and out
 
@@ -25,7 +25,7 @@ In: a `Placed`, once (some 0.2 s: aside); each beat an `At`, a `View`, the world
 
 ## How it is built
 
-- `At`: the way to the eye from the planet's middle, its height over the gate's ground, where it looks by the land's own axes there. Going on, its way ahead goes round the world with it; among the stars, from 200 km, it stays.
+- `At`: the way to the eye from the planet's middle, its height over the gate's ground, where it looks by the land's own axes there (round, down, and rolled to its right: in a ship that banks). Going on, its way ahead goes round the world with it; among the stars, from 200 km, it stays.
 - `Chart`: near land is told on a flat sheet, x and z from its middle: the gate's till 3 km from it, then laid anew each 1.5 km, its axes carried there. Nothing on the planet moves by it.
 - `Under`: the ground under the eye, the finer squares coming in over 0.6 s, what the land's programs are told whatever the piece. `Light`: the sky at the time, how far the eye has opened, the light on the land.
 - Two `Frame`s: on foot the sky's own pass is told otherwise than the land's.

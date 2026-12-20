@@ -28,7 +28,7 @@ impl Fly {
 
     /// Over a whole world, whose own place it has (`Flown`): its speed a share of how high one is, a second.
     pub fn over() -> Fly {
-        Fly { speed: 0.5, ..Fly::new(Eye { yaw: 0.0, pitch: 0.0, at: [0.0; 3], wide: 1.0 }, 0.0) }
+        Fly { speed: 0.5, ..Fly::new(Eye { yaw: 0.0, pitch: 0.0, roll: 0.0, at: [0.0; 3], wide: 1.0 }, 0.0) }
     }
     /// What the keys held ask.
     pub fn hands(&self) -> Hands {
