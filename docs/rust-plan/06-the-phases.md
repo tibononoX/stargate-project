@@ -130,7 +130,17 @@ Phase 3 is done; phase 4 began on 2026-12-20. Done since, in order:
 Next, in this order (phase 4's row):
 
 2. The grounds that cost only where they are (part 08, 2). **Measured before building** (2026-12-20, the far colour with each part off): the covers are 0.9 ms of its 2.5 at 1 km and 1.4 of its 4.9 at 37 km; its water 0.6 and 0.9; its far colours 0.2 and 1.3. Standing they cost nothing any more. So their own pass is for the far land and for the time shaders take to compile (the near kinds' 4.5 to 5 s each), not for standing.
-4. Then the trees, stones, grass and things, picked by the card; the trees' kinds made one rule with them.
+   **Not built, and why** (2026-12-20): the covers' own pass would gain the far land a millisecond at most now, and standing nothing; what it is still for is the shaders' time to compile and the limit of 32 covers. It asks `coversHere` and all that reads the covers' shares to be cut apart by hand: left till new grounds are wanted (part 08, 10), or till a shader's change is too slow to work with. **Said to the owner on the status page**, not asked.
+4. **The trees, in this order** (today's seeded ones: [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md), its parts 05 and 09; some 2,800 lines of `web/src/tuner/trees/` to move, the hand-made ones' `kinds.ts` and `make.ts` left behind; their drawing, `glTrees.ts`, 1,400 more):
+   a. A crate `forms`: what is left of a species (its boughs, fronds, needles, colours, its year, its seven ages), held to today's answers (`tools/today/answers/trees.ts`, more of it written out).
+   b. Grown: the grower (`growth.ts`), the conifers', palms', ferns' and forked ones' builders, ageing and breaking; each tree's skeleton held to today's, joint for joint.
+   c. Meshed: wood, leaves' cards, bark, the four levels and their limits, corners packed in 20 bytes.
+   d. Views of today's game written out with its trees (those there are were taken bare), their shaders through the translator.
+   e. Drawn near and in the middle distance, by the card's own picking from the places it already works out (`world/rules/made/pass_grown`): nothing read back. The trees' kinds made one rule there (`numbers/kinds.rs` gone).
+   f. Far: their pictures from all sides, groups, dots; the woods' colour from afar read off them (till now taken from a view of today's: `--crowns`).
+   g. Their shadows; what they hide is not coloured (their depth first).
+   h. Stones, grass, things (`thingPlaces.ts`, `grassCards.ts`, `rock.ts`, `glThings.ts`: 5,000 lines).
+   i. The phase's pages, its fresh reader, its figures.
 
 (Dropped by the owner, 2026-12-17: "this is to be disregarded". A moon by Vulkan had 0.165 % of its pixels over 3 of 255, the bound being 0.1. Phase 5b's flight looks at the same place for anything the eye would see.)
 
