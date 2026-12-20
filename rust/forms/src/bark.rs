@@ -147,3 +147,10 @@ impl Bark {
         Bark { kind: BarkSort::Ringed, col, under: [0.24, 0.2, 0.17], furrow: 0.1, wide: 0.03, long: 14.0, peel: 0.0, dashes: 0.0, rings, ..self }
     }
 }
+impl Bark {
+    /// The numbers the trees' shader reads, three of four (its colour apart).
+    pub fn numbers(&self) -> [f64; 12] {
+        let rings = self.rings.unwrap_or([0.0, 0.0]);
+        [self.furrow, self.wide, self.long, self.peel, self.under[0], self.under[1], self.under[2], self.dashes, self.moss, self.lichen, rings[0], rings[1]]
+    }
+}

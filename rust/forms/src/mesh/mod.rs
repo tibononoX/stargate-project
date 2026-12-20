@@ -1,0 +1,109 @@
+// A grown skeleton made a tree: its thick wood one smooth surface, its thin wood tubes, its last shoots twig cards, its leaves cards on them, lit a clump at
+// a time; its middle level from the same skeleton: the same wood coarser, its leaves fewer and bigger. As today's game meshes it, corner for corner.
+use std::f64::consts::PI;
+
+use base::sums::{cos, length, sin};
+
+use crate::grow::{V3, add, cross, dot, mul, sub, unit};
+
+mod fold;
+mod fronds;
+mod lay;
+mod leaves;
+pub mod tree;
+mod wood;
+
+/// Numbers a corner: its place, the way it is lit from, its colour (or the way its wood runs), its material, its two own.
+pub const STRIDE: usize = 12;
+/// Materials, as the trees' shader paints them: a bare twig, a spray of leaves, bark, torn wood, a tuft's frond.
+pub mod mat {
+    pub const TWIG: f64 = 20.0;
+    pub const SPRAY: f64 = 55.0;
+    pub const BARK: f64 = 56.0;
+    pub const TORN: f64 = 57.0;
+    pub const PLUME: f64 = 58.0;
+    /// Those that are leaves (a crown's, darker inside it): today's list whole, the hand-made trees' too.
+    pub const LEAVES: [u32; 27] = [13, 12, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 34, 38, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51, 53, 55, 58];
+}
+type Uv = [f64; 2];
+
+/// Corners as they are laid, three a triangle.
+pub(crate) struct Mesh {
+    pub out: Vec<f64>,
+}
+impl Mesh {
+    fn corner(&mut self, p: V3, n: V3, col: V3, mat: f64, uv: Uv) {
+        self.out.extend([p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], mat, uv[0], uv[1]]);
+    }
+    pub fn tri(&mut self, p: [V3; 3], uv: [Uv; 3], col: V3, mat: f64, normals: [V3; 3]) {
+        for i in 0..3 {
+            self.corner(p[i], normals[i], col, mat, uv[i]);
+        }
+    }
+    pub fn quad(&mut self, p: [V3; 4], uv: [Uv; 4], col: V3, mat: f64, n: [V3; 4]) {
+        self.tri([p[0], p[1], p[2]], [uv[0], uv[1], uv[2]], col, mat, [n[0], n[1], n[2]]);
+        self.tri([p[0], p[2], p[3]], [uv[0], uv[2], uv[3]], col, mat, [n[0], n[2], n[3]]);
+    }
+    pub fn triangles(&self) -> f64 {
+        (self.out.len() / (3 * STRIDE)) as f64
+    }
+}
+/// The level being made, and the leaves' own numbers as they are laid: a stream apart from the tree's.
+pub(crate) struct Level {
+    pub mid: bool,
+    loose: u32,
+}
+impl Level {
+    pub fn new(mid: bool) -> Level {
+        Level { mid, loose: 4099 }
+    }
+    /// A leaf's material with its own number over it, 0 to 1 as 0.449 times it: what the season does to it.
+    pub fn own_leaf(&mut self, mat: f64) -> f64 {
+        self.loose = self.loose.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        mat + 0.449 * (f64::from(self.loose) / 4_294_967_296.0)
+    }
+}
+
+/// The way wood runs, as a corner's colour carries it: any two pointing the same way round (ways, not directions).
+fn way_of(d: V3) -> V3 {
+    let w = unit(d);
+    if dot(w, [0.2, 1.0, 0.1]) < 0.0 { mul(w, -1.0) } else { w }
+}
+/// A limb along points, its radius at each; u round it, v metres along; its colour the way it runs (the bark's is the tree's).
+pub(crate) fn limb(m: &mut Mesh, pts: &[V3], radii: &[f64], sides: u32, mat: f64) {
+    let mut along = 0.0;
+    let mut prev: Option<(Vec<V3>, f64)> = None;
+    let around = f64::from(sides);
+    for i in 0..pts.len() {
+        let way = unit(sub(pts[(i + 1).min(pts.len() - 1)], pts[i.saturating_sub(1)]));
+        let u = unit(cross(way, if way[1].abs() > 0.95 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] }));
+        let w = cross(way, u);
+        // (Today's wobble is none here: times one, as it is written.)
+        let rr = radii[i];
+        if i > 0 {
+            along += length(sub(pts[i], pts[i - 1]));
+        }
+        let ring: Vec<V3> = (0..=sides)
+            .map(|k| {
+                let a = (f64::from(k) / around) * 2.0 * PI;
+                add(pts[i], add(mul(u, cos(a) * rr), mul(w, sin(a) * rr)))
+            })
+            .collect();
+        if let Some((before, v)) = &prev {
+            let (cp, cc) = (pts[i - 1], pts[i]);
+            let n = |p: V3, c: V3| unit(sub(p, c));
+            for k in 0..sides as usize {
+                let [a, b, c, d] = [before[k], before[k + 1], ring[k + 1], ring[k]];
+                let (u0, u1) = (k as f64 / around, (k + 1) as f64 / around);
+                m.quad([a, b, c, d], [[u0, *v], [u1, *v], [u1, along], [u0, along]], way_of(sub(cc, cp)), mat, [n(a, cp), n(b, cp), n(c, cc), n(d, cc)]);
+            }
+        }
+        prev = Some((ring, along));
+    }
+}
+/// A card from a to b, so wide to each side: u 0 to 1 along it, v -1 to 1 across; facing `up` round its line. `look`: the way each corner is lit from.
+pub(crate) fn card(m: &mut Mesh, [a, b]: [V3; 2], wide: f64, up: V3, col: V3, mat: f64, look: impl Fn(V3) -> V3) {
+    let side = unit(cross(unit(sub(b, a)), up));
+    let [a0, a1, b0, b1] = [add(a, mul(side, -wide)), add(a, mul(side, wide)), add(b, mul(side, -wide)), add(b, mul(side, wide))];
+    m.quad([a0, a1, b1, b0], [[0.0, -1.0], [0.0, 1.0], [1.0, 1.0], [1.0, -1.0]], col, mat, [look(a0), look(a1), look(b1), look(b0)]);
+}

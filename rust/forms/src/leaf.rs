@@ -144,3 +144,78 @@ impl Leaf {
         }
     }
 }
+
+/// How a card bears its leaves: so many pairs along its twig and one at its end, each so long (a share of the card), the card so wide (half, a share).
+#[derive(Clone, Copy, Debug)]
+pub struct Spray {
+    pub pairs: f64,
+    pub each: f64,
+    pub half: f64,
+}
+/// The angle a leaf leaves its twig at, radians.
+const OFF: f64 = 0.94;
+impl NeedleMake {
+    /// The angle a side shoot of needles leaves its twig at, radians.
+    fn shoot(self) -> f64 {
+        match self {
+            NeedleMake::Comb => 0.8,
+            NeedleMake::Tuft => 0.7,
+            NeedleMake::Knot => 0.85,
+            NeedleMake::Cord => 0.75,
+        }
+    }
+}
+impl Needles {
+    /// How far they stand out from their shoot, a share of the card: half the width of what is drawn.
+    fn width(&self, card: f64) -> f64 {
+        match self.make {
+            NeedleMake::Cord => 0.026,
+            NeedleMake::Tuft => within((1.9 * self.needle) / card, 0.13, 0.36),
+            _ => within(1.25 * self.needle, 0.017, 0.16) / card,
+        }
+    }
+}
+impl Leaf {
+    /// A card for a leaf `drawn` m long, the card near `card` m: more pairs where leaves are small, so each stays itself.
+    pub fn spray(&self, drawn: f64, card: f64) -> Spray {
+        if let Some(n) = &self.needles {
+            // (Side shoots in pairs: `each` their length; a needle drawn twice as long as in life and more, or they would be nothing but stalks.)
+            let (each, pairs) = match n.make {
+                NeedleMake::Comb => (0.31, 9.0),
+                NeedleMake::Tuft => (0.34, 2.0),
+                NeedleMake::Knot => (0.3, 6.0),
+                NeedleMake::Cord => (0.46, 8.0),
+            };
+            let wide = n.width(card);
+            let half = if n.make == NeedleMake::Tuft { 0.62f64.min(0.42 + 0.6 * wide) } else { 0.5f64.min(each * base::sums::sin(n.make.shoot()) + wide) };
+            return Spray { pairs, each, half };
+        }
+        let each = within(drawn / card, 0.13, 0.46);
+        // (Feet so far apart that neighbours lie over each other a little, each still its own.)
+        let room = each * within(self.ratio, 0.22, 0.7) * 0.82;
+        let pairs = round(within((1.0 - each - 0.1) / room, 2.0, 9.0));
+        Spray { pairs, each, half: each * (base::sums::sin(OFF + 0.12) + 0.5 * self.ratio * base::sums::cos(OFF)) }
+    }
+    /// The numbers the trees' shader reads, three of four; a conifer's their own: the last says which.
+    pub fn numbers(&self, o: &Spray, card: f64) -> [f64; 12] {
+        match &self.needles {
+            Some(n) => {
+                let (long, which) = match n.make {
+                    NeedleMake::Comb => (46.0, 1.0),
+                    NeedleMake::Tuft => (40.0, 2.0),
+                    NeedleMake::Knot => (60.0, 3.0),
+                    NeedleMake::Cord => (30.0, 4.0),
+                };
+                [o.pairs, o.each, n.width(card), o.half, n.make.shoot(), n.thick, long, 0.0, 0.0, 0.0, 0.0, which]
+            }
+            None => [o.pairs, o.each, self.ratio / 2.0, o.half, self.lobes, self.deep, self.teeth, self.tip, self.leaflets, self.belly, 0.1, 0.0],
+        }
+    }
+    /// How much leaf a card one metre long bears, m².
+    pub fn on(&self, o: &Spray) -> f64 {
+        match &self.needles {
+            Some(n) => 2.0 * o.half * if n.make == NeedleMake::Cord { 0.5 } else { 0.4 } * (0.6 + 0.4 * n.thick),
+            None => (2.0 * o.half * 0.8).min((2.0 * o.pairs + 1.0) * pow(o.each, 2.0) * self.ratio * if self.leaflets > 0.0 { 0.5 } else { 0.7 } * (1.0 - 0.5 * self.deep)),
+        }
+    }
+}

@@ -3,7 +3,7 @@
 ## Job
 
 One tree of a species, by its own number, at an age: its wood, joint by joint (where each bends, forks or ends, how thick), as today's game grows it; then what age has taken from it.
-**Not its job**: a species' numbers ([a world's species](a-worlds-species.md)); its surface, its leaves, its triangles (to come: meshed); where it stands ([where things stand](where-things-stand.md)).
+**Not its job**: a species' numbers ([a world's species](a-worlds-species.md)); its surface, its leaves, its triangles ([a tree meshed](a-tree-meshed.md)); where it stands ([where things stand](where-things-stand.md)).
 
 ## Owns
 
@@ -56,4 +56,4 @@ Some 50 ms a crown on one thread (measured over the test's 2,891), nearly all of
 
 ## State
 
-Written on 2026-12-20. Not yet called by the game: meshing comes next (plan, part 06, the trees' step c).
+Written on 2026-12-20. Meshed by [a tree meshed](a-tree-meshed.md); not yet called by the game.

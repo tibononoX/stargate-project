@@ -19,7 +19,7 @@ What grows on a world, from its seed: each species that fills a kind's place the
 
 **Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`; `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort`, `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`.
 
-Door sum: `d561ef5e`
+Door sum: `da04fd49`
 
 ## In and out
 
@@ -47,4 +47,4 @@ A crate of its own, under `world`: the land asks a species' size for its numbers
 
 ## State
 
-Moved here from `world` on 2026-12-20; a species whole, and at its seven ages, since the same day. Its trees are grown by [a tree grown](a-tree-grown.md); to come (plan, part 06): meshed.
+Moved here from `world` on 2026-12-20; a species whole, and at its seven ages, since the same day. Its trees are grown by [a tree grown](a-tree-grown.md); meshed by [a tree meshed](a-tree-meshed.md).

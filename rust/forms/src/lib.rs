@@ -3,6 +3,7 @@ pub mod bark;
 pub mod builds;
 pub mod grow;
 pub mod leaf;
+pub mod mesh;
 pub mod pigment;
 pub mod place;
 pub mod species;

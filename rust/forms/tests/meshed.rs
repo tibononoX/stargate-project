@@ -1,0 +1,106 @@
+//! A species' trees against today's, meshed: each grown and meshed here from the very numbers today's game made it from (`species.jsonl`); what each mesh
+//! tells of itself at both its levels (how many numbers, each column's sum, eight corners whole), its bounds, its crown, its leaf's and its bark's numbers
+//! (`meshed.jsonl`, written by `tools/today/answers/meshed.ts`). Where today's answers are not at hand, nothing is held.
+#![allow(clippy::unwrap_used)]
+use std::collections::HashMap;
+
+use forms::age::AGES;
+use forms::mesh::STRIDE;
+use forms::mesh::tree::made;
+use forms::species::Whole;
+use serde_json::{Value, json};
+use today::{Within, apart, lines};
+
+/// A number as today's answers write it: one text has no word for, by its name.
+fn num(v: f64) -> Value {
+    if v.is_finite() { json!(v) } else { json!(format!("{v}").replace("inf", "Infinity")) }
+}
+fn nums(v: &[f64]) -> Value {
+    Value::Array(v.iter().map(|x| num(*x)).collect())
+}
+/// A number made of all a mesh's bytes: the same only where every corner is the same to the bit.
+fn hash(a: &[f32]) -> u32 {
+    a.iter().flat_map(|v| v.to_le_bytes()).fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+}
+fn told(a: &[f32]) -> Value {
+    let mut sums = [0f64; STRIDE];
+    for (i, v) in a.iter().enumerate() {
+        sums[i % STRIDE] += f64::from(*v);
+    }
+    let corners = a.len() / STRIDE;
+    let some: Vec<Value> = if corners == 0 { Vec::new() } else { (0..8).map(|k| (k * (corners - 1)) / 7).map(|c| json!(a[c * STRIDE..(c + 1) * STRIDE])).collect() };
+    json!({ "n": a.len(), "sums": sums, "some": some })
+}
+
+/// What some trees came to: those that are not today's, in words; how many are today's to the bit, at each level.
+#[derive(Default)]
+struct Held {
+    wrong: Vec<String>,
+    same: [u32; 2],
+    took: f64,
+}
+fn held(trees: &[Value], species: &HashMap<(u64, String), Whole>) -> Held {
+    let mut h = Held::default();
+    for line in trees {
+        let of = &species[&(line["world"].as_u64().unwrap(), line["kind"].as_str().unwrap().to_string())];
+        let age = AGES.iter().find(|a| json!(a) == line["age"]).unwrap();
+        let began = std::time::Instant::now();
+        let ours = made(of, line["tree"].as_u64().unwrap() as u32, *age);
+        h.took += began.elapsed().as_secs_f64();
+        let t = &ours.tree;
+        let mut today = line.clone();
+        for k in ["world", "kind", "age", "tree"] {
+            today.as_object_mut().unwrap().remove(k);
+        }
+        // (Each mesh's own number apart: it says how many are the same to the bit, and is no fault where the last place of a few corners differs.)
+        for (k, level) in [("full", &t.full), ("mid", &t.mid)].iter().enumerate() {
+            let its = today[level.0].as_object_mut().unwrap().remove("hash");
+            h.same[k] += u32::from(its == Some(json!(hash(level.1))));
+        }
+        let here = json!({
+            "tries": ours.tries, "tall": ours.tall, "perch": ours.perch, "end": ours.end, "full": told(&t.full), "mid": told(&t.mid), "bark": t.bark,
+            "crown": nums(&t.crown), "crownSize": nums(&t.crown_size), "centre": t.centre, "radius": t.radius, "leaf": t.leaf, "barks": t.barks,
+        });
+        // (Corners are kept in 32 bits: a last place of the sums before is a seventh figure there.)
+        let found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
+        if !found.is_empty() {
+            h.wrong.push(format!(
+                "{} {} {age:?} {:?} tree {}: {}",
+                line["world"],
+                line["kind"],
+                of.form,
+                line["tree"],
+                found.iter().take(4).cloned().collect::<Vec<_>>().join("; ")
+            ));
+        }
+    }
+    h
+}
+
+#[test]
+fn a_species_trees_are_meshed_as_today_s() {
+    let (Some(species), Some(trees)) = (lines("species.jsonl"), lines("meshed.jsonl")) else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let species: HashMap<(u64, String), Whole> =
+        species.into_iter().map(|l| ((l["world"].as_u64().unwrap(), l["kind"].as_str().unwrap().to_string()), serde_json::from_value(l["species"].clone()).unwrap())).collect();
+    // (On half the machine's threads.)
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).max(1);
+    let parts: Vec<Held> = std::thread::scope(|s| {
+        let all: Vec<_> = trees.chunks(trees.len().div_ceil(threads)).map(|some| s.spawn(|| held(some, &species))).collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    let wrong: Vec<&String> = parts.iter().flat_map(|p| &p.wrong).collect();
+    let (same, took) = parts.iter().fold(([0, 0], 0.0), |(s, t), p| ([s[0] + p.same[0], s[1] + p.same[1]], t + p.took));
+    println!(
+        "{} trees of {} are not today's; to the bit: {} in full, {} at their middle level; made in {:.0} ms each",
+        wrong.len(),
+        trees.len(),
+        same[0],
+        same[1],
+        1000.0 * took / trees.len() as f64
+    );
+    assert_eq!(same, [trees.len() as u32; 2], "not all are today's to the bit");
+    assert!(wrong.is_empty(), "{} trees of {}:\n{}", wrong.len(), trees.len(), wrong.iter().take(40).map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+}

@@ -1,0 +1,56 @@
+# A tree meshed
+
+## Job
+
+A grown tree's corners, in full and at its middle level, as today's game makes them: its thick wood one smooth surface, its thin wood tubes, its last shoots twig cards, its leaves cards on them (a crown's sprays, a spire's needles, a tuft's fronds); its bounds, its crown, and the numbers the trees' shader reads of its leaf and its bark.
+**Not its job**: growing its wood ([a tree grown](a-tree-grown.md)); a species' numbers ([a world's species](a-worlds-species.md)); drawing it, its pictures from afar, picking which stand in view (to come: plan, part 06, the trees' steps d to g).
+
+## Owns
+
+- `forms/src/mesh/mod.rs`
+- `forms/src/mesh/tree.rs`
+- `forms/src/mesh/lay.rs`
+- `forms/src/mesh/wood.rs`
+- `forms/src/mesh/fold.rs`
+- `forms/src/mesh/leaves.rs`
+- `forms/src/mesh/fronds.rs`
+- `forms/tests/meshed.rs`
+
+**Door**: `mesh::tree`: `made`, `Made`, `tree_from`, `Tree`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
+
+Door sum: `8768f5ee`
+
+## In and out
+
+In: a species whole, the tree's number in it, its age (`made`); or a skeleton and what it is made of (`tree_from`). Out: a `Tree`: two lists of corners, twelve 32-bit numbers each (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size, the sphere round it, its leaf's and its bark's numbers. Any thread; nothing kept; some 76 ms a tree with its growing.
+
+## How it is built
+
+`tree.rs`: each level in turn, full first, within the triangles its age may have (`LIMITS`): a third for its wood, the rest for its leaves, each bigger for those missing.
+
+1. **Its wood laid** (`lay.rs`): every limb from its foot on, as a line of joints: what is thick enough is a length of the smooth surface; thinner, a tube with fewer bends the higher it stands; the thinnest a card from its foot to its end. Where each joint lies on what was drawn is kept, so each shoot starts on its wood, not where it grew. Coarser and coarser until its thin wood fits its share.
+2. **Its thick wood** (`wood.rs`), once for both levels: a field on a grid near the wood alone (each limb a tapered capsule, blended into what is there: each joint filleted), its roots flaring in; what its breaks took cut out of the field, and bits left in the air removed; surface nets over it; then folded (`fold.rs`, Garland and Heckbert's edge collapse: the cheapest edge first, never one that turns a triangle over) down to the full level's share, and on from there to the middle one's. Each corner's normal from the field, its colour the way the wood runs. A triangle wholly on a break is flat, torn wood.
+3. **Its leaves**: a crown's (`leaves.rs`): its last shoots gathered in masses by their bough, each mass lit as one round heap; sprays in turn over all its shoots, as many as lie as deep as its leaf's area asks, each in a plane near level low and inside, steeper on top and outside. A spire's: a spray on each side twig, lit a bough at a time. A tuft's (`fronds.rs`): each frond a curve of its own, leaflets in two rows, a fan on its stalk, or a sword. Its bare twigs last.
+4. A dead tree's pieces not reached from the ground are taken away (`settle`).
+
+The field is kept in 32 bits and every sum is in today's order, as in the growing: the folding picks the cheapest edge each time, and one last place would pick another.
+
+## What is modular
+
+A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in `mat`, and its painting in the trees' shader (to come).
+
+## What must hold
+
+- 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers: `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+
+## Why so
+
+To the bit, not to a likeness: the same reason as the growing, and here it costs nothing more once every sum is in today's order.
+
+## Cost
+
+Some 76 ms a tree on one thread, growing and both levels together (measured over the test's 888); a grid of up to seven million cells for a moment.
+
+## State
+
+Written on 2026-12-20. Not yet called by the game: the trees' shaders, their drawing and their pictures from afar come next (plan, part 06, steps d to g).

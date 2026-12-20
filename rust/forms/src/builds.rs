@@ -233,3 +233,17 @@ impl Conifer {
         })
     }
 }
+impl Frond {
+    /// The numbers the trees' shader reads of a tuft's leaves: which, how many leaflets to a frond's length, how broad each is in its own room; the last says
+    /// they are such.
+    pub fn numbers(&self) -> [f64; 12] {
+        let (which, many) = match self.make {
+            FrondMake::Feather => (1.0, 70f64.min(24f64.max(self.long / 0.06))),
+            FrondMake::Lace => (2.0, 24.0),
+            FrondMake::Fan => (3.0, 20.0),
+            FrondMake::Sword => (4.0, 70f64.min(24f64.max(self.long / 0.06))),
+        };
+        let broad = if self.make == FrondMake::Feather { 0.62 } else { 0.9 };
+        [which, many, broad, if self.make == FrondMake::Lace { 0.6 } else { 1.6 }, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.0]
+    }
+}
