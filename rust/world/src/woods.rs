@@ -17,6 +17,31 @@ const CLIMB: (f64, f64) = (64.0, 128.0);
 /// How many tiles are kept: those round the eye, and a few it has just left.
 const KEPT: usize = 12;
 
+/// What a gate keeps clear, m from it (x to its right, z towards who faces it): its ring's room, its DHD's (and where it stands), where the kawoosh comes
+/// out (as wide and as long as the owner's numbers make it at the most: today's `lib/vortex.ts` `roomiest`, 2026-12-20) and so much more all round, the
+/// jumper parked by it (its place, its half width, its nose's and its ramp's length, its margins at its sides and behind its ramp).
+const GATE_ROOM: f64 = 3.6;
+const DHD: ([f64; 2], f64) = ([-4.1, 4.6], 1.5);
+const KAWOOSH: [f64; 3] = [3.6, 7.760_165_960_620_447, 2.0];
+const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [1.0, 2.0]);
+/// How wide a crown stands for at each age, against the grown's; how far it reaches as trees stand, of how far it does; the widest it may stand for, m.
+const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
+const CROWN_OF: f64 = 0.87;
+const WIDEST: f64 = 11.0;
+
+/// Whether something reaching so far round it would stand in front of the gate, where the kawoosh comes out, or within its margin.
+fn before(x: f64, z: f64, room: f64) -> bool {
+    x.abs() < KAWOOSH[0] + KAWOOSH[2] + room && z > -room && z < KAWOOSH[1] + KAWOOSH[2] + room
+}
+/// Whether a tree whose crown reaches so far keeps clear of the gate: half its crown over the edges of what stands there, none of it in front of the gate.
+fn clear_of_gate(x: f64, z: f64, reach: f64) -> bool {
+    let room = 0.5 * reach;
+    let (ship, [half, nose, ramp], [side, behind]) = SHIP;
+    let on_ship = (x - ship[0]).abs() < half + side + room && z > ship[1] - nose - side - room && z < ship[1] + ramp + behind + room;
+    let off = |a: f64, b: f64| (a * a + b * b).sqrt();
+    off(x, z) > GATE_ROOM + room && off(x - DHD.0[0], z - DHD.0[1]) > DHD.1 + room && !before(x, z, room) && !on_ship && !before(x, z, reach)
+}
+
 /// A tree standing: its first number (its place in its block, what its chances are drawn from); where it is among its face's cells; its foot over the gate's
 /// ground, m; its size, its model's times this; which of the pool; whether it keeps the south's seasons; how its ground climbs along its face's two ways, m a
 /// metre; its turn, radians, and how light it is.
@@ -91,16 +116,19 @@ pub struct Woods {
     held: Vec<(Tile, Vec<Standing>)>,
     /// The tiles asked for last.
     near: Vec<Tile>,
+    /// How far each kind's crown reaches as its trees stand on this world, m: what its gate keeps off goes by it. None: not asked yet.
+    crowns: Option<Vec<f64>>,
 }
 impl Woods {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Woods {
-        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::new(), near: Vec::new() }
+        Woods { ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::new(), near: Vec::new(), crowns: None }
     }
     /// Another world's forgotten.
     pub fn clear(&mut self) {
         self.held.clear();
         self.near.clear();
+        self.crowns = None;
     }
     /// The tiles within `reach` m of the way `d` (the gate's land's frame): so many of those not there yet made (a tile is some 15 ms of one thread).
     /// True: all are there.
@@ -156,7 +184,19 @@ impl Woods {
         let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
         let high = p.high(p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j))));
         self.maker.make(&p.globe, Tile { what: What::Trees, ..t }, high, self.ground.read(p), &mut self.cells);
-        self.cells.iter().filter(|c| c.w != 0).map(|c| Standing::of(c, t)).collect()
+        // (Its gate's clearing: only on the gate's own world, and near it.)
+        let crowns = self.crowns.get_or_insert_with(|| {
+            let own = p.mapped.trees().map(|t| t.reach);
+            crate::numbers::kinds::CROWN.iter().enumerate().map(|(k, by_hand)| WIDEST.min(own.map_or(*by_hand, |r| if r[k] > 0.0 { CROWN_OF * f64::from(r[k]) } else { *by_hand }))).collect()
+        });
+        let gated = p.mapped.facts.which.body == crate::other_world::Body::Gate;
+        let r = p.globe.radius;
+        let keeps = |s: &Standing| {
+            let d = s.way(p);
+            let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.size;
+            !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
+        };
+        self.cells.iter().filter(|c| c.w != 0).map(|c| Standing::of(c, t)).filter(keeps).collect()
     }
     /// Those of the tiles asked for last.
     pub fn standing(&self) -> impl Iterator<Item = &Standing> {

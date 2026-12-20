@@ -45,4 +45,4 @@ Not timed yet. A world's pool is some 20 species at 7 ages, 76 ms each on one th
 
 ## State
 
-2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); the trees the gate keeps off; a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus); their depth first.
+2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus); their depth first.
