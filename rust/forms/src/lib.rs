@@ -1,8 +1,10 @@
 pub mod age;
 pub mod bark;
 pub mod flora;
+pub mod gate;
 pub mod grass;
 pub mod builds;
+pub mod dhd;
 pub mod grow;
 pub mod leaf;
 pub mod mesh;
