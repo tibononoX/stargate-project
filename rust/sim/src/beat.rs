@@ -54,6 +54,8 @@ pub const LIGHTS: u8 = 4;
 pub const RAMP: u8 = 8;
 pub const USE: u8 = 16;
 pub const LEAVE: u8 = 32;
+/// The next way of seeing on foot (today's V).
+pub const VIEW: u8 = 64;
 /// A beat's asks as bytes: so many, the numbers' own bits.
 pub const BYTES: usize = 17 * 8 + 3;
 impl Asked {

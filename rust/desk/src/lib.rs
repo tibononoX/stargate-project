@@ -26,6 +26,7 @@ pub mod meadowed;
 pub mod made;
 pub mod open;
 pub mod piloting;
+pub mod personed;
 pub mod pool;
 pub mod pops;
 pub mod quarry;

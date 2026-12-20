@@ -1,7 +1,7 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
-use sim::beat::{Asked, Beats, LEAVE, MODE, POWER, USE};
+use sim::beat::{Asked, Beats, LEAVE, MODE, POWER, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::{Ask, FLIGHT};
 use world::moment::At;
@@ -105,6 +105,9 @@ impl Flown {
     fn seats(&mut self, a: &Asked) {
         let (chart, r) = (self.over.under.chart, self.over.radius());
         let uses = a.does & USE != 0 && self.walks && !self.seated;
+        if a.does & VIEW != 0 && self.walks && !self.seated {
+            self.walking.next_view();
+        }
         let Some(ship) = &mut self.ship else { return self.uses |= uses };
         if !self.seated {
             if uses && ship.off(chart.flat(self.at.up, r)) < REACH {

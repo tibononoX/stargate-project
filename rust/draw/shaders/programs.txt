@@ -53,6 +53,9 @@ draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
 draw dhd pass/dhd_corners pass/dhd world
 draw dhdshade pass/dhdshade_corners pass/rockshade
+# The person one plays, and his shadow: draw/src/person.rs.
+draw person pass/person_corners pass/person world
+draw personshade pass/personShade_corners pass/rockshade
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world

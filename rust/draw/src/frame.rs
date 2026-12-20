@@ -215,9 +215,11 @@ impl Scene {
                     self.gate.draw(p);
                 }
             }
-            "dhd" => {
-                if self.with(p, base, None).is_some() {
-                    self.dhd.draw(p);
+            "dhd" | "person" => {
+                match self.with(p, base, None) {
+                    Some(_) if base == "dhd" => self.dhd.draw(p),
+                    Some(_) => self.person.draw(p),
+                    None => {}
                 }
             }
             "sheet" | "sheetdeep" => {

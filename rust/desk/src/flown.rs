@@ -31,7 +31,7 @@ pub struct Flown {
     pub at: At,
     pub walks: bool,
     /// Who walks, while on foot.
-    pub(crate) walking: crate::walking::Walking,
+    pub walking: crate::walking::Walking,
     /// From world to world through the gate.
     pub trip: crate::tripping::Trip,
     /// Its beats, and what was asked in each while that is kept.
@@ -128,6 +128,17 @@ impl Flown {
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
+        // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
+        let body = self.at;
+        if let (true, Some(eye)) = (self.walks && !self.seated, self.walking.drawn) {
+            self.at = eye;
+        }
+        let there = self.seen_beat(card, pool, scene, encoder, s);
+        self.at = body;
+        there
+    }
+    /// The frame's beat, as seen from where `at` is now.
+    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
@@ -159,6 +170,10 @@ impl Flown {
             let mut gated = self.gated.take();
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.gated = gated;
+            let here = self.walks && !self.seated && !self.trip.going();
+            if let Some(p) = &mut self.walking.person {
+                p.beat(card, scene, here, self.walking.drawn.is_some())?;
+            }
             self.uses = false;
             self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)

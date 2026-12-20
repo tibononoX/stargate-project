@@ -30,6 +30,7 @@ pub mod smooth;
 pub mod tables;
 pub mod times;
 pub mod trees;
+pub mod person;
 pub mod trip;
 pub mod whole;
 

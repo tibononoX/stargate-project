@@ -504,6 +504,12 @@ struct Trip {
   u_wide: vec2f,
 }
 
+struct Person {
+  u_bones: array<vec4f, 216>,
+  u_from: vec2f,
+  u_there: f32,
+}
+
 struct Bake {
   u_bloom: vec4f,
   u_buds: f32,

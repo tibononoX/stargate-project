@@ -5080,3 +5080,109 @@ fn dashAt(at: vec2f, lines: f32, long_: f32, fast: f32) -> vec2f {
   // (One line into the next: aslant, each would break into steps.)
   return mix(dashIn(at.x, row, lines, long_, fast), dashIn(at.x, row + 1.0, lines, long_, fast), smoothstep(0.25, 0.75, y - row));
 }
+
+var<private> v_paint_person: vec4f;
+
+var<private> v_look_person: vec2f;
+
+var<private> v_air_person: vec4f;
+
+var<private> v_shine_person: vec4f;
+
+fn carry(b: u32, p: vec4f) -> vec3f {
+  let i: i32 = i32(b) * 3;
+  return vec3f(dot(prs.u_bones[i], p), dot(prs.u_bones[i + 1], p), dot(prs.u_bones[i + 2], p));
+}
+
+fn skinned(p: vec4f) -> vec3f {
+  var at: vec3f = carry(a_joints.x, p) * a_shares.x;
+  if (a_shares.y > 0.0) {
+    at += carry(a_joints.y, p) * a_shares.y;
+  }
+  if (a_shares.z > 0.0) {
+    at += carry(a_joints.z, p) * a_shares.z;
+  }
+  if (a_shares.w > 0.0) {
+    at += carry(a_joints.w, p) * a_shares.w;
+  }
+  return at;
+}
+
+fn landOpen_person(rel: vec3f, n: vec3f) -> f32 {
+  if (fr.u_landShaded <= 0.0) {
+    return 1.0;
+  }
+  let q: vec3f = (fr.u_landSee * vec4f(rel + n * 30.0, 1.0)).xyz * 0.5 + 0.5;
+  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
+  if (inside <= 0.0 || q.z >= 1.0) {
+    return 1.0;
+  }
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
+  }
+  return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+fn round__person(at: vec3f) {
+  var way: vec3f = at - fr.u_eyeAt;
+  let off: f32 = length(way);
+  way /= max(off, 0.001);
+  var through: vec3f;
+  v_air_person = airAt(at, way, off, 1.0, &through);
+  v_shine_person = vec4f(through, landOpen_person(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+}
+
+const v_kind_person: i32 = 2;
+
+fn stone_person(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
+  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
+  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
+  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
+  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
+  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
+  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
+  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
+  let shaded: vec3f = fr.u_ambient * shade * sky_ + fr.u_groundLight * (0.5 - 0.5 * n.y);
+  return c * (shaded + fr.u_direct * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
+}
+
+fn lampsOn_1_person(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x > 0.0) {
+    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+  }
+  return torchOn(rel, n, wrap) + gate;
+}
+
+fn lampsOn_2_person(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  return lampsOn_1_person(rel, n, wrap, gateLight_2(at, n));
+}
+
+// Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
+fn person_person(n: vec3f, eye: vec3f, all_: vec3f, open_: f32) -> vec3f {
+  let own: vec3f = reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002)));
+  let strong: f32 = clamp(dot(fr.u_direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
+  let from_: vec3f = normalize(mix(vec3f(0.0, 1.0, 0.0) + 0.25 * vec3f(eye.x, 0.0, eye.z), fr.u_sunTo * 1.6, strong));
+  let dark: f32 = v_look_person.x;
+  let facing: f32 = dot(n, from_);
+  let seen_: f32 = facing - 0.7 * dark;
+  let lit: f32 = (0.5 * tone(seen_ + 0.02, 0.002) + 0.5 * tone(seen_ - 0.3, 0.002)) * mix(1.0, open_, strong);
+  let high: f32 = tone(seen_ - 0.8, 0.002) * lit;
+  let deep: f32 = tone(dark - 0.62 - 0.2 * facing, 0.002);
+  let gloss: f32 = v_look_person.y;
+  let low: f32 = 0.76 - 0.14 * strong;
+  // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
+  // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
+  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), fr.u_ambient + fr.u_groundLight * (0.5 - 0.5 * n.y), strong);
+  let shade: vec3f = dim * select(vec3f(1.0), vec3f(1.14, 0.98, 0.9), abs(gloss - 0.15) < 0.05);
+  var light: vec3f = mix(shade * (1.0 - 0.3 * deep), all_ * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
+  let rim: f32 = 1.0 - dot(n, eye);
+  light += (all_ - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
+  let glint: f32 = tone(dot(n, normalize(from_ + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
+  // (The gate's light on him as on all else: the place's lamps, after this.)
+  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all_ * glint * 0.6;
+}
+
+var<private> v_paint_personShade: vec4f;
+
+var<private> v_look_personShade: vec2f;

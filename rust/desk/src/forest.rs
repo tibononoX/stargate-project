@@ -131,6 +131,7 @@ impl Forest {
             if d.shines {
                 scene.gate_cast(card, &d.see);
                 scene.dhd_cast(card, &d.see);
+                scene.person_cast(card, &d.see);
             }
         }
         if let Some(d) = &draws[1] {

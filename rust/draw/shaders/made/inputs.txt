@@ -76,3 +76,6 @@ tripStar in v_at:vec2 v_light_tripStar:vec3 v_kind_tripStar:float
 tripLight in v_uv:vec2
 tripShown in v_uv:vec2
 tripPicture in v_uv:vec2
+person_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_paint:vec4 a_look:vec2 a_joints:uvec4 a_shares:vec4
+person in v_at:vec3 v_out:vec3 v_color:vec3 v_paint_person:vec4 v_look_person:vec2 v_air_person:vec4 v_shine_person:vec4
+personShade_corners in a_at:vec3 a_out:vec3 a_color:vec3 a_paint:vec4 a_look:vec2 a_joints:uvec4 a_shares:vec4

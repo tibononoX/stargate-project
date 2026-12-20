@@ -1,7 +1,7 @@
 //! What the window holds (keys, the mouse) made into what a beat is asked, through the player's binds (`sim::binds`): on foot, in the
 //! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
 //! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
-use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE};
+use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE, VIEW};
 use sim::binds::{self, Binds, Feet, Key, Now, Throttle, flight_of, held_of, recentred, stick_moved};
 use sim::foot::{Pace, STILL};
 use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
@@ -13,6 +13,8 @@ use crate::flown::Hands;
 const HEAD: f64 = 0.0035;
 /// What uses what one stands by: today's own key.
 const USE_KEY: Key = Key::of("KeyF");
+/// The next way of seeing: today's own key.
+const VIEW_KEY: Key = Key::of("KeyV");
 /// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
 /// eye and one on foot only then), and its right one; how wide the window is, px, and the tangent of half its view.
 #[derive(Clone, Debug, Default)]
@@ -44,10 +46,12 @@ pub struct Controls {
     zoom: f64,
     reversed: bool,
     reversed_was: bool,
+    /// Whether the view key was down a beat ago.
+    viewed: bool,
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false }
+        Controls { binds: Binds::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
     }
 }
 impl Controls {
@@ -60,7 +64,9 @@ impl Controls {
         let b = &self.binds.buttons;
         let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
         let uses = held.keys.contains(&USE_KEY);
-        let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 };
+        let views = held.keys.contains(&VIEW_KEY);
+        let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
+        self.viewed = views;
         debug_assert_eq!([POWER, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
         let reverses = pilots && held_of(&b[binds::REVERSE], &now);
         self.reversed ^= reverses && !self.reversed_was;
