@@ -48,6 +48,8 @@ impl Data {
         }
         // (Where pieces are made: room for it only where a world's are, `Ground`.)
         buffers.insert("making".into(), buffer("making", &[], wgpu::BufferUsages::STORAGE));
+        // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
+        buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);

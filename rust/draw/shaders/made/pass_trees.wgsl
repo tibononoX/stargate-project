@@ -19,7 +19,7 @@ fn main_() {
     discard;
   }
   // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)
-  if (tr.u_early) {
+  if (isEarly_()) {
     o = vec4f(0.0);
     return;
   }

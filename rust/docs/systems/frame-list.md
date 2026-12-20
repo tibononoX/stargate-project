@@ -15,7 +15,7 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 
 **Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`: [smooth edges](smooth-edges.md)), `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
 
-Door sum: `0fda35ee`
+Door sum: `2698cd9f`
 
 ## In and out
 

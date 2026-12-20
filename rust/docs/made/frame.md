@@ -10,10 +10,11 @@ Made from the code by `tools docs`, never by hand.
 | 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
 | 6 | colour | colour | Packed, Normal, Burning, FarAir, Depth | Colour | Depth, read | Always |
-| 7 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 8 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
-| 9 | keep | keep | Smoothed | History |  | Always |
-| 10 | show | show | View | Screen |  | Shown |
+| 7 | trees | trees |  | Colour, as it was left | Depth, gone on with | Always |
+| 8 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 9 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
+| 10 | keep | keep | Smoothed | History |  | Always |
+| 11 | show | show | View | Screen |  | Shown |
 
 ## What they make
 

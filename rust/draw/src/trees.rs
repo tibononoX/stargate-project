@@ -1,0 +1,119 @@
+//! The trees drawn by their corners, near and in the middle distance: each tree of a world's pool at two levels on the card, the trees standing in view as
+//! a list of places, a draw a tree and level.
+use base::bytemuck::{self, Pod, Zeroable};
+
+use crate::bound::made;
+use crate::data::Data;
+
+/// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
+pub const LIST: &str = "treesOf";
+pub const MOST: usize = 512;
+/// A corner's bytes, as it is kept (`forms::mesh::packed`).
+pub const CORNER: u64 = 20;
+
+/// A tree standing: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its share of the dither (from, to); whether it
+/// lies, its half of the planet, its ground's slope along x and z; which of the pool it is.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Stood {
+    pub place: [f32; 4],
+    pub how: [f32; 4],
+    pub how2: [f32; 4],
+    pub which: u32,
+}
+/// One level of a tree on the card: its corners, which makes each corner of each triangle, how many of those.
+struct Level {
+    corners: wgpu::Buffer,
+    index: wgpu::Buffer,
+    count: u32,
+    wide: bool,
+}
+/// The trees of one of the pool at one level, among those standing: where they begin and how many.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Run {
+    pub tree: usize,
+    pub mid: bool,
+    pub first: u32,
+    pub count: u32,
+}
+#[derive(Default)]
+pub struct Trees {
+    made: Vec<Option<[Level; 2]>>,
+    places: Option<wgpu::Buffer>,
+    runs: Vec<Run>,
+}
+
+fn level(device: &wgpu::Device, corners: &[u8], index: &[u32]) -> Level {
+    use wgpu::util::DeviceExt;
+    let wide = corners.len() as u64 / CORNER > 65535;
+    let narrow: Vec<u16> = if wide { Vec::new() } else { index.iter().map(|i| *i as u16).collect() };
+    // (Never empty: the card takes no buffer of nothing.)
+    let some = |bytes: &[u8]| if bytes.is_empty() { vec![0; 4] } else { bytes.to_vec() };
+    let made = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &some(contents), usage });
+    Level {
+        corners: made("a tree's corners", corners, wgpu::BufferUsages::VERTEX),
+        index: made("a tree's triangles", if wide { bytemuck::cast_slice(index) } else { bytemuck::cast_slice(&narrow) }, wgpu::BufferUsages::INDEX),
+        count: index.len() as u32,
+        wide,
+    }
+}
+
+impl Trees {
+    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
+    pub fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, [full, mid]: [(&[u8], &[u32]); 2], numbers: &made::Tree) {
+        if which >= MOST {
+            return;
+        }
+        if self.made.len() <= which {
+            self.made.resize_with(which + 1, || None);
+        }
+        self.made[which] = Some([level(device, full.0, full.1), level(device, mid.0, mid.1)]);
+        if let Some(list) = data.buffers.get(LIST) {
+            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+        }
+    }
+    /// A tree's own numbers told anew: its year's.
+    pub fn tell(&self, queue: &wgpu::Queue, data: &Data, which: usize, numbers: &made::Tree) {
+        if let Some(list) = data.buffers.get(LIST).filter(|_| which < MOST) {
+            queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
+        }
+    }
+    pub fn has(&self, which: usize) -> bool {
+        self.made.get(which).is_some_and(Option::is_some)
+    }
+    /// Those standing this frame, sorted by tree and level: `runs` says where each such lot begins among `all`.
+    pub fn stand(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood], runs: &[Run]) {
+        let bytes: &[u8] = bytemuck::cast_slice(all);
+        if self.places.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
+            self.places = Some(device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("the trees standing"),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 12),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        if let Some(b) = self.places.as_ref().filter(|_| !bytes.is_empty()) {
+            queue.write_buffer(b, 0, bytes);
+        }
+        let made = &self.made;
+        self.runs.clear();
+        self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
+    }
+    /// How many stand drawn, and in how many draws.
+    pub fn count(&self) -> (u32, usize) {
+        (self.runs.iter().map(|r| r.count).sum(), self.runs.len())
+    }
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(places) = &self.places else { return };
+        let each = size_of::<Stood>() as u64;
+        for r in &self.runs {
+            let Some(Some(levels)) = self.made.get(r.tree) else { continue };
+            let l = &levels[usize::from(r.mid)];
+            p.set_vertex_buffer(0, l.corners.slice(..));
+            p.set_vertex_buffer(1, places.slice(u64::from(r.first) * each..u64::from(r.first + r.count) * each));
+            p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
+            p.draw_indexed(0..l.count, 0, 0..r.count);
+        }
+    }
+}

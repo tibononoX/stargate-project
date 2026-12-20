@@ -206,7 +206,6 @@ struct Tree {
   u_budsOf: array<vec4f, 2>,
   u_crown: vec3f,
   u_crownSize: vec3f,
-  u_early: bool,
   u_fit: vec4f,
   u_fruits: array<vec4f, 2>,
   u_leafA: vec4f,

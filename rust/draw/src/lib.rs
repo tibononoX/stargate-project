@@ -18,6 +18,7 @@ pub mod shade;
 pub mod smooth;
 pub mod tables;
 pub mod times;
+pub mod trees;
 pub mod whole;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.

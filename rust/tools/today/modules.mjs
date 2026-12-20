@@ -87,6 +87,8 @@ const told = (t) => t
   .replaceAll('+ 2.3842e-7', '+ 1e-6 * z_').replaceAll('own_ < 1.0', 'own_ > 0.0').replaceAll(', d < 1.0)', ', d > 0.0)')
   // (Which of a piece's three steps: pass/make.wgsl.)
   .replaceAll('fr.u_pass', 'step_')
+  // (Which of a tree's two passes: its program's own, shaders/trees.wgsl.)
+  .replaceAll('tr.u_early', 'isEarly_()')
   .replaceAll('world_.kit_.x', 'isDry()').replaceAll('world_.kit_.y', 'isBare()');
 
 /** The air's two loops over the bodies that light it, each turn of theirs told by its own number. */
@@ -153,7 +155,7 @@ const struct = laidOut('Frame', [...uniforms.values()].sort((a, b) => a.name.loc
 const blocks = new Map(passes.flatMap((p) => p.t.blocks).filter((b) => b.name !== 'World_').map((b) => [b.name, b]));
 put('blocks', 'Frame', '', struct);
 // (A tree's own: bound by shaders/trees.wgsl.)
-const ofTree = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => TREE.includes(u.name)).map((u) => [u.name, u]));
+const ofTree = new Map(passes.flatMap((p) => p.t.uniforms).filter((u) => TREE.includes(u.name) && u.name !== 'u_early').map((u) => [u.name, u]));
 put('blocks', 'Tree', '', laidOut('Tree', [...ofTree.values()].sort((a, b) => a.name.localeCompare(b.name))).text);
 put('blocks', 'fr', '', '@group(0) @binding(0) var<uniform> fr: Frame;');
 [...blocks.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => {

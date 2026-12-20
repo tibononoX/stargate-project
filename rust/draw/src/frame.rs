@@ -182,6 +182,11 @@ impl Scene {
                     }
                 }
             }
+            "trees" => {
+                if self.with(p, base, None).is_some() {
+                    self.trees.draw(p);
+                }
+            }
             "over" if !self.northern => {}
             _ => {
                 if self.with(p, base, None).is_some() {

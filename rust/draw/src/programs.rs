@@ -249,6 +249,13 @@ impl Order {
             Some(wgpu::VertexBufferLayout { array_stride: 8, step_mode: wgpu::VertexStepMode::Vertex, attributes: &grid }),
             Some(wgpu::VertexBufferLayout { array_stride: 64, step_mode: wgpu::VertexStepMode::Instance, attributes: &piece }),
         ];
+        // (A tree's corner as it is kept, 20 bytes; a tree standing: draw/src/trees.rs.)
+        let corner = wgpu::vertex_attr_array![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
+        let stood = wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32];
+        let of_trees = [
+            Some(wgpu::VertexBufferLayout { array_stride: crate::trees::CORNER, step_mode: wgpu::VertexStepMode::Vertex, attributes: &corner }),
+            Some(wgpu::VertexBufferLayout { array_stride: size_of::<crate::trees::Stood>() as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &stood }),
+        ];
         let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over");
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
@@ -257,7 +264,11 @@ impl Order {
                 module: &of_corners,
                 entry_point: Some("corners"),
                 compilation_options: options(&a),
-                buffers: if matches!(self.base, "pack" | "pages" | "shade") { &buffers } else { &[] },
+                buffers: match self.base {
+                    "pack" | "pages" | "shade" => &buffers,
+                    "trees" => &of_trees,
+                    _ => &[],
+                },
             },
             primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
             depth_stencil: if self.base == "shade" {
