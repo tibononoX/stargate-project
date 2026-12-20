@@ -34,6 +34,7 @@ draw pages pass/pages_corners pass/pages world
 draw mark pass/mark - tile
 draw colour pass/window pass/colour world tile
 # The trees by their corners, near and in the middle distance: draw/src/trees.rs.
+draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth

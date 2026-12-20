@@ -182,7 +182,7 @@ impl Scene {
                     }
                 }
             }
-            "trees" => {
+            "trees" | "trees_early" => {
                 if self.with(p, base, None).is_some() {
                     self.trees.draw(p);
                 }

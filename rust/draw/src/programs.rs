@@ -266,7 +266,7 @@ impl Order {
                 compilation_options: options(&a),
                 buffers: match self.base {
                     "pack" | "pages" | "shade" => &buffers,
-                    "trees" => &of_trees,
+                    "trees" | "trees_early" => &of_trees,
                     _ => &[],
                 },
             },
@@ -346,6 +346,9 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && base != "over"),
         depth_compare: Some(if base == "over" {
             C::Less
+        } else if base == "trees" {
+            // (Lit where its own depth, drawn first, is the nearest.)
+            C::Equal
         } else if matches!(d, Deep::New | Deep::On) {
             C::GreaterEqual
         } else {

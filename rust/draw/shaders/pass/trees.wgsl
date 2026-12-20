@@ -1,6 +1,8 @@
 //! uses: bound, trees, made/pass_trees
 
 var<private> gl_FragCoord: vec4f;
+// The second of a tree's two passes: lit, where its depth is the nearest.
+fn isEarly_() -> bool { return false; }
 
 @fragment
 fn pixels(in: Leafed) -> @location(0) vec4f {

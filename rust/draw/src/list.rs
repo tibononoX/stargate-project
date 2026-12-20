@@ -92,7 +92,9 @@ pub const FRAME: &[Pass] = &[
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     drawn("colour", &["colour"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, true)], Some((Res::Depth, Deep::Read))),
     // (The trees by their corners, on the land's colour: where they are the nearest.)
-    drawn("trees", &["trees"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
+    drawn("early", &["trees_early"], &[], &[], Some((Res::Depth, Deep::On))),
+    drawn("trees", &["trees"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),

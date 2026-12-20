@@ -11,6 +11,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/trees.wgsl`
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
+- `draw/shaders/pass/trees_early.wgsl`
 
 **Door**: `Scene::tree` (one of the pool: its two levels, its own numbers), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `Run`, `LIST`, `MOST`, `CORNER`.
 
@@ -18,7 +19,7 @@ Door sum: `a546d83d`
 
 ## In and out
 
-In: a tree as the game keeps it (`forms::mesh::packed`: 20 bytes a corner, which makes each triangle), its own numbers (`made::Tree`: its box, its leaf's and its bark's twelve each, its colours, its year's tones and shares for the north and the south), the trees standing (`Stood`: foot and size; turn, light, share of the dither; lying, half of the planet, slope; which of the pool), sorted by tree and level. Out: the pass `trees` of the frame, between the land's colour and the sky: colour and depth gone on with.
+In: a tree as the game keeps it (`forms::mesh::packed`: 20 bytes a corner, which makes each triangle), its own numbers (`made::Tree`: its box, its leaf's and its bark's twelve each, its colours, its year's tones and shares for the north and the south), the trees standing (`Stood`: foot and size; turn, light, share of the dither; lying, half of the planet, slope; which of the pool), sorted by tree and level. Out: two passes of the frame, between the land's colour and the sky: `early`, their depth alone (their cut-outs and their share of the dither as they will be lit), then `trees`, lit where their own depth is the nearest (depth equal, not written): each pixel lit once, however many leaves lie behind it.
 
 ## How it is built
 
@@ -41,8 +42,8 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 
 ## Cost
 
-Not timed yet. A world's pool is some 20 species at 7 ages, 76 ms each on one thread: waited for before a picture is taken; a tile of trees some 15 ms the beat it comes near.
+2026-12-20, 2560 by 1440, Direct3D 12, at world 3000's gate, some 120 trees in view, most at their middle level: `early` 2.25 ms, `trees` 1.34 ms (lit in one pass, every leaf: 11.6 ms). A world's pool is some 20 species at 7 ages, 76 ms each on one thread: waited for before a picture is taken; a tile of trees some 15 ms the beat it comes near.
 
 ## State
 
-2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus); their depth first.
+2026-12-20: world 3000's wood stands at its gate as in today's game, tree for tree (`node tools/today/whole.mjs ground`, then `node tools/today/compare.mjs ground out/ground-whole.rgba trees.rgba`: `out/ground-side.png`). Not yet (plan, part 06): their shadows and what the sun's maps shade of them; the trees past their middle level (pictures, dots: the far hills show bare of them); a young tree on dead ones, a lying one's slope from end to end; the two kinds by hand (bamboo, column cactus).

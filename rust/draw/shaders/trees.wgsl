@@ -4,8 +4,7 @@
 // being drawn told by its place in it, which every tree standing carries.
 @group(3) @binding(20) var<storage, read> treesOf: array<Tree>;
 var<private> tr: Tree;
-// Which of a tree's two passes: its depth alone first, then lit where it is the nearest. One pass for now: lit.
-fn isEarly_() -> bool { return false; }
+// (Which of a tree's two passes a program is, `isEarly_`: its depth alone first, then lit where it is the nearest; told by its pass's own text.)
 
 // A corner as it is kept (forms::mesh::packed): its place over its tree's box and its own number, its normal and its material, its colour, its place on its
 // card; then the tree standing: its foot and its size; its turn, its light, its share of the dither; whether it lies, its half of the planet, its ground's
