@@ -79,6 +79,12 @@ if (first === 'world') {
   // (Today's character: his model, his recorded motion, his body in motion, and what the card is told as he is drawn: `... main.ts personDrawn [folder]`. A minute or so.)
   (globalThis as { location?: unknown }).location = { search: '?seed=3000&still', href: 'http://localhost/?seed=3000&still' };
   await (await import('./personDrawn.ts')).personDrawn(new Out(resolve(top, folder)), top);
+} else if (first === 'jumperCabin') {
+  // (The puddle jumper's inside, its cockpit and its aft cabin, at its four levels of detail: `... main.ts jumperCabin [folder]`. Some seconds.)
+  (await import('./jumperCabin.ts')).jumperCabin(new Out(resolve(top, folder)));
+} else if (first === 'jumperPods') {
+  // (The puddle jumper's side, its drive pods and its weapon bays, at its four levels of detail: `... main.ts jumperPods [folder]`. Some seconds.)
+  (await import('./jumperPods.ts')).jumperPods(new Out(resolve(top, folder)));
 } else if (first === 'tripDrawn') {
   // (A trip through the wormhole, moment by moment, and what the card is told as it is drawn: `... main.ts tripDrawn [folder]`. Some ten seconds.)
   (await import('./tripDrawn.ts')).tripDrawn(new Out(resolve(top, folder)));
@@ -90,6 +96,9 @@ if (first === 'world') {
     process.exit();
   }
   for (const s of [3000, 107, 41]) execFileSync(process.execPath, [...process.execArgv, import.meta.filename, 'dhdDrawn', folder, String(s)], { cwd: top, stdio: 'inherit' });
+} else if (first === 'jumperDrawn') {
+  // (The puddle jumper as Play in 3D draws it, its model, its draw list, what one walks on in it: `... main.ts jumperDrawn [folder]`. Some ten seconds.)
+  await (await import('./jumperDrawn.ts')).jumperDrawn(new Out(resolve(top, folder)));
 } else if (first === 'vortex') {
   // (The wormhole as it opens and closes, and its surface's pure parts: `... main.ts vortex [folder]`. Some seconds.)
   (await import('./vortex.ts')).vortex(new Out(resolve(top, folder)));
