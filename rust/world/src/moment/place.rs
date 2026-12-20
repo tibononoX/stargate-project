@@ -87,7 +87,12 @@ impl Chart {
         let next = if !self.at_gate && from_gate < HOME[0] {
             gate
         } else if if self.at_gate { from_gate > HOME[1] } else { length(self.flat(at.up, radius)) > ANEW } {
-            Chart { turn: self.frame(at.up), at_gate: false }
+            // (Its axes made a unit long and square to each other again: laid anew some hundreds of times, in a ship, what the sums lose would
+            // double each time.)
+            at.up = unit(at.up);
+            let [right, _, _] = self.frame(at.up);
+            let back = unit(cross3(right, at.up));
+            Chart { turn: [cross3(at.up, back), at.up, back], at_gate: false }
         } else {
             return false;
         };

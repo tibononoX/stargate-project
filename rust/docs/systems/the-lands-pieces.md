@@ -15,7 +15,7 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 
 **Door**: `Land` (`new`, `beat`, `give`, `waiting`, `paged`; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `1e371cfd`
+Door sum: `ac024aca`
 
 ## In and out
 

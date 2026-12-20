@@ -1,0 +1,122 @@
+//! What the window holds (keys, the mouse) made into what a beat is asked, through the player's binds (`sim::binds`): on foot, in the
+//! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
+//! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
+use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE};
+use sim::binds::{self, Binds, Feet, Key, Now, Throttle, flight_of, held_of, recentred, stick_moved};
+use sim::foot::{Pace, STILL};
+use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
+use world::moment::{At, LOOKS};
+
+use crate::flown::Hands;
+
+/// What uses what one stands by: today's own key.
+const USE_KEY: Key = Key::of("KeyF");
+/// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
+/// eye and one on foot only then), and its right one; how wide the window is, px, and the tangent of half its view.
+#[derive(Clone, Debug, Default)]
+pub struct Held {
+    pub keys: Vec<Key>,
+    pub mouse: [f64; 2],
+    pub looking: bool,
+    pub right: bool,
+    pub wide: (u32, f64),
+}
+/// What play is in as the hands are read: on foot; sat in the jumper; its power on; in flight mode.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Seen {
+    pub walks: bool,
+    pub seated: bool,
+    pub on: bool,
+    pub flies: bool,
+}
+pub struct Controls {
+    pub binds: Binds,
+    ramps: [f64; 6],
+    throttle: Throttle,
+    feet: Feet,
+    stick: [f64; 2],
+    /// The jumper's buttons and the use key as they were a beat ago.
+    was: (u8, bool),
+    leave: f64,
+    look: Look,
+    zoom: f64,
+    reversed: bool,
+    reversed_was: bool,
+}
+impl Default for Controls {
+    fn default() -> Controls {
+        Controls { binds: Binds::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false }
+    }
+}
+impl Controls {
+    /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
+    /// hands and speed.
+    pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
+        let now = Now { keys: &held.keys, mouse: self.stick, pads: &[] };
+        let (pilots, piloting) = (seen.seated, seen.seated && seen.on);
+        // (What is pressed this beat, not held since before.)
+        let b = &self.binds.buttons;
+        let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
+        let uses = held.keys.contains(&USE_KEY);
+        let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 };
+        debug_assert_eq!([POWER, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
+        let reverses = pilots && held_of(&b[binds::REVERSE], &now);
+        self.reversed ^= reverses && !self.reversed_was;
+        self.reversed_was = reverses;
+        let leaves = pilots && held_of(&b[binds::LEAVE], &now);
+        let before = self.leave;
+        self.leave = if leaves { self.leave + dt } else { 0.0 };
+        if leaves && self.leave >= binds::LEAVE_HOLD && before < binds::LEAVE_HOLD {
+            does |= LEAVE;
+        }
+        self.was = (down, uses);
+        // (The mouse: the jumper's stick while it is powered; one's head in free view; out of the seat, the eye's way while its button is held.)
+        self.look = self.look.step(pilots && held_of(&b[binds::LOOK], &now), dt, false);
+        let looking = pilots && self.look.free();
+        self.zoom = zoom_step(self.zoom, looking && held.right, dt);
+        let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1));
+        let (mut yaw, mut pitch) = (at.yaw, at.pitch);
+        if piloting && !looking {
+            self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
+        } else if looking {
+            self.look = self.look.moved(mouse, each / zoom_by(self.zoom));
+        } else if !pilots && held.looking {
+            (yaw, pitch) = (yaw - mouse[0] * each, (pitch + mouse[1] * each).clamp(-LOOKS, LOOKS));
+        }
+        let now = Now { mouse: self.stick, ..now };
+        let fly = flight_of(&self.binds, &now, &mut self.ramps, dt, self.reversed);
+        // (In its middle in free view; back to the middle by itself as the mouse rests, flying.)
+        self.stick = if !piloting || looking { [0.0; 2] } else { recentred(self.stick, dt, self.binds.recenter) };
+        if !seen.flies {
+            self.throttle = Throttle::default();
+        } else if piloting {
+            self.throttle.on(&self.binds, &now, dt);
+        }
+        // (Seated, the walk key is not his: it is the look key by default.)
+        let foot = if seen.walks && !pilots { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
+        let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
+        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does }
+    }
+    /// The window lost the keys: all let go.
+    pub fn let_go(&mut self) {
+        (self.ramps, self.stick, self.was, self.leave) = ([0.0; 6], [0.0; 2], (0, false), 0.0);
+        self.look = self.look.step(false, 0.0, true);
+    }
+}
+
+/// A key of the window's as play names it: by its place on the keyboard, the name browsers give it (which is the window's own for it).
+pub fn named(key: winit::keyboard::KeyCode) -> Option<Key> {
+    use core::fmt::Write;
+    struct Name([u8; 20], usize);
+    impl Write for Name {
+        fn write_str(&mut self, s: &str) -> core::fmt::Result {
+            let n = s.len().min(20 - self.1);
+            self.0[self.1..self.1 + n].copy_from_slice(&s.as_bytes()[..n]);
+            self.1 += n;
+            Ok(())
+        }
+    }
+    let mut name = Name([0; 20], 0);
+    write!(name, "{key:?}").ok()?;
+    core::str::from_utf8(&name.0[..name.1]).ok().map(Key::of)
+}

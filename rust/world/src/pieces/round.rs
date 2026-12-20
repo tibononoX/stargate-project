@@ -102,7 +102,8 @@ enum Part {
 }
 
 pub struct Land {
-    bounds: Bounds,
+    /// Its lowest and its highest ground, by the piece.
+    pub bounds: Bounds,
     held: Cache<Node, Piece>,
     /// A quarter's finer relief, kept once worked out (docs/rust-plan/03, The land's surface): by the piece that would be drawn in its place, were it cut.
     pages: Cache<Node, ()>,

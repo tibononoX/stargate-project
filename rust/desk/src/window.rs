@@ -23,7 +23,10 @@ use crate::reports::Reports;
 use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
-F: on foot, or flying again; PageUp and PageDown: an hour later, or sooner (a whole world's alone); V: no waiting for the screen; P: what the last frames took; E: edges smoothed over several frames, in each alone, or not; K: lose the card; F11; Escape.";
+F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
+U its power, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode from 7 m up (W S then its throttle), Left Alt to look round, Y held to leave it; \
+PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
+F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F11; Escape.";
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
@@ -67,6 +70,8 @@ struct Running {
     watch: crate::watch::Watch,
     profiler: Profiler,
     fly: Fly,
+    /// What is held, as play is told it.
+    held: crate::controls::Held,
     told: Instant,
     began: u64,
     again: Option<Instant>,
@@ -131,6 +136,7 @@ impl Running {
         Ok(Running {
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
+            held: Default::default(),
             screen,
             scene: Some(scene),
             flown,
@@ -218,7 +224,12 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         let there = if let Some(f) = &mut self.flown {
             let since = f.since();
-            f.go(&self.fly.hands(), f64::from(self.fly.speed), since);
+            // (The keys down as play names them; the mouse as far as it moved.)
+            self.held.keys.clear();
+            self.held.keys.extend(self.fly.held.iter().filter_map(|k| crate::controls::named(*k)));
+            self.held.keys.sort_unstable_by_key(|k| *k.code().as_bytes().first().unwrap_or(&0));
+            (self.held.looking, self.held.wide) = (self.fly.looking, (s.config.width, f64::from(f.wide())));
+            f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
             o.reports.at(f);
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
         } else {
@@ -268,21 +279,21 @@ impl Running {
         match key {
             KeyCode::Escape => events.exit(),
             KeyCode::Home => self.fly.eye = self.fly.first,
-            KeyCode::KeyF => self.flown.iter_mut().for_each(Flown::walk),
+            KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
             KeyCode::PageUp => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
-            KeyCode::KeyK => s.card.lose(),
-            KeyCode::KeyE => {
+            KeyCode::F9 => s.card.lose(),
+            KeyCode::F7 => {
                 if let Some(scene) = &mut self.scene {
                     println!("edges smoothed {}", scene.smoothing().turned());
                 }
             }
-            KeyCode::KeyP => {
+            KeyCode::F8 => {
                 let each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
             }
-            KeyCode::KeyV => {
+            KeyCode::F10 => {
                 let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;
                 s.config.present_mode = if waits { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
                 s.set();
@@ -330,12 +341,16 @@ impl ApplicationHandler for App {
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
-            WindowEvent::Focused(false) => r.fly.let_go(),
+            WindowEvent::Focused(false) => {
+                r.fly.let_go();
+                r.flown.iter_mut().for_each(Flown::let_go);
+            }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(key) = event.physical_key {
                     r.key(events, key, event.state == ElementState::Pressed);
                 }
             }
+            WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed,
             WindowEvent::MouseInput { state, .. } => r.fly.looking = state == ElementState::Pressed,
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
@@ -351,14 +366,12 @@ impl ApplicationHandler for App {
     }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
-        if let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event)
-            && r.fly.looking
-        {
-            let wide = r.screen.config.width;
-            match &mut r.flown {
-                Some(f) => f.turn(x, y, wide),
-                None => r.fly.turn(x, y, wide),
-            }
+        let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event) else { return };
+        match &r.flown {
+            // (Sat in the jumper, the mouse is its stick or one's head; else it turns the eye while its button is held.)
+            Some(f) if f.seated || r.fly.looking => r.held.mouse = [r.held.mouse[0] + x, r.held.mouse[1] + y],
+            None if r.fly.looking => r.fly.turn(x, y, r.screen.config.width),
+            _ => {}
         }
     }
 

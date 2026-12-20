@@ -25,29 +25,57 @@ impl Beats {
     }
 }
 
-/// What is asked in a beat, whoever asks (keys, a pad, a file): to the right, up and ahead, each from -1 to 1; faster; and which way the eye looks,
-/// radians; how fast a free eye flies, a share of its height a second.
+/// What is asked in a beat, whoever asks (keys, a pad, a file). Of a free eye: to the right, up and ahead, each from -1 to 1; faster; how fast
+/// it flies, a share of its height a second. Which way the eye looks, radians. On foot: a way to go as he faces (to his right, back), his
+/// pace (0 walking, 1 running, 2 sprinting), a jump, a crouch. Sat in the jumper: each way of its flight (`binds::AXES`), its throttle's
+/// setting in flight mode, how one's head is turned from ahead; and what is done this beat (`POWER` ... `LEAVE`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Asked {
     pub go: [f64; 3],
     pub fast: bool,
+    pub speed: f64,
     /// On foot, not flying.
     pub walks: bool,
     pub yaw: f64,
     pub pitch: f64,
-    pub speed: f64,
+    pub foot: [f64; 2],
+    pub pace: u8,
+    pub jump: bool,
+    pub crouch: bool,
+    pub fly: [f64; 6],
+    pub throttle: f64,
+    pub head: [f64; 2],
+    pub does: u8,
 }
-/// Asks kept beat by beat, as bytes: 49 a beat, the numbers' own bits.
+/// Done in a beat: the jumper's power, its mode, its lights, its ramp toggled; what one stands by used; a seat left.
+pub const POWER: u8 = 1;
+pub const MODE: u8 = 2;
+pub const LIGHTS: u8 = 4;
+pub const RAMP: u8 = 8;
+pub const USE: u8 = 16;
+pub const LEAVE: u8 = 32;
+/// A beat's asks as bytes: so many, the numbers' own bits.
+pub const BYTES: usize = 17 * 8 + 3;
+impl Asked {
+    fn numbers(&self) -> [f64; 17] {
+        let (g, f, h) = (self.go, self.fly, self.head);
+        [g[0], g[1], g[2], self.speed, self.yaw, self.pitch, self.foot[0], self.foot[1], f[0], f[1], f[2], f[3], f[4], f[5], self.throttle, h[0], h[1]]
+    }
+}
+/// Asks kept beat by beat, as bytes.
 pub fn written(asks: &[Asked]) -> Vec<u8> {
-    asks.iter().flat_map(|a| a.go.into_iter().chain([a.yaw, a.pitch, a.speed]).flat_map(f64::to_le_bytes).chain([u8::from(a.fast) | u8::from(a.walks) << 1])).collect()
+    let flags = |a: &Asked| u8::from(a.fast) | u8::from(a.walks) << 1 | u8::from(a.jump) << 2 | u8::from(a.crouch) << 3;
+    asks.iter().flat_map(|a| a.numbers().into_iter().flat_map(f64::to_le_bytes).chain([flags(a), a.pace, a.does])).collect()
 }
 /// And read again; what is cut short is left out.
 pub fn read(bytes: &[u8]) -> Vec<Asked> {
     bytes
-        .chunks_exact(49)
+        .chunks_exact(BYTES)
         .map(|c| {
             let at = |k: usize| f64::from_le_bytes(core::array::from_fn(|i| c[8 * k + i]));
-            Asked { go: [at(0), at(1), at(2)], yaw: at(3), pitch: at(4), speed: at(5), fast: c[48] & 1 != 0, walks: c[48] & 2 != 0 }
+            let (flags, pace, does) = (c[136], c[137], c[138]);
+            let bit = |k: u8| flags >> k & 1 != 0;
+            Asked { go: [at(0), at(1), at(2)], speed: at(3), yaw: at(4), pitch: at(5), foot: [at(6), at(7)], fly: core::array::from_fn(|k| at(8 + k)), throttle: at(14), head: [at(15), at(16)], fast: bit(0), walks: bit(1), jump: bit(2), crouch: bit(3), pace, does }
         })
         .collect()
 }
@@ -66,8 +94,9 @@ mod tests {
     }
     #[test]
     fn asks_are_read_as_they_were_written() {
-        let asks = [Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5 }, Asked::default()];
+        let one = Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5, foot: [0.6, -0.8], pace: 2, jump: true, crouch: false, fly: [1.0, -0.5, 0.25, 0.1, -0.2, 0.3], throttle: 0.7, head: [0.4, -0.3], does: POWER | USE };
+        let asks = [one, Asked::default()];
         assert_eq!(read(&written(&asks)), asks);
-        assert_eq!(read(&written(&asks)[..60]).len(), 1);
+        assert_eq!(read(&written(&asks)[..BYTES + 9]).len(), 1);
     }
 }

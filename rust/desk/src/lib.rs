@@ -1,7 +1,9 @@
+pub mod beats;
 pub mod bench;
 pub mod canopy;
 pub mod blossom;
 pub mod card;
+pub mod controls;
 pub mod crowns;
 pub mod files;
 pub mod flown;
@@ -15,6 +17,7 @@ pub mod lying;
 pub mod meadowed;
 pub mod made;
 pub mod open;
+pub mod piloting;
 pub mod pool;
 pub mod quarry;
 pub mod specked;

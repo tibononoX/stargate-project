@@ -6,7 +6,7 @@ use draw::given::Given;
 use draw::ground::{MOST, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
-use world::moment::{At, Back, Chart, LOOKS, Moment, Over, View, When};
+use world::moment::{At, Back, Chart, Moment, Over, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
 
@@ -26,23 +26,27 @@ pub struct Hands {
 }
 
 pub struct Flown {
-    made: Made,
+    pub(crate) made: Made,
     pub over: Over,
     pub at: At,
     pub walks: bool,
     /// Who walks, while on foot.
-    walking: crate::walking::Walking,
+    pub(crate) walking: crate::walking::Walking,
     /// Its beats, and what was asked in each while that is kept.
-    paced: crate::walking::Paced,
+    pub(crate) paced: crate::beats::Paced,
+    /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
+    pub ship: Option<crate::piloting::Piloting>,
+    pub seated: bool,
+    pub(crate) controls: crate::controls::Controls,
     wide: f32,
     when: When,
     pace: f64,
-    still: bool,
+    pub(crate) still: bool,
     pub moment: Moment,
     began: Instant,
     last: Instant,
     /// Its trees, grown as it is flown over.
-    forest: crate::forest::Forest,
+    pub(crate) forest: crate::forest::Forest,
     /// Every tree near made at once: while all of it is waited for.
     whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
@@ -75,7 +79,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, walking: Default::default(), paced: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -92,10 +96,13 @@ impl Flown {
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;
     }
-    pub fn turn(&mut self, x: f64, y: f64, wide: u32) {
-        let each = 2.0 * f64::from(self.wide) / f64::from(wide);
-        self.at.yaw -= x * each;
-        self.at.pitch = (self.at.pitch + y * each).clamp(-LOOKS, LOOKS);
+    /// The tangent of half its view's width.
+    pub fn wide(&self) -> f32 {
+        self.wide
+    }
+    /// The window lost the keys: all let go.
+    pub fn let_go(&mut self) {
+        self.controls.let_go();
     }
     /// Its world's time, ms.
     pub fn now(&self) -> f64 {
@@ -105,63 +112,6 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
-    /// Carried on, by whole beats of 1/120 s however long the frame was: on foot along the ground; flying as fast as it is high.
-    pub fn go(&mut self, h: &Hands, speed: f64, s: f64) {
-        for _ in 0..self.paced.due(s) {
-            self.paced.note(h, &self.at, (speed, self.walks));
-            self.one(h, speed, crate::walking::BEAT);
-        }
-    }
-    /// What is asked kept from now on, beat by beat; and what was kept, as a file's bytes.
-    pub fn keep(&mut self) {
-        self.paced.keep();
-    }
-    pub fn kept(&self) -> Vec<u8> {
-        self.paced.written()
-    }
-    /// Asks kept before played again, beat by beat: the same from the same place ends at the same place, to the bit.
-    pub fn play(&mut self, bytes: &[u8]) {
-        for (h, [yaw, pitch], (speed, walks)) in crate::walking::asked(bytes) {
-            if walks != self.walks {
-                self.walk();
-            }
-            (self.at.yaw, self.at.pitch) = (yaw, pitch);
-            self.one(&h, speed, crate::walking::BEAT);
-        }
-    }
-    /// One beat.
-    fn one(&mut self, h: &Hands, speed: f64, s: f64) {
-        if self.walks {
-            self.over.follow(&mut self.at);
-            return self.afoot(h, s);
-        }
-        if h.go != [0.0; 3] {
-            let by = speed * h.fast * self.high().max(20.0) * s;
-            let r = self.over.radius();
-            let [right, up, ahead] = h.go.map(|v| v * by);
-            self.at = self.at.flown(&self.over.under.chart, [right, up, ahead], r);
-        }
-        self.over.follow(&mut self.at);
-        if let Some(squares) = self.made.squares()
-            && let Some(ground) = self.over.under.floor(self.at.up, squares)
-        {
-            // (On foot on it; flying never in it.)
-            self.at.y = self.at.y.max(ground + crate::walking::EYES);
-        }
-    }
-    /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
-    fn afoot(&mut self, h: &Hands, s: f64) {
-        let Some(squares) = self.made.squares() else { return };
-        let place = self.over.place().clone();
-        let things = (!self.bare).then(|| self.forest.things());
-        self.at = self.walking.step((&place, squares, &mut self.over.under), things, &self.at, h, s);
-    }
-    /// On foot, or flying again from there.
-    pub fn walk(&mut self) {
-        self.walks = !self.walks;
-        self.walking = Default::default();
-    }
-
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         if let Some(g) = self.made.stars() {
@@ -169,7 +119,7 @@ impl Flown {
             self.over.light.galaxy = Some(g);
         }
         let size = scene.size();
-        let view = View { walks: self.walks, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0), reach: REACH };
         self.made.beat(on, &self.over.land.wanted, pool);

@@ -139,7 +139,7 @@ fn a_moving_eye_leaves_no_trail() {
         scene.smoothing().edges = Edges::Frames;
         for _ in 0..40 {
             f.go(&hands, 0.5, 1.0 / 60.0);
-            f.turn(turn, 0.0, 640);
+            f.at.yaw -= turn * 2.0 * f64::from(f.wide()) / 640.0;
             let mut encoder = card.device.create_command_encoder(&Default::default());
             let there = f.beat(&card, &pool, &mut scene, &mut encoder, 1.0 / 60.0).expect("a beat");
             assert!(there && scene.draw(&card.queue, &mut encoder, None, None));
@@ -237,7 +237,7 @@ fn a_recorded_walk_and_flight_end_at_the_same_place() {
         f.go(&hands, 0.5, 1.0 / 60.0);
     }
     let (kept, first) = (f.kept(), f.at);
-    assert_eq!(kept.len(), 7200 * 49, "two beats a frame, kept");
+    assert_eq!(kept.len(), 7200 * sim::beat::BYTES, "two beats a frame, kept");
     let mut again = begun(&card);
     again.play(&kept);
     println!("{:.1} m up at its end, {:.0} m from the gate", first.y, again.over.radius() * (1.0 - first.up[1] * first.up[1]).max(0.0).sqrt());

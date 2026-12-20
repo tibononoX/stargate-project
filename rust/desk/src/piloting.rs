@@ -1,0 +1,163 @@
+//! The puddle jumper over a world flown over: parked by its gate, sat in and flown by `sim::flying`, which is told each beat the world it is by
+//! (its pull, its air, its sea, its turning), the land under it as it is drawn, and the sky's bodies where they are. The eye from its pilot's
+//! seat. Its model is not drawn yet, nor its cabin walked in: one sits in it from beside it.
+use std::cell::{Cell, RefCell};
+
+use rules::heavens::Round;
+use sim::drive::{GroundFrame, ground_frame_of};
+use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
+use sim::ship::{Ask, Body, FLIGHT, LONG, STANDS, WIDE, out_of};
+use sim::space::{self, Which};
+use sim::views::{COCKPIT, Follow, eye_turn, followed, foot_of, ways_in};
+use world::moment::{At, Chart, Over};
+use world::worlds::Squares;
+
+/// Where it is parked, on the gate's chart, m, and how it is turned: its nose along -z, its ramp towards the gate's front (today's
+/// `SHIP_SPOT`).
+pub const SPOT: ([f64; 2], f64) = ([11.0, 2.0], core::f64::consts::PI);
+/// The pilot's eyes in its own frame (port, up, nose), m: his hips on the seat as today's has them, and so far over them till his body is
+/// moved.
+const EYES: [f64; 3] = [0.56, 0.778_917_164_687_865_8 + 0.62, 1.586_673_821_927_888_6 + 0.05];
+/// One sits in it from so near its middle, m; standing up, one is so far behind its ramp's end.
+pub const REACH: f64 = 8.0;
+const BEHIND: f64 = LONG / 2.0 + 2.42 + 3.0;
+/// The earth's pull, m/s².
+const G: f64 = 9.806_65;
+
+pub struct Piloting {
+    pub flying: Flying,
+    /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
+    /// new one.
+    up: [f64; 3],
+    chart: Chart,
+    cockpit: Option<Follow>,
+    bodies: Vec<space::Body>,
+    grounds: Vec<(Which, GroundFrame)>,
+}
+impl Piloting {
+    /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
+    pub fn parked(chart: &Chart, radius: f64, ground: impl Fn(f64, f64) -> f64) -> Piloting {
+        let ([x, z], yaw) = SPOT;
+        let (sin, cos) = (yaw.sin(), yaw.cos());
+        let mut high = f64::NEG_INFINITY;
+        for i in 0..=4 {
+            for j in 0..=8 {
+                let (a, b) = (WIDE * (f64::from(i) / 4.0 - 0.5), LONG * (f64::from(j) / 8.0 - 0.5));
+                high = high.max(ground(x + cos * a + sin * b, z - sin * a + cos * b));
+            }
+        }
+        let flying = Flying::new(Body::parked([x, high, z], yaw));
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES) }
+    }
+    /// The sky's bodies as it was last told them, the planet first.
+    pub fn bodies(&self) -> &[space::Body] {
+        &self.bodies
+    }
+    /// How far a place of the chart is from its middle, m, level.
+    pub fn off(&self, [x, z]: [f64; 2]) -> f64 {
+        let at = self.flying.ship.at;
+        (x - at[0]).hypot(z - at[2])
+    }
+    /// Where one stands up from it: behind its ramp's end, down its middle, on the chart.
+    pub fn beside(&self) -> [f64; 2] {
+        let b = &self.flying.ship;
+        let p = out_of(&sim::ship::matrix_of(b.q), [0.0, 0.0, -BEHIND]);
+        [b.at[0] + p[0], b.at[2] + p[2]]
+    }
+    /// A beat of it: `ask`, what is asked of it (none unless one pilots it), its throttle's setting; `still`: its world's clock held.
+    pub fn beat(&mut self, over: &mut Over, squares: &Squares, (ask, throttle): (Ask, f64), still: bool, step: f64) {
+        let (place, chart) = (over.place().clone(), over.under.chart);
+        let r = place.globe.radius;
+        self.rechart(&chart, r);
+        told(&over.light.sky.system, &over.light.hour.heavens, r, &mut self.bodies, &mut self.grounds);
+        let facts = &place.mapped.facts;
+        let env = &place.gate.env;
+        let day = env.day.locked.map_or(env.day.minutes, |_| rules::calendar::year_of(env, facts.seed).hours * 60.0) * 60.0 * rules::ephemeris::EARTH_PACE;
+        let way = if facts.body.retrograde { -1.0 } else { 1.0 };
+        let turns = if still { 0.0 } else { way * core::f64::consts::TAU / day };
+        let axis = rules::heavens::gate_basis(place.gate.place.latitude, place.gate.place.facing)[2];
+        let sea = over.under.sea();
+        let air = sim::air::air_of(&env.atmosphere, rules::environment::surface_temperature(env), facts.body.scale_height);
+        let here = Here { gravity: facts.body.gravity * G, radius: r, sea: sea.unwrap_or(0.0), air, highest: over.land.bounds.highest.max(0.0), spin: axis.map(|c| c * turns) };
+        // (Where its squares are not there yet, the ground as it last was.)
+        let (under, last) = (RefCell::new(&mut over.under), Cell::new(self.flying.ship.at[1] - STANDS));
+        let ground = |x: f64, z: f64| {
+            if let Some(g) = under.borrow_mut().bed(chart.way([x, z], r), squares) {
+                last.set(g);
+            }
+            last.get()
+        };
+        let radio = |x: f64, z: f64| sea.map_or_else(|| ground(x, z), |s| ground(x, z).max(s));
+        let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
+        let land = Land { ground: &ground, radio: &radio, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
+        beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &FLIGHT });
+        let at = self.flying.ship.at;
+        self.up = chart.way([at[0], at[2]], r);
+        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, 1.0));
+    }
+    /// The chart laid anew under it: where it is on the new one, its turn and its speed told there.
+    fn rechart(&mut self, chart: &Chart, r: f64) {
+        if self.chart == *chart {
+            return;
+        }
+        let (was, now) = (self.chart.frame(self.up), chart.frame(self.up));
+        let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let turned = (-dot(now[2], was[0])).atan2(dot(now[0], was[0]));
+        self.flying.ship = sim::aloft::carried(&self.flying.ship, chart.flat(self.up, r), -turned);
+        self.chart = *chart;
+    }
+    /// The eye from its pilot's seat, his head turned so far from ahead (round, down): where it is and how it looks, the jumper's turn and
+    /// its speeding up felt very faintly.
+    pub fn eye(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2]) -> At {
+        let b = &self.flying.ship;
+        let [port, up, nose] = ways_in(self.cockpit.map_or(b.q, |c| c.q));
+        let along = |[x, y, z]: [f64; 3]| [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z);
+        let (foot, shove) = (foot_of(b), self.cockpit.map_or([0.0; 3], |c| c.shove));
+        let seat = out_of(&sim::ship::matrix_of(b.q), EYES);
+        let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k]);
+        let [yaw, pitch, roll] = eye_turn(along([-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()]), along([-yaw.cos(), 0.0, -yaw.sin()]));
+        At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
+    }
+}
+/// The sky's bodies as play meets them (today's `bodiesOf`), the planet first, and each moon's ground as it lies (`moonGroundsOf`): its axis
+/// and its face to what it goes round.
+fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
+    bodies.clear();
+    grounds.clear();
+    let id = |body: usize| Some(body as u32);
+    let scaled = |way: [f64; 3], far: f64| way.map(|c| c * far);
+    bodies.push(space::Body { key: Which::Home, id: id(system.me), at: [0.0; 3], radius, mass: system.mass, sphere: system.sphere });
+    bodies.push(space::Body { key: Which::Sun, id: None, at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
+    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: None, at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
+    if let (Some(g), Some(now)) = (&system.giant, &h.giant) {
+        bodies.push(space::Body { key: Which::Giant, id: id(g.body), at: now.at, radius: g.radius, mass: g.mass, sphere: g.sphere });
+    }
+    bodies.extend(h.planets.iter().map(|p| space::Body { key: Which::Planet(p.index as u8), id: id(p.body), at: scaled(p.way, p.far), radius: p.radius, mass: p.mass, sphere: p.sphere }));
+    let mut counts = [0u8; 64];
+    for m in &h.moons {
+        let (slot, round) = match m.of {
+            Round::Home => (0, [0.0; 3]),
+            Round::Planet(p) => (1 + h.planets[p].index.min(61), scaled(h.planets[p].way, h.planets[p].far)),
+            Round::Giant => (63, h.giant.map_or([0.0; 3], |g| g.at)),
+        };
+        let key = match m.of {
+            Round::Home => Which::Moon(counts[slot]),
+            Round::Planet(p) => Which::PlanetMoon(h.planets[p].index as u8, counts[slot]),
+            Round::Giant => Which::GiantMoon(counts[slot]),
+        };
+        counts[slot] += 1;
+        if bodies.len() < sim::flying::BODIES {
+            bodies.push(space::Body { key, id: id(m.body), at: m.at, radius: m.radius, mass: m.mass, sphere: 0.0 });
+            // (Its face to what it goes round: the way there, square to its axis.)
+            let to = [round[0] - m.at[0], round[1] - m.at[1], round[2] - m.at[2]];
+            let k = m.axis[0] * to[0] + m.axis[1] * to[1] + m.axis[2] * to[2];
+            let face = [0, 1, 2].map(|i| to[i] - m.axis[i] * k);
+            let l = match (face[0] * face[0] + face[1] * face[1] + face[2] * face[2]).sqrt() {
+                0.0 => 1.0,
+                l => l,
+            };
+            grounds.push((key, ground_frame_of(m.axis, face.map(|c| c / l))));
+        }
+    }
+}
