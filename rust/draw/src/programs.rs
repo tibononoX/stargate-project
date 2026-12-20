@@ -360,9 +360,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         format: pictures::made(r).map_or(pictures::DEEP, |m| m.format),
         // (What lies over the land is told at no depth: it is drawn where something is nearer.)
         depth_write_enabled: Some(matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay")),
-        depth_compare: Some(if base == "lay" {
-            C::Always
-        } else if base == "over" {
+        depth_compare: Some(if base == "over" {
             C::Less
         } else if base == "trees" {
             // (Lit where its own depth, drawn first, is the nearest.)

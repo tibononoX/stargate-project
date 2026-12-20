@@ -107,4 +107,4 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | puffs0.airless | 1268 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
 | puffs1.living | 1404 | bound, horizon, made/air, made/airNear, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/light, made/pass_puffs, made/pass_puffs_corners, made/sky, pass/puffs, pass/puffs_corners, piece, world |
 | puffs1.airless | 1268 | bound, horizon, made/blocks, made/crowns, made/flora, made/groundPaint, made/inputs, made/pass_puffs, made/pass_puffs_corners, made/sky, no_air, pass/puffs, pass/puffs_corners, piece |
-| lay | 20 | horizon, pass/lay, pass/unit_corners |
+| lay | 28 | horizon, pass/lay, pass/unit_corners |

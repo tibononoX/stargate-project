@@ -20,7 +20,7 @@ pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindG
                 What::Sampler(compares) => T::Sampler(if compares { S::Comparison } else { S::Filtering }),
                 What::Picture(shape, of) => T::Texture {
                     sample_type: match of {
-                        Of::Depth => Sample::Depth,
+                        Of::Depth | Of::Samples => Sample::Depth,
                         Of::Whole => Sample::Uint,
                         Of::Broken => Sample::Float { filterable: true },
                     },
@@ -30,7 +30,7 @@ pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindG
                         Shape::Cube => D::Cube,
                         Shape::D3 => D::D3,
                     },
-                    multisampled: false,
+                    multisampled: of == Of::Samples,
                 },
             },
             count: None,

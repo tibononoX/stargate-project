@@ -30,6 +30,8 @@ pub enum Of {
     Broken,
     Whole,
     Depth,
+    /// A depth of several samples a pixel.
+    Samples,
 }
 
 pub struct Program {

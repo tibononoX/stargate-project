@@ -23,6 +23,7 @@ fn binds(p: &Parsed, groups: std::ops::Range<u32>, into: &mut BTreeMap<(u32, u32
                     _ => return Err(format!("{name}: a picture of {dim:?}")),
                 };
                 let of = match class {
+                    ImageClass::Depth { multi: true } => "Samples",
                     ImageClass::Depth { .. } => "Depth",
                     ImageClass::Sampled { kind: naga::ScalarKind::Uint, .. } => "Whole",
                     ImageClass::Sampled { .. } => "Broken",

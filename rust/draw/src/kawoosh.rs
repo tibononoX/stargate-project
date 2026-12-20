@@ -13,6 +13,7 @@ use crate::programs::Made;
 pub const BLOCK: &str = "pff";
 pub const GAIN: &str = "lyd";
 pub const PICTURE: &str = "u_picture";
+pub const NEAR: &str = "u_plumeDeep";
 /// Its own depth; so many samples a pixel.
 pub const DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const SAMPLES: u32 = 4;
@@ -86,10 +87,11 @@ impl crate::scene::Scene {
         };
         use wgpu::TextureUsages as U;
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
-        let samples = [made("the kawoosh's cover", FORMAT, SAMPLES, U::RENDER_ATTACHMENT), made("its colour", FORMAT, SAMPLES, U::RENDER_ATTACHMENT), made("its depth", DEEP, SAMPLES, U::RENDER_ATTACHMENT)];
+        let samples = [made("the kawoosh's cover", FORMAT, SAMPLES, U::RENDER_ATTACHMENT), made("its colour", FORMAT, SAMPLES, U::RENDER_ATTACHMENT), made("its depth", DEEP, SAMPLES, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING)];
         let both = U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST;
         let (aside, plume) = (made("its picture, as drawn", FORMAT, 1, both), made(PICTURE, FORMAT, 1, both));
         self.data.pictures.insert(PICTURE.to_string(), view(&plume));
+        self.data.pictures.insert(NEAR.to_string(), view(&samples[2]));
         let (aside_view, source) = (view(&aside), Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] });
         let group = |name: &str, from: &Source| -> Result<wgpu::BindGroup, String> {
             let (Some(layout), Some(binds)) = (self.programs.own.get(name), self.programs.binds.get(name)) else { return Err(format!("{name}: no such program")) };

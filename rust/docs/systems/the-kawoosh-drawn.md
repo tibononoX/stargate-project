@@ -16,7 +16,7 @@ The unstable vortex bursting out of the opening gate, on the card: drawn apart a
 
 **Door**: `draw::kawoosh`: `put` (a uniform laid by today's name), `BLOCK`, `GAIN`, `PICTURE`, `DEEP`, `SAMPLES`; `Scene::kawoosh_put`, `kawoosh_has`, `kawoosh_begun`, `kawoosh_places`, `kawoosh_drawn`, `kawoosh_resolved`, `kawoosh_laid`; `desk::kawooshed`: `Kawooshed` (`beat`), `see_of`.
 
-Door sum: `958e91f5`
+Door sum: `60262525`
 
 ## In and out
 
@@ -24,7 +24,7 @@ In: the gate's passage and what shows of its opening, the world's clock, how the
 
 ## How it is built
 
-Today's kawoosh program translated (`puffs`: `worlds/places/vortex-puffs`, block `pff`, struct `Puffs`; whether it draws its puffs a whole number, a block holding no yes or no), made twice: `puffs0`, its first pass (nothing written but its depth, how much of a pixel is covered taken from its cover's alpha), and `puffs1`, its colour where that depth is. Each draw call of today's list is a pass of its own on the card, its block written before it: six a frame. The samples' colour is brought to one sample each pass; then smeared by the horizon's `smear` program into the picture laid, or copied there. `lay` is today's `LAY`, written by hand. `Kawooshed` runs today's list (`sim::vortex::told::vortex`) and gives it the view's matrix as today's has it (`see_of`), which its smear grows from.
+Today's kawoosh program translated (`puffs`: `worlds/places/vortex-puffs`, block `pff`, struct `Puffs`; whether it draws its puffs a whole number, a block holding no yes or no), made twice: `puffs0`, its first pass (nothing written but its depth, how much of a pixel is covered taken from its cover's alpha), and `puffs1`, its colour where that depth is. Each draw call of today's list is a pass of its own on the card, its block written before it: six a frame. The samples' colour is brought to one sample each pass; then smeared by the horizon's `smear` program into the picture laid, or copied there. `lay` is today's `LAY`, written by hand, but at a depth: the nearest of the kawoosh's four samples of the pixel (`u_plumeDeep`), so that what the view has nearer hides it; today's draws the person, the gate, the land, the things and the grass again into the kawoosh's own depth for that. `Kawooshed` runs today's list (`sim::vortex::told::vortex`) and gives it the view's matrix as today's has it (`see_of`), which its smear grows from.
 
 ## What is modular
 
@@ -45,4 +45,4 @@ A picture of at most 1,100,000 px of four samples while it is out (some two seco
 
 ## State
 
-Written on 2026-12-20 (phase 6, step e). Seen on world 3000, 1.5 s after the dome: a body of water out of the gate towards the eye. **Not compared with today's yet** (at the phase's end). Not yet: what hides it (the gate's pieces and the sheet's place drawn into its depth: it shows over the ring and the land), its bubbles under the sea, its first frames' warming, its light in the bloom.
+Written on 2026-12-20 (phase 6, step e). Seen on world 3000, 1.5 s after the dome: a body of water out of the gate towards the eye. **Not compared with today's yet** (at the phase's end). Seen from the side: a jet along the gate's axis, gone 2.3 s after the dome. Not yet: the sheet's place in its depth (what of it is behind the gate's plane is not cut), its bubbles under the sea, its first frames' warming, its light in the bloom.

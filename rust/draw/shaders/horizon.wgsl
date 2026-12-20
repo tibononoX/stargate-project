@@ -58,6 +58,13 @@ struct PuffSeen {
 // The kawoosh's picture laid over the view: how strong, and the picture.
 @group(3) @binding(84) var<uniform> lyd: vec4f;
 @group(3) @binding(85) var u_picture: texture_2d<f32>;
+// How near the kawoosh is, each sample of each pixel of its picture.
+@group(3) @binding(86) var u_plumeDeep: texture_depth_multisampled_2d;
+// A colour over the view, at a depth of its own.
+struct LaidOut {
+  @location(0) o: vec4f,
+  @builtin(frag_depth) deep: f32,
+}
 // What the kawoosh's pixels give: how much of each they cover, and their colour.
 struct PuffOut {
   @location(0) cover: vec4f,

@@ -26,7 +26,7 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 
 **Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`; `Dxil`; `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
 
-Door sum: `15b6bb95`
+Door sum: `930ebf47`
 
 ## In and out
 
