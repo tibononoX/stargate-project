@@ -36,6 +36,7 @@ pub mod reports;
 pub mod shot;
 pub mod start;
 pub mod told;
+pub mod tripping;
 pub mod turfed;
 pub mod underfoot;
 pub mod walking;

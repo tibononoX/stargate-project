@@ -142,6 +142,12 @@ impl Flown {
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
         let things = (!self.bare).then(|| self.forest.things());
+        // (Between two gates nothing of one's own moves; out of the one there, forward by oneself till right in front of it.)
+        if self.trip.going() {
+            return;
+        }
+        let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
+        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         self.at = self.walking.step((&place, squares, &mut self.over.under), things, &self.at, &asked, BEAT);
     }

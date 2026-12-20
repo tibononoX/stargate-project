@@ -14,6 +14,7 @@ pub mod gating;
 pub mod horizon;
 pub mod met;
 pub mod near;
+pub mod passing;
 pub mod ship;
 pub mod space;
 pub mod views;

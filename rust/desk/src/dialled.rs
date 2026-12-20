@@ -12,8 +12,18 @@ use crate::gated::Doing;
 /// A key every so long, ms, where a whole address is dialled at once (`--dialled`).
 pub const EVERY: f64 = 1500.0;
 
+/// Where a wormhole leads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leads {
+    pub from: u32,
+    pub planet: u32,
+    pub seed: u32,
+    pub ready: bool,
+}
 pub struct Dialled {
     pub machine: Dialling,
+    /// Which planet of its book one is on.
+    pub here: u32,
     gating: Gating,
     /// A whole address to dial at the first frame: so long ago, ms, its first key was pressed.
     ago: Option<f64>,
@@ -23,20 +33,31 @@ pub struct Dialled {
 impl Dialled {
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed, &BOOK), gating: Gating::default(), ago, moves: None }
+        Dialled { machine: Dialling::new(seed, &BOOK), here: HERE, gating: Gating::default(), ago, moves: None }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows.
     pub fn beat(&mut self, keys: &[DhdKey], now: f64) -> (Doing, Look) {
         if let Some(ago) = self.ago.take() {
-            self.machine.dial(HERE, HERE + 1, now - ago, EVERY);
+            self.machine.dial(self.here, HERE + 1, now - ago, EVERY);
         }
         self.machine.tick(now);
-        let gate = self.machine.gate(HERE);
+        let gate = self.machine.gate(self.here);
         let moves = self.gating.step(gate.as_ref(), DialMode::Dhd, &TIMINGS, now, now);
         let pose = self.gating.pose(now);
         let doing = Doing { ring: pose.ring, lock_top: pose.lock_top, lock_bottom: pose.lock_bottom, lit: moves.lit as i32, lock_lit: moves.lock_lit };
         self.moves = Some(moves);
         (doing, look_of(keys, gate.as_ref(), ""))
+    }
+    /// Where its open wormhole leads, going out: the planet there in its book, its world's seed, whether it takes one yet.
+    pub fn leads(&self) -> Option<Leads> {
+        let gate = self.machine.gate(self.here)?;
+        let planet = gate.peer.filter(|_| gate.direction == Some(rules::gate::Direction::Outbound))?;
+        let wormhole = self.moves.and_then(|m| m.wormhole)?;
+        Some(Leads { from: self.here, planet, seed: self.machine.seed_of(planet)?, ready: wormhole.ready })
+    }
+    /// The same machine, for one who went through to that planet of its book: its gate there, as it is.
+    pub fn there(self, planet: u32) -> Dialled {
+        Dialled { machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None }
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`). `open`: how
     /// open the eye is; `glow`: its surface's own light.
@@ -52,7 +73,7 @@ impl Dialled {
         if !forms::dhd::place::at_dhd(&place, [eye[0], eye[1] - sim::foot::TALL - high, eye[2]]) {
             return;
         }
-        if let Some(event) = sim::dhd_use::part_on(eye, ahead, &place, keys).and_then(|part| sim::dhd_use::pressed(part, keys, HERE)) {
+        if let Some(event) = sim::dhd_use::part_on(eye, ahead, &place, keys).and_then(|part| sim::dhd_use::pressed(part, keys, self.here)) {
             self.machine.act(&event, now);
         }
     }

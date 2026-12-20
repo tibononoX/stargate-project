@@ -78,10 +78,10 @@ impl Flown {
         o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
         // Its frame takes the jumper: only one that is ready.
         let Some((ahead, to)) = o.near.iter().find(|n| n.takes).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
-        self.over_to(card, pool, scene, ahead, &to)
+        self.over_to(card, pool, scene, ahead, Some(&to))
     }
-    /// Over to the world made ahead (`to`, among the bodies of the sky left): its sky, its land and its scene this one's from now on.
-    fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: &space::Body) -> Result<(), String> {
+    /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
+    pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let Ahead { id, world, over, scene: next } = ahead;
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
@@ -89,8 +89,17 @@ impl Flown {
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
-        self.others.held.push(Held { id: was, world: left });
-        self.others.lands.clear();
+        if to.is_some() {
+            self.others.held.push(Held { id: was, world: left });
+            self.others.lands.clear();
+        } else {
+            // (Through a gate: another system, none of this one's worlds near it.)
+            for h in self.others.held.drain(..) {
+                self.made.let_go(h.world);
+            }
+            self.made.let_go(left);
+            self.others = Others { gone: self.others.gone, ..Default::default() };
+        }
         if let Some(g) = &old.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
@@ -104,7 +113,7 @@ impl Flown {
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
-        if let Some(ship) = &mut self.ship
+        if let (Some(ship), Some(to)) = (&mut self.ship, to)
             && ship.over_to(to, axes, &mut self.over, squares, self.still)
         {
             self.at = ship.eye(&self.over.under.chart, self.over.radius(), [0.0; 2]);

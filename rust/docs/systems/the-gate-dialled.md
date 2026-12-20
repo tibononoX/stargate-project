@@ -21,7 +21,7 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 
 **Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `light`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `3b63752d`
+Door sum: `4dc813e6`
 
 ## In and out
 

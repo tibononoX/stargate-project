@@ -32,6 +32,8 @@ pub struct Flown {
     pub walks: bool,
     /// Who walks, while on foot.
     pub(crate) walking: crate::walking::Walking,
+    /// From world to world through the gate.
+    pub trip: crate::tripping::Trip,
     /// Its beats, and what was asked in each while that is kept.
     pub(crate) paced: crate::beats::Paced,
     /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
@@ -52,7 +54,7 @@ pub struct Flown {
     /// Its trees, grown as it is flown over.
     pub(crate) forest: crate::forest::Forest,
     /// Its gate, once it is first seen on its own world.
-    pub(crate) gated: Option<crate::gated::Gated>,
+    pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
     pub(crate) dialled: Option<f64>,
     /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
@@ -89,7 +91,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), others: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -125,6 +127,7 @@ impl Flown {
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.others(card, pool, scene)?;
+        self.trip(card, pool, scene)?;
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
@@ -163,6 +166,15 @@ impl Flown {
                 self.over.light.crowns = Some(c);
             }
         }
+        Ok(there)
+    }
+    /// A frame of it without a window, `s` seconds on: its beat, sent to the card and waited for.
+    pub fn frame(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, s: f64) -> Result<bool, String> {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let there = self.beat(card, pool, scene, &mut encoder, s)?;
+        card.queue.submit([encoder.finish()]);
+        scene.sent(&mut self.over.back);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         Ok(there)
     }
     /// The seconds since it was last asked.
