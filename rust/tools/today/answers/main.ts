@@ -41,6 +41,11 @@ if (first === 'world') {
   rules(new Out(folder), body ? 400 : 4000);
   // (A few kept in the repository, for the tests where the rest is not: GitHub's.)
   if (!body && KEPT.includes(Number(seed))) rules(new Out(join(top, 'rust/world/tests/given/today')), 300);
+} else if (first === 'trees') {
+  // (The plants alone, again: `... main.ts trees [folder]`. Their code is the same since the commit, though other rules have changed.)
+  const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', 'web/src/tuner/trees', 'web/src/tuner/camera/worldTrees.ts'], { cwd: top, encoding: 'utf8' }).stdout.trim();
+  if (changed) throw new Error(`the trees are not those of ${COMMIT}:\n${changed}`);
+  (await import('./trees.ts')).trees(new Out(resolve(top, folder)), 60);
 } else {
   const changed = spawnSync('git', ['diff', '--stat', COMMIT, '--', ...RULES], { cwd: top, encoding: 'utf8' }).stdout.trim();
   if (changed) throw new Error(`the rules are not those of ${COMMIT}:\n${changed}`);

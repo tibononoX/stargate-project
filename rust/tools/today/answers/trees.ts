@@ -16,9 +16,13 @@ const SIZE = 24;
 
 export function trees(out: Out, many: number): void {
   const put = out.lines('trees');
+  // (Each species whole, all its numbers: what its trees are grown, meshed and coloured by. `species.jsonl`.)
+  whole = out.lines('species');
   const grown = Array.from({ length: 10 * many }, (_, k) => k + 1).filter((s) => starSystem(seededPlanet(s), s).planet.life === 'complex').slice(0, many);
   for (const seed of new Set([...STORED, ...grown])) put(treesIn(seed));
 }
+
+let whole: (line: unknown) => void = () => {};
 
 function treesIn(seed: number) {
   const env = seededPlanet(seed);
@@ -29,6 +33,7 @@ function treesIn(seed: number) {
   const told = { seed, size: SIZE, forms: bits, tall, bulges: bulgeNumbers(bulgesFor(seed)), covers: Array.from(coversOf(map), (c) => COVERS[c] ?? null) };
   if (map.kit.noPlants > 0.5) return { ...told, none: true };
   const t = treesOf(map, bits, seed, env, system, body);
+  for (const [kind, species] of Object.entries(t.species)) whole({ world: seed, kind, species });
   return {
     ...told, world: t.world, roles: rolesOf(map, bits), species: Object.entries(t.species).map(([kind, s]) => [kind, speciesTold(s)]),
     shares: t.shares, reach: t.reach, foot: t.foot, ancient: t.ancient, dead: t.dead,
