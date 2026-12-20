@@ -55,6 +55,36 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.push((Part::HeadGlow, &head));
     all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
 }
+/// The windshield's signs' picture (`told::GLYPH_BOX`), a byte a pixel, its rows as the outlines' places give them: each sign filled by the
+/// even-odd rule, its edges as much as they cover (four rows of samples a pixel, its ends where they fall), as a browser's canvas fills them.
+fn glyph_picture() -> Vec<u8> {
+    use forms::jumper::told::{GLYPH_BOX, glyph_px, glyphs};
+    let [w, h] = GLYPH_BOX.px;
+    let mut cover = vec![0f32; w * h];
+    for g in glyphs() {
+        let rings: Vec<Vec<[f64; 2]>> = std::iter::once(&g.outline).chain(g.hole.as_ref()).map(|r| r.iter().map(|p| glyph_px(*p)).collect()).collect();
+        let lo = rings.iter().flatten().map(|p| p[1]).fold(f64::INFINITY, f64::min).max(0.0) as usize;
+        let hi = (rings.iter().flatten().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max).ceil() as usize).min(h);
+        for row in lo..hi {
+            for s in 0..4 {
+                let y = row as f64 + (f64::from(s) + 0.5) / 4.0;
+                let mut xs: Vec<f64> = rings.iter().flat_map(|r| (0..r.len()).filter_map(move |i| {
+                    let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                    ((a[1] <= y) != (b[1] <= y)).then(|| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                })).collect();
+                xs.sort_by(f64::total_cmp);
+                for pair in xs.chunks_exact(2) {
+                    let (from, to) = (pair[0].clamp(0.0, w as f64), pair[1].clamp(0.0, w as f64));
+                    for x in from.floor() as usize..(to.ceil() as usize).min(w) {
+                        let part = (to.min(x as f64 + 1.0) - from.max(x as f64)).max(0.0);
+                        cover[row * w + x] += part as f32 / 4.0;
+                    }
+                }
+            }
+        }
+    }
+    cover.iter().map(|c| (c.min(1.0) * 255.0).round() as u8).collect()
+}
 /// Today's view matrix, columns first: from the chart to the window, by the eye's place and axes and a metre's pixels a metre off.
 fn see_of(s: &Seen) -> [f64; 16] {
     let [right, up, back] = s.axes;
@@ -84,7 +114,7 @@ impl Shipped {
         if !self.given[level] || !scene.ship_has() {
             let all = meshes(level, ship);
             let given: Vec<(usize, &[f32], &[u32])> = all.iter().map(|(k, c, t)| (*k, &c[..], &t[..])).collect();
-            scene.ship_put(by, &given, &vec![0; (draw::ship::GLYPHS_PX[0] * draw::ship::GLYPHS_PX[1]) as usize])?;
+            scene.ship_put(by, &given, &glyph_picture())?;
             self.given[level] = true;
         }
         let mut failed = None;
