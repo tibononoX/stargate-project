@@ -50,6 +50,8 @@ pub struct Scene {
     pub(crate) aside: Aside,
     /// A world's trees on the card, and those standing in view.
     pub trees: crate::trees::Trees,
+    /// What lies among the trees: the kinds' models, those lying this frame.
+    pub things: crate::strewn::Things,
     /// The sun's maps of the trees, once they are drawn.
     pub(crate) suns: Option<crate::suns::Suns>,
     /// Whether none of the land is waited for: what is painted of it before may have holes (the near ground's rings).
@@ -101,6 +103,7 @@ impl Scene {
             trees: Default::default(),
             pictured: None,
             suns: None,
+            things: Default::default(),
             land_whole: true,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));

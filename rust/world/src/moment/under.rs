@@ -36,11 +36,14 @@ pub struct Under {
     reader: Ground,
     /// Each slot's square, since when.
     came: Vec<(Option<TileKey>, f64)>,
+    /// Its rocks' paint, by its bedrock: worked out once.
+    paint: super::things::Paint,
 }
 impl Under {
     pub fn new(place: Arc<Placed>) -> Under {
         let reader = Ground::new(place.mapped.map.size);
-        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES] }
+        let paint = super::things::Paint::of(&place);
+        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES], paint }
     }
     pub fn radius(&self) -> f64 {
         self.place.globe.radius
@@ -84,6 +87,7 @@ impl Under {
         (f.u_chart, f.u_origin) = (turn, turn);
         let [x, z] = self.chart.flat(at.up, r).map(|v| v as f32);
         (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
+        self.paint.give(&self.place, &self.chart, at, v, [x, z], f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);

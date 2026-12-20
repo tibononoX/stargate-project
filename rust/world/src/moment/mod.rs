@@ -2,6 +2,7 @@
 mod light;
 mod place;
 pub mod suns;
+mod things;
 mod under;
 
 use std::sync::Arc;

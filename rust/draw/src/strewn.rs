@@ -30,3 +30,92 @@ impl crate::scene::Scene {
         self.regroup(device)
     }
 }
+
+/// A thing lying: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its ground's slope along x and z; its kind,
+/// its cover with its half of the planet and how snow lies there, its year's mean warmth and half its swing.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, base::bytemuck::Pod, base::bytemuck::Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Lain {
+    pub place: [f32; 4],
+    pub how: [f32; 4],
+    pub own: [f32; 4],
+}
+/// The things of one kind among those lying: where they begin and how many.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Lot {
+    pub kind: usize,
+    pub first: u32,
+    pub count: u32,
+}
+/// A kind's model on the card: its corners (nine numbers each), which makes each corner of each triangle (none: three corners a triangle, in turn).
+struct Model {
+    corners: wgpu::Buffer,
+    index: Option<wgpu::Buffer>,
+    count: u32,
+}
+/// The kinds' models, and the things lying this frame, by lots of a kind.
+#[derive(Default)]
+pub struct Things {
+    models: Vec<Option<Model>>,
+    lying: Option<wgpu::Buffer>,
+    lots: Vec<Lot>,
+}
+impl Things {
+    /// A kind's model put on the card.
+    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Option<&[u16]>) {
+        use base::bytemuck::cast_slice;
+        if self.models.len() <= kind {
+            self.models.resize_with(kind + 1, || None);
+        }
+        let made = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
+        // (A list of whole 16 bits numbers is told in fours of bytes.)
+        let padded: Option<Vec<u16>> = triangles.map(|t| t.iter().copied().chain(core::iter::repeat_n(0, t.len() % 2)).collect());
+        self.models[kind] = Some(Model {
+            corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX),
+            index: padded.as_ref().map(|t| made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX)),
+            count: triangles.map_or(corners.len() / 9, <[u16]>::len) as u32,
+        });
+    }
+    pub fn has(&self, kind: usize) -> bool {
+        self.models.get(kind).is_some_and(Option::is_some)
+    }
+    /// Those lying this frame, sorted by kind: `lots` says where each kind's begin among `all`.
+    pub fn lie(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Lain], lots: &[Lot]) {
+        let bytes: &[u8] = base::bytemuck::cast_slice(all);
+        if self.lying.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
+            self.lying = Some(device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("the things lying"),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 14),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        if let Some(b) = self.lying.as_ref().filter(|_| !bytes.is_empty()) {
+            queue.write_buffer(b, 0, bytes);
+        }
+        self.lots.clear();
+        let models = &self.models;
+        self.lots.extend(lots.iter().filter(|l| l.count > 0 && models.get(l.kind).is_some_and(Option::is_some)));
+    }
+    /// How many lie drawn, and in how many draws.
+    pub fn count(&self) -> (u32, usize) {
+        (self.lots.iter().map(|l| l.count).sum(), self.lots.len())
+    }
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(lying) = &self.lying else { return };
+        let each = size_of::<Lain>() as u64;
+        for l in &self.lots {
+            let Some(Some(m)) = self.models.get(l.kind) else { continue };
+            p.set_vertex_buffer(0, m.corners.slice(..));
+            p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
+            match &m.index {
+                Some(index) => {
+                    p.set_index_buffer(index.slice(..), wgpu::IndexFormat::Uint16);
+                    p.draw_indexed(0..m.count, 0, 0..l.count);
+                }
+                None => p.draw(0..m.count, 0..l.count),
+            }
+        }
+    }
+}

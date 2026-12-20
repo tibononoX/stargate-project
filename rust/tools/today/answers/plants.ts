@@ -8,6 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { ballOf, KINDS as THINGS, PLANTS, plantOf, scaleOf, thingMesh, type Plant } from '../../../../web/src/tuner/camera/things.ts';
 import { BIG, classOf, ROOMS, SIZED, wideOf } from '../../../../web/src/tuner/camera/thingPlaces.ts';
 import { STRIDE } from '../../../../web/src/tuner/trees/make.ts';
+import { KINDS as FLORA, type Look } from '../../../../web/src/tuner/trees/kinds.ts';
+import { meanLeafOf, pictureLook, plantLooks, speckLooks } from '../../../../web/src/tuner/camera/plants.ts';
+import { formsOf } from '../../../../web/src/tuner/camera/forms.ts';
 import type { Out } from './out.ts';
 
 const fnv = (bytes: Uint8Array) => {
@@ -83,6 +86,14 @@ function written(o: Record<string, unknown>, shape: { name: string; maybe: strin
   return `${shape.name} { ${parts.join(', ')}, ..Default::default() }`;
 }
 
+/** A moment of a plant's year as the Rust writes it. */
+const look = (l: Look) => {
+  const bit = (b: Look['bloom']) => (b ? `Some((${v3(b.colour)}, ${num(b.share)}))` : 'None');
+  return `Look { tone: [${v3(l.tone[0])}, ${v3(l.tone[1])}], leaves: ${num(l.leaves)}, bloom: ${bit(l.bloom)}, fruit: ${bit(l.fruit)}, on_buds: ${l.onBuds ? 'true' : 'false'} }`;
+};
+/** Which of a world's flowers' colours each flowering plant takes (today's plants.ts BLOOM_OF), by its place among cup, globe, umbel, blossom. */
+const BLOOM_OF: Record<string, number> = { yellow: 0, orange: 1, white: 2, spike: 1 };
+
 export async function plants(out: Out, top: string): Promise<void> {
   const put = out.lines('plants');
   const asked = await calls(top);
@@ -92,8 +103,18 @@ export async function plants(out: Out, top: string): Promise<void> {
     const shape = SHAPES[call.maker];
     if (!shape) throw new Error(`${kind}: made by ${call.maker}, which the Rust has not`);
     put({ kind, flora: PLANTS[kind], maker: call.maker, seed: call.seed, scale: scaleOf(kind), full: told(tree.full), mid: told(tree.mid), bark: tree.bark, crown: tree.crown, crownSize: tree.crownSize, centre: tree.centre, radius: tree.radius });
-    rows.push(`        Kind { name: "${kind}", seed: ${num(call.seed)}, scale: ${num(scaleOf(kind))}, made: Made::${shape.name}(${written(call.o, shape, kind)}) },`);
+    rows.push(`        Kind { name: "${kind}", seed: ${num(call.seed)}, scale: ${num(scaleOf(kind))}, made: Made::${shape.name}(${written(call.o, shape, kind)}), year: [${(FLORA[PLANTS[kind]].year as readonly Look[]).map(look).join(', ')}], bloom: ${kind in BLOOM_OF ? `Some(${BLOOM_OF[kind]})` : 'None'} },`);
   }
+  // (Their year: each one's look at some moments, in the north and half a year on, in a world's flowers' colours; their pictures' numbers then; the
+  // mean of each one's leaves; the look its picture is painted in. And some worlds' flowers' colours.)
+  const year = out.lines('plantYear');
+  for (const seed of [3000, 114, 7]) year({ seed, blooms: formsOf(seed).blooms });
+  const blooms = formsOf(3000).blooms;
+  for (const phase of [0, 0.1, 0.3, 0.55, 0.8, -0.2]) {
+    const [north, south] = [plantLooks(phase, blooms), plantLooks(phase + 0.5, blooms)];
+    year({ phase, north, south, specks: Array.from(speckLooks(north, south)) });
+  }
+  for (const kind of Object.keys(PLANTS) as Plant[]) year({ kind, mean: meanLeafOf(kind), picture: pictureLook(kind, blooms) });
   // (Every kind of thing: the ball it fills, how big it is, the room a big one takes, which class its width is of at its least and at its most.)
   const say = out.lines('things');
   THINGS.forEach((kind, k) => {
@@ -109,6 +130,7 @@ export async function plants(out: Out, top: string): Promise<void> {
 use super::makers::{Bush, Cap, Domes, Flower, Head, Mushrooms, Palm, Stump, Tuft, bush, domes, flower, mushrooms, palm, stump, tuft};
 use super::more::{Beads, Bracken, Lilies, Log, Mound, Pencils, Stalks, Twiggy, beads, bracken, lilies, log, mound, pencils, stalks, twiggy};
 use super::parts::Rosette;
+use super::year::Look;
 use super::{Plant, plant_of};
 
 /// What a plant is made by, with its numbers.
@@ -116,13 +138,17 @@ use super::{Plant, plant_of};
 pub enum Made {
 ${Object.values(SHAPES).map((s) => `    ${s.name}(${s.name}),`).join('\n')}
 }
-/// A plant: its name among the things, its maker's seed, how many times smaller it is drawn, what it is made by.
+/// A plant: its name among the things, its maker's seed, how many times smaller it is drawn, what it is made by, its year.
 #[derive(Clone, Debug)]
 pub struct Kind {
     pub name: &'static str,
     pub seed: f64,
     pub scale: f64,
     pub made: Made,
+    /// Its year's four moments: its spring's equinox, its summer's solstice, its autumn's equinox, its winter's solstice.
+    pub year: [Look; 4],
+    /// Which of its world's flowers' colours its flowers take, if any: of the cups', the globes', the umbels'.
+    pub bloom: Option<usize>,
 }
 impl Kind {
     /// Its model, in full and at its middle level.

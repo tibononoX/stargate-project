@@ -49,3 +49,20 @@ fn the_things_near_a_gate_lie_on_its_ground() {
         assert!(nearest > 3.6, "{nearest}");
     }
 }
+
+/// A world's flowers' colours, by its seed: today's (`plantYear.jsonl`). Where today's answers are not at hand, nothing is held.
+#[test]
+fn a_worlds_flowers_colours_are_today_s() {
+    let Some(all) = today::lines("plantYear.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let mut many = 0;
+    for line in all.iter().filter(|l| l["seed"].is_u64()) {
+        let ours = world::numbers::own_forms::blooms_of(line["seed"].as_u64().unwrap() as u32);
+        let today: Vec<[f64; 3]> = ["cup", "globe", "umbel", "blossom"].iter().map(|k| serde_json::from_value(line["blooms"][*k].clone()).unwrap()).collect();
+        assert_eq!(ours.to_vec(), today, "world {}", line["seed"]);
+        many += 1;
+    }
+    assert!(many >= 3, "{many} worlds' colours read");
+}

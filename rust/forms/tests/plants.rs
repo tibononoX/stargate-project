@@ -79,3 +79,61 @@ fn the_things_kinds_are_today_s() {
     assert_eq!(json!({ "kind": "tuft model", "n": model.len(), "hash": hash(&model) }), all[KINDS.len()], "the tuft");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The plants' year: each one's look at some moments, north and south, in a world's flowers' colours; their pictures' numbers far off; the mean of
+/// each one's leaves; the look its picture is painted in.
+#[test]
+fn the_plants_year_is_today_s() {
+    use forms::flora::year::{Look, LookNow, mean_leaf, speck};
+    use forms::things::{KINDS, Model, model_of};
+    let Some(all) = lines("plantYear.jsonl") else {
+        println!("today's answers are not at hand: nothing held");
+        return;
+    };
+    let ours = kinds();
+    let colour = |v: &Value, k: &str| -> [f64; 3] { serde_json::from_value(v[k].clone()).unwrap() };
+    let blooms = all.iter().find(|l| l["seed"] == json!(3000)).map(|l| ["cup", "globe", "umbel", "blossom"].map(|k| colour(&l["blooms"], k))).unwrap();
+    let now = |l: &LookNow| json!({ "toneA": l.tone_a, "toneB": l.tone_b, "leaves": l.leaves, "bloom": l.bloom, "fruit": l.fruit, "buds": l.buds });
+    let bit = |b: Option<([f64; 3], f64)>| b.map(|(colour, share)| json!({ "colour": colour, "share": share }));
+    let whole = |l: &Look| {
+        let mut o = json!({ "tone": l.tone, "leaves": l.leaves });
+        for (k, v) in [("bloom", bit(l.bloom)), ("fruit", bit(l.fruit)), ("onBuds", l.on_buds.then_some(json!(true)))] {
+            if let Some(v) = v {
+                o[k] = v;
+            }
+        }
+        o
+    };
+    let means: Vec<[f64; 3]> = ours.iter().map(|k| mean_leaf(&k.plant().full)).collect();
+    let (mut wrong, mut moments) = (Vec::new(), 0);
+    let exact = Within { share: 1e-12, much: 1e-12 };
+    for line in &all {
+        if let Some(phase) = line["phase"].as_f64() {
+            moments += 1;
+            let halves = [phase, phase + 0.5].map(|at| ours.iter().map(|k| k.look(at, Some(&blooms))).collect::<Vec<_>>());
+            for (h, name) in ["north", "south"].iter().enumerate() {
+                let here: serde_json::Map<String, Value> = ours.iter().zip(&halves[h]).map(|(k, l)| (k.name.to_string(), now(l))).collect();
+                let found = apart(&line[*name], &Value::Object(here), exact);
+                if !found.is_empty() {
+                    wrong.push(format!("at {phase}, {name}: {}", found.iter().take(3).cloned().collect::<Vec<_>>().join("; ")));
+                }
+            }
+            let specks: Vec<f32> = (0..KINDS.len())
+                .flat_map(|k| [0, 1].map(|h| match model_of(k) { Model::Plant(i) => speck(&ours[i], means[i], &halves[h][i]), _ => [1.0; 4] }))
+                .flatten()
+                .collect();
+            let found = apart(&line["specks"], &json!(specks), Within { share: 1e-6, much: 1e-6 });
+            if !found.is_empty() {
+                wrong.push(format!("at {phase}, the specks: {}", found.iter().take(3).cloned().collect::<Vec<_>>().join("; ")));
+            }
+        } else if let Some(i) = line["kind"].as_str().and_then(|n| ours.iter().position(|k| k.name == n)) {
+            let here = json!({ "kind": ours[i].name, "mean": means[i], "picture": whole(&ours[i].picture_look(Some(&blooms))) });
+            let found = apart(line, &here, exact);
+            if !found.is_empty() {
+                wrong.push(format!("{}: {}", ours[i].name, found.iter().take(3).cloned().collect::<Vec<_>>().join("; ")));
+            }
+        }
+    }
+    println!("{} of the plants' year's answers are not today's, of {} moments and {} plants", wrong.len(), moments, ours.len());
+    assert!(moments > 3 && wrong.is_empty(), "{}", wrong.join("\n"));
+}

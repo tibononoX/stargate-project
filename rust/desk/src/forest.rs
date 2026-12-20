@@ -46,15 +46,17 @@ pub struct Forest {
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many tiles of near trees have been made: a number that changes as they come.
     made: u64,
+    /// What lies among them: its rocks, its stones.
+    things: crate::lying::Lying,
 }
 
 impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0 }
+        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, things: crate::lying::Lying::new(p, pool) }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
-        self.grown.waits()
+        self.grown.waits() || self.things.waits()
     }
     /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {
@@ -106,6 +108,7 @@ impl Forest {
         self.grown.layer(which)
     }
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+        self.things.taken(card, scene);
         self.grown.taken((&card.device, &card.queue), scene);
     }
 
@@ -171,6 +174,8 @@ impl Forest {
         }
         self.lists = lists;
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
+        // (What lies among them, near enough for its model.)
+        self.things.beat((card, scene), p, (at, chart, eye), focal, &in_view, all);
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
         let size = scene.size();
         self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);

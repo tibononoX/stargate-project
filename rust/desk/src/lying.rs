@@ -1,0 +1,92 @@
+//! What lies among a world's trees in its view (its rocks are made by `quarry.rs`): each beat, the things lying near enough to be drawn by their corners listed from the processor's own tiles, by lots of a kind.
+use base::jobs::Pool;
+use draw::scene::Scene;
+use draw::strewn::{Lain, Lot};
+use forms::things::{self, Ball};
+use world::moment::{At, Chart};
+use world::patch::trees::What;
+use world::strewn::Strewn;
+use world::worlds::Placed;
+
+use crate::card::Card;
+
+/// A thing is its model down to so many pixels across; what is thin, farther (today's `PICTURED`, `PICTURED_SLIGHT`).
+const MODELLED: [f64; 2] = [22.0, 10.0];
+/// How many lying things there is room for from the first.
+const MOST: usize = 8192;
+/// How far the big things and the small ones are looked for at the most, m.
+const REACH: [f64; 2] = [420.0, 60.0];
+
+pub struct Lying {
+    big: Strewn,
+    small: Strewn,
+    quarry: crate::quarry::Quarry,
+    balls: Vec<Ball>,
+    /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
+    lists: Vec<(usize, Lain)>,
+    lain: Vec<Lain>,
+    lots: Vec<Lot>,
+}
+
+impl Lying {
+    pub fn new(p: &Placed, pool: &Pool) -> Lying {
+        let size = p.mapped.map.size;
+        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY) }
+    }
+    /// Whether its rocks are still being made.
+    pub fn waits(&self) -> bool {
+        self.quarry.waits()
+    }
+    /// Its rocks, once made, onto the card, with their grain and the tuft.
+    pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+        self.quarry.taken(card, scene);
+    }
+
+    /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away; `in_view`: whether a ball of the chart is; `all`: every tile
+    /// near made now, none left for later.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, (at, chart, eye): (&At, &Chart, [f64; 3]), focal: f64, in_view: &dyn Fn([f64; 3], f64) -> bool, all: bool) {
+        self.taken(card, scene);
+        // (No farther than the widest of each may still be its model.)
+        let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
+        let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
+        self.big.hold(p, at.up, reach[0] + 2.0, if all { 99 } else { 1 });
+        self.small.hold(p, at.up, reach[1] + 2.0, if all { 99 } else { 1 });
+        let mut lists = std::mem::take(&mut self.lists);
+        lists.clear();
+        for t in self.big.lying().chain(self.small.lying()).filter(|t| scene.things.has(t.kind)) {
+            let ([x, z], lean) = t.on(p, chart);
+            let ball = self.balls[t.kind];
+            let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
+            let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+            if off > self.far(t.kind, t.size, focal) || !in_view(middle, ball.radius * t.size) {
+                continue;
+            }
+            let place = (u32::from(t.cover) | u32::from(t.south) << 5 | u32::from(t.snow) << 6) as f32;
+            lists.push((
+                t.kind,
+                Lain {
+                    place: [x as f32, t.foot as f32, z as f32, t.size as f32],
+                    how: [t.turn as f32, t.light as f32, lean[0] as f32, lean[1] as f32],
+                    own: [t.kind as f32, place, t.warm[0] as f32, t.warm[1] as f32],
+                },
+            ));
+        }
+        lists.sort_unstable_by_key(|l| l.0);
+        self.lain.clear();
+        self.lots.clear();
+        for (kind, l) in lists.iter().copied() {
+            match self.lots.last_mut() {
+                Some(lot) if lot.kind == kind => lot.count += 1,
+                _ => self.lots.push(Lot { kind, first: self.lain.len() as u32, count: 1 }),
+            }
+            self.lain.push(l);
+        }
+        self.lists = lists;
+        scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
+    }
+    /// How far off a thing so big of its kind is still drawn as its model, m.
+    fn far(&self, kind: usize, size: f64, focal: f64) -> f64 {
+        let thin = matches!(things::name(kind), "tuft" | "white" | "spike");
+        2.0 * self.balls[kind].radius * size * focal / MODELLED[usize::from(thin)]
+    }
+}

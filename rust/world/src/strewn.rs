@@ -17,7 +17,11 @@ use crate::worlds::{Ground, Placed};
 const CLIMB: (f64, f64) = (64.0, 128.0);
 const WARMTH: (f64, f64) = (-64.0, 8.0);
 /// How many tiles are kept: those round the eye, and a few it has just left.
-const KEPT: usize = 60;
+/// How many tiles are kept: those within reach are a dozen at the most (a big thing's model is seen 420 m off, a tile of them is 358 m wide; a
+/// small one's 60 m off, its tile 90 m wide).
+const KEPT: usize = 16;
+/// How many things a tile's list has room for from the first: one a cell, the most there can be, so that none ever grows.
+const ROOM: usize = (TILE * TILE) as usize;
 /// One's own room at the gate: nothing small in its ring, at its DHD or where the kawoosh comes out.
 const SMALL_ROOM: f64 = 0.15;
 
@@ -103,12 +107,15 @@ pub struct Strewn {
     keys: Vec<TileKey>,
     cells: Vec<Cell>,
     held: Vec<(Tile, Vec<Lying>)>,
+    /// The land's squares a tile is read from, and the lists of tiles let go: kept, so that a tile made asks for no memory once these are large enough.
+    squares: Vec<(TileKey, TileNumbers)>,
+    spare: Vec<Vec<Lying>>,
     /// The tiles asked for last.
     near: Vec<Tile>,
 }
 impl Strewn {
     pub fn new(size: usize, what: What) -> Strewn {
-        Strewn { what, ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::new(), near: Vec::new() }
+        Strewn { what, ground: Ground::new(size), maker: Maker::default(), lists: Lists::default(), keys: Vec::new(), cells: Vec::new(), held: Vec::with_capacity(KEPT + 1), squares: Vec::new(), spare: (0..KEPT).map(|_| Vec::with_capacity(ROOM)).collect(), near: Vec::new() }
     }
     /// The tiles within `reach` of a place, the nearest first: of big things or of small ones.
     pub fn round(p: &Placed, d: V3, reach: f64, what: What, near: &mut Vec<Tile>) {
@@ -150,31 +157,39 @@ impl Strewn {
                 return false;
             }
             made += 1;
-            let lying = self.tile(p, t);
             if self.held.len() >= KEPT {
                 let near = &self.near;
                 if let Some(old) = self.held.iter().position(|h| !near.contains(&h.0)) {
-                    self.held.swap_remove(old);
+                    let (_, room) = self.held.swap_remove(old);
+                    self.spare.push(room);
                 }
             }
+            let mut lying = self.spare.pop().unwrap_or_default();
+            self.tile_into(p, t, &mut lying);
             self.held.push((t, lying));
         }
         true
     }
     /// One tile's things: with the gate's own room kept clear, on its world.
     pub fn tile(&mut self, p: &Placed, t: Tile) -> Vec<Lying> {
+        let mut lying = Vec::new();
+        self.tile_into(p, t, &mut lying);
+        lying
+    }
+    /// The same into a list given, emptied first.
+    pub fn tile_into(&mut self, p: &Placed, t: Tile, lying: &mut Vec<Lying>) {
+        lying.clear();
         p.lattice.reads(t, &mut self.keys);
-        let squares: Vec<(TileKey, TileNumbers)> = self
-            .keys
-            .iter()
-            .map(|key| {
-                let mut n = TileNumbers::default();
-                p.mapped.tile(*key, &mut self.lists, &mut n);
-                (*key, n)
-            })
-            .collect();
+        for (k, key) in self.keys.iter().enumerate() {
+            if self.squares.len() <= k {
+                self.squares.push((*key, TileNumbers::default()));
+            }
+            self.squares[k].0 = *key;
+            p.mapped.tile(*key, &mut self.lists, &mut self.squares[k].1);
+        }
+        let squares = &self.squares[..self.keys.len()];
         if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
-            return Vec::new();
+            return;
         }
         let wide = f64::from(TILE) / f64::from(t.what.fine());
         let middle = |v: i32| (f64::from(v) + 0.5) * wide;
@@ -187,7 +202,7 @@ impl Strewn {
             let room = if small { SMALL_ROOM } else { things::room(l.kind).unwrap_or(0.5) * l.size };
             !gated || d[1] <= 0.0 || clear_by(d[0] * r, d[2] * r, room)
         };
-        self.cells.iter().filter(|c| c.w != 0).map(|c| Lying::of(c, t)).filter(keeps).collect()
+        lying.extend(self.cells.iter().filter(|c| c.w != 0).map(|c| Lying::of(c, t)).filter(keeps));
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {

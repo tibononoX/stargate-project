@@ -5,6 +5,7 @@ pub mod kinds;
 pub mod makers;
 pub mod more;
 pub mod parts;
+pub mod year;
 
 use base::sums::length;
 

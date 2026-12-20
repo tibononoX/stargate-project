@@ -9,15 +9,16 @@ The plants that grow among the trees and the stones, as today's game makes them:
 
 - `forms/src/flora/mod.rs`
 - `forms/src/flora/parts.rs`
+- `forms/src/flora/year.rs`
 - `forms/src/flora/makers.rs`
 - `forms/src/flora/more.rs`
 - `forms/src/flora/kinds.rs`
 - `forms/src/things.rs`
 - `forms/tests/plants.rs`
 
-**Door**: `flora::kinds`: `kinds` (all of them: `Kind`, its `name`, `seed`, `scale`, `made`; `Kind::plant`), `Made`; `flora`: `Plant`, `plant_of`, `Level`, `Mesh`, `Rng`, `STRIDE`, `mat`; the makers and their numbers (`flora::makers`, `flora::more`: `bush`, `palm`, `flower`, `domes`, `mushrooms`, `stump`, `tuft`, `twiggy`, `mound`, `log`, `beads`, `bracken`, `lilies`, `stalks`, `pencils`), their parts (`flora::parts`: `limb`, `path`, `card`, `clump`, `buds`, `rosette`, `turned`). The things' kinds (`things`): `KINDS`, `MANY`, `name`, `model_of` (`Model`: a world's rock, a plant, the tuft), `sized`, `size_of`, `room`, `balls` (`Ball`), `class_of`, `CLASSES`, `tuft`.
+**Door**: `flora::kinds`: `kinds` (all of them: `Kind`, its `name`, `seed`, `scale`, `made`; `Kind::plant`), `Made`; a plant's year (`flora::year`: `Look`, one of its four moments, which `Kind.year` holds; `look_now` and `Kind::look`, its look at a moment, `LookNow`, its flowers in its world's colour, `Blooms`, `BLOOMS`; `Kind::picture_look`; `mean_leaf`, `speck` and `Kind::flowering`, what its pictures far off are told; `BARE_TWIGS`); `flora`: `Plant`, `plant_of`, `Level`, `Mesh`, `Rng`, `STRIDE`, `mat`; the makers and their numbers (`flora::makers`, `flora::more`: `bush`, `palm`, `flower`, `domes`, `mushrooms`, `stump`, `tuft`, `twiggy`, `mound`, `log`, `beads`, `bracken`, `lilies`, `stalks`, `pencils`), their parts (`flora::parts`: `limb`, `path`, `card`, `clump`, `buds`, `rosette`, `turned`). The things' kinds (`things`): `KINDS`, `MANY`, `name`, `model_of` (`Model`: a world's rock, a plant, the tuft), `sized`, `size_of`, `room`, `balls` (`Ball`), `class_of`, `CLASSES`, `tuft`.
 
-Door sum: `b4681c5e`
+Door sum: `53710c28`
 
 ## In and out
 
