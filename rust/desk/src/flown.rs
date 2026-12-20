@@ -18,10 +18,6 @@ use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 const REACH: f64 = 4.2353;
-/// An eye on foot is so high, m; it walks and runs so fast, m/s.
-const EYES: f64 = 1.7;
-const WALKS: [f64; 2] = [1.6, 5.0];
-
 /// What hands ask in a beat: to the right, up, ahead, each from -1 to 1; by how much faster.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -34,6 +30,8 @@ pub struct Flown {
     pub over: Over,
     pub at: At,
     pub walks: bool,
+    /// Who walks, while on foot.
+    walking: crate::walking::Walking,
     wide: f32,
     when: When,
     pace: f64,
@@ -75,7 +73,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { made, over, at, walks: false, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { made, over, at, walks: false, walking: Default::default(), wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -107,28 +105,35 @@ impl Flown {
     }
     /// Carried on: on foot along the ground; flying as fast as it is high.
     pub fn go(&mut self, h: &Hands, speed: f64, s: f64) {
+        if self.walks {
+            self.over.follow(&mut self.at);
+            return self.afoot(h, s);
+        }
         if h.go != [0.0; 3] {
-            let by = if self.walks { WALKS[usize::from(h.fast > 1.0)] } else { speed * h.fast * self.high().max(20.0) } * s;
+            let by = speed * h.fast * self.high().max(20.0) * s;
             let r = self.over.radius();
             let [right, up, ahead] = h.go.map(|v| v * by);
-            self.at = if self.walks {
-                let level = At { pitch: 0.0, ..self.at };
-                At { pitch: self.at.pitch, ..level.flown(&self.over.under.chart, [right, 0.0, ahead], r) }
-            } else {
-                self.at.flown(&self.over.under.chart, [right, up, ahead], r)
-            };
+            self.at = self.at.flown(&self.over.under.chart, [right, up, ahead], r);
         }
         self.over.follow(&mut self.at);
         if let Some(squares) = self.made.squares()
             && let Some(ground) = self.over.under.floor(self.at.up, squares)
         {
             // (On foot on it; flying never in it.)
-            self.at.y = if self.walks { ground + EYES } else { self.at.y.max(ground + EYES) };
+            self.at.y = self.at.y.max(ground + crate::walking::EYES);
         }
+    }
+    /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
+    fn afoot(&mut self, h: &Hands, s: f64) {
+        let Some(squares) = self.made.squares() else { return };
+        let place = self.over.place().clone();
+        let things = (!self.bare).then(|| self.forest.things());
+        self.at = self.walking.step((&place, squares, &mut self.over.under), things, &self.at, h, s);
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {
         self.walks = !self.walks;
+        self.walking = Default::default();
     }
 
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.

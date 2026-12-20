@@ -9,15 +9,16 @@ A world's rocks and stones, as today's game makes them: ten forms in the world's
 
 - `forms/src/rocks/mod.rs`
 - `forms/src/rocks/solid.rs`
+- `forms/src/rocks/shape.rs`
 - `forms/src/rocks/skin.rs`
 - `forms/src/rocks/breaks.rs`
 - `forms/src/rocks/whole.rs`
 - `forms/src/rocks/grain.rs`
 - `forms/tests/rocks.rs`
 
-**Door**: `rocks::whole`: `rocks_of` (a world's: `Quarried`, its `full` and `rough` meshes), `rock_mesh`, `rough_mesh`, `Mesh`, `CORNER`, `BED`; `rocks`: `Form`, `FORMS`, `STONES`, `BALLS`, `Style`, `style_of`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
+**Door**: `rocks::whole`: `rocks_of` (a world's: `Quarried`, its `full` and `rough` meshes), `rock_mesh`, `rough_mesh`, `Mesh` (its `shape` for whoever walks: `rocks::shape::Shape`, `shape_of`, `SIDE`: each piece's outline from above and its peak, its top over a grid; [play](play.md) meets it), `CORNER`, `BED`; `rocks`: `Form`, `FORMS`, `STONES`, `BALLS`, `Style`, `style_of`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `7a25628b`
+Door sum: `e6103f11`
 
 ## In and out
 
@@ -43,7 +44,7 @@ A bedrock: an arm of `style_of` and, where it breaks its own way, of `pieces_of`
 ## What must hold
 
 - The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.
-- Five seeds' rocks in each of the six bedrocks, 540 meshes whole and in few faces, are today's to the bit: `a_world_s_rocks_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts rocks rust/answers`, from the repository's top).
+- Five seeds' rocks in each of the six bedrocks, 540 meshes whole and in few faces, are today's to the bit, and their shapes for whoever walks with them (their tops' grids to the bit; 20 outlines of 762 a point off on a straight side, where the last bit of a sum decides): `a_world_s_rocks_are_today_s`, where today's answers are at hand (`npx tsx --conditions=development rust/tools/today/answers/main.ts rocks rust/answers`, from the repository's top).
 
 ## Why so
 

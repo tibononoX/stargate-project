@@ -21,6 +21,8 @@ pub const BED: f64 = 0.4;
 pub struct Mesh {
     pub corners: Vec<f32>,
     pub triangles: Vec<u16>,
+    /// Its shape as whoever walks meets it; none: one made of few faces, for far shadows.
+    pub shape: Option<super::shape::Shape>,
 }
 
 /// Ways over half a sphere, as many as light comes from (the more the nearer its middle: a face's own share of each).
@@ -115,8 +117,10 @@ pub fn rock_mesh(rock: Rock, form: Form, seed: u32, tint: f64) -> Mesh {
     let solids: Vec<Vec<Side>> = pieces.iter().map(|p| p.sides.iter().map(|s| Side { n: s.n, d: (s.d - dot(s.n, from)) * scale * if p.wear > 0 { 0.97 } else { 1.0 } }).collect()).collect();
     let (rays, many) = (rays(), pieces.len());
     let mut corners: Vec<f64> = Vec::new();
+    let mut starts: Vec<usize> = Vec::new();
     let mut triangles: Vec<u16> = Vec::new();
     for (i, skin) in skins.iter_mut().enumerate() {
+        starts.push(corners.len() / CORNER);
         let others: Vec<&Vec<Side>> = solids.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
         for p in &mut skin.at {
             *p = mul(sub(*p, from), scale);
@@ -174,7 +178,8 @@ pub fn rock_mesh(rock: Rock, form: Form, seed: u32, tint: f64) -> Mesh {
             c[2] *= narrow;
         }
     }
-    Mesh { corners: corners.into_iter().map(|v| v as f32).collect(), triangles }
+    let shape = Some(super::shape::shape_of(&corners, &triangles, &starts, radius));
+    Mesh { corners: corners.into_iter().map(|v| v as f32).collect(), triangles, shape }
 }
 
 /// A rock in as few faces as its outline takes, for the sun's far shadows: the flat sides that just hold it, from some ways round it.
@@ -202,7 +207,7 @@ pub fn rough_mesh(full: &Mesh) -> Mesh {
         }
     }
     let triangles = (0..(out.len() / CORNER) as u16).collect();
-    Mesh { corners: out, triangles }
+    Mesh { corners: out, triangles, shape: None }
 }
 
 /// All a world's rocks: each of its forms, and those that throw far shadows (all but its stones) in few faces.

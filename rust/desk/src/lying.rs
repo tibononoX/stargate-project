@@ -102,6 +102,10 @@ impl Lying {
         self.lists = lists;
         scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
     }
+    /// Its big things near, and its rocks' shapes by form: what whoever walks may meet (`underfoot.rs`).
+    pub fn big(&self) -> (impl Iterator<Item = &world::strewn::Lying>, &crate::quarry::Quarry) {
+        (self.big.lying(), &self.quarry)
+    }
     /// Those that throw a shadow into one of the sun's maps (`far`: the second), listed: what is big within `reach` m of a place of the chart, in the
     /// far one what is wide alone (today's `FAR_WIDE`), in the near one the ferns within 50 m too.
     pub fn cast(&mut self, scene: &Scene, p: &Placed, chart: &Chart, (at, reach): ([f64; 3], f64), far: bool) -> (&[Lain], &[Lot]) {

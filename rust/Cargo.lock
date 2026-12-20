@@ -343,6 +343,7 @@ dependencies = [
  "pollster",
  "rules",
  "serde_json",
+ "sim",
  "wgpu",
  "winit",
  "world",
@@ -1618,6 +1619,7 @@ name = "sim"
 version = "0.1.0"
 dependencies = [
  "base",
+ "forms",
  "rules",
  "serde_json",
  "today",

@@ -25,6 +25,8 @@ pub struct Quarry {
     pub sprigs: crate::sprigs::Sprigs,
     /// The kinds whose pictures are still to be painted, once their models are on the card.
     unpainted: Vec<usize>,
+    /// Its rocks' shapes as whoever walks meets them, by form, once they are made.
+    pub shapes: Vec<std::sync::Arc<forms::rocks::shape::Shape>>,
 }
 
 impl Quarry {
@@ -42,7 +44,7 @@ impl Quarry {
             });
             Quarried { rocks: rocks_of(rock, seed, ROCK_TINT).full, grain, plants: crate::sprigs::made() }
         });
-        Quarry { asked: Some(asked), sprigs: crate::sprigs::Sprigs::new(seed), unpainted: Vec::new() }
+        Quarry { asked: Some(asked), sprigs: crate::sprigs::Sprigs::new(seed), unpainted: Vec::new(), shapes: Vec::new() }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -79,6 +81,7 @@ impl Quarry {
                         Model::Plant(_) => {}
                     }
                 }
+                self.shapes = q.rocks.iter().filter_map(|m| m.shape.clone()).map(std::sync::Arc::new).collect();
                 self.sprigs.put(card, scene, &q.plants);
                 self.unpainted = (0..things::MANY).rev().collect();
                 let sizes = |k: usize| -> Vec<&[u8]> { q.grain[k].iter().map(Vec::as_slice).collect() };

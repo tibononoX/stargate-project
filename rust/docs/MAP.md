@@ -16,10 +16,10 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
 | `forms` | what grows on a world: its species, all the numbers their trees are made by | `base`, `today`, `rules` |
 | `packet` | an eye, and how the window sees by it | |
-| `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules` |
+| `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
 | `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
-| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `draw` |
+| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
 ## A frame, from key to picture

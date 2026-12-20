@@ -209,5 +209,6 @@ fn one_walks_on_the_ground() {
     }
     let gone = f.over.radius() * first.iter().zip(f.at.up).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt();
     println!("{gone:.0} m gone, {:.1} cm up or down at most in a beat", 100.0 * most);
-    assert!((250.0..310.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
+    // (A minute at a sprint, 6.2 m/s on the level, less what stops him on the way.)
+    assert!((300.0..375.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
 }

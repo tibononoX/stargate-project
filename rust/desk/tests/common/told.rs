@@ -16,12 +16,17 @@ thread_local! {
 
 /// Ours, if a function of ours is the first after the standard library's own. (`Times::sent` gives wgpu what it is to call once the times are there, which it
 /// takes in a box: its own way, and the profiler's alone. `Coming::ask` does the same for a table read back: by how the compiler folds wgpu's call into
-/// ours, that box is told as ours or as its own.)
+/// ours, that box is told as ours or as its own. A thing of wgpu's let go, a tile's buffer, asks as it is dropped: wgpu's too.)
 fn ours(trace: &str) -> bool {
     let calls = trace.lines().filter_map(|l| l.trim().split_once(": ").map(|(_, f)| f));
     let first = calls
         .skip_while(|f| !f.contains("Told"))
-        .find(|f| ["draw::", "base::", "desk::", "packet::", "world::", "wgpu", "naga"].iter().any(|c| f.trim_start_matches('<').starts_with(c)));
+        .find(|f| {
+            let name = f.trim_start_matches('<');
+            // (The standard library's own, made for one of wgpu's things, is wgpu's: a buffer of its let go asks as it is dropped.)
+            let of_wgpu = (name.starts_with("alloc::") || name.starts_with("core::")) && (name.contains("wgpu") || name.contains("naga"));
+            of_wgpu || ["draw::", "base::", "desk::", "packet::", "world::", "sim::", "forms::", "wgpu", "naga"].iter().any(|c| name.starts_with(c))
+        });
     first.is_some_and(|f| !["wgpu", "naga", "Times>::sent", "Coming>::ask"].iter().any(|n| f.contains(n)))
 }
 

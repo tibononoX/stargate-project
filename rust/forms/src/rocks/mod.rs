@@ -4,6 +4,7 @@
 pub mod breaks;
 pub mod grain;
 pub mod skin;
+pub mod shape;
 pub mod solid;
 pub mod whole;
 

@@ -1,0 +1,143 @@
+//! What whoever walks meets of the rocks and the stumps round them (today's `camera/rockSolids.ts`, `thingsGlsl.ts` `laidOf`): each piece of each
+//! rock where it lies, turned and laid as it is drawn, its outline seen from above and its top there; the ground they make where one stands on
+//! them; round posts for what is round. Pure.
+use std::sync::Arc;
+
+use base::sums::{cos, length, round, sin};
+use forms::rocks::shape::{SIDE, Shape};
+
+use crate::foot::Solid;
+
+/// How a rock lies, by its form: the four worn round lean a little their own way; the flat slab, the eighth, lies nearly level and hardly
+/// turns; a stone lies as its ground does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lies {
+    Leaning,
+    Slab,
+    Flat,
+}
+/// From a rock's own frame to the world's, nine numbers by columns: turned so much, on ground whose way up is `ground` (today's `laidOf`).
+pub fn laid(lies: Lies, mut turn: f64, ground: [f64; 3]) -> [f64; 9] {
+    let unit = |v: [f64; 3]| v.map(|c| c / length(v));
+    let mut g = unit(ground);
+    match lies {
+        Lies::Slab => {
+            g = unit([g[0], g[1] + 1.0, g[2]]);
+            turn *= 0.05;
+        }
+        Lies::Leaning => g = unit([g[0] + 0.16 * sin(7.0 * turn), g[1], g[2] + 0.16 * cos(7.0 * turn)]),
+        Lies::Flat => {}
+    }
+    let (c, s) = (cos(turn), sin(turn));
+    let x = unit([g[1], -g[0], 0.0]);
+    let z = [x[1] * g[2] - x[2] * g[1], x[2] * g[0] - x[0] * g[2], x[0] * g[1] - x[1] * g[0]];
+    [c * x[0] + s * z[0], c * x[1] + s * z[1], c * x[2] + s * z[2], g[0], g[1], g[2], -s * x[0] + c * z[0], -s * x[1] + c * z[1], -s * x[2] + c * z[2]]
+}
+
+/// A rock where it lies: its foot on the chart, m; how big; from its own frame to the world's; its shape.
+#[derive(Clone, Debug)]
+pub struct RockHere {
+    pub at: [f64; 3],
+    pub size: f64,
+    pub to: [f64; 9],
+    pub shape: Arc<Shape>,
+}
+/// How high a shape's top is over a place of its own frame; under 0: none of it there. Between its grid's cells, as their heights go.
+fn height_in(shape: &Shape, x: f64, z: f64) -> f64 {
+    let cell = (2.0 * shape.half) / SIDE as f64;
+    let (u, v) = ((x + shape.half) / cell - 0.5, (z + shape.half) / cell - 0.5);
+    let (i, j) = (round(u), round(v));
+    let side = SIDE as f64;
+    let at = |i: f64, j: f64| f64::from(shape.heights[j as usize * SIDE + i as usize]);
+    if i < 0.0 || j < 0.0 || i >= side || j >= side || at(i, j) < 0.0 {
+        return -1.0;
+    }
+    let (i0, j0) = (u.floor(), v.floor());
+    let (mut sum, mut weight) = (0.0, 0.0);
+    for (a, b) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
+        let (ci, cj) = (i0 + a, j0 + b);
+        if ci < 0.0 || cj < 0.0 || ci >= side || cj >= side {
+            continue;
+        }
+        let h = at(ci, cj);
+        let w = (if a > 0.0 { u - i0 } else { 1.0 - (u - i0) }) * (if b > 0.0 { v - j0 } else { 1.0 - (v - j0) });
+        if h < 0.0 || w <= 0.0 {
+            continue;
+        }
+        sum += h * w;
+        weight += w;
+    }
+    if weight > 0.0 { sum / weight } else { at(i, j) }
+}
+impl RockHere {
+    /// How high its top is over a place of the chart, m; none of it there: minus infinity. The way straight down there, taken into its own frame
+    /// and met with its top: a few steps, for it leans a little at most.
+    pub fn top(&self, x: f64, z: f64) -> f64 {
+        let (m, size) = (&self.to, self.size);
+        let (dx, dz) = (x - self.at[0], z - self.at[2]);
+        let mut t = 0.0;
+        for _ in 0..3 {
+            let h = height_in(&self.shape, (m[0] * dx + m[1] * t + m[2] * dz) / size, (m[6] * dx + m[7] * t + m[8] * dz) / size);
+            if h < 0.0 {
+                return f64::NEG_INFINITY;
+            }
+            t = (h * size - m[3] * dx - m[5] * dz) / m[4];
+        }
+        self.at[1] + t
+    }
+    /// A point of its own frame where it is on the chart.
+    fn placed(&self, p: &[f32]) -> [f64; 3] {
+        let (m, s) = (&self.to, self.size);
+        let [x, y, z] = [f64::from(p[0]), f64::from(p[1]), f64::from(p[2])];
+        [self.at[0] + s * (m[0] * x + m[3] * y + m[6] * z), self.at[1] + s * (m[1] * x + m[4] * y + m[7] * z), self.at[2] + s * (m[2] * x + m[5] * y + m[8] * z)]
+    }
+    /// Each of its pieces as whoever walks meets it: its outline where it lies, its top over each place of it.
+    pub fn solids(self: &Arc<RockHere>, into: &mut Vec<Solid>) {
+        for (outline, peak) in &self.shape.pieces {
+            let hull = hull_of(outline.chunks_exact(3).map(|p| self.placed(p)).map(|p| [p[0], p[2]]).collect());
+            let top = self.placed(peak)[1];
+            let ends = |k: usize, most: bool| hull.iter().map(|p| p[k]).fold(if most { f64::NEG_INFINITY } else { f64::INFINITY }, if most { f64::max } else { f64::min });
+            let rock = self.clone();
+            into.push(Solid {
+                x0: ends(0, false),
+                x1: ends(0, true),
+                z0: ends(1, false),
+                z1: ends(1, true),
+                top0: top,
+                top1: top,
+                low: None,
+                poly: Some(hull.iter().flatten().copied().collect()),
+                surface: Some(Arc::new(move |x, z| rock.top(x, z))),
+            });
+        }
+    }
+}
+/// The highest of the rocks' tops over a place of the chart, m; no rock there: minus infinity.
+pub fn rocks_top(rocks: &[Arc<RockHere>], x: f64, z: f64) -> f64 {
+    rocks.iter().fold(f64::NEG_INFINITY, |top, r| top.max(r.top(x, z)))
+}
+/// A set of points' outline seen from above (Andrew's monotone chain), going one way round.
+fn hull_of(mut points: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
+    let by = |a: f64, b: f64| a.partial_cmp(&b).unwrap_or(core::cmp::Ordering::Equal);
+    points.sort_by(|a, b| by(a[0], b[0]).then(by(a[1], b[1])));
+    let turn = |o: [f64; 2], a: [f64; 2], b: [f64; 2]| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    let chain = |list: &mut dyn Iterator<Item = [f64; 2]>| {
+        let mut out: Vec<[f64; 2]> = Vec::new();
+        for p in list {
+            while out.len() >= 2 && turn(out[out.len() - 2], out[out.len() - 1], p) <= 0.0 {
+                out.pop();
+            }
+            out.push(p);
+        }
+        out.pop();
+        out
+    };
+    let mut hull = chain(&mut points.iter().copied());
+    hull.extend(chain(&mut points.iter().rev().copied()));
+    hull
+}
+/// Something round (a stump) as whoever walks meets it: a post of eight sides round its middle, so tall none climbs it.
+pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
+    let poly: Vec<f64> = (0..16).map(|k| ((k >> 1) as f64 * core::f64::consts::PI / 4.0, k % 2 == 1)).map(|(a, odd)| if odd { z + r * sin(a) } else { x + r * cos(a) }).collect();
+    Solid { poly: Some(poly.into()), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
+}

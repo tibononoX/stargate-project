@@ -24,6 +24,8 @@ pub mod shot;
 pub mod start;
 pub mod told;
 pub mod turfed;
+pub mod underfoot;
+pub mod walking;
 pub mod tour;
 #[cfg(feature = "watch")]
 pub mod watch;

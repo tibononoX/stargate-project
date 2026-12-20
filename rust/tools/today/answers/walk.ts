@@ -40,3 +40,37 @@ export function walk(out: Out): void {
   }
   out.lines('walkAsked')({ asked });
 }
+
+// A rock as whoever walks meets it (camera/rockSolids.ts, thingsGlsl.ts `laidOf`): a made-up shape (a dome on the grid, one piece of six corners)
+// lying on a slope in three ways (worn, the flat slab, a stone); `rocksMet.jsonl`: how it lies, its top over some places, its outline and box.
+import { rockSolids, rockTopAt, roundSolid, type RockHere } from '../../../../web/src/tuner/camera/rockSolids.ts';
+import { laidOf } from '../../../../web/src/tuner/camera/thingsGlsl.ts';
+import { SHAPE_SIDE, type RockShape } from '../../../../web/src/tuner/rocks/make.ts';
+
+export function rocksMet(out: Out): void {
+  const put = out.lines('rocksMet');
+  const half = 0.5;
+  const heights = new Float32Array(SHAPE_SIDE * SHAPE_SIDE);
+  for (let j = 0; j < SHAPE_SIDE; j++)
+    for (let i = 0; i < SHAPE_SIDE; i++) {
+      const [x, z] = [((i + 0.5) / SHAPE_SIDE) * 2 - 1, ((j + 0.5) / SHAPE_SIDE) * 2 - 1];
+      heights[j * SHAPE_SIDE + i] = x * x + z * z < 0.8 ? 0.6 * (1 - 0.7 * (x * x + z * z)) + 0.1 * x : -1;
+    }
+  const outline = Float32Array.from([0.45, 0, 0, 0.2, 0.1, 0.4, -0.25, 0, 0.38, -0.44, 0.05, 0, -0.2, 0, -0.4, 0.25, 0.2, -0.36]);
+  const shape: RockShape = { pieces: [{ outline, peak: Float32Array.from([0.02, 0.6, 0.01]) }], heights, half };
+  const random = seededRandom(31, 9);
+  // (Each a little bigger than the last: today's keeps a rock's pieces by where it is and how big.)
+  for (const [k, kind] of (['rock2', 'rock8', 'stone'] as const).entries()) {
+    const to = laidOf(kind, 1.3, [-0.12, 1, 0.2]);
+    const r: RockHere = { x: 3.5, y: 0.4, z: -2.25, size: 1.7 + 0.1 * k, to, shape };
+    const tops = Array.from({ length: 60 }, () => {
+      const [x, z] = [r.x + 2 * random() - 1, r.z + 2 * random() - 1];
+      const top = rockTopAt(r, x, z);
+      return [x, z, Number.isFinite(top) ? top : null];
+    });
+    const [solid] = rockSolids([r], { x: 0, z: 0 });
+    put({ kind, to, tops, box: [solid!.x0, solid!.x1, solid!.z0, solid!.z1, solid!.top0], poly: solid!.poly });
+  }
+  const post = roundSolid(1.5, -0.5, 0.4, { x: 0, z: 0 });
+  put({ post: [post.x0, post.x1, post.z0, post.z1, post.top0], poly: post.poly });
+}

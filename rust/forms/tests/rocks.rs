@@ -21,7 +21,10 @@ fn told(m: &Mesh) -> (Value, [u32; 2]) {
     let corners = a.len() / CORNER;
     let some: Vec<Value> = if corners == 0 { Vec::new() } else { (0..8).map(|k| (k * (corners - 1)) / 7).map(|c| json!(a[c * CORNER..(c + 1) * CORNER])).collect() };
     let hashes = [bytes(a.iter().flat_map(|v| v.to_le_bytes())), bytes(m.triangles.iter().flat_map(|v| v.to_le_bytes()))];
-    (json!({ "n": a.len(), "sums": sums, "some": some, "triangles": m.triangles.len() }), hashes)
+    // (Its shape for whoever walks: its heights' bytes in a number, each piece's outline's and its peak's.)
+    let floats = |f: &[f32]| bytes(f.iter().flat_map(|v| v.to_le_bytes()));
+    let shape = m.shape.as_ref().map(|s| json!({ "half": s.half, "heights": floats(&s.heights), "pieces": s.pieces.iter().map(|p| json!([p.0.len(), floats(&p.0), floats(&p.1)])).collect::<Vec<_>>() }));
+    (json!({ "n": a.len(), "sums": sums, "some": some, "triangles": m.triangles.len(), "shape": shape }), hashes)
 }
 
 #[test]
@@ -30,6 +33,7 @@ fn a_world_s_rocks_are_today_s() {
         println!("today's answers are not at hand: nothing held");
         return;
     };
+    let mut outlines = (0u32, 0u32);
     let (mut wrong, mut same, mut made, began) = (Vec::new(), 0, 0, std::time::Instant::now());
     let mut kept: Option<(u64, String, forms::rocks::whole::Quarried)> = None;
     for line in &all {
@@ -51,6 +55,25 @@ fn a_world_s_rocks_are_today_s() {
             let its = today.as_object_mut().unwrap();
             let (hash, order) = (its.remove("hash"), its.remove("order"));
             same += u32::from(hash == Some(json!(hashes[0])) && order == Some(json!(hashes[1])));
+            // (A piece's outline: today's to the bit but where three of its points lie in a line to the last bit of sixty-four, which a sum's last
+            // bit decides: one point more or less on a straight side. Counted apart; their number of pieces and their peaks are held.)
+            let mut here = here;
+            if let (Some(theirs), Some(ours)) = (today["shape"]["pieces"].as_array_mut(), here["shape"]["pieces"].as_array_mut()) {
+                assert_eq!(theirs.len(), ours.len(), "{seed} {name} {which}: as many pieces");
+                for (t, o) in theirs.iter_mut().zip(ours.iter_mut()) {
+                    outlines.0 += 1;
+                    // (Its peak likewise, where two of its corners are as high to the last bit.)
+                    if t[2] != o[2] {
+                        outlines.1 += 1;
+                        t[2] = o[2].clone();
+                    }
+                    if t[0] != o[0] || t[1] != o[1] {
+                        outlines.1 += 1;
+                        assert!((t[0].as_i64().unwrap() - o[0].as_i64().unwrap()).abs() <= 6, "{seed} {name}: an outline of {} numbers, today's {}", o[0], t[0]);
+                        (t[0], t[1]) = (o[0].clone(), o[1].clone());
+                    }
+                }
+            }
             let found = apart(&today, &here, Within { share: 2e-6, much: 2e-6 });
             if !found.is_empty() {
                 wrong.push(format!("{seed} {name} {} {which}: {}", line["form"], found.iter().take(3).cloned().collect::<Vec<_>>().join("; ")));
@@ -59,6 +82,8 @@ fn a_world_s_rocks_are_today_s() {
     }
     let meshes = all.iter().map(|l| 1 + usize::from(!l["rough"].is_null())).sum::<usize>();
     println!("{} meshes of {meshes} are not today's; to the bit: {same}; a world's rocks made in {:.0} ms", wrong.len(), 1000.0 * began.elapsed().as_secs_f64() / f64::from(made.max(1)));
+    println!("{} outlines of {} are a point or two off today's", outlines.1, outlines.0);
+    assert!(outlines.1 * 30 < outlines.0, "too many outlines are not today's");
     assert!(wrong.is_empty(), "{} of {meshes}:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
     assert_eq!(same as usize, meshes, "not all are today's to the bit");
 }
