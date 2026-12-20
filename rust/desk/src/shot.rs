@@ -2,18 +2,20 @@
 use std::path::Path;
 
 use base::bytemuck;
-use base::jobs::Pool;
+use base::jobs::{Need, Pool, State};
 use world::moment::Crowns;
 
 use crate::card::Card;
 use crate::flown::Flown;
+use crate::reports::Reports;
 use crate::told::Told;
 use crate::{bench, open, tour};
 
 /// As it is told; its colours as `format` has them.
-pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat) -> Result<(), String> {
+pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
     let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
     println!("{}", card.name);
+    reports.card(&card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
     let (mut flown, mut scene) = Flown::new(&card, &pool, which, &t.from, window, open::trust(&card, t.by, &root.join("cache")))?;
@@ -23,7 +25,24 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat) -> Result<(), S
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
     }
     flown.over.light.still = t.lights;
+    reports.watch(&mut scene);
     flown.settled(&card, &pool, &mut scene)?;
+    reports.at(&flown);
+    reports.black.say(format_args!("its world drawn, {:.0} m up", flown.high()));
+    match t.fault.as_deref() {
+        Some("main") => panic!("a fault made on purpose"),
+        Some("pool") => {
+            let mut job = pool.ask(Need::Ahead, |_| panic!("a fault made on purpose, in a job"));
+            while matches!(job.take(), State::<()>::Waiting) {
+                std::thread::yield_now();
+            }
+        }
+        Some("card") => {
+            card.lose();
+            return Err("the card was lost and did not come back".into());
+        }
+        _ => {}
+    }
     if let Some(n) = t.time {
         println!("{}", bench::timed(&card, &mut scene, n)?.told());
     }

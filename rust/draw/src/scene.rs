@@ -9,6 +9,7 @@ use packet::{Eye, Packet};
 use crate::bound::{What, made};
 use crate::data::Data;
 use crate::eye;
+pub use crate::frame::Marks;
 use crate::given::{Given, Piece};
 use crate::ground::Ground;
 use crate::groups::{Groups, Source};
@@ -42,6 +43,8 @@ pub struct Scene {
     pub(crate) ground: Option<Ground>,
     /// A world drawn whole by its own numbers (`over`).
     pub(crate) whole: Option<Whole>,
+    /// Told which pass is being drawn.
+    pub marks: Marks,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -67,8 +70,23 @@ impl Scene {
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, but: None })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.see);
-        let mut s =
-            Scene { given, data, pictures, groups, draws, programs, trust, eye: None, climbed: false, northern: false, runs, arena: Arena::new(ARENA), ground: None, whole: None };
+        let mut s = Scene {
+            given,
+            data,
+            pictures,
+            groups,
+            draws,
+            programs,
+            trust,
+            eye: None,
+            climbed: false,
+            northern: false,
+            runs,
+            arena: Arena::new(ARENA),
+            ground: None,
+            whole: None,
+            marks: Marks::default(),
+        };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
         Ok(s)
@@ -76,8 +94,9 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size) = (self.eye, self.pictures.size);
+        let (eye, size, marks) = (self.eye, self.pictures.size, self.marks);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
+        s.marks = marks;
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });

@@ -10,5 +10,6 @@
 
 **A number of the frame** (the eye, the sun's way, what a key or a slider sets): a field of `Frame`, told by the `Packet`, in `world/rules/made/blocks.wgsl`, filled in `draw/src/scene.rs`. That file is written by `modules.mjs`: once touched by hand, that script is not run again (phase 3 takes the block out of `made/`). Then `node tools/today/cards.mjs`, which lays every view out again.
    A key: `Running::pressed` sets a field of `Running`, given to the `Packet` in `Running::draw`, written into the block in `Scene::look`. Rust's struct is made from the shader's own: no place to count.
+   **Over a whole world** (`--world`) `Scene::look` is never called: the block is filled by `Over::at` ([a moment](../systems/a-moment.md): give the number in `Under` or `Light`, `world/src/moment/`) and written by `Scene::told` (`draw/src/whole.rs`). A number changed in `scene.rs` alone shows in a view of today's and not there.
 
 Never a world's own number in a shader's text: each world would be a program of its own.

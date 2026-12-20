@@ -22,7 +22,7 @@ In: the light's way and brightness, the eye, the ground under it. Out: the numbe
 ## How it is built
 
 - One picture, 2048 points a side, 40 km round the ground under the eye; its box is held to its own points, so its edges stay where they are as one goes.
-- Drawn again once the eye has gone 1.5 km, once broader pieces have come, or as the sun has turned enough to move a mountain's shadow by a point. From high up it fades, and is gone at 200 km.
+- Drawn again once the eye has gone 1.5 km, once broader pieces have come, when its light begins or ceases to shine, but a quarter of a second after the last time at the soonest; or as the sun has turned enough to move a mountain's shadow by a point, once no broad piece is waited for, 0.03 s after the last at the soonest (`WAITS`). From high up it fades, and is gone at 200 km.
 - Its pieces: those there already, none finer than some 30 m between points, whether the eye sees them or not.
 
 ## What is modular

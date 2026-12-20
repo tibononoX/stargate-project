@@ -1,8 +1,11 @@
+use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use base::jobs::Pool;
 use desk::card::Card;
 use desk::files::{Folder, root};
+use desk::reports::Reports;
 use desk::told::{By, HELP, Told};
 use desk::{bench, fly, live, open, shot, weigh, window};
 use draw::given::Given;
@@ -13,20 +16,29 @@ use packet::{Eye, Packet};
 const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
-    if let Err(e) = Told::of(std::env::args().skip(1)).and_then(run) {
-        eprintln!("{e}");
-        std::process::exit(1);
+    let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
+    let (root, t) = match told {
+        Ok(told) if told.1.help => return println!("{HELP}"),
+        Ok(told) => told,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+    };
+    let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
+    match run(t, root, &reports) {
+        Ok(()) => reports.ended(),
+        Err(e) => {
+            reports.failed(&e);
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
     }
 }
 
-fn run(t: Told) -> Result<(), String> {
-    if t.help {
-        println!("{HELP}");
-        return Ok(());
-    }
-    let root = root()?;
+fn run(t: Told, root: PathBuf, reports: &Arc<Reports>) -> Result<(), String> {
     if t.world.is_some() && !t.window() {
-        return shot::whole(&t, &root, PLAIN);
+        return shot::whole(&t, &root, PLAIN, reports);
     }
     let folder = root.join("worlds").join(&t.view).join("card");
     if t.world.is_none() && !folder.join("view.txt").exists() {
@@ -34,11 +46,13 @@ fn run(t: Told) -> Result<(), String> {
     }
     let pool = Pool::for_this_computer();
     if t.window() {
-        return window::open(window::Opened { told: t, root, folder, pool });
+        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone() });
     }
     let card = Card::new(t.by)?;
     println!("{}", card.name);
+    reports.card(&card);
     let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
+    reports.watch(&mut scene);
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;
     }

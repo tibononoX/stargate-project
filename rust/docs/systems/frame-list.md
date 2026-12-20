@@ -13,9 +13,9 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 - `draw/src/pictures.rs`
 - `draw/src/times.rs`
 
-**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw`; `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
+**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw`, `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read`; `NEEDS`, `USES`, `limits`.
 
-Door sum: `f8b5d55c`
+Door sum: `e0181d07`
 
 ## In and out
 

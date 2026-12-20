@@ -19,12 +19,14 @@ pub struct From {
     /// How many times as fast as it is time goes by.
     pub pace: f64,
     pub clear: bool,
+    /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
+    pub at: Option<[f64; 6]>,
     /// Where its gate is said to stand, a view of today's game compared with: today's own.
     pub gate: Stand,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, gate: Stand::Drawn }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, at: None, gate: Stand::Drawn }
     }
 }
 impl From {

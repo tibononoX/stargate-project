@@ -16,7 +16,7 @@ A world's map and squares put on the card; its pieces made there, each into its 
 
 Its maker's rule is today's: `made/pass_maker`.
 
-**Door**: `Ground` (`new`, `squares`, `make`, `pages`), `Makes`, `quarters`, `MOST`, `SQUARES`; `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
+**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here); `Ground` (`new`, `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`; `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
 Door sum: `c74ef6f8`
 

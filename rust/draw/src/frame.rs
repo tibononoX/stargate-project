@@ -17,6 +17,17 @@ enum Pieces {
     Far,
 }
 
+/// Who is told which pass is being drawn, for a report of a fault: nobody, unless one is given.
+#[derive(Clone, Default)]
+pub struct Marks(pub Option<std::sync::Arc<base::report::Black>>);
+impl Marks {
+    fn at(&self, pass: Option<usize>) {
+        if let Some(b) = &self.0 {
+            b.pass(pass);
+        }
+    }
+}
+
 impl Scene {
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
     pub fn draw(&mut self, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
@@ -28,12 +39,14 @@ impl Scene {
             if !runs(self, k) {
                 continue;
             }
+            self.marks.at(Some(k));
             match pass.into {
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
             }
         }
         self.climbed = false;
+        self.marks.at(None);
         if let Some(t) = times {
             t.end(encoder);
         }

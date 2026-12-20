@@ -15,6 +15,9 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
+  --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
+  --logs=<folder>   where reports of faults are written; without it logs/
+  --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
@@ -39,6 +42,12 @@ pub struct Told {
     pub time: Option<usize>,
     pub live: Option<Which>,
     pub world: Option<Which>,
+    /// As it was named.
+    pub world_named: Option<String>,
+    /// Where its reports of faults go; none: `logs/`.
+    pub logs: Option<String>,
+    /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
+    pub fault: Option<String>,
     pub crowns: Option<String>,
     pub lights: Option<[f64; 2]>,
     pub tour: Option<f64>,
@@ -84,7 +93,17 @@ impl Told {
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
-                "--world" => t.world = Some(which(value).ok_or_else(wrong)?),
+                "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
+                "--logs" => t.logs = Some(value.into()),
+                "--fault" => t.fault = Some(value.into()),
+                "--from-report" => {
+                    let was = crate::reports::read(value)?;
+                    (t.world, t.world_named) = (Some(which(&was.world).ok_or_else(wrong)?), Some(was.world));
+                    (t.from.at, t.from.now) = (Some(was.eye), Some(was.now));
+                    if let Some([x, y, z, facing]) = was.gate {
+                        t.from.gate = Stand::At([x, y, z], facing);
+                    }
+                }
                 "--gate" => {
                     let v: Vec<f64> = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?;
                     let [x, y, z, facing] = v[..] else { return Err(wrong()) };

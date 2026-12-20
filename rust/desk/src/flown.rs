@@ -59,7 +59,10 @@ impl Flown {
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust)?;
         let [x, z, high, yaw, pitch] = from.place;
-        let at = At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), over.radius());
+        let at = match from.at {
+            Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch },
+            None => At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), over.radius()),
+        };
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
@@ -84,6 +87,10 @@ impl Flown {
         let each = 2.0 * f64::from(self.wide) / f64::from(wide);
         self.at.yaw -= x * each;
         self.at.pitch = (self.at.pitch + y * each).clamp(-LOOKS, LOOKS);
+    }
+    /// Its world's time, ms.
+    pub fn now(&self) -> f64 {
+        self.when.time
     }
     /// How high over the ground, m.
     pub fn high(&self) -> f64 {

@@ -11,6 +11,8 @@ pub struct Card {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
     pub name: String,
+    /// Its driver, as it tells it.
+    pub driver: String,
     lost: Arc<AtomicBool>,
 }
 
@@ -50,7 +52,7 @@ impl Card {
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Ok((Card { name: format!("{}, {:?}", of.name, of.backend), adapter, device, queue, lost }, surface))
+        Ok((Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, lost }, surface))
     }
 
     /// Gone for good, by its own fault, its driver's, or on purpose: another is to be asked for.

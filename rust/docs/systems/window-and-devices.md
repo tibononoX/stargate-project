@@ -20,9 +20,9 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
 
-Door sum: `c8667e60`
+Door sum: `58f84503`
 
 ## In and out
 

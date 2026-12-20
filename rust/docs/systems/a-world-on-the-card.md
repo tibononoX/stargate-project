@@ -38,6 +38,7 @@ Door sum: `21fa8431`
 ## What is modular
 
 A table more: a row in `ALL` (`tables.rs`), its picture's name in `bound.wgsl`, its row in `programs.txt`.
+A texture of the ground more: its branch among those of `u_paint_material == k` in `world/rules/made/inputs.wgsl` (what `made/groundPaint.wgsl` paints by; `pass/paint.wgsl` only calls it), and one more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`). Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
 
 ## What must hold
 

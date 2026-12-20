@@ -22,7 +22,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 - `world/tests/common/frame.rs`
 - `desk/tests/memory_sky.rs`
 
-**Door**: `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
+**Door**: `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
 
 Door sum: `e67776c5`
 
@@ -30,7 +30,7 @@ Door sum: `e67776c5`
 
 In: a world placed (`worlds::Placed`), once; then the server's ms, a weather chosen or none, an `Eye`. Out: an `Hour`, light as a share of the star's, ways in the land's frame or the sky's (right, up, ahead); then the fields of `Frame`.
 **It lives**: a `Sky` as long as its world, made aside (40 to 70 ms). An `Hour` is kept and filled again: it asks for no more memory. `Opened` alone goes from a beat to the next: it is told, and answered anew.
-In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `land_light` with the sky's light table; `give`, `give_seasons`, `give_light`, `give_galaxy`.
+In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `land_light` with the sky's light table; `give`, `give_seasons`, `give_light`, `give_galaxy`, and `give_aurora` where there are northern lights.
 
 ## How it is built
 
@@ -62,4 +62,4 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 ## State
 
-Works. Not here yet: `u_auroraOn` (the aurora's own drawing), the crowns of woods from afar, but for a world without plants (`give_first_crowns`): `u_crowns`, `u_crownWays`, `u_cover*` are read off the trees' pictures, and turn with each species' year, whose leaves and colours are not made yet ([a world's numbers](a-worlds-numbers.md)), the light tables a card makes (`u_manyTimes`, `u_skyLight`).
+Works. `u_auroraOn` is told (`give_aurora`), but not yet held to today's by the test of the frame (`LATER` in `world/tests/moment.rs`). Not here yet: the crowns of woods from afar, but for a world without plants (`give_first_crowns`): `u_crowns`, `u_crownWays`, `u_cover*` are read off the trees' pictures, and turn with each species' year, whose leaves and colours are not made yet ([a world's numbers](a-worlds-numbers.md)), the light tables a card makes (`u_manyTimes`, `u_skyLight`).

@@ -19,6 +19,7 @@ use crate::files::Folder;
 use crate::flown::Flown;
 use crate::fly::Fly;
 use crate::open;
+use crate::reports::Reports;
 use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -35,6 +36,7 @@ pub struct Opened {
     pub root: PathBuf,
     pub folder: PathBuf,
     pub pool: Pool,
+    pub reports: Arc<Reports>,
 }
 
 pub fn open(o: Opened) -> Result<(), String> {
@@ -116,6 +118,8 @@ impl Running {
             (None, open::opened(&screen.card, &o.pool, Given::read(&Folder(o.folder.clone()))?, screen.config.format, trust)?)
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
+        o.reports.card(&screen.card);
+        o.reports.watch(&mut scene);
         if o.told.full {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
@@ -154,6 +158,9 @@ impl Running {
             Some(f) => f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?,
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
         });
+        o.reports.card(&self.screen.card);
+        self.scene.iter_mut().for_each(|s| o.reports.watch(s));
+        o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
@@ -208,6 +215,7 @@ impl Running {
         let there = if let Some(f) = &mut self.flown {
             let since = f.since();
             f.go(&self.fly.hands(), f64::from(self.fly.speed), since);
+            o.reports.at(f);
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
@@ -228,7 +236,8 @@ impl Running {
         Ok(())
     }
 
-    fn tell(&mut self, view: &str) {
+    fn tell(&mut self, o: &Opened) {
+        let view = &o.told.view;
         let since = self.told.elapsed();
         if since < TELL {
             return;
@@ -242,6 +251,9 @@ impl Running {
             "Stargate Galaxy, {view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {height} up, {:.2} {goes}",
             c.width, c.height, self.screen.card.name, self.fly.speed
         );
+        o.reports
+            .black
+            .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
         self.told = Instant::now();
         self.frames = 0;
@@ -320,7 +332,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
             WindowEvent::RedrawRequested => {
                 done = r.beat(&self.o);
-                r.tell(&self.o.told.view);
+                r.tell(&self.o);
             }
             _ => {}
         }

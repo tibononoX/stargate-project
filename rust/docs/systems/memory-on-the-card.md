@@ -12,9 +12,9 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
 
-**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`).
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; its `marks` go with it to another card).
 
-Door sum: `36a99b5e`
+Door sum: `551e5099`
 
 ## In and out
 

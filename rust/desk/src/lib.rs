@@ -7,6 +7,7 @@ pub mod kept;
 pub mod live;
 pub mod made;
 pub mod open;
+pub mod reports;
 pub mod shot;
 pub mod start;
 pub mod told;

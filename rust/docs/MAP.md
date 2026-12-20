@@ -10,7 +10,7 @@ In `rust/`. Each may use only those named in its last column: checked.
 
 | Crate | Holds | May use |
 |---|---|---|
-| `base` | positions, streams, sums, numbers by eights, tables, arena, caches, jobs, profiler | |
+| `base` | positions, streams, sums, numbers by eights, tables, arena, caches, jobs, profiler, the black box of a run | |
 | `today` | for tests alone: today's answers read, and compared with ours name by name | `base` |
 | `rules` | what a seed is: its planet, its star system, calendar, weather, the gate's machine | `base`, `today` |
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
@@ -24,11 +24,11 @@ How large each is: [crates](made/crates.md). To come, when a phase needs them: `
 
 ## A frame, from key to picture
 
-1. `desk`, window: the keys held, the files that changed (`Watch`), a lost card met.
+1. `desk`, window: the keys held, the files that changed (`Watch`), a lost card met. From its start a fault on any thread leaves its report ([crash reports](systems/crash-reports.md)).
 2. `Flown::beat`: the eye carried on (`At`); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
 3. `Scene::land`: the squares that came put on the card, the pieces and pages that are wanting made there.
 4. `Over::at`: the `Moment`: where the sun and the moons are, how open the eye is, every number the shaders read. `Scene::told` writes it, and draws what hangs on it alone: the hills' shadow, the northern lights, the sky's picture.
-5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, classify, sort, mark, colour, edges, copy, sky, show.
+5. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, classify, sort, mark, colour, edges, copy, sky, show.
 6. Sent; what the card read back (the sky's light, the passes' times) comes some beats later, never waited for.
 
 A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye.
@@ -101,7 +101,7 @@ No prose in the code: exact names, and a line of why where something would look 
 | what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | work beside the frame | [jobs](systems/jobs.md), [caches](systems/caches.md) |
 | a list, an id | [tables and the arena](systems/tables-and-arena.md) |
-| what a late frame did | [profiler](systems/profiler.md) |
+| what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
 | the window, a key, an option, a file | [the window and the devices](systems/window-and-devices.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
 | a rule of today's, to be moved | [moving a rule](recipes/moving-a-rule-of-todays.md) |
