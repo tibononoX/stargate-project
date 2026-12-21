@@ -39,7 +39,7 @@ fn the_planet_s_map_shows_its_ground() {
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.settled(&card, &pool, &mut scene).expect("settled");
     let mut here = ui::Here::default();
-    desk::whereabouts::here_of(&mut here, &mut None, &flown, (false, SIZE));
+    desk::whereabouts::here_of(&mut here, &mut None, &flown, (None, SIZE));
     let chart = here.map.as_ref().and_then(|m| m.chart.clone()).expect("its chart");
     // (A place where the map puts it on the ball, by its latitude and its longitude east of the gate's (system.rs on_ball, as today's onBall): on the
     // cube, the way its map has it. Its gate, and a place some 30 degrees east of it.)

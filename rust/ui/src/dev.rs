@@ -1,6 +1,7 @@
-//! The developer's panel (F3, in a development build alone): what is tuned or tried while the game is made, out of the players' menus. Its
-//! figures come from the game a line each; its buttons are the keys of `desk` that try things.
-use egui::{Rect, Ui, UiBuilder, pos2};
+//! The developer's panel (F3, in a development build alone): what is tuned or tried while the game is made, out of the players' menus. Small,
+//! at the bottom left; its figures come from the game live, in groups that follow what one does (as today's figures in the view's corner); its
+//! buttons are the keys of `desk` that try things.
+use egui::{Rect, Sense, Ui, UiBuilder, pos2, vec2};
 
 use crate::Asked;
 use crate::look::{self, SECOND, TEXT, UNIT};
@@ -23,36 +24,83 @@ pub enum Do {
     Lose,
 }
 
+/// A line of the panel: a group's heading, or a figure, its name and its value.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DevLine {
+    Head(&'static str),
+    Row(&'static str, String),
+}
+
+/// Its buttons, short, with their keys.
 const BUTTONS: [(Do, &str); 7] = [
-    (Do::Walk, "On foot / flying (F6)"),
-    (Do::Later, "An hour later (PgUp)"),
-    (Do::Sooner, "An hour sooner (PgDn)"),
-    (Do::Edges, "Next smoothing (F7)"),
-    (Do::Waits, "Wait for the screen (F10)"),
-    (Do::Times, "Times printed (F8)"),
-    (Do::Lose, "Lose the card (F9)"),
+    (Do::Walk, "F6 foot/fly"),
+    (Do::Later, "PgUp +1 h"),
+    (Do::Sooner, "PgDn -1 h"),
+    (Do::Edges, "F7 edges"),
+    (Do::Waits, "F10 wait"),
+    (Do::Times, "F8 times"),
+    (Do::Lose, "F9 lose card"),
 ];
 
-pub fn panel(ui: &mut Ui, lines: &[String], asked: &mut Asked) {
-    // (At the right, under where one is; its frame laid behind once its rows are.)
+/// Its width and its words' size.
+const WIDE: f32 = 21.0 * UNIT;
+const NAME: f32 = 6.5 * UNIT;
+
+/// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then
+/// its buttons, a row of small ones.
+pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) {
     let screen = ui.max_rect();
-    let left = screen.right() - 23.5 * UNIT;
-    let room = Rect::from_min_max(pos2(left, screen.top() + 11.0 * UNIT), pos2(screen.right() - 2.5 * UNIT, screen.bottom() - 4.0 * UNIT));
+    let room = Rect::from_min_max(pos2(screen.left() + 1.2 * UNIT, screen.top() + 6.0 * UNIT), pos2(screen.left() + 1.2 * UNIT + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
-    let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(1.4 * UNIT)), |ui| {
-        ui.label(egui::RichText::new("DEVELOPER").font(look::titled(1.0)).color(look::CYAN));
-        ui.label(egui::RichText::new("F3 to close; for who makes the game").font(look::read(0.8)).color(SECOND));
-        ui.add_space(0.4 * UNIT);
+    // (Laid out once to know its height, then where it ends at the bottom.)
+    let id = egui::Id::NULL.with("dev high");
+    let high = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(room.height());
+    let top = (room.bottom() - high).max(room.top());
+    let inner = Rect::from_min_max(pos2(room.left() + 0.7 * UNIT, top + 0.5 * UNIT), pos2(room.right() - 0.6 * UNIT, room.bottom() - 0.5 * UNIT));
+    let held = ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
+        ui.spacing_mut().item_spacing.y = 0.1 * UNIT;
+        ui.label(egui::RichText::new("DEV  ·  F3").font(look::titled(0.6)).color(SECOND));
         for l in lines {
-            ui.label(egui::RichText::new(l).font(look::read(0.9)).color(TEXT));
-        }
-        ui.add_space(0.6 * UNIT);
-        for (does, name) in BUTTONS {
-            if look::button(ui, name, true, false).clicked() {
-                asked.dev.push(does);
+            match l {
+                DevLine::Head(h) => {
+                    ui.add_space(0.25 * UNIT);
+                    ui.label(egui::RichText::new(*h).font(look::titled(0.58)).color(look::HEADING));
+                }
+                DevLine::Row(name, value) => {
+                    ui.horizontal_top(|ui| {
+                        let (r, _) = ui.allocate_exact_size(vec2(NAME, 0.95 * UNIT), Sense::hover());
+                        ui.painter().text(r.left_top(), egui::Align2::LEFT_TOP, *name, look::read(0.72), SECOND);
+                        ui.add(egui::Label::new(egui::RichText::new(value).font(look::read(0.72)).color(TEXT)).wrap());
+                    });
+                }
             }
         }
+        ui.add_space(0.35 * UNIT);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(0.25 * UNIT, 0.25 * UNIT);
+            for (does, name) in BUTTONS {
+                if chip(ui, name).clicked() {
+                    asked.dev.push(does);
+                }
+            }
+        });
     });
-    let r = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + 1.4 * UNIT));
-    ui.painter().set(behind, egui::Shape::Vec(look::framed(r, 1.0, look::glassed(ui))));
+    let used = held.response.rect.bottom() - top + 0.5 * UNIT;
+    ui.ctx().data_mut(|d| d.insert_temp(id, used));
+    let r = Rect::from_min_max(pos2(room.left(), top), pos2(room.right(), (top + used).min(room.bottom())));
+    let shapes = vec![
+        egui::Shape::rect_filled(r, 0.0, egui::Color32::from_black_alpha(130)),
+        egui::Shape::line_segment([r.left_top(), r.left_bottom()], egui::Stroke::new(2.0, look::faded(look::LINE, 0.6))),
+    ];
+    ui.painter().set(behind, egui::Shape::Vec(shapes));
+}
+
+/// A small button: its words faint in a thin box, cyan when pointed at.
+fn chip(ui: &mut Ui, text: &str) -> egui::Response {
+    let g = ui.painter().layout_no_wrap(text.into(), look::read(0.66), SECOND);
+    let (r, response) = ui.allocate_exact_size(vec2(g.size().x + 0.7 * UNIT, 1.15 * UNIT), Sense::click());
+    let hot = response.hovered();
+    ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, look::faded(if hot { look::CYAN } else { look::LINE }, if hot { 0.9 } else { 0.35 })), egui::StrokeKind::Inside);
+    ui.painter().galley(r.center() - g.size() / 2.0, g, if hot { look::CYAN } else { SECOND });
+    response
 }

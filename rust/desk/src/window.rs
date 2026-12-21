@@ -86,6 +86,8 @@ struct Running {
     again: Option<Instant>,
     title: String,
     frames: u32,
+    /// The longest frame since it was last told, and when the last one ended.
+    longest: (Duration, Instant),
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
@@ -184,6 +186,7 @@ impl Running {
             again: None,
             title: String::new(),
             frames: 0,
+            longest: (Duration::ZERO, Instant::now()),
             screened,
             holding: false,
             caught: Default::default(),
@@ -310,6 +313,8 @@ impl Running {
         }
         s.card.queue.present(frame);
         self.frames += 1;
+        let ended = Instant::now();
+        self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
 
@@ -379,6 +384,11 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        if self.screened.ui.dev.0 {
+            let s = &self.screen;
+            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
+        }
+        self.longest.0 = Duration::ZERO;
         self.kept(o, false);
         self.told = Instant::now();
         self.frames = 0;

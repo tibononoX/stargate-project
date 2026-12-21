@@ -45,6 +45,8 @@ pub struct Screened {
     hinted: Option<bool>,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
+    /// What the developer's panel is told of the frames and of how fast one goes.
+    pub watch: crate::whereabouts::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
 }
@@ -63,6 +65,7 @@ impl Screened {
             here: ui::Here::default(),
             hinted: None,
             galaxy: None,
+            watch: Default::default(),
             aim: false,
         }
     }
@@ -143,7 +146,7 @@ impl Screened {
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
-                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0, size));
+                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0.then_some(&mut self.watch), size));
             }
         }
         if let Some(m) = self.here.map.as_mut() {

@@ -15,7 +15,7 @@ pub fn fits(f: &Flown) -> ui::MapLevel {
 }
 
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
-pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>, f: &Flown, (dev, size): (bool, [u32; 2])) {
+pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>, f: &Flown, (dev, size): (Option<&mut Watch>, [u32; 2])) {
     let place = f.over.place();
     let facts = &place.mapped.facts;
     let seed = facts.seed;
@@ -53,26 +53,96 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
     let gate_world = format!("World {}", which.seed);
     here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
-    here_is.dev = dev.then(|| {
-        vec![
-            format!("World {seed}, {:?}", facts.which.body),
-            format!(
-                "{:.1} m up; {}",
-                f.high(),
-                if f.walks {
-                    "on foot"
-                } else if f.seated {
-                    "in the jumper"
-                } else {
-                    "flying free"
-                }
-            ),
-            format!("{:.3}° {:.3}°", here[0], here[1]),
-            format!("Its clock: {:.0} ms", f.now()),
-        ]
-    });
+    here_is.dev = dev.map(|w| dev_lines(f, w, (here, gate)));
 }
 
+/// What the developer's panel is told apart from where one is: the frames' figures (the window's, every half second), how fast one goes.
+#[derive(Default)]
+pub struct Watch {
+    pub frames: Vec<ui::DevLine>,
+    /// Where one was, m from the planet's middle, and when; how fast one went since, m/s.
+    was: Option<([f64; 3], std::time::Instant)>,
+    speed: f64,
+}
+impl Watch {
+    /// The frames' figures: how many a second and the longest; the card and the picture's size; the card's time for the last frame read
+    /// (`passes`, each pass's, ms) and its passes that took most.
+    pub fn frames_told(&mut self, (card, [w, h]): (&str, [u32; 2]), passes: Option<&[(&'static str, f64)]>, (frames, longest): (f64, std::time::Duration)) {
+        use ui::DevLine::Row;
+        self.frames.clear();
+        self.frames.push(Row("Frames", format!("{frames:.0} a second, longest {:.1} ms", longest.as_secs_f64() * 1000.0)));
+        self.frames.push(Row("Card", format!("{card}, {w} x {h}")));
+        if let Some(p) = passes.filter(|p| !p.is_empty()) {
+            self.frames.push(Row("Card's frame", format!("{:.2} ms", p.iter().map(|p| p.1).sum::<f64>())));
+            let mut most = p.to_vec();
+            most.sort_by(|a, b| b.1.total_cmp(&a.1));
+            self.frames.extend(most.into_iter().take(5).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
+        }
+    }
+}
+
+/// The developer's panel's figures, as today's in the view's corner: the frames; the world and where one is on it; then what one does, on foot,
+/// in the jumper or flying free; the camera.
+fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Vec<ui::DevLine> {
+    use ui::DevLine::{Head, Row};
+    let place = f.over.place();
+    let facts = &place.mapped.facts;
+    let r = f.over.radius();
+    // (How fast, from where one was a quarter of a second ago.)
+    let at = f.at.up.map(|c| c * (r + f.at.y));
+    let now = std::time::Instant::now();
+    match w.was {
+        Some((was, when)) if now.duration_since(when).as_secs_f64() >= 0.25 => {
+            let d = (0..3).map(|i| (at[i] - was[i]).powi(2)).sum::<f64>().sqrt();
+            w.speed = d / now.duration_since(when).as_secs_f64();
+            w.was = Some((at, now));
+        }
+        None => w.was = Some((at, now)),
+        Some(_) => {}
+    }
+    let speed = |v: f64| format!("{v:.1} m/s, {:.0} km/h", v * 3.6);
+    let m = |v: f64| if v.abs() < 10_000.0 { format!("{v:.1} m") } else { format!("{:.2} km", v / 1000.0) };
+    let mut out = Vec::with_capacity(24);
+    out.push(Head("FRAMES"));
+    out.extend(w.frames.iter().cloned());
+    out.push(Head("WORLD"));
+    out.push(Row("World", format!("{}, {:?}", facts.seed, facts.which.body)));
+    out.push(Row("Where", format!("{:.3}° {:.3}°", here[0], here[1])));
+    out.push(Row("Clock", format!("{:.0} s, hour {:.2} at the gate", f.now() / 1000.0, f.over.light.hour.heavens.hour)));
+    if facts.which.body == Body::Gate {
+        let [a, b] = [here, gate].map(|p| p.map(f64::to_radians));
+        let cos = a[0].sin() * b[0].sin() + a[0].cos() * b[0].cos() * (a[1] - b[1]).cos();
+        out.push(Row("The gate", m(cos.clamp(-1.0, 1.0).acos() * r)));
+    }
+    let sea = f.over.under.sea().map_or(String::new(), |s| format!(", the sea {}", m(f.at.y - s)));
+    out.push(Row("Ground", format!("{} under{sea}", m(f.high()))));
+    match (&f.ship, f.seated, f.walks) {
+        (Some(p), true, _) => {
+            let b = &p.flying.ship;
+            out.push(Head("THE JUMPER"));
+            out.push(Row("Power", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
+            out.push(Row("Speed", speed((b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt())));
+            out.push(Row("Throttle", format!("{:.0} %", b.drive * 100.0)));
+            out.push(Row("Radar", p.high.map_or("none".into(), m)));
+            if p.flying.aloft.is_some() {
+                out.push(Row("Space", "out of the land's frame".into()));
+            }
+        }
+        (_, _, true) => {
+            out.push(Head("ON FOOT"));
+            out.push(Row("Speed", speed(w.speed)));
+            out.push(Row("View", format!("{:?}", f.walking.view)));
+        }
+        _ => {
+            out.push(Head("FREE FLIGHT"));
+            out.push(Row("Speed", speed(w.speed)));
+        }
+    }
+    out.push(Head("CAMERA"));
+    out.push(Row("Facing", format!("{:.0}°, {:.0}° {}", (-f.at.yaw.to_degrees()).rem_euclid(360.0), f.at.pitch.to_degrees().abs(), if f.at.pitch > 0.0 { "up" } else { "down" })));
+    out.push(Row("Width", format!("{:.0}°", 2.0 * f64::from(f.wide()).atan().to_degrees())));
+    out
+}
 
 /// The ground's view as the game drew it: where the gate is on the window (today's mapLevels.ts `onScreen`, px), the view moved off him, how high
 /// he is over the sea. None: not up at the map.

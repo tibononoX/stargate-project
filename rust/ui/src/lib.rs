@@ -75,8 +75,8 @@ pub struct Here {
     pub map: Option<Map>,
     /// The star map's level that fits where one is.
     pub fits: Option<MapLevel>,
-    /// The developer's panel's figures, a line each; none in a game for players.
-    pub dev: Option<Vec<String>>,
+    /// The developer's panel's figures, in groups; none in a game for players.
+    pub dev: Option<Vec<DevLine>>,
     /// The address book, open; none, shut.
     pub book: Option<book::Book>,
     /// The mouse turns the view: the dot in its middle shown.
@@ -106,7 +106,7 @@ pub struct Asked {
     /// The worlds whose grounds the star map asks for, the one shown biggest last (today's `neighbourGroundOf`).
     pub grounds: Vec<map::Want>,
 }
-pub use dev::Do;
+pub use dev::{DevLine, Do};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
