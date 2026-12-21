@@ -24,6 +24,8 @@ pub struct Pick {
     pub slot: Option<Slot>,
     /// What is opened, to tune it.
     pub open: Option<Open>,
+    /// The Controls page's parts opened (on foot, looking round, the sticks, flight, the devices): shut at first.
+    pub parts: [bool; 5],
     /// The controllers as they are held this frame.
     pub pads: Vec<crate::PadShown>,
     /// The mouse's moves summed while a slot waits.

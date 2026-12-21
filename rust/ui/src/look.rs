@@ -250,6 +250,28 @@ pub fn heading(ui: &mut Ui, text: &str) {
     ui.painter().text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), font, HEADING);
 }
 
+/// A heading that opens and shuts what is under it: the lime square, its words, a chevron at its right, a faint line under it. Gives whether it is open.
+pub fn section(ui: &mut Ui, text: &str, open: &mut bool) -> bool {
+    ui.add_space(0.25 * UNIT);
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0 * UNIT), egui::Sense::click());
+    if response.clicked() {
+        *open = !*open;
+    }
+    let lit = response.hovered();
+    let p = ui.painter();
+    let s = 0.45 * UNIT;
+    p.rect_filled(Rect::from_center_size(pos2(r.left() + s / 2.0, r.center().y), Vec2::splat(s)), 0.0, LIME);
+    p.text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), titled(0.82), if lit { CYAN } else { HEADING });
+    let (x, y, w) = (r.right() - 1.0 * UNIT, r.center().y, 0.3 * UNIT);
+    let tip = if *open { -w } else { w };
+    let stroke = Stroke::new(1.5, if lit { CYAN } else { SECOND });
+    p.line_segment([pos2(x - w, y - tip / 2.0), pos2(x, y + tip / 2.0)], stroke);
+    p.line_segment([pos2(x, y + tip / 2.0), pos2(x + w, y - tip / 2.0)], stroke);
+    p.line_segment([pos2(r.left(), r.bottom()), pos2(r.right(), r.bottom())], Stroke::new(1.0, faded(LINE, 0.3)));
+    ui.add_space(0.25 * UNIT);
+    *open
+}
+
 /// A button: cyan, dark letters, two corners cut; `lesser`, faint text that lights when pointed at. `on`: the one chosen among others.
 pub fn button(ui: &mut Ui, text: &str, lesser: bool, on: bool) -> egui::Response {
     let font = if lesser { read(1.0) } else { strong(1.0) };

@@ -6,22 +6,22 @@ use sim::binds::{AxisBind, Source, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
-use crate::pages::{bar, choices, row};
+use crate::pages::{NAME, bar, choices, row};
 use crate::pick::{Open, Pick};
 use crate::stored::Stored;
 use crate::tune;
 
-const NAME: f32 = 13.0 * UNIT;
-const KEY: f32 = 12.0 * UNIT;
+const KEY: f32 = 14.0 * UNIT;
 
 pub fn page(ui: &mut Ui, stored: &mut Stored, pick: &mut Pick) -> bool {
     let mut c = stored.controls();
     let mut changed = on_foot(ui, &mut c, pick);
-    changed |= looking(ui, &mut c);
+    changed |= looking(ui, &mut c, pick);
     changed |= sticks(ui, &mut c, pick);
     changed |= flight(ui, &mut c, pick);
-    look::heading(ui, "Devices");
-    tune::devices(ui, &pick.pads);
+    if look::section(ui, "Devices", &mut pick.parts[4]) {
+        tune::devices(ui, &pick.pads);
+    }
     if changed {
         *stored = Stored::from(&c);
     }
@@ -78,7 +78,7 @@ fn ask(pick: &mut Pick, slot: Slot) {
 /// A key's row: its name, the key's line, pressed to wait for another.
 fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, name: &str, slot: Slot) {
     ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(NAME, 1.8 * UNIT), Sense::hover());
+        let (r, _) = ui.allocate_exact_size(vec2(NAME, 2.0 * UNIT), Sense::hover());
         ui.painter().text(pos2(r.left(), r.center().y), egui::Align2::LEFT_CENTER, name, look::read(1.0), TEXT);
         let waits = pick.slot == Some(slot);
         let text = if waits { "Press a key...".into() } else { controls::get(c, slot).map_or("+".into(), |b| controls::bound_name(&b)) };
@@ -90,7 +90,9 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, name: &str, slot: Slot) {
 
 /// On foot (today's "On foot"): a key each, the game's own keys after them; all back to the game's.
 fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    look::heading(ui, "On foot");
+    if !look::section(ui, "On foot", &mut pick.parts[0]) {
+        return false;
+    }
     for (i, name) in FOOT.iter().enumerate() {
         key_row(ui, c, pick, name, Slot::Foot(i));
     }
@@ -117,9 +119,11 @@ fn bar64(ui: &mut Ui, v: &mut f64, bounds: [f32; 3], said: impl Fn(f32) -> Strin
 }
 
 /// Looking round (today's "Looking round"): the mouse, up and down the other way, the arrows' and the right stick's speeds, the softness.
-fn looking(ui: &mut Ui, c: &mut Controls) -> bool {
+fn looking(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
+    if !look::section(ui, "Looking round", &mut pick.parts[1]) {
+        return false;
+    }
     let l = &mut c.looks;
-    look::heading(ui, "Looking round");
     let mut changed = row(ui, "Mouse", "How fast the mouse turns one's head and the view, beside the game's own.", |ui| bar(ui, &mut c.look, [0.1, 4.0, 0.05], |v| format!("{v:.2}x")));
     changed |= row(ui, "Up and down the other way", "The mouse and the right stick looking up as they are moved down, and down as they are moved up.", |ui| {
         choices(ui, &mut l.invert, &[(false, "Off"), (true, "On")])
@@ -138,7 +142,9 @@ fn looking(ui: &mut Ui, c: &mut Controls) -> bool {
 
 /// The controllers' sticks on foot (today's "Joystick curves"): a line each, opened below it to its curve drawn, its curve and the right stick's dead zone.
 fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    look::heading(ui, "Controllers' sticks");
+    if !look::section(ui, "Controllers' sticks", &mut pick.parts[2]) {
+        return false;
+    }
     let mut changed = false;
     const NAMES: [(&str, &str); 3] = [
         ("Right stick, across", "Turning left and right: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
@@ -188,7 +194,9 @@ fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
 
 /// Flight (today's "Flight"): keys to full, the mouse as a stick; each way of going and turning, each of the jumper's buttons; all back to the game's.
 fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    look::heading(ui, "Flight");
+    if !look::section(ui, "Flight", &mut pick.parts[3]) {
+        return false;
+    }
     let b = &mut c.binds;
     let mut changed = row(ui, "Keys to full", "How long a key or a button held takes to give all of its way, and to give it back once let go: 0 at once.", |ui| {
         bar64(ui, &mut b.ramp, [0.0, 1.0, 0.05], |v| format!("{v:.2} s"))

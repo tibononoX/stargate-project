@@ -9,17 +9,21 @@ use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Leve
 use crate::stored::Stored;
 use crate::Page;
 
-const NAME: f32 = 13.0 * UNIT;
+/// A setting's name column, so every setting's control starts at the same place; a row's height, room between rows.
+pub(crate) const NAME: f32 = 17.0 * UNIT;
+const ROW: f32 = 2.25 * UNIT;
 
-/// A setting's row: its name and its "?", then what sets it.
+/// A setting's row: its name and its "?" in the name column, then what sets it.
 pub(crate) fn row<R>(ui: &mut Ui, name: &str, help: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(NAME, 1.6 * UNIT), Sense::hover());
-        let g = ui.painter().layout(name.into(), look::read(1.0), TEXT, NAME - 1.6 * UNIT);
+        let (r, _) = ui.allocate_exact_size(vec2(NAME, ROW), Sense::hover());
+        let g = ui.painter().layout(name.into(), look::read(1.0), TEXT, NAME - 2.6 * UNIT);
         let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
         let end = at.x + g.size().x;
         ui.painter().galley(at, g, TEXT);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_center_size(pos2(end + 0.8 * UNIT, r.center().y), vec2(1.2 * UNIT, 1.2 * UNIT))), |ui| look::help(ui, help));
+        // (Its "?" after the name, in the name's column: what sets it starts where every other one does.)
+        let mut asked = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_center_size(pos2(end + 0.9 * UNIT, r.center().y), vec2(1.2 * UNIT, 1.2 * UNIT))));
+        look::help(&mut asked, help);
         add(ui)
     })
     .inner
