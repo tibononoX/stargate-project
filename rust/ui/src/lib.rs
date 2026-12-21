@@ -315,6 +315,11 @@ impl Screens {
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
         full.textures_delta.clear();
+        // (The star map's own drawing, under the screens.)
+        if let (Some(Shown::Map(_)), Some(c)) = (self.shown, self.mapped.cut.take()) {
+            let draws = std::mem::take(&mut self.mapped.painted);
+            self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
+        }
         self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_)))) && ctx.egui_wants_keyboard_input();
         asked.holds = self.holds();
         input_cleared(input);

@@ -4,11 +4,13 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use packet::map::Draw;
 use rules::bodies::{Role, SystemBodies};
 use rules::moons::AU_KM;
 
 use super::clock::{self, Clock};
 use super::laid::{self, Laid};
+use super::painted;
 use super::view::{self, Eased, Seen, V};
 use crate::look::{self, AMBER, CYAN, GREEN, LINE, SECOND, TEXT, UNIT};
 
@@ -70,6 +72,8 @@ pub struct Told<'a> {
 /// A system as the map has it, kept while it is shown.
 pub struct Sys {
     pub seed: u32,
+    /// Its far stars, made once.
+    stars: Option<Arc<Vec<f32>>>,
     pub b: Arc<SystemBodies>,
     pub up: Vec<Option<usize>>,
     /// The one the player is in.
@@ -95,6 +99,7 @@ impl Sys {
         let laid = laid::laid(&b, &up, 0.0, 0.0);
         let mut s = Sys {
             seed,
+            stars: None,
             b,
             up,
             own,
@@ -205,7 +210,7 @@ impl Sys {
     }
 
     /// The map drawn in `r`, its tools over it. What is asked of the map.
-    pub fn drawn(&mut self, ui: &mut Ui, r: Rect, t: &Told) -> Option<Went> {
+    pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, out: &mut Vec<Draw>) -> Option<Went> {
         let mut went = None;
         self.keyed(t);
         let moment = self.clock.step(t.now, t.dt);
@@ -225,11 +230,11 @@ impl Sys {
             }
         }
         // (The mouse.)
-        let response = ui.interact(r, egui::Id::NULL.with("system map"), Sense::click_and_drag());
+        let response = ui.interact(whole, egui::Id::NULL.with("system map"), Sense::click_and_drag());
         let by = response.drag_delta();
         if response.dragged_by(egui::PointerButton::Secondary) || (response.dragged_by(egui::PointerButton::Primary) && t.shift) {
             let before = self.cam.to.at;
-            self.cam.to.slid(by, r.height());
+            self.cam.to.slid(by, whole.height());
             let moved = view::sub(self.cam.to.at, before);
             self.aside = view::add(self.aside, moved);
             self.cam.now.at = view::add(self.cam.now.at, moved);
@@ -239,7 +244,7 @@ impl Sys {
         }
         let wheel = super::wheel(ui);
         self.cam.step(t.dt, t.still);
-        let seen = Seen::of(&self.cam.now, r);
+        let seen = Seen::of(&self.cam.now, whole);
         let n = self.b.bodies.len();
         let shown: Vec<Option<(Pos2, f64, f32)>> = (0..n)
             .map(|i| {
@@ -284,7 +289,10 @@ impl Sys {
         if response.hovered() && self.hovered.is_some() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        let p = ui.painter_at(r);
+        // (Space behind, its band of far light and its far stars, as the system's own sky: glMap.ts `backdrop`.)
+        let stars = self.stars.get_or_insert_with(|| Arc::new(painted::far_stars(self.seed, painted::band_of(self.seed)))).clone();
+        out.extend(painted::space(&seen, self.seed, 1.0, Some(&stars), ui.ctx().pixels_per_point()));
+        let p = ui.painter_at(whole);
         self.paint(&p, &seen, &shown, moment, t);
         if let Some(w) = self.you(ui, &p, &seen, &shown, moment, t) {
             went = Some(w);

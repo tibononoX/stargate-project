@@ -35,6 +35,8 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
 pub struct Screened {
     pub ui: ui::Screens,
     painter: Option<draw::screens::Screens>,
+    /// The star map's own drawing, under the screens.
+    mapper: Option<draw::map::Mapper>,
     pub input: ui::Input,
     file: Option<PathBuf>,
     began: Instant,
@@ -54,6 +56,7 @@ impl Screened {
         Screened {
             ui: ui::Screens::new(settings, dev),
             painter: None,
+            mapper: None,
             input: ui::Input::default(),
             file,
             began: Instant::now(),
@@ -113,7 +116,7 @@ impl Screened {
 
     /// The card was lost: what was on it is made again on the next.
     pub fn lost(&mut self) {
-        self.painter = None;
+        (self.painter, self.mapper) = (None, None);
         self.ui.again();
     }
 
@@ -148,6 +151,10 @@ impl Screened {
         self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        if let Some(map) = &shapes.map {
+            let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
+            mapper.draw(&card.device, &card.queue, encoder, into, size, map);
+        }
         if !shapes.none() {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));
             painter.draw(&card.device, &card.queue, encoder, into, size, shapes);

@@ -29,8 +29,8 @@ pub fn lerp(a: V, b: V, k: f64) -> V {
     add(a, scale(sub(b, a), k))
 }
 
-/// Half the height of the view, as a tangent: some 40 degrees from top to bottom.
-const HALF: f64 = 0.364;
+/// Half the height of the view, as a tangent: 0.6 radians from top to bottom, as today's (lib/starMap.ts `FOV`).
+const HALF: f64 = 0.309_336_249_609_623_3;
 
 /// What it looks at, how far from it it is, its turn round the up axis and how far it looks down (radians).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -128,6 +128,14 @@ impl Seen {
     }
     pub fn eye(&self) -> V {
         self.eye
+    }
+    /// Its right, up and back.
+    pub fn axes(&self) -> [V; 3] {
+        [self.right, self.up, self.back]
+    }
+    /// px for 1 across at 1 away (today's `view.f`).
+    pub fn f(&self) -> f64 {
+        self.px
     }
 }
 

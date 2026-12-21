@@ -18,6 +18,7 @@ Today's GLSL turned into WGSL modules, so that the land is drawn as it is now fr
 - `tools/today/programs.mjs`
 - `tools/today/nearPacked.mjs`
 - `tools/today/places.ts`
+- `tools/today/mapShaders.mjs`
 
 **Door**: `node rust/tools/today/modules.mjs`, from the views written out.
 

@@ -60,6 +60,7 @@ fn every_screen_is_drawn() {
         mapped_at_creation: false,
     });
     let mut painter = draw::screens::Screens::new(&card.device, format);
+    let mut mapper = draw::map::Mapper::new(&card.device, format);
     let screens = [
         ("paused", Shown::Paused),
         ("game", Shown::Options(Page::Game)),
@@ -101,7 +102,15 @@ fn every_screen_is_drawn() {
                 })],
                 ..Default::default()
             }));
+            if let Some(map) = &shapes.map {
+                mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map);
+            }
             painter.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, shapes);
+            // (The star map's levels but the ground are space over all the view, drawn under the screens.)
+            let spaced = matches!(name, "planet" | "system" | "galaxy");
+            if k == 39 {
+                assert_eq!(shapes.map.is_some(), spaced, "{name}: its map drawn in the game's view");
+            }
         }
         encoder.copy_texture_to_buffer(
             wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
@@ -118,8 +127,12 @@ fn every_screen_is_drawn() {
         let (teal, cyan) = (near([0x12, 0x80, 0x9b], 6), near([0x7f, 0xe9, 0xff], 10));
         println!("{name}: {teal} px of the frame's teal, {cyan} of cyan");
         assert!(teal > 2000 && cyan > 500, "{name}: its frame and its letters");
-        // (The far bottom left corner is the view's, under the vignette alone: a little darker, never covered.)
+        // (The far bottom left corner is the view's, under the vignette alone: a little darker, never covered; behind the star map, space.)
         let corner = &pixels[((SIZE[1] - 4) * SIZE[0] * 4 + 8) as usize..][..4];
+        if matches!(name, "planet" | "system" | "galaxy") {
+            assert!(corner[..3].iter().all(|c| *c < 40), "{name}: space behind it, {corner:?}");
+            continue;
+        }
         for (c, b) in corner[..3].iter().zip(BEHIND.map(|c| (c * 255.0).round() as u8)) {
             assert!(*c <= b && f32::from(*c) >= 0.35 * f32::from(b), "{name}: the view's corner, {corner:?}");
         }
