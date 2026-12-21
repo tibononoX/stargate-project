@@ -18,7 +18,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{ResizeDirection, Window, WindowId};
 
-const HELP: &str = "frames [video] [--ffmpeg=<the folder of ffmpeg.exe and ffprobe.exe>]\n  A video's frames as tiles. ffmpeg and ffprobe from the PATH, or that folder.";
+const HELP: &str = "frames [video] [--ffmpeg=<the folder of ffmpeg.exe and ffprobe.exe>] [--resources=<folder>]\n  A video's frames as tiles. ffmpeg and ffprobe \
+                    from the PATH, or that folder. Frames flagged with a label go to the show's resources: show-resources beside the repository, or that folder.";
 
 struct Card {
     device: wgpu::Device,
@@ -302,6 +303,7 @@ fn key_of(code: KeyCode) -> Option<egui::Key> {
         C::Delete => K::Delete,
         C::Space => K::Space,
         C::KeyK => K::K,
+        C::KeyF => K::F,
         C::KeyS => K::S,
         C::KeyC => K::C,
         C::KeyA => K::A,
@@ -315,11 +317,14 @@ fn key_of(code: KeyCode) -> Option<egui::Key> {
 fn main() {
     let mut first = None;
     let mut tools = Tools::default();
+    let mut resources = None;
     for a in std::env::args().skip(1) {
         if a == "--help" || a == "-h" {
             return println!("{HELP}");
         } else if let Some(f) = a.strip_prefix("--ffmpeg=") {
             tools.folder = Some(PathBuf::from(f));
+        } else if let Some(f) = a.strip_prefix("--resources=") {
+            resources = Some(PathBuf::from(f));
         } else if a.starts_with("--") {
             return eprintln!("Not known: {a}\n{HELP}");
         } else {
@@ -340,8 +345,12 @@ fn main() {
             proxy.send_event(()).ok();
         }
     });
+    let mut tiles = FrameTiles::new(&ctx, tools, first);
+    if let Some(r) = resources {
+        tiles.set_resources(r);
+    }
     let mut program = Program {
-        tiles: FrameTiles::new(&ctx, tools, first),
+        tiles,
         window: None,
         card: None,
         ctx,

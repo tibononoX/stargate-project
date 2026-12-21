@@ -2,9 +2,11 @@
 //! A program of its own, for the kit of tools to come: `frames [video] [--ffmpeg=<folder>]` (docs/systems/frame-tiles.md).
 mod app;
 pub mod decode;
+pub mod gallery;
 mod grid;
 pub mod outside;
 pub mod probe;
+pub mod resources;
 pub mod scan;
 mod side;
 pub mod spacing;
@@ -27,6 +29,10 @@ pub enum Msg {
     /// How far the scan of this number is, 0 to 1.
     Scanned(u32, f32),
     Saved(Result<String, String>),
+    /// Frames or pictures tagged in the show's resources, or why not.
+    Kept(Result<String, String>),
+    /// A picture of the resources read for its tile (none: it can't be).
+    Thumb(String, Option<Vec<u8>>),
     Opened(Option<PathBuf>),
     Folder(Option<PathBuf>),
     Copied(bool),

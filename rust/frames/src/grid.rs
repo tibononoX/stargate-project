@@ -80,8 +80,10 @@ impl Kept {
 pub enum Clicked {
     /// A tile to see large, by its index.
     Open(u64),
-    /// A frame chosen or left.
-    Choose(u64),
+    /// A frame chosen or left, by its tile's index and its frame.
+    Choose(u64, u64),
+    /// The tiles from the one last chosen or opened to this one chosen (Shift+click).
+    Range(u64),
 }
 
 /// The grid in `r`: what was clicked, and the frames to decode, the most wanted first. `focus`: a tile to scroll to now, and the one to mark.
@@ -174,6 +176,20 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
         return None;
     }
     let on_mark = response.interact_pointer_pos().is_some_and(|at| mark.contains(at));
-    let ctrl = ui.input(|i| i.modifiers.ctrl || i.modifiers.command);
-    Some(if ctrl || on_mark { Clicked::Choose(frame) } else { Clicked::Open(i) })
+    // (The keys held at the click itself: egui keeps those at the frame's end, gone if let go within it.)
+    let held = ui.input(|i| {
+        i.events
+            .iter()
+            .rev()
+            .find_map(|e| if let egui::Event::PointerButton { button: egui::PointerButton::Primary, modifiers, .. } = e { Some(*modifiers) } else { None })
+            .unwrap_or(i.modifiers)
+    });
+    let (ctrl, shift) = (held.ctrl || held.command, held.shift);
+    Some(if shift {
+        Clicked::Range(i)
+    } else if ctrl || on_mark {
+        Clicked::Choose(i, frame)
+    } else {
+        Clicked::Open(i)
+    })
 }

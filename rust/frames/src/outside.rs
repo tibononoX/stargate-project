@@ -89,7 +89,7 @@ pub fn copy(text: String, sent: &Sent) {
     });
 }
 
-fn powershell() -> Command {
+pub(crate) fn powershell() -> Command {
     let mut c = Tools::default().command("powershell");
     c.arg("-NoProfile");
     c

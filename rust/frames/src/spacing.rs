@@ -161,3 +161,8 @@ pub fn runs(frames: &[u64], near: u64, most: usize) -> Vec<Vec<u64>> {
     }
     out
 }
+
+/// The tiles Shift+click chooses: from the one last chosen or opened to this one, either way, both kept; a thousand at most, from this one.
+pub fn run_of(from: u64, to: u64) -> std::ops::RangeInclusive<u64> {
+    if from <= to { from.max(to.saturating_sub(999))..=to } else { to..=from.min(to + 999) }
+}

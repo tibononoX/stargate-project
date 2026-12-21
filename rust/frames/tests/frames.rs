@@ -5,10 +5,15 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use frames::decode::{Decoder, Run, arguments};
+use frames::gallery::{Gallery, THUMB, thumb_arguments};
 use frames::outside::png_arguments;
 use frames::probe::{Tools, Video, fraction, probe, read};
+use frames::resources::{
+    Files, INDEX, PICTURES, README, Shelf, TAGS, Tag, add_tag, beside_checkout, day_written, frame_line, kept_line, load, moment_written, pictures_in, shown, tag, tag_all,
+    tag_frames, tags_of, untag,
+};
 use frames::scan::{Line, Scan, read_line};
-use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, runs, time_written, times_text};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, run_of, runs, time_written, times_text};
 use frames::{Msg, Sent};
 
 const NTSC: Rate = Rate { num: 24000, den: 1001 };
@@ -199,4 +204,170 @@ fn the_scan_finds_the_cut() {
     std::fs::remove_dir_all(clip.with_file_name("")).ok();
     assert_eq!(scores.len(), 144);
     assert_eq!(cuts_of(&scores, 0.3, v.rate), [CUT]);
+}
+
+#[test]
+fn shift_click_chooses_the_tiles_between_either_way_a_thousand_at_most() {
+    assert_eq!(run_of(3, 7), 3..=7);
+    assert_eq!(run_of(7, 3), 3..=7);
+    assert_eq!(run_of(5, 5), 5..=5);
+    assert_eq!(run_of(0, 5000), 4001..=5000);
+    assert_eq!(run_of(5000, 0), 0..=999);
+}
+
+#[test]
+fn the_resources_lie_beside_the_main_checkout_from_a_worktree_too() {
+    let main = Path::new("F:/dev/repo");
+    let is_main = |git: &Path| git == main.join(".git");
+    let want = Some(PathBuf::from("F:/dev/show-resources"));
+    assert_eq!(beside_checkout(&main.join("rust/target/release"), is_main), want);
+    assert_eq!(beside_checkout(&main.join(".claude/worktrees/w/rust/target/release"), is_main), want);
+    assert_eq!(beside_checkout(Path::new("C:/elsewhere/bin"), is_main), None);
+}
+
+#[test]
+fn tags_are_kept_once_whatever_their_case_and_a_session_asks_for_some() {
+    let mut tags = vec![serde_json::json!({ "tag": "DHD", "about": "every side of it", "by": "claude", "day": "2026-12-22" })];
+    assert_eq!(add_tag(&mut tags, " dhd ", "", "owner", "d"), "DHD");
+    assert_eq!(add_tag(&mut tags, "gate room", "", "owner", "d"), "gate room");
+    assert_eq!(add_tag(&mut tags, "Gate Room", "the ramp's side", "owner", "d"), "gate room");
+    assert_eq!(tags.len(), 2);
+    assert_eq!((tags[0]["by"].as_str(), tags[1]["about"].as_str()), (Some("claude"), Some("the ramp's side")));
+    assert!(tags[1].get("about").is_some() && tags[0]["about"] == "every side of it");
+    let index = vec![
+        serde_json::json!({ "file": "pictures/a.png", "tags": ["gate room", "night"] }),
+        serde_json::json!({ "file": "mine/b.jpg", "tags": ["Gate room"] }),
+        serde_json::json!({ "file": "pictures/c.png" }),
+    ];
+    let seen = shown(&tags, &index);
+    let t = |name: &str, about: &str, asked, count| Tag { name: name.into(), about: about.into(), asked, count };
+    assert_eq!(seen, [t("DHD", "every side of it", true, 0), t("gate room", "the ramp's side", false, 2), t("night", "", false, 1)]);
+}
+
+#[test]
+fn a_picture_is_tagged_once_a_tag_and_untagged_keeping_its_line() {
+    let (mut tags, mut index) = (Vec::new(), Vec::new());
+    let p = kept_line("mine/b.jpg", "by hand", "2026-12-22");
+    tag(&mut tags, &mut index, p.clone(), &["DHD".into()], "", "2026-12-22");
+    tag(&mut tags, &mut index, p, &["dhd".into(), "night".into()], " its glow ", "2026-12-22");
+    assert_eq!(index.len(), 1);
+    assert_eq!(tags_of(&index[0]), ["DHD", "night"]);
+    assert_eq!((index[0]["note"].as_str(), index[0]["source"].as_str()), (Some("its glow"), Some("by hand")));
+    assert_eq!(tags.iter().map(|t| t["tag"].as_str().unwrap_or("")).collect::<Vec<_>>(), ["DHD", "night"], "tags given are added to the list");
+    untag(&mut index, "mine/b.jpg", &["DHD".into()]);
+    assert_eq!((tags_of(&index[0]), index.len()), (vec!["night".to_string()], 1));
+}
+
+#[test]
+fn a_frame_line_says_what_where_and_when() {
+    assert_eq!(day_written(0), "1970-01-01");
+    assert_eq!(day_written(11016), "2000-02-29");
+    assert_eq!(day_written(20809), "2026-12-22");
+    assert_eq!(moment_written(20809 * 86_400 + 14 * 3600 + 3 * 60 + 5), "2026-12-22 14-03-05");
+    let v = Video { path: PathBuf::from("D:/videos/an episode.mkv"), size: [720, 540], rate: NTSC, duration: 60.0, codec: "h264".into(), offset: 0.0 };
+    let j = frame_line("pictures/an episode 00-02.002 f48.png", &v, 48, "2026-12-22");
+    assert_eq!(j["file"], "pictures/an episode 00-02.002 f48.png");
+    assert_eq!((j["video"].as_str(), j["source"].as_str()), (Some("an episode.mkv"), Some("D:/videos/an episode.mkv")));
+    assert_eq!((j["time"].as_str(), j["seconds"].as_f64(), j["frame"].as_u64()), (Some("00:02.002"), Some(2.002), Some(48)));
+    assert_eq!((j["size"][0].as_u64(), j["size"][1].as_u64(), j["day"].as_str()), (Some(720), Some(540), Some("2026-12-22")));
+    let k = kept_line("pictures/pasted 2026-12-22 14-03-05.png", "clipboard", "2026-12-22");
+    assert_eq!((k["source"].as_str(), k.get("frame")), (Some("clipboard"), None));
+}
+
+/// A folder of resources of its own for a test, empty.
+fn shelf_folder(test: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("frames-test-{}-{test}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::create_dir_all(&dir).ok();
+    dir
+}
+
+#[test]
+fn files_that_cant_be_read_are_never_written_over() {
+    let root = shelf_folder("unread");
+    std::fs::write(root.join(TAGS), "[{\"tag\": \"DHD\",").ok();
+    let tried = tag_all(&Files::new(root.clone()), vec![kept_line("a.png", "by hand", "d")], &["DHD".into()], "");
+    let tags = std::fs::read_to_string(root.join(TAGS)).unwrap_or_default();
+    let index = root.join(INDEX).exists();
+    std::fs::remove_dir_all(&root).ok();
+    assert!(tried.is_err_and(|e| e.contains("tags.json")));
+    assert_eq!((tags.as_str(), index), ("[{\"tag\": \"DHD\",", false));
+}
+
+#[test]
+fn every_picture_of_the_resources_is_found_those_put_in_by_hand_too() {
+    let root = shelf_folder("found");
+    for f in ["pictures/b.png", "mine/art/A.JPG", "mine/notes.txt", ".hidden/c.png", "d.webp", "index.json"] {
+        std::fs::create_dir_all(root.join(f).with_file_name("")).ok();
+        std::fs::write(root.join(f), b"x").ok();
+    }
+    let files = pictures_in(&root);
+    let (sent, _got) = channel();
+    let mut g = Gallery::new(&Tools::default(), root.clone(), &sent);
+    let mut shelf = Shelf::new(root.clone());
+    shelf.tagged = vec![("mine/art/A.JPG".into(), vec!["DHD".into(), "night".into()]), ("d.webp".into(), vec!["dhd".into()])];
+    shelf.picked = ["DHD".to_string()].into();
+    let all = g.shown(&shelf);
+    g.only_picked = true;
+    let with_dhd = g.shown(&shelf);
+    shelf.picked = ["DHD".to_string(), "night".to_string()].into();
+    let with_both = g.shown(&shelf);
+    g.bare = true;
+    let bare = g.shown(&shelf);
+    drop(g);
+    std::fs::remove_dir_all(&root).ok();
+    assert_eq!(files, ["d.webp", "mine/art/A.JPG", "pictures/b.png"]);
+    assert_eq!(all, files, "a tag picked shows only its pictures when asked");
+    assert_eq!(with_dhd, ["d.webp", "mine/art/A.JPG"]);
+    assert_eq!(with_both, ["mine/art/A.JPG"]);
+    assert_eq!(bare, ["pictures/b.png"]);
+}
+
+#[test]
+fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let clip = coded(&tools, "tagged");
+    let v = probe(&tools, &clip).expect("probed");
+    let root = clip.with_file_name("show-resources");
+    let (sent, got) = channel();
+    let kept = |frames: Vec<u64>, with: &[&str], note: &str| {
+        tag_frames(&tools, &v, frames, with.iter().map(|w| w.to_string()).collect(), note.into(), Files::new(root.clone()), &sent);
+        match got.recv_timeout(Duration::from_secs(60)) {
+            Ok(Msg::Kept(r)) => r,
+            _ => Err("no answer".into()),
+        }
+    };
+    let first = kept(vec![3, 90], &["colours"], "the colour");
+    let again = kept(vec![90, 100], &["Colours", "a cut near"], "");
+    let (tags, index) = load(&root).unwrap_or_default();
+    let readme = std::fs::read_to_string(root.join("README.md")).unwrap_or_default();
+    let files = pictures_in(&root);
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert_eq!(first.as_deref(), Ok("Tagged 2 frames: colours"));
+    assert_eq!(again.as_deref(), Ok("Tagged 2 frames: Colours, a cut near"));
+    assert_eq!(readme, README);
+    assert_eq!(files, [format!("{PICTURES}/coded 00-00.125 f3.png"), format!("{PICTURES}/coded 00-03.754 f90.png"), format!("{PICTURES}/coded 00-04.171 f100.png")]);
+    let got: Vec<(u64, Vec<String>)> = index.iter().map(|p| (p["frame"].as_u64().unwrap_or(0), tags_of(p))).collect();
+    let s = |a: &[&str]| a.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    assert_eq!(got, [(3, s(&["colours"])), (90, s(&["colours", "a cut near"])), (100, s(&["colours", "a cut near"]))]);
+    assert_eq!(index[1]["note"], "the colour");
+    assert_eq!(tags.iter().map(|t| (t["tag"].as_str().unwrap_or(""), t["by"].as_str().unwrap_or(""))).collect::<Vec<_>>(), [("colours", "owner"), ("a cut near", "owner")]);
+}
+
+#[test]
+fn a_picture_is_read_for_its_tile_at_one_size() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let root = shelf_folder("thumb");
+    let tall = root.join("tall.png");
+    let made = tools.command("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=90x160", "-frames:v", "1"]).arg(&tall).status();
+    let out = tools.command("ffmpeg").args(thumb_arguments(&tall)).output();
+    std::fs::remove_dir_all(&root).ok();
+    assert!(made.is_ok_and(|s| s.success()));
+    let rgba = out.map(|o| o.stdout).unwrap_or_default();
+    let [w, h] = THUMB;
+    assert_eq!(rgba.len(), (w * h * 4) as usize);
+    // (Fitted: red, opaque, in the middle; clear at the sides.)
+    let at = |x: u32, y: u32| &rgba[((y * w + x) * 4) as usize..((y * w + x) * 4 + 4) as usize];
+    assert!(at(w / 2, h / 2)[0] > 200 && at(w / 2, h / 2)[3] == 255);
+    assert_eq!(at(2, h / 2)[3], 0);
 }

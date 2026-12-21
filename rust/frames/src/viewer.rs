@@ -19,6 +19,8 @@ pub enum Asked {
     Choose(u64),
     Save(u64),
     Copy(u64),
+    /// Kept in the show's resources, with the tags picked.
+    Tag(u64),
 }
 
 pub struct View {
@@ -87,7 +89,8 @@ fn contiguous(frames: &[u64]) -> Vec<u64> {
 }
 
 /// The view in `r`; what it asks.
-pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles, chosen: &BTreeSet<u64>) -> Option<Asked> {
+/// `tags`: those the frame shown is tagged with by F.
+pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles, chosen: &BTreeSet<u64>, tags: &[String]) -> Option<Asked> {
     let mut asked = keys(ui, view, video, tiles);
     let bar_h = 3.2 * UNIT;
     let hints_h = 1.8 * UNIT;
@@ -139,6 +142,9 @@ pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles,
                 if look::button(ui, "Save", true, false).clicked() {
                     asked = Some(Asked::Save(view.frame));
                 }
+                if look::button(ui, "Tag", true, false).clicked() {
+                    asked = Some(Asked::Tag(view.frame));
+                }
                 let is = chosen.contains(&view.frame);
                 if look::button(ui, if is { "Chosen" } else { "Choose" }, false, is).clicked() {
                     asked = Some(Asked::Choose(view.frame));
@@ -152,13 +158,17 @@ pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles,
             });
         });
     });
-    hints(ui, pos2(r.right() - UNIT, r.bottom() - hints_h / 2.0));
+    hints(ui, pos2(r.right() - UNIT, r.bottom() - hints_h / 2.0), tags);
     asked
 }
 
 fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked> {
     let last = video.frames().saturating_sub(1);
     let second = video.rate.per_second().round().max(1.0) as u64;
+    // (Keys typed in a tag or a note are the text's.)
+    if ui.ctx().text_edit_focused() {
+        return None;
+    }
     ui.input(|i| {
         for e in &i.events {
             let egui::Event::Key { key, pressed: true, modifiers, .. } = e else { continue };
@@ -180,6 +190,7 @@ fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked>
                 Key::Escape => return Some(Asked::Close(view.frame)),
                 Key::K => return Some(Asked::Choose(view.frame)),
                 Key::S => return Some(Asked::Save(view.frame)),
+                Key::F => return Some(Asked::Tag(view.frame)),
                 Key::C => return Some(Asked::Copy(view.frame)),
                 _ => {}
             }
@@ -189,12 +200,13 @@ fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked>
 }
 
 /// The keys, in the view's bottom right corner (docs/LOOK_RULES.md).
-fn hints(ui: &Ui, right: egui::Pos2) {
+fn hints(ui: &Ui, right: egui::Pos2, tags: &[String]) {
     let p = ui.painter();
     let mut x = right.x;
-    for (key, does) in
-        [("Esc", "the tiles"), ("C", "copy the time"), ("S", "save"), ("K", "choose"), ("Up, Down", "the tile before, after"), ("Shift", "a second"), ("Left, Right", "a frame")]
-    {
+    let tag = if tags.is_empty() { "keep, no tag".to_string() } else { format!("tag {}", tags.join(", ")) };
+    let mut keys = vec![("Esc", "the tiles"), ("C", "copy the time"), ("S", "save"), ("F", tag.as_str())];
+    keys.extend([("K", "choose"), ("Up, Down", "the tile before, after"), ("Shift", "a second"), ("Left, Right", "a frame")]);
+    for (key, does) in keys {
         x = look::hint(p, pos2(x, right.y), key, does, 0.85) - 1.2 * UNIT;
     }
 }
