@@ -84,4 +84,4 @@ Waits on: the owner.
 Waits on: the owner.
 
 - **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md): only what is known before going
-  through (distance and direction from Earth), every world P (2026-12-21). Nothing built.
+  through (distance from Earth, region of the galaxy), every world P (2026-12-21). Nothing built.

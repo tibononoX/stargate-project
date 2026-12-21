@@ -26,16 +26,16 @@ PAS-A81, PT1-AA1.
 |---|---|
 | P | A world with a gate. **Every world is P** (the owner, 2026-12-21): no M for moons, which would tell what is there |
 | 4 | How far from Earth, 1 to 9, by equal shares of the gates (below) |
-| X | Which way from Earth: the galaxy cut into 24 sectors as seen from Earth, by galactic longitude; letters A to Z without I and O (like 1 and 0) |
+| X | Which region of the galaxy: 24 regions (below), letters A to Z without I and O (like 1 and 0) |
 | 639 | Drawn from the world's seed (its address); taken, the next free one |
 
-Distance and direction both come from the address: the place a gate leads to is what its six symbols name.
+Distance and region both come from the address: the place a gate leads to is what its six symbols name.
 
 ## The numbers
 
 - The galaxy has 15,000 to 25,000 gates (the owner). Possible addresses: 38 x 37 x 36 x 35 x 34 x 33 = 1,987,690,320.
-- 9 distances x 24 sectors x 1,000 numbers = **216,000 names**: 25,000 gates take 12 % of them.
-- 216 cells of some 115 gates each at 25,000 gates, out of 1,000 numbers each, if the sectors are as even as the distances. Measured on 20,000 of our generated worlds, each
+- 9 distances x 24 regions x 1,000 numbers = **216,000 names**: 25,000 gates take 12 % of them.
+- 216 cells of some 115 gates each at 25,000 gates, out of 1,000 numbers each, if the regions are as even as the distances. Measured on 20,000 of our generated worlds, each
   placed by its address (`lib/galaxy/system.ts`): 709 to 77,443 light-years from Earth, half within 29,825. Nine equal widths of some 8,900 ly would hold 2.5, 9.2, 25.2,
   31.1, 15.9, 8.8, 5.0, 1.6 and 0.7 % of them, hence the equal shares.
 
@@ -43,18 +43,24 @@ Distance and direction both come from the address: the place a gate leads to is 
 
 1. **The digit by equal shares of the gates**, not equal widths, some 2,780 each at 25,000 gates. They end at about 17,400, 22,400, 25,600, 28,700, 31,100, 35,000, 40,500 and
    49,000 ly from Earth; 9 beyond.
-2. **The letter by direction.** Earth is off the galaxy's middle, so the sectors toward the core hold more gates than those away from it: measure their shares before
-   building, and if one passes 1,000 at 25,000 gates, cut the sectors by equal shares too, as the distances.
-3. **The seed picks the number; taken, the next free one.** Drawn alone, two worlds of one cell would likely share a number after some 37 of them. So the server gives a
+2. **The letter by region, mapped from the galaxy's middle, not from Earth** (the owner, 2026-12-21, after the way Elite Dangerous cuts its galaxy; its map, names and
+   borders are not copied). Rings around the centre, each cut into pieces: one region at the centre, then rings of more and more pieces outward (as 1, 5, 8 and 10),
+   their borders turning with the four spiral arms (`armAngle`, `lib/galaxy/system.ts`) so a region follows an arm or the gap between two. Borders go along a grid of
+   squares (some 1,000 ly), so they step as on a star chart, and a region runs through the whole thickness of the disc. The sizes are set so each holds a near-equal share
+   of the gates: small near the crowded centre, wide at the thin rim. Measure the shares on our generated worlds before building; none may pass 1,000 per distance at
+   25,000 gates.
+3. **Each region has a name of its own**, shown on the galaxy map and in the address book ("P4X-639, in <region>"). Ours, made for this galaxy.
+4. **The seed picks the number; taken, the next free one.** Drawn alone, two worlds of one cell would likely share a number after some 37 of them. So the server gives a
    name once, when a world's address is first known, and keeps it.
-4. **Should a cell fill up**, four digits, as P3X-8596.
-5. **The show's worlds keep their own names**, reserved, though they do not follow the code (P3X-797 has a side always dark). The story could be that they were named before it.
-6. **Going there is what tells the rest.** The first player through may give a world a common name ("Abydos"), shown beside its code; until then it is only P4X-639.
-7. **The address book sorts by what is known**: distance and sector for every world, landscape and the rest only for worlds someone has been to.
+5. **Should a cell fill up**, four digits, as P3X-8596.
+6. **The show's worlds keep their own names**, reserved, though they do not follow the code (P3X-797 has a side always dark). The story could be that they were named before it.
+7. **Going there is what tells the rest.** The first player through may give a world a common name ("Abydos"), shown beside its code; until then it is only P4X-639.
+8. **The address book sorts by what is known**: distance and region for every world, landscape and the rest only for worlds someone has been to.
 
 ## To decide
 
-- Whether the sectors are cut by equal angles or by equal shares (2. above), once measured.
+- The regions' count per ring and their names: in the show's spirit (its peoples, its myths: Ancient, Goa'uld, Asgard words), or plain. The 1, 5, 8, 10 cut is a first guess.
+- Whether the galaxy map draws the regions' borders, as Elite's does.
 - Pegasus: a set of its own, M in front as in the show, if it ever has gates.
 - Whether a name changes if a world's place changes during development (worlds may move until the owner says otherwise; a given name should not).
 - Whether a common name a player gives needs a check (length, words), and whether a planet a player makes is offered its code.
