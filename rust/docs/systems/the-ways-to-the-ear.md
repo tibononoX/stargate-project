@@ -12,7 +12,7 @@ How a sound reaches the ear from where it is: its level by how far and how wide,
 - `sound/src/wind.rs`
 - `sound/tests/place.rs`
 
-**Door**: `Air` (`carries`, `impedance_db`, `speed`, `absorbs`, `keeps`), `EARTH`, `NO_AIR`, `THINNEST`; `Stuff` (`acts`), `Met`, `Around` (`ray`), `Nothing`; `Way`, `UNHEARD`, `way`; `RAYS`, `FARTHEST`, `room`; `Frame` (`at`, `local`, `turn`, `planet`, `planet_way`, `head`), `KEPT`; `Spot`, `Wind`, `wind`, `rough_of`, `BREEZE`, `BREEZE_AT`.
+**Door**: `Air` (`carries`, `impedance_db`, `speed`, `absorbs`, `keeps`), `EARTH`, `NO_AIR`, `THINNEST`; `Stuff` (`acts`), `Met`, `Around` (`ray`), `Nothing`; `Way`, `UNHEARD`, `way`; `RAYS`, `FARTHEST`, `rays`, `room`; `Frame` (`at`, `local`, `turn`, `planet`, `planet_way`, `head`), `KEPT`; `Spot`, `Wind`, `wind`, `rough_of`, `BREEZE`, `BREEZE_AT`.
 
 Door sum: `6f4fc912`
 
@@ -26,14 +26,14 @@ The level falls by 20 dB a tenfold of distance from a sound's width on; the air'
 
 ## What is modular
 
-Another stuff: a line in `acts`. The weather will change the wind's answer alone: `wind(spot, hour)`.
+Another stuff: a line in `acts`. A room's tail: `room`, its length from the free path (Eyring, 0.08 to 6 s) and its gain `0.35·shut^2.5`; a wood's by what `Trunk` and `Leaves` swallow and scatter. The weather will change the wind's answer alone: `wind(spot, hour)`.
 
 ## What must hold
 
 - Eyes shut, a valley, a wood and a cockpit are told apart by their echoes: `eyes_shut_a_valley_a_wood_and_a_cockpit_are_told_apart`.
 - Behind a ridge a sound comes over the top, duller and quieter: `behind_a_ridge_a_sound_comes_over_the_top_duller_and_quieter`.
 - No sound goes without air, thin air is quiet and dull: `no_sound_goes_without_air_and_thin_air_is_quiet_and_dull`.
-- The wind is stronger high, on a crest and over open ground, never past the free air's: `the_wind_is_stronger_high_on_a_crest_and_over_open_ground_and_never_past_the_free_air`.
+- The wind is stronger high, on a crest and over open ground, never past the free air's: `the_wind_is_stronger_high_on_a_crest_and_over_open_ground_and_never_past_the_free_air` (in [what is heard](what-is-heard.md)'s tests).
 
 ## Why so
 

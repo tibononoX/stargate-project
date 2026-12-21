@@ -51,12 +51,8 @@ fn device(clips: &Arc<Clips>, lost: &Arc<AtomicBool>) -> Option<(cpal::Stream, r
     }
     let config = config.config();
     let ch = usize::from(config.channels);
-    let ears = Ears::Speakers(match ch {
-        n if n >= 8 => Layout::Seven1,
-        n if n >= 6 => Layout::Five1,
-        n if n >= 4 => Layout::Quad,
-        _ => Layout::Stereo,
-    });
+    // (Two channels heard through headphones, till the player's setting says otherwise: `Hearing::set_ears`.)
+    let ears = Ears::for_channels(ch);
     let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(ORDERS);
     let mut mixer = Mixer::new(ears, config.sample_rate as f32, clips.clone());
     let made = mixer.channels();

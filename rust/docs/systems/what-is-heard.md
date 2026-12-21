@@ -15,13 +15,13 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/tests/events.rs`
 - `desk/src/round.rs`
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `clips`, `frame`, `here`; `ear`, `ears`, `wind`, `bed_db`, `unplayed`), `Listener`, `World`, `Ticket`; `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `Heard`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round::Round` (`high`, `air`, `spot`), `round::ground_of`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `clips`, `frame`, `here`; its fields `ear`, `ears`, `wind`, `bed_db`, `unplayed`), `Listener`, `World`, `Ticket`; `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round::Round` (`high`, `air`, `spot`), `round::ground_of`.
 
 Door sum: `7262773c`
 
 ## In and out
 
-The game tells the `Hearing` a world (its biome, kind, life), sounds of the table played from a place on the planet (none: at the ear), and each frame where the ear is and looks, the air, what is round it (`Around`), the land (`Land`, asked east and north of the ear), the moment (the sun's height, warmth, wind) and the spot. It sends `Order`s to the mixer through the ring. `events` turns the game's words into rows and clips: today's cue to clip mapping (`sounds.ts`), the gate's lasting sounds, the jumper, the body's cues on their ground, screens. In desk, `Heard::open` reads today's clips and opens the default device (cpal); `beat` reads the world flown over: the chart's place of the eye, its look, the air from the world's pressure and warmth (under its sea, water), the land's coarse heights and its sea, the gate's machine's cues (`Dialling::cues`), its wormhole, iris and ring, the jumper's power and speed, one's steps a stride apart.
+The game tells the `Hearing` a world (its biome, kind, life), sounds of the table played from a place on the planet (none: at the ear), and each frame where the ear is and looks, the air, what is round it (`Around`), the land (`Land`, asked east and north of the ear), the moment (the sun's height, warmth, wind) and the spot. It sends `Order`s to the mixer through the ring. `events` turns the game's words into rows and clips: today's cue to clip mapping (`sounds.ts`), the gate's lasting sounds, the jumper, the body's cues on their ground, screens. In desk, `Heard::open` reads today's clips and opens the default device (cpal); `beat` reads the world flown over: the chart's place of the eye, its look, the air from the world's pressure and warmth (under its sea, water), the land's coarse heights and its sea, the gate's machine's cues (the field `Dialling.cues`, its last 64), its wormhole, iris and ring, the jumper's power and speed, one's steps a stride apart.
 
 ## How it is built
 
@@ -29,7 +29,7 @@ Places are kept in the ear's frame (east, up, north), taken anew past 2 km. Up t
 
 ## What is modular
 
-Another event: a line in `events.rs`. Another family of wide sounds: its bed, its `Spread`. The weather: its rows, its beds, driven by what it will say.
+A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what the place gives (the air, how high one is; the surf by how heavy it breaks). Another gate cue: its `CueName` in `rules/src/gate.rs`, its line in `of_cue` (`events.rs`: which row, which clip, from where), its row in `TABLE` and its clip among today's, and the cue in the `ALL` of `tests/events.rs`; desk plays it with no change. Another event: a function in `events.rs`. Another family of wide sounds: its bed, its `Spread`. The weather: its rows, its beds, driven by what it will say.
 
 ## What must hold
 

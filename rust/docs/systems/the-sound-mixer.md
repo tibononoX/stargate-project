@@ -16,17 +16,17 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/src/render.rs`
 - `sound/tests/mixer.rs`
 
-**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears`, `Layout`, `HeadSet`, `HEADS`; `Room`, `Tap`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`; `BLOCK`, `RATE`; the filters of `dsp`.
+**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`; `BLOCK`, `RATE`; the filters of `dsp`.
 
 Door sum: `5cc64da1`
 
 ## In and out
 
-The game's side sends `Order`s through a ring (rtrb, no lock): a point started with its source and its `Placing` (direction in the world's frame, gain, highs kept, how late, how spread, sends to the echoes and the deep way, through the body), moved, driven, stopped; a wide sound (a bed) with four sources and its `Sides`; the head's turn; the room. The device's thread asks for blocks of 128 samples, channels interleaved in WAVE order.
+The game's side sends `Order`s through a ring (rtrb, no lock): a point started with its source and its `Placing` (direction in the world's frame, gain, highs kept, how late, how spread, sends to the echoes and the deep way, through the body), moved, driven, stopped; a wide sound (a bed) with four sources and its `Sides`; the head's turn; the room. The device's thread asks for blocks of 128 samples, channels interleaved in WAVE order. Which ears for a device: `Ears::for_channels` (2 or fewer: headphones, 3: 2.1, 4 and 5: four speakers, 6 and 7: 5.1, more: 7.1), asked by desk's `heard.rs` when it opens the device; another is set by `Hearing::set_ears` (no setting calls it yet).
 
 ## How it is built
 
-24 points, 16 beds of 4 streams. A point is late by a delay line (skipped when not late), dulled by a one-pole, then for speakers panned between the two nearest (VBAP by pairs, 2.0 to 7.1), for headphones through a model of the head: late and shadowed at the far ear (Woodworth, Brown and Duda), the ear's shape behind and above (a shelf and a notch); three sets of ears (`HEADS`). Beds and the echoes go round the ear in the first order (W, X, Y, Z), turned with the head, decoded in phase to the speakers or to nine virtual ones heard through the head's model. The echoes: 12 first taps from a line, the tail by eight lines mixed by a Hadamard (lengths prime, 31 to 89 ms). The deep way: a fourth-order low-pass at 100 Hz to the subwoofer, or to the mains. A guard above 0.9 only, never a squeeze over all.
+24 points, 16 beds of 4 streams. A point is late by a delay line (skipped when not late), dulled by a one-pole, then for speakers panned between the two nearest (VBAP by pairs, 2.0 to 7.1), for headphones through a model of the head: late and shadowed at the far ear (Woodworth, Brown and Duda), the ear's shape behind and above (a shelf and a notch); three sets of ears (`HEADS`). Beds and the echoes go round the ear in the first order (W, X, Y, Z), turned with the head, decoded in phase to the speakers or to nine virtual ones heard through the head's model. The echoes: 12 first taps from a line, the tail by eight lines mixed by a Hadamard (lengths prime, 31 to 89 ms). The deep way: a fourth-order low-pass at 100 Hz to the subwoofer, or to the mains. Above 0.9 a soft guard (a tanh to 1.0) on each sample alone, never a squeeze over all.
 
 Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, down in 12) comes out at −42 dBFS; a dB louder in the world comes out 0.4 dB louder (Night 0.3, Cinema 0.55), softly to a ceiling at −15 above a knee at −22: the clips' peaks, some 13 dB over their mean, stay under the guard. Every source is kept at −12 dBFS over its loudest tenth of a second for a gain of one.
 
@@ -47,7 +47,7 @@ The browser's nodes (today's) cost a node an idea and run on the browser's clock
 
 ## Cost
 
-A full scene (24 points, 8 beds, the echoes): some 3.6 to 3.9 s of a core for a minute of sound (6 %) measured with the machine at 79 % from other work: to be measured again on a quiet machine, its test failing till then. No memory asked in `block`.
+A full scene (24 points, 8 of the 16 beds, the echoes): some 3.6 to 3.9 s of a core for a minute of sound (6 %) measured with the machine at 79 % from other work: to be measured again on a quiet machine, its test failing till then. No memory asked in `block`.
 
 ## State
 

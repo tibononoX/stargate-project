@@ -28,7 +28,7 @@ No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown
 
 ## What is modular
 
-A new sound: a maker in `made.rs` or a recipe in `foley.rs`, and its row. A recording: its file among today's, its row. The weather's family is kept, empty.
+A new sound: a maker in `made.rs` or a recipe in `foley.rs`, and its row. A new animal call: a `SongKind` (or `ChorusKind`) and its notes (or pulses) in `calls.rs`, its figures in `life.rs` (`song`), and the biomes it sings in (`life_of`, its table `earthly` or its alien biome's lines). A recording: its file among today's, its row. The weather's family is kept, empty.
 
 ## What must hold
 
