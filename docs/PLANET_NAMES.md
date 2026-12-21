@@ -57,6 +57,17 @@ Distance and region both come from the address: the place a gate leads to is wha
 7. **Going there is what tells the rest.** The first player through may give a world a common name ("Abydos"), shown beside its code; until then it is only P4X-639.
 8. **The address book sorts by what is known**: distance and region for every world, landscape and the rest only for worlds someone has been to.
 
+## The show's worlds against it
+
+Measured 2026-12-21 on the 63 Milky Way worlds of `lore.ts` with a whole address, each placed where our galaxy puts it (`lib/galaxy/places.ts`):
+
+- **17 have a P code; the digit matches their distance band once.** Their letters fit no region: the 9 X worlds lie all round the centre (from -180 to 115 degrees),
+  the 5 P3X ones in bands 3, 5, 7, 7 and 9. The show's names were never a code, and ours cannot be made to fit them.
+- So they stay **exceptions, kept as they are** (6. above): reserved, so a world drawn later skips their codes, and the story that they were named before the chart.
+- 19 of the 63 are in band 1, near Earth, against 11 % of all gates: the show mostly went close to home.
+- The show's names are mostly X (45 of 101) and 3 (40 of 101); with 24 even regions a generated X is 1 world in 24. Generated names will look less like the show's
+  than its own do.
+
 ## To decide
 
 - The regions' count per ring and their names: in the show's spirit (its peoples, its myths: Ancient, Goa'uld, Asgard words), or plain. The 1, 5, 8, 10 cut is a first guess.
