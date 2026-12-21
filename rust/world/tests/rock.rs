@@ -1,7 +1,10 @@
 //! A small moon's shape against today's (web/src/tuner/camera/rock.ts `rockShape`, `rockRadius` without its craters; written down from it on 2026-12-21, as
 //! today's answers keep none): its axes and how far its ground is along seven ways, for five moons of three systems. Then its land as the generator makes it
 //! stands where its shape has it: its map, and its squares at each of its levels. Its craters as its stream draws them, against today's, given today's surface.
+//! None of a world's hills on it.
 #![allow(clippy::unwrap_used)]
+
+mod common;
 
 use std::sync::Arc;
 
@@ -152,4 +155,24 @@ fn a_small_moon_s_land_stands_where_its_shape_has_it() {
         assert!(apart < 1.0, "{which}: its squares {apart} m off its shape");
         println!("{which}: its map {worst:.2} m off its shape and craters at most, its squares {apart:.3} m");
     }
+}
+
+/// None of a world's hills on a small moon (world/rules/relief.wgsl `hilly_`): its relief nothing and its slopes none, at any land, by any climate; the same
+/// airless world's 300 km or more round has them.
+#[test]
+fn a_small_moon_has_no_hills() {
+    let (mut world, lattices) = common::given("airless");
+    assert!(world.R_ >= 300_000.0);
+    let most = |world: &world::given::World_| {
+        let mut s = world::land::one::State::new(world, &lattices);
+        common::points(world, 2000).iter().map(|p| {
+            let v = s.slopesHere(p.q, p.land, p.over, p.climate, 2.0, 150.0);
+            s.reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0).abs().max(v.x.abs().max(v.y.abs()).max(v.z.abs()))
+        }).fold(0.0f32, f32::max)
+    };
+    let big = most(&world);
+    world.R_ = 125_000.0;
+    let small = most(&world);
+    println!("the most relief or slope: {big} on the world as given, {small} on a small moon");
+    assert!(big > 10.0 && small == 0.0, "{big}, {small}");
 }

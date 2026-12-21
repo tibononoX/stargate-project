@@ -152,7 +152,7 @@ fn flight() -> Flown {
         // Another world's frame takes it.
         if !on_moon && let Some(a) = f.aloft {
             let own = Own { moon: None, round: None, sphere: 1e9 };
-            worlds_near(a.p, sim::drive::nose_of(a.q), &own, &bodies, &May { land: &|_| false, big_as: 2e5, per_radian: 1000.0, target: None }, &mut near);
+            worlds_near(a.p, sim::drive::nose_of(a.q), &own, &bodies, &May { land: &|_| false, big_as: 2e5, least: 0.0, per_radian: 1000.0, target: None }, &mut near);
             if let Some(to) = near.iter().find(|n| n.takes) {
                 let jumper = f.seen_from(&to.b, &sky, &here).unwrap();
                 (on_moon, here) = (true, luna);

@@ -162,7 +162,7 @@ fn nears(c: &mut Chance, (bodies, at, ahead, one): (&[Body], V3, V3, &Body), k: 
     let own = Own { moon: (c.r() < 0.5).then_some(5), round: (c.r() < 0.5).then_some(Which::Planet(0)), sphere: c.r() * 2e9 };
     let target = (c.r() < 0.2).then_some(4);
     let mut near: Vec<Near> = Vec::with_capacity(16);
-    worlds_near(at, ahead, &own, &worlds, &May { land: &|i| i == 0 || k.is_multiple_of(3), big_as: 2e5, per_radian: 1000.0, target }, &mut near);
+    worlds_near(at, ahead, &own, &worlds, &May { land: &|i| i == 0 || k.is_multiple_of(3), big_as: 2e5, least: 0.0, per_radian: 1000.0, target }, &mut near);
     // (Picked first, then told, as today's list is drawn.)
     let picked: Vec<u32> = worlds.iter().filter_map(|b| b.id).filter(|_| c.r() < 0.6).collect();
     let held: Vec<HeldAs> = picked.into_iter().map(|id| HeldAs { id, whole: c.r() < 0.5, scene: c.r() < 0.5 }).collect();
@@ -208,4 +208,22 @@ fn the_space_rules_are_today_s() {
     }
     println!("200 cases of each: {worst:e} off at the most");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A small moon close to its planet, its sphere of pull under its own radius (12.2 km round, 30,800 km out, some 28 km): its frame takes the ship
+/// within so many of its radii as one is told, never at none.
+#[test]
+fn a_small_moon_s_frame_takes_the_ship() {
+    use sim::near::{May, Near, Own, worlds_near};
+    let planet = Body { key: Which::Planet(0), id: Some(1), at: [0.0, -3.08e7, 0.0], radius: 6.4e6, mass: 6e24, sphere: 0.0 };
+    let moon = Body { key: Which::PlanetMoon(0, 0), id: Some(2), at: [0.0; 3], radius: 12_200.0, mass: 1.5e16, sphere: 0.0 };
+    let bodies = [planet, moon];
+    let own = Own { moon: None, round: None, sphere: 1e12 };
+    let near = |from: f64, least: f64| {
+        let mut out: Vec<Near> = Vec::with_capacity(4);
+        worlds_near([from, 0.0, 0.0], [-1.0, 0.0, 0.0], &own, &bodies, &May { land: &|_| false, big_as: 0.0, least, per_radian: 1000.0, target: None }, &mut out);
+        out.into_iter().find(|n| n.id == 2).unwrap()
+    };
+    assert!(near(5.0 * 12_200.0, 0.0).over < 3.0 && !near(5.0 * 12_200.0, 0.0).takes);
+    assert!(near(5.0 * 12_200.0, 6.0).takes && !near(7.0 * 12_200.0, 6.0).takes);
 }

@@ -25,6 +25,7 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 - Some 23 lattices of random values, each cell's size its own, each turned its own way so that none shows. Those finer than `px` are left out.
 - Each size is held by the slope of the larger ones: steep land is not made rough twice.
 - Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean. On a small moon, none as wide as 0.07 of its sphere's radius (`widest_`): those are its map's ([its plates and its sea](plates-and-sea.md)).
+- A small moon, under 300 km of radius, has no hills (`hilly_`): no rolling land, no ridges and no valleys, its relief nothing and its slopes none; its craters and its finest bumps alone (the owner, 2026-12-21: "Do what is realistic").
 - A lattice's cell and place are told from the eye in whole numbers (`Lattices`), so that the card's 32 bits hold anywhere on the planet.
 
 ## What is modular
@@ -34,11 +35,12 @@ in the rule itself. Not by `world/rules/kit_airless.wgsl`: that moves what is dr
 
 ## What must hold
 
+- A small moon has no hills, where the same airless world 300 km or more round has them: `a_small_moon_has_no_hills` (world/tests/rock.rs).
 - The relief and the craters are today's, over 4,000 points on each of the eight kept worlds (seeds 3000, 114, 41, 6, 86, 161, 107, 66: all with some air) (300 on two, where the answers are not written out): `the_relief_is_today_s`.
 
 ## Why so
 
-Moved as it is, not bettered: a difference would hide a fault. Tried first of all rules since it is the hardest (loops, pointers, tables, whole numbers).
+Moved as it is, not bettered: a difference would hide a fault. Since 2026-12-21, one change of its own: no hills on a small moon. Phobos, Deimos and the asteroids seen close (Eros, Itokawa, Bennu) have no rolling land: what makes it, wind, water, ice and a crust that moves, none has. Theirs is craters of every size, boulders, a dust that softens them and fills the small ones, and here and there long grooves (Phobos), which are left for later. Today's rock (`glRock.ts`) has none either; a world's hills, some 130 m high and 1.9 km wide, had come onto it with its land made as a world's. Tried first of all rules since it is the hardest (loops, pointers, tables, whole numbers).
 
 ## Cost
 

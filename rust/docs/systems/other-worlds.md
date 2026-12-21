@@ -12,7 +12,7 @@ Another planet of a gate's star system, or a moon, as a world of its own: its se
 
 **Door**: `Which` (`gate`, `named`), `Body`, `MoonId`; `world_of`, `world_of_planet`, `own_moon`, `OwnWorld`; `system_of_planet`, `way_on_planet`, `lat_lon_on_planet`; `neighbour_seed`, `moon_seed`.
 
-Door sum: `faaccb94`
+Door sum: `1a753925`
 
 ## In and out
 
@@ -40,7 +40,7 @@ A body more: a name in `Body`, what makes its `OwnWorld` in `world_of`. `Worlds`
 
 A moon is told by numbers, not by its name on the map: `Which` is then copied and compared at each beat. The name is today's address, read by `Which::named`.
 
-Under 300 km of radius a moon is a rock (phase 9a, 2026-12-21: "Part of the one generator, why not?"): a world as any other, its land its shape alone ([its plates and its sea](plates-and-sea.md), `map::rock`). `ROCK_UNDER` here in km for who flies there (`desk/src/switching.rs`).
+Under 300 km of radius a moon is a rock (phase 9a, 2026-12-21: "Part of the one generator, why not?"): a world as any other, its land its shape alone ([its plates and its sea](plates-and-sea.md), `map::rock`). Flown to as any moon (`desk/src/switching.rs`: every moon a world).
 
 ## Cost
 
