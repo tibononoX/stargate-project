@@ -1,4 +1,4 @@
-//! uses: lattice
+//! uses: lattice, world
 
 var<private> byShore_: f32 = 1.0;
 
@@ -38,11 +38,18 @@ fn formBy(mean: f32, rain: f32, term: f32) {
   foot_ = 1.0 - 0.8 * (1.0 - smoothstep(0.4, 0.9, wets));
 }
 
+// None of its hills on a small moon, under 300 km (phase 9a; the owner, 2026-12-21: "Do what is realistic"): Phobos, Deimos and the asteroids seen
+// close have no rolling land, no ridges and no valleys, which wind, water, ice and the crust's moving make; theirs is craters of every size
+// (craters.wgsl) on a dust that softens them, and its finest bumps (made/relief.wgsl fineOf), boulders and dust.
+fn hilly_() -> f32 {
+  return select(1.0, 0.0, world_.R_ < 300000.0);
+}
+
 fn readsQ_(q: vec3f, land: vec2f, px: f32, hills: f32, Q: ptr<function, array<vec4f, 7>>) {
   for (var k: i32 = 0; k < 7 + lattices.zero; k++) {
     let i: i32 = Q_LAT_[k];
     let soft: bool = k == 0 || k == 4 || k == 6;
-    let needed: bool = soft || select(land.x > 0.0 || land.y > 0.0, land.x > 0.0, k == 5);
+    let needed: bool = (soft && hilly_() > 0.0) || select(land.x > 0.0 || land.y > 0.0, land.x > 0.0, k == 5);
     var t1_: vec4f;
     if (needed) {
       t1_ = latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], select(px, hills, soft), k);
@@ -74,10 +81,11 @@ fn sq_(k: f32, g: vec3f) -> f32 {
   return k * k * dot(g, g);
 }
 
-fn reliefOf(q: vec3f, land: vec2f, px: f32, hills: f32) -> f32 {
+fn reliefOf(q: vec3f, land_: vec2f, px: f32, hills: f32) -> f32 {
+  let land: vec2f = land_ * hilly_();
   var Q: array<vec4f, 7>;
   readsQ_(q, land, px, hills, &Q);
-  let hk: f32 = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  let hk: f32 = (0.45 + 0.55 * smoothstep(0.0, 0.6, land.x)) * hilly_();
   mean_ = 0.0;
   let A: vec4f = softFrom_(Q[0], 1900.0, hills);
   var h: f32 = hk * 400.0 * (A.x - 0.34);
@@ -160,7 +168,8 @@ fn reliefAt(q: vec3f, land: vec2f, px: f32) -> f32 {
   return byShore_ * reliefOf(q, land, px, 3.0 * px);
 }
 
-fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
+fn reliefSlopes(q: vec3f, land_: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
+  let land: vec2f = land_ * hilly_();
   var Q: array<vec4f, 7>;
   readsQ_(q, land, min(pa, pb), min(ha, hb), &Q);
   var w: vec3f = q;
@@ -180,7 +189,7 @@ fn reliefSlopes(q: vec3f, land: vec2f, pa: f32, ha: f32, pb: f32, hb: f32) {
   for (var way: i32 = 0; way < 2 + lattices.zero; way++) {
     let px: f32 = select(pb, pa, way == 0);
     let hills: f32 = select(hb, ha, way == 0);
-    let hk: f32 = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+    let hk: f32 = (0.45 + 0.55 * smoothstep(0.0, 0.6, land.x)) * hilly_();
     let A: vec4f = softFrom_(Q[0], 1900.0, hills);
     var g: vec3f = hk * 400.0 * A.yzw;
     var sq: f32 = sq_(hk * 400.0, A.yzw);
