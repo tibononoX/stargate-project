@@ -1,0 +1,126 @@
+use std::sync::Arc;
+
+use base::glam::Vec3;
+use rules::environment::{BIOMES, Biome};
+use rules::system::Life as Lives;
+use sound::beds::{BARE, Land, Patch, Water};
+use sound::clips::Clips;
+use sound::ears::{Ears, HEADS};
+use sound::frame::Frame;
+use sound::life::{Active, Moment, activity, life_of};
+use sound::loudness::Range;
+use sound::mixer::{Mixer, Order};
+use sound::place::{EARTH, Nothing};
+use sound::render::{band, channel, render};
+use sound::score::{Hearing, Listener, World};
+use sound::wind::{BREEZE, Spot, rough_of, wind};
+use sound::RATE;
+
+/// Sea everywhere east of 40 m, grass on the land.
+struct Coast;
+impl Land for Coast {
+    fn at(&self, east: f32, _north: f32) -> Patch {
+        if east > 40.0 { Patch { water: Water::Sea, ..BARE } } else { Patch { grass: 0.8, ..BARE } }
+    }
+}
+const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 3.0 };
+const STILL: Spot = Spot { high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::ZERO };
+
+/// Three seconds on the coast looking `ahead` (in the ear's frame), the last kept: its highs (2 to 8 kHz, where a head shadows), (left, right) dB.
+fn on_the_coast(ahead: Vec3) -> (f32, f32) {
+    let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(1024);
+    let clips = Arc::new(Clips::default());
+    let ears = Ears::Headphones(HEADS[1]);
+    let mut h = Hearing::new(tx, ears, Range::Normal, clips.clone());
+    let mut m = Mixer::new(ears, RATE, clips);
+    let at = [6.4e6, 0.0, 0.0];
+    let f = Frame::at(at, [1.0, 0.0, 0.0]);
+    let l = Listener { at, ahead: f.planet_way(ahead), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+    let mut next = 0.0;
+    let pcm = render(&mut m, 3.0, |m, t| {
+        if t >= next {
+            next += 0.1;
+            h.beat(f64::from(t), &l, &Nothing, &Coast, &NOON, &STILL);
+            while let Ok(o) = rx.pop() {
+                m.order(o);
+            }
+        }
+    });
+    let from = 2 * RATE as usize;
+    let (left, right) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
+    (band(&left[from..], 2000.0, 8000.0, RATE), band(&right[from..], 2000.0, 8000.0, RATE))
+}
+
+#[test]
+fn the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns() {
+    // (The frame's x is east, z north: looking north the sea is on the right, looking south on the left.)
+    let (l, r) = on_the_coast(Vec3::Z);
+    assert!(r - l > 4.0, "looking north: left {l:.1} right {r:.1}");
+    assert!(r > -50.0, "the sea is heard: {r:.1}");
+    let (l, r) = on_the_coast(-Vec3::Z);
+    assert!(l - r > 4.0, "looking south: left {l:.1} right {r:.1}");
+}
+
+#[test]
+fn the_wind_is_stronger_high_on_a_crest_and_over_open_ground_and_never_past_the_free_air() {
+    let open = wind(&Spot { high: 1.7, rough: rough_of(0.0, 0.8, false), rise: 0.0, from: Vec3::X }, 0.0);
+    let wood = wind(&Spot { high: 1.7, rough: rough_of(1.0, 0.0, false), rise: 0.0, from: Vec3::X }, 0.0);
+    let crest = wind(&Spot { high: 1.7, rough: rough_of(0.0, 0.8, false), rise: 60.0, from: Vec3::X }, 0.0);
+    let aloft = wind(&Spot { high: 3000.0, rough: 0.03, rise: 0.0, from: Vec3::X }, 0.0);
+    assert!(open.speed > 2.0 * wood.speed, "open {:.2} wood {:.2}", open.speed, wood.speed);
+    assert!(crest.speed > open.speed * 1.2, "crest {:.2} open {:.2}", crest.speed, open.speed);
+    assert!(aloft.speed <= 2.5 * BREEZE + 1e-3 && aloft.speed > BREEZE, "aloft {:.2}", aloft.speed);
+    assert_eq!(open.from, Vec3::X);
+    assert_eq!(wind(&STILL, 0.0).from, Vec3::ZERO);
+}
+
+#[test]
+fn every_biome_with_complex_life_is_heard_none_without_and_its_birds_sing_by_day() {
+    for b in BIOMES {
+        let none = life_of(b, None, Lives::Microbial, 0.8, 7);
+        assert!(none.singers.is_empty() && none.choruses.is_empty() && none.drones.is_empty(), "{b:?} without complex life");
+        let life = life_of(b, None, Lives::Complex, 0.8, 7);
+        let heard = life.singers.len() + life.choruses.len() + life.drones.len();
+        // (As today: the bare and burnt lands, the ice and the caves have none.)
+        if matches!(b, Biome::Desert | Biome::Ice | Biome::Volcanic | Biome::Rocky | Biome::Crystal | Biome::Saltflat | Biome::Cavern | Biome::Icecave) {
+            assert_eq!(heard, 0, "{b:?}");
+        } else {
+            assert!(heard > 0, "{b:?} is still");
+        }
+    }
+    let forest = life_of(Biome::Forest, None, Lives::Complex, 0.8, 7);
+    let night = Moment { sun: -30.0, ..NOON };
+    let by_day = |m: &Moment| forest.singers.iter().filter(|s| matches!(s.active, Active::Day | Active::Dawn)).map(|s| activity(s.class, s.active, m)).sum::<f32>();
+    assert!(by_day(&NOON) > 0.3, "the forest's birds by day {}", by_day(&NOON));
+    assert!(by_day(&night) < 0.05, "and at night {}", by_day(&night));
+}
+
+/// Calls begun in a minute in a forest at a moment, and how far the farthest came from (m).
+fn calls(m: &Moment) -> (usize, f32) {
+    let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
+    let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
+    h.world(&World { biome: Biome::Forest, variant: None, lives: Lives::Complex, habitability: 0.8, seed: 11 });
+    let at = [6.4e6, 0.0, 0.0];
+    let f = Frame::at(at, [1.0, 0.0, 0.0]);
+    let l = Listener { at, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+    let (mut n, mut far) = (0, 0.0f32);
+    for k in 0..600 {
+        h.beat(f64::from(k) * 0.1, &l, &Nothing, &Coast, m, &STILL);
+        while let Ok(o) = rx.pop() {
+            if let Order::Start(_, _, p) = o {
+                n += 1;
+                far = far.max(p.late * 343.0);
+            }
+        }
+    }
+    (n, far)
+}
+
+#[test]
+fn a_forests_birds_call_from_round_the_ear_by_day_and_hush_at_night() {
+    let (day, far) = calls(&NOON);
+    let (night, _) = calls(&Moment { sun: -30.0, celsius: 12.0, ..NOON });
+    assert!(day >= 10, "{day} calls in a minute by day");
+    assert!(far > 10.0, "the farthest from {far:.0} m");
+    assert!(night * 2 < day, "{night} at night, {day} by day");
+}

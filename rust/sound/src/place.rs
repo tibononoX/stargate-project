@@ -129,7 +129,7 @@ pub fn way(at: Vec3, spl: f32, width: f32, air: &Air, around: &dyn Around) -> Wa
     let mut level = spl - 20.0 * near.log10() + air.impedance_db();
     let mut cut = air.keeps(d);
     let mut from = dir;
-    let mut hidden = 0.0;
+    let hidden;
     if air.under_water {
         level -= 30.0;
         cut = cut.min(500.0);
