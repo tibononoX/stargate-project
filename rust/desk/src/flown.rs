@@ -276,6 +276,7 @@ impl Flown {
             let part = (&"the woods", Instant::now());
             self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             self.parts.push((part.0, part.1, part.1.elapsed()));
+            self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);
