@@ -60,6 +60,18 @@ impl Making {
         }
         Ok(())
     }
+    /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
+    /// first frame (the seamless-travel rule), none of it made again. Its scene is opened anew, as one made ahead is (`window`: its size and the
+    /// screen's colours): the one that drew it till then holds what was near its eye, the jumper, its woods, which a scene beside never is told
+    /// (drawn from the moon, a long streak where its land is). What was being made for another is let go of.
+    pub fn keep(&mut self, card: &Card, pool: &Pool, (id, world, over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
+        let kind = if over.light.sky.airless() { "airless" } else { "living" };
+        let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust.clone())?;
+        scene.over(&card.device, &card.queue, &over)?;
+        self.count += 1;
+        (self.made, self.job) = (Some(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count }), None);
+        Ok(())
+    }
     /// Whether a world has its scene, being made or there.
     pub fn has(&self, id: u32) -> bool {
         self.made.as_ref().is_some_and(|a| a.id == id)

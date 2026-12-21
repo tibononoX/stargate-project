@@ -42,6 +42,9 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Covers not today's at over 1 % of places (world 161, 107, 41: lava plains, high ground, ice), and more stands at a seed alone than today's (world `worlds`) · *2026-12-21*
 - [ ] The moon view drawn 113 of 255 apart from today's picture, nearly every pixel (planet-3000-3-moon-3, desk `whole`) · *2026-12-21*
 - [ ] The suns view drawn 48 of 255 apart from today's picture, every pixel (world 69 at 9 h, 900 m up, desk `whole`) · *2026-12-21*
+- [x] From a moon, its planet never among the worlds near when it is the gate's: no way back to the gate's world by its own frame (`sim::near` was told it had no land) · *2026-12-21, mended the same day*
+- [x] A small moon's own reach (six of the world's radii) shorter than the one at which it took the jumper (its Hill sphere, by the sky's radius): its planet took it back at once, over and over, once the planet was near · *2026-12-21, mended the same day*
+- [ ] Seed 107's smallest moon 180 km in its planet's sky, 162 km as its own world: one moon, two sizes · *2026-12-21*
 
 ## To confirm
 

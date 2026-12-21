@@ -100,8 +100,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | grouper | 39 | bound, groups, pass/grouper, pass/grouper_corners, tables |
 | mean4 | 25 | means, pass/mean4, pass/window |
 | mean2 | 25 | means, pass/mean2, pass/window |
-| others | 18 | pass/others, pass/window |
-| sky | 1219 | bound, fromHigh, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
+| others | 262 | made/blocks, made/pass_sky_corners, pass/others, pass/sky_corners |
+| sky | 1223 | bound, fromHigh, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
 | smooth | 99 | bound, pass/smooth, pass/window, piece |
 | keep | 9 | pass/keep, pass/window |
 | show | 13 | pass/show, pass/window |

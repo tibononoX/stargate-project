@@ -53,9 +53,10 @@ pub fn seen_there(at: &At, (chart, r, axes): (&Chart, f64, &[V3; 3]), (middle, c
 }
 
 impl Flown {
-    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon the ship nears
-    /// whose scene is ready, airless (a haze would hide its ground from this one's air), its relief seen; only from over one's own world's air,
-    /// where every body is drawn where it is from the eye (`ORBIT_FROM`).
+    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon or planet the
+    /// ship nears whose scene is ready, its relief seen, or the world left at the switch, which its scene drew till then (no pop to its ball); its
+    /// air round it as its own scene draws it (`pass/others.wgsl`); only from over one's own world's air, where every body is drawn where it is
+    /// from the eye (`ORBIT_FROM`).
     pub(crate) fn beside_at(&mut self) -> Option<(WorldId, Eye)> {
         self.others.beside = None;
         if self.high() < ORBIT_FROM {
@@ -63,9 +64,10 @@ impl Flown {
         }
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
         let o = &mut self.others;
-        let n = o.near.iter().find(|n| n.b.key.kind() == Kind::Moon && n.px >= LAND_PX)?;
+        // (Of those, the one whose scene is made: one at a time.)
+        let n = o.near.iter().find(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.left == Some(n.id)) && o.ahead.has(n.id))?;
         let (id, middle) = (n.id, n.b.at);
-        let a = o.ahead.ready(id).filter(|a| a.over.light.sky.airless())?;
+        let a = o.ahead.ready(id)?;
         let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
         let at = seen_there(&self.at, (&chart, r, &axes), (middle, &a.over.under.chart, r_there, &axes_there));
         let high = (at.y - a.over.under.high).max(0.0) / self.finer;

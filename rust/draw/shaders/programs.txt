@@ -88,7 +88,7 @@ draw grouper pass/grouper_corners pass/grouper
 draw mean4 pass/window pass/mean4
 draw mean2 pass/window pass/mean2
 # Another world's land beside this one's, drawn by its own scene from the same eye: desk/src/beside.rs.
-draw others pass/window pass/others
+draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
