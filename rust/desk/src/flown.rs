@@ -163,6 +163,14 @@ impl Flown {
                 (self.at.yaw, self.at.pitch) = (self.at.yaw + yaw, self.at.pitch + pitch);
                 self.at = h.over(|p| chart.way(p, r)).unwrap_or(self.at);
             }
+        } else if !self.walks && !self.seated {
+            // (Flying free, the star map's ground: the view up over the camera, as today's.)
+            let (chart, r, last) = (self.over.under.chart, self.over.radius(), self.over.under.high);
+            let (under, squares) = (&mut self.over.under, self.made.squares());
+            let land = |x: f64, z: f64| squares.and_then(|q| under.floor(chart.way([x, z], r), q)).unwrap_or(last);
+            if let Some(at) = self.walking.aloft(&body, (&chart, r), land, s) {
+                self.at = at;
+            }
         }
         let there = self.seen_beat(card, pool, scene, encoder, s);
         self.at = body;

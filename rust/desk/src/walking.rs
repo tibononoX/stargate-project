@@ -7,7 +7,7 @@ use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::{RockHere, rocks_top};
 use sim::bob::{Bob, bob_eye, bobbed, head_from};
 use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
-use world::moment::{At, Under};
+use world::moment::{At, Chart, Under};
 use world::worlds::{Placed, Squares};
 
 /// An eye on foot is so high over its feet, m (today's `bob.ts`); crouched, so much lower.
@@ -95,6 +95,38 @@ impl Walking {
             self.pan = self.pan.map(|v| v * PAN_MOST / off);
         }
     }
+    /// The ground's view as high as the map asks; moved by hand, going back over whoever it is over once asked, or shut.
+    fn homes(map: Option<f64>, (high, pan, homing): (&mut f64, &mut [f64; 2], &mut bool), s: f64) {
+        if let Some(h) = map {
+            *high = h;
+        } else {
+            *homing = true;
+        }
+        if *homing {
+            let k = (-s * 7.0).exp();
+            *pan = pan.map(|v| v * k);
+            if pan[0].hypot(pan[1]) < 0.5 {
+                (*pan, *homing) = ([0.0; 2], false);
+            }
+        }
+    }
+    /// Flying the free camera, the ground's view over it (today's CameraTrial `groundView`, free): over where it is, moved by hand, as high over the
+    /// ground there as asked, at the map's tilt, its heading the camera's. `land`: the ground at a place of the chart, m. None: the map's ground is
+    /// not open.
+    pub fn aloft(&mut self, at: &At, (chart, r): (&Chart, f64), mut land: impl FnMut(f64, f64) -> f64, s: f64) -> Option<At> {
+        Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
+        let Some(high) = self.map else {
+            self.map_eye = None;
+            return None;
+        };
+        let [x, z] = chart.flat(at.up, r);
+        let (x, z) = (x + self.pan[0], z + self.pan[1]);
+        let under = land(x, z);
+        let e = Eye { at: [x, under + high, z], yaw: at.yaw, pitch: RIG.map_tilt.to_radians(), roll: 0.0 };
+        let [gx, gz] = chart.flat(world::sky::UP, r);
+        self.map_eye = Some((e, under, [gx, land(gx, gz) + 4.0, gz]));
+        Some(At { up: chart.way([x, z], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: 0.0 })
+    }
     /// The ground's view was moved off him (today's: more than 5 m).
     pub fn is_panned(&self) -> bool {
         self.pan[0].hypot(self.pan[1]) > 5.0
@@ -147,18 +179,7 @@ impl Walking {
         self.walker = Some(m);
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         // (The map's ground: the rig up over him as high as asked, the view moved by hand going back over him once asked, or shut.)
-        if let Some(h) = self.map {
-            self.high = h;
-        } else {
-            self.homing = true;
-        }
-        if self.homing {
-            let k = (-s * 7.0).exp();
-            self.pan = self.pan.map(|v| v * k);
-            if self.pan[0].hypot(self.pan[1]) < 0.5 {
-                (self.pan, self.homing) = ([0.0; 2], false);
-            }
-        }
+        Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
         let rigs = sim::rig::RigSettings { map_far: self.high, ..RIG };
         let rig = self.rig.get_or_insert_with(|| Rig::at([m.x, m.y, m.z], at.yaw, &RIG));
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
@@ -185,5 +206,30 @@ impl Walking {
         });
         self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
         At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Flying free with the map's ground open, the view is over the camera as high over the ground as asked, at the map's tilt, its heading kept;
+    /// moved by hand, over the place it was moved to; shut, the camera's own again.
+    #[test]
+    fn the_ground_s_view_over_the_free_camera() {
+        let (chart, r) = (Chart { turn: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], at_gate: true }, 6.0e6);
+        let at = At { up: chart.way([120.0, -40.0], r), y: 2500.0, yaw: 0.7, pitch: -0.1, roll: 0.0 };
+        let land = |x: f64, _z: f64| 100.0 + 0.1 * x;
+        let mut w = Walking { map: Some(900.0), ..Walking::default() };
+        let seen = w.aloft(&at, (&chart, r), land, 1.0 / 60.0).expect("over it");
+        let [x, z] = chart.flat(seen.up, r);
+        assert!((x - 120.0).abs() < 1e-6 && (z + 40.0).abs() < 1e-6, "{x} {z}");
+        assert!((seen.y - (112.0 + 900.0)).abs() < 1e-9 && seen.yaw == 0.7 && (seen.pitch - 72f64.to_radians()).abs() < 1e-12);
+        assert!(w.map_eye.is_some_and(|(_, under, _)| (under - 112.0).abs() < 1e-9));
+        w.panned([0.0, -40.0], false, 800.0);
+        let moved = w.aloft(&at, (&chart, r), land, 1.0 / 60.0).expect("over it");
+        assert!(chart.flat(moved.up, r)[0] != 120.0 || chart.flat(moved.up, r)[1] != -40.0, "moved by hand");
+        w.map = None;
+        assert!(w.aloft(&at, (&chart, r), land, 1.0 / 60.0).is_none() && w.map_eye.is_none());
     }
 }
