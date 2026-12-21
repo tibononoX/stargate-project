@@ -1,59 +1,60 @@
 # Naming the planets: P3X-421
 
-A proposal, **not built** (the owner, 2026-12-17: "Make a document to keep this for later"). How worlds nobody has named ("World 3000") would get a name in the
-show's way, for Play in 3D first. Names are hard to change once players know them: settle "To decide" before building.
+A proposal, **not built** (the owner, 2026-12-17: "Make a document to keep this for later"; redone 2026-12-21). How worlds nobody has named ("World 3000") would get a
+name in the show's way, for Play in 3D first. Names are hard to change once players know them: settle "To decide" before building.
+
+## The rule
+
+**A name holds only what the dialling computer knows before anyone goes through** (the owner, 2026-12-21: "we're not supposed to know what's behind the gate until we
+actually go there, so their names can't include biome types or livable etc"). That is the address and the place in the galaxy it leads to: a name says *where* a world is,
+never *what* it is. Its landscape, air, heat, life, ruins, whether it is a moon, whether its gate still stands: none of it is in the name. It goes in the world's record once
+someone has been there.
 
 ## What the show does
 
 No system was ever given. In "The Broca Divide" Carter says only that P3X-797 comes from a binary code the computer uses for extrapolation
-([question and answers](https://scifi.stackexchange.com/questions/95617), read through Stack Exchange's API). P is probably for planet; M4C-862 is a moon;
-BP6-3Q1 and KS7-535 are odd ones; Pegasus worlds start with M. Of the 117 P names in our `packages/shared/src/lore.ts`, 101 are P, a digit from 2 to 9, a letter and three
-digits: X is the letter of 45 of them, 3 the digit of 40. Longer ones exist too: P3X-8596, PAS-A81, PT1-AA1.
+([question and answers](https://scifi.stackexchange.com/questions/95617), read through Stack Exchange's API): the names were given before anyone went, from the addresses
+alone. P is probably for planet; M4C-862 is a moon; BP6-3Q1 and KS7-535 are odd ones; Pegasus worlds start with M. Of the 117 P names in our
+`packages/shared/src/lore.ts`, 101 are P, a digit from 2 to 9, a letter and three digits: X is the letter of 45 of them, 3 the digit of 40. Longer ones exist too: P3X-8596,
+PAS-A81, PT1-AA1.
 
-## The owner's code
+## The code
 
-**P 4 X - 639** (2026-12-17):
+**P 4 X - 639**:
 
 | Part | Means |
 |---|---|
-| P | Planet (M: a moon) |
-| 4 | How far from Earth in the Milky Way, 1 to 9 |
-| X | What one finds at the gate: habitable, not habitable, space... |
-| 639 | A number given by its seed |
+| P | A world with a gate. **Every world is P** (the owner, 2026-12-21): no M for moons, which would tell what is there |
+| 4 | How far from Earth, 1 to 9, by equal shares of the gates (below) |
+| X | Which way from Earth: the galaxy cut into 24 sectors as seen from Earth, by galactic longitude; letters A to Z without I and O (like 1 and 0) |
+| 639 | Drawn from the world's seed (its address); taken, the next free one |
+
+Distance and direction both come from the address: the place a gate leads to is what its six symbols name.
 
 ## The numbers
 
 - The galaxy has 15,000 to 25,000 gates (the owner). Possible addresses: 38 x 37 x 36 x 35 x 34 x 33 = 1,987,690,320.
-- 9 distances x 24 letters (no I nor O, like 1 and 0) x 1,000 = **216,000 names**: 25,000 gates take 12 % of them.
-- But each distance and letter has only 1,000, so each letter 9,000. Measured on 20,000 of our generated worlds, each placed by its address (`lib/galaxy/system.ts`):
-  **85.6 % are habitable unprotected**, 12,800 to 21,400 worlds. One letter for them all runs out.
-- Their distances from Earth: 709 to 77,443 light-years, half within 29,825. Nine equal widths of some 8,900 ly hold 2.5, 9.2, 25.2, 31.1, 15.9, 8.8, 5.0, 1.6 and 0.7 % of them.
+- 9 distances x 24 sectors x 1,000 numbers = **216,000 names**: 25,000 gates take 12 % of them.
+- 216 cells of some 115 gates each at 25,000 gates, out of 1,000 numbers each, if the sectors are as even as the distances. Measured on 20,000 of our generated worlds, each
+  placed by its address (`lib/galaxy/system.ts`): 709 to 77,443 light-years from Earth, half within 29,825. Nine equal widths of some 8,900 ly would hold 2.5, 9.2, 25.2,
+  31.1, 15.9, 8.8, 5.0, 1.6 and 0.7 % of them, hence the equal shares.
 
 ## So
 
 1. **The digit by equal shares of the gates**, not equal widths, some 2,780 each at 25,000 gates. They end at about 17,400, 22,400, 25,600, 28,700, 31,100, 35,000, 40,500 and
    49,000 ly from Earth; 9 beyond.
-2. **The habitable worlds over several letters**, by their landscape. With equal shares a letter must stay under 36 % of all worlds at 25,000 gates (60 % at 15,000).
-   The commonest landscape is 9.7 % (rocky), then crystal 8.7, taiga 6.5, plains 6.0, volcanic 5.9, forest 5.8, beach 5.4, tundra and savanna 5.3, desert 5.1, mediterranean 4.9, jungle 4.0.
-3. **The seed picks the number; taken, the next free one.** Drawn alone, two worlds of one distance and letter would likely share a number after some 37 of them. So the server gives a
-   name once, when a world is found, and keeps it.
-4. **Should a letter fill up**, four digits, as P3X-8596.
+2. **The letter by direction.** Earth is off the galaxy's middle, so the sectors toward the core hold more gates than those away from it: measure their shares before
+   building, and if one passes 1,000 at 25,000 gates, cut the sectors by equal shares too, as the distances.
+3. **The seed picks the number; taken, the next free one.** Drawn alone, two worlds of one cell would likely share a number after some 37 of them. So the server gives a
+   name once, when a world's address is first known, and keeps it.
+4. **Should a cell fill up**, four digits, as P3X-8596.
 5. **The show's worlds keep their own names**, reserved, though they do not follow the code (P3X-797 has a side always dark). The story could be that they were named before it.
-
-## The letters, proposed
-
-| Letter | What is at the gate |
-|---|---|
-| X | Forest or plains, the show's usual look (some 12 % of worlds) |
-| C, D, J, W... | Habitable, by landscape: cold, desert, jungle, wetland; the rocky, crystal, volcanic and coastal ones still to be given theirs |
-| N | Not habitable: air one cannot breathe, for one |
-| H, K | Deadly heat, deadly cold |
-| S | Space: no air (some 0.7 %) |
-| M, in front | A moon, in place of P: as many names again |
+6. **Going there is what tells the rest.** The first player through may give a world a common name ("Abydos"), shown beside its code; until then it is only P4X-639.
+7. **The address book sorts by what is known**: distance and sector for every world, landscape and the rest only for worlds someone has been to.
 
 ## To decide
 
-- Each landscape's letter, and which one wins where a world is more than one thing (a hot desert without air).
-- Pegasus: M in front there in the show, which moons would take here. A set of its own?
-- Whether a name changes if a world's rules change during development (it should not, once given).
-- Whether players may still name a world they found, and whether a planet a player makes is offered its code.
+- Whether the sectors are cut by equal angles or by equal shares (2. above), once measured.
+- Pegasus: a set of its own, M in front as in the show, if it ever has gates.
+- Whether a name changes if a world's place changes during development (worlds may move until the owner says otherwise; a given name should not).
+- Whether a common name a player gives needs a check (length, words), and whether a planet a player makes is offered its code.

@@ -83,5 +83,5 @@ Waits on: the owner.
   a smooth curve, not a line, by the processor and the card alike; it moves the land drawn and walked on by a little everywhere.
 Waits on: the owner.
 
-- **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md); its letters
-  are still to be settled. Nothing built.
+- **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md): only what is known before going
+  through (distance and direction from Earth), every world P (2026-12-21). Nothing built.

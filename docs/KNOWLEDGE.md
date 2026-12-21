@@ -30,7 +30,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](lore-planets/03-pegasus-47.md) |
 | [LORE_PLANETS](LORE_PLANETS.md), as data | [lore.ts](../packages/shared/src/lore.ts), [loreWorlds.ts](../packages/shared/src/loreWorlds.ts) |
 | **Who ruled what**: the powers, their worlds, seven eras (as data: [loreFactions.ts](../packages/shared/src/loreFactions.ts)) | [LORE_FACTIONS](LORE_FACTIONS.md) |
-| **Naming the planets** in the show's way (P3X-421): what the show does, how many names there are, the owner's code, its letters (a proposal, not built) | [PLANET_NAMES](PLANET_NAMES.md) |
+| **Naming the planets** in the show's way (P3X-421): what the show does, how many names there are, the owner's code, only what is known before going through (a proposal, not built) | [PLANET_NAMES](PLANET_NAMES.md) |
 | **How an address gives a place**, drift, two gates at one address, where the Ancients put the gates: the show's and ours | [GATE_SYSTEM](GATE_SYSTEM.md) (a draft) |
 | [SCENARIOS](SCENARIOS.md): **patterns of the side stories**, the strongest ideas, the soonest to make | [scenarios/01](scenarios/01-the-patterns.md) |
 | Every SG-1 episode with a scenario idea: seasons 1 to 3, 4 to 6, 7 to 10 | [scenarios/02](scenarios/02-seasons-1-to-3.md), [03](scenarios/03-seasons-4-to-6.md), [04](scenarios/04-seasons-7-to-10.md) |
