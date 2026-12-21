@@ -4,12 +4,9 @@ use world::other_world::{Body, Which, lat_lon_on_planet};
 
 use crate::flown::Flown;
 
-/// What lays the gate's world's ground on its ball in the star map (today's groundFrame.ts): its prime meridian (the gate's), its east and its north
-/// (`gate_basis`) on its map's frame, by columns.
+/// What lays the gate's world's ground on its ball in the star map (`Placed::ground_frame`).
 pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
-    let g = &p.gate.place;
-    let b = rules::heavens::gate_basis(g.latitude, g.facing).map(|v| p.globe.to_map(v));
-    core::array::from_fn(|k| b[k / 3][k % 3])
+    p.ground_frame()
 }
 
 /// The level of the star map that fits where one is (`ui::MapLevel::fitting`).
@@ -55,7 +52,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     }
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
     let gate_world = format!("World {}", which.seed);
-    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size) });
+    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
     here_is.dev = dev.then(|| {
         vec![
             format!("World {seed}, {:?}", facts.which.body),

@@ -90,7 +90,7 @@ impl crate::scene::Scene {
         let (aside, plume) = (made("its picture, as drawn", FORMAT, 1, both), made(PICTURE, FORMAT, 1, both));
         self.data.pictures.insert(PICTURE.to_string(), view(&plume));
         self.data.pictures.insert(NEAR.to_string(), view(&samples[2]));
-        let (aside_view, source) = (view(&aside), Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] });
+        let (aside_view, source) = (view(&aside), Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] });
         let group = |name: &str, from: &Source| -> Result<wgpu::BindGroup, String> {
             let (Some(layout), Some(binds)) = (self.programs.own.get(name), self.programs.binds.get(name)) else { return Err(format!("{name}: no such program")) };
             from.group(device, name, layout, binds)

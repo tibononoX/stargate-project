@@ -52,7 +52,7 @@ impl Suns {
         let sees = [0, 1].map(see);
         let but = NAMES.map(|n| (n, &none));
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
-        let group = |k: usize, name: &'static str| Source { data, pictures: None, draws: Some(&sees[k]), own: None, but: &but }.group(device, name, &programs.own[name], own(name)?);
+        let group = |k: usize, name: &'static str| Source { data, pictures: None, draws: Some(&sees[k]), own: None, numbers: &[], but: &but }.group(device, name, &programs.own[name], own(name)?);
         let groups = [group(0, "shady")?, group(1, "shadow")?];
         let strewn = [[group(0, "rockshade")?, group(0, "plantshade")?], [group(1, "rockshade")?, group(1, "plantshade")?]];
         for (name, map) in NAMES.iter().zip(&maps) {

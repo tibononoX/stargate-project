@@ -120,8 +120,8 @@ impl Screened {
         self.ui.again();
     }
 
-    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `globe`, its world's ground on a cube, once baked (the star map's). Gives
-    /// what they ask.
+    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `grounds`, the worlds' grounds on the card's cubes (the star map's: what it
+    /// is told of them, and the cubes by the number it names them by). Gives what they ask.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -131,7 +131,7 @@ impl Screened {
         size: [u32; 2],
         format: wgpu::TextureFormat,
         flown: Option<&Flown>,
-        globe: Option<&wgpu::TextureView>,
+        (kept, cubes): (Vec<ui::Kept>, &[(i32, &wgpu::TextureView)]),
     ) -> ui::Asked {
         self.input.size = size;
         self.input.time = self.began.elapsed().as_secs_f64();
@@ -146,6 +146,9 @@ impl Screened {
                 crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0, size));
             }
         }
+        if let Some(m) = self.here.map.as_mut() {
+            m.grounds = kept;
+        }
         let gated = flown.and_then(|f| f.gated.as_ref());
         // (The galaxy's systems are the address book's.)
         if let Some(m) = self.here.map.as_mut().filter(|_| full) {
@@ -158,7 +161,7 @@ impl Screened {
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
-            mapper.draw(&card.device, &card.queue, encoder, into, size, map, globe);
+            mapper.draw(&card.device, &card.queue, encoder, into, size, map, cubes);
         }
         if !shapes.none() {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));

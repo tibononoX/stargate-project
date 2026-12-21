@@ -10,9 +10,9 @@ Several worlds at once, each from what it is alone (a gate's seed, or another bo
 - `world/src/worlds/*`
 - `world/tests/worlds.rs`
 
-**Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped` (its `trees`: its species by kind), `Placed`, `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`, `covers` (a place's covers as the grass on it reads them: `Covered`).
+**Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped` (its `trees`: its species by kind), `Placed` (its `ground_frame`: its ground laid on its ball in the star map, today's groundFrame.ts), `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`, `covers` (a place's covers as the grass on it reads them: `Covered`).
 
-Door sum: `c728e25f`
+Door sum: `edc45e23`
 
 ## In and out
 

@@ -20,7 +20,7 @@ fn here() -> Here {
     // (One stands on the gate's world.)
     let env = rules::environment::seeded_planet(3000);
     let on = rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone();
-    let map = ui::Map { world: "World 3000".into(), seed: 3000, on: Some(on), now: 1.765e12, chart: Some(chart), book: Some(book()), seen: Some(ui::ground::Seen { gate: Some([700.0, 500.0]), panned: true, sea: Some(212.0) }) };
+    let map = ui::Map { world: "World 3000".into(), seed: 3000, on: Some(on), now: 1.765e12, chart: Some(chart), book: Some(book()), grounds: Vec::new(), seen: Some(ui::ground::Seen { gate: Some([700.0, 500.0]), panned: true, sea: Some(212.0) }) };
     Here {
         world: "World 3000".into(),
         hour: Some(14.5),
@@ -104,7 +104,7 @@ fn every_screen_is_drawn() {
                 ..Default::default()
             }));
             if let Some(map) = &shapes.map {
-                mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map, None);
+                mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map, &[]);
             }
             painter.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, shapes);
             // (The star map's levels but the ground are space over all the view, drawn under the screens.)

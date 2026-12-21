@@ -98,7 +98,7 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, but: &[] })?;
+        let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
         let runs = [Res::Screen, Res::View].map(|r| needed(FRAME, &[r]));
         let first = eye::of(&given.see);
         let mut s = Scene {
@@ -154,7 +154,7 @@ impl Scene {
     }
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
     }
 
@@ -189,7 +189,7 @@ impl Scene {
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
-            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
+            self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
             self.sky_group(device)?;
         }
         Ok(())

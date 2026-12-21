@@ -102,11 +102,11 @@ impl Specks {
         let fine = ["a thing drawn fine", "its ways drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
-        let of = |name: &str| Source { data, pictures: None, draws: None, own: None, but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
+        let of = |name: &str| Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
         let lists = [of("painter")?, of("sprigged")?];
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-        let first = Source { data, pictures: None, draws: None, own: None, but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
+        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
         Ok(Specks { pictures, fine, deep, lists, first })
     }
 

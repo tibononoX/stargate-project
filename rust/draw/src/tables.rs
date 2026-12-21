@@ -85,7 +85,7 @@ impl Tables {
             let usage = wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST;
             let frame = device.create_buffer(&wgpu::BufferDescriptor { label: Some(ALL[k].0), size: size_of::<Frame>() as u64, usage, mapped_at_creation: false });
             let lattices = data.buffers.get("lattices").ok_or("no lattices")?.clone();
-            let from = Source { data, pictures: None, draws: None, own: Some([&frame, &lattices]), but: &[(ALL[k].1, &none)] };
+            let from = Source { data, pictures: None, draws: None, own: Some([&frame, &lattices]), numbers: &[], but: &[(ALL[k].1, &none)] };
             let group = |g: usize| from.group(device, ALL[k].0, &programs.shared[g], made::SHARED[g]);
             let groups = [group(0)?, group(2)?];
             Ok::<_, String>(Table { into: textures[k].create_view(&Default::default()), frame, groups })

@@ -19,7 +19,7 @@ use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId,
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{Chart, EARTH, Level as MapLevel, Map, framed as map_framed, ground};
+pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -89,6 +89,8 @@ pub struct Asked {
     pub book: Option<book::Asks>,
     /// The star map's ground, open: its view so high, dragged, back over the player.
     pub ground: Option<map::ground::Asks>,
+    /// The worlds whose grounds the star map asks for, the one shown biggest last (today's `neighbourGroundOf`).
+    pub grounds: Vec<map::Want>,
 }
 pub use dev::Do;
 
@@ -392,6 +394,7 @@ impl Screens {
                     asked.book = asks.book;
                 }
                 asked.ground = self.mapped.ground_asks.take();
+                asked.grounds = std::mem::take(&mut self.mapped.wanted);
                 if self.shown.is_some() {
                     self.shown = if asks.shut { None } else { Some(Shown::Map(l)) };
                 }

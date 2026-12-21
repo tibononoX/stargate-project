@@ -4,6 +4,7 @@
 mod bodies;
 mod clock;
 mod galaxy;
+mod grounds;
 pub mod ground;
 mod laid;
 mod looks;
@@ -20,6 +21,7 @@ use rules::bodies::SystemBodies;
 use crate::book;
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
+pub use grounds::{Kept, Want};
 pub use system::Went;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +77,8 @@ pub struct Map {
     pub book: Option<book::Book>,
     /// The ground's view as the game drew it; none, not drawn.
     pub seen: Option<ground::Seen>,
+    /// The other worlds' grounds kept on the card, as the game has them (today's ground.ts): what their balls are drawn with.
+    pub grounds: Vec<Kept>,
 }
 
 /// Along the ground from one place to another, m, on a ball so big.
@@ -124,6 +128,8 @@ pub struct State {
     /// The ground's view, kept while the game runs; what it asks this frame.
     pub ground: ground::Ground,
     pub ground_asks: Option<ground::Asks>,
+    /// The worlds whose grounds are asked for this frame, the one shown biggest last.
+    pub wanted: Vec<Want>,
 }
 impl State {
     /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
@@ -177,6 +183,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
     // (The map fills the view, as today's: space behind it drawn by the game's view, no glass nor grid over it; the ground is the game's own view.)
     state.painted.clear();
     state.ground_asks = None;
+    state.wanted.clear();
     state.cut = (open > 0.0 && *level != Level::Ground).then_some(screen);
     if words <= 0.0 {
         return (asks, changed);
@@ -270,7 +277,7 @@ pub fn framed(seed: u32, own: bool, size: [f32; 2], now: f64) -> packet::map::Ma
         draws.clear();
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size[0], size[1]))), ..Default::default() };
         let mut o = ctx.run_ui(input, |ui| {
-            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None };
+            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[] };
             let r = ui.max_rect();
             x.drawn(ui, (r, r), &t, &mut draws);
         });
@@ -305,8 +312,10 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
         dt,
         still,
         lit: m.book.as_ref().and_then(|b| b.lit),
+        grounds: &m.grounds,
     };
     let went = x.drawn(ui, (screen, inner), &told, &mut state.painted);
+    state.wanted = x.wanted.clone();
     *level = match went {
         Some(Went::Galaxy) => Level::Galaxy,
         Some(Went::Ground) => Level::Ground,

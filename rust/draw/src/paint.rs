@@ -69,7 +69,7 @@ impl Paint {
         let sizes = (0..SIZES - 1)
             .map(|size| {
                 let view = texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D2Array), base_mip_level: size, mip_level_count: Some(1), ..Default::default() });
-                Source { data, pictures: None, draws: None, own: None, but: &[(NAME, &view)] }.group(device, "a size", &programs.own["halve"], own)
+                Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[(NAME, &view)] }.group(device, "a size", &programs.own["halve"], own)
             })
             .collect::<Result<_, _>>()?;
         let means = buffer(LAYERS as u64 * ROW, B::MAP_READ);

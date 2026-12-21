@@ -76,7 +76,7 @@ impl crate::scene::Scene {
             let d = wgpu::BufferDescriptor { label: Some("how the light sees him"), size: size_of::<made::Draw>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
             let sees = device.create_buffer(&d);
             let (Some(layout), Some(binds)) = (self.programs.own.get(NAME), self.programs.binds.get(NAME)) else { return };
-            let Ok(group) = Source { data: &self.data, pictures: None, draws: Some(&sees), own: None, but: &[] }.group(device, NAME, layout, binds) else { return };
+            let Ok(group) = Source { data: &self.data, pictures: None, draws: Some(&sees), own: None, numbers: &[], but: &[] }.group(device, NAME, layout, binds) else { return };
             self.person.cast = Some((sees, group));
         }
         let Some((sees, group)) = &self.person.cast else { return };

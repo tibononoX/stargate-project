@@ -1,3 +1,4 @@
+pub mod afar;
 pub mod beats;
 pub mod bench;
 pub mod canopy;

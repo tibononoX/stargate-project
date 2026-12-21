@@ -72,7 +72,7 @@ fn the_planet_s_map_shows_its_ground() {
             ..Default::default()
         }));
         if let Some(map) = &shapes.map {
-            mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map, scene.globe());
+            mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map, &scene.globe().map(|g| (0, g)).into_iter().collect::<Vec<_>>());
         }
         card.queue.submit([encoder.finish()]);
     }
@@ -106,7 +106,7 @@ fn earth_s_ball_shows_its_own_land() {
         color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops })],
         ..Default::default()
     }));
-    mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, &map, None);
+    mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, &map, &[]);
     card.queue.submit([encoder.finish()]);
     let pixels = draw::pictures::read_layer(&card.device, &card.queue, &texture, 0).expect("read");
     let _ = std::fs::write("../out/earth-sol.rgba", &pixels);
@@ -115,4 +115,35 @@ fn earth_s_ball_shows_its_own_land() {
     let (sea, land) = lit.map(|p| p[..3].iter().map(|c| i32::from(*c)).collect::<Vec<_>>()).fold((0, 0), |(s, l), p| (s + usize::from(p[2] > p[0] + 30 && p[2] > p[1]), l + usize::from(p[1] > p[2] + 10 && p[1] >= p[0])));
     println!("{sea} px of sea, {land} of land");
     assert!(sea > 2000 && land > 1000, "{sea} {land}");
+}
+
+/// The other worlds' grounds, kept on the card for the map and the sky (desk/src/afar.rs): each made and baked by the very program that bakes the world
+/// one is on's, so that a world baked from elsewhere is the world as it is once one is on it (World 3000's from its own scene, its finer tiles left
+/// out); a neighbour of it its own, not World 3000's.
+#[test]
+fn other_worlds_grounds_are_their_own() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let env = rules::environment::seeded_planet(3000);
+    let system = rules::system::star_system(&env, 3000);
+    let rocky = system.planets.iter().position(|p| !p.gate && matches!(p.kind, rules::system::PlanetKind::Rocky)).expect("a rocky neighbour");
+    let (own, next) = (ui::Want { seed: 3000, planet: None }, ui::Want { seed: 3000, planet: Some(rocky) });
+    let mut afar = desk::afar::Afar::default();
+    let began = std::time::Instant::now();
+    while afar.kept.len() < 2 && began.elapsed().as_secs() < 120 {
+        afar.beat((&card.device, &card.queue), &pool, &scene, &[next, own], flown.now());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let faces = |t: &wgpu::Texture| (0..6).flat_map(|k| draw::pictures::read_layer(&card.device, &card.queue, t, k).expect("read")).collect::<Vec<u8>>();
+    let cube = |w| faces(&afar.kept.iter().find(|k| k.told.want == w).expect("kept").cube);
+    let (elsewhere, neighbour) = (cube(own), cube(next));
+    let here = faces(&scene.globe_shrunk(&card.device, &card.queue).expect("its own"));
+    let apart = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| f64::from(x.abs_diff(*y))).sum::<f64>() / a.len() as f64;
+    let (same, other) = (apart(&elsewhere, &here), apart(&neighbour, &here));
+    println!("World 3000 from elsewhere {same:.2} apart from its own on average, its neighbour {other:.2}, in {:.1} s", began.elapsed().as_secs_f64());
+    let _ = std::fs::write("../out/afar-3000.rgba", &neighbour);
+    assert!(same < 4.0 && other > 3.0 * same.max(1.0), "{same} {other}");
 }

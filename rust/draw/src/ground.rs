@@ -45,17 +45,8 @@ impl Ground {
     /// Its map put on the card, room made for the rest, in the place of what `data` has by those names.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data) -> Result<Ground, String> {
         use wgpu::BufferUsages as U;
-        let m = &p.mapped.map;
-        // (Its water's fourth number, none on the map itself, its lake districts' share of lake, as less than nothing: what is seen of their lakes from
-        // too high for them to be drawn, world/rules/fromHigh.wgsl pondsOnMap. Read as none but there.)
-        let shares = &p.mapped.plan.shapes.lake_share;
-        let wet: Vec<f32> = if 4 * shares.len() == m.wet.len() {
-            m.wet.chunks_exact(4).zip(shares).flat_map(|(w, s)| [w[0], w[1], w[2], w[3] - s.max(0.0)]).collect()
-        } else {
-            m.wet.clone()
-        };
-        for (name, cells) in [("u_map", &m.cells), ("u_water", &wet), ("u_climate", &m.climate)] {
-            data.pictures.insert(name.into(), cube(device, queue, name, m.size as u32, bytemuck::cast_slice(cells)));
+        for (name, view) in MAPS.into_iter().zip(map_cubes(device, queue, p)) {
+            data.pictures.insert(name.into(), view);
         }
         let tiles = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("squares"),
@@ -181,7 +172,7 @@ impl Scene {
         if let Some(b) = self.data.buffers.get("world_") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
         }
-        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] })?;
+        self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
     }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
@@ -209,6 +200,24 @@ fn quarters(queue: &wgpu::Queue, data: &Data, land: &Land) {
     if let Some(b) = data.buffers.get(WHICH) {
         queue.write_buffer(b, 0, bytemuck::cast_slice(&land.pages_of));
     }
+}
+
+/// The pictures a world's map is read from (`u_map`, its water, its climate).
+pub const MAPS: [&str; 3] = ["u_map", "u_water", "u_climate"];
+
+/// A world's map on cubes of the card's, by `MAPS`.
+pub fn map_cubes(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed) -> [wgpu::TextureView; 3] {
+    let m = &p.mapped.map;
+    // (Its water's fourth number, none on the map itself, its lake districts' share of lake, as less than nothing: what is seen of their lakes from
+    // too high for them to be drawn, world/rules/fromHigh.wgsl pondsOnMap. Read as none but there.)
+    let shares = &p.mapped.plan.shapes.lake_share;
+    let wet: Vec<f32> = if 4 * shares.len() == m.wet.len() {
+        m.wet.chunks_exact(4).zip(shares).flat_map(|(w, s)| [w[0], w[1], w[2], w[3] - s.max(0.0)]).collect()
+    } else {
+        m.wet.clone()
+    };
+    let cells: [&[f32]; 3] = [&m.cells, &wet, &m.climate];
+    std::array::from_fn(|k| cube(device, queue, MAPS[k], m.size as u32, bytemuck::cast_slice(cells[k])))
 }
 
 fn cube(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, data: &[u8]) -> wgpu::TextureView {
