@@ -34,6 +34,8 @@ pub struct Others {
     /// was last told to lay in.
     pub(crate) beside: Option<crate::beside::Beside>,
     pub(crate) laid: Option<(u64, [u32; 2])>,
+    /// What the scene beside took on the card, once it was first drawn (none inside where the card tells no time).
+    pub(crate) times: Option<Option<crate::window::Clock>>,
     /// How many times one went over to another world.
     pub gone: u32,
 }

@@ -211,6 +211,8 @@ fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     (p.up, p.chart) = (j.up, j.chart);
     let b = &mut p.flying.ship;
     (b.at, b.q, b.on, b.flies) = (j.at, j.q, j.on, j.flies);
+    // (Made parked, it would stand on the ground: in flight mode it is aloft, high in space too, where only aloft does it go out of its world.)
+    b.touching &= !j.flies;
     if seated {
         let seat = seat_of(&places()[pilot()], &crate::boarding::parked_of(b), sim::ship::STANDS, 1.0, [0.0; 2]);
         let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };

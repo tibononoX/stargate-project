@@ -132,7 +132,7 @@ impl Screen {
 impl Running {
     fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate Galaxy").with_inner_size(size)).map_err(|e| e.to_string())?);
+        let window = Arc::new(events.create_window(Window::default_attributes().with_title(o.told.who.as_ref().map_or_else(|| "Stargate Galaxy".into(), |w| format!("Stargate Galaxy ({w})"))).with_inner_size(size)).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window)?;
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
         let size = [screen.config.width, screen.config.height];
@@ -407,9 +407,14 @@ impl Running {
         let goes = if self.flown.is_some() { "of its height a second" } else { "m/s" };
         let height = if high < 1000.0 { format!("{high:.1} m") } else { format!("{:.1} km", high / 1000.0) };
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
+        let beside = self.flown.as_ref().and_then(Flown::beside_took).map_or_else(String::new, |ms| format!(", the world beside {ms:.1} ms"));
         self.title = format!(
-            "Stargate Galaxy, {view}: {frames:.0} frames a second, the land {land:.1} ms, {} x {}, {}, {height} up, {:.2} {goes}",
-            c.width, c.height, self.screen.card.name, self.fly.speed
+            "Stargate Galaxy{}, {view}: {frames:.0} frames a second, the land {land:.1} ms{beside}, {} x {}, {}, {height} up, {:.2} {goes}",
+            o.told.who.as_ref().map_or_else(String::new, |w| format!(" ({w})")),
+            c.width,
+            c.height,
+            self.screen.card.name,
+            self.fly.speed
         );
         o.reports
             .black
@@ -447,7 +452,10 @@ impl Running {
                 }
             }
             KeyCode::F8 => {
-                let each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
+                let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
+                if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
+                    each += &format!("{ms:>8.3} ms Card, the world beside\n");
+                }
                 println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
             }
             KeyCode::F10 => {
@@ -578,5 +586,22 @@ impl ApplicationHandler for App {
         }
         events.set_control_flow(ControlFlow::Poll);
         r.window.request_redraw();
+    }
+}
+
+/// The card's clock, for a scene of its own (`switching::Others`).
+pub(crate) type Clock = Times;
+/// The card's clock for the scene beside, made the first time it is drawn (`beside.rs`).
+pub(crate) fn timed<'a>(times: &'a mut Option<Option<Times>>, card: &Card) -> Option<&'a mut Times> {
+    times.get_or_insert_with(|| Times::new(&card.device, &card.queue)).as_mut()
+}
+/// What its last frame read took, ms.
+pub(crate) fn took(times: &Option<Option<Times>>) -> Option<f64> {
+    Some(times.as_ref()?.as_ref()?.last.iter().map(|(_, ms)| ms).sum())
+}
+/// Its passes read back, as they come.
+pub(crate) fn times_sent(times: &mut Option<Option<Times>>) {
+    if let Some(Some(t)) = times {
+        t.sent();
     }
 }

@@ -26,6 +26,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --logs=<folder>   where reports of faults are written; without it logs/
+  --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
   --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
@@ -70,6 +71,8 @@ pub struct Told {
     pub world_named: Option<String>,
     /// Where its reports of faults go; none: `logs/`.
     pub logs: Option<String>,
+    /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
+    pub who: Option<String>,
     /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
     pub fault: Option<String>,
     pub crowns: Option<String>,
@@ -145,6 +148,7 @@ impl Told {
                 "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
                 "--resume" => t.resume = Some(value != "new"),
                 "--logs" => t.logs = Some(value.into()),
+                "--who" => t.who = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => {
                     t.edges = Some(match value {

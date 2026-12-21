@@ -235,7 +235,9 @@ impl Flown {
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let part = (&"the world beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
         there
     }

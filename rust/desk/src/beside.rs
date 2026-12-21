@@ -106,7 +106,7 @@ impl Flown {
             return None;
         }
         a.scene.aside_as(scene);
-        a.scene.draw(&card.queue, encoder, None, None).then_some((a.count, size))
+        a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut self.others.times, card)).then_some((a.count, size))
     }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {
@@ -120,7 +120,12 @@ impl Flown {
             && let Some(a) = self.others.ahead.made()
         {
             a.scene.sent(&mut a.over.back);
+            crate::window::times_sent(&mut self.others.times);
         }
+    }
+    /// What the scene beside took on the card, ms, the last frame read, while its land is drawn beside.
+    pub fn beside_took(&self) -> Option<f64> {
+        crate::window::took(&self.others.times).filter(|_| self.drawn_beside())
     }
 }
 
