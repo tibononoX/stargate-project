@@ -42,6 +42,9 @@ const HIGH = [
   // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
   ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],
+  // (Its map's finer levels read smoothly from afar, k.)
+  ['    m = mix(m, look_u_tiles(st3, 0.0), k);', '    m = mix(m, tileRead(st3), k);'],
+  ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);', '    *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);'],
   ['  var water: vec3f = seaAt(under);', '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);'],
   ['  return vec4f(mix(c, still, sea), (sea + river) * (1.0 - floes));',
    '  let ponds_: f32 = pondsFar(sea + river);\n  canopyFar_ *= 1.0 - ponds_;\n  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));'],

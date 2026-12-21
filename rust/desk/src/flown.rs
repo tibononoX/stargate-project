@@ -133,7 +133,10 @@ impl Flown {
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
         let start = (from.place, None);
-        let at = started((from.place, from.at), over.radius());
+        let mut at = started((from.place, from.at), over.radius());
+        if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
+            at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
+        }
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());

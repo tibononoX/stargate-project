@@ -113,8 +113,8 @@ fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
     let st3: vec3f = vec3f((at + 0.5) / 66.0, f32(slot - 1u));
     let s_: i32 = i32(slot) - 1;
     let k: f32 = w_ * fr.u_fade[s_ >> 2u][s_ & 3];
-    m = mix(m, look_u_tiles(st3, 0.0), k);
-    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);
+    m = mix(m, tileRead(st3), k);
+    *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);
     pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);
   }
   return m;

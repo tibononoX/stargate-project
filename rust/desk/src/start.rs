@@ -23,6 +23,8 @@ pub struct From {
     pub clear: bool,
     /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
     pub at: Option<[f64; 6]>,
+    /// Where on its world, its latitude and its longitude, degrees, as the developer's panel tells them (`--at`): in the place of `place`'s x and z.
+    pub on: Option<[f64; 2]>,
     /// Where its gate is said to stand, a view of today's game compared with: today's own.
     pub gate: Stand,
     /// The first world of the book dialled so long ago, ms.
@@ -30,7 +32,7 @@ pub struct From {
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, gate: Stand::Drawn, dialled: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None }
     }
 }
 impl From {
@@ -38,6 +40,11 @@ impl From {
     pub fn time(&self, day: &Day) -> f64 {
         let now = self.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0) + self.ahead);
         self.hour.map_or(now, |h| time_at(day, h, 0.0, now))
+    }
+    /// Where `--at` puts the eye on a world of this seed: the way to it on the world's map, how high, round and down, radians.
+    pub fn on_map(&self, seed: u32) -> Option<([f64; 3], [f64; 3])> {
+        let [_, _, high, yaw, pitch] = self.place;
+        self.on.map(|[latitude, longitude]| (world::other_world::way_on_planet(seed, latitude, longitude), [high, yaw.to_radians(), pitch.to_radians()]))
     }
     pub fn weather(&self) -> Option<WeatherKind> {
         self.clear.then_some(WeatherKind::Clear)

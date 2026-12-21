@@ -26,6 +26,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   v_way = d;
   v_q = (d - fr.u_up) * world_.R_;
   var w: vec4f;
+  mapWide_ = world_.R_ * 2.0 / FACE_;
   let m: vec4f = mapAt(d, &w);
   // (As high as its map has it, its relief over it as a point some kilometres wide sees it, its finer noise averaged away: planet.wgsl.)
   let px: f32 = world_.R_ * 2.0 / FACE_;

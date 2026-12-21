@@ -8,6 +8,6 @@ The game rebuilt as its Rust is saved, and opened again where one was. Shaders (
 
 Kept in `resume.txt` (out of git), every 2 s and as the game closes: its world, its clock, the eye, on foot or flying, the camera on foot, the jumper where it is and whether one sits in it, the screen open, the developer's panel. Not kept: the gate's state (dialled, open), the jumper's speed, one being in space (not tried). `-Fresh`: each start as the options say, not where the last one was; `-Slow`: the debug build.
 
-To open the game in given conditions, without the loop: `--world`, `--hour`, `--now`, `--pace`, `--clear`, `--from`, `--gate`, `--walk`, `--camera=eyes`, `--open=options:sound`, `--from-report` (all in `--help`).
+To open the game in given conditions, without the loop: `--world`, `--hour`, `--now`, `--pace`, `--clear`, `--from`, `--at` (a latitude and longitude, as the developer's panel tells them), `--gate`, `--walk`, `--camera=eyes`, `--open=options:sound`, `--from-report` (all in `--help`).
 
 The `live` profile is release built by parts (`incremental`): a change in `desk` about 10 s, deeper crates longer (the figures, part of [the window and the devices](../systems/window-and-devices.md), Cost).

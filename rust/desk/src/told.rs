@@ -28,6 +28,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --logs=<folder>   where reports of faults are written; without it logs/
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
+  --at=25.871,41.296  over there instead, its latitude and longitude as the developer's panel tells them (--from's height and turns kept)
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
@@ -194,6 +195,11 @@ impl Told {
                 "--from" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
                     t.from.place = all.try_into().map_err(|_| wrong())?;
+                    t.fly = true;
+                }
+                "--at" => {
+                    let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
+                    t.from.on = Some(all.try_into().map_err(|_| wrong())?);
                     t.fly = true;
                 }
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),

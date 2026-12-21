@@ -1,4 +1,4 @@
-//! uses: lattice, made/blocks, made/cover, made/look, world
+//! uses: bound, lattice, made/blocks, made/cover, made/look, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -269,4 +269,38 @@ fn glintBy(today: f32, shine: f32, d: vec3f, px: f32, seen: f32, lit: f32) -> f3
   let c2: f32 = max(shine * shine, 1e-4);
   let lobe: f32 = exp(-(1.0 - c2) / (c2 * s2)) / (3.1415927 * s2 * c2 * c2);
   return mix(today, 3.1415927 * lobe / (4.0 * max(seen, 0.1) * max(lit, 0.02)), smoothstep(30.0, 600.0, px));
+}
+
+// The map's finer levels read smoothly from afar (9b, k), behind the same switch: between its cells by a cubic B-spline in the place of a straight line
+// each way. Read straight, a shelf that drops a few hundred metres from one cell to the next drew the shallows' edge as a saw of teeth one cell apart
+// (some 6 km on world 3000), and the borders of its snow and its woods as steps: the owner's picture from 400 km, 2026-12-21. Four reads of the card's
+// in the place of one, the cells' weights put in where the reads fall (Sigg and Hadwiger's); a tile's border of one cell all round holds the next
+// tile's but its last row, which the edge's own stands for. Only for a pixel wider than 30 m, all of it from 300 m (mapWide_, told by the far land
+// before it reads its map): the near land's ground and its coasts as they were.
+var<private> mapWide_: f32 = 0.0;
+fn tileRead(st3: vec3f) -> vec4f {
+  let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(30.0, 300.0, mapWide_);
+  if (k <= 0.0) {
+    return look_u_tiles(st3, 0.0);
+  }
+  let p: vec2f = st3.xy * 66.0 - 0.5;
+  let i: vec2f = floor(p);
+  let f: vec2f = p - i;
+  let f2: vec2f = f * f;
+  let f3: vec2f = f2 * f;
+  let w0: vec2f = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+  let w1: vec2f = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+  let w2: vec2f = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+  let w3: vec2f = f3 / 6.0;
+  let g0: vec2f = w0 + w1;
+  let g1: vec2f = w2 + w3;
+  let lo: vec2f = (i - 0.5 + w1 / g0) / 66.0;
+  let hi: vec2f = (i + 1.5 + w3 / g1) / 66.0;
+  let z: f32 = st3.z;
+  let smooth_: vec4f = g0.y * (g0.x * look_u_tiles(vec3f(lo.x, lo.y, z), 0.0) + g1.x * look_u_tiles(vec3f(hi.x, lo.y, z), 0.0))
+    + g1.y * (g0.x * look_u_tiles(vec3f(lo.x, hi.y, z), 0.0) + g1.x * look_u_tiles(vec3f(hi.x, hi.y, z), 0.0));
+  if (k >= 1.0) {
+    return smooth_;
+  }
+  return mix(look_u_tiles(st3, 0.0), smooth_, k);
 }
