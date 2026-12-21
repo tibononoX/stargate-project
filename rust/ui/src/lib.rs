@@ -159,6 +159,8 @@ pub struct Screens {
     raw: RawInput,
     /// The address book was open at the last frame; its search; it was being typed in.
     booked: bool,
+    /// Where the developer's panel is drawn, while it is open: the pointer over it is its own, elsewhere the view's.
+    dev_at: Option<egui::Rect>,
     /// What the star map keeps while it is open.
     mapped: map::State,
     /// The map's level that fits where one is, as last told.
@@ -182,6 +184,7 @@ impl Screens {
             paged: 0.0,
             page: Page::Game,
             booked: false,
+            dev_at: None,
             mapped: map::State::default(),
             fits: MapLevel::System,
             query: String::new(),
@@ -255,7 +258,9 @@ impl Screens {
     }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
-        self.shown.is_some() || ((self.dev.0 || self.booked) && self.ctx.is_pointer_over_egui())
+        // (The screens are laid over the whole window: over the panel means in its own corner, not anywhere egui draws.)
+        let on_dev = self.dev.0 && self.dev_at.zip(self.ctx.pointer_latest_pos()).is_some_and(|(r, p)| r.contains(p));
+        self.shown.is_some() || on_dev || (self.booked && self.ctx.is_pointer_over_egui())
     }
 
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
@@ -433,7 +438,9 @@ impl Screens {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
         if self.dev.0 {
-            dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked);
+            self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked));
+        } else {
+            self.dev_at = None;
         }
         if let Some(t) = here.toast {
             let still = self.settings.game.motion <= 0.0;

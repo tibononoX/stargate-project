@@ -176,3 +176,23 @@ fn the_developer_s_panel_holds_still() {
         assert!(drawn[k] == drawn[k - 1], "frame {k} drawn otherwise than the one before");
     }
 }
+
+/// The developer's panel open, the pointer is its own only over it: a click elsewhere in the view catches the mouse again (the owner,
+/// 2026-12-21: "When debug panel is opened, the mouse cannot get recaptured by the game").
+#[test]
+fn the_developer_s_panel_has_the_pointer_over_it_alone() {
+    let mut s = Screens::new(Settings::default(), true);
+    s.dev.0 = true;
+    let here = Here { dev: Some(vec![ui::DevLine::Row("Frames", "60 a second".into())]), ..Here::default() };
+    let at = |s: &mut Screens, p: [f32; 2], k: u32| {
+        let mut i = Input { size: [1920, 1080], time: f64::from(k) / 60.0, pointer: Some(p), ..Input::default() };
+        s.frame(&mut i, &here);
+        s.has_pointer()
+    };
+    for k in 0..3 {
+        at(&mut s, [960.0, 540.0], k);
+    }
+    assert!(!at(&mut s, [960.0, 540.0], 3), "the view's middle is the game's");
+    assert!(at(&mut s, [60.0, 1030.0], 4), "its bottom left corner is the panel's");
+    assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
+}

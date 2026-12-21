@@ -48,7 +48,8 @@ const NAME: f32 = 6.5 * UNIT;
 
 /// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then
 /// its buttons, a row of small ones.
-pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) {
+/// Gives where it is drawn.
+pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
     let screen = ui.max_rect();
     let room = Rect::from_min_max(pos2(screen.left() + 1.2 * UNIT, screen.top() + 6.0 * UNIT), pos2(screen.left() + 1.2 * UNIT + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
@@ -98,6 +99,7 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) {
         egui::Shape::line_segment([r.left_top(), r.left_bottom()], egui::Stroke::new(2.0, look::faded(look::LINE, 0.6))),
     ];
     ui.painter().set(behind, egui::Shape::Vec(shapes));
+    r
 }
 
 /// A small button: its words faint in a thin box, cyan when pointed at.
