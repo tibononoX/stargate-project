@@ -220,6 +220,9 @@ Phase 5 is done (16 h). Phase 9 holds three sub-phases, 9a, 9b and 9c, and no st
 - h. `surface.ts`'s two gains in the one land shader every world is baked with (the item "to do after the culling" above).
 - i. Mountains lit and shaded from afar: the relief reaching the light at that distance, ranges with a sunlit and a shaded side from orbit (the owner, 2026-12-21, on the picture from 400 km: "add them to 9b"; an ISS photo the target).
 - j. The sea from afar with the sun's glint and lighter shallows (the same; an ISS photo the target).
+- k. The map's cells blended at their borders from afar: today stair-stepped borders between snow, woods and grass, and along the shallows, the cells drawn as hard squares (the owner, 2026-12-21, on a picture from 400 km at hour 18.5: "Don't you think the issue comes from the textures of the ground themselves?", then "yes, send it for 9b"; an ISS photo the target).
+- l. Detail at the middle scales of the ground from afar: today one fine crinkle at a single size over snow and grass alike; valleys, river plains, patches of forest, the slopes' shade missing (the same).
+- m. The woods' colour from afar: purple-grey from 400 km, not deep green; checked against the near woods first. The veil left after the haze's change (27759744) goes to k, l and m: if the woods' far colour is wrong, the veil is the ground's, not the air's (the same).
 
 Not in it: clouds (with the weather); human marks. Shade in the air between peaks is 9c's.
 
