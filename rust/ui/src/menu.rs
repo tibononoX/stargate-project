@@ -96,13 +96,9 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
         ui.scope_builder(UiBuilder::new().max_rect(page), |ui| {
             ui.multiply_opacity(slide.max(0.2));
             let mut changed = false;
-            if *o.page == Page::Controls {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 changed = pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
-            } else {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    changed = pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
-                });
-            }
+            });
             asked.changed |= changed;
         });
     });

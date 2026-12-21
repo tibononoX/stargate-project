@@ -3,6 +3,7 @@
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
 pub mod book;
 pub mod controls;
+mod controls_page;
 mod dev;
 pub mod look;
 mod map;

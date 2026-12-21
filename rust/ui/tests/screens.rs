@@ -138,7 +138,7 @@ fn the_controls_options_are_kept() {
     let t = controls::tuning(&mut c, 0, throttle).expect("a stick");
     assert_eq!(t.dead, sim::binds::DEAD[0]);
     (t.full, t.curve, t.sat_y) = (true, 0.4, 0.9);
-    assert!(controls::rows(&c).iter().any(|r| r.name == "Reverse"), "reverse once a throttle has its full range");
+    assert!(controls::rows(&c).iter().any(|r| r.name == "Throttle reverse"), "reverse once a throttle has its full range");
     let roll = c.binds.axes[5].len();
     assert_eq!(controls::add_keys(&mut c, 5), Some(Slot::AxisKey { axis: 5, bind: roll, plus: false }));
     controls::drop_bind(&mut c, 3, 0);
@@ -148,5 +148,5 @@ fn the_controls_options_are_kept() {
     assert_eq!(again.controls.controls(), c);
     let old = Settings::read(r#"{"controls":{"look":2.0}}"#).controls.controls();
     assert_eq!((old.look, old.looks), (2.0, sim::binds::Looks::default()));
-    assert!(!controls::rows(&Controls::default()).iter().any(|r| r.name == "Reverse"));
+    assert!(!controls::rows(&Controls::default()).iter().any(|r| r.name == "Throttle reverse"));
 }

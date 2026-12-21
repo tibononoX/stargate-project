@@ -41,7 +41,6 @@ pub fn now_of(source: &Source, pads: &[PadShown]) -> Option<f64> {
 pub fn tune(ui: &mut Ui, t: &mut Tuning, throttle: bool, now: Option<f64>) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.add_space(2.0 * UNIT);
         curve(ui, 6.0 * UNIT, |v| tuned(v, &Tuning { invert: false, ..*t }), true, now.map(|raw| (raw, tuned(raw, t))));
         ui.add_space(UNIT);
         ui.vertical(|ui| {

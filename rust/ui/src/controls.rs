@@ -59,10 +59,13 @@ pub struct Row {
     pub axis: Option<usize>,
 }
 
-pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint", "Walk", "Jump", "Crouch"];
+/// Their names, today's (`binds.ts` `NAMES`).
+pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)", "Walk or run (tapped)", "Jump", "Crouch"];
 /// The flight's axes, as the list names them: what the minus way does, then the plus.
-pub const AXES: [&str; 6] = ["Throttle (back, forward)", "Sideways (left, right)", "Down, up", "Turn (left, right)", "Nose (down, up)", "Roll (left, right)"];
-pub const BUTTONS: [&str; 7] = ["Power", "Flight mode", "Reverse", "Lights", "Ramp", "Leave the seat (held)", "Look round"];
+pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)"];
+/// Each pair's two ways, as they are said: the minus, the plus.
+pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
+pub const BUTTONS: [&str; 7] = ["Power on / off", "Hover / flight mode", "Throttle reverse", "Headlight on / off", "Ramp up / down", "Leave the seat (held)", "Free view (held; tapped, on or off)"];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {

@@ -1,4 +1,4 @@
-//! A key, a button or a stick picked for a slot of the controls by pressing or moving it; or the list searched by pressing one.
+//! A key, a button or a stick picked for a slot of the controls by pressing or moving it; what is opened to be tuned.
 use sim::binds::{Key, Press, Source};
 
 use crate::controls::{self, Bound, Slot};
@@ -10,18 +10,20 @@ const PUSHED: f32 = 0.6;
 /// How far the mouse is moved to be picked, px.
 const MOVED: f64 = 60.0;
 
+/// What is opened below its line on the Controls page: an axis's bind (its axis, its place), to tune it; a stick on foot (0 the right across, 1 up
+/// and down, 2 the left).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Open {
+    Bind(usize, usize),
+    Stick(usize),
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Pick {
     /// The slot that takes what is pressed next.
     pub slot: Option<Slot>,
-    /// What is pressed next is searched for.
-    pub find: bool,
-    /// What was pressed to search for.
-    pub found: Option<Bound>,
-    /// What is searched for by name.
-    pub search: String,
-    /// The axis's bind whose tuning is open: its axis, its place.
-    pub open: Option<(usize, usize)>,
+    /// What is opened, to tune it.
+    pub open: Option<Open>,
     /// The controllers as they are held this frame.
     pub pads: Vec<crate::PadShown>,
     /// The mouse's moves summed while a slot waits.
@@ -30,7 +32,7 @@ pub struct Pick {
 
 impl Pick {
     pub fn taking(&self) -> bool {
-        self.slot.is_some() || self.find
+        self.slot.is_some()
     }
 
     /// What was pressed this frame, taken by what waits for it. Gives whether the settings changed, and whether what was pressed was its own.
@@ -41,21 +43,23 @@ impl Pick {
         }
         let key = pressed.first().copied();
         if key.is_some_and(|k| k.code() == "Escape") {
-            (self.slot, self.find) = (None, false);
+            // (A pair just added and left with nothing is taken off again.)
+            let mut c = s.controls.controls();
+            let empty = match self.slot {
+                Some(Slot::AxisKey { axis, bind, .. }) => [false, true].iter().all(|plus| controls::get(&c, Slot::AxisKey { axis, bind, plus: *plus }).is_none()).then_some((axis, bind)),
+                _ => None,
+            };
+            self.slot = None;
+            if let Some((axis, bind)) = empty {
+                controls::drop_bind(&mut c, axis, bind);
+                s.controls = Stored::from(&c);
+                return (true, true);
+            }
             return (false, true);
         }
         let stick = sticks.iter().position(|v| v.abs() > PUSHED);
         self.moved = [self.moved[0] + moved[0].abs(), self.moved[1] + moved[1].abs()];
         let mouse = if self.moved[0].max(self.moved[1]) > MOVED { Some(if self.moved[0] > self.moved[1] { Source::MouseX } else { Source::MouseY }) } else { None };
-        if self.find {
-            let found =
-                key.map(|k| Bound::Press(Press::Key(k))).or(pad.first().map(|b| Bound::Press(Press::Button(None, *b)))).or(stick.map(|i| Bound::Source(Source::Axis(None, i))));
-            let any = found.is_some();
-            if any {
-                (self.found, self.find) = (found, false);
-            }
-            return (false, any || !pressed.is_empty());
-        }
         let Some(slot) = self.slot else { return (false, false) };
         let got = if controls::takes_axis(slot) {
             stick.map(|i| Bound::Source(Source::Axis(None, i))).or(mouse.map(Bound::Source))
