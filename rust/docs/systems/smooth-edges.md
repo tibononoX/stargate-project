@@ -11,9 +11,9 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/shaders/pass/smooth.wgsl`
 - `draw/shaders/pass/keep.wgsl`
 
-**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`), `Block`; `Scene::smoothing`; `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
+**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`; `ahead`: the next frame's shift told before it), `Block`; `Scene::smoothing`; `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
 
-Door sum: `9ffec93a`
+Door sum: `128b6ab1`
 
 ## In and out
 

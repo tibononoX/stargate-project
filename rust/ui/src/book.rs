@@ -168,10 +168,10 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
         });
         // (Where one is.)
         if let Some(h) = here {
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.4 * UNIT), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 5.6 * UNIT), Sense::hover());
             p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(LINE, 0.5)), egui::StrokeKind::Inside);
             p.text(r.left_top() + vec2(0.6 * UNIT, 0.4 * UNIT), Align2::LEFT_TOP, "You are here", look::read(0.8), look::LIME);
-            p.text(r.left_top() + vec2(0.6 * UNIT, 1.4 * UNIT), Align2::LEFT_TOP, &h.name, look::strong(1.05), TEXT);
+            p.text(r.left_top() + vec2(0.6 * UNIT, 1.5 * UNIT), Align2::LEFT_TOP, &h.name, look::strong(1.05), TEXT);
             p.text(r.left_bottom() + vec2(0.6 * UNIT, -0.4 * UNIT), Align2::LEFT_BOTTOM, &h.address, look::glyphs(1.5), SECOND);
             p.text(r.right_top() + vec2(-2.4 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
             p.text(r.right_bottom() + vec2(-2.4 * UNIT, -0.4 * UNIT), Align2::RIGHT_BOTTOM, h.poo.to_string(), look::glyphs(1.8), CYAN);
