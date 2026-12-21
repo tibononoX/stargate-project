@@ -3,9 +3,9 @@
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
-use sim::bob::{Bob, bob_eye, bobbed, head_from};
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::{RockHere, rocks_top};
+use sim::bob::{Bob, bob_eye, bobbed, head_from};
 use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Under};
 use world::worlds::{Placed, Squares};
@@ -39,18 +39,7 @@ pub struct Walking {
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking {
-            walker: None,
-            gathered: [f64::NAN; 2],
-            rocks: Vec::new(),
-            blocks: Vec::new(),
-            person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(),
-            rig: None,
-            view: View::Eyes,
-            drawn: None,
-            bob: None,
-            motion: 1.0,
-        }
+        Walking { walker: None, gathered: [f64::NAN; 2], rocks: Vec::new(), blocks: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0 }
     }
 }
 impl Walking {
@@ -81,14 +70,7 @@ impl Walking {
     }
     /// A beat of `s` seconds: where the eye is after it. `things`: what lies among the trees, if any is drawn; `asked`: the way he is asked
     /// to go as he faces (to his right, back), how fast, a jump, a crouch.
-    pub fn step(
-        &mut self,
-        (place, squares, under): (&Placed, &Squares, &mut Under),
-        (things, ship): (Option<&crate::lying::Lying>, Option<&crate::boarding::ShipGround>),
-        at: &At,
-        asked: &Input,
-        s: f64,
-    ) -> At {
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (things, ship): (Option<&crate::lying::Lying>, Option<&crate::boarding::ShipGround>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
         let [x, z] = chart.flat(at.up, r);
         let under = RefCell::new(under);
@@ -132,18 +114,13 @@ impl Walking {
         let rig = self.rig.get_or_insert_with(|| Rig::at([m.x, m.y, m.z], at.yaw, &RIG));
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: false };
-        let who =
-            Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
+        let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
         *rig = rigged(rig, &RIG, &who, &ask, &earth, s, None);
         let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
         let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
         let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
-        let e = if self.view == View::Eyes {
-            bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion)
-        } else {
-            eye_for(rig, &RIG, &earth, false, None)
-        };
+        let e = if self.view == View::Eyes { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &RIG, &earth, false, None) };
         self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
         At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
     }

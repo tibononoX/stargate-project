@@ -55,37 +55,18 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls {
-            binds: Binds::default(),
-            own: OWN,
-            speed: 1.0,
-            ramps: [0.0; 6],
-            throttle: Throttle::default(),
-            feet: Feet::default(),
-            stick: [0.0; 2],
-            was: (0, false),
-            leave: 0.0,
-            look: LOOK_AHEAD,
-            zoom: 0.0,
-            reversed: false,
-            reversed_was: false,
-            viewed: false,
-        }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
     }
 }
 impl Controls {
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
-        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| {
-            held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, buttons: &h.buttons })
-        });
-        let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
+        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
         let (pilots, piloting) = (seen.seated, seen.seated && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;
-        let down =
-            [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
+        let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
         let uses = held.keys.contains(&self.own[0]);
         let views = held.keys.contains(&self.own[1]);
         let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
@@ -126,22 +107,7 @@ impl Controls {
         // (Seated, the walk key is not his: it is the look key by default.)
         let foot = if seen.walks && !pilots { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
-        Asked {
-            go: h.go,
-            fast: h.fast > 1.0,
-            speed,
-            walks: seen.walks,
-            yaw,
-            pitch,
-            foot: [foot.x, foot.z],
-            pace,
-            jump: foot.jump,
-            crouch: foot.crouch,
-            fly: if piloting { fly } else { [0.0; 6] },
-            throttle: self.throttle.set,
-            head: [self.look.yaw, self.look.pitch],
-            does,
-        }
+        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does }
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {

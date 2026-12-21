@@ -100,43 +100,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((
-            Flown {
-                gated: None,
-                dialled: from.dialled,
-                uses: false,
-                made,
-                over,
-                at,
-                walks: false,
-                walking: Default::default(),
-                paced: Default::default(),
-                ship: None,
-                shipped: None,
-                chased: None,
-                boarding: None,
-                seated: false,
-                controls: Default::default(),
-                others: Default::default(),
-                trip: Default::default(),
-                screen: window.1,
-                trust,
-                wide,
-                when,
-                pace: from.pace,
-                still,
-                moment,
-                began,
-                last,
-                forest,
-                whole: false,
-                bare: false,
-                crowns_told: false,
-                motion: 1.0,
-                detail: Detail::default(),
-            },
-            scene,
-        ))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -245,14 +209,7 @@ impl Flown {
                 p.beat(card, scene, here, behind)?;
             }
             self.uses = false;
-            self.forest.beat(
-                (card, scene, pool),
-                (&place, squares),
-                (&self.at, &self.over.under.chart, &seen),
-                (focal, self.high()),
-                year,
-                (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()),
-            );
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);
@@ -299,12 +256,7 @@ impl Flown {
                 std::thread::sleep(Duration::from_millis(5));
             }
             let waits = afield
-                || !there
-                || self.made.waits()
-                || self.over.land.waiting() > 0
-                || self.over.back.light.is_none()
-                || self.over.back.read.is_none()
-                || self.over.back.ground.is_none();
+                || !there || self.made.waits() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none() || self.over.back.ground.is_none();
             still = if waits { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 return Err(format!("{} pieces still wait", self.over.land.waiting()));

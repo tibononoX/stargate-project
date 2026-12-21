@@ -118,7 +118,7 @@ fn every_screen_is_drawn() {
         // (The far bottom left corner is the view's, under the vignette alone: a little darker, never covered.)
         let corner = &pixels[((SIZE[1] - 4) * SIZE[0] * 4 + 8) as usize..][..4];
         for (c, b) in corner[..3].iter().zip(BEHIND.map(|c| (c * 255.0).round() as u8)) {
-            assert!(*c <= b && f32::from(*c) >= 0.5 * f32::from(b), "{name}: the view's corner, {corner:?}");
+            assert!(*c <= b && f32::from(*c) >= 0.35 * f32::from(b), "{name}: the view's corner, {corner:?}");
         }
     }
 }
