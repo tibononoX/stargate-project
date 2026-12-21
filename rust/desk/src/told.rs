@@ -20,7 +20,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
-  --walk            on foot from the start (F6)
+  --walk            on foot from the start (F6): the window's own, through his eyes, unless --fly or --from is told
+  --fly             flying freely from the start (F6), not on foot
   --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
   --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
@@ -86,6 +87,8 @@ pub struct Told {
     /// Where it is kept in `resume.txt`: none, not; true, it starts from there.
     pub resume: Option<bool>,
     pub walk: bool,
+    /// Flying freely from the start (`--fly`, or a place told by `--from` or `--from-report`): else the window starts on foot.
+    pub fly: bool,
     /// The view on foot, of `sim::rig::View::ALL`.
     pub camera: Option<usize>,
     pub open: Option<ui::Shown>,
@@ -132,6 +135,7 @@ impl Told {
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--walk" => t.walk = true,
+                "--fly" => t.fly = true,
                 "--camera" => t.camera = Some(crate::resume::VIEWS.iter().position(|v| *v == value).ok_or_else(wrong)?),
                 "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
                 "--resume" => t.resume = Some(value != "new"),
@@ -150,6 +154,7 @@ impl Told {
                     let was = crate::reports::read(value)?;
                     (t.world, t.world_named) = (Some(which(&was.world).ok_or_else(wrong)?), Some(was.world));
                     (t.from.at, t.from.now) = (Some(was.eye), Some(was.now));
+                    t.fly = true;
                     if let Some([x, y, z, facing]) = was.gate {
                         t.from.gate = Stand::At([x, y, z], facing);
                     }
@@ -184,6 +189,7 @@ impl Told {
                 "--from" => {
                     let all = value.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().map_err(|_| wrong())?;
                     t.from.place = all.try_into().map_err(|_| wrong())?;
+                    t.fly = true;
                 }
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
                 "--size" => {

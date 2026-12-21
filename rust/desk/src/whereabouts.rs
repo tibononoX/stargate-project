@@ -63,8 +63,21 @@ pub struct Watch {
     /// Where one was, m from the planet's middle, and when; how fast one went since, m/s.
     was: Option<([f64; 3], std::time::Instant)>,
     speed: f64,
+    /// The processor's frames since last told: each part's time, ns, summed (the whole frame's under `""`); how many frames.
+    cpu: Vec<(&'static str, u64)>,
+    cpu_frames: u32,
 }
 impl Watch {
+    /// A frame's times on the processor (`spans`, what ran in it; `whole`, from its start to the next's, ns), summed till they are told.
+    pub fn cpu_add(&mut self, spans: &[base::profile::Span], whole: u64) {
+        let mut add = |name: &'static str, took: u64| match self.cpu.iter_mut().find(|c| c.0 == name) {
+            Some(c) => c.1 += took,
+            None => self.cpu.push((name, took)),
+        };
+        add("", whole);
+        spans.iter().filter(|s| s.lane == base::profile::Lane::Frame).for_each(|s| add(s.name, s.took));
+        self.cpu_frames += 1;
+    }
     /// The frames' figures: how many a second and the longest; the card and the picture's size; the card's time for the last frame read
     /// (`passes`, each pass's, ms) and its passes that took most.
     pub fn frames_told(&mut self, (card, [w, h]): (&str, [u32; 2]), passes: Option<&[(&'static str, f64)]>, (frames, longest): (f64, std::time::Duration)) {
@@ -77,6 +90,19 @@ impl Watch {
             let mut most = p.to_vec();
             most.sort_by(|a, b| b.1.total_cmp(&a.1));
             self.frames.extend(most.into_iter().take(5).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
+        }
+        // (The processor's, a frame's mean: its work, what waits on the screen apart; then its parts that took most.)
+        if self.cpu_frames > 0 {
+            let n = f64::from(self.cpu_frames) * 1e6;
+            let of = |name: &str| self.cpu.iter().find(|c| c.0 == name).map_or(0.0, |c| c.1 as f64 / n);
+            let waits = of("the screen's picture") + of("shown");
+            let work = of("drawn") - of("shown") + of("what is heard") + of("files and programs");
+            self.frames.push(Row("CPU's frame", format!("{work:.2} ms, waiting {waits:.2} ms, in all {:.2}", of(""))));
+            let mut parts: Vec<_> = self.cpu.iter().filter(|c| !matches!(c.0, "" | "drawn")).map(|c| (c.0, c.1 as f64 / n)).collect();
+            parts.sort_by(|a, b| b.1.total_cmp(&a.1));
+            self.frames.extend(parts.into_iter().take(6).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
+            self.cpu.clear();
+            self.cpu_frames = 0;
         }
     }
 }

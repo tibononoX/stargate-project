@@ -220,9 +220,10 @@ fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     (f.ship, f.seated) = (Some(p), seated);
 }
 
-/// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`).
+/// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`); on foot through
+/// his eyes unless it asked to fly (`--fly`, `--from`; the owner, 2026-12-21: "make 1st person spawn by default, not camera mode").
 pub fn asked(t: &Told, f: &mut Flown, screened: &mut Screened) {
-    if t.walk != f.walks {
+    if (t.walk || !t.fly) != f.walks {
         f.walk();
     }
     if let Some(v) = t.camera {
@@ -342,5 +343,15 @@ mod tests {
         started(&mut t, &dir);
         assert!(t.resumed == Some(one()) && t.world_named.as_deref() == Some("3000,planet-3000-2-moon-1") && t.from.hour.is_none() && t.from.at == Some(one().eye));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A run starts on foot through his eyes (the owner, 2026-12-21), unless told to fly or told a place to fly from.
+    #[test]
+    fn a_run_starts_on_foot_unless_told_to_fly() {
+        let of = |args: &str| Told::of(args.split(' ').map(String::from)).expect("told");
+        let walks = |t: &Told| t.walk || !t.fly;
+        assert!(walks(&of("--world=3000 --hour=14")) && walks(&of("--world=3000 --walk --from=0,12,2,0,0")));
+        assert!(!walks(&of("--world=3000 --fly")) && !walks(&of("--world=3000 --from=0,12,60,0,5")));
+        assert_eq!(crate::walking::Walking::default().view, View::Eyes);
     }
 }

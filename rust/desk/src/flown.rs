@@ -29,6 +29,8 @@ pub struct Flown {
     pub(crate) made: Made,
     pub over: Over,
     pub at: At,
+    /// Where the run began, as `start::From` told it (`place`, `at`): Respawn puts one back there.
+    start: ([f64; 5], Option<[f64; 6]>),
     pub walks: bool,
     /// Who walks, while on foot.
     pub walking: crate::walking::Walking,
@@ -85,7 +87,23 @@ fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::Text
     Ok(scene)
 }
 
+/// The eye where a run begins: told outright, or on its gate's chart (east and south, m; how high over its ground; round and down, degrees).
+fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
+    let [x, z, high, yaw, pitch] = place;
+    match at {
+        Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch, roll: 0.0 },
+        None => At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), radius),
+    }
+}
+
 impl Flown {
+    /// Back where the run began (the pause menu's Respawn), by the gate of the world one is on: on foot there, through one's own eyes (as a
+    /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
+    pub fn respawn(&mut self) {
+        self.at = started(self.start, self.over.radius());
+        (self.seated, self.boarding, self.chased, self.walks) = (false, None, None, true);
+        self.walking = Default::default();
+    }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
@@ -93,16 +111,13 @@ impl Flown {
         let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
-        let [x, z, high, yaw, pitch] = from.place;
-        let at = match from.at {
-            Some([x, y, z, high, yaw, pitch]) => At { up: [x, y, z], y: high, yaw, pitch, roll: 0.0 },
-            None => At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), over.radius()),
-        };
+        let start = (from.place, from.at);
+        let at = started(start, over.radius());
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.

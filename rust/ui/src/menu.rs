@@ -1,4 +1,4 @@
-//! The pause menu (Resume, Options, Quit), the options' frame with its four pages, and where one is, at the top right while a menu is open.
+//! The pause menu (Resume, Respawn, Options, Quit), the options' frame with its four pages, and where one is, at the top right while a menu is open.
 use egui::{Align2, Rect, Ui, UiBuilder, pos2, vec2};
 
 use crate::look::{self, CYAN, SECOND, TEXT, UNIT};
@@ -26,10 +26,12 @@ pub fn paused(ui: &mut Ui, screen: Rect, open: f32, words: f32, asked: &mut Aske
     inside(ui, r.shrink2(vec2(2.0 * UNIT, 2.2 * UNIT)), words, |ui| {
         ui.label(egui::RichText::new("PAUSED").font(look::titled(1.9)).color(look::WHITE));
         ui.add_space(1.4 * UNIT);
-        for (name, does) in [("Resume", 0), ("Options", 1), ("Quit", 2)] {
+        for (name, does) in [("Resume", 0), ("Respawn", 3), ("Options", 1), ("Quit", 2)] {
             if look::big(ui, name, does == 0).clicked() {
                 match does {
                     0 => *shown = None,
+                    // (Back where the run began, and back to play.)
+                    3 => (asked.respawn, *shown) = (true, None),
                     1 => *shown = Some(Shown::Options(*page)),
                     _ => asked.quit = true,
                 }

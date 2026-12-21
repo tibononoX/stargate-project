@@ -91,6 +91,8 @@ pub struct Here {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Asked {
     pub quit: bool,
+    /// Back where the run began (the pause menu's Respawn).
+    pub respawn: bool,
     /// The settings changed: to be put to work, and written.
     pub changed: bool,
     /// A screen is open: the keys and the mouse are its own, not play's.

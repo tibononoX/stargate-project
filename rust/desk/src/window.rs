@@ -226,6 +226,10 @@ impl Running {
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
         }
+        // (The last frame's times on the processor, for the developer's panel while it is open.)
+        if self.began > 0 && self.screened.ui.dev.0 {
+            self.screened.watch.cpu_add(&self.profiler.since(self.began), began - self.began);
+        }
         self.began = began;
         // (Told to lose it: once, some seconds in.)
         if o.told.lose && self.again.is_none() && began > 4_000_000_000 {
@@ -291,6 +295,7 @@ impl Running {
             f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
             o.reports.at(f);
             self.grounds.tell(f);
+            let _beat = self.profiler.span(Lane::Frame, &"the world's beat");
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
@@ -298,22 +303,33 @@ impl Running {
         };
         // (The worlds' grounds: the sky's places filled as its moment told them, then what the map and the sky ask for made.)
         if let Some(f) = &self.flown {
+            let _grounds = self.profiler.span(Lane::Frame, &"the worlds' grounds");
             self.grounds.beat((&s.card.device, &s.card.queue, &mut encoder), &o.pool, scene, f, s.config.width)?;
         }
         if there {
+            let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
         let cubes: Vec<_> = scene.globe().map(|g| (0, g)).into_iter().chain(self.grounds.afar.cubes()).collect();
         let grounds = (self.grounds.afar.told(), cubes.as_slice());
-        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds);
-        s.card.queue.submit([encoder.finish()]);
+        let asked = {
+            let _screens = self.profiler.span(Lane::Frame, &"the screens");
+            self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
+        };
+        {
+            let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
+            s.card.queue.submit([encoder.finish()]);
+        }
         if let Some(f) = &mut self.flown {
             scene.sent(&mut f.over.back);
         }
         if let Some(t) = &mut s.times {
             t.sent();
         }
-        s.card.queue.present(frame);
+        {
+            let _shown = self.profiler.span(Lane::Frame, &"shown");
+            s.card.queue.present(frame);
+        }
         self.frames += 1;
         let ended = Instant::now();
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
@@ -324,6 +340,9 @@ impl Running {
     fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
         if a.quit {
             events.exit();
+        }
+        if a.respawn {
+            self.flown.iter_mut().for_each(Flown::respawn);
         }
         self.grounds.wanted.clone_from(&a.grounds);
         if a.holds && !self.holding {
