@@ -145,7 +145,16 @@ impl Graphics {
     }
 }
 
-/// The kinds of sound, each with its own volume (part 10: wired by phase 7, sound).
+/// How far the quiet and the huge stand apart (the sound crate's ranges).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Range {
+    Night,
+    #[default]
+    Normal,
+    Cinema,
+}
+
+/// The kinds of sound, each with its own volume (the sound crate's families, the planet's own being its wind, water and life).
 pub const SOUNDS: [&str; 5] = ["The gate", "The planet", "The puddle jumper", "Steps", "The screens"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -154,10 +163,11 @@ pub struct Sound {
     pub whole: f32,
     pub kinds: [f32; 5],
     pub headphones: bool,
+    pub range: Range,
 }
 impl Default for Sound {
     fn default() -> Sound {
-        Sound { whole: 0.8, kinds: [1.0; 5], headphones: true }
+        Sound { whole: 0.8, kinds: [1.0; 5], headphones: true, range: Range::Normal }
     }
 }
 

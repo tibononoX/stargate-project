@@ -12,6 +12,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
   --weigh=near.living   what each of its functions costs its compiler, no window
+  --quiet           no sound played
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
@@ -47,6 +48,7 @@ pub struct Told {
     pub full: bool,
     pub free: bool,
     pub lose: bool,
+    pub quiet: bool,
     pub shot: Option<String>,
     pub time: Option<usize>,
     pub live: Option<Which>,
@@ -111,6 +113,7 @@ impl Told {
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
+                "--quiet" => t.quiet = true,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),

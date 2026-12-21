@@ -71,6 +71,8 @@ struct Running {
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
+    /// What is heard there (none: `--quiet`, or no world).
+    heard: Option<crate::heard::Heard>,
     #[cfg(feature = "watch")]
     watch: crate::watch::Watch,
     profiler: Profiler,
@@ -149,7 +151,12 @@ impl Running {
         if let Some(e) = o.told.edges {
             scene.smoothing().edges = e;
         }
+        let mut heard = (flown.is_some() && !o.told.quiet).then(|| crate::heard::Heard::open(&o.root));
+        if let Some(h) = &mut heard {
+            screened.heard(h);
+        }
         Ok(Running {
+            heard,
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
@@ -216,6 +223,10 @@ impl Running {
             self.watch.look(&self.screen.card, &o.pool, scene);
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
+        }
+        if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
+            let _heard = self.profiler.span(Lane::Frame, &"what is heard");
+            h.beat(f, self.told.elapsed().as_secs_f64());
         }
         self.draw(o)
     }
@@ -293,6 +304,9 @@ impl Running {
         self.holding = a.holds;
         if a.changed {
             self.screened.apply(self.flown.as_mut(), self.scene.as_mut(), &self.window);
+            if let Some(h) = &mut self.heard {
+                self.screened.heard(h);
+            }
         }
         if let (Some(h), Some(f)) = (a.hour, &mut self.flown) {
             self.screened.hour(f, h);

@@ -144,6 +144,10 @@ impl Screened {
     }
 
     /// The settings put to work: in the world flown, its scene, the window.
+    /// The Sound page's settings, heard from the next beat.
+    pub fn heard(&self, h: &mut crate::heard::Heard) {
+        h.set(&self.ui.settings.sound);
+    }
     pub fn apply(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
         let s = &self.ui.settings;
         let g = &s.graphics;

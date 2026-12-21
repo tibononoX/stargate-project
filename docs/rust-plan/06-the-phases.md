@@ -99,11 +99,28 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Put off, with its reason**: squares packed to half their room (45 MB in all: not worth their reading slower); one budget for squares, pieces and trees (with the trees, phase 4).
 
+## Phase 7, sound: done apart (2026-12-21, branch `claude/rust-phase7-sound-dae8ce`, merged into phase 8's branch with the owner's OK)
+
+**Made**: the crate `sound` ([part 10](10-sound.md), 1 to 3 and the families of phase 7): a mixer (speakers 2.0 to 7.1, or headphones through a model of the head, three sets of ears; the deep way at 100 Hz; real loudness, the ear used to what lasts; Night, Normal, Cinema); the ways to the ear by rays (the air's impedance and highs, none without air; leaves, trunks, over a ridge; the place's echoes and tail); the wide sounds from the land round the ear (wind by `wind(spot, hour)`, leaves, surf, sea, rivers, choruses, drones) and each biome's animals as today's `life.ts`; today's gate cues to today's 40 clips, the wormhole's hum under the iris, the ring's roll, the jumper outside and aboard, steps on twelve grounds, screens; the weather's family kept empty. In desk: the default device (cpal), fed each frame from the world flown over (`--quiet`: none). Four pages ([what is heard](../../rust/docs/systems/what-is-heard.md) and the three it names). Took some 1.2 h of the 6 to 10 guessed.
+
+| Asked | Came |
+|---|---|
+| Side by side with today's, the owner's ears | not asked (the owner, 2026-12-20: no pictures or listening asked of them): theirs when they choose. Each sound held to its numbers instead |
+| Echoes and muffling from what is round | a valley, a wood and a cockpit told apart by their echoes alone (tails 3.2, 1.0 and 0.2 s); behind a ridge duller and quieter; none without air, Mars some 19 dB down |
+| Each biome's sounds from where they are | the sea on its side, 5 dB in the highs, and kept there as the head turns; birds by day, hushed at night; every biome with complex life heard, none without |
+| Today's gate, jumper, steps, screens | every cue to today's clip; the kawoosh some 6 dB over a chevron; the iris shut over the hum, 5.5 dB down at once (20 in the world, the Normal range's 0.4); one's steps through the body alone in the void, dull |
+| A full scene under 5 % of a core | 6 to 7 % (3.6 to 4.4 s a minute), measured with the machine at 70 to 80 % from other sessions: to be measured again quiet; its test fails till then |
+
+**The heavy suites, once** (2026-12-21): desk's all pass but `a_beat_of_a_whole_world_asks_for_no_memory` (8,407 asks: the leftover of phase 5 above, walking near the jumper; nothing of the sound is in a beat); world's all pass but `a_sky_at_any_hour_is_today_s` (nothing of `world` changed on this branch). The fresh reader: seven tasks from the pages, ten faults, all mended (a new animal's or a new cue's way in, the device's choice of ears, doors short of names).
+
+**Left**: the owner's ears (the set of ears, the ranges, each sound beside today's); in desk the land's cover by the biome and not read, the rays meeting the coarse land alone (no trees, rocks, gate), steps by the distance walked and not the body's own cues (sim's `Did` not handed out), the breeze's way one a world, no SGC alarms; the timing on a quiet machine. No weather, as asked.
+
 ## Phase 8, screens (its own session, branch `rust-phase8-screens`, 2026-12-21)
 
 - **Done**: a crate `ui` lays out with egui (its core alone; its renderer wants wgpu 30, so `draw/src/screens.rs` draws the lists, 150 lines) the pause menu, the options' four pages (Game, Graphics, Sound, Controls), the star map (planet, star system, galaxy), where one is at the top right (the world large, its hour, the coordinates or "In space"), the key hints bottom right, flat, and the developer's panel (F3, development builds). Menus open as the gate room's screens: a line, then up and down, their words after, a page's rows sliding in; at once when "Motion of the view" is 0. Their glass set on a page of its own, Interface: "Menu background", 75 % solid at first (the owner, 2026-12-21). Esc opens the menu, never quits.
 - **The settings** kept in `rust/settings.json`, read only by a run that plays, applied at once: the worlds' clock (Held, 1x real life, 10x, 60x, 300x), the hour here, the view's width and motion; a quality (Low, Medium, High, Ultra, today's presets) or land, ground up close, trees, grass each alone; window or full screen, frame limit, edge smoothing (Off, Simple, Several frames; DLSS with phase 9), the graphics API at the next start; the sound's (kept, heard once phase 7 is merged). Every key, button and stick in one list, searched, set by pressing, found by pressing, cleared by Delete; pads read by gilrs. What is kept, joined, moved or dropped: the status page's log, "Phase 8: the settings kept and dropped", for the owner.
-- **Left**: the sound's settings wired to `sound` (phase 7's, at the merge); the drawn size (with the upscaler); shadows' and sun shafts' quality (no knob in Rust yet); the map's ground level and its speeds from real life (2c6074d2); worlds' names; each setting's cost and the presets' figures from phase 9's benches.
+- **Sound merged** (the owner, 2026-12-21): phase 7's branch merged here; the Sound page heard at once (`Heard::set`: the volumes on every sound and wide bed, the range, headphones or speakers over the device's own count).
+- **Left**: the drawn size (with the upscaler); shadows' and sun shafts' quality (no knob in Rust yet); the map's ground level and its speeds from real life (2c6074d2); worlds' names; each setting's cost and the presets' figures from phase 9's benches.
 
 ## Where it stands: at work again since Sunday 20 December 2026, 05:04
 

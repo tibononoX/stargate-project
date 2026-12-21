@@ -2,7 +2,7 @@
 
 ## Job
 
-The program itself: what it is told, its window, its keys, its card, its files, a lost card met.
+The program itself: what it is told, its window, its keys, its card, its files, a lost card met; its sound device, lost and found again.
 **Not its job**: what is drawn (`draw`); benches ([benches and pictures](benches-and-pictures.md)).
 
 ## Owns
@@ -18,14 +18,15 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/screened.rs`
 - `desk/src/whereabouts.rs`
 - `desk/src/pads.rs`
+- `desk/src/heard.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`.
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
 
-Door sum: `2095c255`
+Door sum: `a9bda5d2`
 
 ## In and out
 
@@ -37,7 +38,7 @@ Each beat of the window: the profiler's clock, a lost card, the keys, the files 
 
 ## What is modular
 
-An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device (sound): a file of its own here, as the pads (`pads.rs`).
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device: a file of its own here, as the pads (`pads.rs`) and the sound (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
 
 ## What must hold
 

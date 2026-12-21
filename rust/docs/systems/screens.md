@@ -3,7 +3,7 @@
 ## Job
 
 What is laid over the game: the pause menu, the options' five pages (Game, Graphics, Sound, Controls, Interface), the star map (the planet, its star system, the galaxy), where one is (the world, its hour, the coordinates or "In space"), the key hints bottom right, the developer's panel; the settings, kept in `settings.json` and applied at once.
-**Not its job**: what the settings change (the beat, the land's reach, the smoothing: their own systems); the sound itself (phase 7: the Sound page's settings are kept, not yet heard).
+**Not its job**: what the settings change (the beat, the land's reach, the smoothing: their own systems); the sound itself ([what is heard](what-is-heard.md): the Sound page's settings reach it by `Heard::set`).
 
 ## Owns
 
@@ -25,7 +25,7 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 
 **Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here`, `ui::Asked`, `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `54c955b3`
+Door sum: `0fea7090`
 
 ## In and out
 
@@ -35,7 +35,7 @@ In: what the window did (keys, the mouse, the pads' presses and sticks), where o
 
 `ui` lays out with egui (its core alone, no window or card of its own) in points of 1/16 of a unit, a unit being 0.86 % of the width or 1.62 % of the height, the smaller: as the gate room's computer (the site's UI style). Its shapes are cut into triangles there and handed over as plain lists; `draw` keeps the letters' pictures by id and draws the lists with one program, each run cut to its rectangle. The layout is the mockup the owner approved (the artifact "Stargate Galaxy menus"): the pause menu at the left, halfway down, its entries wide; the options at the left the screen's height, their head (Back, the title, the page back to its defaults) over their tabs down the left and the page beside them. While a menu is open a faint vignette darkens the screen towards its edges, smoothly and the same at each corner, so where one is reads over any sky (`look::vignette`). A button that opens another screen goes through `Screens::show`, as Esc does, so what is drawn follows. A frame opens as the gate room's: a line across (0.3 s), then up and down; its words come in 0.2 s, it shuts in 0.17 s, a page's rows slide in in 0.16 s; all at once when "Motion of the view" is 0.
 
-The settings, today's to this one (the log of the status page, "Phase 8: the settings kept and dropped"): **Game**: the worlds' clock (Held, 1x real life, 10x, 60x, 300x), the hour here, the view's width, its motion (head bob, the camera's following; 0 for none), units. **Graphics**: a quality (Low, Medium, High, Ultra) that sets the four below, or each alone: land (its pieces' fineness), ground up close (the near ground's and the parallax's reach), trees (how far), grass and small things (how far); window or full screen, frame limit, edge smoothing (Off, Simple, Several frames), graphics API (at the next start). **Sound**: all of it, five kinds, headphones or speakers. **Interface**: the menus' background, how solid (75 % at first). **Controls**: mouse speed, the mouse as the jumper's stick, back to the middle, the sticks' dead zone and curve, then every key, button and stick in one list, searched by name or found by pressing; each row a slot, set by pressing what is wanted, cleared by Delete.
+The settings, today's to this one (the log of the status page, "Phase 8: the settings kept and dropped"): **Game**: the worlds' clock (Held, 1x real life, 10x, 60x, 300x), the hour here, the view's width, its motion (head bob, the camera's following; 0 for none), units. **Graphics**: a quality (Low, Medium, High, Ultra) that sets the four below, or each alone: land (its pieces' fineness), ground up close (the near ground's and the parallax's reach), trees (how far), grass and small things (how far); window or full screen, frame limit, edge smoothing (Off, Simple, Several frames), graphics API (at the next start). **Sound**: all of it, five kinds, headphones or speakers, loud and quiet (Night, Normal, Cinema): heard at once. **Interface**: the menus' background, how solid (75 % at first). **Controls**: mouse speed, the mouse as the jumper's stick, back to the middle, the sticks' dead zone and curve, then every key, button and stick in one list, searched by name or found by pressing; each row a slot, set by pressing what is wanted, cleared by Delete.
 
 While a screen is open, play hears none of the keys, the mouse or the pads (`Running::key`, the window's events). The settings' file is read only by a run that plays (`screened::plays`); a shot, a time, a tour keep the game's own numbers.
 
@@ -67,4 +67,4 @@ Not measured yet (phase 9's benches): what each setting costs is to be said besi
 
 ## State
 
-Works: the menus, the four pages, the settings applied and kept, the list of binds, pads, the star map's three levels, where one is, the hints, the developer's panel. Not yet: the sound's settings heard (phase 7), the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), the map's ground level and its speeds, names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).
+Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's three levels, where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), the map's ground level and its speeds, names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).

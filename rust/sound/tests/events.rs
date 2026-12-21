@@ -1,0 +1,180 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use base::glam::Vec3;
+use rules::gate::CueName;
+use sound::beds::{BARE, Land, Patch};
+use sound::clips::Clips;
+use sound::ears::{Ears, HEADS};
+use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, of_cue};
+use sound::foley::Ground;
+use sound::frame::Frame;
+use sound::life::Moment;
+use sound::loudness::Range;
+use sound::mixer::{Mixer, Order};
+use sound::place::{Air, EARTH, NO_AIR, Nothing};
+use sound::render::{band, channel, level, render};
+use sound::score::{Hearing, Listener};
+use sound::table::{Src, TABLE};
+use sound::wind::Spot;
+use sound::RATE;
+
+const ALL: [CueName; 17] = [
+    CueName::EarthChev,
+    CueName::EarthLock,
+    CueName::EarthLockFail,
+    CueName::DhdInput,
+    CueName::DhdChev,
+    CueName::DhdLock,
+    CueName::DhdOpen,
+    CueName::GateOpen,
+    CueName::GateClose,
+    CueName::DialFail,
+    CueName::ChevEnd,
+    CueName::IrisOpen,
+    CueName::IrisClose,
+    CueName::IrisHit,
+    CueName::TravelWormhole,
+    CueName::Death,
+    CueName::StartAutoDial,
+];
+fn todays() -> Arc<Clips> {
+    let (clips, wrong) = Clips::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/src/assets/sounds"));
+    assert!(wrong.is_empty(), "{wrong:?}");
+    Arc::new(clips)
+}
+struct Flat;
+impl Land for Flat {
+    fn at(&self, _: f32, _: f32) -> Patch {
+        BARE
+    }
+}
+const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
+const CALM: Spot = Spot { high: 1.7, rough: 0.0002, rise: 0.0, from: Vec3::ZERO };
+const AT: [f64; 3] = [6.4e6, 0.0, 0.0];
+/// A place on the planet so far east, up and north of the ear.
+fn at(f: &Frame, v: Vec3) -> [f64; 3] {
+    f.planet(v)
+}
+/// A hearing and its mixer on headphones, the ear looking north in `air`; `each` says what the game does at each tenth of a second.
+fn heard(clips: &Arc<Clips>, air: Air, seconds: f32, mut each: impl FnMut(&mut Hearing, &Frame, f32)) -> Vec<f32> {
+    let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
+    let ears = Ears::Headphones(HEADS[1]);
+    let mut h = Hearing::new(tx, ears, Range::Normal, clips.clone());
+    let mut m = Mixer::new(ears, RATE, clips.clone());
+    let f = Frame::at(AT, [1.0, 0.0, 0.0]);
+    let l = Listener { at: AT, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air };
+    let mut next = 0.0;
+    render(&mut m, seconds, |m, t| {
+        if t >= next {
+            next += 0.1;
+            h.beat(f64::from(t), &l, &Nothing, &Flat, &NOON, &CALM);
+            each(&mut h, &f, t);
+            while let Ok(o) = rx.pop() {
+                m.order(o);
+            }
+        }
+    })
+}
+fn sides(pcm: &[f32]) -> (f32, f32) {
+    (level(&channel(pcm, 2, 0)), level(&channel(pcm, 2, 1)))
+}
+/// The loudest tenth of a second, dB, of one channel.
+fn loudest(pcm: &[f32], c: usize) -> f32 {
+    let x = channel(pcm, 2, c);
+    x.chunks(RATE as usize / 10).map(level).fold(-200.0, f32::max)
+}
+
+#[test]
+fn each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there() {
+    let clips = todays();
+    for name in ALL {
+        for n in [None, Some(1), Some(4), Some(7), Some(9)] {
+            let (row, path, _) = of_cue(name, n, 5);
+            assert!(clips.find(path).is_some(), "{name:?} {n:?}: {path}");
+            assert!(TABLE.iter().any(|r| r.name == row), "{name:?}: no row {row}");
+        }
+    }
+    for r in TABLE {
+        if let Src::Clip(path) = r.src {
+            assert!(clips.find(path).is_some(), "{}: {path}", r.name);
+        }
+    }
+    // (As today's sounds.ts.)
+    assert_eq!(of_cue(CueName::DhdInput, Some(3), 0), ("dhd key", "dhd/dhd_usual_3", From::Dhd));
+    assert_eq!(of_cue(CueName::DhdChev, Some(9), 0).1, "stargate/chev_usual_7");
+    assert_eq!(of_cue(CueName::DhdLock, None, 0).1, "stargate/chev_usual_7");
+    assert_eq!(of_cue(CueName::TravelWormhole, None, 12).1, "stargate/teleport_6");
+    assert_eq!(of_cue(CueName::TravelWormhole, Some(2), 12), ("through", "stargate/teleport_2", From::Body));
+    assert_eq!(of_cue(CueName::StartAutoDial, None, 0).2, From::Screen);
+}
+
+#[test]
+fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air() {
+    let clips = todays();
+    // (The gate 25 m east: on the right.)
+    let gate = |f: &Frame| at(f, Vec3::new(25.0, 3.0, 0.0));
+    let chevron = heard(&clips, EARTH, 2.5, |h, f, t| {
+        if t == 0.0 {
+            events::cue(h, CueName::DhdChev, Some(2), 0, gate(f), gate(f));
+        }
+    });
+    let (l, r) = sides(&chevron);
+    let highs = |pcm: &[f32], c| band(&channel(pcm, 2, c), 2000.0, 8000.0, RATE);
+    assert!(highs(&chevron, 1) - highs(&chevron, 0) > 4.0, "chevron left {l:.1} right {r:.1}");
+    let kawoosh = heard(&clips, EARTH, 2.5, |h, f, t| {
+        if t == 0.0 {
+            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+        }
+    });
+    let _ = (l, r);
+    let (k, c) = (loudest(&kawoosh, 1), loudest(&chevron, 1));
+    assert!(k > c + 4.0, "kawoosh {k:.1} chevron {c:.1}");
+    // (The iris shut over the hum at 2.5 s: the half second before against the half second after, before the ear gets used to it.)
+    let mut g = GateLoops::default();
+    let hum = heard(&clips, EARTH, 3.1, |h, f, t| g.set(h, &GateNow { at: gate(f), wormhole: true, iris: t > 2.45, alarm: None, ring: None }));
+    let right = channel(&hum, 2, 1);
+    let s = RATE as usize;
+    let (open, shut) = (level(&right[2 * s..s * 5 / 2]), level(&right[s * 26 / 10..s * 31 / 10]));
+    // (20 dB in the world, 8 out in the Normal range; the loop's own swell some 2 either way.)
+    assert!(open > -50.0 && open - shut > 4.5, "the hum open {open:.1}, behind the iris {shut:.1}");
+    let none = heard(&clips, NO_AIR, 2.5, |h, f, t| {
+        if t == 0.0 {
+            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+        }
+    });
+    assert!(sides(&none).1 < -90.0, "a kawoosh without air: {:.1}", sides(&none).1);
+}
+
+#[test]
+fn ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_outside_and_aboard() {
+    let clips = todays();
+    let step = |air, ground| {
+        let pcm = heard(&clips, air, 1.0, |h, _, t| {
+            if t == 0.0 {
+                events::body(h, Body::Step, ground, 0.5, 0.0, None, 3);
+            }
+        });
+        (level(&channel(&pcm, 2, 0)), band(&channel(&pcm, 2, 0), 3000.0, 10000.0, RATE))
+    };
+    let ((air, _), (body, body_highs)) = (step(EARTH, Ground::Gravel), step(NO_AIR, Ground::Gravel));
+    assert!(body > -70.0 && body < air, "a step through the body alone {body:.1}, with air {air:.1}");
+    assert!(body_highs < step(EARTH, Ground::Gravel).1 - 10.0, "through the body, dull: {body_highs:.1}");
+    let (_, gravel) = step(EARTH, Ground::Gravel);
+    let (_, grass) = step(EARTH, Ground::Grass);
+    assert!((gravel - grass).abs() > 2.0, "gravel {gravel:.1} and grass {grass:.1} told apart");
+    let chat = heard(&clips, NO_AIR, 1.0, |h, _, t| {
+        if t == 0.0 {
+            events::chat(h);
+        }
+    });
+    assert!(loudest(&chat, 0) > -32.0, "the chat's note, without air {:.1}", loudest(&chat, 0));
+    let jumper = |aboard| {
+        let mut j = Jumper::default();
+        let pcm = heard(&clips, EARTH, 2.0, |h, f, _| j.set(h, &JumperNow { running: true, aboard, at: at(f, Vec3::new(0.0, 0.0, 20.0)), throttle: 0.6, speed: 40.0 }, 9));
+        sides(&pcm[RATE as usize * 2..])
+    };
+    let (outside, aboard) = (jumper(false), jumper(true));
+    assert!(outside.0 > -40.0 && aboard.0 > -50.0, "the jumper outside {outside:?}, aboard {aboard:?}");
+    let _ = Alarm::Dialling;
+}

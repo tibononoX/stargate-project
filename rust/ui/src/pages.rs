@@ -5,7 +5,7 @@ use egui::{Rect, Sense, Ui, pos2, vec2};
 use crate::controls::{self, Controls};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
 use crate::pick::Pick;
-use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, SOUNDS, Settings, Sound, Units, WIDES};
+use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
 use crate::{Page, menu};
 
@@ -192,6 +192,9 @@ fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
     look::heading(ui, "Heard through");
     changed |= row(ui, "Heard through", "Headphones: each sound placed round one as it would reach each ear. Speakers: left and right alone, for sound in a room.", |ui| {
         choices(ui, &mut s.headphones, &[(true, "Headphones"), (false, "Speakers")])
+    });
+    changed |= row(ui, "Loud and quiet", "Night: the loud brought nearer the quiet. Cinema: as far apart as in a film.", |ui| {
+        choices(ui, &mut s.range, &[(Range::Night, "Night"), (Range::Normal, "Normal"), (Range::Cinema, "Cinema")])
     });
     changed
 }
