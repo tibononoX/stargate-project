@@ -190,6 +190,8 @@ To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/to
 | 8 | The graphics options' own numbers (`world/src/moment/under.rs`); the glyphs' labels; the map's numbers set by hand |
 | 9 | Which is right, to choose when today's need no longer be matched: the land near passes no mountains to its covers (`coverWeights`' `belts`), the map's covers and the gate's biome do, as today's. What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
 
+**To do after phase 9** (the owner, 2026-12-21): rework the sun as it is drawn, its colour and its light in space, and how it lights the ground; here realism may give way a little, for worlds that look more of science fiction (some artistic liberty).
+
 ## What today's game has gained since 0f9e809b
 
 Read at 56a2dc10 (2026-12-17). More may come before Sunday: `git log 56a2dc10..rebuild`, each read and given its row here.
