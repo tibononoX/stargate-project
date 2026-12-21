@@ -36,6 +36,16 @@ const HIGH = [
   ['  return vec4f(mix(c, still, sea), (sea + river) * (1.0 - floes));',
    '  let ponds_: f32 = pondsFar(sea + river);\n  canopyFar_ *= 1.0 - ponds_;\n  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));'],
   ['sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));', 'sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px);'],
+  // (Its far air's picture in finer steps where the air is thickest, B5; pass_air alone has its call so indented.)
+  ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, ',
+   '\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), select(tableLean(high - y), '],
+  [', &through, &light);\n  o = vec4f(select(light', ', fr.u_globe.w < 1.5), &through, &light);\n  o = vec4f(select(light'],
+  // (One air from outside to inside, B6: the near air, while one flies, the far air's sum.)
+  ['//! uses: made/air, made/blocks, made/light, made/sky, world\n', '//! uses: fromHigh, made/air, made/airFar, made/blocks, made/light, made/sky, world\n'],
+  ['  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + max(0.0, off - 220.0) * low / 4200.0;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);',
+   '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);'],
+  ['  return vec4f(own * (1.0 - (*through)) + glareAt(',
+   '  var own_: vec3f = own * (1.0 - (*through));\n  airWhole(at, way, off, weather, lowMist_, behind, through, &own_);\n  return vec4f(own_ + glareAt('],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

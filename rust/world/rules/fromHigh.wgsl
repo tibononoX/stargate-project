@@ -47,6 +47,35 @@ fn placedDensities(at: vec3f, high: f32) -> vec4f {
   return n;
 }
 
+// Depth (part 11, B5), behind the same switch: the far air's picture (pass_air) sums each way in 16 steps where it had 8, closer together where
+// the air is thickest, at the lower end of the way (the land below the eye: its far end; above it: the eye's), even where the two are as high.
+fn tableSteps() -> i32 {
+  return select(8, 16, fr.u_globe.w >= 1.5);
+}
+
+fn tableLean(dh: f32) -> f32 {
+  return select(-1.0, 1.0, dh >= 0.0) * (1.0 + 0.6 * smoothstep(0.0, 1500.0, abs(dh)));
+}
+
+// One air from outside to inside (part 11, B6), behind the same switch: while one flies, at any height, the land's air is the far air's sum, the
+// sky's and the planet's from space own (the picture of it, made each frame from the ground up), in place of the near air's Koschmieder's law by the
+// sky's colour; what is nearer than its nearest (300 m) has so much of it. The weather's fog and dust and the gate country's low mist on it, as
+// before. On foot, and without the switch, the near air's as it was.
+fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: vec3f, through: ptr<function, vec3f>, own: ptr<function, vec3f>) {
+  if (fr.u_globe.w < 1.5 || fr.u_farAir.w < 0.5) {
+    return;
+  }
+  var t: vec3f;
+  var l: vec3f;
+  airTo(way, off, at.y, &t, &l);
+  let s: f32 = clamp(off / exp2(fr.u_farAir.x), 0.0, 1.0);
+  let rest: f32 = weather.x + weather.y + low;
+  let veil: f32 = exp(-rest);
+  let restLight: vec3f = (fr.u_mistFog * weather.x + fr.u_mistDust * weather.y + behind * low) / max(rest, 1e-7) * (1.0 - veil);
+  *through = pow(max(t, vec3f(1e-6)), vec3f(s)) * veil;
+  *own = fr.u_globe.z * l * s * veil + restLight;
+}
+
 // Borders as they are (part 11, A4), behind the same switch. A smooth noise the planet's own, at p (in its cells), number n: what the far land's
 // patches are made of.
 fn farNoise(p: vec3f, n: i32) -> f32 {

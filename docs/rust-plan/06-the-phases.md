@@ -23,7 +23,7 @@ Claude's own hours. Put right after phase 2: the trial took 2 h of the 3 to 5 gu
 | **6. Gate** | Gate, DHD, kawoosh, horizon, tunnel, a trip in one program; people's and ships' drawing; each gate's own point of origin, ring and DHD (below, "What today's game has gained") | dial, go through, come out, no load seen | 3 to 5 h |
 | **7. Sound** | `sound`: the groundwork of [part 10](10-sound.md): its mixer, the ways to the ear, wide sounds; on it today's gate, jumper, steps, screens, each biome's wind and animals. No weather | side by side with today's, the owner's ears | 6 to 10 h |
 | **8. Screens** | HUD, nav, menus, star map, settings, binds, pads and sticks; streamlined (09, 5) | all a player needs of today's menus, the list of what is kept and dropped seen by the owner with the first one | 3 to 4 h |
-| **9. Evenness** | The 30 views, the benches, what was forgotten (a list kept from phase 2 on), lost card, the installer; DLSS (09, 4) | the owner plays it in place of today's | 5 to 9 h |
+| **9. Evenness** | The benches (not the 30 views against today's: the owner, 2026-12-21, "Skip that step for phase 9"), what was forgotten (a list kept from phase 2 on), lost card, the installer; DLSS (09, 4) | the owner plays it in place of today's | 5 to 9 h |
 | **In all, 4 to 9** | | | **38 to 65 h** |
 
 **Likely, at the pace so far** (the owner, 2026-12-17: "taking into account the actual time the done phases took in comparison of their planned time"): phases 1 to 3 took 5.5 h of the 19.5 planned for them as each began (1.7 of 7 to 11, 1.5 of 5 to 8, 2.3 of 3 to 5), 28 %. At that pace 4 to 9 take **11 to 18 h**. The status page works it out the same way after each phase: keep each phase's `lo` and `hi` as planned when it began, and write `took`.
@@ -240,7 +240,7 @@ and flight wait for Rust or are done before.
 | Tiles too slow on the processor | phase 2 | the card makes them from the processor's plan and choices; a player's reach stays on the processor |
 | The rules' generator meets what it cannot do | phase 1, on the hardest rule first (relief, with its craters) | the rule is cut in two; `naga-rust` looked at again |
 | Trees at the edge of a rule differ between near and far | phase 4, counted over a million | choice made in whole numbers; the near list wins |
-| The look drifts by small steps | every phase | the 30 views; the owner sees pairs, not words |
+| The look drifts by small steps | every phase | each phase's own pictures and tests; no 30 views against today's in phase 9 (the owner, 2026-12-21) |
 | HRTF or echoes sound otherwise | phase 7, tried in its first hours | another free set; the owner chooses |
 | The web needs what Chromium lacks (threads need special headers; no disk cache of ours) | phase 11, but a build for it runs on GitHub from phase 1 | found the day it breaks, not at the end |
 | wgpu changes its ways each few months | any | one version held through the move |
