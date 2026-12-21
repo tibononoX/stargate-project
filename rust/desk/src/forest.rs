@@ -71,7 +71,8 @@ fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
 }
 
 impl Forest {
-    /// The nearest tile of near trees not there yet asked of the jobs, one at a time; the one made taken.
+    /// The nearest tile of near trees not there yet asked of the jobs, one at a time, before what is ahead (far tiles, the land): what is near is
+    /// seen at once (a tile was seen coming in whole, the owner, 2026-12-21); the one made taken.
     fn tile(&mut self, pool: &Pool, p: &Arc<Placed>, up: [f64; 3], reach: f64) {
         let (hand, at) = &mut self.tiler;
         if at.is_some() {
@@ -83,7 +84,7 @@ impl Forest {
             *at = None;
         }
         if let Some(t) = self.woods.wants(p, up, reach)
-            && hand.ask(pool, Need::Ahead, |r| {
+            && hand.ask(pool, Need::UnderTheFeet, |r| {
                 // (Another world's woods are not this one's.)
                 if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
                     r.woods = None;

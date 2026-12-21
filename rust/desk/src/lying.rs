@@ -149,7 +149,7 @@ impl Lying {
                 continue;
             }
             if let Some(t) = strewn.wants(p, up, reach[k])
-                && hand.ask(pool, Need::Ahead, |r| {
+                && hand.ask(pool, Need::UnderTheFeet, |r| {
                     // (Another world's things are not this one's.)
                     if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
                         r.strewn = None;
