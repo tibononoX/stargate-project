@@ -21,7 +21,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 **Light and looks**
 - [ ] Faint straight rays in the sky beside the moon · *video 1, 3:25*
-- [ ] Grass by the gate as flat pale triangles in the moonlight · *video 1, 0:46, 0:59*
+- [ ] Grass by the gate as flat pale triangles in the moonlight, and in the Rust game by day, all over the clearing · *video 1, 0:46, 0:59; video 3, 0:00 to 0:30*
 - [ ] Some trees pale and bright on black ground · *video 1, 2:31*
 - [ ] A bluish patch some 200 m wide on the woods round the player, seen from straight above (world 3000, -10.129, -72.659, 450 and 900 m up) · *2026-12-16*
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
@@ -51,6 +51,9 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: sat in the jumper's pilot's seat, the view far too low: 0.83 m over its floor, some 0.5 m under his eyes; now from his posed eyes, 1.33 m over it, as today's · *video 3, 0:52, mended 2026-12-21*
+- [x] The Rust game: in the jumper, its floor slippery and the player going through it: his body's feet were put on the land some 0.65 m under its cabin's floor, which the rules' walker stood on; now on its floors · *video 3, 0:33 to 0:47, mended 2026-12-21*
+- [x] The Rust game: one walked through the gate, its DHD and the trees: the walker met only rocks and stumps; now the ring's feet, the DHD and the trunks as today's has them, and every such post as tall over its own ground (today's stood 99 m over the gate's ground) · *video 3, 0:04, 0:10, 0:13, mended 2026-12-21*
 - [x] The ground gone, pale between the trees, as the jumper comes down low from space (K'Tau, -14.008, 58.507): under 1,000 m its land stayed the last picture made of it from higher up, since 4a85b2ec (2026-12-16) makes one from 700 m up · *the owner, 2026-12-17, mended the same day*
 - [x] The jumper's lamps come on bright, then dim · *video 1, 1:01, mended 2026-12-16*
 - [x] Powering up changes how the outside is seen · *video 1, 1:11, mended 2026-12-16*
@@ -81,3 +84,4 @@ Mended; the owner has yet to see them right in the game.
 
 1. The night flight over the rivers, world 3000, 2026-12-16: `debugRun-rivers-ground-night-16-12-26.mkv`.
 2. From space to the ground, P3W-451, 2026-12-14.
+3. The Rust game on foot by the gate, the jumper walked in and sat in, world 3000, 2026-12-21: `2026-12-21_22-55-39.mkv`.

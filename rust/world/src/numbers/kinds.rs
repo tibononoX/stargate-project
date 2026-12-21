@@ -42,6 +42,9 @@ pub const KINDS: usize = 31;
 /// How far each one's crown reaches as they stand, m, where a world has none of it.
 pub const CROWN: [f64; KINDS] =
     [4.2, 6.5, 5.5, 3.8, 4.4, 4.6, 2.2, 3.2, 2.7, 6.5, 3.2, 6.4, 0.9, 6.2, 6.5, 3.1, 2.5, 4.6, 3.9, 0.7, 5.1, 6.5, 3.4, 6.5, 1.65, 6.5, 6.5, 5.5, 2.2, 5.4, 4.0];
+/// How thick each one's grown trunk is at its foot, m (its radius), where a world has none of it (today's `treePlaces.ts` `TRUNK`).
+pub const TRUNK: [f64; KINDS] =
+    [0.31, 0.5, 0.4, 0.22, 0.3, 0.32, 0.15, 0.28, 0.18, 0.25, 0.2, 1.2, 0.3, 0.6, 1.2, 0.2, 0.15, 0.25, 0.4, 0.12, 0.32, 0.6, 0.4, 0.36, 0.2, 1.15, 0.42, 0.5, 0.27, 0.55, 0.2];
 /// The cactus and the bamboo never stand dead, nor ancient.
 pub const NEVER_DEAD: [usize; 2] = [Kind::ColumnCactus as usize, Kind::Bamboo as usize];
 

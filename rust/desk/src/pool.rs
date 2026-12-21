@@ -52,6 +52,8 @@ pub struct Grown {
     grouped: bool,
     /// The woods' crowns as its trees' own pictures have them.
     canopy: crate::canopy::Canopy,
+    /// How thick each kind's grown trunk is at its foot, its world's own species' (`world::woods::trunk_of`).
+    feet: Vec<f32>,
 }
 
 /// Where a dot's picture's cover ends: with one sample a pixel (today's `cut`).
@@ -92,6 +94,7 @@ impl Grown {
     /// Its world's trees asked for, the oldest first: they take the longest.
     pub fn new(p: &Placed, pool: &Pool) -> Grown {
         let trees = p.mapped.trees();
+        let feet = trees.as_ref().map_or_else(Vec::new, |t| t.foot.to_vec());
         let mut species: Vec<Option<(Whole, usize)>> = Vec::new();
         for (k, (kind, _)) in trees.iter().flat_map(|t| t.species.iter()).enumerate() {
             let Some(whole) = trees.as_ref().and_then(|t| t.wholes.get(k)) else { continue };
@@ -122,7 +125,7 @@ impl Grown {
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
         let blossom = crate::blossom::colour(p);
-        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default() }
+        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -303,6 +306,10 @@ impl Grown {
             }
         }
         scene.trees_afar(queue, &self.afar);
+    }
+    /// How thick each kind's grown trunk is at its foot, its world's own species' (none: by hand): `world::woods::trunk_of`.
+    pub fn feet(&self) -> &[f32] {
+        &self.feet
     }
     /// The one of the pool a standing tree is drawn as (its kind's species may be another kind's), and its model, once it is there.
     pub fn model(&self, tree: usize) -> Option<(usize, &Model)> {

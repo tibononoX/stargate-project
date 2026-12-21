@@ -149,7 +149,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
         let place = 5;
         let seat = sim::seated::seat_of(&sim::seated::places()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
         let from = f.walking.stood_at().expect("standing");
-        f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place });
+        f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
         for k in 0..15 {
             beat(&mut f, &mut s, &Asked { does: if k == 8 { sim::beat::POWER } else { 0 }, ..on_foot }, told);
         }
