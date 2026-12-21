@@ -425,7 +425,7 @@ impl Screens {
         if self.drawn.is_none() {
             match &here.book {
                 Some(b) => asked.changed |= book::shown(ui, screen, b, &mut self.settings.book, &mut self.query, &mut asked.book),
-                None if here.aim => book::reticle(ui.painter(), screen),
+                None if here.aim => book::reticle(ui.painter(), screen, self.settings.interface.reticle),
                 None => {}
             }
         }

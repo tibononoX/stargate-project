@@ -279,11 +279,15 @@ fn starred(ui: &Ui, p: &egui::Painter, r: Rect, id: u32, shown: &mut Shown) -> b
     false
 }
 
-/// The dot in the middle of the view: what the use key acts on through his eyes. Small, light, a dark ring round it to be seen on snow.
-pub fn reticle(p: &egui::Painter, screen: Rect) {
+/// The dot in the middle of the view: what the use key acts on through one's eyes. Small, light, a dark ring round it to be seen on snow;
+/// as clear as `clear` (the Interface page's, 0 to 1; 0 none).
+pub fn reticle(p: &egui::Painter, screen: Rect, clear: f32) {
+    if clear <= 0.0 {
+        return;
+    }
     let c = screen.center();
-    p.circle_filled(c, 2.6, Color32::from_black_alpha(90));
-    p.circle_filled(c, 1.7, look::faded(TEXT, 0.85));
+    p.circle_filled(c, 2.6, Color32::from_black_alpha((90.0 * clear) as u8));
+    p.circle_filled(c, 1.7, look::faded(TEXT, 0.85 * clear));
 }
 
 #[cfg(test)]
