@@ -1,0 +1,397 @@
+//! The mixer, on the sound device's thread: takes orders, never waits, asks for no memory once made. Points (one place each) panned or through the
+//! head; wide sounds round the ear; the place's echoes; the deep way; what comes through one's own body.
+use std::sync::Arc;
+
+use base::glam::{Quat, Vec3};
+
+use crate::BLOCK;
+use crate::clips::Clips;
+use crate::dsp::{Biquad, Delay, Kind, OnePole};
+use crate::ears::{Binaural, Ears, Layout, Round, decode_gain, encode, pan, speaker_dir, virtual_ring};
+use crate::echoes::{Echoes, Room};
+use crate::made::{Drive, Gen};
+
+/// So many points played at once: those that count most at the ear (`score`).
+pub const POINTS: usize = 24;
+/// So many wide sounds, each of up to `STREAMS` sides.
+pub const BEDS: usize = 16;
+pub const STREAMS: usize = 4;
+/// s a point may be late by its way (longer ones start late instead).
+pub const LATEST: f32 = 1.0;
+
+/// How a point reaches the ear now: from where (the world's frame, from the ear), its gain through the air and through the body, the highs the
+/// way keeps (Hz), how late (s), how spread, its sends to the echoes and to the deep way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placing {
+    pub dir: Vec3,
+    pub gain: f32,
+    pub body: f32,
+    pub cut: f32,
+    pub late: f32,
+    pub spread: f32,
+    pub send: f32,
+    pub lfe: f32,
+}
+pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, spread: 0.0, send: 0.0, lfe: 0.0 };
+/// A wide sound's sides: each a direction and its share; how spread they are; its gain, highs kept, sends.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sides {
+    pub sides: [(Vec3, f32); STREAMS],
+    pub spread: f32,
+    pub gain: f32,
+    pub cut: f32,
+    pub send: f32,
+    pub lfe: f32,
+}
+#[derive(Clone, Debug)]
+pub enum Order {
+    Ears(Ears),
+    /// From the world's frame to the head's.
+    Head(Quat),
+    Room(Room),
+    Start(usize, Gen, Placing),
+    Place(usize, Placing),
+    Drive(usize, Drive),
+    Stop(usize),
+    Bed(usize, [Gen; STREAMS], Sides),
+    BedSides(usize, Sides),
+    BedDrive(usize, Drive),
+    BedStop(usize),
+}
+
+struct Point {
+    source: Gen,
+    live: bool,
+    ending: bool,
+    to: Placing,
+    now: Placing,
+    lp: Biquad,
+    line: Delay,
+    ear: Binaural,
+    pans: [f32; 8],
+}
+struct Bed {
+    gens: [Gen; STREAMS],
+    live: bool,
+    to: Sides,
+    gain: f32,
+    lp: [Biquad; STREAMS],
+}
+pub struct Mixer {
+    pub rate: f32,
+    ears: Ears,
+    head: Quat,
+    clips: Arc<Clips>,
+    points: Vec<Point>,
+    beds: Vec<Bed>,
+    echoes: Echoes,
+    virtuals: Vec<(Vec3, Binaural)>,
+    buf: [f32; BLOCK],
+    out: [[f32; BLOCK]; 8],
+    round: [[f32; BLOCK]; 4],
+    send: [f32; BLOCK],
+    lfe: [f32; BLOCK],
+    body: [f32; BLOCK],
+    lfe_lp: [Biquad; 2],
+    body_lp: OnePole,
+    /// Samples that had to be held under the top.
+    pub held: u64,
+}
+impl Mixer {
+    pub fn new(ears: Ears, rate: f32, clips: Arc<Clips>) -> Mixer {
+        let head = match ears {
+            Ears::Headphones(h) => h,
+            Ears::Speakers(_) => crate::ears::HEADS[1],
+        };
+        let point = || Point {
+            source: Gen::Silent,
+            live: false,
+            ending: false,
+            to: HERE,
+            now: HERE,
+            lp: Biquad::default(),
+            line: Delay::new((LATEST * rate) as usize + 4),
+            ear: Binaural::new(head, rate),
+            pans: [0.0; 8],
+        };
+        let bed = || Bed {
+            gens: Default::default(),
+            live: false,
+            to: Sides { sides: [(Vec3::Z, 0.0); STREAMS], spread: 1.0, gain: 0.0, cut: 20_000.0, send: 0.0, lfe: 0.0 },
+            gain: 0.0,
+            lp: [Biquad::default(); STREAMS],
+        };
+        Mixer {
+            rate,
+            ears,
+            head: Quat::IDENTITY,
+            clips,
+            points: (0..POINTS).map(|_| point()).collect(),
+            beds: (0..BEDS).map(|_| bed()).collect(),
+            echoes: Echoes::new(rate),
+            virtuals: virtual_ring()
+                .iter()
+                .map(|d| (*d, Binaural::new(head, rate)))
+                .map(|(d, mut b)| {
+                    (d, {
+                        b.toward(d);
+                        b
+                    })
+                })
+                .collect(),
+            buf: [0.0; BLOCK],
+            out: [[0.0; BLOCK]; 8],
+            round: [[0.0; BLOCK]; 4],
+            send: [0.0; BLOCK],
+            lfe: [0.0; BLOCK],
+            body: [0.0; BLOCK],
+            lfe_lp: [Biquad::new(Kind::Low, 100.0, 0.707, rate); 2],
+            body_lp: OnePole::new(900.0, rate),
+            held: 0,
+        }
+    }
+    pub fn ears(&self) -> Ears {
+        self.ears
+    }
+    pub fn channels(&self) -> usize {
+        self.ears.channels()
+    }
+    pub fn order(&mut self, o: Order) {
+        match o {
+            Order::Ears(e) => {
+                if let Ears::Headphones(h) = e {
+                    for p in &mut self.points {
+                        p.ear = Binaural::new(h, self.rate);
+                    }
+                    for (d, b) in &mut self.virtuals {
+                        *b = Binaural::new(h, self.rate);
+                        b.toward(*d);
+                    }
+                }
+                self.ears = e;
+            }
+            Order::Head(q) => self.head = q,
+            Order::Room(r) => self.echoes.room(&r),
+            Order::Start(i, source, at) => {
+                if let Some(p) = self.points.get_mut(i) {
+                    p.source = source;
+                    p.live = true;
+                    p.ending = false;
+                    p.to = at;
+                    p.now = Placing { gain: 0.0, body: 0.0, ..at };
+                    p.line.clear();
+                    p.lp.clear();
+                }
+            }
+            Order::Place(i, at) => {
+                if let Some(p) = self.points.get_mut(i) {
+                    p.to = at;
+                }
+            }
+            Order::Drive(i, d) => {
+                if let Some(p) = self.points.get_mut(i) {
+                    p.source.drive(d);
+                }
+            }
+            Order::Stop(i) => {
+                if let Some(p) = self.points.get_mut(i) {
+                    p.ending = true;
+                    p.to.gain = 0.0;
+                    p.to.body = 0.0;
+                }
+            }
+            Order::Bed(i, gens, sides) => {
+                if let Some(b) = self.beds.get_mut(i) {
+                    b.gens = gens;
+                    b.live = true;
+                    b.to = sides;
+                    b.gain = 0.0;
+                }
+            }
+            Order::BedSides(i, s) => {
+                if let Some(b) = self.beds.get_mut(i) {
+                    b.to = s;
+                }
+            }
+            Order::BedDrive(i, d) => {
+                if let Some(b) = self.beds.get_mut(i) {
+                    b.gens.iter_mut().for_each(|g| g.drive(d));
+                }
+            }
+            Order::BedStop(i) => {
+                if let Some(b) = self.beds.get_mut(i) {
+                    b.to.gain = 0.0;
+                }
+            }
+        }
+    }
+    /// Which points are free (none playing, none dying away).
+    pub fn free(&self, i: usize) -> bool {
+        self.points.get(i).is_some_and(|p| !p.live)
+    }
+    /// One block, the channels one after another per sample (as a device takes them).
+    pub fn block(&mut self, out: &mut [f32]) {
+        for c in &mut self.out {
+            c.fill(0.0);
+        }
+        for c in &mut self.round {
+            c.fill(0.0);
+        }
+        self.send.fill(0.0);
+        self.lfe.fill(0.0);
+        self.body.fill(0.0);
+        for i in 0..self.points.len() {
+            self.point(i);
+        }
+        for i in 0..self.beds.len() {
+            self.bed(i);
+        }
+        let send = self.send;
+        self.echoes.run(&send, &mut self.round);
+        self.decode();
+        self.finish(out);
+    }
+    fn point(&mut self, i: usize) {
+        let (rate, head, ears) = (self.rate, self.head, self.ears);
+        let p = &mut self.points[i];
+        if !p.live {
+            return;
+        }
+        let sounding = p.source.fill(&mut self.buf, &self.clips, rate);
+        p.lp.set(Kind::Low, p.to.cut, 0.7, rate);
+        let n = BLOCK as f32;
+        let (g0, g1) = (p.now.gain, p.to.gain);
+        let (b0, b1) = (p.now.body, p.to.body);
+        let (l0, l1) = (p.now.late * rate, p.to.late.min(LATEST) * rate);
+        let dir = head * p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z);
+        let old = p.pans;
+        match ears {
+            Ears::Speakers(l) => pan(l, dir, p.to.spread, &mut p.pans),
+            Ears::Headphones(_) => p.ear.toward(dir),
+        }
+        let still = l0 == 0.0 && l1 == 0.0;
+        let mut loud = 0.0f32;
+        for k in 0..BLOCK {
+            let t = k as f32 / n;
+            let x = p.lp.run(self.buf[k]);
+            p.line.push(x);
+            let y = if still { x } else { p.line.read(l0 + (l1 - l0) * t) };
+            let g = g0 + (g1 - g0) * t;
+            let a = y * g;
+            loud = loud.max(a.abs());
+            match ears {
+                Ears::Speakers(l) => {
+                    for (c, _) in l.speakers() {
+                        self.out[*c][k] += a * (old[*c] + (p.pans[*c] - old[*c]) * t);
+                    }
+                }
+                Ears::Headphones(_) => {
+                    let mut two = [0.0; 2];
+                    p.ear.run(y, g, &mut two);
+                    self.out[0][k] += two[0];
+                    self.out[1][k] += two[1];
+                }
+            }
+            self.body[k] += x * (b0 + (b1 - b0) * t);
+            self.send[k] += a * p.to.send;
+            self.lfe[k] += a * p.to.lfe;
+        }
+        p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };
+        if (p.ending && g1 <= 0.0 && p.to.body <= 0.0 && loud < 1e-5) || (!sounding && loud < 1e-5 && p.now.late * rate < 1.0) {
+            p.live = false;
+            p.source = Gen::Silent;
+        }
+    }
+    fn bed(&mut self, i: usize) {
+        let rate = self.rate;
+        let b = &mut self.beds[i];
+        if !b.live {
+            return;
+        }
+        let (g0, g1) = (b.gain, b.to.gain);
+        for s in 0..STREAMS {
+            let (dir, share) = b.to.sides[s];
+            if share <= 0.0 && g0 <= 0.0 {
+                continue;
+            }
+            b.gens[s].fill(&mut self.buf, &self.clips, rate);
+            b.lp[s].set(Kind::Low, b.to.cut, 0.7, rate);
+            let e: Round = encode(dir, b.to.spread);
+            for k in 0..BLOCK {
+                let g = (g0 + (g1 - g0) * k as f32 / BLOCK as f32) * share;
+                let y = b.lp[s].run(self.buf[k]) * g;
+                for c in 0..4 {
+                    self.round[c][k] += e[c] * y;
+                }
+                self.send[k] += y * b.to.send;
+                self.lfe[k] += y * b.to.lfe;
+            }
+        }
+        b.gain = g1;
+        if g1 <= 0.0 && g0 <= 0.0 {
+            b.live = false;
+        }
+    }
+    /// What is round, turned with the head, to the speakers or to the ears through the virtual ones.
+    fn decode(&mut self) {
+        let h = self.head;
+        let mut r = self.round;
+        for k in 0..BLOCK {
+            let v = h * Vec3::new(r[1][k], r[2][k], r[3][k]);
+            (r[1][k], r[2][k], r[3][k]) = (v.x, v.y, v.z);
+        }
+        match self.ears {
+            Ears::Speakers(l) => {
+                let sp = l.speakers();
+                for (c, az) in sp {
+                    let d = decode_gain(speaker_dir(*az), sp.len());
+                    for k in 0..BLOCK {
+                        self.out[*c][k] += d[0] * r[0][k] + d[1] * r[1][k] + d[2] * r[2][k] + d[3] * r[3][k];
+                    }
+                }
+            }
+            Ears::Headphones(_) => {
+                let n = self.virtuals.len();
+                for (u, ear) in &mut self.virtuals {
+                    let d = decode_gain(*u, n);
+                    for k in 0..BLOCK {
+                        let x = d[0] * r[0][k] + d[1] * r[1][k] + d[2] * r[2][k] + d[3] * r[3][k];
+                        let mut two = [0.0; 2];
+                        ear.run(x, 1.0, &mut two);
+                        self.out[0][k] += two[0];
+                        self.out[1][k] += two[1];
+                    }
+                }
+            }
+        }
+    }
+    fn finish(&mut self, out: &mut [f32]) {
+        let ch = self.channels();
+        let (mains, lfe): (&[(usize, f32)], Option<usize>) = match self.ears {
+            Ears::Headphones(_) => (Layout::Stereo.speakers(), None),
+            Ears::Speakers(l) => (l.speakers(), l.lfe()),
+        };
+        let spread = 1.0 / (mains.len() as f32).sqrt();
+        for k in 0..BLOCK {
+            let first = self.lfe_lp[0].run(self.lfe[k]);
+            let low = self.lfe_lp[1].run(first);
+            let body = self.body_lp.low(self.body[k]);
+            for (c, az) in mains {
+                let front = if az.abs() <= 45.0 { 1.0 } else { 0.4 };
+                self.out[*c][k] += body * front * 0.8 + if lfe.is_none() { low * spread } else { 0.0 };
+            }
+            if let Some(c) = lfe {
+                self.out[c][k] += low;
+            }
+            for c in 0..ch {
+                let x = self.out[c][k];
+                out[k * ch + c] = if x.abs() <= 0.9 {
+                    x
+                } else {
+                    self.held += 1;
+                    x.signum() * (0.9 + 0.1 * ((x.abs() - 0.9) / 0.1).tanh())
+                };
+            }
+        }
+    }
+}
