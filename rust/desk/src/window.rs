@@ -329,10 +329,8 @@ impl Running {
             self.flown.iter_mut().for_each(Flown::let_go);
         }
         self.holding = a.holds;
-        // (The mouse: a menu lets it go till a click takes it again; the DHD has it while it is used by hand.)
-        if a.holds {
-            self.caught.wanted = false;
-        }
+        // (The mouse: a menu has it while it is open, and it is caught again as the menu shuts if it was before (the owner, 2026-12-21); the
+        // DHD has it while it is used by hand.)
         let hand = self.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand);
         let dhd = hand.is_some_and(|h| {
             h.pointer.at = Some(self.caught.at);
