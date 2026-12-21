@@ -66,6 +66,25 @@ pub struct Watch {
     /// The processor's frames since last told: each part's time, ns, summed (the whole frame's under `""`); how many frames.
     cpu: Vec<(&'static str, u64)>,
     cpu_frames: u32,
+    /// The graphs' last values, oldest first: each frame's time and the processor's work in it, ms; every half second, the card's frame, ms,
+    /// and the memory held, GB.
+    frame_ms: Vec<f32>,
+    work_ms: Vec<f32>,
+    card_ms: Vec<f32>,
+    ram_gb: Vec<f32>,
+    vram_gb: Vec<f32>,
+    /// What tells the memory held.
+    pub memory: crate::memory::Memory,
+}
+
+/// How many values a graph keeps: a frame's, some 4 s at 60 frames a second; a half second's, 30 s.
+const FRAMES_KEPT: usize = 240;
+const TOLD_KEPT: usize = 60;
+fn kept(v: &mut Vec<f32>, value: f64, room: usize) {
+    if v.len() >= room {
+        v.drain(..=v.len() - room);
+    }
+    v.push(value as f32);
 }
 impl Watch {
     /// A frame's times on the processor (`spans`, what ran in it; `whole`, from its start to the next's, ns), summed till they are told.
@@ -75,18 +94,44 @@ impl Watch {
             None => self.cpu.push((name, took)),
         };
         add("", whole);
-        spans.iter().filter(|s| s.lane == base::profile::Lane::Frame).for_each(|s| add(s.name, s.took));
+        let mut work = 0;
+        for s in spans.iter().filter(|s| s.lane == base::profile::Lane::Frame) {
+            add(s.name, s.took);
+            work += match s.name {
+                "drawn" | "what is heard" | "files and programs" => s.took as i64,
+                "shown" => -(s.took as i64),
+                _ => 0,
+            };
+        }
         self.cpu_frames += 1;
+        kept(&mut self.frame_ms, whole as f64 / 1e6, FRAMES_KEPT);
+        kept(&mut self.work_ms, work.max(0) as f64 / 1e6, FRAMES_KEPT);
     }
     /// The frames' figures: how many a second and the longest; the card and the picture's size; the card's time for the last frame read
     /// (`passes`, each pass's, ms) and its passes that took most.
     pub fn frames_told(&mut self, (card, [w, h]): (&str, [u32; 2]), passes: Option<&[(&'static str, f64)]>, (frames, longest): (f64, std::time::Duration)) {
-        use ui::DevLine::Row;
+        use ui::DevLine::{Graph, Row};
         self.frames.clear();
         self.frames.push(Row("Frames", format!("{frames:.0} a second, longest {:.1} ms", longest.as_secs_f64() * 1000.0)));
+        self.frames.push(Graph(self.frame_ms.clone(), 1000.0 / 60.0));
         self.frames.push(Row("Card", format!("{card}, {w} x {h}")));
+        let held = self.memory.held(card);
+        let gb = |b: u64| b as f64 / (1u64 << 30) as f64;
+        if let Some(ram) = held.ram {
+            self.frames.push(Row("RAM", crate::memory::told(ram)));
+            kept(&mut self.ram_gb, gb(ram[0]), TOLD_KEPT);
+            self.frames.push(Graph(self.ram_gb.clone(), 0.0));
+        }
+        if let Some(vram) = held.vram {
+            self.frames.push(Row("VRAM", crate::memory::told(vram)));
+            kept(&mut self.vram_gb, gb(vram[0]), TOLD_KEPT);
+            self.frames.push(Graph(self.vram_gb.clone(), 0.0));
+        }
         if let Some(p) = passes.filter(|p| !p.is_empty()) {
-            self.frames.push(Row("Card's frame", format!("{:.2} ms", p.iter().map(|p| p.1).sum::<f64>())));
+            let all = p.iter().map(|p| p.1).sum::<f64>();
+            self.frames.push(Row("Card's frame", format!("{all:.2} ms")));
+            kept(&mut self.card_ms, all, TOLD_KEPT);
+            self.frames.push(Graph(self.card_ms.clone(), 1000.0 / 60.0));
             let mut most = p.to_vec();
             most.sort_by(|a, b| b.1.total_cmp(&a.1));
             self.frames.extend(most.into_iter().take(5).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
@@ -98,6 +143,7 @@ impl Watch {
             let waits = of("the screen's picture") + of("shown");
             let work = of("drawn") - of("shown") + of("what is heard") + of("files and programs");
             self.frames.push(Row("CPU's frame", format!("{work:.2} ms, waiting {waits:.2} ms, in all {:.2}", of(""))));
+            self.frames.push(Graph(self.work_ms.clone(), 1000.0 / 60.0));
             let mut parts: Vec<_> = self.cpu.iter().filter(|c| !matches!(c.0, "" | "drawn")).map(|c| (c.0, c.1 as f64 / n)).collect();
             parts.sort_by(|a, b| b.1.total_cmp(&a.1));
             self.frames.extend(parts.into_iter().take(6).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));

@@ -29,7 +29,9 @@ sound = { path = "../sound" }
 
 [target.'cfg(windows)'.dependencies]
 # (The game controllers' own names, as Windows keeps them: MIT or Apache 2.0, already in the build through winit.)
-windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+# (The graphics card's memory as DXGI tells it, for the developer's panel: the same as wgpu's own, already in the build through it.)
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
 
 
 [dev-dependencies]

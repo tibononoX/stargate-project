@@ -24,11 +24,13 @@ pub enum Do {
     Lose,
 }
 
-/// A line of the panel: a group's heading, or a figure, its name and its value.
+/// A line of the panel: a group's heading, a figure, its name and its value, or a small graph of the figure over it, its last values oldest
+/// first, and a line across at a value worth seeing (a frame's 16.7 ms; 0, none).
 #[derive(Clone, Debug, PartialEq)]
 pub enum DevLine {
     Head(&'static str),
     Row(&'static str, String),
+    Graph(Vec<f32>, f32),
 }
 
 /// Its buttons, short, with their keys.
@@ -75,6 +77,7 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
                         ui.add(egui::Label::new(egui::RichText::new(value).font(look::read(0.72)).color(TEXT)).wrap());
                     });
                 }
+                DevLine::Graph(values, mark) => graph(ui, values, *mark),
             }
         }
         ui.add_space(0.35 * UNIT);
@@ -100,6 +103,24 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) -> Rect {
     ];
     ui.painter().set(behind, egui::Shape::Vec(shapes));
     r
+}
+
+/// A figure's last values as a line, under it: from 0 to a little over the highest (or the mark), the mark a faint line across.
+fn graph(ui: &mut Ui, values: &[f32], mark: f32) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.6 * UNIT), Sense::hover());
+    let r = r.shrink2(vec2(0.0, 0.15 * UNIT));
+    let p = ui.painter();
+    p.rect_stroke(r, 0.0, egui::Stroke::new(1.0, look::faded(look::LINE, 0.25)), egui::StrokeKind::Inside);
+    let top = values.iter().copied().fold(mark, f32::max).max(1e-6) * 1.15;
+    let y = |v: f32| r.bottom() - (v / top).clamp(0.0, 1.0) * r.height();
+    if mark > 0.0 {
+        p.line_segment([pos2(r.left(), y(mark)), pos2(r.right(), y(mark))], egui::Stroke::new(1.0, look::faded(look::HEADING, 0.5)));
+    }
+    if values.len() > 1 {
+        let step = r.width() / (values.len() - 1) as f32;
+        let points = values.iter().enumerate().map(|(i, v)| pos2(r.left() + i as f32 * step, y(*v))).collect();
+        p.add(egui::Shape::line(points, egui::Stroke::new(1.5, look::faded(look::CYAN, 0.85))));
+    }
 }
 
 /// A small button: its words faint in a thin box, cyan when pointed at.

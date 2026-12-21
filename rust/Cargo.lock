@@ -440,6 +440,7 @@ dependencies = [
  "sound",
  "ui",
  "wgpu",
+ "windows",
  "windows-sys 0.61.2",
  "winit",
  "world",

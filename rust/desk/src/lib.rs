@@ -33,6 +33,7 @@ pub mod horizoned;
 pub mod jumpered;
 pub mod kawooshed;
 pub mod meadowed;
+pub mod memory;
 pub mod made;
 pub mod open;
 pub mod pads;

@@ -29,7 +29,8 @@ pub struct Flown {
     pub(crate) made: Made,
     pub over: Over,
     pub at: At,
-    /// Where the run began, as `start::From` told it (`place`, `at`): Respawn puts one back there.
+    /// Where a run begins by the gate, as `start::From` tells it (`place`; never where a resumed run or a report put the eye): Respawn puts one
+    /// back there.
     start: ([f64; 5], Option<[f64; 6]>),
     pub walks: bool,
     /// Who walks, while on foot.
@@ -111,8 +112,8 @@ impl Flown {
         let over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
-        let start = (from.place, from.at);
-        let at = started(start, over.radius());
+        let start = (from.place, None);
+        let at = started((from.place, from.at), over.radius());
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());

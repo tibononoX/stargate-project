@@ -18,7 +18,8 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
 
 pub fn paused(ui: &mut Ui, screen: Rect, open: f32, words: f32, asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
     // (At the left, halfway down, as the mockup the owner saw.)
-    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 10.0 * UNIT), vec2(27.0 * UNIT, 20.0 * UNIT));
+    // (Four buttons: as high again as three needed, by one button and its gap.)
+    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 12.0 * UNIT), vec2(27.0 * UNIT, 24.0 * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
