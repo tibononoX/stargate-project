@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const PASSES: u32 = 16;
+const PASSES: u32 = crate::list::FRAME.len() as u32;
 /// How many frames' answers are on their way at once.
 const AWAY: usize = 4;
 

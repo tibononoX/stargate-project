@@ -78,6 +78,8 @@ pub struct Scene {
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
     pub(crate) sun_seen: crate::sunseen::SunSeen,
+    /// Whether the sun's light through what stands is drawn this frame; whether anything of the sun in the eye is laid.
+    pub(crate) sun_laid: [bool; 2],
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -138,6 +140,7 @@ impl Scene {
             covered: false,
             land_whole: true,
             sun_seen: crate::sunseen::SunSeen::new(device),
+            sun_laid: [false; 2],
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));

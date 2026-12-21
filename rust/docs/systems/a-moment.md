@@ -17,7 +17,7 @@ Where an eye is over a world, which way it looks, and every number the shaders a
 
 **Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`, `suns`); `suns::Suns` (`beat`, `give`; `on`, `stood`, `reach`, `draws`: the sun's maps of what stands on the land, where each is and when it is drawn again), `suns::Draws`, `NEAR_POINTS`, `FAR_POINTS`; `Reach` (`Under.reach`: how far the near ground, the parallax, the grass and the trees go, as the [screens](screens.md)' settings ask); what the things among the trees are told each beat (`things.rs`, inside it, its `Paint` worked out once a world; `Under.time`, the world's own time, which the wind in its grass goes by ([grass](grass.md), `meadow.rs`): the rocks' paint by bedrock, which side is shaded there, a metre's pixels, the eye's frame); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
 
-Door sum: `65ced1b6`
+Door sum: `5217c920`
 
 ## In and out
 

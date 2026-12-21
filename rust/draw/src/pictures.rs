@@ -15,11 +15,13 @@ pub struct Made {
     pub samples: u32,
     pub each: u32,
     pub usage: wgpu::TextureUsages,
+    /// Its size, the window's halved so many times.
+    pub halved: u32,
 }
 
 pub fn made(r: Res) -> Option<Made> {
     use wgpu::{TextureFormat as F, TextureUsages as U};
-    let one = |format, each| Made { format, layers: 1, samples: 1, each, usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING };
+    let one = |format, each| Made { format, layers: 1, samples: 1, each, usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING, halved: 0 };
     Some(match r {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
@@ -27,12 +29,13 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
         Res::Smoothed | Res::History => one(F::Rgba16Float, 8),
+        Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 8] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History];
+const PICTURES: [Res; 9] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
 
 /// Which memory each thing lies in: two that are never in use at once, and alike, share one.
 pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
@@ -78,6 +81,7 @@ impl Pictures {
                 continue;
             }
             let m = made(*r)?;
+            let [width, height] = [width, height].map(|s| s.div_ceil(1 << m.halved));
             bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
             all.push(device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("{r:?}")),

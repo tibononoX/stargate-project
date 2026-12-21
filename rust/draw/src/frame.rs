@@ -268,6 +268,7 @@ impl Scene {
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
             "over" if !self.northern => {}
+            "rays" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {

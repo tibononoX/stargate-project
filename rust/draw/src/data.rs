@@ -30,10 +30,11 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 9] = [
+        let blocks: [(&str, &[u8]); 10] = [
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
+            ("shafts", &[0; size_of::<crate::shafts::Block>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),

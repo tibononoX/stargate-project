@@ -43,6 +43,9 @@ draw afar pass/afar_corners pass/afar
 draw dots pass/dots_corners pass/dots
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
+# The sun's light through what stands before it, then laid over the view: draw/src/shafts.rs.
+draw rays pass/window pass/rays
+draw shafts pass/window pass/shafts
 # What lies among the trees, by its model's corners: draw/src/strewn.rs.
 draw things pass/things_corners pass/things
 # The plants among them, each kind's own numbers in the trees' list: draw/src/strewn.rs.

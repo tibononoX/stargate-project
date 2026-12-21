@@ -106,6 +106,14 @@ impl Scene {
             }
         }
         queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
+        // (The sun in the eye laid over all at the end, its glare none before: shafts.rs.)
+        crate::shafts::made_blind(queue, &w.sky, &m.sky);
+        let glare = self.data.buffers.get("fr").map_or(([0.0; 4], [[0.0; 4]; 2]), |fr| crate::shafts::made_blind(queue, fr, &m.frame));
+        let (b, laid) = crate::shafts::told(&m.see, m.sun, m.shafts, glare, self.pictures.size);
+        if let Some(into) = self.data.buffers.get("shafts") {
+            queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
+        }
+        self.sun_laid = laid;
         self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood) });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));

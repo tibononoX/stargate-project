@@ -244,6 +244,7 @@ impl Order {
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
+            "shafts" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::shafts::SCREEN), ..t })).collect(),
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
@@ -273,7 +274,6 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let points = self.base == "sunseen";
         let strip = matches!(self.base, "mark" | "sky" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
@@ -284,13 +284,7 @@ impl Order {
                 compilation_options: options(&a),
                 buffers: crate::laid::of(self.base),
             },
-            primitive: wgpu::PrimitiveState { topology: if points {
-                    wgpu::PrimitiveTopology::PointList
-                } else if strip {
-                    wgpu::PrimitiveTopology::TriangleStrip
-                } else {
-                    wgpu::PrimitiveTopology::TriangleList
-                }, ..Default::default() },
+            primitive: wgpu::PrimitiveState { topology: crate::shafts::topology(self.base, strip), ..Default::default() },
             depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper" | "painter" | "sprigged") {
                 // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
                 let solid = self.base != "bake_twigs";

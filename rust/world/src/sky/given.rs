@@ -22,6 +22,8 @@ const RINGLETS: usize = 10;
 /// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye.
 const AURORA_STORE: f64 = 1e9;
 const FAINT: f64 = 3e-4;
+/// How strong the sun's light through what stands before it is laid (today's SHAFTS.strength, its detail at 100).
+const SHAFTS: f64 = 2.2;
 /// The sun's glare in a camera, a share of an eye's.
 const GLARE: f64 = 0.15;
 /// How high an airless world's land is lit as its dust is: from so many of its radii to so many.
@@ -168,6 +170,20 @@ impl Sky {
         let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
         let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * veiled(h.sun.at[1]) * seen.sun_seen * seen.glare_in_view(h.sun.at);
         f.u_glare = four(each(|c| self.star[c] * through[c] * k * h.sun.light), left);
+    }
+    /// The sun's light through what stands before it, as today's sunShafts.ts lays it: its colour through the air to the eye, its brightest 1, as much as
+    /// the clouds, an eclipse and the mist leave of it, times today's strength (SHAFTS 2.2, its detail at 100); none while it is under the planet's edge.
+    pub fn shafts(&self, h: &Hour, eye: &Eye) -> V3 {
+        let (high, up) = ((eye.y / self.radius).max(0.0), h.sun.at[1]);
+        if up <= -0.02 - (1.0 - 1.0 / (1.0 + high).powi(2)).max(0.0).sqrt() {
+            return [0.0; 3];
+        }
+        let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
+        let lit = each(|c| through[c] * self.star[c]);
+        let most = lit.into_iter().fold(1e-9, f64::max);
+        let mist = mist_at_eye(h.mist, eye.y);
+        let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
+        each(|c| lit[c] / most * SHAFTS * left)
     }
     /// From the ground as the sky has them, those over the horizon; from high up where they are from the eye, but those drawn as planets are.
     fn give_moons(&self, h: &Hour, eye: &Eye, f: &mut Frame) {

@@ -30,6 +30,7 @@ pub mod rings;
 pub mod scene;
 pub mod screens;
 pub mod shade;
+pub mod shafts;
 pub mod smooth;
 pub mod tables;
 pub mod times;

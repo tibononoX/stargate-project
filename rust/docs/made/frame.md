@@ -18,8 +18,10 @@ Made from the code by `tools docs`, never by hand.
 | 12 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
 | 13 | through | sheetdeep, sheet, lay | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
-| 15 | keep | keep | Smoothed | History |  | Always |
-| 16 | show | show | View | Screen |  | Shown |
+| 15 | rays | rays | View | Shafts |  | Always |
+| 16 | shafts | shafts | Shafts | View, as it was left |  | Always |
+| 17 | keep | keep | Smoothed | History |  | Always |
+| 18 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
@@ -35,3 +37,4 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | View | Rgba8Unorm | 1 | 1 | 4 | smooth | show | 5 |
 | Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
 | History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 7 |
+| Shafts | R8Unorm | 1 | 1 | 1 | rays | shafts | 8 |

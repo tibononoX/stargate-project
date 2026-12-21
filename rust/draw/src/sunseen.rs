@@ -5,10 +5,10 @@ use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
-/// How many points over its disc; how far out on it they go, in its radius; how much of each new reading is taken.
+/// How many points over its disc; how far out on it they go, in its radius. Each reading is taken whole: today's took 0.6 of each, and a sun gone behind
+/// the leaves was still told some thousandths seen frames after, its glare a sun drawn where none is seen (2026-12-21).
 pub const POINTS: usize = 16;
 const OUT: f64 = 0.85;
-const TAKE: f64 = 0.6;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum State {
@@ -107,7 +107,7 @@ impl SunSeen {
         let passed = self.read.slice(..).get_mapped_range().ok().map(|d| d.chunks_exact(8).filter(|c| c.iter().any(|b| *b != 0)).count());
         self.read.unmap();
         self.state = State::Idle;
-        self.seen += TAKE * (passed? as f64 / POINTS as f64 - self.seen);
+        self.seen = passed? as f64 / POINTS as f64;
         Some(self.seen)
     }
 }

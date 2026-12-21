@@ -17,6 +17,8 @@ pub enum Res {
     /// The frame smoothed, as the next one reads it back; and that, kept from frame to frame.
     Smoothed,
     History,
+    /// The sun's light spread toward it, at a quarter of the size.
+    Shafts,
     View,
     /// Kept from frame to frame, drawn again as the eye climbs.
     FarAir,
@@ -38,6 +40,7 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
         "u_view" => Res::View,
         "u_smoothed" => Res::Smoothed,
         "u_before" => Res::History,
+        "u_shafts" => Res::Shafts,
         _ => return None,
     })
 }
@@ -106,6 +109,9 @@ pub const FRAME: &[Pass] = &[
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view.)
     drawn("through", &["sheetdeep", "sheet", "lay"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
+    // (The sun's light through what stands before it, spread from round it, then laid over the view: none while it is not near the view.)
+    drawn("rays", &["rays"], &[Res::View], &[(Res::Shafts, true)], None),
+    drawn("shafts", &["shafts"], &[Res::Shafts], &[(Res::View, false)], None),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];

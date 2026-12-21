@@ -60,6 +60,8 @@ pub struct Moment {
     pub see: [f32; 16],
     /// The way to the middle of what is seen of the sun, in the land's frame, and its radius (radians): 0 where it is not looked for, far under the horizon.
     pub sun: [f32; 4],
+    /// The sun's light through what stands before it: its colour as strong as it is laid, none while it is under the planet's edge (`Sky::shafts`).
+    pub shafts: [f32; 3],
     /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
     pub stood: Stood,
     /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
@@ -140,6 +142,7 @@ impl Over {
         let (see, way) = sees(at, v.wide, v.tall);
         let sun = &self.light.hour.sun;
         let [x, y, z] = sun.glare;
+        out.shafts = self.light.sky.shafts(&self.light.hour, &eye).map(|c| c as f32);
         out.sun = if y < -2.0 * sun.radius - 0.02 { [0.0; 4] } else { [x as f32, y as f32, -z as f32, sun.radius as f32] };
         (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
         let of_eye = self.seen(at, v);
@@ -172,6 +175,7 @@ impl Default for Moment {
             lattices: Lattices::zeroed(),
             see: [0.0; 16],
             sun: [0.0; 4],
+            shafts: [0.0; 3],
             stood: Stood { at: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0; 2] },
             adapt: 1.0,
             opened: 1.0,
