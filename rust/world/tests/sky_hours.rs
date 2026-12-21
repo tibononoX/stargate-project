@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
-use frame::{MINE, places, told, world};
+use frame::{MINE, places, told, world_at};
 use rules::light::V3;
 use rules::light::sky_light::SkyLight;
 use rules::weather::WeatherKind;
@@ -57,7 +57,9 @@ fn a_sky_at_any_hour_is_today_s() {
     for told_of in hours() {
         let seed = told_of[0]["system"].as_u64().unwrap() as u32;
         let which = told_of[0]["which"].as_str().map_or(Which::gate(seed), |w| Which::named(seed, w).unwrap());
-        let (_, sky) = world(which, &pool);
+        // (Where today's gate stood: from today's places, or, in git alone, from the answers' own first line.)
+        let kept = || Some((serde_json::from_value(told_of[0]["place"].clone()).ok()?, told_of[0]["facing"].as_f64()?));
+        let (_, sky) = world_at(which, &pool, today::gate(seed).or_else(kept));
         let table = made_up(sky.air.top);
         for (n, line) in told_of[1..].iter().enumerate() {
             many += 1;

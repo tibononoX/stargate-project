@@ -12,9 +12,15 @@ use world::worlds::{Body, Facts, Mapped, Placed, Stand, Which};
 /// A world with its gate placed where today's stood, and its sky.
 #[allow(dead_code)]
 pub fn world(which: Which, pool: &Pool) -> (Placed, Sky) {
+    world_at(which, pool, today::gate(which.seed))
+}
+
+/// A world with its gate placed where it is said to stand (where today's stood, when the answers are at hand; else as drawn), and its sky.
+#[allow(dead_code)]
+pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Placed, Sky) {
     let p = Placed::new(
         Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))),
-        if which.body == Body::Gate { Stand::said(today::gate(which.seed)) } else { Stand::Drawn },
+        if which.body == Body::Gate { Stand::said(gate) } else { Stand::Drawn },
         Crew(Some(pool)),
     );
     let sky = Sky::new(&p).unwrap();
