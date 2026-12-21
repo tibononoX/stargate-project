@@ -1,14 +1,13 @@
 //! Walking and running on open ground, he goes as people were recorded to; and the moment he no longer does (today's `walked`, those parts).
-use super::steps::Frame;
+use super::steps::{Frame, Spare};
 use super::{Cue, Did, Last, Part, Walker};
 use crate::person::feet::{BODY, Foot, Spot, come_down, even_at, foot_at_home, gait_of, lifted};
 use crate::person::recorded::{Feet, ease_from, eased_on, footed, going_from, legs_of, played, recorded_body, settles};
-use crate::person::springs::swung;
+use crate::person::springs::dressed;
 use base::sums::{asin, atan2, cos, sin};
 use forms::person::math::{between, clamp, eased, hypot2, mix, most, scale, sub, turn};
 use forms::person::pose::FootAt;
 use forms::person::skeleton::{Sided, bone, sided};
-use forms::person::skin::skin_of;
 
 /// A run's one strike is at least this hard: softer, it would be a walk's sole.
 pub(super) const STRIKE: f64 = 0.45;
@@ -82,10 +81,11 @@ impl Frame<'_> {
         let runs = speed > 2.2;
         let force = most(if runs { STRIKE } else { 0.0 }, mix(0.1, 0.88, between(0.4, 6.0, speed)));
         let feet = [self.foot_played(0, &pose, &footings[0], runs, force), self.foot_played(1, &pose, &footings[1], runs, force)];
-        let swings = swung(model, &pose, Some(&w.swings), dt);
+        let Spare { mut swings, mut skin, mut room } = std::mem::take(&mut self.spare);
+        dressed(model, &pose, (&mut swings, &mut skin, &mut room), dt);
         let follows = std::array::from_fn(|f| eased(if f == super::follows::HIPS || f == super::follows::SHOULDERS { r.heading } else if f == super::follows::GOES { speed } else { 0.0 }));
-        let skin = skin_of(model, &pose.turns, pose.at[0], &swings.turns);
         Some(Walker {
+            room,
             recorded: Some(body.r),
             ease: eases,
             footings: footings.map(Some),

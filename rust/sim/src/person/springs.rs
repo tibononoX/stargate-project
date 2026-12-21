@@ -4,6 +4,7 @@ use base::sums::{acos, exp};
 use forms::person::math::{NO_TURN, Quat, V3, add, add_k, arc, clamp, dot, length, mix3, scale, sub, times, turn, undo, unit};
 use forms::person::model::{Extra, Model};
 use forms::person::pose::Posed;
+use forms::person::skin::{Skinning, skin_into};
 
 /// A spring's weight: where it is and how fast it goes, in the world; where its joint was.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -13,11 +14,27 @@ pub struct End {
     pub root: V3,
 }
 /// Every spring's weight; how far each has swung, by its joint's number; whether all are at rest.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Swings {
     pub ends: Vec<End>,
     pub turns: Vec<(usize, Quat)>,
     pub calm: bool,
+}
+/// Room for `swing_on` and `skin_into`, kept from one beat to the next so that they ask for no memory: not part of him (any two are alike).
+#[derive(Clone, Debug, Default)]
+pub struct Room {
+    pub joints: Vec<Option<(Quat, V3)>>,
+    pub skinning: Skinning,
+}
+impl PartialEq for Room {
+    fn eq(&self, _: &Room) -> bool {
+        true
+    }
+}
+/// His springs `dt` s on with his bones in `pose` (`swing_on`, from how they were), then every joint for the card (`skin_into`), each in place.
+pub fn dressed(model: &Model, pose: &Posed, (swings, skin, room): (&mut Swings, &mut Vec<f32>, &mut Room), dt: f64) {
+    swing_on(model, pose, (swings, true), dt, &mut room.joints);
+    skin_into(model, (&pose.turns, pose.at[0], &swings.turns), skin, &mut room.skinning);
 }
 /// Further than this in one go, it was put somewhere else: it hangs.
 const PUT: f64 = 0.7;
@@ -39,14 +56,26 @@ fn placed(model: &Model, pose: &Posed, own: &mut [Option<(Quat, V3)>], i: usize)
 }
 /// Every spring of a model `dt` s later, its bones `pose` (today's `swung`).
 pub fn swung(model: &Model, pose: &Posed, was: Option<&Swings>, dt: f64) -> Swings {
-    let mut own = vec![None; model.nodes.len()];
-    let mut out = Swings { ends: Vec::new(), turns: Vec::new(), calm: true };
+    let mut out = was.cloned().unwrap_or_default();
+    swing_on(model, pose, (&mut out, was.is_some()), dt, &mut Vec::new());
+    out
+}
+/// `swung` in place: `swings` (`had`: as they were, else none yet) `dt` s later; `own`, room for each joint's turn and place, kept from one
+/// time to the next so that no memory is asked once it is as long as the model.
+pub fn swing_on(model: &Model, pose: &Posed, (out, had): (&mut Swings, bool), dt: f64, own: &mut Vec<Option<(Quat, V3)>>) {
+    own.clear();
+    own.resize(model.nodes.len(), None);
+    out.turns.clear();
+    out.calm = true;
     let springs = model.nodes.iter().enumerate().filter_map(|(i, n)| if let Some(Extra::Spring(look)) = n.extra { Some((i, look)) } else { None });
+    let mut count = 0;
     for (i, (node, look)) in springs.enumerate() {
-        let (q, at) = placed(model, pose, &mut own, node);
+        count = i + 1;
+        let (q, at) = placed(model, pose, own, node);
         let rest = turn(q, look.end);
         let long = length(rest);
-        let last = was.and_then(|w| w.ends.get(i));
+        let last = if had { out.ends.get(i).copied() } else { None };
+        let last = last.as_ref();
         let home = add(at, rest);
         let (mut p, mut v) = last.map_or((home, [0.0; 3]), |l| (l.at, l.v));
         match last {
@@ -81,7 +110,12 @@ pub fn swung(model: &Model, pose: &Posed, was: Option<&Swings>, dt: f64) -> Swin
         let swing = arc(unit(rest), unit(sub(p, at)));
         out.turns.push((node, swing));
         own[node] = Some((times(swing, q), at));
-        out.ends.push(End { at: p, v, root: at });
+        let end = End { at: p, v, root: at };
+        if i < out.ends.len() {
+            out.ends[i] = end;
+        } else {
+            out.ends.push(end);
+        }
     }
-    out
+    out.ends.truncate(count);
 }

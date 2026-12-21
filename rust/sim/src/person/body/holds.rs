@@ -131,6 +131,9 @@ impl Frame<'_> {
             breath: self.breath,
             random: self.st.random,
             did: std::mem::take(&mut self.did),
+            swings: std::mem::take(&mut self.spare.swings),
+            skin: std::mem::take(&mut self.spare.skin),
+            room: std::mem::take(&mut self.spare.room),
             ..w.clone()
         };
         // (His hands clear of the rocks and walls he stands by.)

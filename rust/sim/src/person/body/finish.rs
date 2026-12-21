@@ -2,14 +2,13 @@
 use super::{Walker, follows as fl};
 use crate::person::holds::Figure;
 use crate::person::recorded::{Ease, Feet, Going, ease_from, eased_on, footed, going_from, jointed};
-use crate::person::springs::swung;
+use crate::person::springs::dressed;
 use base::sums::sqrt;
 use crate::foot::{Mover, Solid};
 use forms::person::math::{V3, add, add_k, chase, clamp, ease, least, length, most, scale, sub};
 use forms::person::model::Model;
 use forms::person::pose::{Clear, Hold, Posed, Spot, posed};
 use forms::person::skeleton::{Sided, sided};
-use forms::person::skin::skin_of;
 
 /// A foot this far from where it was going, m, has jumped.
 const JUMPS: f64 = 0.25;
@@ -134,18 +133,15 @@ pub(super) fn finish(mut w: Walker, model: &Model, spot: Spot, hold: Hold, dt: f
     if w.follows[fl::TALLER].v > 1e-5 {
         pose = jointed(model, pose.turns, add(pose.at[0], [0.0, w.follows[fl::TALLER].v, 0.0]), Some([pose.at[ANKLES[0]], pose.at[ANKLES[1]]]));
     }
-    let swings = swung(model, &pose, Some(&w.swings), dt);
-    let skin = skin_of(model, &pose.turns, pose.at[0], &swings.turns);
+    dressed(model, &pose, (&mut w.swings, &mut w.skin, &mut w.room), dt);
     Walker {
-        at_rest: quiet && eases.is_none() && footings[0].is_none() && swings.calm,
+        at_rest: quiet && eases.is_none() && footings[0].is_none() && w.swings.calm,
         ease: eases,
         footings,
         goes: if dt > 0.0 { Some(going_from(&w.pose, &pose, dt)) } else { w.goes },
         hold,
         pushed,
         hips_v: if dt > 0.0 { scale(sub(pose.at[0], was), 1.0 / dt) } else { w.hips_v },
-        swings,
-        skin,
         pose,
         ..w
     }

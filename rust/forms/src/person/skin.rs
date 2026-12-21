@@ -11,11 +11,34 @@ fn widened(a: Quat, b: Quat) -> f64 {
 /// Every joint of the model for the card, three rows each (12 numbers a joint): from the pose it was made in to where `turns` (each bone's, in the
 /// world) and the hips take it. `swings`: how far each spring has swung, by its joint's number.
 pub fn skin_of(model: &Model, turns: &[Quat], hips: V3, swings: &[(usize, Quat)]) -> Vec<f32> {
+    let mut out = Vec::new();
+    skin_into(model, (turns, hips, swings), &mut out, &mut Skinning::default());
+    out
+}
+/// What `skin_into` works with, kept from one time to the next so that it asks for no memory again: each joint's turn and place.
+#[derive(Clone, Debug, Default)]
+pub struct Skinning {
+    t: Vec<Quat>,
+    p: Vec<V3>,
+}
+/// Not part of what it belongs to: any two are alike.
+impl PartialEq for Skinning {
+    fn eq(&self, _: &Skinning) -> bool {
+        true
+    }
+}
+/// `skin_of` written into `out` (made as long as it needs), with `kept`'s room: the same numbers, no memory asked once both are as long.
+pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Quat)]), out: &mut Vec<f32>, kept: &mut Skinning) {
     let Model { nodes, made, .. } = model;
     let there = |b: usize| times(turns[b], undo(made[b]));
     let root = model.node_of(0).map_or([0.0; 3], |n| nodes[n].at);
-    let (mut t, mut p): (Vec<Quat>, Vec<V3>) = (Vec::with_capacity(nodes.len()), Vec::with_capacity(nodes.len()));
-    let mut out = vec![0f32; nodes.len() * 12];
+    let Skinning { t, p } = kept;
+    t.clear();
+    p.clear();
+    t.reserve(nodes.len());
+    p.reserve(nodes.len());
+    out.clear();
+    out.resize(nodes.len() * 12, 0.0);
     for (i, n) in nodes.iter().enumerate() {
         let up = n.parent;
         let mut q = match (n.by, up) {
@@ -61,7 +84,6 @@ pub fn skin_of(model: &Model, turns: &[Quat], hips: V3, swings: &[(usize, Quat)]
             out[o + 3] = (p[i][r] - x[r] * at[0] - y[r] * at[1] - z[r] * at[2]) as f32;
         }
     }
-    out
 }
 /// A point of the model, as it was made, where a joint of it takes it (today's `carried`).
 pub fn carried(skin: &[f32], node: usize, p: V3) -> V3 {

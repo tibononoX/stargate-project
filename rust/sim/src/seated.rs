@@ -14,7 +14,7 @@ use forms::jumper::trig::{cos, sin};
 use forms::person::math::RAD;
 use forms::person::model::Model;
 use forms::person::pose::{Arm, EASY_ARM, FootAt, Hold, Spot as At, mix_hold, posed};
-use forms::person::skin::skin_of;
+use forms::person::skin::skin_into;
 
 /// His arms sat: over desks, or on his lap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -159,8 +159,8 @@ impl Stood {
     }
 }
 /// Him seated, so far set down into it (`t`: 0 as he stood, 1 in it): his place, his hold and his feet each the share of the way, eased; every
-/// bone from that and his skin with it. What else of him is as it was. Where he is (`foot::Mover`) is the seat's `at` meanwhile.
-pub fn seated(w: &Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -> Walker {
+/// bone from that and his skin with it, refilled. What else of him is as it was. Where he is (`foot::Mover`) is the seat's `at` meanwhile.
+pub fn seated(mut w: Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -> Walker {
     let k = if t <= 0.0 {
         0.0
     } else if t >= 1.0 {
@@ -178,8 +178,8 @@ pub fn seated(w: &Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -> W
         FootAt { x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), heading: turn_to(a.heading, b.heading), knee: if k > 0.5 { b.knee } else { a.knee }, ..b }
     });
     let pose = posed(model, at, &hold, &feet, None, None);
-    let skin = skin_of(model, &pose.turns, pose.at[0], &w.swings.turns);
-    Walker { hold, pose, skin, moving: false, at_rest: k >= 1.0, ..w.clone() }
+    skin_into(model, (&pose.turns, pose.at[0], &w.swings.turns), &mut w.skin, &mut w.room.skinning);
+    Walker { hold, pose, moving: false, at_rest: k >= 1.0, ..w }
 }
 /// Up again: where he stands on the chart (unshifted), in the aisle by it on its first floor (`floor_top`: `ShipSolid::floors[0].top0`), facing
 /// as he sat (`seat.at.facing`).

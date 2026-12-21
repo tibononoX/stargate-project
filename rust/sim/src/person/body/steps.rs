@@ -5,6 +5,7 @@ mod ground;
 use super::{Cue, Did, Follows, Last, Walker, Who, follows as fl, land};
 use crate::foot::{Ground, MOVES, Mover};
 use crate::person::feet::{Foot, Gait, Him, Land, Stance, come_down, gait_of, lifted};
+use crate::person::springs::{Room, Swings};
 use base::sums::{cos, exp, sin};
 use forms::person::math::{RAD, V3, between, chase, clamp, ease, hypot2, least, mix, most, toward, turn_to};
 use forms::person::skeleton::bone;
@@ -45,6 +46,22 @@ pub(super) struct Frame<'a> {
     pub s: Stride,
     pub a: Airs,
     pub st: Stands,
+    pub spare: Spare,
+}
+/// What a beat of him refills rather than makes anew, taken out of the last one: so that what else of him is copied asks for no memory.
+#[derive(Default)]
+pub(super) struct Spare {
+    pub swings: Swings,
+    pub skin: Vec<f32>,
+    pub room: Room,
+}
+impl Spare {
+    /// Taken out of him, with his cues' list emptied.
+    fn taken(w: &mut Walker) -> (Spare, Vec<Did>) {
+        let mut did = std::mem::take(&mut w.did);
+        did.clear();
+        (Spare { swings: std::mem::take(&mut w.swings), skin: std::mem::take(&mut w.skin), room: std::mem::take(&mut w.room) }, did)
+    }
 }
 /// His stride: his speed's change, the speed his steps are made for, the way he goes, his gait, the ways his hips and shoulders face, where in
 /// his stride his feet and his arms are, his feet, whether he has just landed, how much he hurries.
@@ -247,13 +264,15 @@ impl<'a> Frame<'a> {
     }
 }
 
-/// Him `dt` s of the moves that brought him to `at` later (today's `walked`).
-pub fn walked(w: &Walker, at: &Mover, ground: &Ground, dt: f64, who: &Who) -> Walker {
+/// Him `dt` s of the moves that brought him to `at` later (today's `walked`); what he was is refilled, so that a beat asks for no memory.
+pub fn walked(mut w: Walker, at: &Mover, ground: &Ground, dt: f64, who: &Who) -> Walker {
+    let (spare, did) = Spare::taken(&mut w);
+    let w = &w;
     let size = who.model.size;
     let m = Him::of(at, size);
     let blank = Stride { ax: 0.0, az: 0.0, pace: 0.0, travel: [0.0; 2], gait: gait_of(0.0), moving: false, hips_face: 0.0, shoulders: 0.0, phase: 0.0, beat: 0.0, feet: w.feet, landing: false, hurry: 0.0, quick: 1.0 };
     let st = Stands { standing: false, random: w.random, onto: w.onto, shift: w.shift, gesture: w.gesture, on: 0.0, stance: [[0.0; 3]; 2] };
-    let mut f = Frame { w, who, at, earth: ground.earth, blocks: ground.blocks, m, g: land(ground, size), dt, size, follows: w.follows, did: Vec::new(), time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st };
+    let mut f = Frame { w, who, at, earth: ground.earth, blocks: ground.blocks, m, g: land(ground, size), dt, size, follows: w.follows, did, time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st, spare };
     f.breathes();
     let last = Last { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing };
     if let Some(done) = f.recorded(last) {

@@ -82,7 +82,7 @@ fn he_sits_as_today() {
             let w = walker_at(&m, &ground, &model, MAN, 1);
             let from = Stood::of(&w, Spot { x: m.x, y: m.y, z: m.z, facing: m.facing });
             for t in SHARES {
-                let sat = seated(&w, &model, &from, &s, t);
+                let sat = seated(w.clone(), &model, &from, &s, t);
                 let ours = sat.pose.turns.iter().flatten().chain(sat.pose.at.iter().flatten());
                 for (a, b) in poses[n * 196..(n + 1) * 196].iter().zip(ours) {
                     pose_off += usize::from(a.to_bits() != b.to_bits());

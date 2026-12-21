@@ -5,7 +5,7 @@ use draw::bound::made;
 use draw::scene::Scene;
 use forms::person::model::{Model, Triangles, read_model};
 use sim::foot::{Ground, Mover};
-use sim::person::body::{Walker, Who, driven, walked, walker_at};
+use sim::person::body::{Walker, Who, driven, walked, walker_again, walker_at};
 use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
@@ -19,13 +19,15 @@ pub struct Personed {
     model: Model,
     motion: Option<Motion>,
     walker: Option<Walker>,
+    /// His body before he stood elsewhere: the next one is made in it.
+    was: Option<Walker>,
     told: Box<made::Person>,
 }
 impl Personed {
     pub fn new() -> Result<Personed, String> {
         let model = read_model(MODEL)?;
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
-        Ok(Personed { model, motion, walker: None, told: Box::new(base::bytemuck::Zeroable::zeroed()) })
+        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()) })
     }
     /// The rules' mover with what his legs do (today's `driven`).
     pub fn drive(&self, m: &Mover) -> Mover {
@@ -34,9 +36,12 @@ impl Personed {
     /// His body `dt` s on, after the mover the rules moved.
     pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {
         let who = Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS };
-        let w = match &self.walker {
+        let w = match self.walker.take() {
             Some(w) => walked(w, m, ground, dt, &who),
-            None => walker_at(m, ground, &self.model, sim::person::holds::MAN, SEED),
+            None => match self.was.take() {
+                Some(was) => walker_again(was, m, ground, &self.model, sim::person::holds::MAN, SEED),
+                None => walker_at(m, ground, &self.model, sim::person::holds::MAN, SEED),
+            },
         };
         self.walker = Some(w);
     }
@@ -50,13 +55,15 @@ impl Personed {
     }
     /// Him set down so far (0 to 1) into a seat from how he stood: his body there.
     pub fn sat(&mut self, from: &sim::seated::Stood, seat: &sim::seated::Seat, t: f64) {
-        if let Some(w) = &self.walker {
+        if let Some(w) = self.walker.take() {
             self.walker = Some(sim::seated::seated(w, &self.model, from, seat, t));
         }
     }
-    /// Stood elsewhere: his body made anew there.
+    /// Stood elsewhere: his body made anew there (in what it was, so that it asks for no memory).
     pub fn stood(&mut self) {
-        self.walker = None;
+        if let Some(w) = self.walker.take() {
+            self.was = Some(w);
+        }
     }
     /// This frame: his bones' places told to the scene (none: he is not here); `seen`: whether the view sees him.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, here: bool, seen: bool) -> Result<(), String> {

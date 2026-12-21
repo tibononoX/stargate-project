@@ -192,7 +192,7 @@ fn walk(figure: usize, manner: Manner, model: &Model, motion: &Motion, lines: &[
     let mut held = Held::default();
     for (beat, n) in movers.chunks_exact(15).enumerate() {
         let m = mover(n);
-        w = walked(&w, &m, &ground, 1.0 / 60.0, &who);
+        w = walked(w, &m, &ground, 1.0 / 60.0, &who);
         let mut wrong = false;
         for (a, b) in skins[beat * joints..(beat + 1) * joints].iter().zip(&w.skin) {
             let far = a.to_bits().abs_diff(b.to_bits());
@@ -256,7 +256,7 @@ fn his_hands_are_kept_clear_of_what_he_stands_by() {
         let ground = Ground { earth: &earth, solids: &[], blocks };
         let mut w = walker_at(&stood, &ground, &models[0], MAN, 1);
         for _ in 0..120 {
-            w = walked(&w, &stood, &ground, 1.0 / 60.0, &who);
+            w = walked(w, &stood, &ground, 1.0 / 60.0, &who);
         }
         [0, 1].map(|side| w.pose.at[sided(Sided::Hand, side)])
     };

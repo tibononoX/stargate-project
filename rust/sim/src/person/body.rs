@@ -15,13 +15,13 @@ use super::footing::Footing;
 use super::holds::{Manner, easy_hold};
 use super::motion::Motion;
 use super::recorded::{Ease, Going, Jogs, Recorded};
-use super::springs::{Swings, swung};
+use super::springs::{Room, Swings, swing_on};
 use crate::foot::{Ground, Mover};
 use forms::person::math::{Eased, V3, add, eased, scale, sub};
 use forms::person::model::Model;
 use forms::person::pose::{Hold, Posed, Spot, posed};
 use forms::person::skeleton::reference;
-use forms::person::skin::skin_of;
+use forms::person::skin::skin_into;
 
 /// What a character does that can be heard or leaves something behind (today's `CueKind`, those his body says).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -171,6 +171,8 @@ pub struct Walker {
     pub skin: Vec<f32>,
     /// What he did since the last time.
     pub did: Vec<Did>,
+    /// Room the next beat of him works in (`springs::dressed`): with it, his skin, swings and cues refilled, a beat asks for no memory.
+    pub room: Room,
 }
 /// Who walks: their model, their recordings (none: by the gait worked out here), from how fast they jog.
 #[derive(Clone, Copy)]
@@ -190,14 +192,23 @@ pub(super) fn land<'a>(ground: &Ground<'a>, size: f64) -> Land<'a> {
 }
 /// Someone standing where `at` is (today's `walkerAt`); `seed`: their own numbers' (Play in 3D's: 1).
 pub fn walker_at(at: &Mover, ground: &Ground, model: &Model, manner: Manner, seed: u32) -> Walker {
+    made_at(at, ground, model, (manner, seed), None)
+}
+/// `walker_at`, made in what `old` was (someone made anew where they now stand): his lists refilled, so that it asks for no memory.
+pub fn walker_again(old: Walker, at: &Mover, ground: &Ground, model: &Model, manner: Manner, seed: u32) -> Walker {
+    made_at(at, ground, model, (manner, seed), Some(old))
+}
+fn made_at(at: &Mover, ground: &Ground, model: &Model, (manner, seed): (Manner, u32), old: Option<Walker>) -> Walker {
     let m = Him::of(at, model.size);
     let g = land(ground, model.size);
     let feet = [0, 1].map(|side| foot_at_home(&m, &g, side, &even_at(manner.apart)));
     let hold = easy_hold(0.0, &manner);
     let pose = posed(model, Spot { x: at.x, y: at.y, z: at.z, facing: at.facing }, &hold, &[feet[0].at, feet[1].at], None, None);
-    let swings = swung(model, &pose, None, 0.0);
+    let (mut swings, mut skin, mut room, mut did) = old.map_or_else(Default::default, |w| (w.swings, w.skin, w.room, w.did));
+    did.clear();
+    swing_on(model, &pose, (&mut swings, false), 0.0, &mut room.joints);
     let follows = std::array::from_fn(|f| eased(if f == follows::HIPS || f == follows::SHOULDERS { m.facing } else if f == follows::LOW && m.crouched { 1.0 } else { 0.0 }));
-    let skin = skin_of(model, &pose.turns, pose.at[0], &swings.turns);
+    skin_into(model, (&pose.turns, pose.at[0], &swings.turns), &mut skin, &mut room.skinning);
     Walker {
         manner,
         phase: 0.0,
@@ -236,7 +247,8 @@ pub fn walker_at(at: &Mover, ground: &Ground, model: &Model, manner: Manner, see
         pose,
         hips_v: [0.0; 3],
         skin,
-        did: Vec::new(),
+        did,
+        room,
     }
 }
 pub use steps::walked;
