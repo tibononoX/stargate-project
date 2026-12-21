@@ -140,7 +140,7 @@ impl Screened {
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
-                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, self.ui.dev.0);
+                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0, size));
             }
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
@@ -150,6 +150,8 @@ impl Screened {
         }
         self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
+        // (The compass at the top of the view on foot, no screen open.)
+        self.here.compass = flown.filter(|_| self.ui.shown.is_none()).and_then(crate::whereabouts::compass_of);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));

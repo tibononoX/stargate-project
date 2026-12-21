@@ -7,7 +7,7 @@ use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
 use crate::pick::Pick;
 use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
-use crate::{Page, menu};
+use crate::Page;
 
 const NAME: f32 = 13.0 * UNIT;
 
@@ -286,9 +286,4 @@ fn list(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
         }
     });
     false
-}
-
-/// What the developer's panel and the map share: a height in the player's units.
-pub fn height(m: f64, s: &Settings) -> String {
-    menu::height(m, s.game.units)
 }

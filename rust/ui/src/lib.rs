@@ -19,7 +19,7 @@ use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId,
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{Chart, Level as MapLevel, Map};
+pub use map::{Chart, Level as MapLevel, Map, ground};
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -69,6 +69,8 @@ pub struct Here {
     pub aim: bool,
     /// A word top right (the build's, from `tools/dev.ps1`); none, nothing.
     pub toast: Option<Toast>,
+    /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
+    pub compass: Option<map::ground::Compass>,
 }
 
 /// What the screens ask of the game this frame.
@@ -85,6 +87,8 @@ pub struct Asked {
     pub dev: Vec<dev::Do>,
     /// The address book's ask.
     pub book: Option<book::Asks>,
+    /// The star map's ground, open: its view so high, dragged, back over the player.
+    pub ground: Option<map::ground::Asks>,
 }
 pub use dev::Do;
 
@@ -295,7 +299,7 @@ impl Screens {
         if here.toast != self.toasted.0 {
             self.toasted = (here.toast, input.time);
         }
-        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim;
+        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
         if !anything {
             input_cleared(input);
             return (&self.out, asked);
@@ -387,12 +391,16 @@ impl Screens {
                 if asks.book.is_some() {
                     asked.book = asks.book;
                 }
+                asked.ground = self.mapped.ground_asks.take();
                 if self.shown.is_some() {
                     self.shown = if asks.shut { None } else { Some(Shown::Map(l)) };
                 }
                 self.drawn = Some(Shown::Map(l));
             }
             None => {}
+        }
+        if let (None, Some(c)) = (self.drawn, &here.compass) {
+            map::ground::compass(ui.painter(), screen, c, self.mapped.ground.picked);
         }
         if self.drawn.is_none() {
             match &here.book {

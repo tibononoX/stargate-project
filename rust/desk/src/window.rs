@@ -326,6 +326,14 @@ impl Running {
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
+        // (The star map's ground: the rig up over him as high as asked, the view dragged or sent back over him.)
+        if let Some(f) = &mut self.flown {
+            f.walking.map = a.ground.map(|g| g.high);
+            if let Some(g) = a.ground {
+                let focal = f64::from(self.window.inner_size().width) / (2.0 * f64::from(f.wide()));
+                f.walking.panned(g.drag, g.home, focal);
+            }
+        }
         if a.changed {
             self.screened.apply(self.flown.as_mut(), self.scene.as_mut(), &self.window);
             if let Some(h) = &mut self.heard {

@@ -10,7 +10,7 @@ pub fn fits(f: &Flown) -> ui::MapLevel {
 }
 
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
-pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>, f: &Flown, dev: bool) {
+pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>, f: &Flown, (dev, size): (bool, [u32; 2])) {
     let place = f.over.place();
     let facts = &place.mapped.facts;
     let seed = facts.seed;
@@ -46,7 +46,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     }
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
     let gate_world = format!("World {}", which.seed);
-    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book });
+    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size) });
     here_is.dev = dev.then(|| {
         vec![
             format!("World {seed}, {:?}", facts.which.body),
@@ -67,3 +67,72 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     });
 }
 
+
+/// The ground's view as the game drew it: where the gate is on the window (today's mapLevels.ts `onScreen`, px), the view moved off him, how high
+/// he is over the sea. None: not up at the map.
+fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
+    let (e, _, gate) = f.walking.map_eye?;
+    let focal = f64::from(size[0]) / (2.0 * f64::from(f.wide()));
+    let (w, h) = (f64::from(size[0]), f64::from(size[1]));
+    let [sy, cy, sp, cp] = [e.yaw.sin(), e.yaw.cos(), e.pitch.sin(), e.pitch.cos()];
+    let d: [f64; 3] = core::array::from_fn(|i| gate[i] - e.at[i]);
+    let dot = |a: [f64; 3]| d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+    let z = dot([-sy * cp, -sp, -cy * cp]);
+    let gate = (z > 0.1).then(|| [(w / 2.0 + focal * dot([cy, 0.0, -sy]) / z) as f32, (h / 2.0 - focal * dot([-sy * sp, cp, -cy * sp]) / z) as f32]);
+    let feet = f.walking.feet().map_or(f.at.y, |p| p[1]);
+    Some(ui::ground::Seen { gate, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
+}
+
+/// The compass on foot: where the view looks, degrees from the north, and the gate's way and how far along the ground (today's mapLevels.ts
+/// `lookAt`, `bearingOf`, `wayTowards`; the planet turns about the map's up).
+pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
+    let at = f.walking.drawn.filter(|_| f.walks && !f.seated)?;
+    let place = f.over.place();
+    let frame = world::sky::frame_at(at.up);
+    let l = [-at.yaw.sin() * at.pitch.cos(), -at.pitch.sin(), -at.yaw.cos() * at.pitch.cos()];
+    let looks: [f64; 3] = core::array::from_fn(|i| frame[0][i] * l[0] + frame[1][i] * l[1] + frame[2][i] * l[2]);
+    let way = unit(place.globe.to_map(at.up));
+    let gate = unit(place.gate.place.up);
+    let axis = [0.0, 1.0, 0.0];
+    let heading = bearing_of(way, place.globe.to_map(looks), axis);
+    let along: [f64; 3] = core::array::from_fn(|i| gate[i] - way[i] * dot3(way, gate));
+    let distance = f.over.radius() * length3(cross3(way, gate)).atan2(dot3(way, gate));
+    Some(ui::ground::Compass { heading, gate: Some((bearing_of(way, along, axis), distance)) })
+}
+fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn cross3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+fn length3(a: [f64; 3]) -> f64 {
+    dot3(a, a).sqrt()
+}
+fn unit(a: [f64; 3]) -> [f64; 3] {
+    let l = length3(a);
+    if l == 0.0 { a } else { a.map(|v| v / l) }
+}
+/// How far round from the north a direction goes along the ground at `way`, degrees, 0 to 360, 90 the east (mapLevels.ts `bearingOf`, `northAt`).
+fn bearing_of(way: [f64; 3], dir: [f64; 3], axis: [f64; 3]) -> f64 {
+    let k = dot3(way, axis);
+    let n: [f64; 3] = core::array::from_fn(|i| axis[i] - way[i] * k);
+    // (At a pole every way is south, or north: one picked.)
+    let n = if length3(n) < 1e-9 { unit(cross3(way, [1.0, 0.0, 0.0])) } else { unit(n) };
+    let e = cross3(n, way);
+    (dot3(dir, e).atan2(dot3(dir, n)).to_degrees() + 360.0) % 360.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bearings_as_today_s() {
+        // (On the equator, under the planet's turning about y: the north up the axis, the east the way it turns.)
+        let way = [1.0, 0.0, 0.0];
+        let axis = [0.0, 1.0, 0.0];
+        assert!((bearing_of(way, [0.0, 1.0, 0.0], axis) - 0.0).abs() < 1e-9);
+        assert!((bearing_of(way, cross3([0.0, 1.0, 0.0], way), axis) - 90.0).abs() < 1e-9);
+        assert!((bearing_of(way, [0.0, -1.0, 0.0], axis) - 180.0).abs() < 1e-9);
+    }
+}
