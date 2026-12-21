@@ -240,6 +240,8 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
     let bottom = top + 20.0;
     let shown = |a: f32| look::faded(Color32::WHITE, 0.7 * a);
     let font = |px: f32| FontId::new(px, egui::FontFamily::Proportional);
+    // (A faint dark under it, fainter than the menus', for its marks to read over a bright sky or fog: the owner, 2026-12-21.)
+    look::shade(p, Rect::from_center_size(pos2(screen.center().x, top + 16.0), egui::vec2(WIDE * 1.6, 100.0)), 0.24);
     // (Its marks: every 5°, a figure every 15°, the four points and the four between them named; faded at its two ends.)
     for i in 0..72 {
         let deg = f64::from(i * 5);

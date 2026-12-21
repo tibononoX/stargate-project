@@ -241,6 +241,29 @@ pub fn vignette(p: &egui::Painter, screen: Rect, open: f32) {
     p.add(Shape::mesh(m));
 }
 
+/// A soft dark round a middle, in `r`: `dark` at its middle, none at its edge (an ellipse filling it), eased: no seams. Under the compass, so
+/// its marks read over a bright sky or fog.
+pub fn shade(p: &egui::Painter, r: Rect, dark: f32) {
+    const ACROSS: u32 = 24;
+    const DOWN: u32 = 8;
+    let mut m = egui::Mesh::default();
+    for j in 0..=DOWN {
+        for i in 0..=ACROSS {
+            let (u, v) = (i as f32 / ACROSS as f32 * 2.0 - 1.0, j as f32 / DOWN as f32 * 2.0 - 1.0);
+            let t = (1.0 - (u * u + v * v).sqrt()).clamp(0.0, 1.0);
+            m.colored_vertex(pos2(r.left() + r.width() * (u + 1.0) / 2.0, r.top() + r.height() * (v + 1.0) / 2.0), faded(GROUND, dark * t * t * (3.0 - 2.0 * t)));
+        }
+    }
+    let at = |i: u32, j: u32| j * (ACROSS + 1) + i;
+    for j in 0..DOWN {
+        for i in 0..ACROSS {
+            m.add_triangle(at(i, j), at(i + 1, j), at(i, j + 1));
+            m.add_triangle(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+        }
+    }
+    p.add(Shape::mesh(m));
+}
+
 /// A heading: small, blue, after a lime square.
 pub fn heading(ui: &mut Ui, text: &str) {
     let font = titled(0.82);
