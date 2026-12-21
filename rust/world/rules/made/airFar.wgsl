@@ -80,7 +80,7 @@ if (moons == 5 && fr.u_bodyLight[5].w > 0.0) {
     before = to;
     let r: f32 = length(at);
     let high: f32 = r - 1.0;
-    let n: vec4f = densities(high);
+    let n: vec4f = placedDensities(at, high);
     let sg: vec3f = fr.u_gasScatters * n.x;
     let sd: vec3f = fr.u_dustScatters * n.y;
     let sh: vec3f = fr.u_hazeScatters * n.z;

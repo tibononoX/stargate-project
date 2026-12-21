@@ -17,6 +17,8 @@ const HIGH = [
   ['  let steep: f32 = smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_));', '  let steep: f32 = max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));'],
   ['  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;',
    '  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);'],
+  // (And its haze and dust by place, B2: the far air's steps read the climate where they are.)
+  ['    let n: vec4f = densities(high);\n    let sg: vec3f = fr.u_gasScatters * n.x;', '    let n: vec4f = placedDensities(at, high);\n    let sg: vec3f = fr.u_gasScatters * n.x;'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

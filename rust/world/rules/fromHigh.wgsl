@@ -26,3 +26,23 @@ fn hiddenShade(mountains: f32, sun: f32, px: f32) -> f32 {
   let a: f32 = mu / sqrt(1.0 - mu * mu) / max(1.4142 * spread, 1e-4);
   return select((3.535 * a + 2.181 * a * a) / (1.0 + 2.276 * a + 2.577 * a * a), 1.0, a >= 1.6);
 }
+
+// Haze by place (part 11, B2), behind the same switch: one air lies over the world, its gases, dust and haze its own; how much haze and dust there is
+// where a ray goes follows the climate there, as the Earth's does. Warm air holds more water (some 7 % more a degree, Clausius and Clapeyron's), and
+// haze grows on it where it is wet: thick and white over warm seas and wet lowland, thin over cold ground; over warm dry land, dust in its place
+// (tan). Its height is the world's own: it lies low, the peaks out of it. The world's own amounts are those of a mild, wet place (15 °C, rain
+// enough): elsewhere so many times them.
+fn placedDensities(at: vec3f, high: f32) -> vec4f {
+  var n: vec4f = densities(high);
+  if (fr.u_globe.w < 1.5) {
+    return n;
+  }
+  let d: vec3f = fr.u_toMap * normalize(at);
+  let m: vec4f = look_u_map(d, 0.0);
+  let k: vec4f = look_u_climate(d, 0.0);
+  let wets: f32 = m.z / max(0.02, 0.02 * m.y + k.y);
+  let vapour: f32 = exp(0.07 * (clamp(m.y, -30.0, 35.0) - 15.0));
+  n.z *= clamp(mix(0.5, 1.0, smoothstep(0.3, 1.5, wets)) * vapour, 0.25, 2.5);
+  n.y *= 1.0 + 2.0 * (1.0 - smoothstep(0.4, 1.0, wets)) * smoothstep(5.0, 20.0, m.y);
+  return n;
+}
