@@ -19,7 +19,7 @@ use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId,
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{Body, Chart, Galaxy, Level as MapLevel, Map};
+pub use map::{Chart, Level as MapLevel, Map};
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -59,6 +59,8 @@ pub struct Here {
     pub hints: Vec<(String, &'static str)>,
     /// What the star map shows; none, no map yet.
     pub map: Option<Map>,
+    /// The star map's level that fits where one is.
+    pub fits: Option<MapLevel>,
     /// The developer's panel's figures, a line each; none in a game for players.
     pub dev: Option<Vec<String>>,
     /// The address book, open; none, shut.
@@ -137,6 +139,10 @@ pub struct Screens {
     raw: RawInput,
     /// The address book was open at the last frame; its search; it was being typed in.
     booked: bool,
+    /// What the star map keeps while it is open.
+    mapped: map::State,
+    /// The map's level that fits where one is, as last told.
+    fits: MapLevel,
     query: String,
     typing: bool,
 }
@@ -156,6 +162,8 @@ impl Screens {
             paged: 0.0,
             page: Page::Game,
             booked: false,
+            mapped: map::State::default(),
+            fits: MapLevel::System,
             query: String::new(),
             typing: false,
             dev: (false, dev),
@@ -179,6 +187,9 @@ impl Screens {
 
     /// A screen opened, or another, or none.
     pub fn show(&mut self, s: Option<Shown>) {
+        if matches!(s, Some(Shown::Map(_))) && !matches!(self.shown, Some(Shown::Map(_))) {
+            self.mapped.opened();
+        }
         if s.is_some() {
             self.drawn = s;
         }
@@ -202,8 +213,16 @@ impl Screens {
             (_, "F3") if self.dev.1 => self.dev.0 = !self.dev.0,
             (None, "Escape") => self.show(Some(Shown::Paused)),
             (Some(Shown::Options(_)), "Escape") => self.show(Some(Shown::Paused)),
+            // (In the map, Esc goes back a step first.)
+            (Some(Shown::Map(mut l)), "Escape") => {
+                if self.mapped.back(&mut l) {
+                    (self.shown, self.drawn) = (Some(Shown::Map(l)), Some(Shown::Map(l)));
+                } else {
+                    self.show(None);
+                }
+            }
             (Some(_), "Escape") => self.show(None),
-            (None, _) if Some(k) == map => self.show(Some(Shown::Map(MapLevel::System))),
+            (None, _) if Some(k) == map => self.show(Some(Shown::Map(self.fits))),
             (Some(Shown::Map(_)), _) if Some(k) == map => self.show(None),
             _ => return false,
         }
@@ -222,6 +241,7 @@ impl Screens {
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
         let mut asked = Asked::default();
+        self.fits = here.fits.unwrap_or(MapLevel::System);
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
         let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.sticks, input.moved);
@@ -240,7 +260,16 @@ impl Screens {
                 if self.typing && here.book.is_some() {
                     continue;
                 }
-                self.keyed(*k);
+                if !self.keyed(*k) && matches!(self.shown, Some(Shown::Map(_))) {
+                    self.mapped.keys.push(k.code().to_string());
+                }
+            }
+            for (k, down) in &input.keys {
+                match k.code() {
+                    "ShiftLeft" | "ShiftRight" => self.mapped.shift = *down,
+                    "ControlLeft" | "ControlRight" => self.mapped.ctrl = *down,
+                    _ => {}
+                }
             }
         }
         self.booked = here.book.is_some() && self.shown.is_none();
@@ -345,9 +374,14 @@ impl Screens {
             }
             Some(Shown::Map(level)) => {
                 let mut l = level;
-                map::shown(ui, screen, (self.open, words), here.map.as_ref(), &mut l, &self.settings);
+                let fits = here.fits;
+                let (asks, changed) = map::shown(ui, screen, (self.open, words, self.last), here.map.as_ref(), (&mut l, fits), &mut self.settings, &mut self.mapped);
+                asked.changed |= changed;
+                if asks.book.is_some() {
+                    asked.book = asks.book;
+                }
                 if self.shown.is_some() {
-                    self.shown = Some(Shown::Map(l));
+                    self.shown = if asks.shut { None } else { Some(Shown::Map(l)) };
                 }
                 self.drawn = Some(Shown::Map(l));
             }
@@ -374,7 +408,7 @@ impl Screens {
             _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],
             Some(Shown::Paused) => &[("Esc", "Resume")],
             Some(Shown::Options(_)) => &[("Esc", "Back")],
-            Some(Shown::Map(_)) => &[("Esc", "Close the map")],
+            Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
             None if here.book.is_some() => &[("Esc", "Close the address book")],
             None => &[],
         };

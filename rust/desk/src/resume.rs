@@ -80,7 +80,7 @@ fn shown_named(s: Shown) -> String {
     match s {
         Shown::Paused => "paused".into(),
         Shown::Options(p) => format!("options {}", p.name()),
-        Shown::Map(l) => format!("map {}", ["planet", "system", "galaxy"][l as usize]),
+        Shown::Map(l) => format!("map {}", ["ground", "planet", "system", "galaxy"][l as usize]),
     }
 }
 /// `paused`, `options sound`, `map galaxy` (`:` for the space on the command line).
@@ -90,7 +90,7 @@ pub(crate) fn shown_of(text: &str) -> Option<Shown> {
     match what {
         "paused" => Some(Shown::Paused),
         "options" => Page::ALL.into_iter().find(|p| p.name().to_lowercase() == which).map(Shown::Options),
-        "map" => [MapLevel::Planet, MapLevel::System, MapLevel::Galaxy].into_iter().find(|l| shown_named(Shown::Map(*l)) == text).map(Shown::Map),
+        "map" => [MapLevel::Ground, MapLevel::Planet, MapLevel::System, MapLevel::Galaxy].into_iter().find(|l| shown_named(Shown::Map(*l)) == text).map(Shown::Map),
         _ => None,
     }
 }

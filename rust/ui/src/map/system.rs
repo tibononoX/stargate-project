@@ -1,0 +1,786 @@
+//! The Planet and Star system levels: one map drawn in 3D, the star system as `laid` has it, each body lit by its star. The Planet level is the
+//! same map framed close on the body picked; the Star system level the whole of it. Its tools over it (Bodies, Whole system, Habitable zone,
+//! True scale; Set destination in another world's system), its clock below, a body's card at its right.
+use std::sync::Arc;
+
+use egui::{Align2, Color32, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use rules::bodies::{Role, SystemBodies};
+use rules::moons::AU_KM;
+
+use super::clock::{self, Clock};
+use super::laid::{self, Laid};
+use super::view::{self, Eased, Seen, V};
+use crate::look::{self, AMBER, CYAN, GREEN, LINE, SECOND, TEXT, UNIT};
+
+const LS_KM: f64 = 299_792.458;
+pub const LY_KM: f64 = 9.460_730_472_580_8e12;
+
+/// A distance across a system: km up to 5 light-seconds, then light-seconds, then light-years from a tenth of one; no AU.
+pub fn distance(km: f64) -> String {
+    if km < 5.0 * LS_KM {
+        format!("{} km", grouped(km))
+    } else if km < 0.1 * LY_KM {
+        format!("{} ls", grouped(km / LS_KM))
+    } else {
+        format!("{:.2} ly", km / LY_KM)
+    }
+}
+/// A whole number with its thousands apart.
+pub fn grouped(v: f64) -> String {
+    let s = format!("{:.0}", v.abs());
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    if v < 0.0 { format!("-{out}") } else { out }
+}
+fn colour32(c: [f32; 3]) -> Color32 {
+    Color32::from_rgb((c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8)
+}
+
+/// What the map is asked from here: up to the galaxy, down to the ground, an address lit on the DHD (or cleared).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Went {
+    Galaxy,
+    Ground,
+    Pick(u32),
+}
+
+/// What the map is told each frame.
+pub struct Told<'a> {
+    /// The gate's world's name.
+    pub world: &'a str,
+    /// The scene's moment, ms.
+    pub now: f64,
+    /// The body whose pull holds the player, in their own system.
+    pub on: Option<usize>,
+    pub chart: Option<&'a super::Chart>,
+    pub keys: &'a [String],
+    pub shift: bool,
+    pub ctrl: bool,
+    pub dt: f64,
+    pub still: bool,
+    /// The address lit on the DHD.
+    pub lit: Option<u32>,
+}
+
+/// A system as the map has it, kept while it is shown.
+pub struct Sys {
+    pub seed: u32,
+    pub b: Arc<SystemBodies>,
+    pub up: Vec<Option<usize>>,
+    /// The one the player is in.
+    pub own: bool,
+    pub picked: Option<usize>,
+    pub hovered: Option<usize>,
+    pub cam: Eased,
+    /// True scale asked, and how far it has eased to it.
+    pub truth: (bool, f64),
+    pub zone: bool,
+    pub list: bool,
+    pub clock: Clock,
+    /// Slid aside from the body picked.
+    aside: V,
+    laid: Laid,
+    /// Framed on the gate's world: turned to where one is, once.
+    faced: bool,
+}
+
+impl Sys {
+    pub fn new(seed: u32, b: Arc<SystemBodies>, own: bool) -> Sys {
+        let up = laid::parents(&b);
+        let laid = laid::laid(&b, &up, 0.0, 0.0);
+        let mut s = Sys {
+            seed,
+            b,
+            up,
+            own,
+            picked: None,
+            hovered: None,
+            cam: Eased::default(),
+            truth: (false, 0.0),
+            zone: false,
+            list: false,
+            clock: Clock::default(),
+            aside: [0.0; 3],
+            laid,
+            faced: false,
+        };
+        s.whole();
+        s.cam.now = s.cam.to;
+        s
+    }
+    pub fn gate(&self) -> usize {
+        self.b.bodies.iter().position(|x| x.gate).unwrap_or(0)
+    }
+    /// Round a star, or round the middle.
+    fn of_a_star(&self, i: usize) -> bool {
+        self.up[i].is_none_or(|p| self.b.bodies[p].role == Role::Star)
+    }
+    /// How far out its planets go, on the map.
+    fn extent(&self) -> f64 {
+        (0..self.b.bodies.len()).filter(|i| self.of_a_star(*i)).map(|i| view::length(self.laid.at[i])).fold(0.05, f64::max)
+    }
+    /// The whole system.
+    pub fn whole(&mut self) {
+        (self.picked, self.aside, self.faced) = (None, [0.0; 3], false);
+        self.cam.to.at = [0.0; 3];
+        self.cam.to.far = self.extent() * 2.3;
+        self.cam.to.pitch = self.cam.to.pitch.max(0.35);
+    }
+    /// A body picked: the camera flies to it.
+    pub fn pick(&mut self, i: usize) {
+        (self.picked, self.aside, self.faced) = (Some(i), [0.0; 3], false);
+        self.cam.to.far = self.laid.size[i] * 7.0;
+    }
+    /// Up a step: to what it goes round (a planet, not a star), else the whole system. False: there was none to go up from.
+    pub fn up_a_step(&mut self) -> bool {
+        let Some(i) = self.picked else { return false };
+        match self.up[i].filter(|p| self.b.bodies[*p].role != Role::Star) {
+            Some(p) => self.pick(p),
+            None => self.whole(),
+        }
+        true
+    }
+    fn siblings(&self, i: usize) -> Vec<usize> {
+        (0..self.b.bodies.len()).filter(|k| self.up[*k] == self.up[i] && self.b.bodies[*k].role == self.b.bodies[i].role).collect()
+    }
+    fn children(&self, i: usize) -> Vec<usize> {
+        let mut kids: Vec<usize> = (0..self.b.bodies.len()).filter(|k| self.up[*k] == Some(i)).collect();
+        kids.sort_by_key(|k| self.b.bodies[*k].order);
+        kids
+    }
+    fn moons(&self, i: usize) -> Vec<usize> {
+        self.children(i).into_iter().filter(|k| self.b.bodies[*k].role == Role::Moon).collect()
+    }
+    /// The slowest of its bodies to go round, s of the game's clock.
+    fn slowest(&self) -> f64 {
+        self.b.bodies.iter().filter_map(|x| x.orbit.as_ref()).map(|o| o.hours * 3600.0).filter(|h| h.is_finite()).fold(0.0, f64::max)
+    }
+    pub fn name(&self, i: usize, world: &str) -> String {
+        laid::name(&self.b, &self.up, i, world)
+    }
+    /// The body picked, as the level it makes: framed on one, or the whole system.
+    pub fn framed(&self) -> bool {
+        self.picked.is_some()
+    }
+
+    fn keyed(&mut self, t: &Told) {
+        let top = clock::top(self.slowest());
+        for k in t.keys {
+            match k.as_str() {
+                "ArrowLeft" | "ArrowRight" => match self.picked {
+                    Some(i) => {
+                        let s = self.siblings(i);
+                        let at = s.iter().position(|k| *k == i).unwrap_or(0) as i32;
+                        let to = (at + if k == "ArrowLeft" { -1 } else { 1 }).rem_euclid(s.len() as i32);
+                        self.pick(s[to as usize]);
+                    }
+                    None => self.pick(self.gate()),
+                },
+                "ArrowUp" => {
+                    self.up_a_step();
+                }
+                "ArrowDown" => match self.picked {
+                    Some(i) => {
+                        if let Some(m) = self.moons(i).first() {
+                            self.pick(*m);
+                        }
+                    }
+                    None => self.pick(self.gate()),
+                },
+                "Home" => self.whole(),
+                "Equal" | "NumpadAdd" => self.cam.to.far /= 1.25,
+                "Minus" | "NumpadSubtract" => self.cam.to.far *= 1.25,
+                "Space" => self.clock.stop_or_run(t.now),
+                "KeyN" => self.clock.back_to_now(),
+                "BracketRight" => self.clock.faster(t.now, top),
+                "BracketLeft" => self.clock.slower(t.now, top),
+                _ => {}
+            }
+        }
+    }
+
+    /// The map drawn in `r`, its tools over it. What is asked of the map.
+    pub fn drawn(&mut self, ui: &mut Ui, r: Rect, t: &Told) -> Option<Went> {
+        let mut went = None;
+        self.keyed(t);
+        let moment = self.clock.step(t.now, t.dt);
+        let goal = if self.truth.0 { 1.0 } else { 0.0 };
+        self.truth.1 = if t.still { goal } else { self.truth.1 + (goal - self.truth.1).clamp(-t.dt, t.dt) };
+        let truth = smooth(self.truth.1);
+        self.laid = laid::laid(&self.b, &self.up, moment, truth);
+        if let Some(i) = self.picked {
+            self.cam.to.at = view::add(self.laid.at[i], self.aside);
+            self.cam.to.far = self.cam.to.far.max(self.laid.size[i] * 1.6);
+            // (Framed on the gate's world, it turns to face where one is, once.)
+            if !self.faced && self.own && Some(i) == t.on {
+                if let Some(d) = t.chart.and_then(|c| c.here.or(c.gate)).map(|ll| self.on_ball(i, ll, moment)) {
+                    self.cam.to.facing(d);
+                }
+                self.faced = true;
+            }
+        }
+        // (The mouse.)
+        let response = ui.interact(r, egui::Id::NULL.with("system map"), Sense::click_and_drag());
+        let by = response.drag_delta();
+        if response.dragged_by(egui::PointerButton::Secondary) || (response.dragged_by(egui::PointerButton::Primary) && t.shift) {
+            let before = self.cam.to.at;
+            self.cam.to.slid(by, r.height());
+            let moved = view::sub(self.cam.to.at, before);
+            self.aside = view::add(self.aside, moved);
+            self.cam.now.at = view::add(self.cam.now.at, moved);
+        } else if response.dragged_by(egui::PointerButton::Primary) {
+            self.cam.to.turned(by);
+            (self.cam.now.yaw, self.cam.now.pitch) = (self.cam.to.yaw, self.cam.to.pitch);
+        }
+        let wheel = super::wheel(ui);
+        self.cam.step(t.dt, t.still);
+        let seen = Seen::of(&self.cam.now, r);
+        let n = self.b.bodies.len();
+        let shown: Vec<Option<(Pos2, f64, f32)>> = (0..n)
+            .map(|i| {
+                let (p, ahead) = seen.point(self.laid.at[i])?;
+                let least = if self.b.bodies[i].role == Role::Star { 3.0 } else { 2.0 };
+                Some((p, ahead, seen.size(self.laid.size[i], ahead).max(least)))
+            })
+            .collect();
+        let pointer = response.hover_pos();
+        self.hovered = pointer.and_then(|q| {
+            (0..n)
+                .filter_map(|i| shown[i].filter(|(p, _, px)| (*p - q).length() <= px.max(7.0)).map(|(_, a, _)| (i, a)))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(i, _)| i)
+        });
+        if wheel != 0.0 && response.hovered() {
+            let notches = f64::from(wheel) * if t.ctrl { 3.0 } else { 1.0 };
+            self.cam.to.far /= 1.25f64.powf(notches);
+            if wheel > 0.0
+                && self.picked.is_none()
+                && let Some(h) = self.hovered
+            {
+                self.pick(h);
+            }
+            match self.picked {
+                Some(i) if wheel < 0.0 && self.cam.to.far > self.laid.size[i] * 80.0 => {
+                    let far = self.cam.to.far;
+                    self.up_a_step();
+                    self.cam.to.far = self.cam.to.far.max(far);
+                }
+                None if wheel < 0.0 && self.cam.to.far > self.extent() * 9.0 => went = Some(Went::Galaxy),
+                _ => {}
+            }
+        }
+        if response.clicked() {
+            match self.hovered {
+                Some(h) => self.pick(h),
+                None if self.picked.is_some() => self.whole(),
+                None => {}
+            }
+        }
+        if response.hovered() && self.hovered.is_some() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        let p = ui.painter_at(r);
+        self.paint(&p, &seen, &shown, moment, t);
+        if let Some(w) = self.you(ui, &p, &seen, &shown, moment, t) {
+            went = Some(w);
+        }
+        went = self.tools(ui, r, t).or(went);
+        if self.list {
+            self.listed(ui, r, t);
+        }
+        if let Some(i) = self.picked {
+            self.card(ui, r, i, t);
+        }
+        self.clocked(ui, r, t);
+        went
+    }
+
+    /// A point of a body's ball at latitude and longitude (degrees), from its middle, unit: its pole and its zero meridian as the rules turn them.
+    fn on_ball(&self, i: usize, [lat, lon]: [f64; 2], now: f64) -> V {
+        let x = &self.b.bodies[i];
+        let (m, a) = (x.facing(now), x.axis);
+        let e = view::cross(a, m);
+        let (la, lo) = (lat.to_radians(), lon.to_radians());
+        view::add(view::scale(view::add(view::scale(m, lo.cos()), view::scale(e, lo.sin())), la.cos()), view::scale(a, la.sin()))
+    }
+
+    fn paint(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, t: &Told) {
+        let truth = smooth(self.truth.1);
+        // (Where water could be liquid round its star: from the square root of its light over 1.1 to over 0.53, AU.)
+        if self.zone
+            && let Some(s) = self.b.bodies.iter().find_map(|x| x.star.as_ref())
+        {
+            {
+                let mid = self.b.bodies.iter().position(|x| x.role == Role::Star).map_or([0.0; 3], |i| self.laid.at[i]);
+                let read = |d: f64| d.sqrt() + (d - d.sqrt()) * truth;
+                let (a, b) = (read((s.luminosity / 1.1).sqrt()), read((s.luminosity / 0.53).sqrt()));
+                let ring = |d: f64, k: usize| {
+                    let w = k as f64 * std::f64::consts::TAU / 96.0;
+                    view::add(mid, [d * w.cos(), d * w.sin(), 0.0])
+                };
+                let mut mesh = Mesh::default();
+                let fill = look::faded(GREEN, 0.12);
+                for k in 0..96 {
+                    if let [Some(q0), Some(q1), Some(q2), Some(q3)] = [ring(a, k), ring(b, k), ring(b, k + 1), ring(a, k + 1)].map(|v| seen.point(v)) {
+                        let at = mesh.vertices.len() as u32;
+                        for q in [q0, q1, q2, q3] {
+                            mesh.colored_vertex(q.0, fill);
+                        }
+                        mesh.add_triangle(at, at + 1, at + 2);
+                        mesh.add_triangle(at, at + 2, at + 3);
+                    }
+                }
+                p.add(Shape::mesh(mesh));
+                for d in [a, b] {
+                    line(p, seen, &(0..=96).map(|k| ring(d, k)).collect::<Vec<_>>(), look::faded(GREEN, 0.35), 1.0);
+                }
+            }
+        }
+        // (The orbits: the planets', and a body's moons' once they are spread wide enough to be told apart.)
+        for i in 0..self.b.bodies.len() {
+            let wide = |parent: usize| shown[parent].is_some_and(|(_, ahead, _)| seen.size(view::length(view::sub(self.laid.at[i], self.laid.at[parent])), ahead) > 14.0);
+            if self.b.bodies[i].role == Role::Star || !(self.of_a_star(i) || self.up[i].is_some_and(wide)) {
+                continue;
+            }
+            let bright = self.picked == Some(i) || self.b.bodies[i].gate;
+            let c = look::faded(if bright { CYAN } else { LINE }, if bright { 0.55 } else { 0.28 });
+            line(p, seen, &laid::orbit(&self.b, &self.up, &self.laid, i, truth), c, 1.0);
+        }
+        // (The bodies, the farthest first, each lit from its system's first star.)
+        let star = self.b.bodies.iter().position(|x| x.role == Role::Star);
+        let mut order: Vec<usize> = (0..self.b.bodies.len()).filter(|i| shown[*i].is_some()).collect();
+        order.sort_by(|a, b| shown[*b].map_or(0.0, |s| s.1).total_cmp(&shown[*a].map_or(0.0, |s| s.1)));
+        for i in order {
+            let Some((at, _, px)) = shown[i] else { continue };
+            let x = &self.b.bodies[i];
+            let c = laid::colour(x);
+            if x.role == Role::Star {
+                let glow = colour32(c);
+                for (k, a) in [(3.0, 0.06), (2.0, 0.12), (1.4, 0.25)] {
+                    p.circle_filled(at, px * k, look::faded(glow, a));
+                }
+                p.circle_filled(at, px, glow);
+                continue;
+            }
+            let light = star.filter(|s| *s != i).map(|s| seen.turned(view::unit(view::sub(self.laid.at[s], self.laid.at[i]))));
+            rings(p, seen, x, self.laid.at[i], self.laid.size[i]);
+            ball(p, at, px, c, light);
+        }
+        // (The gate's mark on its world's ball, on the side facing the view, once the ball is drawn 14 px wide or more.)
+        let g = self.gate();
+        if let (true, Some((at, _, px)), Some(ll)) = (self.own, shown[g], t.chart.and_then(|c| c.gate)) {
+            let d = seen.turned(self.on_ball(g, ll, now));
+            if px >= 7.0 && d[2] > 0.0 {
+                let q = at + vec2(d[0] as f32, -d[1] as f32) * px;
+                p.circle_filled(q, 0.42 * UNIT, Color32::from_rgb(0x14, 0x1c, 0x24));
+                p.circle_filled(q, 0.24 * UNIT, look::BLUE);
+                for k in 0..9 {
+                    let a = k as f32 / 9.0 * std::f32::consts::TAU;
+                    p.circle_filled(q + vec2(a.cos(), a.sin()) * 0.36 * UNIT, 1.4, AMBER);
+                }
+            }
+        }
+        self.names(p, seen, shown, t);
+    }
+
+    fn names(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], t: &Told) {
+        let g = self.gate();
+        // (Their names, never over one another: the one picked, the one pointed at, the gate's world, the stars; then, on a map big enough, the
+        // planets, and the moons of a body drawn big or picked.)
+        let mut names: Vec<usize> = [self.picked, self.hovered, Some(g)].into_iter().flatten().collect();
+        let big = seen.r.width() > 700.0;
+        for i in 0..self.b.bodies.len() {
+            let x = &self.b.bodies[i];
+            let planet = big && self.of_a_star(i) && x.role != Role::Star;
+            let moon = self.up[i].is_some_and(|q| self.b.bodies[q].role != Role::Star && (self.picked == Some(q) || shown[q].is_some_and(|s| s.2 > 24.0)));
+            if planet || moon || x.role == Role::Star {
+                names.push(i);
+            }
+        }
+        // (Not under the tools.)
+        let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.55, 7.5 * UNIT))];
+        for i in names {
+            let Some((at, _, px)) = shown[i] else { continue };
+            let x = &self.b.bodies[i];
+            let colour = if self.picked == Some(i) {
+                CYAN
+            } else if x.gate {
+                GREEN
+            } else if self.hovered == Some(i) {
+                TEXT
+            } else {
+                SECOND
+            };
+            let galley = p.layout_no_wrap(self.name(i, t.world), look::read(if x.gate { 0.95 } else { 0.85 }), colour);
+            let place = Rect::from_min_size(at + vec2(px + 5.0, -galley.size().y * 0.5), galley.size());
+            if taken.iter().any(|t| t.expand(2.0).intersects(place)) || !seen.r.intersects(place) {
+                continue;
+            }
+            taken.push(place);
+            p.galley(place.min, galley, colour);
+        }
+    }
+
+    /// The player's dot where they are, on their world's ball when it is drawn big enough, else by it; kept in at the view's edge with an arrow
+    /// the way it lies. A click on it: down to the ground.
+    fn you(&self, ui: &Ui, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, t: &Told) -> Option<Went> {
+        let i = t.on.filter(|_| self.own)?;
+        let r = seen.r;
+        let mut at = match (shown[i], t.chart.and_then(|c| c.here)) {
+            (Some((at, _, px)), Some(ll)) if px >= 7.0 => {
+                let d = seen.turned(self.on_ball(i, ll, now));
+                if d[2] <= 0.0 {
+                    return None;
+                }
+                at + vec2(d[0] as f32, -d[1] as f32) * px
+            }
+            (Some((at, _, px)), _) => at + vec2(0.0, -px - 6.0),
+            (None, _) => {
+                let d = seen.turned(view::sub(self.laid.at[i], seen.eye()));
+                r.center() + vec2(d[0] as f32, -d[1] as f32).normalized() * r.width()
+            }
+        };
+        let inner = r.shrink(16.0);
+        if !inner.contains(at) {
+            let from = r.center();
+            let d = at - from;
+            let k = (inner.width() * 0.5 / d.x.abs().max(1e-3)).min(inner.height() * 0.5 / d.y.abs().max(1e-3));
+            at = from + d * k.min(1.0);
+            let dir = d.normalized();
+            p.add(Shape::convex_polygon(vec![at + dir * 10.0, at + dir.rot90() * 4.0, at - dir.rot90() * 4.0], AMBER, Stroke::NONE));
+        }
+        p.circle_filled(at, 4.5, Color32::WHITE);
+        p.circle_filled(at, 3.4, AMBER);
+        let name = self.name(i, t.world);
+        let hit = ui.interact(Rect::from_center_size(at, vec2(14.0, 14.0)), egui::Id::NULL.with("map you"), Sense::click()).on_hover_text(format!("You: in the pull of {name}"));
+        hit.clicked().then_some(Went::Ground)
+    }
+
+    /// The tools over the map, and the line naming the body whose pull holds the player.
+    fn tools(&mut self, ui: &mut Ui, r: Rect, t: &Told) -> Option<Went> {
+        let mut went = None;
+        ui.scope_builder(UiBuilder::new().max_rect(Rect::from_min_size(r.min + vec2(UNIT, 4.5 * UNIT), vec2(r.width() * 0.6, 5.0 * UNIT))), |ui| {
+            ui.horizontal(|ui| {
+                if look::button(ui, "Bodies", true, self.list).clicked() {
+                    self.list = !self.list;
+                }
+                if self.picked.is_some() && look::button(ui, "Whole system", true, false).clicked() {
+                    self.whole();
+                }
+                if look::button(ui, "Habitable zone", true, self.zone).on_hover_text("Where water could be liquid, round its star").clicked() {
+                    self.zone = !self.zone;
+                }
+                let tip = "Distances and sizes as they really are; a body never smaller than a dot";
+                if look::button(ui, "True scale", true, self.truth.0).on_hover_text(tip).clicked() {
+                    self.truth.0 = !self.truth.0;
+                }
+                if !self.own {
+                    let set = t.lit == Some(self.seed);
+                    if look::button(ui, if set { "Destination set" } else { "Set destination" }, true, set).clicked() {
+                        went = Some(Went::Pick(self.seed));
+                    }
+                }
+            });
+            if let Some(i) = t.on.filter(|_| self.own) {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(format!("In the pull of {}", self.name(i, t.world))).font(look::read(0.9)).color(SECOND));
+                    look::help(ui, "The body whose pull holds you: the one you stand on or fly round. The orange dot is you; a click on it takes you down to the ground.");
+                });
+            }
+        });
+        went
+    }
+
+    /// Every body, nested under what it goes round: the stars, the planets from the star out; the moons of the one picked and of the gate's world.
+    fn listed(&mut self, ui: &mut Ui, r: Rect, t: &Told) {
+        let room = Rect::from_min_size(r.min + vec2(UNIT, 9.0 * UNIT), vec2(17.0 * UNIT, (r.height() - 15.0 * UNIT).max(8.0 * UNIT)));
+        let behind = ui.painter().add(Shape::Noop);
+        let mut rows: Vec<(usize, usize)> = Vec::new();
+        let mut stack: Vec<(usize, usize)> = (0..self.b.bodies.len()).filter(|i| self.up[*i].is_none()).rev().map(|i| (i, 0)).collect();
+        while let Some((i, depth)) = stack.pop() {
+            rows.push((i, depth));
+            let x = &self.b.bodies[i];
+            let open = x.role == Role::Star || x.gate || self.picked == Some(i) || self.picked.is_some_and(|k| self.up[k] == Some(i));
+            if open {
+                stack.extend(self.children(i).into_iter().rev().map(|k| (k, depth + 1)));
+            }
+        }
+        let mut picked = None;
+        let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(0.8 * UNIT)), |ui| {
+            egui::ScrollArea::vertical().max_height(room.height() - 1.6 * UNIT).show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.2 * UNIT;
+                for (i, depth) in rows {
+                    let x = &self.b.bodies[i];
+                    let (row, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.7 * UNIT), Sense::click());
+                    let p = ui.painter();
+                    if response.hovered() || self.picked == Some(i) {
+                        p.rect_filled(row, 0.0, if self.picked == Some(i) { look::CHOSEN } else { look::DEEP });
+                    }
+                    let left = row.left() + (0.6 + depth as f32 * 0.9) * UNIT;
+                    p.circle_filled(pos2(left, row.center().y), 0.28 * UNIT, colour32(laid::colour(x)));
+                    let name = p.text(pos2(left + 0.6 * UNIT, row.center().y), Align2::LEFT_CENTER, self.name(i, t.world), look::read(0.85), if x.gate { GREEN } else { TEXT });
+                    let tag = match (x.gate, self.own) {
+                        (true, true) => "here".to_string(),
+                        (true, false) => "the gate".to_string(),
+                        _ => laid::kind(x),
+                    };
+                    p.text(pos2(name.right() + 0.5 * UNIT, row.center().y), Align2::LEFT_CENTER, tag, look::read(0.7), SECOND);
+                    if response.clicked() {
+                        picked = Some(i);
+                    }
+                }
+            });
+        });
+        if let Some(i) = picked {
+            self.pick(i);
+        }
+        let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + 0.8 * UNIT));
+        ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+    }
+
+    /// Its figures, as they apply.
+    fn figures(&self, i: usize, t: &Told) -> Vec<(String, String)> {
+        let x = &self.b.bodies[i];
+        let real = &self.laid.real;
+        let km = |a: usize, b: usize| view::length(view::sub(real[a], real[b])) * AU_KM;
+        let mut rows: Vec<(String, String)> = Vec::new();
+        let mut row = |a: &str, b: String| rows.push((a.to_string(), b));
+        if let Some(s) = &x.star {
+            row("Class", laid::kind(x));
+            row("Its surface", format!("{} K", grouped(s.temperature)));
+            row("Size", format!("{:.2} times the Sun's", s.radius));
+            row("Mass", format!("{:.2} times the Sun's", s.mass));
+            row("Light", format!("{:.3} times the Sun's", s.luminosity));
+            row("Age", format!("{:.1} billion years", s.age));
+            if let Some(spin) = s.spin {
+                row("Turns in", if spin < 120.0 { format!("{spin:.2} s") } else { format!("{:.1} days", spin / 86_400.0) });
+            }
+            return rows;
+        }
+        if let Some(p) = self.up[i] {
+            let from = if self.b.bodies[p].role == Role::Star { "From its star".to_string() } else { format!("From {}", self.name(p, t.world)) };
+            row(&from, distance(km(i, p)));
+        }
+        if let Some(o) = &x.orbit {
+            let round = if o.days < 730.0 { format!("{:.1} days", o.days) } else { format!("{:.1} years", o.days / 365.25) };
+            row(if self.of_a_star(i) { "Its year" } else { "Goes round in" }, round);
+        }
+        // (The gate's world's day is its own, as the game's clock turns it.)
+        if x.gate {
+            row("Its day", format!("{:.1} h", self.b.env.day.minutes / 60.0));
+        } else if let Some(w) = x.world() {
+            row("Its day", w.day.map_or_else(|| "One face always to what it goes round".into(), |h| format!("{h:.1} h")));
+        }
+        row("Size", format!("{} km across", grouped(2.0 * laid::radius_km(x))));
+        if let Some(w) = x.world() {
+            row("Mass", format!("{:.3} times the Earth's", w.mass));
+            row("Gravity", format!("{:.2} g", w.gravity));
+            let giant = x.planet.as_ref().is_some_and(|p| p.kind.giant());
+            row(if giant { "At its cloud tops" } else { "Warmth" }, format!("{:.0} °C", w.temperature));
+            row("Air", format!("{:?}", w.air).to_lowercase());
+            if w.rings.is_some() {
+                row("Rings", "Yes".into());
+            }
+            match &w.people {
+                Some(why) if why.is_empty() => row("People", "Could live there".into()),
+                Some(why) => row("People", format!("Not without help ({})", why.len())),
+                None => {}
+            }
+        }
+        let moons = self.moons(i).len() + x.small as usize;
+        if moons > 0 {
+            row("Moons", moons.to_string());
+        }
+        if !x.gate {
+            row("From the gate", format!("{} now", distance(km(i, self.gate()))));
+        }
+        rows
+    }
+
+    /// A body's card, at the map's right: its name and kind, a way back, its figures, its moons.
+    fn card(&mut self, ui: &mut Ui, r: Rect, i: usize, t: &Told) {
+        let x = &self.b.bodies[i];
+        let room = Rect::from_min_size(pos2(r.right() - 21.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, r.height() - 15.0 * UNIT));
+        let behind = ui.painter().add(Shape::Noop);
+        let mut to: Option<Option<usize>> = None;
+        let rows = self.figures(i, t);
+        let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
+            ui.spacing_mut().item_spacing.y = 0.3 * UNIT;
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(self.name(i, t.world)).font(look::titled(1.1)).color(look::HEADING));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let back = self.up[i].filter(|p| self.b.bodies[*p].role != Role::Star);
+                    let word = back.map_or_else(|| "×".to_string(), |p| format!("‹ {}", self.name(p, t.world)));
+                    if look::button(ui, &word, true, false).clicked() {
+                        to = Some(back);
+                    }
+                });
+            });
+            let kind = laid::kind(x);
+            let said = match (x.gate, self.own) {
+                (true, true) => format!("You are here. A {kind}."),
+                (true, false) => format!("The gate is here. A {kind}."),
+                _ => format!("A {kind}."),
+            };
+            ui.label(egui::RichText::new(said).font(look::read(0.9)).color(SECOND));
+            for (name, v) in rows {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(name).font(look::read(0.85)).color(SECOND));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(v).font(look::read(0.85)).color(TEXT)));
+                });
+            }
+            let moons = self.moons(i);
+            if !moons.is_empty() {
+                look::heading(ui, "Its moons");
+                ui.horizontal_wrapped(|ui| {
+                    for m in moons {
+                        if look::button(ui, &self.name(m, t.world), true, false).clicked() {
+                            to = Some(Some(m));
+                        }
+                    }
+                });
+            }
+            // (On the gate's world's own card: the places round, and how far along the ground.)
+            if x.gate
+                && self.own
+                && let Some((c, here, gate)) = t.chart.and_then(|c| Some((c, c.here?, c.gate?)))
+            {
+                {
+                    look::heading(ui, "Places");
+                    let along = super::along(here, gate, c.radius * 1000.0);
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new("The Stargate").font(look::read(0.85)).color(TEXT));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(super::metres(along)).font(look::read(0.85)).color(SECOND)));
+                    });
+                }
+            }
+        });
+        let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
+        ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+        match to {
+            Some(Some(k)) => self.pick(k),
+            Some(None) => self.whole(),
+            None => {}
+        }
+    }
+
+    /// The map's clock, under it.
+    fn clocked(&mut self, ui: &mut Ui, r: Rect, t: &Told) {
+        let top = clock::top(self.slowest());
+        let room = Rect::from_center_size(pos2(r.center().x, r.bottom() - 2.6 * UNIT), vec2(34.0 * UNIT, 3.2 * UNIT));
+        let behind = ui.painter().add(Shape::Noop);
+        ui.scope_builder(UiBuilder::new().max_rect(room.shrink2(vec2(UNIT, 0.6 * UNIT))), |ui| {
+            ui.horizontal_centered(|ui| {
+                let (when, pace) = self.clock.said(t.now);
+                if look::button(ui, "‹‹", true, false).on_hover_text("Slower, then backwards ([)").clicked() {
+                    self.clock.slower(t.now, top);
+                }
+                let stopped = self.clock.stopped && !self.clock.follow;
+                if look::button(ui, if stopped { "Run" } else { "Stop" }, true, stopped).on_hover_text("Space").clicked() {
+                    self.clock.stop_or_run(t.now);
+                }
+                if look::button(ui, "››", true, false).on_hover_text("Faster (])").clicked() {
+                    self.clock.faster(t.now, top);
+                }
+                if look::button(ui, "Now", true, self.clock.follow).on_hover_text("N").clicked() {
+                    self.clock.back_to_now();
+                }
+                ui.label(egui::RichText::new(when).font(look::read(0.9)).color(TEXT));
+                ui.label(egui::RichText::new(pace).font(look::read(0.85)).color(SECOND));
+            });
+        });
+        ui.painter().set(behind, Shape::Vec(look::framed(room, 1.0, look::glassed(ui))));
+    }
+}
+
+fn smooth(k: f64) -> f64 {
+    k * k * (3.0 - 2.0 * k)
+}
+
+/// A line through points of the map, cut where they go behind the eye.
+pub fn line(p: &egui::Painter, seen: &Seen, points: &[V], c: Color32, w: f32) {
+    let mut run: Vec<Pos2> = Vec::new();
+    for q in points {
+        match seen.point(*q) {
+            Some((s, _)) => run.push(s),
+            None => {
+                if run.len() > 1 {
+                    p.add(Shape::line(std::mem::take(&mut run), Stroke::new(w, c)));
+                }
+                run.clear();
+            }
+        }
+    }
+    if run.len() > 1 {
+        p.add(Shape::line(run, Stroke::new(w, c)));
+    }
+}
+
+/// A body's ball, lit from `light` (as the screen has it: across, up, towards the eye); none, evenly.
+fn ball(p: &egui::Painter, at: Pos2, px: f32, c: [f32; 3], light: Option<V>) {
+    let shade = |n: [f32; 3]| {
+        let lit = light.map_or(0.75, |l| (f64::from(n[0]) * l[0] + f64::from(n[1]) * l[1] + f64::from(n[2]) * l[2]).max(0.0) as f32 * 0.95 + 0.1);
+        colour32(c.map(|v| v * lit.min(1.0)))
+    };
+    if px < 2.5 {
+        p.circle_filled(at, px, shade([0.0, 0.0, 1.0]));
+        return;
+    }
+    let (rings, round) = (6u32, (24.0 + px * 0.5).min(72.0) as u32);
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(at, shade([0.0, 0.0, 1.0]));
+    for j in 1..=rings {
+        let s = j as f32 / rings as f32;
+        let z = (1.0 - s * s).max(0.0).sqrt();
+        for k in 0..round {
+            let a = k as f32 / round as f32 * std::f32::consts::TAU;
+            let (x, y) = (s * a.cos(), s * a.sin());
+            mesh.colored_vertex(at + vec2(x, -y) * px, shade([x, y, z]));
+        }
+    }
+    for k in 0..round {
+        mesh.add_triangle(0, 1 + k, 1 + (k + 1) % round);
+        for j in 1..rings {
+            let (a, b) = (1 + (j - 1) * round, 1 + j * round);
+            mesh.add_triangle(a + k, b + k, b + (k + 1) % round);
+            mesh.add_triangle(a + k, b + (k + 1) % round, a + (k + 1) % round);
+        }
+    }
+    p.add(Shape::mesh(mesh));
+}
+
+/// Its rings, as a band in its equator's plane.
+fn rings(p: &egui::Painter, seen: &Seen, x: &rules::bodies::SystemBody, at: V, size: f64) {
+    let Some(r) = x.world().and_then(|w| w.rings.as_ref()).or_else(|| x.giant.as_ref().and_then(|g| g.rings.as_ref())) else { return };
+    // (In its radii, or in km for some.)
+    let k = if r.inner > 50.0 { 1.0 / laid::radius_km(x) } else { 1.0 };
+    let (u, v) = rules::bodies::equator(x.axis);
+    let mid = (r.inner + r.outer) * 0.5 * k * size;
+    let points: Vec<Pos2> = (0..=64)
+        .filter_map(|j| {
+            let a = f64::from(j) / 64.0 * std::f64::consts::TAU;
+            seen.point(view::add(at, view::add(view::scale(u, mid * a.cos()), view::scale(v, mid * a.sin())))).map(|s| s.0)
+        })
+        .collect();
+    let width = seen.point(at).map_or(1.0, |(_, ahead)| seen.size((r.outer - r.inner) * k * size, ahead).max(1.0));
+    if points.len() > 2 {
+        p.add(Shape::line(points, Stroke::new(width, Color32::from_rgba_unmultiplied(0xd8, 0xc8, 0xa8, 70))));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distances_go_from_km_to_light_seconds_to_light_years() {
+        assert_eq!(distance(384_400.0), "384,400 km");
+        assert_eq!(distance(195.0 * LS_KM), "195 ls");
+        assert_eq!(distance(4.24 * LY_KM), "4.24 ly");
+    }
+}

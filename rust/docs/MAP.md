@@ -19,7 +19,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
 | `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
-| `ui` | the menus, the settings, the hints, the star map: laid out into lists of shapes and letters | `base`, `packet`, `sim` |
+| `ui` | the menus, the settings, the hints, the star map: laid out into lists of shapes and letters | `base`, `packet`, `rules` (the star map's systems and galaxy), `sim` |
 | `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
 | `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |

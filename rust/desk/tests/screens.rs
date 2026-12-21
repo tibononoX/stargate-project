@@ -7,26 +7,18 @@ const SIZE: [u32; 2] = [1920, 1080];
 /// What is behind the screens in the picture: a dull sky.
 const BEHIND: [f64; 3] = [0.25, 0.32, 0.4];
 
+fn book() -> ui::book::Book {
+    let entry = |id, address: &str, route| ui::book::Entry { id, name: format!("World {id}"), address: address.into(), poo: 'g', route };
+    let others = vec![entry(107, "hIjKlM", ui::book::Route::TwoWay), entry(41, "nOpQrS", ui::book::Route::OneWay)];
+    ui::book::Book { here: entry(3000, "AbCdEf", ui::book::Route::TwoWay), others, lit: Some(41) }
+}
+
 fn here() -> Here {
-    let system = (0..5)
-        .map(|i| ui::Body {
-            name: format!("Planet {}", i + 1),
-            at: [0.4 * f64::from(i + 1), 0.3],
-            orbit: 0.5 * f64::from(i + 1),
-            here: i == 2,
-            gate: i == 2,
-            giant: i == 4,
-            moons: i,
-        })
-        .collect();
-    let chart = ui::Chart { radius: 6100.0, day: 26.5, gravity: 0.93, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]) };
-    let map = ui::Map {
-        world: "World 3000".into(),
-        chart: Some(chart),
-        system,
-        star: "5600 K, 0.90 times the Sun's light".into(),
-        galaxy: Some(ui::Galaxy { here: [21_000.0, -9_000.0], radius: 52_000.0 }),
-    };
+    let chart = ui::Chart { radius: 6100.0, day: 26.5, gravity: 0.93, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), high: 1204.0 };
+    // (One stands on the gate's world.)
+    let env = rules::environment::seeded_planet(3000);
+    let on = rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone();
+    let map = ui::Map { world: "World 3000".into(), seed: 3000, on: Some(on), now: 1.765e12, chart: Some(chart), book: Some(book()) };
     Here {
         world: "World 3000".into(),
         hour: Some(14.5),
@@ -37,6 +29,7 @@ fn here() -> Here {
         book: None,
         aim: false,
         toast: None,
+        fits: Some(MapLevel::Ground),
     }
 }
 
@@ -72,6 +65,7 @@ fn every_screen_is_drawn() {
         ("sound", Shown::Options(Page::Sound)),
         ("controls", Shown::Options(Page::Controls)),
         ("interface", Shown::Options(Page::Interface)),
+        ("ground", Shown::Map(MapLevel::Ground)),
         ("planet", Shown::Map(MapLevel::Planet)),
         ("system", Shown::Map(MapLevel::System)),
         ("galaxy", Shown::Map(MapLevel::Galaxy)),
@@ -81,10 +75,7 @@ fn every_screen_is_drawn() {
     let mut s = Screens::new(Default::default(), true);
 
     let here = here();
-    let entry = |id, address: &str, route| ui::book::Entry { id, name: format!("World {id}"), address: address.into(), poo: 'g', route };
-    let others = vec![entry(107, "hIjKlM", ui::book::Route::TwoWay), entry(41, "nOpQrS", ui::book::Route::OneWay)];
-    let book = ui::book::Book { here: entry(3000, "AbCdEf", ui::book::Route::TwoWay), others, lit: Some(41) };
-    let booked = Here { book: Some(book), aim: true, ..here.clone() };
+    let booked = Here { book: Some(book()), aim: true, ..here.clone() };
     let mut t = 0.0;
     std::fs::create_dir_all("../out").expect("out");
     for (name, shown) in screens {

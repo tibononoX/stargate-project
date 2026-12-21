@@ -2452,6 +2452,7 @@ dependencies = [
  "base",
  "egui",
  "packet",
+ "rules",
  "serde",
  "serde_json",
  "sim",

@@ -41,8 +41,8 @@ pub struct Screened {
     here: ui::Here,
     /// Whether one was seated when the hints were last made.
     hinted: Option<bool>,
-    /// The galaxy's seed last shown, and where its system is in the galaxy.
-    galaxy: (Option<u32>, Option<[f64; 2]>),
+    /// The world last named for the map, and the body its system's map calls it.
+    galaxy: Option<(world::other_world::Which, Option<String>)>,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
 }
@@ -59,7 +59,7 @@ impl Screened {
             began: Instant::now(),
             here: ui::Here::default(),
             hinted: None,
-            galaxy: (None, None),
+            galaxy: None,
             aim: false,
         }
     }
@@ -135,11 +135,16 @@ impl Screened {
             if self.hinted != Some(seated) {
                 self.hints(seated);
             }
+            self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, self.ui.dev.0);
             }
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
+        // (The galaxy's systems are the address book's.)
+        if let Some(m) = self.here.map.as_mut().filter(|_| full) {
+            m.book = gated.and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        }
         self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
