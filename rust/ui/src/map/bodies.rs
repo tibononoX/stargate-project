@@ -49,6 +49,8 @@ pub struct Scene<'a> {
     pub target: V,
     pub seconds: f64,
     pub scale: f32,
+    /// The gate's world's ground on the card's cube, as it is laid on its ball (Chart::ground); none, not there.
+    pub ground: Option<[f64; 9]>,
 }
 
 fn f(v: &[f64]) -> Value {
@@ -174,8 +176,13 @@ impl Scene<'_> {
         let cap = |c: f64| if c >= 1.0 { 2.0 } else { c };
         told.push(("u_grain", f(&[w.grain, cap(w.caps[0]), cap(w.caps[1]), w.seed])));
         told.push(("u_craters", f(&[if r > 9.0 { w.craters } else { 0.0 }])));
-        // (No picture of Earth's land, nor of a world's ground, here yet: today's `u_mapped` far below, `u_cubed` none.)
-        told.extend([("u_mapped", f(&[-10.0])), ("u_cubed", f(&[0.0])), ("u_solidOnly", f(&[0.0]))]);
+        // (The gate's world's ground, as the card has it on its cube, in the place of its look (glMap.ts: `u_cubed` 1, once the cube is there); no picture
+        // of Earth's land here yet: today's `u_mapped` far below.)
+        let ground = self.ground.filter(|_| i == self.gate);
+        told.extend([("u_mapped", f(&[-10.0])), ("u_cubed", f(&[if ground.is_some() { 1.0 } else { 0.0 }])), ("u_solidOnly", f(&[0.0]))]);
+        if let Some(g) = ground {
+            told.push(("u_groundFrame", f(&g)));
+        }
         told.push(("u_air", f(&[w.air[0], w.air[1], w.air[2], if w.height > 0.0 { w.height.max(0.55 / r) } else { 0.0 }])));
         let bands: Vec<f64> = w.bands.iter().take(MAX_BANDS).flat_map(|(from, c)| [c[0], c[1], c[2], *from]).collect();
         told.push(("u_bands", Value::I((bands.len() / 4) as i32)));

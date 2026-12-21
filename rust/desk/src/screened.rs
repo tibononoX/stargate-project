@@ -120,7 +120,9 @@ impl Screened {
         self.ui.again();
     }
 
-    /// The screens drawn over `into`, a window `size` px, as `flown` is now. Gives what they ask.
+    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `globe`, its world's ground on a cube, once baked (the star map's). Gives
+    /// what they ask.
+    #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
         card: &Card,
@@ -129,6 +131,7 @@ impl Screened {
         size: [u32; 2],
         format: wgpu::TextureFormat,
         flown: Option<&Flown>,
+        globe: Option<&wgpu::TextureView>,
     ) -> ui::Asked {
         self.input.size = size;
         self.input.time = self.began.elapsed().as_secs_f64();
@@ -155,7 +158,7 @@ impl Screened {
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
-            mapper.draw(&card.device, &card.queue, encoder, into, size, map);
+            mapper.draw(&card.device, &card.queue, encoder, into, size, map, globe);
         }
         if !shapes.none() {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));

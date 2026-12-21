@@ -16,7 +16,7 @@ fn book() -> ui::book::Book {
 }
 
 fn here() -> Here {
-    let chart = ui::Chart { radius: 6100.0, day: 26.5, gravity: 0.93, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), high: 1204.0 };
+    let chart = ui::Chart { radius: 6100.0, day: 26.5, gravity: 0.93, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), high: 1204.0, ground: None };
     // (One stands on the gate's world.)
     let env = rules::environment::seeded_planet(3000);
     let on = rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000).gate().id.clone();
@@ -104,7 +104,7 @@ fn every_screen_is_drawn() {
                 ..Default::default()
             }));
             if let Some(map) = &shapes.map {
-                mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map);
+                mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, map, None);
             }
             painter.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, shapes);
             // (The star map's levels but the ground are space over all the view, drawn under the screens.)

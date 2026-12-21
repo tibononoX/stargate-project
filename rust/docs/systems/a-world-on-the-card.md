@@ -12,6 +12,7 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/src/aurora.rs`
 - `draw/src/paint.rs`
 - `draw/src/rings.rs`
+- `draw/src/globed.rs`
 - `draw/shaders/rings.wgsl`
 - `draw/shaders/pass/ring.wgsl`
 - `draw/shaders/pass/many.wgsl`
@@ -21,12 +22,13 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/shaders/pass/over.wgsl`
 - `draw/shaders/pass/paint.wgsl`
 - `draw/shaders/pass/halve.wgsl`
+- `draw/shaders/pass/globed.wgsl`
 
 Their sums are today's: `made/pass_many` and so on ([today's shaders](todays-shaders.md)).
 
-**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`; `Tables`, `Aurora`, `Paint`, `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
+**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`; `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`; `FORMAT`, `SIDE`), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
 
-Door sum: `b0d6897d`
+Door sum: `8a94911c`
 
 ## In and out
 
@@ -37,6 +39,7 @@ Door sum: `b0d6897d`
 - Once a world: `many` (the light scattered many times, 32 by 32), then `skylight` (what the sky sends down, 64 by 16), read back for the land's light. Each is drawn with a picture of one point in its own place: nothing reads what it draws into.
 - Each beat: `skyview`, the sky all round, 256 by 128, its upper and lower halves' mean light read back every six beats: the eye opens by it. `aurora`, at half the window's size, if the eye could see it; the sky adds it, and `over` lays it on the land from above it.
 - The ground's textures: eleven materials, two ways each, 512 points a side, a layer a beat with its nine half sizes; each layer's mean read back, and from then on they are drawn with.
+- **Its ground from afar, for the star map** (`globed.rs`, today's maps/groundWorker.ts): once a world, at its first beat, the six faces of a cube, 512 points a side (today's GROUND_SIDE), painted one under the other by `pass/globed.wgsl` and copied into a cube. Each point is the land's own colour there as from high up (`groundAt` of `made/globe`, the far planet's: its covers, its seas by their depth, its ice, its snow and its season), unlit, its height its map's with its relief as a point some kilometres wide sees it. Its faces are by the map's frame, as today's (`u_toMap` turned back to the land's). The star map lays it on the ball of the world one is on ([the screens](screens.md)).
 
 **The near ground, kept** (`rings.rs`; plan, part 08, 3; a tile painted while some of the land was still waited for may have holes in it, where a fine piece was not there yet: it is marked, and painted again once the land is whole, `Scene.land_whole`: left as it was it stayed white for good, as seen when the jobs' threads were busy growing trees, 2026-12-20): what the ground looks like at a place hangs on the place and the season, not on the frame. So it is painted once, from straight above, into six rings round whoever walks, each twice as wide and half as fine (4 m each way at 3.9 mm a point, to 128 m at 12.5 cm), 2,048 points a side: its colour, how its bumps tilt and stand and how deep, how wet it is, how much of a wood stands over it.
 - **Painted by the land's own passes**: a tile of 512 points is seen from above (`pack` told another way of seeing, into a small picture of its own), then coloured by today's near program, stopped once the ground has its colour (`made/ring_paint`, made by `nearPacked.mjs`): no light, no air, nothing that hangs on the eye. Four tiles a frame, the finest ring's and the nearest first.
@@ -55,6 +58,7 @@ A texture of the ground more: its branch among those of `u_paint_material == k` 
 
 - The ground's textures are today's, all sizes: `the_ground_s_textures_are_today_s`.
 - A number of 16 bits is read right: `numbers_of_16_bits`.
+- Its ground from afar is baked once it is drawn whole, its land's many colours, never black: `the_ground_from_afar_is_baked` (its faces left in `rust/out/globe-3000.rgba`, 512 x 3072).
 - Its sky is today's, day, dusk and night: `whole_worlds_are_drawn_as_today`. The northern lights flow: theirs is held by `whole.mjs` (`aurora`).
 
 ## Why so
