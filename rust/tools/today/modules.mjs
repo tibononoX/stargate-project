@@ -112,7 +112,39 @@ const GIVEN_DOTS = [[/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /,
   // (A table of whole numbers: our checker of the texts knows no table of yes and no.)
   [/^const bool CONIFER_OF\[31\] = bool\[31\]\(([^)]*)\);/m, (_, list) => `const int CONIFER_OF[31] = int[31](${list.replace(/true/g, '1').replace(/false/g, '0')});`], [/CONIFER_OF\[kind \/ 7\] \? 1 : 0/, 'CONIFER_OF[kind / 7]'],
   // (Seen from the eye, as our own `u_see` takes it.)
-  [/u_see \* vec4\(centre, 1\.0\)/, 'u_see * vec4(centre - u_eyeAt, 1.0)'], [/u_see \* vec4\(centre \+ cross\(toward, side\) \* r, 1\.0\)/, 'u_see * vec4(centre + cross(toward, side) * r - u_eyeAt, 1.0)']];
+  [/u_see \* vec4\(centre, 1\.0\)/, 'u_see * vec4(centre - u_eyeAt, 1.0)'], [/u_see \* vec4\(centre \+ cross\(toward, side\) \* r, 1\.0\)/, 'u_see * vec4(centre + cross(toward, side) * r - u_eyeAt, 1.0)'],
+  // (Thinned and gathered by degrees, not at a step: here, its squares' sizes in the wrapper, draw/shaders/pass/dots_corners.wgsl; part 11, step 3, C4.)
+  [/^bool leftAt\(float far, float chance\) \{ return chance \* standsFor\(far\) < 1\.0; \}$/m, `bool leftAt(float far, float chance) { return chance * standsFor(far) < 1.0; }
+// (Thinned and gathered by degrees, not at a step: a tree past its own chance's reach fades (v_kept) over FADES_ octaves of how many it stands for; one
+// going from a level of groups to the next is drawn at both over a band of picks (v_upper), its upper level by a square of its own (a_copy 1), each as
+// much as it covers (the wrapper). Those left, in part, stand for as many more as the fading keeps back; as many at the upper level as keep the wood's
+// cover, over every pick. FADES_ is the tiles' too: desk/src/afield.rs FADES.)
+in float a_copy;
+out float v_kept;
+out float v_upper;
+const float FADES_ = 0.5;
+const float BAND_ = 0.5;
+float standsNow(float n) { float a = min(n, exp2(FADES_)); return n / (a - (a * log2(a) - (a - 1.0) / log(2.0)) / FADES_); }
+int lowerOf(float m) { return m >= 64.0 ? 2 : m >= 16.0 ? 1 : m >= 4.0 ? 0 : -1; }
+float upperOf(float m, float pick) {
+  int k = lowerOf(m);
+  if (k >= 2) return 0.0;
+  float low = k < 0 ? 1.0 : k == 0 ? 4.0 : 16.0;
+  float p = (m - low) / (3.0 * low);
+  float a = p + 0.5 * BAND_;
+  if (p < 0.5 * BAND_) a = sqrt(2.0 * BAND_ * p);
+  else if (p > 1.0 - 0.5 * BAND_) a = 1.0 + BAND_ - sqrt(2.0 * BAND_ * (1.0 - p));
+  return clamp((a - pick) / BAND_, 0.0, 1.0);
+}
+bool leftNow(float far, float chance, float pick, float seen) {
+  float n = standsFor(far);
+  v_kept = clamp(1.0 - log2(max(chance * n, 1e-9)) / FADES_, 0.0, 1.0);
+  v_upper = seen < 400.0 ? 0.0 : upperOf(standsNow(n), pick);
+  if (v_kept <= 0.0) return false;
+  return a_copy > 0.5 ? 0.0 < v_upper : 1.0 > v_upper;
+}
+int groupNow(float far, float pick) { int k = lowerOf(standsNow(standsFor(far))); return a_copy > 0.5 ? min(k + 1, 2) : k; }`],
+  [/if \(!leftAt\(far_, own\.z\)\) return;/, 'if (!leftNow(far_, own.z, fract(own.z * 91.7 + own.y * 13.1), off * u_zoom / big_)) return;'], [/groupOf\(far_, /, 'groupNow(far_, ']];
 /** A thing far off is told to the card by the processor (world/src/strewn.rs), as a thing near is: its foot and size, its turn, light and ground's slope,
  *  its kind, cover and year's warmth, then its chance, how thick its wood is and how far its like are drawn. A speck is a square of our own, as a dot is; its depth, its ball's near
  *  side's: how far that is, told in the place of today's depth. Seen from the eye, as our own `u_see` takes it. */

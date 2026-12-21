@@ -51,7 +51,8 @@ pub struct Trees {
     /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots), and those of them near enough for
     /// their trees to be drawn by their pictures.
     tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32)>,
-    shown: Vec<u64>,
+    /// (Each with how many of its first trees may be drawn as dots: its trees listed by their chance, those past their reach left out.)
+    shown: Vec<(u64, u32)>,
     near: Vec<u64>,
 }
 
@@ -130,20 +131,25 @@ impl Trees {
     pub fn tile_gone(&mut self, key: u64) {
         self.tiles.remove(&key);
     }
-    pub fn tiles_show(&mut self, keys: &[u64], near: &[u64]) {
+    pub fn tiles_show(&mut self, keys: &[(u64, u32)], near: &[u64]) {
         self.shown.clear();
-        self.shown.extend(keys.iter().filter(|k| self.tiles.contains_key(k)));
+        self.shown.extend(keys.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto)))));
         self.near.clear();
         self.near.extend(near.iter().filter(|k| self.tiles.contains_key(k)));
     }
     /// How many trees are told to the card as dots, in how many tiles.
     pub fn dots(&self) -> (u32, usize) {
-        (self.shown.iter().filter_map(|k| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
+        (self.shown.iter().filter_map(|(k, _)| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
     }
     pub(crate) fn draw_tiles(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (b, count) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
+        for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
             p.set_vertex_buffer(0, b.slice(..));
-            p.draw(0..4, 0..*count);
+            p.draw(0..4, 0..upto);
+        }
+        // (Then the upper level of those on their way from one level of groups to the next, by corners of their own: shaders/pass/dots_corners.wgsl.)
+        for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
+            p.set_vertex_buffer(0, b.slice(..));
+            p.draw(4..8, 0..upto);
         }
     }
     /// Those tiles' trees, each a square of six corners.

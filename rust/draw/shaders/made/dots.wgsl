@@ -27,6 +27,14 @@ const GROUP_COVER: array<i32, 186> = array<i32, 186>(0, 1, 1, 0, 0, 0, 0, 0, 6, 
 
 const GROUP_REACH: array<f32, 3> = array<f32, 3>(28.32, 36.02, 51.42);
 
+var<private> v_kept: f32;
+
+var<private> v_upper: f32;
+
+const FADES_: f32 = 0.5;
+
+const BAND_: f32 = 0.5;
+
 var<private> v_air_dots: vec4f;
 
 var<private> v_shine_dots: vec4f;
@@ -46,26 +54,50 @@ fn standsFor(far: f32) -> f32 {
   return max(1.0, pow(far / 1000.0, 2.0));
 }
 
-fn leftAt(far: f32, chance: f32) -> bool {
-  return chance * standsFor(far) < 1.0;
+fn standsNow(n: f32) -> f32 {
+  let a: f32 = min(n, exp2(FADES_));
+  return n / (a - (a * log2(a) - (a - 1.0) / log(2.0)) / FADES_);
 }
 
-fn groupOf(far: f32, pick: f32) -> i32 {
+fn lowerOf(m: f32) -> i32 {
+  return select(select(select(-1, 0, m >= 4.0), 1, m >= 16.0), 2, m >= 64.0);
+}
+
+fn upperOf(m: f32, pick: f32) -> f32 {
+  let k: i32 = lowerOf(m);
+  if (k >= 2) {
+    return 0.0;
+  }
+  let low: f32 = select(select(16.0, 4.0, k == 0), 1.0, k < 0);
+  let p: f32 = (m - low) / (3.0 * low);
+  var a: f32 = p + 0.5 * BAND_;
+  if (p < 0.5 * BAND_) {
+    a = sqrt(2.0 * BAND_ * p);
+  } else if (p > 1.0 - 0.5 * BAND_) {
+    a = 1.0 + BAND_ - sqrt(2.0 * BAND_ * (1.0 - p));
+  }
+  return clamp((a - pick) / BAND_, 0.0, 1.0);
+}
+
+fn leftNow(far: f32, chance: f32, pick: f32, seen: f32) -> bool {
   let n: f32 = standsFor(far);
-  var lower: f32 = 1.0;
-  if (n < 4.0) {
-    return select(-1, 0, pick < (n - lower) / (4.0 - lower));
+  v_kept = clamp(1.0 - log2(max(chance * n, 1e-9)) / FADES_, 0.0, 1.0);
+  var t1_: f32;
+  if (seen < 400.0) {
+    t1_ = 0.0;
+  } else {
+    t1_ = upperOf(standsNow(n), pick);
   }
-  lower = 4.0;
-  if (n < 16.0) {
-    return select(0, 1, pick < (n - lower) / (16.0 - lower));
+  v_upper = t1_;
+  if (v_kept <= 0.0) {
+    return false;
   }
-  lower = 16.0;
-  if (n < 64.0) {
-    return select(1, 2, pick < (n - lower) / (64.0 - lower));
-  }
-  lower = 64.0;
-  return 2;
+  return select(1.0 > v_upper, 0.0 < v_upper, a_copy > 0.5);
+}
+
+fn groupNow(far: f32, pick: f32) -> i32 {
+  let k: i32 = lowerOf(standsNow(standsFor(far)));
+  return select(k, min(k + 1, 2), a_copy > 0.5);
 }
 
 fn landOpen_dots(rel: vec3f, n: vec3f) -> f32 {

@@ -24,14 +24,14 @@ fn main_() {
   // (Gathered far off: left by its own chance, standing for its neighbours, drawn as a group of its wood's trees, or not at all: forestGroups.ts.)
   let far_: f32 = off * fa.u_zoom / size;
   let big_: f32 = size * seenBig(sphere.w);
-  if (!leftAt(far_, own.z)) {
+  if (!leftNow(far_, own.z, fract(own.z * 91.7 + own.y * 13.1), off * fa.u_zoom / big_)) {
     return;
   }
   var t1_: i32;
   if (off * fa.u_zoom / big_ < 400.0) {
     t1_ = -1;
   } else {
-    t1_ = groupOf(far_, fract(own.z * 91.7 + own.y * 13.1));
+    t1_ = groupNow(far_, fract(own.z * 91.7 + own.y * 13.1));
   }
   let group_: i32 = t1_;
   if (group_ >= 0) {
@@ -153,3 +153,9 @@ var<private> a_how: vec4f;
 var<private> a_ground: vec4f;
 
 var<private> a_which: f32;
+
+// (Thinned and gathered by degrees, not at a step: a tree past its own chance's reach fades (v_kept) over FADES_ octaves of how many it stands for; one
+// going from a level of groups to the next is drawn at both over a band of picks (v_upper), its upper level by a square of its own (a_copy 1), each as
+// much as it covers (the wrapper). Those left, in part, stand for as many more as the fading keeps back; as many at the upper level as keep the wood's
+// cover, over every pick. FADES_ is the tiles' too: desk/src/afield.rs FADES.)
+var<private> a_copy: f32;

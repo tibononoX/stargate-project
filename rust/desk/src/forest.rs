@@ -230,7 +230,7 @@ impl Forest {
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
         let size = scene.size();
         self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);
-        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: REACH, pictured: reach, own: &self.grown.own(), all };
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: REACH, pictured: reach, own: &self.grown.own(), all, zoom };
         self.afield.beat((card, scene), pool, &asks, in_view, &mut self.nearest);
         // (Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.)
         self.wanted.clear();

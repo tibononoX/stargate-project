@@ -16,6 +16,12 @@ use crate::card::Card;
 const AT_ONCE: usize = 12;
 const KEPT: usize = 1600;
 
+/// How far a far tree fades out past its own chance's reach, in octaves of how many it stands for: as the dots' `FADES_` (tools/today/modules.mjs).
+pub const FADES: f64 = 0.5;
+/// A tile's trees are listed by their chance, and counted under so many bounds of it, each √2 below the one before: those whose chance is past
+/// their reach at the tile's nearest are not drawn as dots.
+const CHANCES: usize = 32;
+
 /// Which of the pool stand somewhere: a bit each.
 type Kinds = [u64; 4];
 /// Where a tile is made, by a hand of the jobs': what it is asked (the world, the chart, which kind each kind is drawn as, the tile), the woods it
@@ -28,12 +34,37 @@ struct Room {
     middle: [f64; 3],
     radius: f64,
     kinds: Kinds,
+    chances: Chances,
 }
 struct There {
     tile: Tile,
     middle: [f64; 3],
     radius: f64,
     kinds: Kinds,
+    chances: Chances,
+}
+/// How many of a tile's trees have a chance under each bound (1, then each √2 below), and the largest of them.
+#[derive(Clone, Copy, Default)]
+struct Chances {
+    under: [u32; CHANCES],
+    largest: f64,
+}
+impl Chances {
+    fn of(stood: &[Stood]) -> Chances {
+        let under = core::array::from_fn(|j| stood.partition_point(|s| f64::from(s.how[2]) < (-0.5 * j as f64).exp2()) as u32);
+        Chances { under, largest: stood.iter().map(|s| f64::from(s.place[3])).fold(0.0, f64::max) }
+    }
+    /// How many of its first trees may be left at all as dots seen from `off` m at the nearest (the dots' `standsFor`, `leftNow`): the rest's
+    /// chance is past their reach, faded out.
+    fn upto(&self, off: f64, zoom: f64) -> u32 {
+        let n = (off * zoom / (self.largest.max(1e-6) * 1000.0)).powi(2).max(1.0);
+        let bound = FADES.exp2() / n;
+        if bound >= 1.0 || !bound.is_finite() {
+            return u32::MAX;
+        }
+        // (The lowest of the bounds still over it: none of those past it left.)
+        self.under[((-2.0 * bound.log2()).floor() as usize).min(CHANCES - 1)]
+    }
 }
 pub struct Afield {
     /// The chart its tiles' trees are laid on: another, and all are made again.
@@ -42,7 +73,7 @@ pub struct Afield {
     hands: Vec<(Hand<Room>, Option<Tile>)>,
     there: Vec<There>,
     round: Vec<Tile>,
-    shown: Vec<u64>,
+    shown: Vec<(u64, u32)>,
     /// Those of them near enough for their trees' pictures.
     near: Vec<u64>,
 }
@@ -64,6 +95,8 @@ pub struct Asks<'a> {
     pub pictured: f64,
     pub own: &'a Arc<[usize]>,
     pub all: bool,
+    /// As the far trees are told it (`made::Afar::u_zoom`): how far off they are, for their thinning.
+    pub zoom: f64,
 }
 fn key(t: Tile) -> u64 {
     (t.face as u64) << 48 | u64::from(t.i.cast_unsigned()) << 24 | u64::from(t.j.cast_unsigned())
@@ -90,6 +123,9 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
         let (at, lean) = s.on(p, chart);
         room.stood.push(stood(s, at, lean, which));
     }
+    // (By their chance: those left as dots far off are the first.)
+    room.stood.sort_unstable_by(|a, b| a.how[2].total_cmp(&b.how[2]));
+    room.chances = Chances::of(&room.stood);
     // (The ball they stand in: round their middle, and as high again as a tall tree.)
     let (stood, n) = (&room.stood, room.stood.len().max(1) as f64);
     let middle: [f64; 3] = core::array::from_fn(|k| stood.iter().map(|s| f64::from(s.place[k])).sum::<f64>() / n);
@@ -106,7 +142,7 @@ impl Afield {
     /// ball of the chart) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
     /// that has each of the pool is.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, in_view: impl Fn([f64; 3], f64) -> bool, nearest: &mut Vec<f64>) {
-        let Asks { place: p, up, chart, eye, reach, pictured, own, all } = *asks;
+        let Asks { place: p, up, chart, eye, reach, pictured, own, all, zoom } = *asks;
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
             // (Another chart may be another world's: what is being made is let go, and the hands' woods with it.)
@@ -130,12 +166,12 @@ impl Afield {
                 if ours {
                     scene.trees.tile_put(&card.device, key(tile), &r.stood);
                 }
-                ours.then_some((r.middle, r.radius, r.kinds))
+                ours.then_some((r.middle, r.radius, r.kinds, r.chances))
             }) {
                 At::Working => {}
-                At::Done(Some((middle, radius, kinds))) => {
+                At::Done(Some((middle, radius, kinds, chances))) => {
                     *at = None;
-                    self.there.push(There { tile, middle, radius, kinds });
+                    self.there.push(There { tile, middle, radius, kinds, chances });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
             }
@@ -170,8 +206,8 @@ impl Afield {
         self.near.clear();
         nearest.clear();
         for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && in_view(h.middle, h.radius)) {
-            self.shown.push(key(h.tile));
             let off = ((0..3).map(|k| (h.middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - h.radius).max(0.0);
+            self.shown.push((key(h.tile), h.chances.upto(off, zoom)));
             if off > pictured {
                 continue;
             }
@@ -197,5 +233,36 @@ impl Afield {
     /// Whether some of the tiles within reach are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.round.iter().any(|t| !self.there.iter().any(|h| h.tile == *t))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The tiles leave out no tree the dots would draw: as far as each one's chance reaches, faded, it is among a tile's first.
+    #[test]
+    fn none_left_out() {
+        let mut stood: Vec<Stood> = (0..4000).map(|k| Stood { place: [0.0, 0.0, 0.0, 0.6 + (k % 7) as f32 * 0.1], how: [0.0, 0.5, ((k * 7919) % 4000) as f32 / 4000.0, 0.0], how2: [0.0; 4], which: 0 }).collect();
+        stood.sort_unstable_by(|a, b| a.how[2].total_cmp(&b.how[2]));
+        let chances = Chances::of(&stood);
+        for (off, zoom) in [(300.0, 1.0), (900.0, 1.0), (1500.0, 1.0), (3000.0, 0.8), (6500.0, 1.2), (40_000.0, 1.0)] {
+            let upto = chances.upto(off, zoom) as usize;
+            for (k, s) in stood.iter().enumerate() {
+                // (As the dots have it: standsFor, then kept while its chance times that is under 2^FADES.)
+                let n = (off * zoom / f64::from(s.place[3]) / 1000.0).powi(2).max(1.0);
+                assert!(f64::from(s.how[2]) * n >= FADES.exp2() || k < upto, "{off} m: the {k}th left out ({upto} drawn)");
+            }
+            // (And far off, most are.)
+            assert!(off < 5000.0 || upto < stood.len() / 8, "{off} m: {upto} drawn");
+        }
+    }
+
+    /// The dots fade a tree out over as many octaves as the tiles count on.
+    #[test]
+    fn fades_as_the_dots() {
+        let text = include_str!("../../draw/shaders/made/dots.wgsl");
+        let fades: f64 = text.split("const FADES_: f32 = ").nth(1).and_then(|t| t.split(';').next()).and_then(|t| t.parse().ok()).expect("FADES_ in made/dots.wgsl");
+        assert!((fades - FADES).abs() < 1e-9, "{fades} in the dots, {FADES} here");
     }
 }

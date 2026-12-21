@@ -27,7 +27,7 @@ bake_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2
 bake in v_k_bake:float:flat v_normal:vec3 v_colour:vec3 v_at:vec3 v_mat:int:flat v_uv:vec2
 afar_corners in a_corner:vec2 a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float
 afar in v_p:vec3 v_centre:vec3 v_low:float v_how:vec4:flat v_radius:float:flat v_toward:vec3:flat v_gone:float:flat v_look_afar:vec4:flat v_year:int:flat v_squash:vec3:flat v_own:vec4:flat v_air_afar:vec4 v_shine_afar:vec4
-dots_corners in a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float
+dots_corners in a_place:vec4 a_how:vec4 a_ground:vec4 a_which:float a_copy:float
 dots in v_its:uvec4:flat v_on:vec2 v_light:uvec4:flat v_tone:float:flat v_rods:float:flat v_group:uvec2:flat
 shady_corners in p_at:vec4 p_normal:vec4 p_colour:vec4 p_uv:vec2 a_place:vec4 a_how:vec4 a_how2:vec4
 shady in v_mat:int:flat v_uv:vec2 v_k_shady:float:flat v_h:int:flat
