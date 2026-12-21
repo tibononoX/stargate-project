@@ -270,7 +270,6 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         self.pads.read(&mut self.screened.input.pad);
-        self.screened.input.sticks = self.pads.sticks();
         self.pads.shown(&mut self.screened.input.pads);
         if self.holding {
             self.held.pads.clear();

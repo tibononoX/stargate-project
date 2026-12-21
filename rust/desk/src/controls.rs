@@ -158,7 +158,7 @@ mod tests {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let hands = Hands { go: [0.0; 3], fast: 1.0 };
         let walks = Seen { walks: true, ..Seen::default() };
-        let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: [0.0, -0.5, -1.0, 0.0], ..Default::default() };
+        let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, -0.5, -1.0, 0.0], buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..Default::default() };
         let held = Held { pads: vec![pad], wide: (1000, 1.0), ..Held::default() };
         let mut c = Controls::default();
         let a = c.read(&held, [0.0; 2], walks, &at, (&hands, 1.0), 0.1);

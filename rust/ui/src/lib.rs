@@ -40,24 +40,25 @@ pub struct Input {
     pub keys: Vec<(Key, bool)>,
     /// What was typed.
     pub text: String,
-    /// A controller's buttons pressed, as the standard one has them.
-    pub pad: Vec<usize>,
-    /// Its sticks, -1 to 1: across and up and down, the left, then the right.
-    pub sticks: [f32; 4],
+    /// A controller's buttons pressed: with no device, a standard pad's, as the standard one has them; else that device's, by its number.
+    pub pad: Vec<(Option<String>, usize)>,
     /// How far the mouse moved, px.
     pub moved: [f64; 2],
     /// The controllers plugged in, as they are held (the Controls page shows them).
     pub pads: Vec<PadShown>,
 }
 
-/// A controller as it is held: its name, whether it is laid out as the standard one, its sticks (-1 to 1, down +), its buttons down.
+/// A controller as it is held: its name, whether it is laid out as the standard one, its axes (-1 to 1, down +; none, not heard from yet:
+/// Windows tells an axis once it moves), its buttons down.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PadShown {
     pub name: String,
     pub standard: bool,
-    pub axes: Vec<f32>,
+    pub axes: Vec<Option<f32>>,
     pub buttons: Vec<bool>,
 }
+/// Where a device's hats come among its axes (not a standard pad's): each two, across then up and down.
+pub const HAT: usize = 32;
 
 /// Where one is and what is to be shown of it.
 #[derive(Clone, Debug, Default)]
@@ -264,7 +265,7 @@ impl Screens {
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
         self.pick.pads.clone_from(&input.pads);
-        let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.sticks, input.moved);
+        let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.moved);
         asked.changed |= changed;
         if !taken {
             for k in &pressed {

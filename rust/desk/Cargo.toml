@@ -19,13 +19,17 @@ rules = { path = "../rules" }
 sim = { path = "../sim" }
 wgpu.workspace = true
 ui = { path = "../ui" }
-gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
+gilrs = { version = "0.11", default-features = false, features = ["wgi"] }
 winit = "0.30"
 world = { path = "../world" }
 pollster = "0.4"
 cpal = "0.18"
 rtrb = "0.4"
 sound = { path = "../sound" }
+
+[target.'cfg(windows)'.dependencies]
+# (The game controllers' own names, as Windows keeps them: MIT or Apache 2.0, already in the build through winit.)
+windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
 
 
 [dev-dependencies]

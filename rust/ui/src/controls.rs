@@ -197,14 +197,36 @@ pub const PAD_BUTTONS: [&str; 17] =
     ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "Left stick in", "Right stick in", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Guide"];
 pub const PAD_AXES: [&str; 4] = ["Left stick across", "Left stick up and down", "Right stick across", "Right stick up and down"];
 
+/// A device's axes as Windows numbers them, which most sticks and throttles follow (DirectInput's: X, Y, Z, their turns, a slider, a dial).
+const RAW_AXES: [&str; 8] = ["X", "Y", "Z", "Rx", "Ry", "Rz", "Slider", "Dial"];
+
+/// An axis's name: a standard pad's by the standard one; any other device's by its number, its usual part, a hat's by its number and way.
+pub fn axis_name(standard: bool, i: usize) -> String {
+    if standard {
+        return PAD_AXES.get(i).map_or_else(|| format!("Axis {}", i + 1), |n| (*n).into());
+    }
+    if i >= crate::HAT {
+        let k = i - crate::HAT;
+        return format!("Hat {} {}", k / 2 + 1, if k.is_multiple_of(2) { "across" } else { "up and down" });
+    }
+    RAW_AXES.get(i).map_or_else(|| format!("Axis {}", i + 1), |n| format!("Axis {} ({n})", i + 1))
+}
+/// A button's name: a standard pad's by the standard one; any other device's by its number.
+pub fn button_name(standard: bool, i: usize) -> String {
+    match PAD_BUTTONS.get(i) {
+        Some(n) if standard => (*n).into(),
+        _ => format!("Button {}", i + 1),
+    }
+}
+
 pub fn bound_name(b: &Bound) -> String {
     let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
     match b {
         Bound::Press(Press::Key(k)) => key_name(k),
-        Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), PAD_BUTTONS.get(*i).map_or_else(|| format!("Button {}", i + 1), |n| (*n).into())),
+        Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), button_name(d.is_none(), *i)),
         Bound::Source(Source::MouseX) => "Mouse across".into(),
         Bound::Source(Source::MouseY) => "Mouse up and down".into(),
-        Bound::Source(Source::Axis(d, i)) => format!("{}{}", device(d), PAD_AXES.get(*i).map_or_else(|| format!("Axis {}", i + 1), |n| (*n).into())),
+        Bound::Source(Source::Axis(d, i)) => format!("{}{}", device(d), axis_name(d.is_none(), *i)),
     }
 }
 
