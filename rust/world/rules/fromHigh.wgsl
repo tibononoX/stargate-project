@@ -27,6 +27,19 @@ fn hiddenShade(mountains: f32, sun: f32, px: f32) -> f32 {
   return select((3.535 * a + 2.181 * a * a) / (1.0 + 2.276 * a + 2.577 * a * a), 1.0, a >= 1.6);
 }
 
+// One planet from space to the ground (part 11, "The rule"; 9b, n), behind the same switch: how high the far land is, for its warmth, so its snow and its
+// sea's ice, is its height as its map's levels and its relief within a pixel have it (own), not the points of the piece it is drawn on (drawn), once those
+// are too far apart (apart, m) to hold its big forms; and under its sea always, whose warmth is its surface's. From 3,000 km a piece's points are some 20
+// to 40 km apart, a height at each, the land between them straight, which the next piece down, twice as fine, has otherwise; under the sea a coarse
+// piece's points lie 100 to 1,000 m under its surface, not on its floor, and the lapse rate made the sea that much colder: snow and sea ice came and
+// went with each piece split, the levels' own heights agreeing (the pop flight's --pops-finer, 2026-12-21).
+fn farHigh(drawn: f32, own: f32, apart: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return drawn;
+  }
+  return mix(drawn, own, max(smoothstep(600.0, 2500.0, apart), step(own, fr.u_land.x)));
+}
+
 // Haze by place (part 11, B2), behind the same switch: one air lies over the world, its gases and dust its own, and of its haze only the share that
 // is everywhere (the processor's air_layers_everywhere, by rules light/atmosphere.rs haze_everywhere: a quarter up to a haze of 0.2, the Earth's clean
 // air, some 0.045 at 550 nm on world 3000; all of it from 0.5, a Titan's, which fills its air). The rest lies low where the climate puts it, as the

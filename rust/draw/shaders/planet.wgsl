@@ -6,6 +6,6 @@ fn farColours(c: vec3f, n: vec3f, px: f32, home: f32, way: vec3f, open_: f32, mu
   var w: vec4f;
   let m = mapAt(d, &w);
   let h = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
-  landHigh_ = v_at.y;
+  landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));
   return mix(c, litGround(d, v_q, h, n, px, home, m, w, -way, open_), much);
 }
