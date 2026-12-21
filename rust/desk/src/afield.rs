@@ -6,11 +6,12 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::trees::Stood;
 use world::moment::Chart;
-use world::patch::trees::Tile;
-use world::woods::{Standing, Woods};
+use world::patch::trees::{TILE, Tile};
+use world::woods::{PATCH, PATCHES, Standing, Woods};
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::sight::Sight;
 
 /// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go.
 const AT_ONCE: usize = 12;
@@ -29,20 +30,51 @@ type Kinds = [u64; 4];
 #[derive(Default)]
 struct Room {
     of: Option<(Arc<Placed>, Chart, Arc<[usize]>, Tile)>,
+    /// How high each of the pool reaches over its foot, in its size's metres (`pool.rs` `tops`); NaN, not grown yet.
+    tops: Arc<[f64]>,
     woods: Option<Woods>,
     stood: Vec<Stood>,
     middle: [f64; 3],
     radius: f64,
+    /// How high its highest tree reaches at the most, m over the gate's ground.
+    top: f64,
     kinds: Kinds,
     chances: Chances,
+    hides: Hides,
+    /// Its trees by the patch, each with the patch it stands in and how high its top is, m over the gate's ground, before they are sorted; then sorted.
+    by: Vec<(usize, f64, Stood)>,
+    patches: Patches,
 }
+/// A tile's trees by the patch, for their pictures near (`Afield::beat`): sorted by the patch, where each patch's begin (and the last's end), and the
+/// ball each stands in, its middle and how far round, how high at the most, m over the gate's ground.
+#[derive(Default)]
+struct Patches {
+    trees: Vec<Stood>,
+    ends: [u32; PATCHES + 1],
+    balls: [[f64; 5]; PATCHES],
+}
+/// How far round its foot a tree's crown may reach, m.
+const CROWN: f64 = 12.0;
 struct There {
     tile: Tile,
     middle: [f64; 3],
     radius: f64,
+    /// How high its highest tree reaches at the most, m over the gate's ground.
+    top: f64,
     kinds: Kinds,
     chances: Chances,
+    hides: Hides,
+    patches: Patches,
 }
+/// What each of a tile's patches hides of what is behind it (`sight.rs`): where its middle is on the chart, how far round it it is whole, m, and how
+/// high nothing of it is under, m over the gate's ground; NaN: it hides nothing.
+type Hides = [[f64; 4]; PATCHES];
+/// A patch's thick wood hides what is behind it so high over its ground, m: so many of its trees (today's glWoods.ts `SOLID`).
+const THICK: (u32, f64) = (70, 8.0);
+/// How high over its foot a tree whose model is not grown yet may reach, m (the tiles' balls are as high again).
+const TALLEST: f64 = 60.0;
+/// Where its ground is not known, a patch where trees stand all over hides by their lowest foot: so many of them (`SOLID.some`).
+const SOME: u32 = 6;
 /// How many of a tile's trees have a chance under each bound (1, then each √2 below), and the largest of them.
 #[derive(Clone, Copy, Default)]
 struct Chances {
@@ -74,13 +106,13 @@ pub struct Afield {
     there: Vec<There>,
     round: Vec<Tile>,
     shown: Vec<(u64, u32)>,
-    /// Those of them near enough for their trees' pictures.
-    near: Vec<u64>,
+    /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
+    afar: Vec<Stood>,
 }
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), near: Vec::with_capacity(2 * KEPT) }
+        Afield { chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15) }
     }
 }
 
@@ -94,6 +126,8 @@ pub struct Asks<'a> {
     pub reach: f64,
     pub pictured: f64,
     pub own: &'a Arc<[usize]>,
+    /// How high each of the pool reaches over its foot, in its size's metres.
+    pub tops: &'a Arc<[f64]>,
     pub all: bool,
     /// As the far trees are told it (`made::Afar::u_zoom`): how far off they are, for their thinning.
     pub zoom: f64,
@@ -117,12 +151,49 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, own, t)) = &room.of else { return };
     let woods = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size));
     let trees = woods.tile(p, *t);
+    let lows = woods.lows(p, *t);
     room.stood.clear();
+    // (How many of its trees drawn stand in each patch, and their lowest foot.)
+    let across = (TILE / PATCH) as usize;
+    let mut patches = [(0u32, f64::INFINITY); PATCHES];
+    room.by.clear();
     for s in &trees {
         let Some(which) = own.get(s.tree / 7).copied().filter(|o| *o != usize::MAX).map(|o| o * 7 + s.tree % 7) else { continue };
         let (at, lean) = s.on(p, chart);
         room.stood.push(stood(s, at, lean, which));
+        let of = |c: f64, first: i32| (((c - f64::from(first * TILE)) / f64::from(PATCH)).floor() as usize).min(across - 1);
+        let k = of(s.cell[1], t.j) * across + of(s.cell[0], t.i);
+        patches[k] = (patches[k].0 + 1, patches[k].1.min(s.foot));
+        let tall = room.tops.get(which).copied().filter(|t| t.is_finite()).map_or(TALLEST, |t| t * s.size);
+        room.by.push((k, s.foot + tall, *room.stood.last().expect("just put")));
     }
+    // (Each patch on the chart: its middle, and the widest round it its sides hold.)
+    let r = p.globe.radius;
+    let flat = |i: f64, j: f64| chart.flat(p.globe.from_map(p.lattice.way(t.face, i, j)), r);
+    let ([i0, j0], side, mid) = ([f64::from(t.i * TILE), f64::from(t.j * TILE)], f64::from(TILE), f64::from(TILE) / 2.0);
+    let (a, b, c, d) = (flat(i0, j0 + mid), flat(i0 + side, j0 + mid), flat(i0 + mid, j0), flat(i0 + mid, j0 + side));
+    let (s, u) = ([b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]);
+    let half = (s[0] * u[1] - s[1] * u[0]).abs() / s[0].hypot(s[1]).max(u[0].hypot(u[1])).max(1e-9) / (2.0 * across as f64);
+    room.hides = core::array::from_fn(|k| {
+        let (n, foot) = patches[k];
+        let ground = lows.map(|l| l[k]).or((n >= SOME).then_some(foot));
+        let high = ground.map_or(f64::NAN, |g| g + if n >= THICK.0 { THICK.1 } else { 0.0 });
+        let p = f64::from(PATCH);
+        let [x, z] = flat(i0 + ((k % across) as f64 + 0.5) * p, j0 + ((k / across) as f64 + 0.5) * p);
+        [x, z, half, high]
+    });
+    // (By the patch, for their pictures: each patch's ball round its middle, as wide as its corners and a crown, as high as its tallest may be.)
+    room.by.sort_by_key(|b| b.0);
+    let mut pictured = Patches { trees: room.by.iter().map(|b| b.2).collect(), ..Default::default() };
+    for k in 0..PATCHES {
+        let (from, to) = (room.by.partition_point(|b| b.0 < k), room.by.partition_point(|b| b.0 <= k));
+        pictured.ends[k + 1] = to as u32;
+        let (low, high) = room.by[from..to].iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), b| (l.min(f64::from(b.2.place[1])), h.max(b.1)));
+        let [x, z, half, _] = room.hides[k];
+        let round = half * std::f64::consts::SQRT_2 * 1.2 + CROWN;
+        pictured.balls[k] = [x, (low + high) / 2.0, z, round.hypot((high - low) / 2.0), high];
+    }
+    room.patches = pictured;
     // (By their chance: those left as dots far off are the first.)
     room.stood.sort_unstable_by(|a, b| a.how[2].total_cmp(&b.how[2]));
     room.chances = Chances::of(&room.stood);
@@ -131,6 +202,7 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let middle: [f64; 3] = core::array::from_fn(|k| stood.iter().map(|s| f64::from(s.place[k])).sum::<f64>() / n);
     room.radius = stood.iter().map(|s| (0..3).map(|k| (f64::from(s.place[k]) - middle[k]).powi(2)).sum::<f64>().sqrt()).fold(0.0, f64::max) + 60.0;
     room.middle = middle;
+    room.top = room.by.iter().map(|b| b.1).fold(f64::NEG_INFINITY, f64::max);
     room.kinds = [0; 4];
     for s in stood {
         room.kinds[(s.which as usize / 64).min(3)] |= 1 << (s.which % 64);
@@ -138,11 +210,11 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
 }
 
 impl Afield {
-    /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those in view (`in_view`: a
-    /// ball of the chart) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
+    /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`: in
+    /// the view, not behind hills nor thick woods) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
     /// that has each of the pool is.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, in_view: impl Fn([f64; 3], f64) -> bool, nearest: &mut Vec<f64>) {
-        let Asks { place: p, up, chart, eye, reach, pictured, own, all, zoom } = *asks;
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, nearest: &mut Vec<f64>) {
+        let Asks { place: p, up, chart, eye, reach, pictured, own, tops, all, zoom } = *asks;
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
             // (Another chart may be another world's: what is being made is let go, and the hands' woods with it.)
@@ -166,12 +238,12 @@ impl Afield {
                 if ours {
                     scene.trees.tile_put(&card.device, key(tile), &r.stood);
                 }
-                ours.then_some((r.middle, r.radius, r.kinds, r.chances))
+                ours.then_some((r.middle, r.radius, r.top, r.kinds, r.chances, r.hides, std::mem::take(&mut r.patches)))
             }) {
                 At::Working => {}
-                At::Done(Some((middle, radius, kinds, chances))) => {
+                At::Done(Some((middle, radius, top, kinds, chances, hides, patches))) => {
                     *at = None;
-                    self.there.push(There { tile, middle, radius, kinds, chances });
+                    self.there.push(There { tile, middle, radius, top, kinds, chances, hides, patches });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
             }
@@ -193,6 +265,7 @@ impl Afield {
                     r.woods = None;
                 }
                 r.of = Some((p.clone(), *chart, own.clone(), t));
+                r.tops = tops.clone();
             }) {
                 *at = Some(t);
                 busy += 1;
@@ -203,15 +276,25 @@ impl Afield {
             scene.trees.tile_gone(key(self.there.swap_remove(old).tile));
         }
         self.shown.clear();
-        self.near.clear();
+        self.afar.clear();
         nearest.clear();
-        for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && in_view(h.middle, h.radius)) {
+        for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)) {
             let off = ((0..3).map(|k| (h.middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - h.radius).max(0.0);
             self.shown.push((key(h.tile), h.chances.upto(off, zoom)));
             if off > pictured {
                 continue;
             }
-            self.near.push(key(h.tile));
+            // (By their pictures, the patches of it the eye sees.)
+            let (p, before) = (&h.patches, self.afar.len());
+            for k in 0..PATCHES {
+                let [x, y, z, round, top] = p.balls[k];
+                if p.ends[k + 1] > p.ends[k] && sight.shows_under([x, y, z], round, top) {
+                    self.afar.extend_from_slice(&p.trees[p.ends[k] as usize..p.ends[k + 1] as usize]);
+                }
+            }
+            if self.afar.len() == before {
+                continue;
+            }
             for which in (0..256).filter(|w| h.kinds[w / 64] >> (w % 64) & 1 == 1) {
                 if nearest.len() <= which {
                     nearest.resize(which + 1, f64::INFINITY);
@@ -219,7 +302,16 @@ impl Afield {
                 nearest[which] = nearest[which].min(off);
             }
         }
-        scene.trees.tiles_show(&self.shown, &self.near);
+        scene.trees.tiles_show(&self.shown);
+        scene.trees.afar_stand(&card.device, &card.queue, &self.afar);
+    }
+    /// What the ground and the thick woods of its tiles hide, told to the eye's sight before anything is drawn (`sight.rs`).
+    pub fn occlude(&self, sight: &mut Sight) {
+        for h in self.there.iter().filter(|h| self.round.contains(&h.tile)) {
+            for [x, z, half, high] in h.hides.iter().copied().filter(|p| !p[3].is_nan()) {
+                sight.stands([x, z], half, high);
+            }
+        }
     }
     /// The tiles whose trees may stand within `reach` of a place on the chart, each way.
     pub fn within(&self, at: [f64; 3], reach: f64, into: &mut Vec<u64>) {

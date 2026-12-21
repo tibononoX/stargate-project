@@ -1,0 +1,163 @@
+//! What the eye sees this beat, asked by everything drawn into the view before it is told to the card (the owner's rule, 2026-12-13 and 2026-12-21:
+//! what the player cannot see is not drawn): a ball of the chart is shown if it is in the view and not wholly behind the land or thick woods.
+//!
+//! What hides is the ground itself, read on the processor where the far trees' tiles are made (`world::woods::Woods::lows`, every patch of 90 m within
+//! the trees' 6.5 km), and the thick woods standing on it (`afield.rs`): put into a skyline round the eye once a beat, the nearest first
+//! (`sim::skyline`), before the gate, the jumper, the person, the trees, what lies among them and the grass are listed. Not a picture of the frame's
+//! depth: the lists are made on the processor before the frame is drawn, and last frame's depth would hide what has just come into the view. On the safe
+//! side throughout: what hides as low as the land drawn may be (its points far apart far off: LOOSE), the planet falling away under it; what is hidden as
+//! high as it may be. What is seen through (the event horizon, the jumper's glass, water) hides nothing.
+use sim::skyline::Skyline;
+use world::moment::{At, Chart};
+use world::pieces::Seen;
+
+type V3 = [f64; 3];
+/// How much lower or higher the land drawn may be than its ground, in shares of how far apart its points are there (today's glWoods.ts `LOOSE`).
+const LOOSE: f64 = 0.4;
+
+pub struct Sight {
+    /// The eye on the chart, its axes and the chart's there, the view's sides (`Seen`); none: nothing is looked at (nothing shown).
+    eye: V3,
+    frame: [V3; 3],
+    axes: [V3; 3],
+    sides: [[f64; 4]; 4],
+    looked: bool,
+    skyline: Skyline,
+    /// For each metre off the eye, how much the land drawn may be off its ground, m; the planet's radius, m.
+    loose: f64,
+    radius: f64,
+    /// What hides, this beat, before it is put in the nearest first: how far it is, then x and z off the eye, how wide round, how high over the eye.
+    standing: Vec<(f64, [f64; 4])>,
+}
+impl Default for Sight {
+    fn default() -> Sight {
+        Sight { eye: [0.0; 3], frame: [[0.0; 3]; 3], axes: [[0.0; 3]; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15) }
+    }
+}
+impl Sight {
+    /// A beat's look: from `at` on `chart`, its view `seen`; `apart`, how far apart the land's points are drawn for each metre off the eye
+    /// (`Land::apart`); `radius`, the planet's. Nothing hides till what does is put in (`stands`) and risen (`rise`).
+    pub fn look(&mut self, at: &At, chart: &Chart, seen: &Seen, apart: f64, radius: f64) {
+        let [x, z] = chart.flat(at.up, radius);
+        (self.eye, self.frame, self.axes, self.sides) = ([x, at.y, z], chart.frame(at.up), seen.axes, seen.sides);
+        (self.loose, self.radius, self.looked) = (LOOSE * apart, radius, true);
+        self.skyline.clear();
+        self.standing.clear();
+    }
+    /// What stands at (x, z) on the chart, whole `half` m round it, nowhere under `high` m over the gate's ground: it hides what is farther.
+    pub fn stands(&mut self, [x, z]: [f64; 2], half: f64, high: f64) {
+        let (dx, dz) = (x - self.eye[0], z - self.eye[2]);
+        let far = dx.hypot(dz) + half;
+        // (As low as it may be drawn: the planet falling away under it as far off as it reaches, the land drawn lower.)
+        let low = high - self.eye[1] - far * far / (2.0 * self.radius) - self.loose * far;
+        self.standing.push((far - half, [dx, dz, half, low]));
+    }
+    /// All that hides put in, the nearest first: from now on it is asked.
+    pub fn rise(&mut self) {
+        self.standing.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, [x, z, half, high]) in &self.standing {
+            self.skyline.stands(*x, *z, *half, *high);
+        }
+    }
+    /// Whether a ball of the chart is in the view.
+    pub fn in_view(&self, c: V3, r: f64) -> bool {
+        if !self.looked {
+            return false;
+        }
+        let (f, e) = (&self.frame, self.eye);
+        let rel: V3 = core::array::from_fn(|k| c[k] - e[k]);
+        let way: V3 = core::array::from_fn(|k| f[0][k] * rel[0] + f[1][k] * rel[1] + f[2][k] * rel[2]);
+        let local = self.axes.map(|a| a[0] * way[0] + a[1] * way[1] + a[2] * way[2]);
+        self.sides.iter().all(|s| s[0] * local[0] + s[1] * local[1] + s[2] * local[2] + s[3] >= -r * (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt())
+    }
+    /// Whether a ball of the chart is wholly behind the land or thick woods: taken as high as the land drawn may lift it, and as not falling away.
+    pub fn hidden(&self, c: V3, r: f64) -> bool {
+        self.in_view(c, r) && !self.shows(c, r)
+    }
+    /// Whether a ball of the chart is seen: in the view, and not hidden. What is drawn into the view asks it.
+    pub fn shows(&self, c: V3, r: f64) -> bool {
+        self.shows_under(c, r, c[1] + r)
+    }
+    /// The same of a ball none of which is higher than `top`, m over the gate's ground: a tile of trees or of things, wide and low.
+    pub fn shows_under(&self, c: V3, r: f64, top: f64) -> bool {
+        let e = self.eye;
+        let (dx, dy, dz) = (c[0] - e[0], c[1] - e[1], c[2] - e[2]);
+        self.in_view(c, r) && !self.skyline.behind(dx, dz, r, top - e[1] + self.loose * dx.hypot(dy).hypot(dz))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sight() -> Sight {
+        let mut s = Sight::default();
+        // (Level at the gate, 2 m up, looking all round: no side.)
+        let at = At { up: [0.0, 1.0, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let id = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let seen = Seen { up: at.up, high: 2.0, ground: 0.0, axes: id, sides: [[0.0, 0.0, 0.0, 1.0]; 4] };
+        s.look(&at, &Chart::default(), &seen, 0.0156, 6.4e6);
+        s
+    }
+
+    /// A rise of ground 300 m off hides what is low behind it, not what stands over it, beside it or before it; nothing before it is risen.
+    #[test]
+    fn the_land_hides_what_is_behind_it() {
+        let mut s = sight();
+        s.stands([300.0, 0.0], 45.0, 12.0);
+        assert!(!s.hidden([900.0, 3.0, 0.0], 4.0), "not risen yet");
+        s.rise();
+        assert!(s.hidden([900.0, 3.0, 0.0], 4.0));
+        assert!(!s.hidden([900.0, 60.0, 0.0], 4.0));
+        assert!(!s.hidden([0.0, 3.0, 900.0], 4.0));
+        assert!(!s.hidden([150.0, 3.0, 0.0], 4.0));
+        assert!(s.shows([0.0, 3.0, 900.0], 4.0) && !s.shows([900.0, 3.0, 0.0], 4.0));
+    }
+
+    /// Every program the frame draws into the view of what stands on the land, and who lists what it draws: the line by which it asks the sight.
+    const ASKS: &[(&[&str], &str, &str)] = &[
+        (&["gate", "gateLines", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
+        (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
+        (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
+        (&["things", "plant"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
+        (&["specks"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)"),
+        (&["blades"], include_str!("turfed.rs"), "if !sight.shows([middle[0], f64::from(patch[3]), middle[1]], 4.2) {"),
+        (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0], round[1], round[2]], round[3])"),
+        (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * t.size) {"),
+        (&["afar", "dots"], include_str!("afield.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)"),
+    ];
+    /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky, and what is made of the picture.
+    const NOT_ON_THE_LAND: &[&str] = &["air", "pack", "coarse", "sort", "mark", "colour", "sky", "over", "smooth", "keep", "show"];
+
+    /// What the player cannot see is not drawn (the owner's rule; today's `web/test/culling.test.ts`): every renderer asks the sight of what it draws,
+    /// the sight is risen before any of them lists, and the trees' cut-out leaves are drawn depth first, then lit once a pixel. A program new in the frame
+    /// fails here till it is said how it asks.
+    #[test]
+    fn every_renderer_asks_the_sight() {
+        let list = include_str!("../../draw/src/list.rs");
+        let frame = list.split("pub const FRAME: &[Pass] = &[").nth(1).and_then(|f| f.split("\n];").next()).expect("the frame's passes");
+        let mut programs = Vec::new();
+        for line in frame.lines().filter(|l| !l.trim_start().starts_with("//")) {
+            for open in line.match_indices("&[\"").map(|(k, _)| k + 2) {
+                let names = &line[open..open + line[open..].find(']').expect("a list's end")];
+                programs.extend(names.split(',').map(|n| n.trim().trim_matches('"')).filter(|n| !n.is_empty()));
+            }
+        }
+        assert!(programs.contains(&"trees") && programs.contains(&"blades"), "{programs:?}");
+        for p in programs.iter().filter(|p| !NOT_ON_THE_LAND.contains(p)) {
+            let Some((_, source, line)) = ASKS.iter().find(|a| a.0.contains(p)) else { panic!("{p}: a program new in the frame; what it draws asks the sight (sight.rs) and is named here") };
+            assert!(source.contains(line), "{p}: its source asks the sight no longer: {line}");
+        }
+        // (The sight risen before anything is listed: the gate, the jumper, the person, the trees.)
+        let flown = include_str!("flown.rs");
+        let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
+        assert!(at("self.forest.occlude(&mut self.sight);") < at("self.sight.rise();"));
+        for later in ["self.gate_beat(", "self.jumper_beat(", "p.beat(card, scene, here, seen_him)", "self.forest.beat("] {
+            assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
+        }
+        assert!(include_str!("forest.rs").contains("self.afield.occlude(sight);"));
+        // (The trees' depth alone first, then lit where theirs is the nearest.)
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
+    }
+}

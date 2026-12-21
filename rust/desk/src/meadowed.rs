@@ -12,6 +12,7 @@ use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
+use crate::sight::Sight;
 
 /// How far grass is drawn at all, m; where the next ones come (shares of where a ring begins) and from where a ring goes (of where it ends).
 const REACH: f64 = 750.0;
@@ -85,9 +86,9 @@ impl Meadowed {
             }
         }
     }
-    /// A beat: `eye`, where it is on the chart; `high`, how high over its ground, m; `in_view`: whether a ball of the chart is; `from`: the year's
+    /// A beat: `eye`, where it is on the chart; `high`, how high over its ground, m; `sight`: whether the eye sees a ball of the chart; `from`: the year's
     /// moment and whether the ground's textures are read (the cards' numbers are worked out again as these change); `all`: every cell made now.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), (chart, eye, high): (&Chart, [f64; 3], f64), in_view: &dyn Fn([f64; 3], f64) -> bool, (from, all): ((f64, bool), bool)) {
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), (chart, eye, high): (&Chart, [f64; 3], f64), sight: &Sight, (from, all): ((f64, bool), bool)) {
         self.painted(card, scene);
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
@@ -100,7 +101,7 @@ impl Meadowed {
         // (None on a world where no plant grows, from so high, nor before its pictures are there.)
         let on = self.pictured && high < REACH && p.numbers.kit_.y <= 0.5;
         let shown = if on { (0..RINGS).take_while(|r| ring(*r).inner < REACH).count() } else { 0 };
-        let shows = |round: &[f64; 4]| in_view([round[0], round[1], round[2]], round[3]);
+        let shows = |round: &[f64; 4]| sight.shows([round[0], round[1], round[2]], round[3]);
         let mut told = [[[0f32; 4]; 8]; 2];
         for r in 0..RINGS {
             self.wanted[r].clear();

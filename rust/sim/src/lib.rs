@@ -21,6 +21,7 @@ pub mod person;
 pub mod rig;
 pub mod seated;
 pub mod ship;
+pub mod skyline;
 pub mod space;
 pub mod trip;
 pub mod views;

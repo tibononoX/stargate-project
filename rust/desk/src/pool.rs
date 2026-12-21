@@ -266,6 +266,10 @@ impl Grown {
             }
         }
     }
+    /// How high over its foot each of the pool reaches at the most, in its size's metres (its ball's top); not grown yet, NaN.
+    pub fn tops(&self) -> Arc<[f64]> {
+        self.models.iter().map(|m| m.as_ref().map_or(f64::NAN, |m| m.centre[1] + m.radius)).collect()
+    }
     pub fn own(&self) -> Arc<[usize]> {
         self.own.clone()
     }

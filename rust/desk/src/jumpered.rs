@@ -7,6 +7,9 @@ use sim::ship::{STANDS, matrix_of};
 use crate::card::Card;
 use crate::shipped::Seen;
 
+/// How far from its foot any of it reaches, m, ramp, pods and weapons out: some 11 m long, 4.6 m high.
+const REACH: f64 = 12.0;
+
 impl crate::flown::Flown {
     /// The jumper this frame, where there is one on this world's chart.
     pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
@@ -23,6 +26,9 @@ impl crate::flown::Flown {
         let size = scene.size();
         let eye = Seen { eye: [ex, at.y, ez], axes: crate::dhd_hand::view_axes(at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
         let map = self.over.suns.draws[0].as_ref().filter(|d| d.shines).map(|d| d.see);
-        shipped.beat(card, scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), Some(&eye))
+        // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
+        // only casts. From inside it, always.)
+        let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
+        shipped.beat(card, scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), seen)
     }
 }

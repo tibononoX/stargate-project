@@ -49,6 +49,7 @@ pub mod round;
 pub mod screened;
 pub mod shipped;
 pub mod shot;
+pub mod sight;
 pub mod start;
 pub mod told;
 pub mod tripping;

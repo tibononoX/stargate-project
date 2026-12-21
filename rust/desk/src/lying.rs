@@ -11,6 +11,7 @@ use world::worlds::{Placed, Squares};
 use std::sync::Arc;
 
 use crate::card::Card;
+use crate::sight::Sight;
 use crate::specked::{Asks, Specked};
 
 /// How many lying things there is room for from the first.
@@ -58,18 +59,18 @@ impl Lying {
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
-    /// the picture's size; `in_view`: whether a ball of the chart is; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), in_view: &dyn Fn([f64; 3], f64) -> bool, (all, phase, later, painted): (bool, f64, f64, bool)) {
+    /// the picture's size; `sight`: whether the eye sees a ball of the chart; `all`: every tile near made now, none left for later.
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (all, phase, later, painted): (bool, f64, f64, bool)) {
         self.taken(card, scene);
-        self.turf.beat((card, scene), (p, squares), (chart, eye, high), in_view, all);
-        self.meadow.beat((card, scene), (p, squares), (chart, eye, high), in_view, ((phase, painted), all));
+        self.turf.beat((card, scene), (p, squares), (chart, eye, high), sight, all);
+        self.meadow.beat((card, scene), (p, squares), (chart, eye, high), sight, ((phase, painted), all));
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
         // (Those far off: none from higher than any of its kind is drawn.)
         self.shown.clear();
         for (far, most) in self.far.iter_mut().zip(FAR) {
             let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
-            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, in_view, &mut self.shown);
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, sight, &mut self.shown);
         }
         scene.far_things.show(&self.shown);
         // (No farther than the widest of each may still be its model.)
@@ -84,7 +85,8 @@ impl Lying {
             let ball = self.balls[t.kind];
             let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
-            if off > self.far(t.kind, t.size, focal) || !in_view(middle, ball.radius * t.size) {
+            // (Out of the view, or behind hills and thick woods: left out.)
+            if off > self.far(t.kind, t.size, focal) || !sight.shows(middle, ball.radius * t.size) {
                 continue;
             }
             lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));

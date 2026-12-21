@@ -28,6 +28,11 @@ const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [
 const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
 const CROWN_OF: f64 = 0.87;
 const WIDEST: f64 = 11.0;
+/// A tile's patches, so many cells a side (today's `PATCH`), and how many of them a tile has.
+pub const PATCH: i32 = 16;
+pub const PATCHES: usize = ((TILE / PATCH) * (TILE / PATCH)) as usize;
+/// Its ground is read every so many cells for what it hides (`Woods::lows`).
+const LOW_STEP: i32 = 8;
 
 /// Whether something reaching so far round it would stand in front of the gate, where the kawoosh comes out, or within its margin.
 fn before(x: f64, z: f64, room: f64) -> bool {
@@ -207,17 +212,56 @@ impl Woods {
         }
         near.sort_unstable_by_key(|t| (t.i - tile.i).pow(2) + (t.j - tile.j).pow(2));
     }
-    fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
+    /// The squares a tile reads.
+    fn squares(&mut self, p: &Placed, t: Tile) -> Vec<(TileKey, TileNumbers)> {
         p.lattice.reads(t, &mut self.keys);
-        let squares: Vec<(TileKey, TileNumbers)> = self
-            .keys
+        self.keys
             .iter()
             .map(|key| {
                 let mut n = TileNumbers::default();
                 p.mapped.tile(*key, &mut self.lists, &mut n);
                 (*key, n)
             })
-            .collect();
+            .collect()
+    }
+    /// The ground's lowest under each of a tile's patches (`PATCHES`, the first row first), m over the gate's ground: what hides what is behind it
+    /// (`sim::skyline`). Read every `LOW_STEP` cells, each patch lowered by half the steepest step between two readings next to each other in it, as the
+    /// ground may dip between them. None: its squares are not there.
+    pub fn lows(&mut self, p: &Placed, t: Tile) -> Option<[f64; PATCHES]> {
+        const N: usize = (TILE / LOW_STEP) as usize + 1;
+        let squares = self.squares(p, t);
+        let middle = |v: i32| (f64::from(v) + 0.5) * f64::from(TILE);
+        let d = p.globe.from_map(p.lattice.way(t.face, middle(t.i), middle(t.j)));
+        if !self.ground.hold(p, d, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
+            return None;
+        }
+        let mut bed = [[0.0; N]; N];
+        for (b, row) in bed.iter_mut().enumerate() {
+            for (a, h) in row.iter_mut().enumerate() {
+                let (i, j) = (t.i * TILE + a as i32 * LOW_STEP, t.j * TILE + b as i32 * LOW_STEP);
+                *h = self.ground.bed(p, p.globe.from_map(p.lattice.way(t.face, f64::from(i), f64::from(j))));
+            }
+        }
+        let (each, across) = ((PATCH / LOW_STEP) as usize, (TILE / PATCH) as usize);
+        Some(core::array::from_fn(|k| {
+            let (a0, b0) = ((k % across) * each, (k / across) * each);
+            let (mut low, mut step) = (f64::INFINITY, 0.0f64);
+            for b in b0..=b0 + each {
+                for a in a0..=a0 + each {
+                    low = low.min(bed[b][a]);
+                    if a < a0 + each {
+                        step = step.max((bed[b][a + 1] - bed[b][a]).abs());
+                    }
+                    if b < b0 + each {
+                        step = step.max((bed[b + 1][a] - bed[b][a]).abs());
+                    }
+                }
+            }
+            low - step / 2.0
+        }))
+    }
+    fn made(&mut self, p: &Placed, t: Tile) -> Vec<Standing> {
+        let squares = self.squares(p, t);
         if !self.ground.hold_for(p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)) {
             return Vec::new();
         }

@@ -219,6 +219,11 @@ impl Land {
             out.extend((0..4).filter(|k| d.quarters & (1 << k) != 0).map(|k| quarter_of(p, piece, d.node, k, [at, [1.0, 0.0, slot as f64]])));
         }
     }
+    /// How far apart the points of the land drawn may be, for each metre off the eye (today's quadtree.ts `apartOf`, glTerrain.ts `apart`): a piece gives way to
+    /// one half as fine K times its side off.
+    pub fn apart(&self) -> f64 {
+        2.0 / (self.detail.nearer(self.share).k * f64::from(GRID))
+    }
     /// How its pages are.
     pub fn paged(&self) -> Told {
         self.pages.told()

@@ -13,9 +13,9 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 - `world/src/pieces/round.rs`
 - `world/tests/pieces.rs`
 
-**Door**: `Land` (`new`, `beat`, `give`, `waiting`, `paged`; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
+**Door**: `Land` (`new`, `beat`, `give`, `waiting`, `paged`, `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `ac024aca`
+Door sum: `4ab61d61`
 
 ## In and out
 

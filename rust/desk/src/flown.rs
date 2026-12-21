@@ -58,6 +58,8 @@ pub struct Flown {
     last: Instant,
     /// Its trees, grown as it is flown over.
     pub(crate) forest: crate::forest::Forest,
+    /// What the eye sees this beat: asked by all that is drawn into the view (`sight.rs`).
+    pub(crate) sight: crate::sight::Sight,
     /// Its gate, once it is first seen on its own world.
     pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
@@ -100,7 +102,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -197,6 +199,10 @@ impl Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
+            // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
+            self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
+            self.forest.occlude(&mut self.sight);
+            self.sight.rise();
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
             let mut gated = self.gated.take();
             self.gate_beat(&mut gated, card, scene, &seen, focal);
@@ -212,11 +218,13 @@ impl Flown {
             drawn?;
             let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
             let (here, behind) = ((self.walks || sits) && !self.trip.going(), self.walking.behind() || self.chased.is_some());
+            // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
+            let seen_him = behind && self.walking.feet().is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, here, behind)?;
+                p.beat(card, scene, here, seen_him)?;
             }
             self.uses = false;
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);

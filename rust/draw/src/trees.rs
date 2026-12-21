@@ -48,12 +48,12 @@ pub struct Trees {
     made: Vec<Option<[Level; 2]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
-    /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots), and those of them near enough for
-    /// their trees to be drawn by their pictures.
+    /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots).
     tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32)>,
     /// (Each with how many of its first trees may be drawn as dots: its trees listed by their chance, those past their reach left out.)
     shown: Vec<(u64, u32)>,
-    near: Vec<u64>,
+    /// Those near enough to be drawn by their pictures that the eye sees this frame, by the patch (`desk/src/afield.rs`), and how many.
+    afar: (Option<wgpu::Buffer>, u32),
 }
 
 fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize)) -> Level {
@@ -123,7 +123,6 @@ impl Trees {
         if self.tiles.capacity() == 0 {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
-            self.near.reserve(TILES);
         }
         let b = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tile's trees"), contents: bytemuck::cast_slice(all), usage: wgpu::BufferUsages::VERTEX });
         self.tiles.insert(key, (b, all.len() as u32));
@@ -131,11 +130,25 @@ impl Trees {
     pub fn tile_gone(&mut self, key: u64) {
         self.tiles.remove(&key);
     }
-    pub fn tiles_show(&mut self, keys: &[(u64, u32)], near: &[u64]) {
+    pub fn tiles_show(&mut self, keys: &[(u64, u32)]) {
         self.shown.clear();
         self.shown.extend(keys.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto)))));
-        self.near.clear();
-        self.near.extend(near.iter().filter(|k| self.tiles.contains_key(k)));
+    }
+    /// The trees drawn by their pictures this frame: those of the patches near that the eye sees.
+    pub fn afar_stand(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood]) {
+        let bytes: &[u8] = bytemuck::cast_slice(all);
+        if self.afar.0.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
+            self.afar.0 = Some(device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("the trees seen by their pictures"),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 16),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        if let Some(b) = self.afar.0.as_ref().filter(|_| !bytes.is_empty()) {
+            queue.write_buffer(b, 0, bytes);
+        }
+        self.afar.1 = all.len() as u32;
     }
     /// How many trees are told to the card as dots, in how many tiles.
     pub fn dots(&self) -> (u32, usize) {
@@ -160,9 +173,9 @@ impl Trees {
         }
     }
     pub(crate) fn draw_far(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (b, count) in self.near.iter().filter_map(|k| self.tiles.get(k)) {
+        if let (Some(b), 1..) = &self.afar {
             p.set_vertex_buffer(0, b.slice(..));
-            p.draw(0..6, 0..*count);
+            p.draw(0..6, 0..self.afar.1);
         }
     }
     /// How many stand drawn, and in how many draws.

@@ -7,8 +7,8 @@ use crate::card::Card;
 use crate::gated::{BALL, Gated, Seen};
 
 impl crate::flown::Flown {
-    /// The gate this frame: told as it is seen where the chart is its own and it is in the view, left out anywhere else and on any other world.
-    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) {
+    /// The gate this frame: told as it is seen where the chart is its own and the eye sees it (`sight.rs`), left out anywhere else and on any other world.
+    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) {
         let which = self.over.place().mapped.facts.which;
         if which.body != world::other_world::Body::Gate {
             return scene.gate_told(&card.queue, None, false);
@@ -19,12 +19,8 @@ impl crate::flown::Flown {
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());
         let eye = [ex, at.y, ez];
-        // (The eye's axes and the chart's there, both in the gate's land's frame: its ball told in the eye's.)
-        let frame = chart.frame(at.up);
-        let rel: [f64; 3] = core::array::from_fn(|k| BALL.0[k] - eye[k]);
-        let way: [f64; 3] = core::array::from_fn(|k| frame[0][k] * rel[0] + frame[1][k] * rel[1] + frame[2][k] * rel[2]);
-        let local = seen.axes.map(|a| a[0] * way[0] + a[1] * way[1] + a[2] * way[2]);
-        let in_view = seen.sides.iter().all(|s| s[0] * local[0] + s[1] * local[1] + s[2] * local[2] + s[3] >= -BALL.1 * (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt());
+        // (Its ball, it and its DHD: in the view and not behind hills nor thick woods, or none of them is drawn into it; out of it, they still cast.)
+        let in_view = self.sight.shows(BALL.0, BALL.1);
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let light = Light { from: three(f.u_sunTo), direct: three(f.u_direct), ambient: three(f.u_ambient) };

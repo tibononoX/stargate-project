@@ -7,11 +7,11 @@ use draw::scene::Scene;
 use draw::trees::{Run, Stood};
 use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
 use world::moment::{At, Chart};
-use world::pieces::Seen;
 use world::woods::Woods;
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
+use crate::sight::Sight;
 use crate::pool::Grown;
 
 /// A tree's level goes by its size on the screen: these are a grown tree's own, some 10 m from its middle to its ends, seen so many pixels to a metre a
@@ -50,6 +50,8 @@ pub struct Forest {
     tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
     /// What lies among them: its rocks, its stones.
     things: crate::lying::Lying,
+    /// How high each of the pool reaches (`pool.rs` `tops`), as it was when so many were grown.
+    tops: (usize, Arc<[f64]>),
 }
 
 /// Where a near tile's trees are made, by a hand of the jobs': the world and the tile asked, the woods it makes them with, its own, and the trees.
@@ -89,7 +91,7 @@ impl Forest {
         }
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool) }
+        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), tops: (usize::MAX, Arc::from([])) }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -138,6 +140,10 @@ impl Forest {
             scene.trees_shade_far(card, points, &d.see, tiles, lying);
         }
     }
+    /// What the ground and the thick woods of its far tiles hide, told to the eye's sight before anything is listed (`sight.rs`).
+    pub fn occlude(&self, sight: &mut Sight) {
+        self.afield.occlude(sight);
+    }
     /// What the land is told of the woods' crowns, when it has changed: once.
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
         self.grown.canopy().told()
@@ -160,7 +166,7 @@ impl Forest {
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m; `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, seen): (&At, &Chart, &Seen), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns, painted): (bool, &[Option<Draws>; 2], bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, sight): (&At, &Chart, &Sight), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns, painted): (bool, &[Option<Draws>; 2], bool)) {
         self.grown.taken((&card.device, &card.queue), scene);
         self.grown.looks(&card.queue, scene, phase, later);
         let zoom = SEEN_AT / focal.max(1.0);
@@ -176,14 +182,6 @@ impl Forest {
         self.made += (self.woods.held() != held) as u64;
         let [ex, ez] = chart.flat(at.up, p.globe.radius);
         let eye = [ex, at.y, ez];
-        // (The eye's axes and the chart's there, both in the gate's land's frame: a ball of the chart told in the eye's.)
-        let frame = chart.frame(at.up);
-        let in_view = |c: [f64; 3], r: f64| {
-            let rel: [f64; 3] = core::array::from_fn(|k| c[k] - eye[k]);
-            let way: [f64; 3] = core::array::from_fn(|k| frame[0][k] * rel[0] + frame[1][k] * rel[1] + frame[2][k] * rel[2]);
-            let local = seen.axes.map(|a| a[0] * way[0] + a[1] * way[1] + a[2] * way[2]);
-            seen.sides.iter().all(|s| s[0] * local[0] + s[1] * local[1] + s[2] * local[2] + s[3] >= -r * (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt())
-        };
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         for t in self.woods.standing() {
@@ -192,7 +190,8 @@ impl Forest {
             let (c, s) = (t.turn.cos(), t.turn.sin());
             let middle = [x + (m.centre[0] * c - m.centre[2] * s) * t.size, t.foot + m.centre[1] * t.size, z + (m.centre[0] * s + m.centre[2] * c) * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
-            if off > most || !in_view(middle, m.radius * t.size) {
+            // (Out of the view, or behind hills and thick woods: left out.)
+            if off > most || !sight.shows(middle, m.radius * t.size) {
                 continue;
             }
             let far = off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]));
@@ -226,12 +225,15 @@ impl Forest {
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
         // (What lies among them, near enough for its model.)
         let window = scene.size().map(|v| v as f32);
-        self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), &in_view, (all, phase, later, painted));
+        self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), sight, (all, phase, later, painted));
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
+        if self.tops.0 != self.grown.there() {
+            self.tops = (self.grown.there(), self.grown.tops());
+        }
         let size = scene.size();
         self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);
-        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: REACH, pictured: reach, own: &self.grown.own(), all, zoom };
-        self.afield.beat((card, scene), pool, &asks, in_view, &mut self.nearest);
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: REACH, pictured: reach, own: &self.grown.own(), tops: &self.tops.1, all, zoom };
+        self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         // (Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.)
         self.wanted.clear();
         self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));

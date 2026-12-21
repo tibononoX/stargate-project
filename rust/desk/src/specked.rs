@@ -13,6 +13,7 @@ use world::strewn::{Lying, Strewn};
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::sight::Sight;
 
 /// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go.
 const AT_ONCE: usize = 6;
@@ -39,11 +40,15 @@ struct Room {
     far: Vec<Far>,
     middle: [f64; 3],
     radius: f64,
+    /// How high the highest of them reaches at the most, m over the gate's ground.
+    top: f64,
 }
 struct There {
     tile: Tile,
     middle: [f64; 3],
     radius: f64,
+    /// How high the highest of them reaches at the most, m over the gate's ground.
+    top: f64,
 }
 /// The tiles of the big things, or of the small ones.
 pub struct Specked {
@@ -84,6 +89,7 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let middle: [f64; 3] = core::array::from_fn(|k| far.iter().map(|s| f64::from(s.lain.place[k])).sum::<f64>() / n);
     room.radius = far.iter().map(|s| (0..3).map(|k| (f64::from(s.lain.place[k]) - middle[k]).powi(2)).sum::<f64>().sqrt()).fold(0.0, f64::max) + 8.0;
     room.middle = middle;
+    room.top = far.iter().map(|s| f64::from(s.lain.place[1])).fold(f64::NEG_INFINITY, f64::max) + 8.0;
 }
 
 impl Specked {
@@ -91,9 +97,9 @@ impl Specked {
         let hands = (0..AT_ONCE * 4).map(|_| (Hand::new(Room::default(), tiled as fn(&mut Room, &Wanted<'_>)), None)).collect();
         Specked { what, chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 4), round: Vec::with_capacity(2 * KEPT) }
     }
-    /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those in view (`in_view`: a
-    /// ball of the chart) added to those shown.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, in_view: &dyn Fn([f64; 3], f64) -> bool, shown: &mut Vec<u64>) {
+    /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`:
+    /// in the view, not behind hills nor thick woods) added to those shown.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, shown: &mut Vec<u64>) {
         let Asks { place: p, up, chart, reach, all } = *asks;
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
@@ -117,12 +123,12 @@ impl Specked {
                 if ours {
                     scene.far_things.put(&card.device, key(tile), &r.far);
                 }
-                ours.then_some((r.middle, r.radius))
+                ours.then_some((r.middle, r.radius, r.top))
             }) {
                 At::Working => {}
-                At::Done(Some((middle, radius))) => {
+                At::Done(Some((middle, radius, top))) => {
                     *at = None;
-                    self.there.push(There { tile, middle, radius });
+                    self.there.push(There { tile, middle, radius, top });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
             }
@@ -156,7 +162,7 @@ impl Specked {
             let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
             scene.far_things.gone(key(self.there.swap_remove(old).tile));
         }
-        shown.extend(self.there.iter().filter(|h| self.round.contains(&h.tile) && in_view(h.middle, h.radius)).map(|h| key(h.tile)));
+        shown.extend(self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)).map(|h| key(h.tile)));
     }
     /// Whether some of the tiles within reach are still to come.
     pub fn waits(&self) -> bool {
