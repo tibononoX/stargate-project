@@ -21,7 +21,11 @@ pub struct Dialling {
     seeds: Vec<u32>,
     /// What was last heard of: what its rules cued, to be played and shown (till sound and the screens are there, said).
     pub outcome: Option<Outcome>,
+    /// What its rules cued last, to be heard (`heard.rs`): the latest `CUES`, some still to come.
+    pub cues: Vec<rules::gate::Cue>,
 }
+/// So many cues kept.
+const CUES: usize = 64;
 impl Dialling {
     /// The book: the world of `here`, then those of `others`, `MOST` in all; a seed met twice, or without an address, is left out, and so is one
     /// that cannot be dialled from each of those kept and back: a point of origin is a symbol like the others in a seed's own address, and none
@@ -40,7 +44,7 @@ impl Dialling {
             let id = seeds.len() as u32;
             planets.insert(id, PlanetInfo { id, address, poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false });
         }
-        Dialling { world: GateWorld::default(), planets, seeds, outcome: None }
+        Dialling { world: GateWorld::default(), planets, seeds, outcome: None, cues: Vec::with_capacity(CUES * 2) }
     }
     /// A planet's seed, and the planet of a seed.
     pub fn seed_of(&self, planet: u32) -> Option<u32> {
@@ -58,6 +62,10 @@ impl Dialling {
         let ctx = StepContext { now, planets: &self.planets, timings: &TIMINGS, find_hidden: None };
         let result = step(&self.world, event, &ctx);
         self.world = result.world;
+        self.cues.extend(result.cues);
+        if self.cues.len() > CUES {
+            self.cues.drain(..self.cues.len() - CUES);
+        }
         self.outcome = Some(result.outcome);
         result.outcome
     }

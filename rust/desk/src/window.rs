@@ -66,6 +66,8 @@ struct Running {
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
+    /// What is heard there (none: `--quiet`, or no world).
+    heard: Option<crate::heard::Heard>,
     #[cfg(feature = "watch")]
     watch: crate::watch::Watch,
     profiler: Profiler,
@@ -133,7 +135,9 @@ impl Running {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
+        let heard = (flown.is_some() && !o.told.quiet).then(|| crate::heard::Heard::open(&o.root));
         Ok(Running {
+            heard,
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
@@ -195,6 +199,10 @@ impl Running {
             self.watch.look(&self.screen.card, &o.pool, scene);
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
+        }
+        if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
+            let _heard = self.profiler.span(Lane::Frame, &"what is heard");
+            h.beat(f, self.told.elapsed().as_secs_f64());
         }
         self.draw(o)
     }

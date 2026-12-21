@@ -2,7 +2,7 @@
 
 ## Job
 
-The program itself: what it is told, its window, its keys, its card, its files, a lost card met.
+The program itself: what it is told, its window, its keys, its card, its files, a lost card met; its sound device, lost and found again.
 **Not its job**: what is drawn (`draw`); benches ([benches and pictures](benches-and-pictures.md)).
 
 ## Owns
@@ -15,14 +15,15 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
 - `desk/src/files.rs`
+- `desk/src/heard.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `heard::Heard` (`open`, `beat`): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
 
-Door sum: `675eeb06`
+Door sum: `3a3e067e`
 
 ## In and out
 
@@ -34,7 +35,7 @@ Each beat of the window: the profiler's clock, a lost card, the keys, the files 
 
 ## What is modular
 
-An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`. Another device (pads, sound): a file of its own here.
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`. Another device (pads): a file of its own here, as the sound's (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
 
 ## What must hold
 

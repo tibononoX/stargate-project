@@ -6,7 +6,7 @@ Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then th
 
 ## The crates
 
-In `rust/`. Each may use only those named in its last column: checked. How large each is: [crates](made/crates.md). To come, when a phase needs them: `sound`, `ui`, `net`, `game`, `site`.
+In `rust/`. Each may use only those named in its last column: checked. How large each is: [crates](made/crates.md). To come, when a phase needs them: `ui`, `net`, `game`, `site`.
 
 | Crate | Holds | May use |
 |---|---|---|
@@ -19,7 +19,8 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
 | `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
-| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw` |
+| `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
+| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
 ## A frame, from key to picture
@@ -57,6 +58,7 @@ No prose in the code: exact names, and a line of why where something would look 
 
 | | Read |
 |---|---|
+| a sound: what is heard and from where; its level, its clip; echoes, muffling, the wind; speakers, headphones, loudness | [what is heard](systems/what-is-heard.md), [sounds made](systems/sounds-made.md), [the ways to the ear](systems/the-ways-to-the-ear.md), [the sound mixer](systems/the-sound-mixer.md) |
 | the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |
@@ -113,7 +115,6 @@ No prose in the code: exact names, and a line of why where something would look 
 
 From `rust/`: `cargo run --release -p desk -- --help`. A world: `--world=3000`. Views of today's game are for comparing, and a new machine has none: [a view](recipes/a-view-of-today.md). All tests: `cargo test --release --workspace`, and
 `node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`.
-
 Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
 
 **The phases**, named on many pages: 0 the trial, 1 the ground floor, 2 worlds, 3 land and sky (all done), 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.

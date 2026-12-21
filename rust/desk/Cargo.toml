@@ -21,6 +21,9 @@ wgpu.workspace = true
 winit = "0.30"
 world = { path = "../world" }
 pollster = "0.4"
+cpal = "0.18"
+rtrb = "0.4"
+sound = { path = "../sound" }
 
 
 [dev-dependencies]

@@ -1,4 +1,4 @@
-//! What is heard and how (docs/systems/sound.md): the mixer, the ways to the ear, the place's echoes, the wide sounds, the table of sounds.
+//! What is heard and how (docs/systems/the-sound-mixer.md, sounds-made.md, the-ways-to-the-ear.md, what-is-heard.md): the mixer, the ways to the ear, the place's echoes, the wide sounds, the table of sounds.
 // (Sums over channels and samples read best by their index; a source is kept whole, no heap, to go to the sound thread as it is.)
 #![allow(clippy::needless_range_loop, clippy::large_enum_variant)]
 pub mod beds;

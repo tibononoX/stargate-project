@@ -148,6 +148,15 @@ impl Hearing {
     pub fn here(&self) -> Vec3 {
         self.here
     }
+    /// Another device (the last one lost): its mixer begun anew, all that played gone with the old one; what lasts is asked for again by the game.
+    pub fn anew(&mut self, tx: rtrb::Producer<Order>, ears: Ears) {
+        self.tx = tx;
+        self.ears = ears;
+        self.slots.clear();
+        self.voices = [None; POINTS];
+        self.beds_on = [false; BEDS];
+        self.room_at = -1.0;
+    }
     /// Speakers or headphones changed.
     pub fn set_ears(&mut self, ears: Ears) {
         self.ears = ears;
