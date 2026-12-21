@@ -256,8 +256,10 @@ fn seaBy(under: f32, px: f32, mountains: f32, lakes: f32, d: vec3f) -> vec3f {
 
 // The star in the sea from high up: today's glint (Blinn's, as from a calm sea near by), once a pixel holds many waves, as their slopes are spread
 // by the wind (Cox and Munk: a spread of 0.003 + 0.00512 a m/s): a broad, soft glint, as much light in it. The wind over the sea by its belts: some 4
-// m/s under the sun's path, 6 in the trades, 10 in the westerlies.
-fn glintBy(today: f32, shine: f32, d: vec3f, px: f32) -> f32 {
+// m/s under the sun's path, 6 in the trades, 10 in the westerlies. As bright as a rough sea's facets give it (9b, j): what they reflect, F D / (4 cos of
+// the eye's way off the vertical), of the star's light square on (pi times what the land's light is told by); seen: that cosine, lit: the star's, which the
+// light is multiplied by where it is asked for. Before, 0.81 of the facets' spread, as much light as today's calm sea's glint, two to four times too dim.
+fn glintBy(today: f32, shine: f32, d: vec3f, px: f32, seen: f32, lit: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
   }
@@ -266,5 +268,5 @@ fn glintBy(today: f32, shine: f32, d: vec3f, px: f32) -> f32 {
   let s2: f32 = 0.003 + 0.00512 * wind;
   let c2: f32 = max(shine * shine, 1e-4);
   let lobe: f32 = exp(-(1.0 - c2) / (c2 * s2)) / (3.1415927 * s2 * c2 * c2);
-  return mix(today, 0.81 * lobe, smoothstep(30.0, 600.0, px));
+  return mix(today, 3.1415927 * lobe / (4.0 * max(seen, 0.1) * max(lit, 0.02)), smoothstep(30.0, 600.0, px));
 }

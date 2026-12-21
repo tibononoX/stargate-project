@@ -599,7 +599,7 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
     let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
     let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
     let starLit: vec3f = fr.u_star * fr.u_sunShows * (fr.u_eye / 3.1415927) * sunThrough(up, sun.y);
-    c += g.w * reflected * starLit * sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px);
+    c += g.w * reflected * starLit * sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px, look.y, sun.y);
   }
   return c;
 }

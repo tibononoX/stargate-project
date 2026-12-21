@@ -45,7 +45,7 @@ const HIGH = [
   ['  var water: vec3f = seaAt(under);', '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);'],
   ['  return vec4f(mix(c, still, sea), (sea + river) * (1.0 - floes));',
    '  let ponds_: f32 = pondsFar(sea + river);\n  canopyFar_ *= 1.0 - ponds_;\n  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));'],
-  ['sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));', 'sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px);'],
+  ['sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));', 'sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px, look.y, sun.y);'],
   // (Its far air's picture in finer steps where the air is thickest, B5; pass_air alone has its call so indented.)
   ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, ',
    '\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), select(tableLean(high - y), '],
