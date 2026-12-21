@@ -45,6 +45,8 @@ pub struct Screened {
     hinted: Option<bool>,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
+    /// What the developer's panel is told of the frames and of how fast one goes.
+    pub watch: crate::whereabouts::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
 }
@@ -63,6 +65,7 @@ impl Screened {
             here: ui::Here::default(),
             hinted: None,
             galaxy: None,
+            watch: Default::default(),
             aim: false,
         }
     }
@@ -120,8 +123,8 @@ impl Screened {
         self.ui.again();
     }
 
-    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `globe`, its world's ground on a cube, once baked (the star map's). Gives
-    /// what they ask.
+    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `grounds`, the worlds' grounds on the card's cubes (the star map's: what it
+    /// is told of them, and the cubes by the number it names them by). Gives what they ask.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -131,7 +134,7 @@ impl Screened {
         size: [u32; 2],
         format: wgpu::TextureFormat,
         flown: Option<&Flown>,
-        globe: Option<&wgpu::TextureView>,
+        (kept, cubes): (Vec<ui::Kept>, &[(i32, &wgpu::TextureView)]),
     ) -> ui::Asked {
         self.input.size = size;
         self.input.time = self.began.elapsed().as_secs_f64();
@@ -143,8 +146,11 @@ impl Screened {
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
-                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0, size));
+                crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (self.ui.dev.0.then_some(&mut self.watch), size));
             }
+        }
+        if let Some(m) = self.here.map.as_mut() {
+            m.grounds = kept;
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
         // (The galaxy's systems are the address book's.)
@@ -158,7 +164,7 @@ impl Screened {
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
-            mapper.draw(&card.device, &card.queue, encoder, into, size, map, globe);
+            mapper.draw(&card.device, &card.queue, encoder, into, size, map, cubes);
         }
         if !shapes.none() {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));
@@ -203,7 +209,7 @@ impl Screened {
             f.widen(s.game.wide);
             f.motion = f64::from(s.game.motion);
             let c = s.controls.controls();
-            (f.controls.binds, f.controls.own, f.controls.speed) = (c.binds, [c.own[0], c.own[1]], f64::from(c.look));
+            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1]], f64::from(c.look), c.looks);
             f.detailed(g.land.of([
                 Detail { k: 2.5, finest: 120.0, morph: 0.3 },
                 Detail { k: 3.0, finest: 160.0, morph: 0.3 },

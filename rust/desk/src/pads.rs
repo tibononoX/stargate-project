@@ -1,6 +1,7 @@
-//! Game pads, read through gilrs (free, MIT or Apache 2.0: the one crate that reads XInput, DirectInput and the others the same way). Each
-//! pad's buttons and sticks laid out as the standard pad of the browsers has them, which play's binds name (`sim::binds`).
-use gilrs::{Axis, Button, EventType, Gilrs, MappingSource};
+//! Game controllers, read through gilrs (free, MIT or Apache 2.0) by Windows.Gaming.Input, which sees every one plugged in: pads, sticks,
+//! throttles, HOTAS, pedals, whatever their count of buttons (XInput alone saw Xbox pads only). A standard pad's buttons and sticks laid out
+//! as the browsers' standard pad has them, which play's binds name (`sim::binds`); any other's as Windows numbers them, bound by its name.
+use gilrs::{Axis, Button, EventType, GamepadId, Gilrs, MappingSource};
 
 /// The standard pad's buttons: A B X Y, the bumpers, the triggers, Back, Start, the sticks pressed, the cross, the middle one.
 pub const BUTTONS: usize = 17;
@@ -25,65 +26,194 @@ const ORDER: [Button; BUTTONS] = [
 ];
 /// Its sticks: the left across and down, the right across and down (down is +, as in the browsers).
 const AXES: [(Axis, f64); 4] = [(Axis::LeftStickX, 1.0), (Axis::LeftStickY, -1.0), (Axis::RightStickX, 1.0), (Axis::RightStickY, -1.0)];
-/// The most pads read at once.
-pub const MOST: usize = 4;
+/// The most devices read at once.
+pub const MOST: usize = 8;
+/// Where a device's hats come among its axes: each two, across then up and down (`ui::controls::axis_name` names them).
+pub const HAT: usize = ui::HAT;
 
-/// One pad as it is held.
+/// One device as it is held. A standard pad's buttons and sticks laid out as the browsers' standard pad; any other's (a stick, a throttle, a
+/// HOTAS, pedals) as Windows gives them, every one of them however many there are: its axes, then its hats (from `HAT`), its buttons.
 #[derive(Clone, Debug, Default)]
 pub struct Held {
     pub id: String,
     pub standard: bool,
-    pub axes: [f64; 4],
-    pub buttons: [(bool, f64); BUTTONS],
+    pub axes: Vec<f64>,
+    /// Whether each axis has been heard from yet (Windows tells an axis only once it moves).
+    pub seen: Vec<bool>,
+    pub buttons: Vec<(bool, f64)>,
 }
 
-/// The pads plugged in. With none to be read (no driver), nothing.
+/// The devices plugged in. With none to be read (no driver), nothing.
 pub struct Pads {
     gilrs: Option<Gilrs>,
     pub list: Vec<Held>,
+    /// Each device's name as play and the binds know it, given once it is plugged in.
+    named: Vec<(GamepadId, String)>,
 }
 impl Default for Pads {
     fn default() -> Pads {
-        Pads { gilrs: Gilrs::new().ok(), list: Vec::with_capacity(MOST) }
+        Pads { gilrs: Gilrs::new().ok(), list: Vec::with_capacity(MOST), named: Vec::new() }
     }
 }
+
+/// A device's name: the one Windows keeps for it in its game controllers' list (the name the device gives of itself, "VPC Throttle MT-50CM2"),
+/// else Windows' own for it, else its vendor and product numbers; a second alike, " 2".
+fn name_of(p: &gilrs::Gamepad, taken: &[(GamepadId, String)]) -> String {
+    let (v, d) = (p.vendor_id().unwrap_or(0), p.product_id().unwrap_or(0));
+    let own = p.name();
+    let generic = own.is_empty() || own.eq_ignore_ascii_case("HID-compliant game controller") || own == "unknown";
+    let mut name = match kept_name(v, d) {
+        Some(n) => n,
+        None if !generic => own.to_string(),
+        None => format!("Game controller {v:04X}:{d:04X}"),
+    };
+    let alike = taken.iter().filter(|(_, n)| *n == name || n.starts_with(&format!("{name} "))).count();
+    if alike > 0 {
+        name = format!("{name} {}", alike + 1);
+    }
+    name
+}
+
+/// The name Windows keeps for a device in its game controllers' list (DirectInput's: `OEMName` under its vendor and product numbers).
+#[cfg(windows)]
+#[allow(unsafe_code)] // (Windows' registry read through its own call: the one way to it without a crate.)
+fn kept_name(vendor: u16, product: u16) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let key = wide(&format!(r"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{vendor:04X}&PID_{product:04X}"));
+    let value = wide("OEMName");
+    let mut buf = [0u16; 256];
+    let mut size = (buf.len() * 2) as u32;
+    // SAFETY: every pointer is to a live buffer of the size told; the key and the value end in 0.
+    let status = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &raw mut size) };
+    if status != 0 {
+        return None;
+    }
+    let n = (size as usize / 2).min(buf.len());
+    let name = String::from_utf16_lossy(&buf[..n]).trim_end_matches('\0').trim().to_string();
+    (!name.is_empty()).then_some(name)
+}
+#[cfg(not(windows))]
+fn kept_name(_: u16, _: u16) -> Option<String> {
+    None
+}
+
+/// Whether Windows takes a device for a pad laid out as the standard one (an Xbox controller, its uuid none); elsewhere, whether gilrs knows
+/// its layout.
+fn standard(p: &gilrs::Gamepad) -> bool {
+    if cfg!(windows) { p.uuid() == [0; 16] } else { p.mapping_source() != MappingSource::None }
+}
+
+/// A raw element's code as Windows.Gaming.Input gives it to gilrs: its kind (0 a button, 1 an axis, 2 a hat's half) and its number.
+fn raw(code: gilrs::ev::Code) -> (u32, usize) {
+    let c = code.into_u32();
+    (c >> 16, (c & 0xffff) as usize)
+}
+fn put<T: Clone + Default>(v: &mut Vec<T>, i: usize, x: T) {
+    if v.len() <= i {
+        v.resize(i + 1, T::default());
+    }
+    v[i] = x;
+}
+
 impl Pads {
-    /// What the pads did since the last frame: the buttons just pressed pushed into `pressed` (for the screens), each pad's state kept.
-    pub fn read(&mut self, pressed: &mut Vec<usize>) {
+    /// What the devices did since the last frame: the buttons just pressed pushed into `pressed` with their device (none, any standard pad),
+    /// for the screens; each device's state kept.
+    pub fn read(&mut self, pressed: &mut Vec<(Option<String>, usize)>) {
         let Some(g) = &mut self.gilrs else {
             return;
         };
         while let Some(e) = g.next_event() {
-            if let EventType::ButtonPressed(b, _) = e.event
-                && let Some(i) = ORDER.iter().position(|o| *o == b)
-            {
-                pressed.push(i);
+            let pad = g.gamepad(e.id);
+            if !self.named.iter().any(|n| n.0 == e.id) {
+                let name = name_of(&pad, &self.named);
+                self.named.push((e.id, name));
+            }
+            if let EventType::ButtonPressed(b, code) = e.event {
+                if standard(&pad) {
+                    if let Some(i) = ORDER.iter().position(|o| *o == b) {
+                        pressed.push((None, i));
+                    }
+                } else if let (0, i) = raw(code) {
+                    let name = self.named.iter().find(|n| n.0 == e.id).map(|n| n.1.clone());
+                    pressed.push((name, i));
+                }
             }
         }
         let mut n = 0;
-        for (_, pad) in g.gamepads().take(MOST) {
+        for (id, pad) in g.gamepads().take(MOST) {
+            if !self.named.iter().any(|n| n.0 == id) {
+                let name = name_of(&pad, &self.named);
+                self.named.push((id, name));
+            }
             if n == self.list.len() {
                 self.list.push(Held::default());
             }
             let h = &mut self.list[n];
-            if h.id != pad.name() {
-                h.id.clear();
-                h.id.push_str(pad.name());
+            let name = &self.named.iter().find(|m| m.0 == id).expect("named").1;
+            if h.id != *name {
+                *h = Held { id: name.clone(), ..Held::default() };
             }
-            h.standard = pad.mapping_source() != MappingSource::None;
-            for (k, (axis, way)) in AXES.iter().enumerate() {
-                h.axes[k] = f64::from(pad.value(*axis)) * way;
-            }
-            for (k, b) in ORDER.iter().enumerate() {
-                h.buttons[k] = pad.button_data(*b).map_or((false, 0.0), |d| (d.is_pressed(), f64::from(d.value())));
+            h.standard = standard(&pad);
+            if h.standard {
+                h.axes.resize(AXES.len(), 0.0);
+                h.seen.resize(AXES.len(), true);
+                h.buttons.resize(BUTTONS, (false, 0.0));
+                for (k, (axis, way)) in AXES.iter().enumerate() {
+                    h.axes[k] = f64::from(pad.value(*axis)) * way;
+                }
+                for (k, b) in ORDER.iter().enumerate() {
+                    h.buttons[k] = pad.button_data(*b).map_or((false, 0.0), |d| (d.is_pressed(), f64::from(d.value())));
+                }
+            } else {
+                read_raw(h, pad.state());
             }
             n += 1;
         }
         self.list.truncate(n);
     }
-
-    /// The first pad's sticks, for the screens.
-    pub fn sticks(&self) -> [f32; 4] {
-        self.list.first().map_or([0.0; 4], |h| h.axes.map(|a| a as f32))
+    /// The pads as the screens show them: kept as they are while nothing moved.
+    pub fn shown(&self, into: &mut Vec<ui::PadShown>) {
+        into.resize_with(self.list.len(), Default::default);
+        for (s, h) in into.iter_mut().zip(&self.list) {
+            if s.name != h.id {
+                s.name.clone_from(&h.id);
+            }
+            s.standard = h.standard;
+            s.axes.clear();
+            s.axes.extend(h.axes.iter().zip(&h.seen).map(|(a, seen)| seen.then_some(*a as f32)));
+            s.buttons.clear();
+            s.buttons.extend(h.buttons.iter().map(|b| b.0));
+        }
     }
+}
+
+/// A device Windows lays out as it is (not a standard pad): its elements by their own numbers. Axes Windows turned into buttons (gilrs takes
+/// some for triggers) are axes again, their 0 to 1 back to -1 to 1.
+fn read_raw(h: &mut Held, state: &gilrs::ev::state::GamepadState) {
+    for (code, d) in state.axes() {
+        let at = match raw(code) {
+            (1, i) => i,
+            (2, i) => HAT + i,
+            _ => continue,
+        };
+        put(&mut h.axes, at, f64::from(d.value()));
+        put(&mut h.seen, at, true);
+    }
+    for (code, d) in state.buttons() {
+        match raw(code) {
+            (0, i) => put(&mut h.buttons, i, (d.is_pressed(), f64::from(d.value()))),
+            (1, i) => {
+                put(&mut h.axes, i, f64::from(d.value()) * 2.0 - 1.0);
+                put(&mut h.seen, i, true);
+            }
+            (2, i) => {
+                put(&mut h.axes, HAT + i, f64::from(d.value()) * 2.0 - 1.0);
+                put(&mut h.seen, HAT + i, true);
+            }
+            _ => {}
+        }
+    }
+    let n = h.axes.len();
+    h.seen.resize(n, false);
 }

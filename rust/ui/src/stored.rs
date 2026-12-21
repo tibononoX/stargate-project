@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use sim::binds::{AxisBind, Binds, FootKeys, Key, Press, Source, Tuning};
+use sim::binds::{AxisBind, Binds, FootKeys, Key, Looks, Press, Source, Tuning};
 
 use crate::controls::Controls;
 
@@ -13,7 +13,9 @@ pub enum StoredAxis {
     Axis { from: String, invert: bool, dead: f64, sat_x: f64, sat_y: f64, curve: f64, full: bool },
 }
 
+/// (What a file written before a setting was had is the default's.)
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Stored {
     pub foot: [String; 8],
     /// (As many as were kept: a key added since is the game's own.)
@@ -24,6 +26,15 @@ pub struct Stored {
     pub mouse: f64,
     pub recenter: f64,
     pub look: f32,
+    /// Looking round: up and down the other way; the arrows' and the right stick's speeds, degrees a second; softness, s; the curves; the dead zone.
+    pub invert: bool,
+    pub turn: f64,
+    pub turn_up: f64,
+    pub soft: f64,
+    pub curve_x: f64,
+    pub curve_y: f64,
+    pub curve_walk: f64,
+    pub dead: f64,
 }
 impl Default for Stored {
     fn default() -> Stored {
@@ -89,6 +100,14 @@ impl From<&Controls> for Stored {
             mouse: c.binds.mouse,
             recenter: c.binds.recenter,
             look: c.look,
+            invert: c.looks.invert,
+            turn: c.looks.turn,
+            turn_up: c.looks.turn_up,
+            soft: c.looks.soft,
+            curve_x: c.looks.curve_x,
+            curve_y: c.looks.curve_y,
+            curve_walk: c.looks.curve_walk,
+            dead: c.looks.dead,
         }
     }
 }
@@ -124,6 +143,20 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
-        Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.2, 4.0) }
+        Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.1, 4.0), looks: self.looks() }
+    }
+    /// Looking round as kept, each brought within the page's bounds (today's).
+    fn looks(&self) -> Looks {
+        let curve = |v: f64| v.clamp(0.5, 4.0);
+        Looks {
+            invert: self.invert,
+            turn: self.turn.clamp(30.0, 400.0),
+            turn_up: self.turn_up.clamp(20.0, 300.0),
+            soft: self.soft.clamp(0.01, 0.6),
+            curve_x: curve(self.curve_x),
+            curve_y: curve(self.curve_y),
+            curve_walk: curve(self.curve_walk),
+            dead: self.dead.clamp(0.0, 0.4),
+        }
     }
 }

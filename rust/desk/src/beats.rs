@@ -165,6 +165,7 @@ impl Flown {
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
+        self.walking.soft = self.controls.looks.soft;
         self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.

@@ -104,3 +104,26 @@ fn a_tap_of_the_walk_key_toggles_walking() {
     assert_eq!(read(&["KeyW", "ShiftLeft"]), Pace::Sprint, "asked to sprint: no longer walking");
     assert_eq!(read(&["KeyW"]), Pace::Run);
 }
+
+/// Looking round as today's `hand.ts` asks it: a standard controller's right stick through its dead zone and its curve (left and up +), the arrows
+/// before it; another controller's stick not; the left stick's tilt along its curve, the keys' way as it is.
+#[test]
+fn looking_round_is_asked_as_today() {
+    use sim::binds::{Looks, look_of, stick_ask, walk_curved};
+    let l = Looks::default();
+    assert_eq!((l.turn, l.turn_up, l.soft, l.curve_x, l.curve_y, l.curve_walk, l.dead, l.invert), (95.0, 57.0, 0.1, 2.0, 1.8, 1.4, 0.2, false));
+    // (padAsks(-0.6 across, curve 2, dead 0.2): ((0.6 - 0.2) / 0.75)^2, to the left.)
+    assert!((stick_ask(-0.6, 2.0, 0.2) - (0.4f64 / 0.75).powi(2)).abs() < 1e-12);
+    assert_eq!(stick_ask(0.15, 2.0, 0.2), 0.0);
+    assert_eq!(stick_ask(1.0, 1.8, 0.2), -1.0);
+    let axes = [0.0, 0.0, -0.6, 0.98];
+    let pads = [Pad { id: "Pad", standard: true, axes: &axes, buttons: &[] }, Pad { id: "Stick", standard: false, axes: &[0.0, 0.0, 1.0, 1.0], buttons: &[] }];
+    let now = Now { keys: &[], mouse: [0.0; 2], pads: &pads };
+    let [turn, way] = look_of(&now, &l);
+    assert!((turn - (0.4f64 / 0.75).powi(2)).abs() < 1e-12 && way == -1.0, "{turn} {way}");
+    let keys = [Key::of("ArrowRight"), Key::of("ArrowUp")];
+    assert_eq!(look_of(&Now { keys: &keys, ..now }, &l), [-1.0, 1.0]);
+    let half = walk_curved([0.0, -0.5], 1.4);
+    assert!((half[1] + 0.5f64.powf(1.4)).abs() < 1e-12 && half[0] == 0.0);
+    assert_eq!(walk_curved([0.6, -0.8], 1.4), [0.6, -0.8]);
+}

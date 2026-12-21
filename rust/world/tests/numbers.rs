@@ -54,8 +54,13 @@ fn the_numbers_of_a_world_are_today_s() {
         let ours = of(&made.whose(), &made.map);
         let told = bytemuck::bytes_of(&ours);
         assert_eq!(bytes.len(), told.len(), "{seed}");
-        // (Its trees' rows are its covers': `the_plants_of_a_world_are_today_s`.)
-        let trees = [(core::mem::offset_of!(World_, treeOwn_), size_of_val(&ours.treeOwn_)), (core::mem::offset_of!(World_, treeElders_), size_of_val(&ours.treeElders_))];
+        // (Its trees' rows are its covers': `the_plants_of_a_world_are_today_s`. Its highest land is ours alone, where today's block has a hole: today's
+        // worker found it from the map itself.)
+        let trees = [
+            (core::mem::offset_of!(World_, treeOwn_), size_of_val(&ours.treeOwn_)),
+            (core::mem::offset_of!(World_, treeElders_), size_of_val(&ours.treeElders_)),
+            (core::mem::offset_of!(World_, top_), size_of_val(&ours.top_)),
+        ];
         let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate().filter(|(k, _)| !trees.iter().any(|(from, long)| (*from..from + long).contains(&(4 * k))));
         let other: Vec<String> = words
             .filter(|(_, (a, b))| a != b)

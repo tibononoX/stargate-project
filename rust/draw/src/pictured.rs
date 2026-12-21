@@ -104,10 +104,10 @@ impl Pictured {
         let fine = ["a tree drawn fine", "its surface drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let deep = picture("a tree's depth", drawn, 1, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default());
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
-        let lists = Source { data, pictures: None, draws: None, own: None, but: &[] }.group(device, "a tree's sides", &programs.own["bake"], own("bake")?)?;
+        let lists = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a tree's sides", &programs.own["bake"], own("bake")?)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-        let first = Source { data, pictures: None, draws: None, own: None, but: &but }.group(device, "a tree drawn fine", &programs.own["mean4"], own("mean4")?)?;
+        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a tree drawn fine", &programs.own["mean4"], own("mean4")?)?;
         Ok(Pictured { far, near, fine, deep, lists, first })
     }
 
@@ -199,7 +199,7 @@ pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder,
         let from = (size > 0).then(|| {
             let views = [layer_at(&into[0], size - 1), layer_at(&into[1], size - 1)];
             let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-            Source { data, pictures: None, draws: None, own: None, but: &but }.group(device, "a size of a tree's pictures", &programs.own["mean2"], own)
+            Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a size of a tree's pictures", &programs.own["mean2"], own)
         });
         let group = match &from {
             None => first,
@@ -260,7 +260,7 @@ impl crate::scene::Scene {
             return false;
         }
         let Some(own) = made::PROGRAMS.iter().find(|p| p.name == "grouper").map(|p| p.own) else { return false };
-        let Ok(group) = Source { data: &self.data, pictures: None, draws: None, own: None, but: &[] }.group(device, "the trees' small pictures", &self.programs.own["grouper"], own) else { return false };
+        let Ok(group) = Source { data: &self.data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "the trees' small pictures", &self.programs.own["grouper"], own) else { return false };
         let fine = [p.fine[0].create_view(&Default::default()), p.fine[1].create_view(&Default::default())];
         // (A square of a page: so many points a side, as a tree's larger picture.)
         let (each, side) = (NEAR_PX as f32, FRAMES * PX);

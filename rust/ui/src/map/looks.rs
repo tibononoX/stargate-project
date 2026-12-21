@@ -2,7 +2,7 @@
 //! crisp edges, from what the body is and its seed. A star by its kind and heat; the gate's world by its land, seas, ice and clouds; the gas giant
 //! it goes round with its sky's bands, storm and rings; a neighbour by its colour and its air; a moon by its ground; the Solar System's worlds as
 //! they are known. One stand-in: the gate's world's land is the colours Play in 3D lays its land with (`rules::palette::land_cover`), where
-//! today's takes the 2D game's palette; Earth has no picture of its own land yet (today's `earthMap.ts`): its seas and land as patches.
+//! today's takes the 2D game's palette.
 use rules::bodies::{Role, SystemBodies, SystemBody};
 use rules::color::{Hex, Rgb, rgb};
 use rules::environment::Biome;
@@ -130,6 +130,8 @@ pub struct WorldLook {
     pub spot: Option<([f64; 3], C3)>,
     pub rings: Option<Rings>,
     pub seed: f64,
+    /// Earth itself: its own land (draw's map `earth`), from the meridian its map body faces by, degrees east; None: another world.
+    pub earth: Option<f64>,
 }
 
 fn air_of(a: BodyAir) -> (u32, f64) {
@@ -166,6 +168,7 @@ fn plain(mode: Mode, ground: C3, second: C3, air: BodyAir, seed: f64) -> WorldLo
         spot: None,
         rings: None,
         seed,
+        earth: None,
     }
 }
 
@@ -395,8 +398,16 @@ fn real_face(body: &SystemBody, seed: u32) -> Option<WorldLook> {
     Some(match body.id.as_str() {
         "mercury" => with(None, 0x7d736b, 0.35, 2.4, 1.0),
         "venus" => WorldLook { mode: Mode::Haze, second: c3(hex(0xd9c08c)), spot: None, bands: Vec::new(), ..base.clone() },
-        // (Today's draws Earth's own land from its picture; none yet here: its seas and land as patches.)
-        "earth" => WorldLook { sea: c3(hex(0x24609c)), seas: 0.7, caps: [0.965, 1.0], clouds: 0.24, seed: 77.0, ..with(Some(0x6f8a4c), 0xcdb079, 0.4, 1.6, base.craters) },
+        // (Its own land, from its picture: no patches, no seas of its own look.)
+        "earth" => WorldLook {
+            earth: Some(rules::ephemeris::EARTH_GATE_LONGITUDE),
+            sea: c3(hex(0x24609c)),
+            seas: 0.0,
+            caps: [0.965, 1.0],
+            clouds: 0.24,
+            seed: 77.0,
+            ..with(Some(0x6f8a4c), 0xcdb079, 0.0, base.grain, base.craters)
+        },
         "mars" => WorldLook { caps: [0.965, 0.975], ..with(None, 0x8a4a2c, 0.36, 1.7, 0.35) },
         "jupiter" => banded(
             &[(-1.0, 0xa08c7c), (-0.82, 0xc9b59c), (-0.62, 0xb39474), (-0.5, 0xecdfc6), (-0.33, 0xa9704c), (-0.13, 0xf1e7d2), (0.1, 0xb57c50), (0.29, 0xecdcbe), (0.44, 0xc39c74), (0.56, 0xdfceae), (0.74, 0xb8a288), (0.88, 0x97887c)],

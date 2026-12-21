@@ -9,7 +9,7 @@ pub mod light;
 pub mod neighbours;
 pub mod seasons;
 
-pub use bodies::{Close, CloseMoon, PLANETS, SkyPlanet};
+pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;
 pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
 
@@ -29,7 +29,7 @@ use std::f64::consts::PI;
 use crate::other_world::{Body, NO_AIR, lat_lon_on_planet};
 use crate::worlds::Placed;
 use colors::{colors_of, reflected};
-use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, neighbours_from};
+use neighbours::{Drawn, Glow, Neighbour, glow_of, home_drawn, home_seen, neighbours_from};
 use seasons::Tones;
 
 /// A star of magnitude 0, a share of the Sun's light from Earth.
@@ -103,7 +103,14 @@ pub struct Sky {
     /// What it reflects on the whole.
     pub reflects: V3,
     pub neighbours: Vec<Neighbour>,
+    /// The grounds the card keeps of its bodies, as the game tells them each frame.
+    pub grounds: Grounds,
+    /// Whether bodies under the horizon are left out (the owner's rule: nothing drawn that cannot be seen); today's drew them, the land over them, so
+    /// what is held to today's figures is told without.
+    pub culls: bool,
     home: Drawn,
+    /// The same, a planet, its ground's light to tell.
+    home_seen: Option<Neighbour>,
     /// Every moon's, by its ground (`MoonSurface`'s order).
     moons: [Drawn; 5],
     /// Its dust's, for a moon seen from high up.
@@ -169,7 +176,10 @@ impl Sky {
             star_color: hue,
             reflects: reflected(&p.mapped.map, env, &colors, air),
             home: home_drawn(&home_bodies, index, surface),
+            home_seen: home_seen(&home_bodies, index, surface),
             neighbours,
+            grounds: Grounds::default(),
+            culls: true,
             moons: SURFACES.map(|s| Drawn::moon(rules::heavens::albedo_of(s), law_of(s))),
             dust: surface.map(law_of),
             winds: SpaceWeather::of(&around, seed),
@@ -183,6 +193,21 @@ impl Sky {
             glow,
             colors,
         })
+    }
+    /// The grounds the card keeps, told each frame: its planets and the world itself lit by what theirs reflect on the mean once baked (today's
+    /// world.ts neighboursNow and homeDrawn), by their estimate again once let go of; its moons' drawn by it (`SkyPlanet::mean`).
+    pub fn tell_grounds(&mut self, g: Grounds) {
+        if g.means != self.grounds.means {
+            let mean = |body: Option<usize>| g.means.iter().find(|m| m.0 == body).map(|m| m.1);
+            for n in &mut self.neighbours {
+                n.grounded(self.system.body_of(n.index).and_then(|b| mean(Some(b))));
+            }
+            if let Some(h) = &mut self.home_seen {
+                h.grounded(mean(None));
+                self.home = h.drawn.clone();
+            }
+        }
+        self.grounds = g;
     }
     /// Nothing is drawn for Earth's own system: its planets are no worlds of ours.
     fn earth(&self) -> bool {

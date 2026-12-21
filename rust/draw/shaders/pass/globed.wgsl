@@ -34,5 +34,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   crownUp_ = 1.0;
   grazes_ = 1.0;
   let g: vec4f = groundAt(d, v_q, high, vec3f(0.0, 1.0, 0.0), px, 0.0, m, w);
-  return vec4f(clamp(g.xyz, vec3f(0.0), vec3f(1.0)), 1.0);
+  // (Its height over its sea in its alpha, as a share of its highest land, the sea and what is under it 0: what the sky lights a near planet's relief by.
+  // Read by nothing else: the map and the sky's far grounds take its colours alone.)
+  return vec4f(clamp(g.xyz, vec3f(0.0), vec3f(1.0)), clamp((high - fr.u_land.x) / world_.top_, 0.0, 1.0));
 }

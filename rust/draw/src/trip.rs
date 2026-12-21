@@ -178,7 +178,7 @@ impl crate::scene::Scene {
             self.trip.groups.clear();
         }
         if self.trip.groups.is_empty() {
-            let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] };
+            let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
             for name in PROGRAMS {
                 let (Some(layout), Some(binds)) = (self.programs.own.get(name), self.programs.binds.get(name)) else { return Err(format!("{name}: no such program")) };
                 self.trip.groups.insert(name, source.group(device, name, layout, binds)?);
@@ -197,7 +197,7 @@ impl crate::scene::Scene {
         let (Some(Made::Draws(program)), Some(layout), Some(binds)) = (self.programs.get(by, None), self.programs.own.get(by), self.programs.binds.get(by)) else { return Err(format!("{by}: no such program")) };
         for k in 1..of.sizes.len() {
             let but = [(FROM, &of.sizes[k - 1])];
-            let group = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &but }.group(device, by, layout, binds)?;
+            let group = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &but }.group(device, by, layout, binds)?;
             let colour = wgpu::RenderPassColorAttachment { view: &of.sizes[k], depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a smaller size"), color_attachments: &[Some(colour)], ..Default::default() });
             p.set_pipeline(program);
@@ -225,7 +225,7 @@ impl crate::scene::Scene {
         let (by, Some(seen)) = ("tripHalfSeen", self.pictures.view(Res::View)) else { return Err("no view".into()) };
         let (Some(Made::Draws(program)), Some(layout), Some(binds)) = (self.programs.get(by, None), self.programs.own.get(by), self.programs.binds.get(by)) else { return Err(format!("{by}: no such program")) };
         let but = [(FROM, seen)];
-        let group = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &but }.group(device, by, layout, binds)?;
+        let group = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &but }.group(device, by, layout, binds)?;
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let colour = wgpu::RenderPassColorAttachment { view: &was.sizes[0], depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
@@ -284,7 +284,7 @@ impl crate::scene::Scene {
             let d = wgpu::BufferDescriptor { label: Some(WHITE), size: 16, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
             self.data.buffers.insert(WHITE.into(), device.create_buffer(&d));
             let (Some(layout), Some(binds)) = (self.programs.own.get("tripWhite"), self.programs.binds.get("tripWhite")) else { return Err("tripWhite: no such program".into()) };
-            self.trip.white = Some(Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, but: &[] }.group(device, "tripWhite", layout, binds)?);
+            self.trip.white = Some(Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] }.group(device, "tripWhite", layout, binds)?);
         }
         if let Some(b) = self.data.buffers.get(WHITE) {
             queue.write_buffer(b, 0, bytemuck::cast_slice(&[white; 4]));

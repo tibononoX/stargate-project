@@ -376,3 +376,49 @@ impl Feet {
         if self.walking { Input { pace: Pace::Walk, ..asked } } else { asked }
     }
 }
+
+/// Looking round (today's `rig.ts` settings and `hand.ts`): the mouse's up and down turned the other way; how fast the arrows and a standard
+/// controller's right stick turn the view all of their way, across and up and down, degrees a second; how softly the view follows, s (none
+/// through one's eyes); the right stick's curves across and up and down, and its dead zone (a share of its way); the left stick's, from its tilt
+/// to one's speed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Looks {
+    pub invert: bool,
+    pub turn: f64,
+    pub turn_up: f64,
+    pub soft: f64,
+    pub curve_x: f64,
+    pub curve_y: f64,
+    pub curve_walk: f64,
+    pub dead: f64,
+}
+impl Default for Looks {
+    fn default() -> Looks {
+        Looks { invert: false, turn: 95.0, turn_up: 57.0, soft: 0.1, curve_x: 2.0, curve_y: 1.8, curve_walk: 1.4, dead: 0.2 }
+    }
+}
+/// A standard controller's right stick: across, and up and down.
+const RIGHT: [usize; 2] = [2, 3];
+/// A stick's axis as looking round asks it (today's `padAsks`): turned (left, up +), nothing within `dead`, all of it from `STICK_FULL`, along its curve.
+pub fn stick_ask(v: f64, curve: f64, dead: f64) -> f64 {
+    let v = -v;
+    if v.abs() <= dead { 0.0 } else { sign(v) * power(((v.abs() - dead) / (STICK_FULL - dead)).min(1.0), curve) }
+}
+/// How far looking round is asked this beat, across (1 left) and up (1 up): the arrows, else the right stick of the standard controller pushed furthest.
+pub fn look_of(now: &Now, l: &Looks) -> [f64; 2] {
+    let key = |code: &str| f64::from(u8::from(now.keys.contains(&Key::of(code))));
+    let stick = |axis: usize, curve: f64| {
+        now.pads.iter().filter(|p| p.standard).map(|p| stick_ask(p.axes.get(RIGHT[axis]).copied().unwrap_or(0.0), curve, l.dead)).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a })
+    };
+    let or = |keys: f64, stick: f64| if keys != 0.0 { keys } else { stick };
+    [or(key("ArrowLeft") - key("ArrowRight"), stick(0, l.curve_x)), or(key("ArrowUp") - key("ArrowDown"), stick(1, l.curve_y))]
+}
+/// The way asked on foot with a stick's tilt (under 1 long) taken along `curve` to one's speed (today's `speedFor`); the keys' (1 long) as they are.
+pub fn walk_curved([x, z]: [f64; 2], curve: f64) -> [f64; 2] {
+    let tilt = length([x, z]);
+    if tilt <= 0.0 || tilt >= 1.0 {
+        return [x, z];
+    }
+    let k = power(tilt, curve) / tilt;
+    [x * k, z * k]
+}

@@ -58,6 +58,13 @@ impl Placed {
     }
 }
 impl Placed {
+    /// What lays its ground on its ball in the star map (today's groundFrame.ts): its prime meridian (the gate's), its east and its north
+    /// (`gate_basis`) on its map's frame, by columns.
+    pub fn ground_frame(&self) -> [f64; 9] {
+        let g = &self.gate.place;
+        let b = rules::heavens::gate_basis(g.latitude, g.facing).map(|v| self.globe.to_map(v));
+        core::array::from_fn(|k| b[k / 3][k % 3])
+    }
     /// A height over its sea near the ground's the way d, m: its whole map's.
     pub fn high(&self, d: V3) -> f64 {
         let m = &self.mapped.map;

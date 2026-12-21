@@ -46,15 +46,20 @@ pub struct Source<'a> {
     pub draws: Option<&'a wgpu::Buffer>,
     /// The frame's numbers and the lattices of a piece being made, in the place of the view's.
     pub own: Option<[&'a wgpu::Buffer; 2]>,
+    /// Numbers in the place of those by that name: another world's (its `world_` and its frame), its ground baked from afar.
+    pub numbers: &'a [(&'a str, &'a wgpu::Buffer)],
     /// A picture in the place of the one by that name: what draws into one may not have it bound.
     pub but: &'a [(&'a str, &'a wgpu::TextureView)],
 }
 
 impl<'a> Source<'a> {
     pub fn of_a_piece(data: &'a Data, frame: &'a wgpu::Buffer, lattices: &'a wgpu::Buffer) -> Source<'a> {
-        Source { data, pictures: None, draws: None, own: Some([frame, lattices]), but: &[] }
+        Source { data, pictures: None, draws: None, own: Some([frame, lattices]), numbers: &[], but: &[] }
     }
     fn numbers(&self, name: &str) -> Option<&wgpu::Buffer> {
+        if let Some((_, b)) = self.numbers.iter().find(|b| b.0 == name) {
+            return Some(b);
+        }
         match (self.own, name) {
             (Some([frame, _]), "fr") => Some(frame),
             (Some([_, lattices]), "lattices") => Some(lattices),

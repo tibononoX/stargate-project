@@ -69,6 +69,8 @@ pub struct Told<'a> {
     pub still: bool,
     /// The address lit on the DHD.
     pub lit: Option<u32>,
+    /// The other worlds' grounds the card keeps.
+    pub grounds: &'a [super::Kept],
 }
 
 /// A system as the map has it, kept while it is shown.
@@ -95,7 +97,12 @@ pub struct Sys {
     faced: bool,
     /// Each body's look, its marks' colour, the lights of its worlds (looks.rs), made once; the seconds it has been shown (a pulsar's beams).
     looked: Option<Looked>,
-    seconds: f64,
+    pub(super) seconds: f64,
+    /// The worlds whose grounds it asks for this frame, the one shown biggest last.
+    pub wanted: Vec<super::Want>,
+    /// Each body's ground: when it came (s, as `seconds`); when it was last drawn without it.
+    pub(super) came: Vec<Option<f64>>,
+    pub(super) without: Vec<f64>,
 }
 struct Looked {
     looks: Vec<Look>,
@@ -125,6 +132,9 @@ impl Sys {
             faced: false,
             looked: None,
             seconds: 0.0,
+            wanted: Vec::new(),
+            came: Vec::new(),
+            without: Vec::new(),
         };
         s.whole();
         s.cam.now = s.cam.to;
@@ -340,6 +350,7 @@ impl Sys {
     /// marks. Whether the small gate is round the gate's world.
     fn bodies(&mut self, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (now, t, scale): (f64, &Told, f32), out: &mut Vec<Draw>) -> bool {
         self.seconds += t.dt;
+        let grounds = self.grounds(shown, t);
         let (b, gate) = (self.b.clone(), self.gate());
         let looked = self.looked.get_or_insert_with(|| Looked {
             looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, b.seed)))).collect(),
@@ -379,7 +390,7 @@ impl Sys {
             far: self.cam.now.far,
             target: self.cam.now.at,
             seconds: self.seconds,
-            ground: t.chart.and_then(|c| c.ground).filter(|_| self.own),
+            grounds: &grounds,
             scale,
         };
         out.extend(scene.drawn());
@@ -720,6 +731,30 @@ fn smooth(k: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Earth seen from elsewhere is the real one, in the Solar System, its ball drawn from its own land's picture by today's meridian (glMap.ts
+    /// `u_mapped`); the other worlds of its system by their looks; another seed's Earth (one's own world) its seed's.
+    #[test]
+    fn earth_from_elsewhere_shows_its_own_land() {
+        assert_eq!(super::super::system_of(super::super::EARTH, false).1.id, rules::solar::SOLAR_ID);
+        assert!(super::super::system_of(super::super::EARTH, true).1.id != rules::solar::SOLAR_ID);
+        let map = super::super::framed(super::super::EARTH, false, [1280.0, 720.0], 1.765e12);
+        let mapped: Vec<f32> = map
+            .draws
+            .iter()
+            .filter_map(|d| match d {
+                Draw::Quad { program: packet::map::Program::World, told, .. } => told.iter().find(|(n, _)| *n == "u_mapped").and_then(|(_, v)| match v {
+                    packet::map::Value::F(f) => f.first().copied(),
+                    packet::map::Value::I(_) => None,
+                }),
+                _ => None,
+            })
+            .collect();
+        // (Each world is drawn twice, solid then its air; Earth's by its picture, the Moon's by its look.)
+        let earth = |m: &f32| (m - (-104.85 / 360.0) as f32).abs() < 1e-6;
+        assert!(mapped.iter().any(earth) && mapped.iter().all(|m| earth(m) || *m == -10.0), "Earth alone by its picture: {mapped:?}");
+        assert!(mapped.iter().any(|m| *m == -10.0), "the Moon by its look: {mapped:?}");
+    }
 
     #[test]
     fn distances_go_from_km_to_light_seconds_to_light_years() {

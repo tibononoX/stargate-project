@@ -82,6 +82,8 @@ fn the_card_is_given_what_today_s_is() {
         let url = view["url"].as_str().unwrap();
         let which = asked(url, "body").map_or(Which::gate(3000), |b| Which::named(3000, b).unwrap());
         let (p, sky) = worlds.entry(which).or_insert_with(|| world(which, &pool));
+        // (Today's drew the bodies under the horizon too, the land over them.)
+        sky.culls = false;
         let number = |n: &str| asked(url, n).map(|v| v.parse::<f64>().unwrap());
         let time = time_at(&p.gate.env.day, number("hour").unwrap_or(10.0), 0.0, number("now").unwrap());
         let eye = eye_of(&view, sky.radius, number("fly").unwrap());

@@ -241,6 +241,29 @@ pub fn vignette(p: &egui::Painter, screen: Rect, open: f32) {
     p.add(Shape::mesh(m));
 }
 
+/// A soft dark round a middle, in `r`: `dark` at its middle, none at its edge (an ellipse filling it), eased: no seams. Under the compass, so
+/// its marks read over a bright sky or fog.
+pub fn shade(p: &egui::Painter, r: Rect, dark: f32) {
+    const ACROSS: u32 = 24;
+    const DOWN: u32 = 8;
+    let mut m = egui::Mesh::default();
+    for j in 0..=DOWN {
+        for i in 0..=ACROSS {
+            let (u, v) = (i as f32 / ACROSS as f32 * 2.0 - 1.0, j as f32 / DOWN as f32 * 2.0 - 1.0);
+            let t = (1.0 - (u * u + v * v).sqrt()).clamp(0.0, 1.0);
+            m.colored_vertex(pos2(r.left() + r.width() * (u + 1.0) / 2.0, r.top() + r.height() * (v + 1.0) / 2.0), faded(GROUND, dark * t * t * (3.0 - 2.0 * t)));
+        }
+    }
+    let at = |i: u32, j: u32| j * (ACROSS + 1) + i;
+    for j in 0..DOWN {
+        for i in 0..ACROSS {
+            m.add_triangle(at(i, j), at(i + 1, j), at(i, j + 1));
+            m.add_triangle(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+        }
+    }
+    p.add(Shape::mesh(m));
+}
+
 /// A heading: small, blue, after a lime square.
 pub fn heading(ui: &mut Ui, text: &str) {
     let font = titled(0.82);
@@ -248,6 +271,58 @@ pub fn heading(ui: &mut Ui, text: &str) {
     let s = 0.45 * UNIT;
     ui.painter().rect_filled(Rect::from_center_size(pos2(r.left() + s / 2.0, r.center().y), Vec2::splat(s)), 0.0, LIME);
     ui.painter().text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), font, HEADING);
+}
+
+/// What a setting does, told as it is pointed at, for the options' box at the top right (kept till another is pointed at).
+pub fn tell(ui: &Ui, name: &str, does: &str) {
+    let key = egui::Id::NULL.with("told");
+    if ui.ctx().data(|d| d.get_temp::<(String, String)>(key)).is_none_or(|(n, _)| n != name) {
+        ui.ctx().data_mut(|d| d.insert_temp(key, (name.to_string(), does.to_string())));
+    }
+}
+/// What was last told; none, nothing yet (or since it was `untold`).
+pub fn told(ui: &Ui) -> Option<(String, String)> {
+    ui.ctx().data(|d| d.get_temp(egui::Id::NULL.with("told")))
+}
+pub fn untold(ui: &Ui) {
+    ui.ctx().data_mut(|d| d.remove::<(String, String)>(egui::Id::NULL.with("told")));
+}
+/// A setting's place laid out in `r`: marked behind (the shape kept for it, `behind`) if it is `lit`, lit too while pointed at, then told.
+pub fn marked(ui: &Ui, behind: egui::layers::ShapeIdx, r: Rect, lit: bool, name: &str, does: &str) {
+    let pointed = ui.rect_contains_pointer(r);
+    if lit || pointed {
+        let fill = faded(LINE, if lit { 0.16 } else { 0.07 });
+        let mut shapes = vec![Shape::rect_filled(r.expand2(vec2(0.3 * UNIT, 0.1 * UNIT)), 0.0, fill)];
+        if lit {
+            shapes.push(Shape::line_segment([pos2(r.left() - 0.3 * UNIT, r.top()), pos2(r.left() - 0.3 * UNIT, r.bottom())], Stroke::new(2.0, CYAN)));
+        }
+        ui.painter().set(behind, Shape::Vec(shapes));
+    }
+    if pointed {
+        tell(ui, name, does);
+    }
+}
+
+/// A heading that opens and shuts what is under it: the lime square, its words, a chevron at its right, a faint line under it. Gives whether it is open.
+pub fn section(ui: &mut Ui, text: &str, open: &mut bool) -> bool {
+    ui.add_space(0.25 * UNIT);
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0 * UNIT), egui::Sense::click());
+    if response.clicked() {
+        *open = !*open;
+    }
+    let lit = response.hovered();
+    let p = ui.painter();
+    let s = 0.45 * UNIT;
+    p.rect_filled(Rect::from_center_size(pos2(r.left() + s / 2.0, r.center().y), Vec2::splat(s)), 0.0, LIME);
+    p.text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), titled(0.82), if lit { CYAN } else { HEADING });
+    let (x, y, w) = (r.right() - 1.0 * UNIT, r.center().y, 0.3 * UNIT);
+    let tip = if *open { -w } else { w };
+    let stroke = Stroke::new(1.5, if lit { CYAN } else { SECOND });
+    p.line_segment([pos2(x - w, y - tip / 2.0), pos2(x, y + tip / 2.0)], stroke);
+    p.line_segment([pos2(x, y + tip / 2.0), pos2(x + w, y - tip / 2.0)], stroke);
+    p.line_segment([pos2(r.left(), r.bottom()), pos2(r.right(), r.bottom())], Stroke::new(1.0, faded(LINE, 0.3)));
+    ui.add_space(0.25 * UNIT);
+    *open
 }
 
 /// A button: cyan, dark letters, two corners cut; `lesser`, faint text that lights when pointed at. `on`: the one chosen among others.

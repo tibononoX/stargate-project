@@ -124,7 +124,7 @@ impl Rings {
                 usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
-            let from = Source { data, pictures: Some(pictures), draws: Some(&see), own: None, but: &[("u_g", &all), ("u_onceN", &none)] };
+            let from = Source { data, pictures: Some(pictures), draws: Some(&see), own: None, numbers: &[], but: &[("u_g", &all), ("u_onceN", &none)] };
             let binds = |base: &str| Ok::<_, String>((programs.own.get(base).ok_or(format!("no {base}"))?, programs.binds.get(base).ok_or(format!("no {base}"))?));
             let (of_pack, of_ring) = (binds("pack")?, binds("ringed")?);
             pack.push(from.group(device, "a tile packed", of_pack.0, of_pack.1)?);

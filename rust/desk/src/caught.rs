@@ -1,6 +1,6 @@
 //! The mouse caught by the view, as today's game has it: a click in the view takes it, hidden and held there (locked where the system can, else
 //! kept in the window and brought back to its middle), and it turns the view with no button; a menu, Esc, the window left or the DHD's use free
-//! it. Freed by a menu or the window left, a click takes it again; freed by the DHD, it comes back by itself once that lets it go.
+//! it. Freed by the window left, a click takes it again; freed by a menu or the DHD, it comes back by itself once that lets it go.
 use winit::dpi::PhysicalPosition;
 use winit::window::{CursorGrabMode, Window};
 

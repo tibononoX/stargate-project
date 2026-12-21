@@ -4,6 +4,8 @@
 //! drawn once into a picture (glGalaxy.ts `picture`), its disc, its stars, the systems on it. Under the screens, cut to the map's part of the window.
 //! Not a pass of the frame's list: it reads nothing of it.
 mod blocks;
+pub mod earth;
+mod outlines;
 
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -98,10 +100,12 @@ pub struct Mapper {
     /// A picture read (the galaxy's glow): its layout, its sampler; the glow once drawn, and what reads it.
     reads: wgpu::BindGroupLayout,
     smooth: wgpu::Sampler,
-    /// The gate's world's ground on a cube (draw/src/globed.rs): its layout; none yet, an empty one; the one it was made for and what reads it.
+    /// What the worlds read: the gate's world's ground on a cube (draw/src/globed.rs) and Earth's land (`earth`, made once one is drawn, its sampler round
+    /// the world east and west): their layout; no ground yet, an empty cube; the one it was made for and what reads it.
     cubes: wgpu::BindGroupLayout,
+    earth: Earth,
     no_ground: wgpu::BindGroup,
-    ground: Option<(wgpu::TextureView, wgpu::BindGroup)>,
+    grounds: HashMap<i32, (wgpu::TextureView, wgpu::BindGroup)>,
     glow: Option<(wgpu::Texture, wgpu::BindGroup)>,
 }
 
@@ -158,8 +162,20 @@ impl Mapper {
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry { binding: 1, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry { binding: 3, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
             ],
         });
+        let earth = earth_picture(device);
         let none = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("map no ground"),
             size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 6 },
@@ -172,7 +188,7 @@ impl Mapper {
             texture_binding_view_dimension: None,
         });
         let none = none.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        let no_ground = cube_group(device, &cubes, &none, &smooth);
+        let no_ground = cube_group(device, &cubes, (&none, &smooth), &earth);
         Mapper {
             format,
             layout,
@@ -187,8 +203,9 @@ impl Mapper {
             reads,
             smooth,
             cubes,
+            earth,
             no_ground,
-            ground: None,
+            grounds: HashMap::new(),
             glow: None,
         }
     }
@@ -384,15 +401,16 @@ impl Mapper {
     }
 
     /// Each draw's numbers laid one after the other, its points and its lines' corners sent: where each draw's numbers begin, and what it draws.
-    /// `cubed`: whether the gate's world's ground is there to be read; till it is, what asks for it is told it is not.
-    fn sent(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, map: &Map, cubed: bool) -> (Vec<u8>, Vec<(u32, Drawn)>) {
+    /// A world's ground is read from the cube its draw names (`cube`, a number of the draw's own, none in its program's block); one not given, what
+    /// asks for it is told it is not there.
+    fn sent(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, map: &Map) -> (Vec<u8>, Vec<(u32, Drawn)>) {
         let mut bytes: Vec<u8> = Vec::new();
         let mut fresh = Vec::new();
         let mut corners: Vec<[f32; 10]> = Vec::new();
         let mut out = Vec::with_capacity(map.draws.len());
         for d in &map.draws {
             let (p, told, drawn) = match d {
-                Draw::Quad { program, told, .. } => (*program, told, Drawn::Quad),
+                Draw::Quad { program, told, .. } => (*program, told, Drawn::Quad(cube_of(told).filter(|k| self.grounds.contains_key(k)))),
                 Draw::Points { program, told, id, points, count } => {
                     let sent = || {
                         let b = device.create_buffer(&wgpu::BufferDescriptor {
@@ -422,13 +440,14 @@ impl Mapper {
                     (Program::Line, told, Drawn::Lines(range))
                 }
             };
-            out.push((bytes.len() as u32, drawn));
+            let at = bytes.len() as u32;
             let mut laid_out = laid(block(p), told);
-            if p == Program::World && !cubed
+            if p == Program::World && matches!(drawn, Drawn::Quad(None))
                 && let Some(&(_, at, _, _)) = block(p).rows.iter().find(|r| r.0 == "u_cubed")
             {
                 laid_out[at..at + 4].copy_from_slice(&0f32.to_le_bytes());
             }
+            out.push((at, drawn));
             bytes.extend(laid_out);
             bytes.resize((bytes.len() as u64).next_multiple_of(STEP) as usize, 0);
         }
@@ -451,7 +470,8 @@ impl Mapper {
         (bytes, out)
     }
 
-    /// The map over `into`, a window `size` px; nothing if it has no draws. `ground`: the gate's world's ground on a cube, once baked (Scene::globe).
+    /// The map over `into`, a window `size` px; nothing if it has no draws. `grounds`: the worlds' grounds on cubes, each by the number its draws name
+    /// (`cube`): the gate's world's once baked (Scene::globe), the others' as kept.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -461,18 +481,26 @@ impl Mapper {
         into: &wgpu::TextureView,
         size: [u32; 2],
         map: &Map,
-        ground: Option<&wgpu::TextureView>,
+        grounds: &[(i32, &wgpu::TextureView)],
     ) {
         if map.draws.is_empty() || size[0] == 0 || size[1] == 0 {
             return;
         }
-        // (What reads the ground made again only for another cube: another world's.)
-        match ground {
-            Some(g) if self.ground.as_ref().is_none_or(|(was, _)| was != g) => self.ground = Some((g.clone(), cube_group(device, &self.cubes, g, &self.smooth))),
-            None => self.ground = None,
-            _ => {}
+        // (What reads a ground made again only for another cube; those no longer given let go.)
+        self.grounds.retain(|k, _| grounds.iter().any(|(g, _)| g == k));
+        for (k, g) in grounds {
+            if self.grounds.get(k).is_none_or(|(was, _)| was != *g) {
+                self.grounds.insert(*k, ((*g).clone(), cube_group(device, &self.cubes, (g, &self.smooth), &self.earth)));
+            }
         }
-        let (bytes, drawn) = self.sent(device, queue, map, self.ground.is_some());
+        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is.)
+        if !self.earth.3 && map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
+            let [w, h] = earth::SIZE;
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
+            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
+            self.earth.3 = true;
+        }
+        let (bytes, drawn) = self.sent(device, queue, map);
         if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::Disc, .. })) {
             self.glow(device, encoder);
         }
@@ -513,13 +541,13 @@ impl Mapper {
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, group, &[at]);
             match drawn {
-                Drawn::Quad => {
+                Drawn::Quad(cube) => {
                     if p == Program::Disc {
                         let Some((_, glow)) = &self.glow else { continue };
                         pass.set_bind_group(1, glow, &[]);
                     }
                     if p == Program::World {
-                        pass.set_bind_group(1, self.ground.as_ref().map_or(&self.no_ground, |(_, g)| g), &[]);
+                        pass.set_bind_group(1, cube.and_then(|k| self.grounds.get(&k)).map_or(&self.no_ground, |(_, g)| g), &[]);
                     }
                     pass.set_vertex_buffer(0, self.quad.slice(..));
                     pass.draw(0..4, 0..1);
@@ -543,26 +571,64 @@ impl Mapper {
     }
 }
 
-fn cube_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, view: &wgpu::TextureView, sampler: &wgpu::Sampler) -> wgpu::BindGroup {
+type Earth = (wgpu::Texture, wgpu::TextureView, wgpu::Sampler, bool);
+
+fn cube_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, (view, sampler): (&wgpu::TextureView, &wgpu::Sampler), earth: &Earth) -> wgpu::BindGroup {
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("map ground"),
         layout,
         entries: &[
             wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
             wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&earth.1) },
+            wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&earth.2) },
         ],
     })
 }
 
+/// Earth's land's picture, empty till a world is drawn (today's glMap.ts: 720 by 360, read smoothly, round the world east and west, held at the poles).
+fn earth_picture(device: &wgpu::Device) -> Earth {
+    let [w, h] = earth::SIZE;
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("map earth"),
+        size: wgpu::Extent3d { width: w as u32, height: h as u32, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let wraps = device.create_sampler(&wgpu::SamplerDescriptor {
+        label: Some("map earth"),
+        address_mode_u: wgpu::AddressMode::Repeat,
+        address_mode_v: wgpu::AddressMode::ClampToEdge,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        ..Default::default()
+    });
+    (texture, view, wraps, false)
+}
+
 /// What a draw draws, once sent: the quad, its points (kept by their id, or this frame's), its corners of the lines' list.
 enum Drawn {
-    Quad,
+    /// A quad, and the ground it reads.
+    Quad(Option<i32>),
     Points(Kept, u32),
     Lines(std::ops::Range<u32>),
 }
 enum Kept {
     Id(u64),
     Fresh(usize),
+}
+/// The ground a draw reads, by its number (`cube`).
+fn cube_of(told: &Told) -> Option<i32> {
+    told.iter().find_map(|(n, v)| match (n, v) {
+        (&"cube", Value::I(k)) => Some(*k),
+        _ => None,
+    })
 }
 /// A draw's program, and how it meets what is drawn already.
 fn kind(d: &Draw) -> (Program, Meets) {

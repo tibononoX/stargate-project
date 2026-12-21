@@ -2,31 +2,37 @@
 //! defaults from the options' head (`reset`). Each says if it changed anything.
 use egui::{Rect, Sense, Ui, pos2, vec2};
 
-use crate::controls::{self, Controls};
-use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
+use crate::controls::Controls;
+use crate::look::{self, CYAN, LINE, TEXT, UNIT};
+
 use crate::pick::Pick;
 use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
-const NAME: f32 = 13.0 * UNIT;
+/// A setting's name column, so every setting's control starts at the same place; a row's height, room between rows.
+pub(crate) const NAME: f32 = 17.0 * UNIT;
+const ROW: f32 = 2.25 * UNIT;
 
-/// A setting's row: its name and its "?", then what sets it.
-fn row<R>(ui: &mut Ui, name: &str, help: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(NAME, 1.6 * UNIT), Sense::hover());
-        let g = ui.painter().layout(name.into(), look::read(1.0), TEXT, NAME - 1.6 * UNIT);
-        let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
-        let end = at.x + g.size().x;
-        ui.painter().galley(at, g, TEXT);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_center_size(pos2(end + 0.8 * UNIT, r.center().y), vec2(1.2 * UNIT, 1.2 * UNIT))), |ui| look::help(ui, help));
+/// A setting's row: its name in the name column, then what sets it; pointed at, what it does is told (`look::tell`, the box at the top right).
+pub(crate) fn row<R>(ui: &mut Ui, name: &str, help: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    row_lit(ui, name, help, false, add)
+}
+/// A row, `lit`: found by a search, marked.
+pub(crate) fn row_lit<R>(ui: &mut Ui, name: &str, help: &str, lit: bool, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let behind = ui.painter().add(egui::Shape::Noop);
+    let r = ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(NAME, ROW), Sense::hover());
+        let g = ui.painter().layout(name.into(), look::read(1.0), if lit { CYAN } else { TEXT }, NAME - UNIT);
+        ui.painter().galley(pos2(r.left() + 0.6 * UNIT, r.center().y - g.size().y / 2.0), g, TEXT);
         add(ui)
-    })
-    .inner
+    });
+    look::marked(ui, behind, r.response.rect, lit, name, help);
+    r.inner
 }
 
 /// One of some, side by side.
-fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: &mut T, each: &[(T, &str)]) -> bool {
+pub(crate) fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: &mut T, each: &[(T, &str)]) -> bool {
     let mut changed = false;
     for (v, name) in each {
         if look::button(ui, name, true, *v == *now).clicked() && *v != *now {
@@ -37,7 +43,7 @@ fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: &mut T, each: &[(T, &str)]) ->
 }
 
 /// A bar cut in segments, set by pointing along it; its figure beside it.
-fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl Fn(f32) -> String) -> bool {
+pub(crate) fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl Fn(f32) -> String) -> bool {
     const SEGMENTS: usize = 24;
     let (r, response) = ui.allocate_exact_size(vec2(14.0 * UNIT, 1.1 * UNIT), Sense::click_and_drag());
     let was = *v;
@@ -74,7 +80,7 @@ pub fn page(ui: &mut Ui, page: Page, s: &mut Settings, pick: &mut Pick, hour: (O
         Page::Game => game(ui, &mut s.game, hour),
         Page::Graphics => graphics(ui, &mut s.graphics),
         Page::Sound => sound(ui, &mut s.sound),
-        Page::Controls => controls_page(ui, &mut s.controls, pick),
+        Page::Controls => crate::controls_page::page(ui, &mut s.controls, pick),
         Page::Interface => interface(ui, &mut s.interface),
     }
 }
@@ -84,6 +90,10 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     look::heading(ui, "Menus");
     changed |= row(ui, "Menu background", "How much the menus' glass hides the game behind it: 0 % clear, 100 % solid.", |ui| {
         bar(ui, &mut i.glass, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
+    });
+    look::heading(ui, "In the view");
+    changed |= row(ui, "Aiming dot", "How clear the dot in the middle of the view is, that shows what you aim at: 0 % none, 100 % as at first.", |ui| {
+        bar(ui, &mut i.reticle, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
     });
     changed
 }
@@ -197,93 +207,4 @@ fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
         choices(ui, &mut s.range, &[(Range::Night, "Night"), (Range::Normal, "Normal"), (Range::Cinema, "Cinema")])
     });
     changed
-}
-
-fn controls_page(ui: &mut Ui, stored: &mut Stored, pick: &mut Pick) -> bool {
-    let mut c = stored.controls();
-    let mut changed = false;
-    look::heading(ui, "Mouse and sticks");
-    changed |= row(ui, "Mouse, looking round", "How fast the mouse turns one's head and the view, beside the game's own.", |ui| {
-        bar(ui, &mut c.look, [0.2, 4.0, 0.05], |v| format!("{v:.2}x"))
-    });
-    let mut reach = c.binds.mouse as f32;
-    if row(ui, "Mouse as the jumper's stick", "Flying the jumper, the mouse is its stick: how far it is moved for the stick to go all its way, px. Less: a quicker stick.", |ui| {
-        bar(ui, &mut reach, [50.0, 1000.0, 10.0], |v| format!("{v:.0} px"))
-    }) {
-        (c.binds.mouse, changed) = (f64::from(reach), true);
-    }
-    let mut back = c.binds.recenter as f32;
-    if row(ui, "Back to the middle", "How soon the mouse's stick comes back to its middle by itself when the mouse rests, s; 0: it stays where it is left.", |ui| {
-        bar(ui, &mut back, [0.0, 5.0, 0.1], |v| format!("{v:.1} s"))
-    }) {
-        (c.binds.recenter, changed) = (f64::from(back), true);
-    }
-    let (dead, curve) = controls::sticks(&c);
-    let (mut d, mut k) = (dead as f32, curve as f32);
-    let moved = row(ui, "Sticks' dead zone", "How far round its middle a controller's stick does nothing, of its way.", |ui| {
-        bar(ui, &mut d, [0.0, 0.4, 0.01], |v| format!("{:.0} %", v * 100.0))
-    }) | row(ui, "Sticks' curve", "0: a stick gives as far as it is pushed; more: softer round its middle, for fine moves; less: quicker.", |ui| {
-        bar(ui, &mut k, [-1.0, 1.0, 0.05], |v| format!("{v:+.2}"))
-    });
-    if moved {
-        controls::set_sticks(&mut c, f64::from(d), f64::from(k));
-        changed = true;
-    }
-    look::heading(ui, "Every key, button and stick");
-    ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut pick.search).hint_text("Search by name").desired_width(14.0 * UNIT).font(look::read(1.0)));
-        let label = if pick.find { "Press a key or a button..." } else { "Find by pressing" };
-        if look::button(ui, label, true, pick.find).clicked() {
-            (pick.find, pick.slot) = (true, None);
-        }
-        if let Some(f) = &pick.found {
-            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f))).color(AMBER));
-            if look::button(ui, "Show all", true, false).clicked() {
-                pick.found = None;
-            }
-        }
-    });
-    changed |= list(ui, &mut c, pick);
-    if changed {
-        *stored = Stored::from(&c);
-    }
-    changed
-}
-
-/// The list: a row each, its group's heading before it, each place it is bound to a button; one pressed waits for a key, a button or a stick.
-fn list(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    let search = pick.search.to_lowercase();
-    let rows = controls::rows(c);
-    let mut group = "";
-    egui::ScrollArea::vertical().max_height(ui.available_height()).auto_shrink([false, true]).show(ui, |ui| {
-        for row in &rows {
-            let bound: Vec<Option<controls::Bound>> = row.slots.iter().map(|s| controls::get(c, *s)).collect();
-            if !search.is_empty() && !row.name.to_lowercase().contains(&search) && !row.group.to_lowercase().contains(&search) {
-                continue;
-            }
-            if pick.found.as_ref().is_some_and(|f| !bound.iter().flatten().any(|b| b == f)) {
-                continue;
-            }
-            if row.group != group {
-                group = row.group;
-                ui.label(egui::RichText::new(group).font(look::read(0.9)).color(SECOND));
-            }
-            ui.horizontal(|ui| {
-                ui.add_sized(vec2(NAME, 1.6 * UNIT), egui::Label::new(egui::RichText::new(row.name).color(TEXT)).truncate());
-                for (slot, b) in row.slots.iter().zip(&bound) {
-                    let waits = pick.slot == Some(*slot);
-                    let words = match (waits, b) {
-                        (true, _) if controls::takes_axis(*slot) => "Move a stick or the mouse...".into(),
-                        (true, _) => "Press...".into(),
-                        (false, Some(b)) => controls::bound_name(b),
-                        (false, None) => "+".into(),
-                    };
-                    if look::button(ui, &words, true, waits).clicked() {
-                        (pick.slot, pick.find) = (Some(*slot), false);
-                    }
-                }
-            });
-        }
-    });
-    false
 }

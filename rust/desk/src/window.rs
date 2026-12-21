@@ -86,6 +86,8 @@ struct Running {
     again: Option<Instant>,
     title: String,
     frames: u32,
+    /// The longest frame since it was last told, and when the last one ended.
+    longest: (Duration, Instant),
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
@@ -93,6 +95,8 @@ struct Running {
     caught: crate::caught::Caught,
     pads: crate::pads::Pads,
     paced: Instant,
+    /// The worlds' grounds kept on the card, for the map and the sky.
+    grounds: crate::skyward::Skyward,
 }
 
 /// What is the card's own, made anew when it is lost.
@@ -170,6 +174,7 @@ impl Running {
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
+            grounds: Default::default(),
             screen,
             scene: Some(scene),
             flown,
@@ -182,6 +187,7 @@ impl Running {
             again: None,
             title: String::new(),
             frames: 0,
+            longest: (Duration::ZERO, Instant::now()),
             screened,
             holding: false,
             caught: Default::default(),
@@ -268,7 +274,7 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         self.pads.read(&mut self.screened.input.pad);
-        self.screened.input.sticks = self.pads.sticks();
+        self.pads.shown(&mut self.screened.input.pads);
         if self.holding {
             self.held.pads.clear();
         } else {
@@ -284,15 +290,22 @@ impl Running {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
             f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
             o.reports.at(f);
+            self.grounds.tell(f);
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
+        // (The worlds' grounds: the sky's places filled as its moment told them, then what the map and the sky ask for made.)
+        if let Some(f) = &self.flown {
+            self.grounds.beat((&s.card.device, &s.card.queue, &mut encoder), &o.pool, scene, f, s.config.width)?;
+        }
         if there {
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
-        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), scene.globe());
+        let cubes: Vec<_> = scene.globe().map(|g| (0, g)).into_iter().chain(self.grounds.afar.cubes()).collect();
+        let grounds = (self.grounds.afar.told(), cubes.as_slice());
+        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds);
         s.card.queue.submit([encoder.finish()]);
         if let Some(f) = &mut self.flown {
             scene.sent(&mut f.over.back);
@@ -302,6 +315,8 @@ impl Running {
         }
         s.card.queue.present(frame);
         self.frames += 1;
+        let ended = Instant::now();
+        self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
 
@@ -310,15 +325,14 @@ impl Running {
         if a.quit {
             events.exit();
         }
+        self.grounds.wanted.clone_from(&a.grounds);
         if a.holds && !self.holding {
             self.fly.let_go();
             self.flown.iter_mut().for_each(Flown::let_go);
         }
         self.holding = a.holds;
-        // (The mouse: a menu lets it go till a click takes it again; the DHD has it while it is used by hand.)
-        if a.holds {
-            self.caught.wanted = false;
-        }
+        // (The mouse: a menu has it while it is open, and it is caught again as the menu shuts if it was before (the owner, 2026-12-21); the
+        // DHD has it while it is used by hand.)
         let hand = self.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand);
         let dhd = hand.is_some_and(|h| {
             h.pointer.at = Some(self.caught.at);
@@ -370,6 +384,11 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        if self.screened.ui.dev.0 {
+            let s = &self.screen;
+            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
+        }
+        self.longest.0 = Duration::ZERO;
         self.kept(o, false);
         self.told = Instant::now();
         self.frames = 0;

@@ -27,6 +27,8 @@ struct World_ {
   craterComplex_: f32,
   craterSalt_: i32,
   craterFill_: f32,
+  // Its highest land over its sea, m, as its map has it (today's groundWorker.ts `top`): what a finer ground's heights are a share of.
+  top_: f32,
   // Its trees, by kind: how far each reaches, what it does in the open, in shade, in clearings; its elders' shares.
   treeOwn_: array<vec4f, 32>,
   treeElders_: array<vec4f, 16>,

@@ -4,6 +4,7 @@
 mod bodies;
 mod clock;
 mod galaxy;
+mod grounds;
 pub mod ground;
 mod laid;
 mod looks;
@@ -20,6 +21,7 @@ use rules::bodies::SystemBodies;
 use crate::book;
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
+pub use grounds::{Kept, Want};
 pub use system::Went;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +77,8 @@ pub struct Map {
     pub book: Option<book::Book>,
     /// The ground's view as the game drew it; none, not drawn.
     pub seen: Option<ground::Seen>,
+    /// The other worlds' grounds kept on the card, as the game has them (today's ground.ts): what their balls are drawn with.
+    pub grounds: Vec<Kept>,
 }
 
 /// Along the ground from one place to another, m, on a ball so big.
@@ -104,7 +108,7 @@ fn latitude_longitude([a, b]: [f64; 2]) -> String {
 /// What the map keeps while it is open: the systems made, the one shown, the galaxy's view and what was picked there.
 #[derive(Default)]
 pub struct State {
-    made: HashMap<u32, Arc<SystemBodies>>,
+    made: HashMap<(u32, bool), Arc<SystemBodies>>,
     sys: Option<system::Sys>,
     /// Another world's system, come down into from the galaxy.
     visiting: Option<u32>,
@@ -124,6 +128,8 @@ pub struct State {
     /// The ground's view, kept while the game runs; what it asks this frame.
     pub ground: ground::Ground,
     pub ground_asks: Option<ground::Asks>,
+    /// The worlds whose grounds are asked for this frame, the one shown biggest last.
+    pub wanted: Vec<Want>,
 }
 impl State {
     /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
@@ -131,12 +137,12 @@ impl State {
         (self.sys, self.visiting, self.last, self.drawn) = (None, None, None, None);
         self.galaxy = galaxy::Gal::default();
     }
-    fn made(&mut self, seed: u32) -> Arc<SystemBodies> {
+    fn made(&mut self, seed: u32, own: bool) -> Arc<SystemBodies> {
         self.made
-            .entry(seed)
+            .entry((seed, own))
             .or_insert_with(|| {
-                let env = rules::environment::seeded_planet(seed);
-                Arc::new(rules::bodies::system_bodies(&rules::system::star_system(&env, seed), &env, seed))
+                let (env, system) = system_of(seed, own);
+                Arc::new(rules::bodies::system_bodies(&system, &env, seed))
             })
             .clone()
     }
@@ -177,6 +183,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
     // (The map fills the view, as today's: space behind it drawn by the game's view, no glass nor grid over it; the ground is the game's own view.)
     state.painted.clear();
     state.ground_asks = None;
+    state.wanted.clear();
     state.cut = (open > 0.0 && *level != Level::Ground).then_some(screen);
     if words <= 0.0 {
         return (asks, changed);
@@ -242,11 +249,48 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
     (asks, changed)
 }
 
+/// The book's Earth: its seed.
+pub const EARTH: u32 = 0;
+
+/// A world's own and its system's, as the map shows them (today's planetDetails.ts `worldOf`): Earth seen from elsewhere is the real one, in the
+/// Solar System; any other its seed's. (Play in 3D makes no Earth of its own yet: one on Earth's seed is on its seed's world, the map as its sky.)
+pub fn system_of(seed: u32, own: bool) -> (rules::environment::Environment, rules::system::StarSystem) {
+    if seed == EARTH && !own {
+        return (rules::solar::earth_environment(), rules::solar::solar_system());
+    }
+    let env = rules::environment::seeded_planet(seed);
+    let system = rules::system::star_system(&env, seed);
+    (env, system)
+}
+
+/// A system's map framed on its gate's world, as the Planet level opens on it, a window `size` points, at `now` (ms), with nothing else round it:
+/// what the card is told to draw (for the screens' tests).
+pub fn framed(seed: u32, own: bool, size: [f32; 2], now: f64) -> packet::map::Map {
+    let (env, system) = system_of(seed, own);
+    let mut x = system::Sys::new(seed, Arc::new(rules::bodies::system_bodies(&system, &env, seed)), own);
+    x.pick(x.gate());
+    x.cam.now = x.cam.to;
+    let ctx = egui::Context::default();
+    let mut draws = Vec::new();
+    // (Its first frames lay out its names; the third is the one drawn.)
+    for _ in 0..3 {
+        draws.clear();
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size[0], size[1]))), ..Default::default() };
+        let mut o = ctx.run_ui(input, |ui| {
+            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[] };
+            let r = ui.max_rect();
+            x.drawn(ui, (r, r), &t, &mut draws);
+        });
+        o.textures_delta.clear();
+    }
+    packet::map::Map { cut: [0.0, 0.0, size[0], size[1]], scale: 1.0, draws }
+}
+
 /// The Planet and Star system levels: the system shown made once, then drawn; the level it is framed at.
 fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Level, state: &mut State, (dt, still): (f64, bool)) -> Option<Went> {
     let seed = state.visiting.unwrap_or(m.seed);
     if state.sys.as_ref().is_none_or(|x| x.seed != seed) {
-        let b = state.made(seed);
+        let b = state.made(seed, seed == m.seed);
         let mut x = system::Sys::new(seed, b, seed == m.seed);
         if *level == Level::Planet {
             let on = m.on.as_ref().and_then(|id| x.b.bodies.iter().position(|y| y.id == *id));
@@ -268,8 +312,10 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
         dt,
         still,
         lit: m.book.as_ref().and_then(|b| b.lit),
+        grounds: &m.grounds,
     };
     let went = x.drawn(ui, (screen, inner), &told, &mut state.painted);
+    state.wanted = x.wanted.clone();
     *level = match went {
         Some(Went::Galaxy) => Level::Galaxy,
         Some(Went::Ground) => Level::Ground,

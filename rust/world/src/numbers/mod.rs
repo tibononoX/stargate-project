@@ -129,7 +129,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         craterComplex_: c.complex as f32,
         craterSalt_: c.salt,
         craterFill_: c.fill as f32,
-        pad2: [0; 1],
+        top_: map.cells.iter().step_by(crate::map::ways::CHANNELS).fold(1f32, |a, &h| a.max(h)),
         treeOwn_: own.map(four),
         treeElders_: elders.map(four),
     }

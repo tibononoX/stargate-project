@@ -2,7 +2,7 @@
 //! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
 //! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
 use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE, VIEW};
-use sim::binds::{self, Binds, Feet, Key, Now, Pad, Throttle, flight_of, held_of, recentred, stick_moved};
+use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Throttle, flight_of, held_of, look_of, recentred, stick_moved, walk_curved};
 use sim::foot::{Pace, STILL};
 use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
 use world::moment::{At, LOOKS};
@@ -43,6 +43,8 @@ pub struct Controls {
     pub own: [Key; 2],
     /// How fast the mouse turns one's head and the eye, beside the game's own (1).
     pub speed: f64,
+    /// Looking round: the mouse's up and down turned, the arrows' and the right stick's speeds and curves, the left stick's.
+    pub looks: Looks,
     ramps: [f64; 6],
     throttle: Throttle,
     feet: Feet,
@@ -59,7 +61,7 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
     }
 }
 impl Controls {
@@ -95,13 +97,20 @@ impl Controls {
         let looking = seen.seated && self.look.free();
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
+        let up = if self.looks.invert { -1.0 } else { 1.0 };
         let (mut yaw, mut pitch) = (at.yaw, at.pitch);
         if piloting && !looking {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if looking {
-            self.look = self.look.moved(mouse, HEAD * self.speed / zoom_by(self.zoom));
-        } else if !seen.seated && held.looking {
-            (yaw, pitch) = (yaw - mouse[0] * each, (pitch + mouse[1] * each).clamp(-LOOKS, LOOKS));
+            self.look = self.look.moved([mouse[0], mouse[1] * up], HEAD * self.speed / zoom_by(self.zoom));
+        } else if !seen.seated {
+            // (The mouse while its button is held; the arrows and the right stick at their speeds, as today's rig.)
+            let [turn, way] = look_of(&now, &self.looks);
+            let dragged = if held.looking { mouse } else { [0.0; 2] };
+            if [turn, way, dragged[0], dragged[1]] != [0.0; 4] {
+                yaw += turn * self.looks.turn.to_radians() * dt - dragged[0] * each;
+                pitch = (pitch + (dragged[1] * each - way * self.looks.turn_up.to_radians() * dt) * up).clamp(-LOOKS, LOOKS);
+            }
         }
         let now = Now { mouse: self.stick, ..now };
         let fly = flight_of(&self.binds, &now, &mut self.ramps, dt, self.reversed);
@@ -114,8 +123,9 @@ impl Controls {
         }
         // (Seated, the walk key is not his: it is the look key by default.)
         let foot = if seen.walks && !seen.seated { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
+        let [fx, fz] = walk_curved([foot.x, foot.z], self.looks.curve_walk);
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
-        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, map: held.map }
+        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [fx, fz], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, map: held.map }
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
@@ -171,5 +181,26 @@ mod tests {
         assert!(map > 0.99 && up.at[1] > 800.0 && (up.pitch - 72f64.to_radians()).abs() < 0.01, "up: {map} {up:?}");
         let (map, down) = beats(press(0.5));
         assert!(map < 0.004 && down.at[1] < 3.0, "back: {map} {down:?}");
+    }
+
+    /// On foot the right stick turns the view at the player's speed; the mouse's up and down turned the other way once asked; the left stick's
+    /// tilt along its curve.
+    #[test]
+    fn looking_round_takes_the_player_s_settings() {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let hands = Hands { go: [0.0; 3], fast: 1.0 };
+        let walks = Seen { walks: true, ..Seen::default() };
+        let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, -0.5, -1.0, 0.0], buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..Default::default() };
+        let held = Held { pads: vec![pad], wide: (1000, 1.0), ..Held::default() };
+        let mut c = Controls::default();
+        let a = c.read(&held, [0.0; 2], walks, &at, (&hands, 1.0), 0.1);
+        assert!((a.yaw - 95f64.to_radians() * 0.1).abs() < 1e-12 && a.pitch == 0.0, "{} {}", a.yaw, a.pitch);
+        assert!((a.foot[1] + ((0.5 - 0.18) / (0.95 - 0.18f64)).powf(1.4)).abs() < 1e-9, "{:?}", a.foot);
+        c.looks = Looks { invert: true, turn: 200.0, ..Looks::default() };
+        let mouse = Held { looking: true, wide: (1000, 1.0), ..Held::default() };
+        let a = c.read(&mouse, [0.0, 10.0], walks, &at, (&hands, 1.0), 0.1);
+        assert!((a.pitch + 0.02).abs() < 1e-12 && a.yaw == 0.0, "{} {}", a.yaw, a.pitch);
+        let a = c.read(&held, [0.0; 2], walks, &at, (&hands, 1.0), 0.1);
+        assert!((a.yaw - 200f64.to_radians() * 0.1).abs() < 1e-12);
     }
 }

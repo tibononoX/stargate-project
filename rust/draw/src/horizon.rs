@@ -145,7 +145,7 @@ impl crate::scene::Scene {
         self.data.pictures.insert(ASIDE.to_string(), aside.clone());
         self.data.pictures.insert(PHASE.to_string(), phase.clone());
         self.data.pictures.insert(DISC.to_string(), disc.clone());
-        let source = Source { data: &self.data, pictures: None, draws: None, own: None, but: &[] };
+        let source = Source { data: &self.data, pictures: None, draws: None, own: None, numbers: &[], but: &[] };
         let group = |name: &str| -> Result<wgpu::BindGroup, String> {
             let (Some(layout), Some(binds)) = (self.programs.own.get(name), self.programs.binds.get(name)) else { return Err(format!("{name}: no such program")) };
             source.group(device, name, layout, binds)

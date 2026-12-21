@@ -52,6 +52,8 @@ pub struct Neighbour {
     pub glow: Glow,
     pub airy: bool,
     veil: Option<Veil>,
+    /// What its ground reflects on the mean, as its seed estimates it, till its ground is baked.
+    estimate: V3,
 }
 
 impl Drawn {
@@ -109,7 +111,7 @@ fn rocky(index: usize, env: &Environment, seed: u32, body: &PlanetBody, age: f64
     let albedo = planet_over(&veil, mean);
     let airy = env.atmosphere.pressure >= NO_AIR;
     let drawn = Drawn::new(albedo, (!airy).then(|| dust_law(env)), mean, air_of(env, body));
-    Neighbour { index, reflects: albedo, drawn, glow: glow_of(env, &veil.air), airy: env.atmosphere.pressure > NO_AIR, veil: Some(veil) }
+    Neighbour { index, reflects: albedo, drawn, glow: glow_of(env, &veil.air), airy: env.atmosphere.pressure > NO_AIR, veil: Some(veil), estimate: mean }
 }
 fn dust_law(env: &Environment) -> PhaseLaw {
     law_of(if env.biome == Biome::Ice { MoonSurface::Ice } else { MoonSurface::Rock })
@@ -119,8 +121,9 @@ impl Neighbour {
     pub fn solid(&self) -> bool {
         self.veil.is_some()
     }
-    /// Its light once its ground is drawn, which reflects `mean` over its whole face.
-    pub fn grounded(&mut self, mean: V3) {
+    /// Its light once its ground is drawn, which reflects `mean` over its whole face (today's groundLight); none, by its estimate again.
+    pub fn grounded(&mut self, mean: Option<V3>) {
+        let mean = mean.unwrap_or(self.estimate);
         if let Some(veil) = &self.veil {
             self.reflects = planet_over(veil, mean);
             self.drawn = Drawn::new(self.reflects, self.drawn.law, mean, self.drawn.air);
@@ -139,7 +142,7 @@ fn giant(index: usize, kind: PlanetKind, map: &World) -> Neighbour {
     let geometric = hue.map(|c| (c / lum(hue).max(1e-6)) * giant_albedo(kind));
     let spherical = geometric.map(|c| 1.5 * c);
     let drawn = Drawn { geometric, law: None, mean: spherical, air: None, lambert: true, spreads: spreads(None, true, spherical) };
-    Neighbour { index, reflects: spherical, drawn, glow: Glow { light: [0.0; 3], at: [0.0, 1.0] }, airy: false, veil: None }
+    Neighbour { index, reflects: spherical, drawn, glow: Glow { light: [0.0; 3], at: [0.0, 1.0] }, airy: false, veil: None, estimate: spherical }
 }
 
 /// Over its ground: its air and its clouds, a thick air's a Venus's.
@@ -176,6 +179,10 @@ pub(super) fn glow_of(env: &Environment, air: &AirLayers) -> Glow {
     }
     let k = GLOWS / (air.glow[1] * PI.sqrt());
     Glow { light: night_glow(&env.atmosphere).map(|c| c * k), at: air.glow }
+}
+/// The world one is on as the others' skies draw it, a planet: its ground's light to tell once baked.
+pub fn home_seen(bodies: &SystemBodies, index: usize, moon: Option<MoonSurface>) -> Option<Neighbour> {
+    moon.is_none().then(|| neighbour_of(bodies, index))
 }
 /// The world one is on, as the others' skies draw it.
 pub fn home_drawn(bodies: &SystemBodies, index: usize, moon: Option<MoonSurface>) -> Drawn {

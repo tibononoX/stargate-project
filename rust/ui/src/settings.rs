@@ -177,12 +177,14 @@ impl Default for Sound {
 pub struct Interface {
     /// How much the menus' glass hides what is behind it: 0 clear, 1 solid.
     pub glass: f32,
+    /// How clear the dot in the view's middle is: 0 not drawn, 1 as it is drawn at first.
+    pub reticle: f32,
 }
 /// The glass at first (the owner, 2026-12-21).
 pub const GLASS: f32 = 0.75;
 impl Default for Interface {
     fn default() -> Interface {
-        Interface { glass: GLASS }
+        Interface { glass: GLASS, reticle: 1.0 }
     }
 }
 
@@ -209,6 +211,7 @@ impl Settings {
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
+        s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s
     }
     pub fn written(&self) -> String {

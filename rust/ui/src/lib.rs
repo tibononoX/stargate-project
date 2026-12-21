@@ -3,6 +3,7 @@
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
 pub mod book;
 pub mod controls;
+mod controls_page;
 mod dev;
 pub mod look;
 mod map;
@@ -13,13 +14,14 @@ pub mod settings;
 mod shapes;
 pub mod stored;
 mod toast;
+mod tune;
 pub use toast::Toast;
 
 use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{Chart, Level as MapLevel, Map, ground};
+pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -38,13 +40,25 @@ pub struct Input {
     pub keys: Vec<(Key, bool)>,
     /// What was typed.
     pub text: String,
-    /// A controller's buttons pressed, as the standard one has them.
-    pub pad: Vec<usize>,
-    /// Its sticks, -1 to 1: across and up and down, the left, then the right.
-    pub sticks: [f32; 4],
+    /// A controller's buttons pressed: with no device, a standard pad's, as the standard one has them; else that device's, by its number.
+    pub pad: Vec<(Option<String>, usize)>,
     /// How far the mouse moved, px.
     pub moved: [f64; 2],
+    /// The controllers plugged in, as they are held (the Controls page shows them).
+    pub pads: Vec<PadShown>,
 }
+
+/// A controller as it is held: its name, whether it is laid out as the standard one, its axes (-1 to 1, down +; none, not heard from yet:
+/// Windows tells an axis once it moves), its buttons down.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PadShown {
+    pub name: String,
+    pub standard: bool,
+    pub axes: Vec<Option<f32>>,
+    pub buttons: Vec<bool>,
+}
+/// Where a device's hats come among its axes (not a standard pad's): each two, across then up and down.
+pub const HAT: usize = 32;
 
 /// Where one is and what is to be shown of it.
 #[derive(Clone, Debug, Default)]
@@ -61,8 +75,8 @@ pub struct Here {
     pub map: Option<Map>,
     /// The star map's level that fits where one is.
     pub fits: Option<MapLevel>,
-    /// The developer's panel's figures, a line each; none in a game for players.
-    pub dev: Option<Vec<String>>,
+    /// The developer's panel's figures, in groups; none in a game for players.
+    pub dev: Option<Vec<DevLine>>,
     /// The address book, open; none, shut.
     pub book: Option<book::Book>,
     /// The mouse turns the view: the dot in its middle shown.
@@ -89,8 +103,10 @@ pub struct Asked {
     pub book: Option<book::Asks>,
     /// The star map's ground, open: its view so high, dragged, back over the player.
     pub ground: Option<map::ground::Asks>,
+    /// The worlds whose grounds the star map asks for, the one shown biggest last (today's `neighbourGroundOf`).
+    pub grounds: Vec<map::Want>,
 }
-pub use dev::Do;
+pub use dev::{DevLine, Do};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -143,6 +159,8 @@ pub struct Screens {
     raw: RawInput,
     /// The address book was open at the last frame; its search; it was being typed in.
     booked: bool,
+    /// Where the developer's panel is drawn, while it is open: the pointer over it is its own, elsewhere the view's.
+    dev_at: Option<egui::Rect>,
     /// What the star map keeps while it is open.
     mapped: map::State,
     /// The map's level that fits where one is, as last told.
@@ -166,6 +184,7 @@ impl Screens {
             paged: 0.0,
             page: Page::Game,
             booked: false,
+            dev_at: None,
             mapped: map::State::default(),
             fits: MapLevel::System,
             query: String::new(),
@@ -244,7 +263,9 @@ impl Screens {
     }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
-        self.shown.is_some() || ((self.dev.0 || self.booked) && self.ctx.is_pointer_over_egui())
+        // (The screens are laid over the whole window: over the panel means in its own corner, not anywhere egui draws.)
+        let on_dev = self.dev.0 && self.dev_at.zip(self.ctx.pointer_latest_pos()).is_some_and(|(r, p)| r.contains(p));
+        self.shown.is_some() || on_dev || (self.booked && self.ctx.is_pointer_over_egui())
     }
 
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
@@ -253,7 +274,8 @@ impl Screens {
         self.fits = here.fits.unwrap_or(MapLevel::System);
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
-        let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.sticks, input.moved);
+        self.pick.pads.clone_from(&input.pads);
+        let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.moved);
         asked.changed |= changed;
         if !taken {
             for k in &pressed {
@@ -268,7 +290,9 @@ impl Screens {
                 }
                 // (The galaxy's search being typed in: its keys are its own, but Esc, which empties it.)
                 let mapped = matches!(self.shown, Some(Shown::Map(_)));
-                if self.typing && (here.book.is_some() || mapped) && !(mapped && k.code() == "Escape") {
+                // (The Controls page's search too, but Esc, which goes back.)
+                let optioned = matches!(self.shown, Some(Shown::Options(_)));
+                if self.typing && (here.book.is_some() || mapped || optioned) && !((mapped || optioned) && k.code() == "Escape") {
                     continue;
                 }
                 if !self.keyed(*k) && matches!(self.shown, Some(Shown::Map(_))) {
@@ -329,7 +353,7 @@ impl Screens {
             let draws = std::mem::take(&mut self.mapped.painted);
             self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
         }
-        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_)))) && ctx.egui_wants_keyboard_input();
+        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.egui_wants_keyboard_input();
         asked.holds = self.holds();
         input_cleared(input);
         (&self.out, asked)
@@ -397,6 +421,7 @@ impl Screens {
                     asked.book = asks.book;
                 }
                 asked.ground = self.mapped.ground_asks.take();
+                asked.grounds = std::mem::take(&mut self.mapped.wanted);
                 if self.shown.is_some() {
                     self.shown = if asks.shut { None } else { Some(Shown::Map(l)) };
                 }
@@ -410,7 +435,7 @@ impl Screens {
         if self.drawn.is_none() {
             match &here.book {
                 Some(b) => asked.changed |= book::shown(ui, screen, b, &mut self.settings.book, &mut self.query, &mut asked.book),
-                None if here.aim => book::reticle(ui.painter(), screen),
+                None if here.aim => book::reticle(ui.painter(), screen, self.settings.interface.reticle),
                 None => {}
             }
         }
@@ -418,7 +443,9 @@ impl Screens {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
         if self.dev.0 {
-            dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked);
+            self.dev_at = Some(dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked));
+        } else {
+            self.dev_at = None;
         }
         if let Some(t) = here.toast {
             let still = self.settings.game.motion <= 0.0;

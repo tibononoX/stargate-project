@@ -49,8 +49,9 @@ pub struct Scene<'a> {
     pub target: V,
     pub seconds: f64,
     pub scale: f32,
-    /// The gate's world's ground on the card's cube, as it is laid on its ball (Chart::ground); none, not there.
-    pub ground: Option<[f64; 9]>,
+    /// Each body's ground on a cube of the card's, if it has one there: the number its draw names it by (`cube`), how it lies on its ball, how much
+    /// of it shows as it fades in.
+    pub grounds: &'a [Option<(i32, [f64; 9], f64)>],
 }
 
 fn f(v: &[f64]) -> Value {
@@ -176,12 +177,12 @@ impl Scene<'_> {
         let cap = |c: f64| if c >= 1.0 { 2.0 } else { c };
         told.push(("u_grain", f(&[w.grain, cap(w.caps[0]), cap(w.caps[1]), w.seed])));
         told.push(("u_craters", f(&[if r > 9.0 { w.craters } else { 0.0 }])));
-        // (The gate's world's ground, as the card has it on its cube, in the place of its look (glMap.ts: `u_cubed` 1, once the cube is there); no picture
-        // of Earth's land here yet: today's `u_mapped` far below.)
-        let ground = self.ground.filter(|_| i == self.gate);
-        told.extend([("u_mapped", f(&[-10.0])), ("u_cubed", f(&[if ground.is_some() { 1.0 } else { 0.0 }])), ("u_solidOnly", f(&[0.0]))]);
-        if let Some(g) = ground {
-            told.push(("u_groundFrame", f(&g)));
+        // (Earth's own land, how far round from Greenwich it faces, in turns, far below for another world; its ground, as the card has it on its
+        // cube, in the place of its look as it fades in (glMap.ts: `u_cubed`, 1 once it has; the cube named by `cube`).)
+        let ground = self.grounds.get(i).copied().flatten();
+        told.extend([("u_mapped", f(&[w.earth.map_or(-10.0, |e| e / 360.0)])), ("u_cubed", f(&[ground.map_or(0.0, |g| g.2)])), ("u_solidOnly", f(&[0.0]))]);
+        if let Some((key, frame, _)) = ground {
+            told.extend([("u_groundFrame", f(&frame)), ("cube", Value::I(key))]);
         }
         told.push(("u_air", f(&[w.air[0], w.air[1], w.air[2], if w.height > 0.0 { w.height.max(0.55 / r) } else { 0.0 }])));
         let bands: Vec<f64> = w.bands.iter().take(MAX_BANDS).flat_map(|(from, c)| [c[0], c[1], c[2], *from]).collect();

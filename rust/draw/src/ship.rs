@@ -126,7 +126,7 @@ impl crate::scene::Scene {
         if !self.ship.groups.contains_key(&(program, slot)) {
             let (Some(layout), Some(binds)) = (self.programs.own.get(program), self.programs.binds.get(program)) else { return Err(format!("{program}: no such program")) };
             let data_with = |s: &Self| -> Result<(wgpu::BindGroup, bool), String> {
-                let source = Source { data: &s.data, pictures: Some(&s.pictures), draws: Some(&s.draws), own: None, but: &[] };
+                let source = Source { data: &s.data, pictures: Some(&s.pictures), draws: Some(&s.draws), own: None, numbers: &[], but: &[] };
                 Ok((source.group(device, program, layout, binds)?, binds.iter().any(|b| b.what == What::Draw)))
             };
             // (Its block by that name is this draw's own while its group is made.)
