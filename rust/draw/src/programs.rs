@@ -234,6 +234,7 @@ impl Order {
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],
+            "globed" => vec![Some(crate::globed::FORMAT.into())],
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "painter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {

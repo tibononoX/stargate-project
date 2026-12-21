@@ -4,6 +4,14 @@ use world::other_world::{Body, Which, lat_lon_on_planet};
 
 use crate::flown::Flown;
 
+/// What lays the gate's world's ground on its ball in the star map (today's groundFrame.ts): its prime meridian (the gate's), its east and its north
+/// (`gate_basis`) on its map's frame, by columns.
+pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
+    let g = &p.gate.place;
+    let b = rules::heavens::gate_basis(g.latitude, g.facing).map(|v| p.globe.to_map(v));
+    core::array::from_fn(|k| b[k / 3][k % 3])
+}
+
 /// The level of the star map that fits where one is (`ui::MapLevel::fitting`).
 pub fn fits(f: &Flown) -> ui::MapLevel {
     ui::MapLevel::fitting(f.walks, f.high(), f.over.radius())
@@ -32,6 +40,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
         gate: Some(gate),
         here: (!in_space).then_some(here),
         high: f.high(),
+        ground: (facts.which.body == Body::Gate).then(|| ground_frame(f.over.place())),
     };
     // (Its body as the system's map names it: made once a world.)
     let which = facts.which;

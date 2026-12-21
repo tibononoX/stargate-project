@@ -235,7 +235,7 @@ impl Sys {
             self.cam.to.far = self.cam.to.far.max(self.laid.size[i] * 1.6);
             // (Framed on the gate's world, it turns to face where one is, once.)
             if !self.faced && self.own && Some(i) == t.on {
-                if let Some(d) = t.chart.and_then(|c| c.here.or(c.gate)).map(|ll| self.on_ball(i, ll, moment)) {
+                if let Some(d) = t.chart.and_then(|c| Some(self.on_chart(i, c, c.here.or(c.gate)?, moment))) {
                     self.cam.to.facing(d);
                 }
                 self.faced = true;
@@ -321,6 +321,12 @@ impl Sys {
         went
     }
 
+    /// A place of the chart on a body's ball: on the gate's world, its longitude east of the gate's, the prime meridian its sky and its ground have
+    /// (today's onBall, on heavens.ts gateBasis; the chart's longitudes are its map's own).
+    fn on_chart(&self, i: usize, c: &super::Chart, [lat, lon]: [f64; 2], now: f64) -> V {
+        let from = c.gate.filter(|_| i == self.gate()).map_or(0.0, |g| g[1]);
+        self.on_ball(i, [lat, lon - from], now)
+    }
     /// A point of a body's ball at latitude and longitude (degrees), from its middle, unit: its pole and its zero meridian as the rules turn them.
     fn on_ball(&self, i: usize, [lat, lon]: [f64; 2], now: f64) -> V {
         let x = &self.b.bodies[i];
@@ -373,6 +379,7 @@ impl Sys {
             far: self.cam.now.far,
             target: self.cam.now.at,
             seconds: self.seconds,
+            ground: t.chart.and_then(|c| c.ground).filter(|_| self.own),
             scale,
         };
         out.extend(scene.drawn());
@@ -382,8 +389,8 @@ impl Sys {
     fn paint(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, (t, marked): (&Told, bool)) {
         // (The gate's place on its world's ball, once the small gate round it is gone, the ball big.)
         let g = self.gate();
-        if let (true, false, Some((at, _, px)), Some(ll)) = (self.own, marked, shown[g], t.chart.and_then(|c| c.gate)) {
-            let d = seen.turned(self.on_ball(g, ll, now));
+        if let (true, false, Some((at, _, px)), Some((c, ll))) = (self.own, marked, shown[g], t.chart.and_then(|c| Some((c, c.gate?)))) {
+            let d = seen.turned(self.on_chart(g, c, ll, now));
             if px >= 7.0 && d[2] > 0.0 {
                 let q = at + vec2(d[0] as f32, -d[1] as f32) * px;
                 p.circle_filled(q, 0.42 * UNIT, Color32::from_rgb(0x14, 0x1c, 0x24));
@@ -440,9 +447,9 @@ impl Sys {
     fn you(&self, ui: &Ui, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, t: &Told) -> Option<Went> {
         let i = t.on.filter(|_| self.own)?;
         let r = seen.r;
-        let mut at = match (shown[i], t.chart.and_then(|c| c.here)) {
-            (Some((at, _, px)), Some(ll)) if px >= 7.0 => {
-                let d = seen.turned(self.on_ball(i, ll, now));
+        let mut at = match (shown[i], t.chart.and_then(|c| Some((c, c.here?)))) {
+            (Some((at, _, px)), Some((c, ll))) if px >= 7.0 => {
+                let d = seen.turned(self.on_chart(i, c, ll, now));
                 if d[2] <= 0.0 {
                     return None;
                 }

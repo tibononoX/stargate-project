@@ -98,6 +98,10 @@ pub struct Mapper {
     /// A picture read (the galaxy's glow): its layout, its sampler; the glow once drawn, and what reads it.
     reads: wgpu::BindGroupLayout,
     smooth: wgpu::Sampler,
+    /// The gate's world's ground on a cube (draw/src/globed.rs): its layout; none yet, an empty one; the one it was made for and what reads it.
+    cubes: wgpu::BindGroupLayout,
+    no_ground: wgpu::BindGroup,
+    ground: Option<(wgpu::TextureView, wgpu::BindGroup)>,
     glow: Option<(wgpu::Texture, wgpu::BindGroup)>,
 }
 
@@ -140,7 +144,53 @@ impl Mapper {
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
-        Mapper { format, layout, pipelines: HashMap::new(), modules: HashMap::new(), told: None, quad, lines: None, kept: HashMap::new(), fresh: Vec::new(), depth: None, reads, smooth, glow: None }
+        let cubes = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("map ground"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::Cube,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry { binding: 1, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
+            ],
+        });
+        let none = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("map no ground"),
+            size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 6 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: crate::globed::FORMAT,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let none = none.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
+        let no_ground = cube_group(device, &cubes, &none, &smooth);
+        Mapper {
+            format,
+            layout,
+            pipelines: HashMap::new(),
+            modules: HashMap::new(),
+            told: None,
+            quad,
+            lines: None,
+            kept: HashMap::new(),
+            fresh: Vec::new(),
+            depth: None,
+            reads,
+            smooth,
+            cubes,
+            no_ground,
+            ground: None,
+            glow: None,
+        }
     }
 
     /// The galaxy's glow, drawn once (glGalaxy.ts `picture`), then each copy half the one before (WebGL's `generateMipmap`).
@@ -235,7 +285,11 @@ impl Mapper {
             texts(p).map(|t| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("map"), source: wgpu::ShaderSource::Wgsl(t.into()) }))
         });
         self.pipelines.entry((p, meets)).or_insert_with(|| {
-            let groups = if p == Program::Disc { vec![Some(&self.layout), Some(&self.reads)] } else { vec![Some(&self.layout)] };
+            let groups = match p {
+                Program::Disc => vec![Some(&self.layout), Some(&self.reads)],
+                Program::World => vec![Some(&self.layout), Some(&self.cubes)],
+                _ => vec![Some(&self.layout)],
+            };
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("map"), bind_group_layouts: &groups, immediate_size: 0 });
             let unit = [wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x2, offset: 0, shader_location: 0 }];
             let line = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x2];
@@ -330,7 +384,8 @@ impl Mapper {
     }
 
     /// Each draw's numbers laid one after the other, its points and its lines' corners sent: where each draw's numbers begin, and what it draws.
-    fn sent(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, map: &Map) -> (Vec<u8>, Vec<(u32, Drawn)>) {
+    /// `cubed`: whether the gate's world's ground is there to be read; till it is, what asks for it is told it is not.
+    fn sent(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, map: &Map, cubed: bool) -> (Vec<u8>, Vec<(u32, Drawn)>) {
         let mut bytes: Vec<u8> = Vec::new();
         let mut fresh = Vec::new();
         let mut corners: Vec<[f32; 10]> = Vec::new();
@@ -368,7 +423,13 @@ impl Mapper {
                 }
             };
             out.push((bytes.len() as u32, drawn));
-            bytes.extend(laid(block(p), told));
+            let mut laid_out = laid(block(p), told);
+            if p == Program::World && !cubed
+                && let Some(&(_, at, _, _)) = block(p).rows.iter().find(|r| r.0 == "u_cubed")
+            {
+                laid_out[at..at + 4].copy_from_slice(&0f32.to_le_bytes());
+            }
+            bytes.extend(laid_out);
             bytes.resize((bytes.len() as u64).next_multiple_of(STEP) as usize, 0);
         }
         self.kept.retain(|id, _| map.draws.iter().any(|d| matches!(d, Draw::Points { id: Some(i), .. } if i == id)));
@@ -390,12 +451,28 @@ impl Mapper {
         (bytes, out)
     }
 
-    /// The map over `into`, a window `size` px; nothing if it has no draws.
-    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], map: &Map) {
+    /// The map over `into`, a window `size` px; nothing if it has no draws. `ground`: the gate's world's ground on a cube, once baked (Scene::globe).
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        encoder: &mut wgpu::CommandEncoder,
+        into: &wgpu::TextureView,
+        size: [u32; 2],
+        map: &Map,
+        ground: Option<&wgpu::TextureView>,
+    ) {
         if map.draws.is_empty() || size[0] == 0 || size[1] == 0 {
             return;
         }
-        let (bytes, drawn) = self.sent(device, queue, map);
+        // (What reads the ground made again only for another cube: another world's.)
+        match ground {
+            Some(g) if self.ground.as_ref().is_none_or(|(was, _)| was != g) => self.ground = Some((g.clone(), cube_group(device, &self.cubes, g, &self.smooth))),
+            None => self.ground = None,
+            _ => {}
+        }
+        let (bytes, drawn) = self.sent(device, queue, map, self.ground.is_some());
         if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::Disc, .. })) {
             self.glow(device, encoder);
         }
@@ -441,6 +518,9 @@ impl Mapper {
                         let Some((_, glow)) = &self.glow else { continue };
                         pass.set_bind_group(1, glow, &[]);
                     }
+                    if p == Program::World {
+                        pass.set_bind_group(1, self.ground.as_ref().map_or(&self.no_ground, |(_, g)| g), &[]);
+                    }
                     pass.set_vertex_buffer(0, self.quad.slice(..));
                     pass.draw(0..4, 0..1);
                 }
@@ -461,6 +541,17 @@ impl Mapper {
             }
         }
     }
+}
+
+fn cube_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, view: &wgpu::TextureView, sampler: &wgpu::Sampler) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("map ground"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+        ],
+    })
 }
 
 /// What a draw draws, once sent: the quad, its points (kept by their id, or this frame's), its corners of the lines' list.

@@ -56,6 +56,9 @@ pub struct Chart {
     pub gate: Option<[f64; 2]>,
     pub here: Option<[f64; 2]>,
     pub high: f64,
+    /// Its ground on the card's cube, while it is the gate's world: its prime meridian, its east and its pole on its map's frame, by columns
+    /// (today's groundFrame.ts); none, not there.
+    pub ground: Option<[f64; 9]>,
 }
 /// What the map is told of where one is.
 #[derive(Clone, Debug, Default, PartialEq)]

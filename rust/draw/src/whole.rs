@@ -9,6 +9,7 @@ use world::sky::given::AIR_TEXELS;
 use crate::aurora::Aurora;
 use crate::bound::made;
 use crate::data::Data;
+use crate::globed::Globed;
 use crate::groups::Source;
 use crate::paint::Paint;
 use crate::rings::{self, Rings};
@@ -25,6 +26,7 @@ pub(crate) struct Whole {
     pub(crate) rings: Rings,
     shade: Shade,
     aurora: Aurora,
+    globed: Globed,
 }
 impl Whole {
     pub(crate) fn sized(&mut self, device: &wgpu::Device, data: &mut Data, window: [u32; 2]) {
@@ -53,7 +55,7 @@ impl Scene {
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         let rings = Rings::new(device, &self.programs, &mut self.data, &self.pictures)?;
         self.live(device, queue, o.place())?;
-        self.whole = Some(Whole { tables, airs, sky, paint, rings, shade, aurora });
+        self.whole = Some(Whole { tables, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device) });
         self.sky_group(device)
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
@@ -104,6 +106,8 @@ impl Scene {
         if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
             return false;
         }
+        // (Its ground from afar on a cube, once, for the star map.)
+        w.globed.bake(encoder, &self.programs, &self.groups.shared, self.groups.own.get("globed"));
         if let Some((none, _)) = self.groups.own.get("paint") {
             w.paint.draw(encoder, &self.programs, &self.groups.shared, none);
         }
@@ -130,6 +134,14 @@ impl Scene {
                 back.ground = Some(means);
             }
         }
+    }
+    /// Its ground from afar on a cube, once baked: what the star map lays on its ball.
+    pub fn globe(&self) -> Option<&wgpu::TextureView> {
+        self.whole.as_ref().and_then(|w| w.globed.cube())
+    }
+    /// Its ground's faces, one under the other, once baked: for tools and tests.
+    pub fn globe_read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
+        self.whole.as_ref().filter(|w| w.globed.cube().is_some()).ok_or("its ground is not baked")?.globed.read(device, queue)
     }
     /// Its ground's textures, once it is a world drawn whole.
     pub fn painted(&self) -> Option<&wgpu::Texture> {

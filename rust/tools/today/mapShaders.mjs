@@ -38,8 +38,12 @@ const PROGRAMS = [
   ['glow', galaxy, 'VS_UNIT', 'FS_PICTURE'],
   ['disc', galaxy, 'VS_DISC', 'FS_DISC'],
 ];
-/** The textures read for real: the galaxy's glow, drawn once (the rest not yet); upside down, as WebGL's rows go up. */
-const READ = { u_picture: 'fn lookHere_u_picture(p: vec2f) -> vec4f { return textureSample(picture, read, vec2f(p.x, 1.0 - p.y)); }\n@group(1) @binding(0) var picture: texture_2d<f32>;\n@group(1) @binding(1) var read: sampler;' };
+/** The textures read for real: the galaxy's glow, drawn once, upside down, as WebGL's rows go up; the gate's world's ground (Earth's map not yet). */
+const READ = {
+  u_picture: 'fn lookHere_u_picture(p: vec2f) -> vec4f { return textureSample(picture, read, vec2f(p.x, 1.0 - p.y)); }\n@group(1) @binding(0) var picture: texture_2d<f32>;\n@group(1) @binding(1) var read: sampler;',
+  // (The gate's world's ground from afar, baked on the card's cube: draw/src/globed.rs. Read at its finest, where the pixel's own way is not uniform.)
+  u_cube: 'fn lookHere_u_cube(p: vec3f) -> vec4f { return textureSampleLevel(cube, read, p, 0.0); }\n@group(1) @binding(0) var cube: texture_cube<f32>;\n@group(1) @binding(1) var read: sampler;',
+};
 
 const camel = (s) => s[0].toUpperCase() + s.slice(1);
 const rust = [];
@@ -49,7 +53,7 @@ for (const [name, texts, vs, fs] of PROGRAMS) {
   const uniforms = [...v.uniforms, ...f.uniforms.filter((u) => !v.uniforms.some((w) => w.name === u.name))];
   const block = laidOut(`Map${camel(name)}`, uniforms);
   const head = `// Made by rust/tools/today/mapShaders.mjs from today's ${texts === map ? 'glMap.ts' : 'glGalaxy.ts'} (${vs}, ${fs}): not to be changed by hand.\n${block.text}\n@group(0) @binding(0) var<uniform> mp: Map${camel(name)};\n`;
-  // (Its textures: none yet, what reads them never asked: a gate's world's ground and Earth's map come with the worlds' own.)
+  // (Its textures: those READ has; the rest none yet, what reads them never asked: Earth's map.)
   const looks = (code) => [...new Set([...code.matchAll(/\b(look\w*?_u_\w+)\(/g)].map((m) => m[1]))].map((n) => READ[n.replace(/^look\w*?_/, '')] ?? `fn ${n}(p: ${n.endsWith('cube') ? 'vec3f' : 'vec2f'}${n.startsWith('look_') ? ', lod: f32' : ''}) -> vec4f { return vec4f(0.0); }`).join('\n');
   const between = v.outputs.filter((o) => o.written);
   const shared = `struct Between {\n  @builtin(position) at: vec4f,\n${between.map((o, k) => `  @location(${k}) ${o.name}: ${wgslType(o.type)},`).join('\n')}\n}\n`;

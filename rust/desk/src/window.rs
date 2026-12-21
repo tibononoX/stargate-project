@@ -290,7 +290,7 @@ impl Running {
         if there {
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
-        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref());
+        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), scene.globe());
         s.card.queue.submit([encoder.finish()]);
         if let Some(f) = &mut self.flown {
             scene.sent(&mut f.over.back);
