@@ -1,72 +1,241 @@
 //! The address book (today's `AddressBook.tsx`, as Play in 3D has it beside the DHD): the planet one is on at the top with its point of origin,
-//! then each other one of the book with its address; a click lights its sequence on the DHD, again clears it. Its kinds of address, its stars
-//! and its search wait for a book of more than a few worlds (this program's own, `desk`'s `dialling.rs`). And the dot in the middle of the view.
-use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
+//! then the others, the bookmarked ones first, each by name; a search (names without case or accents, addresses glyph for glyph, Esc clears
+//! it); one-way and unreachable addresses shown or not, or the bookmarked ones alone (kept in the settings, as today's in its browser); a star
+//! on each address bookmarks it; each kind of route in its colour and said in words. A click lights its sequence on the DHD, again clears it.
+//! Not today's: the players' planets, the canon worlds and the found ones apart (this program's book is its own few worlds). And the dot in
+//! the middle of the view.
+use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use serde::{Deserialize, Serialize};
 
-use crate::look::{self, CHOSEN, CYAN, DEEP, LINE, SECOND, TEXT, UNIT};
+use crate::look::{self, AMBER, CHOSEN, CYAN, DEEP, GREEN, LINE, SECOND, TEXT, UNIT};
 
-/// A planet in it: its name, its address (six letters of the glyph font), its point of origin (one).
+/// The route to a planet from where one is (`rules::address::route_kind`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Route {
+    #[default]
+    TwoWay,
+    /// One can go there and not come back.
+    OneWay,
+    /// One cannot go there.
+    Unreachable,
+}
+/// A planet in it: its number (kept over runs: its stars), name, address (six letters of the glyph font), point of origin, the route to it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entry {
+    pub id: u32,
     pub name: String,
     pub address: String,
     pub poo: char,
+    pub route: Route,
 }
-/// The book as it is shown: where one is, the others, the one lit on the DHD.
+/// The book as the game has it: where one is, the others, the one lit on the DHD.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Book {
     pub here: Entry,
     pub others: Vec<Entry>,
-    pub lit: Option<usize>,
+    pub lit: Option<u32>,
 }
-/// What is asked of it: an address picked (the one lit picked again: cleared); shut, by Esc.
+/// What is asked of the game: an address picked (the one lit picked again: cleared); shut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Asks {
-    Pick(usize),
+    Pick(u32),
     Shut,
 }
+/// What it shows, kept: today's filters (the players' and the canon worlds' aside) and its stars.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Shown {
+    pub one_way: bool,
+    pub unreachable: bool,
+    pub favourites: bool,
+    pub stars: Vec<u32>,
+}
+impl Default for Shown {
+    fn default() -> Shown {
+        Shown { one_way: true, unreachable: false, favourites: false, stars: Vec::new() }
+    }
+}
 
-/// So wide, units, on the view's left.
-const WIDE: f32 = 21.0;
+/// Text compared without case or accents.
+fn fold(t: &str) -> String {
+    let plain = |c: char| match c {
+        'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'ç' => 'c',
+        'è' | 'é' | 'ê' | 'ë' => 'e',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ñ' => 'n',
+        'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        c => c,
+    };
+    t.trim().to_lowercase().chars().map(plain).collect()
+}
 
-/// The book drawn down the view's left side.
-pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, asked: &mut Option<Asks>) {
-    let rows = book.others.len() as f32;
-    let tall = (8.6 + 4.2 * rows.max(1.0)) * UNIT;
-    let r = Rect::from_min_size(pos2(screen.left() + 2.0 * UNIT, screen.top() + 4.0 * UNIT), vec2(WIDE * UNIT, tall));
-    look::frame(ui, r, 1.0);
-    let p = ui.painter().clone();
-    let inner = r.shrink(1.2 * UNIT);
-    let mut y = inner.top();
-    p.text(pos2(inner.left(), y), Align2::LEFT_TOP, "ADDRESS BOOK", look::titled(0.95), look::HEADING);
-    p.text(pos2(inner.right(), y), Align2::RIGHT_TOP, (book.others.len() + 1).to_string(), look::read(1.0), SECOND);
-    y += 2.0 * UNIT;
-    // (Where one is: its name, its address, its point of origin.)
-    let here = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), 4.4 * UNIT));
-    p.rect_stroke(here, 0.0, Stroke::new(1.0, look::faded(LINE, 0.5)), egui::StrokeKind::Inside);
-    p.text(here.left_top() + vec2(0.6 * UNIT, 0.4 * UNIT), Align2::LEFT_TOP, "You are here", look::read(0.8), look::LIME);
-    p.text(here.left_top() + vec2(0.6 * UNIT, 1.4 * UNIT), Align2::LEFT_TOP, &book.here.name, look::strong(1.05), TEXT);
-    p.text(here.left_bottom() + vec2(0.6 * UNIT, -0.4 * UNIT), Align2::LEFT_BOTTOM, &book.here.address, look::glyphs(1.5), SECOND);
-    p.text(here.right_top() + vec2(-0.6 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
-    p.text(here.right_bottom() + vec2(-0.6 * UNIT, -0.4 * UNIT), Align2::RIGHT_BOTTOM, book.here.poo.to_string(), look::glyphs(1.8), CYAN);
-    y += 5.2 * UNIT;
-    for (i, e) in book.others.iter().enumerate() {
-        let row = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), 3.6 * UNIT));
-        let response = ui.interact(row, egui::Id::NULL.with(("book", i)), Sense::click()).on_hover_text(if book.lit == Some(i) { "Lit on the DHD: click again to clear it" } else { "Click to light its sequence on the DHD" });
-        let lit = book.lit == Some(i);
-        let fill = if lit { CHOSEN } else if response.hovered() { look::faded(DEEP, 1.0) } else { look::faded(DEEP, 0.55) };
-        p.rect_filled(row, 0.0, fill);
-        p.rect_stroke(row, 0.0, Stroke::new(1.0, if lit || response.hovered() { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
-        p.text(row.left_top() + vec2(0.6 * UNIT, 0.35 * UNIT), Align2::LEFT_TOP, &e.name, look::strong(1.0), TEXT);
-        p.text(row.left_bottom() + vec2(0.6 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else { CYAN });
-        if response.clicked() {
-            *asked = Some(Asks::Pick(i));
+/// What it lists (today's `addressBook` and `addressBookView`): where one is if the search keeps it; the others, by its filters and the search,
+/// the bookmarked first, each by name; the count ("4 addresses", "2 of 4" while searching).
+pub fn listed<'a>(book: &'a Book, shown: &Shown, query: &str) -> (Option<&'a Entry>, Vec<&'a Entry>, String) {
+    let starred = |e: &Entry| shown.stars.contains(&e.id);
+    let mut all: Vec<&Entry> = book
+        .others
+        .iter()
+        .filter(|e| (e.route != Route::Unreachable || shown.unreachable) && (e.route != Route::OneWay || shown.one_way))
+        .filter(|e| !shown.favourites || starred(e))
+        .collect();
+    all.sort_by(|a, b| starred(b).cmp(&starred(a)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    let total = all.len() + 1;
+    let (q, typed) = (fold(query), query.trim());
+    let found = |e: &Entry| q.is_empty() || fold(&e.name).contains(&q) || e.address.contains(typed);
+    let here = found(&book.here).then_some(&book.here);
+    let others: Vec<&Entry> = all.into_iter().filter(|e| found(e)).collect();
+    let addresses = if total == 1 { "1 address".to_string() } else { format!("{total} addresses") };
+    let count = if q.is_empty() { addresses } else { format!("{} of {addresses}", others.len() + usize::from(here.is_some())) };
+    (here, others, count)
+}
+
+/// So wide, units, on the view's left; its rows so tall.
+const WIDE: f32 = 27.0;
+const ROW: f32 = 3.6;
+
+/// A route's colour and its word.
+fn route_of(r: Route) -> (Color32, Option<&'static str>) {
+    match r {
+        Route::TwoWay => (GREEN, None),
+        Route::OneWay => (AMBER, Some("One-way")),
+        Route::Unreachable => (SECOND, Some("Unreachable")),
+    }
+}
+
+/// A star, five points: filled, bookmarked; drawn round, not.
+fn star(p: &egui::Painter, c: Pos2, r: f32, on: bool, lit: bool) {
+    let points: Vec<Pos2> = (0..10)
+        .map(|k| {
+            let a = std::f32::consts::PI * (k as f32 / 5.0 - 0.5);
+            let d = if k % 2 == 0 { r } else { r * 0.45 };
+            pos2(c.x + d * a.cos(), c.y + d * a.sin())
+        })
+        .collect();
+    let colour = if on { AMBER } else if lit { CYAN } else { SECOND };
+    if on {
+        // (A star is not convex: its middle, then a point at a time.)
+        let mut m = egui::Mesh::default();
+        m.colored_vertex(c, colour);
+        for q in &points {
+            m.colored_vertex(*q, colour);
         }
-        y += 4.2 * UNIT;
+        for k in 0..10u32 {
+            m.add_triangle(0, 1 + k, 1 + (k + 1) % 10);
+        }
+        p.add(Shape::mesh(m));
+    } else {
+        p.add(Shape::closed_line(points, Stroke::new(1.2, colour)));
     }
-    if book.others.is_empty() {
-        p.text(pos2(inner.left(), y), Align2::LEFT_TOP, "No other address.", look::read(1.0), SECOND);
+}
+
+/// The book drawn down the view's left side: what was asked of the game, and whether its settings changed.
+pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &mut String, asked: &mut Option<Asks>) -> bool {
+    let mut changed = false;
+    let room = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 4.0 * UNIT), pos2(screen.left() + (2.0 + WIDE) * UNIT, screen.bottom() - 6.0 * UNIT));
+    let behind = ui.painter().add(Shape::Noop);
+    let (here, others, count) = listed(book, shown, query);
+    let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(1.2 * UNIT)), |ui| {
+        ui.spacing_mut().item_spacing = vec2(0.4 * UNIT, 0.5 * UNIT);
+        // (Its title, its count, its close.)
+        let (top, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.6 * UNIT), Sense::hover());
+        let p = ui.painter().clone();
+        p.text(top.left_center(), Align2::LEFT_CENTER, "ADDRESS BOOK", look::titled(0.95), look::HEADING);
+        let close = Rect::from_center_size(pos2(top.right() - 0.6 * UNIT, top.center().y), vec2(1.4 * UNIT, 1.4 * UNIT));
+        let shut = ui.interact(close, egui::Id::NULL.with("book shut"), Sense::click());
+        let c = if shut.hovered() { CYAN } else { SECOND };
+        let d = 0.35 * UNIT;
+        p.line_segment([close.center() - vec2(d, d), close.center() + vec2(d, d)], Stroke::new(1.5, c));
+        p.line_segment([close.center() + vec2(-d, d), close.center() + vec2(d, -d)], Stroke::new(1.5, c));
+        if shut.clicked() {
+            *asked = Some(Asks::Shut);
+        }
+        p.text(pos2(close.left() - 0.4 * UNIT, top.center().y), Align2::RIGHT_CENTER, &count, look::read(0.85), SECOND);
+        // (The search: a planet's name or its address's symbols, typed as their letters.)
+        let search = egui::TextEdit::singleline(query).hint_text("Planet or address").font(look::read(1.0)).desired_width(f32::INFINITY).char_limit(60);
+        ui.add_sized(vec2(ui.available_width(), 1.9 * UNIT), search);
+        // (What it shows.)
+        ui.horizontal(|ui| {
+            for (word, on) in [("One-way", &mut shown.one_way), ("Unreachable", &mut shown.unreachable), ("Bookmarked only", &mut shown.favourites)] {
+                if look::button(ui, word, true, *on).clicked() {
+                    *on = !*on;
+                    changed = true;
+                }
+            }
+        });
+        // (Where one is.)
+        if let Some(h) = here {
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.4 * UNIT), Sense::hover());
+            p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(LINE, 0.5)), egui::StrokeKind::Inside);
+            p.text(r.left_top() + vec2(0.6 * UNIT, 0.4 * UNIT), Align2::LEFT_TOP, "You are here", look::read(0.8), look::LIME);
+            p.text(r.left_top() + vec2(0.6 * UNIT, 1.4 * UNIT), Align2::LEFT_TOP, &h.name, look::strong(1.05), TEXT);
+            p.text(r.left_bottom() + vec2(0.6 * UNIT, -0.4 * UNIT), Align2::LEFT_BOTTOM, &h.address, look::glyphs(1.5), SECOND);
+            p.text(r.right_top() + vec2(-2.4 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
+            p.text(r.right_bottom() + vec2(-2.4 * UNIT, -0.4 * UNIT), Align2::RIGHT_BOTTOM, h.poo.to_string(), look::glyphs(1.8), CYAN);
+            changed |= starred(ui, &p, r, h.id, shown);
+        }
+        let any_starred = others.iter().any(|e| shown.stars.contains(&e.id));
+        for (i, e) in others.iter().enumerate() {
+            // (The bookmarked first, under their own heading when there are some.)
+            let first_other = !shown.stars.contains(&e.id) && (i == 0 || shown.stars.contains(&others[i - 1].id));
+            if any_starred && !shown.favourites && (i == 0 || first_other) {
+                look::heading(ui, if shown.stars.contains(&e.id) { "Bookmarked" } else { "All the others" });
+            }
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
+            let can = e.route != Route::Unreachable;
+            let row = Rect::from_min_max(r.min, pos2(r.right() - 2.0 * UNIT, r.bottom()));
+            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), if can { Sense::click() } else { Sense::hover() });
+            let lit = book.lit == Some(e.id);
+            let pointed = response.hovered() && can;
+            let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
+            p.rect_filled(r, 0.0, fill);
+            p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
+            let (colour, word) = route_of(e.route);
+            p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, colour);
+            let name = p.text(r.left_top() + vec2(0.7 * UNIT, 0.35 * UNIT), Align2::LEFT_TOP, &e.name, look::strong(1.0), if can { TEXT } else { SECOND });
+            if let Some(w) = word {
+                p.text(pos2(name.right() + 0.6 * UNIT, name.center().y), Align2::LEFT_CENTER, w.to_uppercase(), look::read(0.7), colour);
+            }
+            p.text(r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else if can { CYAN } else { SECOND });
+            if response.clicked() {
+                *asked = Some(Asks::Pick(e.id));
+            }
+            changed |= starred(ui, &p, r, e.id, shown);
+        }
+        if others.is_empty() {
+            let why = if !query.trim().is_empty() {
+                "No planet or address matches."
+            } else if shown.favourites {
+                "No bookmarked address: its star bookmarks one."
+            } else {
+                "No other address."
+            };
+            ui.label(egui::RichText::new(why).font(look::read(0.95)).color(SECOND));
+        }
+    });
+    let r = Rect::from_min_max(room.min, pos2(room.right().max(held.response.rect.right() + 1.2 * UNIT), held.response.rect.bottom() + 1.2 * UNIT));
+    ui.painter().set(behind, Shape::Vec(look::framed(r, 1.0, look::glassed(ui))));
+    changed
+}
+
+/// The star at a row's right: a click bookmarks it, or no more.
+fn starred(ui: &Ui, p: &egui::Painter, r: Rect, id: u32, shown: &mut Shown) -> bool {
+    let at = Rect::from_center_size(pos2(r.right() - 1.0 * UNIT, r.center().y), vec2(1.8 * UNIT, 1.8 * UNIT));
+    let response = ui.interact(at, egui::Id::NULL.with(("star", id)), Sense::click());
+    let on = shown.stars.contains(&id);
+    star(p, at.center(), 0.6 * UNIT, on, response.hovered());
+    if response.clicked() {
+        if on {
+            shown.stars.retain(|s| *s != id);
+        } else {
+            shown.stars.push(id);
+        }
+        return true;
     }
+    false
 }
 
 /// The dot in the middle of the view: what the use key acts on through his eyes. Small, light, a dark ring round it to be seen on snow.
@@ -74,4 +243,45 @@ pub fn reticle(p: &egui::Painter, screen: Rect) {
     let c = screen.center();
     p.circle_filled(c, 2.6, Color32::from_black_alpha(90));
     p.circle_filled(c, 1.7, look::faded(TEXT, 0.85));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(id: u32, name: &str, address: &str, route: Route) -> Entry {
+        Entry { id, name: name.into(), address: address.into(), poo: 'z', route }
+    }
+    fn book() -> Book {
+        Book {
+            here: entry(1, "World 3000", "ABCDEF", Route::TwoWay),
+            others: vec![entry(2, "World 41", "abcdef", Route::TwoWay), entry(3, "Éden", "GHIJKL", Route::OneWay), entry(4, "Abydos", "MNOPQR", Route::Unreachable)],
+            lit: None,
+        }
+    }
+
+    #[test]
+    fn as_todays_the_bookmarked_first_each_by_name_by_its_filters() {
+        let b = book();
+        let mut s = Shown::default();
+        let names = |s: &Shown, q: &str| listed(&b, s, q).1.iter().map(|e| e.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&s, ""), ["World 41", "Éden"], "one-way shown, unreachable not, by name");
+        s.unreachable = true;
+        s.stars = vec![3];
+        assert_eq!(names(&s, ""), ["Éden", "Abydos", "World 41"], "the bookmarked first");
+        s.favourites = true;
+        assert_eq!(names(&s, ""), ["Éden"]);
+        assert_eq!(listed(&b, &s, "").2, "2 addresses");
+    }
+
+    #[test]
+    fn its_search_finds_names_without_case_or_accents_and_addresses_glyph_for_glyph() {
+        let (b, s) = (book(), Shown { unreachable: true, ..Shown::default() });
+        let found = |q: &str| listed(&b, &s, q).1.iter().map(|e| e.id).collect::<Vec<_>>();
+        assert_eq!(found("eden"), [3]);
+        assert_eq!(found("ABYD"), [4]);
+        assert_eq!(found("bcd"), [2], "glyph letters keep their case");
+        assert_eq!(listed(&b, &s, "world").2, "2 of 4 addresses", "where one is counted, as today's");
+        assert!(listed(&b, &s, "eden").0.is_none(), "where one is, only if it matches");
+    }
 }

@@ -81,8 +81,9 @@ fn every_screen_is_drawn() {
     let mut s = Screens::new(Default::default(), true);
 
     let here = here();
-    let entry = |name: &str, address: &str, poo| ui::book::Entry { name: name.into(), address: address.into(), poo };
-    let book = ui::book::Book { here: entry("World 3000", "AbCdEf", 'g'), others: vec![entry("World 107", "hIjKlM", 'g'), entry("World 41", "nOpQrS", 'g')], lit: Some(1) };
+    let entry = |id, address: &str, route| ui::book::Entry { id, name: format!("World {id}"), address: address.into(), poo: 'g', route };
+    let others = vec![entry(107, "hIjKlM", ui::book::Route::TwoWay), entry(41, "nOpQrS", ui::book::Route::OneWay)];
+    let book = ui::book::Book { here: entry(3000, "AbCdEf", ui::book::Route::TwoWay), others, lit: Some(41) };
     let booked = Here { book: Some(book), aim: true, ..here.clone() };
     let mut t = 0.0;
     std::fs::create_dir_all("../out").expect("out");

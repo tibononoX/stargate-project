@@ -194,10 +194,12 @@ pub struct Settings {
     pub sound: Sound,
     pub controls: Stored,
     pub interface: Interface,
+    /// What the address book shows, and its stars.
+    pub book: crate::book::Shown,
 }
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { game: Game::default(), graphics: Graphics::default(), sound: Sound::default(), controls: Stored::from(&crate::controls::Controls::default()), interface: Interface::default() }
+        Settings { game: Game::default(), graphics: Graphics::default(), sound: Sound::default(), controls: Stored::from(&crate::controls::Controls::default()), interface: Interface::default(), book: crate::book::Shown::default() }
     }
 }
 impl Settings {

@@ -135,8 +135,10 @@ pub struct Screens {
     toasted: (Option<Toast>, f64),
     out: Shapes,
     raw: RawInput,
-    /// The address book was open at the last frame.
+    /// The address book was open at the last frame; its search; it was being typed in.
     booked: bool,
+    query: String,
+    typing: bool,
 }
 
 impl Screens {
@@ -154,6 +156,8 @@ impl Screens {
             paged: 0.0,
             page: Page::Game,
             booked: false,
+            query: String::new(),
+            typing: false,
             dev: (false, dev),
             pick: pick::Pick::default(),
             toasted: (None, 0.0),
@@ -208,7 +212,7 @@ impl Screens {
 
     /// The keys the game is not to see: Esc, and while a screen is open, all.
     pub fn holds(&self) -> bool {
-        self.shown.is_some()
+        self.shown.is_some() || self.typing
     }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
@@ -224,9 +228,16 @@ impl Screens {
         asked.changed |= changed;
         if !taken {
             for k in &pressed {
-                // (Esc shuts the address book first.)
+                // (Esc clears the address book's search, else shuts it; while it is typed in, the keys are its own.)
                 if here.book.is_some() && self.shown.is_none() && k.code() == "Escape" {
-                    asked.book = Some(book::Asks::Shut);
+                    if self.query.is_empty() {
+                        asked.book = Some(book::Asks::Shut);
+                    } else {
+                        self.query.clear();
+                    }
+                    continue;
+                }
+                if self.typing && here.book.is_some() {
                     continue;
                 }
                 self.keyed(*k);
@@ -273,6 +284,7 @@ impl Screens {
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
         full.textures_delta.clear();
+        self.typing = here.book.is_some() && self.shown.is_none() && ctx.egui_wants_keyboard_input();
         asked.holds = self.holds();
         input_cleared(input);
         (&self.out, asked)
@@ -343,7 +355,7 @@ impl Screens {
         }
         if self.drawn.is_none() {
             match &here.book {
-                Some(b) => book::shown(ui, screen, b, &mut asked.book),
+                Some(b) => asked.changed |= book::shown(ui, screen, b, &mut self.settings.book, &mut self.query, &mut asked.book),
                 None if here.aim => book::reticle(ui.painter(), screen),
                 None => {}
             }
@@ -363,6 +375,7 @@ impl Screens {
             Some(Shown::Paused) => &[("Esc", "Resume")],
             Some(Shown::Options(_)) => &[("Esc", "Back")],
             Some(Shown::Map(_)) => &[("Esc", "Close the map")],
+            None if here.book.is_some() => &[("Esc", "Close the address book")],
             None => &[],
         };
         let mut y = screen.bottom() - 1.6 * look::UNIT;
