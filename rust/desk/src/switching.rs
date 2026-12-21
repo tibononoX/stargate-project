@@ -49,7 +49,8 @@ impl Flown {
             o.lands.extend(bodies.iter().filter_map(|b| if let Key::Planet(k) = b.key { Some((k, world::worlds::Facts::new(Which { seed, body: world::other_world::Body::Planet(k) }).is_some())) } else { None }));
         }
         let (lands, size) = (&o.lands, scene.size());
-        let may = May { land: &|k| lands.iter().any(|l| l.0 == k && l.1), big_as: world::other_world::ROCK_UNDER * 1000.0, per_radian: f64::from(size[0]) / (2.0 * wide), target: None };
+        // (Every moon a world, a small one too, taken within as many of its radii as it lets go of the ship at least: phase 9a.)
+        let may = May { land: &|k| lands.iter().any(|l| l.0 == k && l.1), big_as: 0.0, least: sim::drive::MOON_REACH_LEAST, per_radian: f64::from(size[0]) / (2.0 * wide), target: None };
         if o.near.capacity() == 0 {
             o.near.reserve(sim::flying::BODIES);
         }

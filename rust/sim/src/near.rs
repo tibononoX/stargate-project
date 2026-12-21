@@ -80,11 +80,13 @@ pub struct Near {
     pub done: bool,
     pub takes: bool,
 }
-/// What says which worlds may be come down to: a planet with ground (its place among the planets); how big a moon is a world, m; how many
-/// pixels a radian of the view is; the jumper's target, by its nav.
+/// What says which worlds may be come down to: a planet with ground (its place among the planets); how big a moon is a world, m; within how
+/// many of its radii a moon's frame takes the ship at least (a small moon's sphere of pull may lie under its own hills: Phobos' is some 3 km over
+/// its ground); how many pixels a radian of the view is; the jumper's target, by its nav.
 pub struct May<'a> {
     pub land: &'a dyn Fn(u8) -> bool,
     pub big_as: f64,
+    pub least: f64,
     pub per_radian: f64,
     pub target: Option<u32>,
 }
@@ -103,7 +105,7 @@ pub fn worlds_near(at: V3, ahead: V3, own: &Own, bodies: &[Body], may: &May, nea
         let to = [b.at[0] - at[0], b.at[1] - at[1], b.at[2] - at[2]];
         let off = length(to);
         let (radii, heading) = (off / b.radius, dot(to, ahead) / off.max(1.0));
-        let over = if moon { moon_sphere(b, bodies) / b.radius } else { TAKEN_AT };
+        let over = if moon { (moon_sphere(b, bodies) / b.radius).max(may.least) } else { TAKEN_AT };
         let share = radii / over;
         let inside = !home || length(b.at) <= own.sphere;
         let round = Some(b.key) == own.round;
