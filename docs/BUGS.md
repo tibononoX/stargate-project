@@ -52,6 +52,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: the jumper's cabin white at night, its lamps far too bright: they were drawn full, not dimmed by the dark outside, and the eye not metered by the cabin; now both as today's · *video 4, 0:08 to 0:33, mended 2026-12-22*
 - [x] The Rust game: sat in the jumper's pilot's seat, the view far too low: 0.83 m over its floor, some 0.5 m under his eyes; now from his posed eyes, 1.33 m over it, as today's · *video 3, 0:52, mended 2026-12-21*
 - [x] The Rust game: in the jumper, its floor slippery and the player going through it: his body's feet were put on the land some 0.65 m under its cabin's floor, which the rules' walker stood on; now on its floors · *video 3, 0:33 to 0:47, mended 2026-12-21*
 - [x] The Rust game: one walked through the gate, its DHD and the trees: the walker met only rocks and stumps; now the ring's feet, the DHD and the trunks as today's has them, and every such post as tall over its own ground (today's stood 99 m over the gate's ground) · *video 3, 0:04, 0:10, 0:13, mended 2026-12-21*
@@ -86,3 +87,4 @@ Mended; the owner has yet to see them right in the game.
 1. The night flight over the rivers, world 3000, 2026-12-16: `debugRun-rivers-ground-night-16-12-26.mkv`.
 2. From space to the ground, P3W-451, 2026-12-14.
 3. The Rust game on foot by the gate, the jumper walked in and sat in, world 3000, 2026-12-21: `2026-12-21_22-55-39.mkv`.
+4. The Rust game at night by the gate, the jumper walked in and sat in at the back, world 3000, 2026-12-22: `2026-12-22_00-23-23.mkv`.
