@@ -98,8 +98,8 @@ struct From {
 }
 
 impl Sky {
-    /// `eye`: from out in space; else from the world's middle.
-    pub(super) fn planets(&self, eye: Option<V3>, out: &mut Hour) {
+    /// `eye`: from out in space; else from the world's middle. `(up, y)`: the eye's up and its height, for its horizon.
+    pub(super) fn planets(&self, eye: Option<V3>, (up, y): (V3, f64), out: &mut Hour) {
         let Hour { heavens: h, planets: list, umbra, .. } = out;
         list.clear();
         if self.earth() {
@@ -112,7 +112,7 @@ impl Sky {
             list.extend(self.planet(h, p, &from));
         }
         // The moons, after them all: only the widest are kept.
-        let first = list.len();
+        let mut first = list.len();
         if eye.is_some() {
             let home = Parent { at: [0.0; 3], radius: self.radius, sun: h.sun, light: 1.0, reflects: self.reflects, umbra: *umbra };
             for (i, m) in h.moons_of(Round::Home).enumerate() {
@@ -132,6 +132,13 @@ impl Sky {
             for m in h.moons_of(Round::Giant) {
                 list.extend(self.moon(m, &giant, &from).1);
             }
+        }
+        // (Those wholly under the horizon left out, before the moons kept are chosen.)
+        if self.culls {
+            let dip = horizon_dip(self.radius, y);
+            let planets = list[..first].iter().filter(|p| !under(p, up, dip)).count();
+            list.retain(|p| !under(p, up, dip));
+            first = planets;
         }
         list[first..].sort_unstable_by(|a, b| b.wide.total_cmp(&a.wide));
         list.truncate(first + NEAR_MOONS);
@@ -250,6 +257,14 @@ impl Sky {
     }
 }
 
+/// How far under the flat the horizon is, radians, from so high over a ball so wide (none under it): the ball between the eye and what lies farther down.
+pub fn horizon_dip(radius: f64, y: f64) -> f64 {
+    acos(radius / (radius + y.max(0.0)))
+}
+/// Whether a body is wholly under the horizon, its top edge too (`dip`: as `horizon_dip`). The world itself from far out never is.
+pub fn under(p: &SkyPlanet, up: V3, dip: f64) -> bool {
+    !p.home && asin(each(|i| p.at[i] * up[i]).iter().sum::<f64>().clamp(-1.0, 1.0)) < -(dip + p.wide)
+}
 /// A moon's prime meridian, locked to its planet: the way to its planet (`to_planet`), square to its axis (today's neighbours.ts moonFace).
 pub fn moon_face(axis: V3, to_planet: V3) -> V3 {
     let k = (0..3).map(|i| axis[i] * to_planet[i]).sum::<f64>();

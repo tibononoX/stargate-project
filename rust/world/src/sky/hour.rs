@@ -153,7 +153,7 @@ impl Sky {
         if space {
             self.seen_from_space(at, &frame, out);
         }
-        self.planets(space.then_some(at), out);
+        self.planets(space.then_some(at), (eye.up, eye.y), out);
     }
     /// An other sun's light, unhidden, a share of the sun's.
     fn sun_tint(&self, s: &SunNow, share: f64) -> V3 {

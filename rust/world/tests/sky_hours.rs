@@ -59,7 +59,9 @@ fn a_sky_at_any_hour_is_today_s() {
         let which = told_of[0]["which"].as_str().map_or(Which::gate(seed), |w| Which::named(seed, w).unwrap());
         // (Where today's gate stood: from today's places, or, in git alone, from the answers' own first line.)
         let kept = || Some((serde_json::from_value(told_of[0]["place"].clone()).ok()?, told_of[0]["facing"].as_f64()?));
-        let (_, sky) = world_at(which, &pool, today::gate(seed).or_else(kept));
+        let (_, mut sky) = world_at(which, &pool, today::gate(seed).or_else(kept));
+        // (Today's drew the bodies under the horizon too, the land over them.)
+        sky.culls = false;
         let table = made_up(sky.air.top);
         for (n, line) in told_of[1..].iter().enumerate() {
             many += 1;
@@ -117,6 +119,45 @@ fn a_sky_at_any_hour_is_today_s() {
     let told: Vec<String> = wrong.iter().map(|(n, (many, first))| format!("{n}: {many}; {first}")).collect();
     assert!(told.is_empty(), "\n{}", told.join("\n"));
 }
+/// Bodies wholly under the horizon are left out (the owner's rule: nothing drawn that cannot be seen; then no ground is baked for them, the game asking
+/// only for those its sky lists): the world's own ball between the eye and them, its top edge too, on foot, high and far out; all others kept, as
+/// today's are, the moons kept the widest of those over it.
+#[test]
+fn bodies_under_the_horizon_are_left_out() {
+    use world::sky::{horizon_dip, under};
+    let pool = Pool::for_this_computer();
+    let (mut all, mut hidden, mut lines) = (Hour::default(), 0, 0);
+    let mut kept = Hour::default();
+    for told_of in hours() {
+        let seed = told_of[0]["system"].as_u64().unwrap() as u32;
+        let which = told_of[0]["which"].as_str().map_or(Which::gate(seed), |w| Which::named(seed, w).unwrap());
+        let placed = || Some((serde_json::from_value(told_of[0]["place"].clone()).ok()?, told_of[0]["facing"].as_f64()?));
+        let (_, mut sky) = world_at(which, &pool, today::gate(seed).or_else(placed));
+        for line in &told_of[1..] {
+            let up = way(&line["up"]);
+            let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
+            let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
+            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
+            sky.culls = false;
+            sky.at(num(&line["time"]), Some(kind), &eye, &mut all);
+            sky.culls = true;
+            sky.at(num(&line["time"]), Some(kind), &eye, &mut kept);
+            let dip = horizon_dip(sky.radius, eye.y);
+            let key = |p: &world::sky::SkyPlanet| (p.index, p.moon, p.own, p.home);
+            let over: Vec<_> = all.planets.iter().filter(|p| !under(p, eye.up, dip)).map(key).collect();
+            let ours: Vec<_> = kept.planets.iter().map(key).collect();
+            hidden += all.planets.len() - over.len();
+            lines += 1;
+            assert!(kept.planets.iter().all(|p| !under(p, eye.up, dip)), "{seed} {line}");
+            // (The planets over it all kept; the moons, those of them the widest, as many as there is room for.)
+            assert!(over.iter().filter(|k| k.0.is_some() || k.3).all(|k| ours.contains(k)), "{seed}: {over:?} {ours:?}");
+            assert!(ours.iter().all(|k| over.contains(k) || k.0.is_none()), "{seed}: {ours:?} {over:?}");
+        }
+    }
+    println!("{hidden} bodies under the horizon left out, in {lines} hours");
+    assert!(hidden > 0, "no hour has a body under its horizon: the test shows nothing");
+}
+
 /// The eye through the three beats the answers were told in.
 fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, note: &mut impl FnMut(&str, Option<String>)) -> (Round, Opened, Seen) {
     let r = &line["round"];

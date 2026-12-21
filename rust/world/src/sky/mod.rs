@@ -9,7 +9,7 @@ pub mod light;
 pub mod neighbours;
 pub mod seasons;
 
-pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, moon_face, turned};
+pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, horizon_dip, moon_face, turned, under};
 pub use colors::Colors;
 pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
 
@@ -104,6 +104,9 @@ pub struct Sky {
     pub neighbours: Vec<Neighbour>,
     /// The grounds the card keeps of its bodies, as the game tells them each frame.
     pub grounds: Grounds,
+    /// Whether bodies under the horizon are left out (the owner's rule: nothing drawn that cannot be seen); today's drew them, the land over them, so
+    /// what is held to today's figures is told without.
+    pub culls: bool,
     home: Drawn,
     /// Every moon's, by its ground (`MoonSurface`'s order).
     moons: [Drawn; 5],
@@ -172,6 +175,7 @@ impl Sky {
             home: home_drawn(&home_bodies, index, surface),
             neighbours,
             grounds: Grounds::default(),
+            culls: true,
             moons: SURFACES.map(|s| Drawn::moon(rules::heavens::albedo_of(s), law_of(s))),
             dust: surface.map(law_of),
             winds: SpaceWeather::of(&around, seed),
