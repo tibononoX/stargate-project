@@ -58,7 +58,7 @@ Results that can fail say so in their type; no `unwrap` outside tests and start-
 | **Rules, card against processor** | Every rule, 100,000 points, in the plain test run; on a card here, on Windows' software card on GitHub (the job is written, `.github/workflows/rust.yml`; not run yet) |
 | **Same to the bit** | A world's sum and a minute's play's sum, the same on two machines and in WebAssembly |
 | **Always true** | Many seeds: no hole in the land, rivers go down, nothing grows where nothing can, no place off its planet, no number wrong |
-| **Pictures** | 30 views against today's game; then each change against the last kept. Bounds as today: 0.2 of 255 on average, 3 at the 99.9th in a hundred; the new tone and leaves looser, by eye |
+| **Pictures** | 30 views against today's game (not in phase 9: the owner, 2026-12-21, "Skip that step for phase 9"); then each change against the last kept. Bounds as today: 0.2 of 255 on average, 3 at the 99.9th in a hundred; the new tone and leaves looser, by eye |
 | **Play** | Recorded asks played again: where one ends up |
 
 Today: 127 test files name Play in 3D. Some 40 test rules alone and cross over as cases; 72 read source text, whose text checks die with the text, the rules in them sorted file by file; 3 run GLSL, as JavaScript.

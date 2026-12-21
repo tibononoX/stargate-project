@@ -24,7 +24,7 @@ In: the air's pictures (how the sky looks, what it lets through: [a world on the
 
 ## How it is built
 
-`air`: a picture of 96 ways round, 64 distances, 20 heights, twice (the light, what is let through), drawn again only as the eye climbs. `sky`: where no land is, into the land's own picture, one sample a pixel.
+`air`: a picture of 96 ways round, 64 distances, 20 heights, twice (the light, what is let through), drawn again only as the eye climbs; from 700 m up, or under `--high-look` whenever one flies, where the land's air is then read from it alone (plan part 11, B6: `world/rules/fromHigh.wgsl`). `sky`: where no land is, into the land's own picture, one sample a pixel.
 
 ## What is modular
 

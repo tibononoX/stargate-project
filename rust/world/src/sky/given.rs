@@ -114,7 +114,8 @@ impl Sky {
         f.u_eye = open as f32;
         f.u_skyHdr = two(1.0, seen.adapt / seen.drawn_at);
         // (The air before the far land, a picture of its own from so high up: the nearest and the farthest it holds; its light for the eye as it was then.)
-        let pictured = eye.high >= AIR_FAR_FROM && eye.aloft.is_some_and(|a| a > 0.0);
+        // (From high up, part 11, B6: while one flies, at any height, the land's air is that picture's.)
+        let pictured = if self.from_high { eye.aloft.is_some() } else { eye.high >= AIR_FAR_FROM && eye.aloft.is_some_and(|a| a > 0.0) };
         let reach = if pictured { air_reach(y, self.radius).map(log2) } else { [0.0, 1.0] };
         let [open_then, is] = if pictured { [self.exposure * seen.drawn_at, 1.0] } else { [1.0, 0.0] };
         f.u_farAir = fours([reach[0], reach[1], 1.0 / open_then, is]);

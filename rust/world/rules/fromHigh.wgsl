@@ -1,4 +1,4 @@
-//! uses: made/blocks
+//! uses: lattice, made/blocks, made/cover, made/look, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -45,4 +45,162 @@ fn placedDensities(at: vec3f, high: f32) -> vec4f {
   n.z *= clamp(mix(0.5, 1.0, smoothstep(0.3, 1.5, wets)) * vapour, 0.25, 2.5);
   n.y *= 1.0 + 2.0 * (1.0 - smoothstep(0.4, 1.0, wets)) * smoothstep(5.0, 20.0, m.y);
   return n;
+}
+
+// Depth (part 11, B5), behind the same switch: the far air's picture (pass_air) sums each way in 16 steps where it had 8, closer together where
+// the air is thickest, at the lower end of the way (the land below the eye: its far end; above it: the eye's), even where the two are as high.
+fn tableSteps() -> i32 {
+  return select(8, 16, fr.u_globe.w >= 1.5);
+}
+
+fn tableLean(dh: f32) -> f32 {
+  return select(-1.0, 1.0, dh >= 0.0) * (1.0 + 0.6 * smoothstep(0.0, 1500.0, abs(dh)));
+}
+
+// One air from outside to inside (part 11, B6), behind the same switch: while one flies, at any height, the land's air is the far air's sum, the
+// sky's and the planet's from space own (the picture of it, made each frame from the ground up), in place of the near air's Koschmieder's law by the
+// sky's colour; what is nearer than its nearest (300 m) has so much of it. The weather's fog and dust and the gate country's low mist on it, as
+// before. On foot, and without the switch, the near air's as it was.
+fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: vec3f, through: ptr<function, vec3f>, own: ptr<function, vec3f>) {
+  if (fr.u_globe.w < 1.5 || fr.u_farAir.w < 0.5) {
+    return;
+  }
+  var t: vec3f;
+  var l: vec3f;
+  airTo(way, off, at.y, &t, &l);
+  let s: f32 = clamp(off / exp2(fr.u_farAir.x), 0.0, 1.0);
+  let rest: f32 = weather.x + weather.y + low;
+  let veil: f32 = exp(-rest);
+  let restLight: vec3f = (fr.u_mistFog * weather.x + fr.u_mistDust * weather.y + behind * low) / max(rest, 1e-7) * (1.0 - veil);
+  *through = pow(max(t, vec3f(1e-6)), vec3f(s)) * veil;
+  *own = fr.u_globe.z * l * s * veil + restLight;
+}
+
+// Borders as they are (part 11, A4), behind the same switch. A smooth noise the planet's own, at p (in its cells), number n: what the far land's
+// patches are made of.
+fn farNoise(p: vec3f, n: i32) -> f32 {
+  let cell: vec3f = floor(p);
+  let i: vec3i = vec3i(cell);
+  var f: vec3f = p - cell;
+  f = f * f * (3.0 - 2.0 * f);
+  let a: vec4f = vec4f(lookHash_(i, n), lookHash_(i + vec3i(1, 0, 0), n), lookHash_(i + vec3i(0, 1, 0), n), lookHash_(i + vec3i(1, 1, 0), n));
+  let b: vec4f = vec4f(lookHash_(i + vec3i(0, 0, 1), n), lookHash_(i + vec3i(1, 0, 1), n), lookHash_(i + vec3i(0, 1, 1), n), lookHash_(i + vec3i(1, 1, 1), n));
+  let e: vec4f = mix(a, b, f.z);
+  return mix(mix(e.x, e.y, f.x), mix(e.z, e.w, f.x), f.y);
+}
+
+// How wide a cover's border is, s (in its margins: 1.5 °C each), once the land's heights within a pixel so wide, m, are more than one: its covers
+// lie by height in its valleys and on its ridges, so a wide pixel holds them all by how much of it is so high (the land's big forms, some 150 m on a
+// plain to 1,050 m where it is all mountains, as warm as the air is that much higher or lower).
+fn farBorders(s: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return s;
+  }
+  let spread: f32 = fr.u_land.z * hiddenForms(px) * (150.0 + 900.0 * mountains) / 1.5;
+  return sqrt(s * s + spread * spread);
+}
+
+// What the snow, the ice and the bare rock end by, m of height (with today's roughness of 230 m and 900 m): the land's own lie at 6, 24 and 80 km,
+// so that their edges are ragged at every distance, never the map's cells (120 km); where a pixel is too wide for them, how much wider their edge
+// (`farRoughLost`). The covers' borders go by the same, as much warmer or colder (`farField`).
+fn farRough(d: vec3f, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return 0.0;
+  }
+  let p: vec3f = fr.u_toMap * d * (world_.R_ / 80000.0);
+  return 500.0 * (farNoise(p, 7100) - 0.5) * (1.0 - lost(px, 80000.0)) + 380.0 * (farNoise(3.3 * p + 0.5, 7101) - 0.5) * (1.0 - lost(px, 24000.0))
+    + 170.0 * (farNoise(12.3 * p + 0.25, 7102) - 0.5) * (1.0 - lost(px, 6500.0));
+}
+
+fn farRoughLost(px: f32) -> f32 {
+  return step(1.5, fr.u_globe.w) * (125.0 * lost(px, 80000.0) + 95.0 * lost(px, 24000.0) + 42.0 * lost(px, 6500.0));
+}
+
+// The same in the covers' margins (1.5 °C each; 0.005 °C a m of it, as the snow's).
+fn farField(d: vec3f, px: f32) -> f32 {
+  return farRough(d, px) * 0.005 / 1.5;
+}
+
+// Ice ends in tongues down valleys: a glacier fills its valley, some 25 times as wide as the river it gives (so much of a pixel), down to where the
+// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains.
+fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return ice;
+  }
+  let tongue: f32 = clamp(25.0 * river, 0.0, 1.0) * (1.0 - smoothstep(-1.0, 5.0, summer)) * smoothstep(0.15, 0.45, mountains) * (1.0 - sea);
+  return max(ice, tongue);
+}
+
+// And in floes on the sea: t, how far into the ice (1 and -1 today's edge's ends), today, today's share: the ice breaks into floes of 9 km
+// in fields of 60, over a band as wide, more of them the further in; too small to see, the share of them.
+fn floesBy(today: f32, t: f32, d: vec3f, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return today;
+  }
+  let p: vec3f = fr.u_toMap * d * (world_.R_ / 60000.0);
+  let l0: f32 = lost(px, 60000.0);
+  let la: f32 = lost(px, 9000.0);
+  let n: f32 = 0.5 * mix(farNoise(p, 7110), 0.5, l0) + 0.5 * mix(farNoise(6.7 * p + 0.5, 7111), 0.5, la) - 0.5;
+  // (Its edge as soft as the noise changes across a pixel, and as wide as what is lost of it.)
+  let e: f32 = 0.03 + 0.3 * (0.5 * l0 + 0.5 * la) + 1.5 * px * (0.5 * (1.0 - l0) / 60000.0 + 0.5 * (1.0 - la) / 9000.0);
+  return smoothstep(-e, e, 0.5 * t + n);
+}
+
+// Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some
+// 0.165 of the land where there is one) are drawn by a level of the map only as far as they are wider than its cells; those it leaves out keep their
+// share of what is seen. The map's own fourth number of its water is the district's share of lake there, as less than nothing (draw/src/ground.rs).
+var<private> pondBase_: f32 = 0.0;
+var<private> pondShare_: f32 = 0.0;
+
+// How much of the land a district's lakes left out by a level of the map with size cells along a face's side are, for each one of them a lake has.
+fn pondsLeft(size: f32) -> f32 {
+  let box: f32 = 1.5708 * world_.R_ / size;
+  var left: f32 = 0.0;
+  for (var k: i32 = 0; k < 3; k++) {
+    let g: f32 = 16000.0 / exp2(2.0 * f32(k));
+    let r0: f32 = 0.15 * g;
+    let r1: f32 = 0.3 * g;
+    let cut: f32 = clamp(0.8 * box, r0, r1);
+    let drawn: f32 = select(0.0, (r1 * r1 * r1 - cut * cut * cut) / (r1 * r1 * r1 - r0 * r0 * r0), g >= 2.0 * box);
+    left += 0.165 * (1.0 - drawn);
+  }
+  return left;
+}
+
+// The map's water as read (w): its share of lake taken out of it.
+fn pondsOnMap(w: ptr<function, vec4f>) {
+  pondBase_ = min(1.0, 2.0 * max(0.0, -(*w).w));
+  pondShare_ = pondBase_ * pondsLeft(96.0);
+  (*w).w = max((*w).w, 0.0);
+}
+
+// So much of a pixel of land, wet of it water already, as the lakes it does not draw.
+fn pondsFar(wet: f32) -> f32 {
+  return step(1.5, fr.u_globe.w) * pondShare_ * (1.0 - clamp(wet, 0.0, 1.0));
+}
+
+// The sea's colour so deep (under, m: less than nothing), as a pixel so wide sees it: its floor's heights within it (its banks and channels of 6 and 24
+// km, a fifth of the land's, and what a wide pixel holds of them) seen together, the shallows of a wide shelf brighter than its mean depth's.
+fn seaBy(under: f32, px: f32, mountains: f32, lakes: f32, d: vec3f) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return seaAt(under);
+  }
+  let u: f32 = under + 0.2 * (1.0 - lakes) * farRough(d, px);
+  let s: f32 = (15.0 + 150.0 * mountains) * hiddenForms(px);
+  return 0.25 * (seaAt(u - 1.27 * s) + seaAt(u - 0.32 * s) + seaAt(u + 0.32 * s) + seaAt(u + 1.27 * s));
+}
+
+// The star in the sea from high up: today's glint (Blinn's, as from a calm sea near by), once a pixel holds many waves, as their slopes are spread
+// by the wind (Cox and Munk: a spread of 0.003 + 0.00512 a m/s): a broad, soft glint, as much light in it. The wind over the sea by its belts: some 4
+// m/s under the sun's path, 6 in the trades, 10 in the westerlies.
+fn glintBy(today: f32, shine: f32, d: vec3f, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return today;
+  }
+  let lat: f32 = abs((fr.u_toMap * d).y);
+  let wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
+  let s2: f32 = 0.003 + 0.00512 * wind;
+  let c2: f32 = max(shine * shine, 1e-4);
+  let lobe: f32 = exp(-(1.0 - c2) / (c2 * s2)) / (3.1415927 * s2 * c2 * c2);
+  return mix(today, 0.81 * lobe, smoothstep(30.0, 600.0, px));
 }
