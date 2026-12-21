@@ -51,8 +51,26 @@ What desk reads from a file and a page must have otherwise: `files::text`, `file
 
 ## Cost
 
-The page downloads 43 MB (the game 38.5 MB, 11 MB gzipped; the clips 2.3 MB). The world is made on the page's one thread before the first frame, a minute or so, the page held meanwhile.
+Measured 2026-12-21, world 3000 at 15 h, 60 m up, on the RTX 4060 Ti, headless Edge 1576 x 761 against desk.exe 1600 x 900 (Direct3D 12):
+
+| | The page | desk.exe |
+|---|---|---|
+| Downloaded | 43 MB: the game 38.5 MB (11 MB gzipped), the clips 2.3 MB; 0.2 s from this computer | |
+| Started | the card in 3 s, the first frame at 6 s; then the page held some 90 s while the far woods are made | 15 s to 60 frames a second |
+| Then | 5 to 8 frames a second, now and then 20; the land 4 to 15 ms on the card | 60 (its limit); the land 4.6 ms |
+
+Where the page's time goes (Chrome's profiler, 12 s): 91 % the pool's jobs (the far woods' and specks' tiles 46 %, the land's squares 20 %), which desk.exe spreads over its threads; a job is never cut, and one can take a whole frame. 27 of the game's 38.5 MB are the programs' WGSL, each with its own copy of the modules it joins (desk.exe holds the same).
 
 ## State
 
-Begun 2026-12-21. Built for wasm32 by `tools/web.ps1 -Build`, checked by clippy for wasm32 and the computer alike; nothing builds it on GitHub yet. The world is drawn in Chrome by WebGPU, its land, sky and air. Left out: the live reload of files (`watch.rs`), dev mode, a lost card had again, threads, what writes files (reports, `--keep`, `--resume`).
+Begun 2026-12-21. Built for wasm32 by `tools/web.ps1 -Build`, checked by clippy for wasm32 and the computer alike; nothing builds it on GitHub yet. Seen in Edge by WebGPU: the world whole, its land, woods, grass and plants, sky and air; keys reach it (Space: up). Not tried: the mouse caught, a pad, the sound heard (its mixer runs), the settings kept (none changed). Left out: the live reload of files (`watch.rs`), dev mode, a lost card had again, threads, what writes files (reports, `--keep`, `--resume`).
+
+**Next, for its frame rate: threads.** A nightly compiler (the standard library built again with atomics: `-Z build-std`, `+atomics,+bulk-memory`), the pool's threads started as Workers on the same memory (`std::thread::spawn` has none in a page), the page's own thread never waiting on a lock (a page may not: `Atomics.wait` is refused there), and the page cross-origin isolated (below).
+
+**Deploying it on the test site** (written, not done; pushing waits for the owner):
+1. *Built by GitHub*: a Rust stage in the site's Dockerfile (Rust 1.98.1, wasm32, wasm-bindgen-cli 0.2.130) doing what `tools/web.ps1 -Build` does, its `target/web` copied into the image beside `web/dist`. Some minutes a build unless `rust.yml`'s cache is shared; the image 43 MB larger. The VPS still only downloads it (`rebuild-image`).
+2. *Served as a tool*: under `/tools/galaxy/`, its code under `/assets/tools/galaxy/` (`TOOL_CODE`), so the server's `guardTools` gives it to admins and the super admin alone; its line on the hub (`web/src/hub/tools.ts`, `ABOUT`; `hub.test.ts`).
+3. *Its CSP*: `script-src 'self' 'wasm-unsafe-eval'` for that path alone (as `WORLDS_CSP` is had for `/tools/camera`): Chromium compiles no WebAssembly without it. With threads: `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` on it, `worker-src 'self'`.
+4. *Its weight*: Express sends `.wasm` as `application/wasm` already, but compresses nothing; gzip or brotli made at build (`site_bg.wasm.br`, 11 MB or less) and sent with `Content-Encoding`, or `application/wasm` added to CapRover's nginx gzip. `Cache-Control` as tools' code has it (`private, no-cache`: asked again, 304 when unchanged).
+5. */legal*: what it keeps in the browser (`stargate-galaxy/settings.json`, `legal.test.ts`), and the Rust libraries it ships credited (wgpu, winit, egui, cpal, gilrs, nanomp3...).
+6. WebGPU needs HTTPS, which the test site has.
