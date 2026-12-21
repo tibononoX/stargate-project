@@ -159,7 +159,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
         ui.add_sized(vec2(ui.available_width(), 1.9 * UNIT), search);
         // (What it shows.)
         ui.horizontal(|ui| {
-            for (word, on) in [("One-way", &mut shown.one_way), ("Unreachable", &mut shown.unreachable), ("Bookmarked only", &mut shown.favourites)] {
+            for (word, on) in [("One-way", &mut shown.one_way), ("Unreachable", &mut shown.unreachable), ("Favourites only", &mut shown.favourites)] {
                 if look::button(ui, word, true, *on).clicked() {
                     *on = !*on;
                     changed = true;
@@ -182,14 +182,21 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
             // (The bookmarked first, under their own heading when there are some.)
             let first_other = !shown.stars.contains(&e.id) && (i == 0 || shown.stars.contains(&others[i - 1].id));
             if any_starred && !shown.favourites && (i == 0 || first_other) {
-                look::heading(ui, if shown.stars.contains(&e.id) { "Bookmarked" } else { "All the others" });
+                look::heading(ui, if shown.stars.contains(&e.id) { "Favourites" } else { "All the others" });
             }
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
+            // (Unreachable ones faded, and picked too, as today's.)
             let can = e.route != Route::Unreachable;
             let row = Rect::from_min_max(r.min, pos2(r.right() - 2.0 * UNIT, r.bottom()));
-            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), if can { Sense::click() } else { Sense::hover() });
             let lit = book.lit == Some(e.id);
-            let pointed = response.hovered() && can;
+            let tip = match (lit, e.route) {
+                (true, _) => "Lit on the DHD: click again to clear it",
+                (_, Route::TwoWay) => "Click to light its sequence on the DHD",
+                (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
+                (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
+            };
+            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(format!("{}\n{tip}", e.name));
+            let pointed = response.hovered();
             let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
             p.rect_filled(r, 0.0, fill);
             p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
@@ -207,11 +214,11 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
         }
         if others.is_empty() {
             let why = if !query.trim().is_empty() {
-                "No planet or address matches."
+                format!("No planet or address matches \u{201c}{}\u{201d}.", query.trim())
             } else if shown.favourites {
-                "No bookmarked address: its star bookmarks one."
+                "No bookmarked address: click the star of an address to bookmark it.".to_string()
             } else {
-                "No other address."
+                "No other address.".to_string()
             };
             ui.label(egui::RichText::new(why).font(look::read(0.95)).color(SECOND));
         }
@@ -224,8 +231,8 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
 /// The star at a row's right: a click bookmarks it, or no more.
 fn starred(ui: &Ui, p: &egui::Painter, r: Rect, id: u32, shown: &mut Shown) -> bool {
     let at = Rect::from_center_size(pos2(r.right() - 1.0 * UNIT, r.center().y), vec2(1.8 * UNIT, 1.8 * UNIT));
-    let response = ui.interact(at, egui::Id::NULL.with(("star", id)), Sense::click());
     let on = shown.stars.contains(&id);
+    let response = ui.interact(at, egui::Id::NULL.with(("star", id)), Sense::click()).on_hover_text(if on { "Bookmarked: click to remove it from your favourites" } else { "Bookmark this address" });
     star(p, at.center(), 0.6 * UNIT, on, response.hovered());
     if response.clicked() {
         if on {
