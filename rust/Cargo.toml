@@ -34,3 +34,7 @@ debug = false
 opt-level = 3
 [profile.dev.build-override]
 opt-level = 2
+# (tools/dev.ps1: as fast as release, built again by parts.)
+[profile.live]
+inherits = "release"
+incremental = true

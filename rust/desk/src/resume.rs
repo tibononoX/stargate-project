@@ -1,0 +1,346 @@
+//! Where a run is, kept in a file so that the next one starts there (`--resume`): for who works on the game, its Rust rebuilt and the game
+//! opened again by `tools/dev.ps1` at the same moment. Its world, its clock, the eye, on foot or flying, the jumper and whether one sits in
+//! it, the camera, the screen open. Nothing of it is the player's: it is out of git, and a game that is not told `--resume` neither reads nor
+//! writes it.
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use base::report::said;
+use sim::rig::View;
+use ui::{MapLevel, Page, Shown};
+use world::moment::Chart;
+use world::other_world::Body;
+use world::worlds::{Stand, Which};
+
+use crate::flown::Flown;
+use crate::screened::Screened;
+use crate::told::Told;
+
+/// In `rust/`, beside `settings.json`.
+pub const FILE: &str = "resume.txt";
+/// What `tools/dev.ps1` says of its build while it runs (`building`, `failed`), in `rust/`: none, nothing to say.
+pub const BUILD: &str = "out/dev-build.txt";
+/// Its first line: a file of another making is not read.
+const KIND: &str = "stargate resume 1";
+/// How often it is written while the game runs; and the build's word looked at.
+const AGAIN: Duration = Duration::from_secs(2);
+const LOOK: Duration = Duration::from_millis(500);
+
+/// The jumper, where it was: the way to it from its planet's middle and the chart it was told on; its foot on that chart, its turn; powered,
+/// in flight mode.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Jumper {
+    pub up: [f64; 3],
+    pub chart: Chart,
+    pub at: [f64; 3],
+    pub q: [f64; 4],
+    pub on: bool,
+    pub flies: bool,
+}
+
+/// Where a run was.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Resume {
+    /// As `--world` names it.
+    pub world: String,
+    pub gate: Option<[f64; 4]>,
+    /// The way to the eye from its world's middle, how high, round and down, radians (as a report's).
+    pub eye: [f64; 6],
+    /// Its clock, ms: so far ahead of the computer's; or held there.
+    pub ahead: f64,
+    pub held: Option<f64>,
+    pub walks: bool,
+    /// The camera on foot, of `View::ALL`.
+    pub view: usize,
+    pub jumper: Option<Jumper>,
+    pub seated: bool,
+    /// Seated, seen from outside it.
+    pub chased: bool,
+    pub shown: Option<Shown>,
+    /// The developer's panel.
+    pub panel: bool,
+}
+
+/// The computer's clock, ms.
+fn now_ms() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+}
+
+/// A world as `--world` names it.
+pub fn named(w: Which) -> String {
+    let s = w.seed;
+    match w.body {
+        Body::Gate => s.to_string(),
+        Body::Planet(k) => format!("{s},{k}"),
+        Body::Moon(m) => format!("{s},planet-{s}-{}-{}{}", m.planet, if m.own { "moon-" } else { "" }, m.nth),
+    }
+}
+
+fn shown_named(s: Shown) -> String {
+    match s {
+        Shown::Paused => "paused".into(),
+        Shown::Options(p) => format!("options {}", p.name()),
+        Shown::Map(l) => format!("map {}", ["planet", "system", "galaxy"][l as usize]),
+    }
+}
+/// `paused`, `options sound`, `map galaxy` (`:` for the space on the command line).
+pub(crate) fn shown_of(text: &str) -> Option<Shown> {
+    let text = text.replace(':', " ").to_lowercase();
+    let (what, which) = text.split_once(' ').unwrap_or((&text, ""));
+    match what {
+        "paused" => Some(Shown::Paused),
+        "options" => Page::ALL.into_iter().find(|p| p.name().to_lowercase() == which).map(Shown::Options),
+        "map" => [MapLevel::Planet, MapLevel::System, MapLevel::Galaxy].into_iter().find(|l| shown_named(Shown::Map(*l)) == text).map(Shown::Map),
+        _ => None,
+    }
+}
+
+fn numbers(list: &[f64]) -> String {
+    list.iter().map(f64::to_string).collect::<Vec<_>>().join(",")
+}
+
+impl Resume {
+    /// Where `f` is now; `t`, what the run was told (its gate, if it is still on that world).
+    pub fn of(f: &Flown, screened: &Screened, t: &Told) -> Resume {
+        let (which, at) = (f.over.place().mapped.facts.which, &f.at);
+        let gate = match t.from.gate {
+            Stand::At([x, y, z], facing) if t.world == Some(which) => Some([x, y, z, facing]),
+            _ => None,
+        };
+        let jumper = f.ship.as_ref().map(|p| {
+            let b = &p.flying.ship;
+            Jumper { up: p.up, chart: p.chart, at: b.at, q: b.q, on: b.on, flies: b.flies }
+        });
+        Resume {
+            world: named(which),
+            gate,
+            eye: [at.up[0], at.up[1], at.up[2], at.y, at.yaw, at.pitch],
+            ahead: f.now() - now_ms(),
+            held: f.still.then(|| f.now()),
+            walks: f.walks,
+            view: View::ALL.iter().position(|v| *v == f.walking.view).unwrap_or(0),
+            jumper,
+            seated: f.seated,
+            chased: f.chased.is_some(),
+            shown: screened.ui.shown,
+            panel: screened.ui.dev.0,
+        }
+    }
+
+    pub fn written(&self) -> String {
+        let b = |v: bool| u8::from(v).to_string();
+        let mut text = format!("{KIND}\nworld: {}\neye: {}\n", self.world, numbers(&self.eye));
+        if let Some(g) = self.gate {
+            text += &format!("gate: {}\n", numbers(&g));
+        }
+        text += &match self.held {
+            Some(ms) => format!("held: {ms}\n"),
+            None => format!("ahead: {}\n", self.ahead),
+        };
+        text += &format!("walks: {}\nview: {}\nseated: {}\nchased: {}\npanel: {}\n", b(self.walks), self.view, b(self.seated), b(self.chased), b(self.panel));
+        if let Some(j) = self.jumper {
+            let [r, u, a] = j.chart.turn;
+            let all = [&j.up[..], &r, &u, &a, &[f64::from(u8::from(j.chart.at_gate))], &j.at, &j.q, &[f64::from(u8::from(j.on)), f64::from(u8::from(j.flies))]].concat();
+            text += &format!("jumper: {}\n", numbers(&all));
+        }
+        if let Some(s) = self.shown {
+            text += &format!("shown: {}\n", shown_named(s));
+        }
+        text
+    }
+
+    /// None: not such a file, or of another making.
+    pub fn read(text: &str) -> Option<Resume> {
+        if text.lines().next() != Some(KIND) {
+            return None;
+        }
+        let list = |name: &str| -> Option<Vec<f64>> { said(text, name)?.split(',').map(|v| v.trim().parse().ok()).collect() };
+        let one = |name: &str| list(name).and_then(|v| v.first().copied());
+        let yes = |name: &str| one(name) == Some(1.0);
+        let jumper = list("jumper").and_then(|v| {
+            let v: [f64; 22] = v.try_into().ok()?;
+            let three = |k: usize| [v[k], v[k + 1], v[k + 2]];
+            let chart = Chart { turn: [three(3), three(6), three(9)], at_gate: v[12] == 1.0 };
+            Some(Jumper { up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], on: v[20] == 1.0, flies: v[21] == 1.0 })
+        });
+        Some(Resume {
+            world: said(text, "world")?.to_string(),
+            gate: list("gate").and_then(|v| v.try_into().ok()),
+            eye: list("eye")?.try_into().ok()?,
+            ahead: one("ahead").unwrap_or(0.0),
+            held: one("held"),
+            walks: yes("walks"),
+            view: one("view").map_or(0, |v| v as usize).min(View::ALL.len() - 1),
+            jumper,
+            seated: yes("seated"),
+            chased: yes("chased"),
+            shown: said(text, "shown").and_then(shown_of),
+            panel: yes("panel"),
+        })
+    }
+
+    /// What the run is told from it: its world, its gate, the eye, the clock. False: its world is not one.
+    pub fn told(&self, t: &mut Told) -> bool {
+        let Some(which) = crate::told::which(&self.world) else { return false };
+        (t.world, t.world_named) = (Some(which), Some(self.world.clone()));
+        t.from.gate = self.gate.map_or(Stand::Drawn, |[x, y, z, facing]| Stand::At([x, y, z], facing));
+        (t.from.at, t.from.hour) = (Some(self.eye), None);
+        (t.from.now, t.from.ahead) = (self.held, self.ahead);
+        true
+    }
+
+    /// The rest, once its world is open: on foot or not, the camera, the jumper and its seat, the screen open.
+    pub fn put(&self, f: &mut Flown, screened: &mut Screened) {
+        if self.walks != f.walks {
+            f.walk();
+        }
+        f.walking.view = View::ALL[self.view.min(View::ALL.len() - 1)];
+        if let Some(j) = self.jumper {
+            jumper_at(f, j, self.seated && self.walks);
+            f.chased = (f.seated && self.chased).then(Default::default);
+        }
+        screened.ui.show(self.shown);
+        screened.ui.dev.0 = self.panel && screened.ui.dev.1;
+    }
+}
+
+/// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
+fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
+    use sim::seated::{Stood, pilot, places, seat_of};
+    let mut p = crate::piloting::Piloting::parked(&j.chart, f.over.radius(), |_, _| 0.0);
+    (p.up, p.chart) = (j.up, j.chart);
+    let b = &mut p.flying.ship;
+    (b.at, b.q, b.on, b.flies) = (j.at, j.q, j.on, j.flies);
+    if seated {
+        let seat = seat_of(&places()[pilot()], &crate::boarding::parked_of(b), sim::ship::STANDS, 1.0, [0.0; 2]);
+        let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
+        let boarding = f.boarding.get_or_insert_with(Default::default);
+        boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place: pilot() });
+    }
+    (f.ship, f.seated) = (Some(p), seated);
+}
+
+/// Where none is resumed: on foot, the camera, the screen open, as the command line asked (`--walk`, `--camera`, `--open`).
+pub fn asked(t: &Told, f: &mut Flown, screened: &mut Screened) {
+    if t.walk != f.walks {
+        f.walk();
+    }
+    if let Some(v) = t.camera {
+        f.walking.view = View::ALL[v.min(View::ALL.len() - 1)];
+    }
+    if t.open.is_some() {
+        screened.ui.show(t.open);
+    }
+}
+
+/// The views on foot as `--camera` names them, in the order of `View::ALL`.
+pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
+
+/// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
+pub fn started(t: &mut Told, root: &Path) {
+    if t.resume != Some(true) {
+        return;
+    }
+    let read = std::fs::read_to_string(root.join(FILE)).ok().and_then(|text| Resume::read(&text));
+    match read {
+        Some(r) if r.told(t) => {
+            println!("resumed: {}", r.world);
+            t.resumed = Some(r);
+        }
+        _ => println!("nothing to resume: started as told"),
+    }
+}
+
+/// While the run lasts: the file written every two seconds and as it closes; what the build says, shown in the hints' corner.
+pub struct Keeper {
+    file: PathBuf,
+    build: PathBuf,
+    written: Instant,
+    looked: Instant,
+    said: Option<String>,
+}
+impl Keeper {
+    pub fn new(root: &Path) -> Keeper {
+        let long = Instant::now().checked_sub(AGAIN).unwrap_or_else(Instant::now);
+        Keeper { file: root.join(FILE), build: root.join(BUILD), written: long, looked: long, said: None }
+    }
+    /// Each frame: written if it is time, or `now`.
+    pub fn beat(&mut self, f: &Flown, screened: &mut Screened, t: &Told, now: bool) {
+        if now || self.written.elapsed() > AGAIN {
+            self.written = Instant::now();
+            if let Err(e) = std::fs::write(&self.file, Resume::of(f, screened, t).written()) {
+                eprintln!("{}: {e}", self.file.display());
+            }
+        }
+        if self.looked.elapsed() > LOOK {
+            self.looked = Instant::now();
+            let said = std::fs::read_to_string(&self.build).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            if said != self.said {
+                screened.building(match said.as_deref() {
+                    Some("building") => Some("Rebuilding\u{2026}"),
+                    Some(_) => Some("Build failed: see its window"),
+                    None => None,
+                });
+                self.said = said;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world::other_world::MoonId;
+
+    fn one() -> Resume {
+        let chart = Chart { turn: [[0.0, 0.6, 0.8], [1.0, 0.0, 0.0], [0.0, 0.8, -0.6]], at_gate: false };
+        Resume {
+            world: "3000,planet-3000-2-moon-1".into(),
+            gate: Some([0.1, 0.9, 0.2, 4.7]),
+            eye: [0.12, 0.98, -0.03, 6_371_123.25, 1.25, -0.125],
+            ahead: -12_345.5,
+            held: None,
+            walks: true,
+            view: 2,
+            jumper: Some(Jumper { up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
+            seated: true,
+            chased: true,
+            shown: Some(Shown::Options(Page::Sound)),
+            panel: true,
+        }
+    }
+
+    #[test]
+    fn a_place_written_is_read_the_same() {
+        let r = one();
+        assert_eq!(Resume::read(&r.written()), Some(r.clone()));
+        let other = Resume { held: Some(1.765e12), ahead: 0.0, gate: None, jumper: None, shown: Some(Shown::Map(MapLevel::Galaxy)), ..r };
+        assert_eq!(Resume::read(&other.written()), Some(other));
+        assert_eq!(shown_of("options:Sound"), Some(Shown::Options(Page::Sound)));
+        assert_eq!(shown_of("map:system"), Some(Shown::Map(MapLevel::System)));
+        assert_eq!(shown_of("options:nowhere"), None);
+        for w in [Which::gate(3000), Which { seed: 7, body: Body::Planet(3) }, Which { seed: 9, body: Body::Moon(MoonId { planet: 1, own: false, nth: 2 }) }] {
+            assert_eq!(crate::told::which(&named(w)), Some(w));
+        }
+    }
+
+    #[test]
+    fn no_file_or_an_old_one_starts_as_told() {
+        let dir = std::env::temp_dir().join(format!("stargate-resume-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let of = |args: &str| Told::of(args.split(' ').map(String::from)).expect("told");
+        let mut t = of("--world=42 --hour=10 --resume");
+        started(&mut t, &dir);
+        assert!(t.resumed.is_none() && t.world == Some(Which::gate(42)) && t.from.hour == Some(10.0));
+        std::fs::write(dir.join(FILE), one().written().replace(KIND, "stargate resume 0")).expect("written");
+        started(&mut t, &dir);
+        assert!(t.resumed.is_none() && t.world == Some(Which::gate(42)));
+        std::fs::write(dir.join(FILE), one().written()).expect("written");
+        let mut kept = of("--world=42 --resume=new");
+        started(&mut kept, &dir);
+        assert!(kept.resumed.is_none() && kept.resume == Some(false));
+        started(&mut t, &dir);
+        assert!(t.resumed == Some(one()) && t.world_named.as_deref() == Some("3000,planet-3000-2-moon-1") && t.from.hour.is_none() && t.from.at == Some(one().eye));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

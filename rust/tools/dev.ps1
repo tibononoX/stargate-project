@@ -1,0 +1,84 @@
+# The game rebuilt and opened again as its Rust is saved (rust/docs/recipes/a-change-seen-live.md).
+# From rust/:  .\tools\dev.ps1 --world=3000 --hour=10 --walk
+# Every option after the script's own goes to the game, at each start. -Fresh: each start as told, not where the last one was.
+# -Slow: the debug build (faster to build, slower to play). Shaders and land rules are taken in by the running game itself.
+param(
+    [switch]$Fresh,
+    [switch]$Slow,
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Told = @()
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Push-Location $root
+$kind = if ($Slow) { 'dev' } else { 'live' }
+$built = Join-Path $root ("target\" + $(if ($Slow) { 'debug' } else { 'live' }) + "\desk.exe")
+# (Run from a copy: the running game never holds the file the next build writes.)
+$runs = Join-Path $root 'target\dev-run'
+$status = Join-Path $root 'out\dev-build.txt'
+New-Item -ItemType Directory -Force $runs, (Join-Path $root 'out') | Out-Null
+# The crates desk is built from; Cargo.toml and build.rs with them. Not tools, today's scripts, nor what is made.
+$crates = 'base', 'today', 'rules', 'make', 'forms', 'world', 'packet', 'sim', 'draw', 'ui', 'sound', 'desk'
+
+function Get-Newest {
+    $files = foreach ($c in $crates) {
+        Get-ChildItem -Path (Join-Path $root "$c\src") -Recurse -File -Filter *.rs -ErrorAction SilentlyContinue
+        Get-Item -Path (Join-Path $root "$c\Cargo.toml"), (Join-Path $root "$c\build.rs") -ErrorAction SilentlyContinue
+    }
+    $files += Get-Item (Join-Path $root 'Cargo.toml')
+    ($files | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+}
+
+function Invoke-Build {
+    Set-Content -Path $status -Value 'building'
+    $from = Get-Date
+    Write-Host "`n[dev] building ($kind)..." -ForegroundColor Cyan
+    # (Its own process: its lines on stderr are not taken for PowerShell's errors.)
+    $cargo = Start-Process -FilePath cargo -ArgumentList 'build', '--profile', $kind, '-p', 'desk' -NoNewWindow -Wait -PassThru
+    if ($cargo.ExitCode -ne 0) {
+        Set-Content -Path $status -Value 'failed'
+        Write-Host "[dev] the build failed: the game runs on as it was" -ForegroundColor Red
+        return $false
+    }
+    Remove-Item $status -ErrorAction SilentlyContinue
+    Write-Host ("[dev] built in {0:N1} s" -f ((Get-Date) - $from).TotalSeconds) -ForegroundColor Green
+    return $true
+}
+
+function Stop-Game($game) {
+    if ($null -eq $game -or $game.HasExited) { return }
+    # (Asked to close, as its window's cross does: it writes where it is first.)
+    $null = $game.CloseMainWindow()
+    if (-not $game.WaitForExit(8000)) { $game.Kill(); $game.WaitForExit() }
+}
+
+$n = 0
+function Start-Game($first) {
+    $script:n++
+    $exe = Join-Path $runs ("desk-{0}.exe" -f ($script:n % 2))
+    Copy-Item $built $exe -Force
+    $kept = if ($Fresh) { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
+    $all = @($Told) + $kept
+    Write-Host "[dev] desk $($all -join ' ')" -ForegroundColor Cyan
+    Start-Process -FilePath $exe -ArgumentList $all -WorkingDirectory $root -NoNewWindow -PassThru
+}
+
+$game = $null
+try {
+    if (Invoke-Build) { $game = Start-Game $true }
+    $seen = Get-Newest
+    Write-Host "[dev] watching the Rust of: $($crates -join ', '). Ctrl+C to stop (the game stays open)." -ForegroundColor Cyan
+    while ($true) {
+        Start-Sleep -Milliseconds 300
+        $now = Get-Newest
+        if ($now -le $seen) { continue }
+        # (Several files saved at once: one build, once nothing has changed for a moment.)
+        do { $seen = $now; Start-Sleep -Milliseconds 400; $now = Get-Newest } while ($now -gt $seen)
+        if (Invoke-Build) {
+            Stop-Game $game
+            $game = Start-Game ($null -eq $game)
+        }
+    }
+} finally {
+    Remove-Item $status -ErrorAction SilentlyContinue
+    Pop-Location
+}

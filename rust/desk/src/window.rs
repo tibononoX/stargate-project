@@ -75,6 +75,8 @@ struct Running {
     heard: Option<crate::heard::Heard>,
     #[cfg(feature = "watch")]
     watch: crate::watch::Watch,
+    /// `--resume`: where it is, kept.
+    keeper: Option<crate::resume::Keeper>,
     profiler: Profiler,
     fly: Fly,
     /// What is held, as play is told it.
@@ -145,9 +147,14 @@ impl Running {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
-        let screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
         let mut flown = flown;
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
+        match (&o.told.resumed, &mut flown) {
+            (Some(r), Some(f)) => r.put(f, &mut screened),
+            (None, Some(f)) => crate::resume::asked(&o.told, f, &mut screened),
+            _ => {}
+        }
         if let Some(e) = o.told.edges {
             scene.smoothing().edges = e;
         }
@@ -165,6 +172,7 @@ impl Running {
             flown,
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
+            keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
@@ -336,8 +344,16 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        self.kept(o, false);
         self.told = Instant::now();
         self.frames = 0;
+    }
+
+    /// `--resume`: where it is written, if it is time (`now`: it closes).
+    fn kept(&mut self, o: &Opened, now: bool) {
+        if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {
+            k.beat(f, &mut self.screened, &o.told, now);
+        }
     }
 
     fn pressed(&mut self, key: KeyCode) {
@@ -455,6 +471,9 @@ impl ApplicationHandler for App {
     }
 
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        if let Some(r) = &mut self.running {
+            r.kept(&self.o, true);
+        }
         // (What was asked, written as it closes.)
         if let (Some(file), Some(f)) = (&self.o.told.keep, self.running.as_ref().and_then(|r| r.flown.as_ref())) {
             let _ = std::fs::write(file, f.kept());

@@ -19,14 +19,15 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/whereabouts.rs`
 - `desk/src/pads.rs`
 - `desk/src/heard.rs`
+- `desk/src/resume.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
 
-Door sum: `a9bda5d2`
+Door sum: `737a2b55`
 
 ## In and out
 
@@ -43,6 +44,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 ## What must hold
 
 - What is told and not known is refused: `what_is_not_known_is_refused`.
+- Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.
 
 ## Why so

@@ -16,6 +16,8 @@ pub struct From {
     pub hour: Option<f64>,
     /// The server's ms; none: now.
     pub now: Option<f64>,
+    /// So far ahead of now, ms, where none is said (`--resume`).
+    pub ahead: f64,
     /// How many times as fast as it is time goes by.
     pub pace: f64,
     pub clear: bool,
@@ -28,13 +30,13 @@ pub struct From {
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, pace: 1.0, clear: false, at: None, gate: Stand::Drawn, dialled: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, gate: Stand::Drawn, dialled: None }
     }
 }
 impl From {
     /// The server's ms, on a world whose day is so.
     pub fn time(&self, day: &Day) -> f64 {
-        let now = self.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0));
+        let now = self.now.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0) + self.ahead);
         self.hour.map_or(now, |h| time_at(day, h, 0.0, now))
     }
     pub fn weather(&self) -> Option<WeatherKind> {
