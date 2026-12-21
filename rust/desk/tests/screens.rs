@@ -68,6 +68,7 @@ fn every_screen_is_drawn() {
         ("graphics", Shown::Options(Page::Graphics)),
         ("sound", Shown::Options(Page::Sound)),
         ("controls", Shown::Options(Page::Controls)),
+        ("interface", Shown::Options(Page::Interface)),
         ("planet", Shown::Map(MapLevel::Planet)),
         ("system", Shown::Map(MapLevel::System)),
         ("galaxy", Shown::Map(MapLevel::Galaxy)),

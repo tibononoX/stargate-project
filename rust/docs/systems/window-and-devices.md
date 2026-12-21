@@ -37,7 +37,7 @@ Each beat of the window: the profiler's clock, a lost card, the keys, the files 
 
 ## What is modular
 
-An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; a key the player sets: a slot of the [screens](screens.md). Another device (sound): a file of its own here, as the pads (`pads.rs`).
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device (sound): a file of its own here, as the pads (`pads.rs`).
 
 ## What must hold
 

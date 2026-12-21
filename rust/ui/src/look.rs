@@ -115,11 +115,19 @@ pub fn cut_two(r: Rect, cut: f32) -> Vec<Pos2> {
 /// The frame: black glass lit from its middle, one teal edge with notches along it, a grid of hair lines hardly seen. `open`, 0 to 1: how far
 /// it is switched on (a bright line across, opened up and down).
 pub fn frame(ui: &Ui, r: Rect, open: f32) {
-    ui.painter().extend(framed(r, open));
+    ui.painter().extend(framed(r, open, glassed(ui)));
+}
+
+/// The frames' glass for this frame, as the settings have it (0 clear, 1 solid).
+pub fn glass(ui: &Ui, glass: f32) {
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::NULL.with("glass"), glass));
+}
+pub fn glassed(ui: &Ui) -> f32 {
+    ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::NULL.with("glass"))).unwrap_or(crate::settings::GLASS)
 }
 
 /// The frame's shapes, for a frame drawn behind what it holds once that is laid out.
-pub fn framed(r: Rect, open: f32) -> Vec<Shape> {
+pub fn framed(r: Rect, open: f32, glass: f32) -> Vec<Shape> {
     let mut out = Vec::new();
     let mid = r.center().y;
     let half = r.height() / 2.0 * open.clamp(0.0, 1.0);
@@ -131,7 +139,7 @@ pub fn framed(r: Rect, open: f32) -> Vec<Shape> {
         return out;
     }
     let c = 1.2 * UNIT;
-    out.push(PathShape::convex_polygon(cut(shown, c), faded(GLASS[0], 0.05), PathStroke::NONE).into());
+    out.push(PathShape::convex_polygon(cut(shown, c), faded(GLASS[0], glass), PathStroke::NONE).into());
     let grid = faded(LINE, 0.05);
     let step = 2.0 * UNIT;
     let mut x = shown.left() + step;

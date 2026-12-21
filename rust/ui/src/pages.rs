@@ -5,7 +5,7 @@ use egui::{Rect, Sense, Ui, pos2, vec2};
 use crate::controls::{self, Controls};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
 use crate::pick::Pick;
-use crate::settings::{Api, Clock, Edges, Game, Graphics, LIMITS, Level, SOUNDS, Settings, Sound, Units, WIDES};
+use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
 use crate::{Page, menu};
 
@@ -69,7 +69,20 @@ pub fn page(ui: &mut Ui, page: Page, s: &mut Settings, pick: &mut Pick, hour: (O
         Page::Graphics => graphics(ui, &mut s.graphics),
         Page::Sound => sound(ui, &mut s.sound),
         Page::Controls => controls_page(ui, &mut s.controls, pick),
+        Page::Interface => interface(ui, &mut s.interface),
     }
+}
+
+fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
+    let mut changed = false;
+    look::heading(ui, "Menus");
+    changed |= row(ui, "Menu background", "How much the menus' glass hides the game behind it: 0 % clear, 100 % solid.", |ui| {
+        bar(ui, &mut i.glass, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
+    });
+    if defaults(ui) {
+        (*i, changed) = (Interface::default(), true);
+    }
+    changed
 }
 
 fn game(ui: &mut Ui, g: &mut Game, (hour, asked): (Option<f64>, &mut Option<f64>)) -> bool {

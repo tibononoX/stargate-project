@@ -54,5 +54,5 @@ pub fn panel(ui: &mut Ui, lines: &[String], asked: &mut Asked) {
         }
     });
     let r = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + 1.4 * UNIT));
-    ui.painter().set(behind, egui::Shape::Vec(look::framed(r, 1.0)));
+    ui.painter().set(behind, egui::Shape::Vec(look::framed(r, 1.0, look::glassed(ui))));
 }

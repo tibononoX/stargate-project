@@ -161,6 +161,21 @@ impl Default for Sound {
     }
 }
 
+/// The menus' own look.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Interface {
+    /// How much the menus' glass hides what is behind it: 0 clear, 1 solid.
+    pub glass: f32,
+}
+/// The glass at first (the owner, 2026-12-21).
+pub const GLASS: f32 = 0.25;
+impl Default for Interface {
+    fn default() -> Interface {
+        Interface { glass: GLASS }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -168,10 +183,11 @@ pub struct Settings {
     pub graphics: Graphics,
     pub sound: Sound,
     pub controls: Stored,
+    pub interface: Interface,
 }
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { game: Game::default(), graphics: Graphics::default(), sound: Sound::default(), controls: Stored::from(&crate::controls::Controls::default()) }
+        Settings { game: Game::default(), graphics: Graphics::default(), sound: Sound::default(), controls: Stored::from(&crate::controls::Controls::default()), interface: Interface::default() }
     }
 }
 impl Settings {
@@ -180,6 +196,7 @@ impl Settings {
         let mut s: Settings = serde_json::from_str(words).unwrap_or_default();
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
+        s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s
     }
     pub fn written(&self) -> String {

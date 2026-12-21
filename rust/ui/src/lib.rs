@@ -81,11 +81,12 @@ pub enum Page {
     Graphics,
     Sound,
     Controls,
+    Interface,
 }
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Game, Page::Graphics, Page::Sound, Page::Controls];
+    pub const ALL: [Page; 5] = [Page::Game, Page::Graphics, Page::Sound, Page::Controls, Page::Interface];
     pub fn name(self) -> &'static str {
-        ["Game", "Graphics", "Sound", "Controls"][self as usize]
+        ["Game", "Graphics", "Sound", "Controls", "Interface"][self as usize]
     }
 }
 
@@ -277,6 +278,7 @@ impl Screens {
     }
 
     fn drawn_ui(&mut self, ui: &mut egui::Ui, here: &Here, asked: &mut Asked) {
+        look::glass(ui, self.settings.interface.glass);
         let screen = ui.max_rect();
         let words = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.open - OPENS as f32 / (OPENS + WORDS) as f32).max(0.0) * 3.0).min(1.0) };
         let slide = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.last - self.paged) / SLIDES).clamp(0.0, 1.0) as f32 };
