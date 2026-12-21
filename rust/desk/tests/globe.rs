@@ -86,3 +86,33 @@ fn the_planet_s_map_shows_its_ground() {
     println!("{} boxes of colours", boxes.len());
     assert!(boxes.len() > 60, "{}", boxes.len());
 }
+
+/// Earth seen from elsewhere, the Planet level framed on it: its own land from its picture (draw's map `earth`, today's `u_mapped`), its seas
+/// blue and its land green or sandy; the picture is left in `rust/out/earth-sol.rgba` (1280 x 720) to be looked at.
+#[test]
+fn earth_s_ball_shows_its_own_land() {
+    const SIZE: [u32; 2] = [1280, 720];
+    let Some(card) = common::card(false) else { return };
+    let map = ui::map_framed(ui::EARTH, false, SIZE.map(|v| v as f32), 1.765e12);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
+    let size = wgpu::Extent3d { width: SIZE[0], height: SIZE[1], depth_or_array_layers: 1 };
+    let texture = card.device.create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None });
+    let view = texture.create_view(&Default::default());
+    let mut mapper = draw::map::Mapper::new(&card.device, format);
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store };
+    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops })],
+        ..Default::default()
+    }));
+    mapper.draw(&card.device, &card.queue, &mut encoder, &view, SIZE, &map, None);
+    card.queue.submit([encoder.finish()]);
+    let pixels = draw::pictures::read_layer(&card.device, &card.queue, &texture, 0).expect("read");
+    let _ = std::fs::write("../out/earth-sol.rgba", &pixels);
+    // (Its seas, bluer than anything else; its land, greener than blue.)
+    let lit = pixels.chunks_exact(4).filter(|p| p[..3].iter().map(|c| u32::from(*c)).sum::<u32>() > 60);
+    let (sea, land) = lit.map(|p| p[..3].iter().map(|c| i32::from(*c)).collect::<Vec<_>>()).fold((0, 0), |(s, l), p| (s + usize::from(p[2] > p[0] + 30 && p[2] > p[1]), l + usize::from(p[1] > p[2] + 10 && p[1] >= p[0])));
+    println!("{sea} px of sea, {land} of land");
+    assert!(sea > 2000 && land > 1000, "{sea} {land}");
+}

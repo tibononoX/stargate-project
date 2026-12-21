@@ -19,7 +19,7 @@ use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId,
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{Chart, Level as MapLevel, Map, ground};
+pub use map::{Chart, EARTH, Level as MapLevel, Map, framed as map_framed, ground};
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.

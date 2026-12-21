@@ -176,10 +176,10 @@ impl Scene<'_> {
         let cap = |c: f64| if c >= 1.0 { 2.0 } else { c };
         told.push(("u_grain", f(&[w.grain, cap(w.caps[0]), cap(w.caps[1]), w.seed])));
         told.push(("u_craters", f(&[if r > 9.0 { w.craters } else { 0.0 }])));
-        // (The gate's world's ground, as the card has it on its cube, in the place of its look (glMap.ts: `u_cubed` 1, once the cube is there); no picture
-        // of Earth's land here yet: today's `u_mapped` far below.)
+        // (Earth's own land, how far round from Greenwich it faces, in turns, far below for another world; the gate's world's ground, as the card has it
+        // on its cube, in the place of its look (glMap.ts: `u_cubed` 1, once the cube is there).)
         let ground = self.ground.filter(|_| i == self.gate);
-        told.extend([("u_mapped", f(&[-10.0])), ("u_cubed", f(&[if ground.is_some() { 1.0 } else { 0.0 }])), ("u_solidOnly", f(&[0.0]))]);
+        told.extend([("u_mapped", f(&[w.earth.map_or(-10.0, |e| e / 360.0)])), ("u_cubed", f(&[if ground.is_some() { 1.0 } else { 0.0 }])), ("u_solidOnly", f(&[0.0]))]);
         if let Some(g) = ground {
             told.push(("u_groundFrame", f(&g)));
         }

@@ -40,7 +40,9 @@ struct Between {
   @location(0) v_q: vec2f,
 }
 var<private> gl_FragCoord: vec4f;
-fn look_u_map(p: vec2f, lod: f32) -> vec4f { return vec4f(0.0); }
+fn look_u_map(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(earth, wraps, p, lod); }
+@group(1) @binding(2) var earth: texture_2d<f32>;
+@group(1) @binding(3) var wraps: sampler;
 fn lookHere_u_cube(p: vec3f) -> vec4f { return textureSampleLevel(cube, read, p, 0.0); }
 @group(1) @binding(0) var cube: texture_cube<f32>;
 @group(1) @binding(1) var read: sampler;

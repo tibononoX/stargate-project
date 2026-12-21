@@ -721,6 +721,30 @@ fn smooth(k: f64) -> f64 {
 mod tests {
     use super::*;
 
+    /// Earth seen from elsewhere is the real one, in the Solar System, its ball drawn from its own land's picture by today's meridian (glMap.ts
+    /// `u_mapped`); the other worlds of its system by their looks; another seed's Earth (one's own world) its seed's.
+    #[test]
+    fn earth_from_elsewhere_shows_its_own_land() {
+        assert_eq!(super::super::system_of(super::super::EARTH, false).1.id, rules::solar::SOLAR_ID);
+        assert!(super::super::system_of(super::super::EARTH, true).1.id != rules::solar::SOLAR_ID);
+        let map = super::super::framed(super::super::EARTH, false, [1280.0, 720.0], 1.765e12);
+        let mapped: Vec<f32> = map
+            .draws
+            .iter()
+            .filter_map(|d| match d {
+                Draw::Quad { program: packet::map::Program::World, told, .. } => told.iter().find(|(n, _)| *n == "u_mapped").and_then(|(_, v)| match v {
+                    packet::map::Value::F(f) => f.first().copied(),
+                    packet::map::Value::I(_) => None,
+                }),
+                _ => None,
+            })
+            .collect();
+        // (Each world is drawn twice, solid then its air; Earth's by its picture, the Moon's by its look.)
+        let earth = |m: &f32| (m - (-104.85 / 360.0) as f32).abs() < 1e-6;
+        assert!(mapped.iter().any(earth) && mapped.iter().all(|m| earth(m) || *m == -10.0), "Earth alone by its picture: {mapped:?}");
+        assert!(mapped.iter().any(|m| *m == -10.0), "the Moon by its look: {mapped:?}");
+    }
+
     #[test]
     fn distances_go_from_km_to_light_seconds_to_light_years() {
         assert_eq!(distance(384_400.0), "384,400 km");

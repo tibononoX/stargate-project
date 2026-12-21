@@ -4,6 +4,8 @@
 //! drawn once into a picture (glGalaxy.ts `picture`), its disc, its stars, the systems on it. Under the screens, cut to the map's part of the window.
 //! Not a pass of the frame's list: it reads nothing of it.
 mod blocks;
+pub mod earth;
+mod outlines;
 
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -98,8 +100,10 @@ pub struct Mapper {
     /// A picture read (the galaxy's glow): its layout, its sampler; the glow once drawn, and what reads it.
     reads: wgpu::BindGroupLayout,
     smooth: wgpu::Sampler,
-    /// The gate's world's ground on a cube (draw/src/globed.rs): its layout; none yet, an empty one; the one it was made for and what reads it.
+    /// What the worlds read: the gate's world's ground on a cube (draw/src/globed.rs) and Earth's land (`earth`, made once one is drawn, its sampler round
+    /// the world east and west): their layout; no ground yet, an empty cube; the one it was made for and what reads it.
     cubes: wgpu::BindGroupLayout,
+    earth: Earth,
     no_ground: wgpu::BindGroup,
     ground: Option<(wgpu::TextureView, wgpu::BindGroup)>,
     glow: Option<(wgpu::Texture, wgpu::BindGroup)>,
@@ -158,8 +162,20 @@ impl Mapper {
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry { binding: 1, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry { binding: 3, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
             ],
         });
+        let earth = earth_picture(device);
         let none = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("map no ground"),
             size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 6 },
@@ -172,7 +188,7 @@ impl Mapper {
             texture_binding_view_dimension: None,
         });
         let none = none.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        let no_ground = cube_group(device, &cubes, &none, &smooth);
+        let no_ground = cube_group(device, &cubes, (&none, &smooth), &earth);
         Mapper {
             format,
             layout,
@@ -187,6 +203,7 @@ impl Mapper {
             reads,
             smooth,
             cubes,
+            earth,
             no_ground,
             ground: None,
             glow: None,
@@ -468,9 +485,16 @@ impl Mapper {
         }
         // (What reads the ground made again only for another cube: another world's.)
         match ground {
-            Some(g) if self.ground.as_ref().is_none_or(|(was, _)| was != g) => self.ground = Some((g.clone(), cube_group(device, &self.cubes, g, &self.smooth))),
+            Some(g) if self.ground.as_ref().is_none_or(|(was, _)| was != g) => self.ground = Some((g.clone(), cube_group(device, &self.cubes, (g, &self.smooth), &self.earth))),
             None => self.ground = None,
             _ => {}
+        }
+        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is.)
+        if !self.earth.3 && map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
+            let [w, h] = earth::SIZE;
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
+            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
+            self.earth.3 = true;
         }
         let (bytes, drawn) = self.sent(device, queue, map, self.ground.is_some());
         if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::Disc, .. })) {
@@ -543,15 +567,45 @@ impl Mapper {
     }
 }
 
-fn cube_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, view: &wgpu::TextureView, sampler: &wgpu::Sampler) -> wgpu::BindGroup {
+type Earth = (wgpu::Texture, wgpu::TextureView, wgpu::Sampler, bool);
+
+fn cube_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, (view, sampler): (&wgpu::TextureView, &wgpu::Sampler), earth: &Earth) -> wgpu::BindGroup {
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("map ground"),
         layout,
         entries: &[
             wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
             wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&earth.1) },
+            wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&earth.2) },
         ],
     })
+}
+
+/// Earth's land's picture, empty till a world is drawn (today's glMap.ts: 720 by 360, read smoothly, round the world east and west, held at the poles).
+fn earth_picture(device: &wgpu::Device) -> Earth {
+    let [w, h] = earth::SIZE;
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("map earth"),
+        size: wgpu::Extent3d { width: w as u32, height: h as u32, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let wraps = device.create_sampler(&wgpu::SamplerDescriptor {
+        label: Some("map earth"),
+        address_mode_u: wgpu::AddressMode::Repeat,
+        address_mode_v: wgpu::AddressMode::ClampToEdge,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        ..Default::default()
+    });
+    (texture, view, wraps, false)
 }
 
 /// What a draw draws, once sent: the quad, its points (kept by their id, or this frame's), its corners of the lines' list.

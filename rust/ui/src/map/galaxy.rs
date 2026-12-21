@@ -69,8 +69,7 @@ fn place_of(g: &rules::galaxy::Galaxy, e: &book::Entry) -> Option<V> {
 }
 fn point_of(g: &rules::galaxy::Galaxy, e: &book::Entry, (here, from): (bool, Option<V>)) -> Option<Point> {
     let at = place_of(g, e)?;
-    let env = rules::environment::seeded_planet(e.id);
-    let system = rules::system::star_system(&env, e.id);
+    let (env, system) = super::system_of(e.id, here);
     let b = rules::bodies::system_bodies(&system, &env, e.id);
     let stars: Vec<&rules::bodies::SystemBody> = b.bodies.iter().filter(|x| x.role == Role::Star).collect();
     // (Its sun's colour by its heat, as drawn: lib/galaxyMap.ts `starColor`.)
