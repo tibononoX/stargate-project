@@ -161,7 +161,32 @@ impl Scene {
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
-        Ok(())
+        // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
+        self.sky_group(device)
+    }
+
+    /// Another world's land laid in beside this one's, before its sky: its colour and its depth as that world's own scene drew them this frame from
+    /// the same eye (`as_drawn`); none, no more. Told only as that changes: its program's group is made again.
+    pub fn beside(&mut self, device: &wgpu::Device, other: Option<[wgpu::TextureView; 2]>) -> Result<(), String> {
+        match other {
+            Some([colour, deep]) => {
+                self.data.pictures.insert(OTHER.into(), colour);
+                self.data.pictures.insert(OTHER_DEEP.into(), deep);
+            }
+            None => {
+                self.data.pictures.remove(OTHER);
+                self.data.pictures.remove(OTHER_DEEP);
+            }
+        }
+        self.regroup(device)
+    }
+    /// What it drew last, its colour before its edges are smoothed and its depth: for another scene to lay in beside its own (`beside`).
+    pub fn as_drawn(&self) -> Option<[wgpu::TextureView; 2]> {
+        Some([self.pictures.view(Res::Colour)?.clone(), self.pictures.deep.clone()])
+    }
+    /// Its next frame seen as far aside as another's next (`Smooth::as_with`): what it draws is laid into that one's.
+    pub fn aside_as(&mut self, other: &Scene) {
+        self.aside.smooth.as_with(&other.aside.smooth);
     }
 
     /// Another view's numbers in the place of this one's.
@@ -282,7 +307,13 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 25] = ["gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was", "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs"];
+const WAITED: [&str; 27] = [
+    "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
+    "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHER, OTHER_DEEP,
+];
+/// Another world's land as its scene drew it, its colour and its depth, as `pass/others.wgsl` names them.
+const OTHER: &str = "u_other";
+const OTHER_DEEP: &str = "u_otherDeep";
 
 pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) -> Result<Groups, String> {
     let shared = |g: usize| from.group(device, "shared", &p.shared[g], made::SHARED[g]);

@@ -17,7 +17,7 @@ use crate::open;
 use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
-const REACH: f64 = 4.2353;
+pub(crate) const REACH: f64 = 4.2353;
 /// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (on the shortest
 /// year, 8 hours, every 29 s; its tiles four a frame, the land worked out at each pixel meanwhile).
 const SEASON_STEP: f64 = 1e-3;
@@ -72,7 +72,7 @@ pub struct Flown {
     /// The last beat's parts, what each took: told to the developer's panel.
     pub parts: Vec<(&'static &'static str, Instant, Duration)>,
     pub moment: Moment,
-    began: Instant,
+    pub(crate) began: Instant,
     last: Instant,
     /// Its trees, grown as it is flown over.
     pub(crate) forest: crate::forest::Forest,
@@ -229,6 +229,10 @@ impl Flown {
             }
         }
         let there = self.seen_beat(card, pool, scene, encoder, s);
+        // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
+        let size = scene.size();
+        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        self.beside_beat(card, scene, encoder, &view)?;
         self.at = body;
         there
     }
@@ -243,7 +247,10 @@ impl Flown {
         let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0) / self.finer, reach: REACH };
         let part = (&"the world's making", Instant::now());
-        self.made.beat(on, &self.over.land.wanted, pool);
+        // (Another world's squares round the same eye with its own, if its land is drawn beside: `beside.rs`.)
+        let beside = self.beside_at();
+        let its = beside.and_then(|(w, e)| Some((w, e, &self.others.ahead.held()?.over.land.wanted[..])));
+        self.made.beat(on, &self.over.land.wanted, its, pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
@@ -263,6 +270,11 @@ impl Flown {
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
+        // (A moon whose land is drawn beside, laid in since the beat before: its ball left out of the sky; its land drawn by its own scene.)
+        if let Some(b) = self.others.beside.filter(|_| self.others.laid.is_some()) {
+            let planets = self.over.light.hour.planets.iter().enumerate();
+            self.moment.apart(planets.filter(|(_, p)| p.body == Some(b.id as usize)).map(|(k, _)| k));
+        }
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (The near ground kept painted again as the season turns: the owner, 2026-12-21, "Phase 4 leftover (repainted as seasons), needs to be done".)
         let season = self.over.light.hour.season;
@@ -323,7 +335,7 @@ impl Flown {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         let there = self.beat(card, pool, scene, &mut encoder, s)?;
         card.queue.submit([encoder.finish()]);
-        scene.sent(&mut self.over.back);
+        self.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         Ok(there)
     }
@@ -349,7 +361,7 @@ impl Flown {
             self.began -= Duration::from_secs(1);
             let there = self.beat(card, pool, scene, &mut encoder, 1.0)?;
             card.queue.submit([encoder.finish()]);
-            scene.sent(&mut self.over.back);
+            self.sent(scene);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
             // (Its far trees' tiles come from the jobs' threads: given a moment, so that few beats go by meanwhile.)
             let afield = !self.bare && self.forest.waits_afield();

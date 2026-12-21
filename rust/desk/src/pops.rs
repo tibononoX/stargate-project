@@ -139,7 +139,7 @@ fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (beat, calm
             scene.draw(&card.queue, &mut encoder, None, None);
         }
         card.queue.submit([encoder.finish()]);
-        scene.sent(&mut f.over.back);
+        f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || (!f.bare && f.forest.waits_afield());
         still = if waits { 0 } else { still + 1 };

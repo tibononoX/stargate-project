@@ -70,6 +70,10 @@ impl Smooth {
         let p = place(self.frame.wrapping_add(1));
         [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
     }
+    /// Its next frame seen as far aside as another's next, smoothed as that one is: what it draws is laid into that one's (another world's land).
+    pub fn as_with(&mut self, other: &Smooth) {
+        (self.frame, self.edges) = (other.frame, other.edges);
+    }
     /// Its past thrown away: a jump (a gate's trip, another camera, another world).
     pub fn anew(&mut self) {
         self.last = None;

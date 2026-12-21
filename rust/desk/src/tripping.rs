@@ -76,7 +76,8 @@ impl Flown {
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
         let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
-            self.trip.ahead.ask(ID, world, place, pool);
+            let detail = self.detail();
+            self.trip.ahead.ask(ID, world, place, detail, pool);
         }
         self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
         // Stepped in: on foot, into a wormhole that takes one.

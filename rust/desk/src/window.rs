@@ -333,7 +333,7 @@ impl Running {
             s.card.queue.submit([encoder.finish()]);
         }
         if let Some(f) = &mut self.flown {
-            scene.sent(&mut f.over.back);
+            f.sent(scene);
         }
         if let Some(t) = &mut s.times {
             t.sent();

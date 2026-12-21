@@ -34,10 +34,17 @@ impl Made {
         let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
         Ok((Made { worlds, id, stars }, place))
     }
-    /// Its squares round an eye, and those its pieces wait for.
-    pub fn beat(&mut self, on: Eye, waited: &[world::tiles::TileKey], pool: &Pool) {
+    /// Its squares round an eye, and those its pieces wait for; another world's held beside it the same, its land drawn from the same eye
+    /// (`beside.rs`). Both in one: a world whose eye is not told this beat keeps none of its squares round one.
+    pub fn beat(&mut self, on: Eye, waited: &[world::tiles::TileKey], beside: Option<(Id<World>, Eye, &[world::tiles::TileKey])>, pool: &Pool) {
         self.worlds.also(self.id, waited);
-        self.worlds.beat(&[(self.id, on)], pool);
+        match beside {
+            Some((id, there, its)) => {
+                self.worlds.also(id, its);
+                self.worlds.beat(&[(self.id, on), (id, there)], pool);
+            }
+            None => self.worlds.beat(&[(self.id, on)], pool),
+        }
     }
     /// Another world of its system made ahead, unseen: none where there is no room for one more, or no such world to stand on.
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
@@ -58,6 +65,10 @@ impl Made {
     }
     pub fn squares(&self) -> Option<&Squares> {
         self.worlds.get(self.id).map(|w| &w.squares)
+    }
+    /// Another's held beside it.
+    pub fn squares_of(&self, id: Id<World>) -> Option<&Squares> {
+        self.worlds.get(id).map(|w| &w.squares)
     }
     /// Its stars, once.
     pub fn stars(&mut self) -> Option<Arc<GalaxySky>> {

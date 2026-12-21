@@ -1,0 +1,184 @@
+//! Another world's land beside one's own (the plan's phase 9a, step 4; today's heldWorlds.ts `others`): a moon made ahead, airless, near
+//! enough that its relief shows (`sim::near::LAND_PX`), is drawn by its own scene from the same eye, seen from its middle in its land's frame,
+//! and laid into this one's view where it is nearer than all of this one's land (`pass/others.wgsl`), its ball left out of the sky. When its
+//! frame takes the ship (`switching.rs`), that scene, which drew it so the frame before, is the one drawn: the moon does not change at the switch.
+use draw::ground::MOST;
+use draw::scene::Scene;
+use sim::near::LAND_PX;
+use sim::space::Kind;
+use sim::views::eye_turn;
+use world::moment::{At, Chart, View};
+use world::sky::ORBIT_FROM;
+use world::worlds::Eye;
+
+use crate::ahead::WorldId;
+use crate::card::Card;
+use crate::flown::{Flown, REACH};
+
+/// A way or a place, m.
+type V3 = [f64; 3];
+
+/// The world drawn beside: its place on the system's map, its world, the eye over it this beat.
+#[derive(Clone, Copy, Debug)]
+pub struct Beside {
+    pub id: u32,
+    pub world: WorldId,
+    pub at: At,
+}
+
+fn dot(a: V3, b: V3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// An eye over one world (`here`: its chart, its radius, its land's ways in the system's, its hour's `heavens.axes`) as it is over another
+/// (`there`: where that one's middle is from this one's, in this one's land's frame; its chart, its radius, its axes): the same place, the same
+/// ways. As the ship is carried over at the switch (`sim::flying` `seen_from`, `gone_over`), the eye with it.
+pub fn seen_there(at: &At, (chart, r, axes): (&Chart, f64, &[V3; 3]), (middle, chart_there, r_there, axes_there): (V3, &Chart, f64, &[V3; 3])) -> At {
+    let frame = chart.frame(at.up);
+    let own = packet::eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: 1.0 });
+    let in_land = |v: [f32; 3]| -> V3 { core::array::from_fn(|i| (0..3).map(|k| f64::from(v[k]) * frame[k][i]).sum()) };
+    // (Out of this land's frame into the system's ways, then into that land's.)
+    let over = |v: V3| -> V3 {
+        let s: V3 = core::array::from_fn(|i| (0..3).map(|k| axes[k][i] * v[k]).sum());
+        core::array::from_fn(|k| dot(s, axes_there[k]))
+    };
+    let p = over(core::array::from_fn(|i| at.up[i] * (r + at.y) - middle[i]));
+    let far = dot(p, p).sqrt();
+    let up = p.map(|c| c / far);
+    let there = chart_there.frame(up);
+    let local = |v: V3| -> V3 { core::array::from_fn(|k| dot(v, there[k])) };
+    let (right, back) = (local(over(in_land(own[0]))), local(over(in_land(own[2]))));
+    let [yaw, pitch, roll] = eye_turn(back.map(|c| -c), right);
+    At { up, y: far - r_there, yaw, pitch, roll }
+}
+
+impl Flown {
+    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon the ship nears
+    /// whose scene is ready, airless (a haze would hide its ground from this one's air), its relief seen; only from over one's own world's air,
+    /// where every body is drawn where it is from the eye (`ORBIT_FROM`).
+    pub(crate) fn beside_at(&mut self) -> Option<(WorldId, Eye)> {
+        self.others.beside = None;
+        if self.high() < ORBIT_FROM {
+            return None;
+        }
+        let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
+        let o = &mut self.others;
+        let n = o.near.iter().find(|n| n.b.key.kind() == Kind::Moon && n.px >= LAND_PX)?;
+        let (id, middle) = (n.id, n.b.at);
+        let a = o.ahead.ready(id).filter(|a| a.over.light.sky.airless())?;
+        let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
+        let at = seen_there(&self.at, (&chart, r, &axes), (middle, &a.over.under.chart, r_there, &axes_there));
+        let high = (at.y - a.over.under.high).max(0.0) / self.finer;
+        let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
+        o.beside = Some(Beside { id, world: a.world, at });
+        Some((a.world, on))
+    }
+    /// That world's land drawn by its own scene this beat (its pieces chosen, its moment told), seen as far aside as this one's next frame, and
+    /// laid into this one's: told to it as that changes.
+    pub(crate) fn beside_beat(&mut self, card: &Card, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, view: &View) -> Result<(), String> {
+        let drawn = self.others.beside.and_then(|b| self.beside_drawn(card, scene, encoder, view, b));
+        let o = &mut self.others;
+        // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
+        let drawn = drawn.or(o.laid.filter(|l| o.beside.is_some() && l.1 == scene.size()));
+        if drawn != o.laid {
+            let views = drawn.and_then(|_| o.ahead.made()?.scene.as_drawn());
+            scene.beside(&card.device, views)?;
+            o.laid = drawn;
+        }
+        Ok(())
+    }
+    /// Which of those made was drawn, and at what size; none, if its land or its programs are not there.
+    fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, b: Beside) -> Option<(u64, [u32; 2])> {
+        let a = self.others.ahead.ready(b.id)?;
+        let squares = self.made.squares_of(b.world)?;
+        let size = scene.size();
+        if a.scene.size() != size {
+            a.scene.resize(&card.device, &card.queue, size).ok()?;
+        }
+        let place = a.over.place().clone();
+        let seen = a.over.seen(&b.at, view);
+        a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
+        if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
+            return None;
+        }
+        a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
+        if !a.scene.told(&card.queue, encoder, &a.moment, &a.over.shade) {
+            return None;
+        }
+        a.scene.aside_as(scene);
+        a.scene.draw(&card.queue, encoder, None, None).then_some((a.count, size))
+    }
+    /// Whether another world's land was laid into this beat's frame.
+    pub fn drawn_beside(&self) -> bool {
+        self.others.laid.is_some()
+    }
+    /// What was sent to the card read back as it comes: its own scene's, and the scene's beside it, which keeps its light and its ground's
+    /// colours as its own does.
+    pub fn sent(&mut self, scene: &mut Scene) {
+        scene.sent(&mut self.over.back);
+        if self.others.laid.is_some()
+            && let Some(a) = self.others.ahead.made()
+        {
+            a.scene.sent(&mut a.over.back);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn near(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-6
+    }
+    fn same(a: &At, b: &At) -> bool {
+        (0..3).all(|k| near(a.up[k], b.up[k])) && (a.y - b.y).abs() < 1e-4 && near(a.yaw, b.yaw) && near(a.pitch, b.pitch) && near(a.roll, b.roll)
+    }
+    /// A world's land's ways turned about a slanted axis, as another's are to this one's.
+    fn turned(angle: f64) -> [V3; 3] {
+        let (c, s) = (angle.cos(), angle.sin());
+        let w = [0.48, 0.6, 0.64];
+        let about = |v: V3| -> V3 {
+            let k = [w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]];
+            let d = dot(w, v) * (1.0 - c);
+            core::array::from_fn(|i| v[i] * c + k[i] * s + w[i] * d)
+        };
+        [about([1.0, 0.0, 0.0]), about([0.0, 1.0, 0.0]), about([0.0, 0.0, 1.0])]
+    }
+
+    /// The same world seen from itself: the eye as it was.
+    #[test]
+    fn an_eye_seen_from_its_own_world_is_where_it_was() {
+        let chart = Chart::default();
+        let axes = turned(0.7);
+        let at = At { up: [0.6, 0.0, 0.8], y: 4.0e6, yaw: 0.4, pitch: 0.3, roll: -0.2 };
+        let there = seen_there(&at, (&chart, 6.0e6, &axes), ([0.0; 3], &chart, 6.0e6, &axes));
+        assert!(same(&at, &there), "{there:?}");
+    }
+
+    /// Over another world and back: where it was; its place from that world's middle the way and as far as that middle is from it; its ways the
+    /// same in the system's.
+    #[test]
+    fn an_eye_over_another_world_is_the_same_place_and_ways() {
+        let chart = Chart::default();
+        let (here, there_axes) = (turned(0.3), turned(-1.1));
+        let middle = [3.0e7, 1.0e6, -2.0e6];
+        let at = At { up: [0.0, 0.6, 0.8], y: 2.9e7, yaw: 1.2, pitch: -0.5, roll: 0.3 };
+        let r = (6.4e6, 12_200.0);
+        let there = seen_there(&at, (&chart, r.0, &here), (middle, &chart, r.1, &there_axes));
+        // (From there back here: this one's middle where it is from that one's, in that one's land's frame.)
+        let home: V3 = into(&there_axes, out(&here, middle.map(|c| -c)));
+        let again = seen_there(&there, (&chart, r.1, &there_axes), (home, &chart, r.0, &here));
+        assert!(same(&at, &again), "{again:?}");
+        // (Its place: as far from that middle as the eye is.)
+        let p: V3 = core::array::from_fn(|i| at.up[i] * (r.0 + at.y) - middle[i]);
+        assert!((dot(p, p).sqrt() - (r.1 + there.y)).abs() < 1e-3);
+    }
+
+    fn out(axes: &[V3; 3], v: V3) -> V3 {
+        core::array::from_fn(|i| (0..3).map(|k| axes[k][i] * v[k]).sum())
+    }
+    fn into(axes: &[V3; 3], v: V3) -> V3 {
+        core::array::from_fn(|k| dot(v, axes[k]))
+    }
+}
