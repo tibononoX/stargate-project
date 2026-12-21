@@ -73,7 +73,7 @@ fn view(name: &str) -> Option<(Which, From, Vec<u8>, [u32; 2])> {
         Some(Stand::At(serde_json::from_value(place["up"].clone()).ok()?, place["facing"].as_f64()?))
     };
     let gate = asked("body").map_or_else(|| stood().unwrap_or(Stand::Drawn), |_| Stand::Drawn);
-    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, gate, ..From::default() };
+    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, gate, today_s_land: true, ..From::default() };
     let size = told["size"].as_array()?.iter().filter_map(Value::as_f64).map(|v| v as u32).collect::<Vec<_>>();
     let which = asked("body").map_or(Some(Which::gate(seed)), |b| Which::named(seed, b))?;
     Some((which, from, std::fs::read(folder.join("picture.rgba")).ok()?, [size[0], size[1]]))

@@ -9,6 +9,8 @@ use base::num::{V2, V3, as_far};
 use world::given::{Lattices, World_};
 use world::land::one::State;
 
+mod common;
+
 fn read<T: Pod>(folder: &Path, name: &str) -> Vec<T> {
     std::fs::read(folder.join(name)).unwrap().chunks_exact(size_of::<T>()).map(bytemuck::pod_read_unaligned).collect()
 }
@@ -64,4 +66,62 @@ fn the_relief_is_today_s() {
         assert!(mean[0] < HILLS.0 && most[0].0 < HILLS.1, "hills, point {}", most[0].1);
         assert!(mean[1] < CRATERS.0 && most[1].0 < CRATERS.1, "craters, point {}", most[1].1);
     }
+}
+
+/// A living world's block with its mountains' ranges (9b, i), which today's had none of.
+fn ranged() -> (World_, Lattices) {
+    let (mut world, lattices) = common::given("living");
+    world.ranges_ = world::numbers::RANGES as f32;
+    (world, lattices)
+}
+
+/// How far the slopes the far light is lit by (`reliefSlopes`, written out by hand) are from the heights' own, a metre each way, as a pixel of 150 m
+/// loses them, where its country is mountains: the share off at the half and at nine tenths of its points.
+fn slopes_off(world: &World_, lattices: &Lattices) -> (f32, f32) {
+    let mut s = State::new(world, lattices);
+    let mut off: Vec<f32> = Vec::new();
+    for p in common::points(world, 3000).iter().filter(|p| p.land.x > 0.2) {
+        let mut h = |dx: f32, dz: f32| {
+            let q = V3::new(p.q.x + dx, p.q.y, p.q.z + dz);
+            s.reliefHere(q, p.land, p.over, p.climate, 0.0, 0.0) - s.reliefHere(q, p.land, p.over, p.climate, 150.0, 150.0)
+        };
+        let (gx, gz) = ((h(1.0, 0.0) - h(-1.0, 0.0)) / 2.0, (h(0.0, 1.0) - h(0.0, -1.0)) / 2.0);
+        let g = s.slopesHere(p.q, p.land, p.over, p.climate, 0.0, 150.0);
+        off.push(((gx - g.x).abs() + (gz - g.z).abs()) / (g.x.abs() + g.z.abs() + 1e-3));
+    }
+    off.sort_by(f32::total_cmp);
+    (off[off.len() / 2], off[off.len() * 9 / 10])
+}
+
+/// The ranges' slopes, and the roughness they give the finer crests, written out by hand for the far light, are as true as the rest: today's leave
+/// out the hold's own slope (held_), some 8 % off at the half of the points, 30 % at nine tenths.
+#[test]
+fn the_ranges_slopes_are_as_true_as_the_rest() {
+    let (world, lattices) = ranged();
+    let mut none = world;
+    none.ranges_ = 0.0;
+    let ((half, most), (was_half, was_most)) = (slopes_off(&world, &lattices), slopes_off(&none, &lattices));
+    println!("off at the half {half:.3}, at nine tenths {most:.3}; without its ranges {was_half:.3}, {was_most:.3}");
+    assert!(half < 1.1 * was_half + 0.01 && most < 1.1 * was_most + 0.01);
+}
+
+/// Where all is mountains, its land some 12 km apart differs by far more with its ranges than without, and stands as high on the whole.
+#[test]
+fn mountains_have_ranges() {
+    let (world, lattices) = ranged();
+    let mut none = world;
+    none.ranges_ = 0.0;
+    let measure = |w: &World_| {
+        let mut s = State::new(w, &lattices);
+        let (mut apart, mut high, mut n) = (0.0, 0.0, 0.0);
+        for p in common::points(w, 2000) {
+            let h = |s: &mut State, dx: f32| f64::from(s.reliefHere(V3::new(p.q.x + dx, p.q.y, p.q.z), V2::new(1.0, p.land.y), 3000.0, p.climate, 0.0, 0.0));
+            let a = h(&mut s, 0.0);
+            (apart, high, n) = (apart + (a - h(&mut s, 12_000.0)).abs(), high + a, n + 1.0);
+        }
+        (apart / n, high / n)
+    };
+    let ((with, high), (without, low)) = (measure(&world), measure(&none));
+    println!("12 km apart: {with:.0} m with its ranges, {without:.0} without; on the whole {high:.0} m, {low:.0}");
+    assert!(with > 1.3 * without && (high - low).abs() < 0.1 * low, "{with:.0} {without:.0} {high:.0} {low:.0}");
 }

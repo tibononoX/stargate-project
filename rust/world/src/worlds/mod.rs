@@ -88,11 +88,17 @@ pub struct Worlds {
     makers: Makers,
     /// How many squares each may keep.
     room: usize,
+    /// Their land as today's game had it, without its mountains' ranges (`as_today`).
+    today_s: bool,
 }
 impl Worlds {
     /// `most` worlds at once, each with room for so many squares, made by so many at a time.
     pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
-        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room }
+        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false }
+    }
+    /// The same, their land made as today's game made it, without its mountains' ranges (9b, i): what is held to today's game, and `--old-look`.
+    pub fn as_today(self, today_s: bool) -> Worlds {
+        Worlds { today_s, ..self }
     }
     /// A world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more, or no such
     /// world to stand on (`Facts::new`).
@@ -104,7 +110,9 @@ impl Worlds {
         if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.which == which)) {
             return Some(*id);
         }
-        let facts = Arc::new(Facts::new(which)?);
+        let mut facts = Facts::new(which)?;
+        facts.ranges = !self.today_s;
+        let facts = Arc::new(facts);
         let f = facts.clone();
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));
         let id = self.table.add(World { which, land, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;

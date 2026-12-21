@@ -12,7 +12,7 @@ The one block that every rule of land reads of a world, on the card and by the p
 
 **Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with`, `trees`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`; `own_forms::forms_of`, `bulges_of`. A species itself: [a world's species](a-worlds-species.md).
 
-Door sum: `651172cd`
+Door sum: `b7a50211`
 
 ## In and out
 

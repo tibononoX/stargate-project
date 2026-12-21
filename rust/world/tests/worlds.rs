@@ -44,7 +44,8 @@ fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: im
 #[test]
 fn a_world_s_ground_is_today_s() {
     let pool = Pool::for_this_computer();
-    let mut worlds = Worlds::new(8, 128, pool.threads());
+    // (Today's land, without its mountains' ranges, 9b, i: what is held to today's game.)
+    let mut worlds = Worlds::new(8, 128, pool.threads()).as_today(true);
     let from = Instant::now();
     let ids = SEEDS.map(|s| worlds.ask_at(Which::gate(s), Stand::said(today::gate(s)), Need::Ahead, &pool).unwrap());
     until(&mut worlds, &[], &pool, |w| ids.iter().all(|id| w.get(*id).unwrap().ready()));
@@ -198,7 +199,9 @@ fn what_stands_by_a_seed_alone_is_today_s() {
     let (mut all, mut maker, mut made, mut ground) = (BTreeMap::<&str, Apart>::new(), Maker::default(), Vec::new(), Ground::new(96));
     let (mut lists, mut took, mut many) = (Lists::default(), 0.0, 0u32);
     for seed in SEEDS {
-        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::said(today::gate(seed)), Crew(Some(&pool)));
+        // (Today's land, without its mountains' ranges, 9b, i.)
+        let facts = Facts { ranges: false, ..Facts::new(Which::gate(seed)).unwrap() };
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::said(today::gate(seed)), Crew(Some(&pool)));
         for k in 1..12 {
             for (what, name) in [(What::Trees, "trees"), (What::Big, "big"), (What::Small, "small")] {
                 let v = today::value(&format!("places/{seed}/{k}.{name}.numbers.json")).unwrap();

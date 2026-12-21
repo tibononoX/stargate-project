@@ -35,7 +35,8 @@ fn whose(q: &Quarter) -> [i64; 5] {
 #[test]
 fn the_pieces_seen_are_today_s() {
     let pool = Pool::for_this_computer();
-    let mut worlds = Worlds::new(1, 128, pool.threads());
+    // (Today's land, without its mountains' ranges, 9b, i: what is held to today's game.)
+    let mut worlds = Worlds::new(1, 128, pool.threads()).as_today(true);
     let mut tried = 0;
     for name in ["1km", "1500m", "2500m", "37km"] {
         let Some((told, today)) = view(name) else { continue };

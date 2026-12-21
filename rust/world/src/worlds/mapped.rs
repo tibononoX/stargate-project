@@ -63,7 +63,11 @@ impl Mapped {
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;
-        numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
+        let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map);
+        if !f.ranges {
+            n.ranges_ = 0.0;
+        }
+        n
     }
     /// Its own trees: the species of each kind it grows (none where nothing grows).
     pub fn trees(&self) -> Option<numbers::trees::WorldTrees> {

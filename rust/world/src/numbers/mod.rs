@@ -38,6 +38,9 @@ const BLOCK: f64 = 256.0;
 /// m: the widest of its rolling land; of how cut it is.
 const ROLLING: f64 = 80_000.0;
 pub const CUT: f64 = 350_000.0;
+/// How high its mountains' ranges stand over the valleys between them where its map says all mountains, m (9b, i: world/rules/relief.wgsl
+/// `rangesRead_`): about the relief of the Alps' or the Rockies' ridges over their valleys some 10 to 30 km apart, 1 to 2 km.
+pub const RANGES: f64 = 1500.0;
 /// How far past its edge a piece's points go by its bend, of a step.
 const BENT: f64 = 1.0 / 1024.0;
 
@@ -133,6 +136,8 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         top_: map.cells.iter().step_by(crate::map::ways::CHANNELS).fold(1f32, |a, &h| a.max(h)),
         treeOwn_: own.map(four),
         treeElders_: elders.map(four),
+        ranges_: RANGES as f32,
+        pad2: [0; 3],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

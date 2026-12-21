@@ -37,7 +37,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     at once; with --shot=out/finer, the pictures of each height where it lacks much
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
-  --old-look        from high up as today's game had it, to compare: the eye metered with the black round the planet, the land's air not read from the air's picture alone
+  --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
@@ -186,7 +186,10 @@ impl Told {
                 }
                 "--clear" => t.from.clear = true,
                 "--bare" => t.bare = true,
-                "--old-look" => t.old_look = true,
+                "--old-look" => {
+                    t.old_look = true;
+                    t.from.today_s_land = true;
+                }
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),

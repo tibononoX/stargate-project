@@ -44,7 +44,8 @@ fn the_card_is_told_the_land_as_today() {
         let number = |n: &str| asked(url, n).map(|v| v.parse::<f64>().unwrap());
         let seed = number("seed").unwrap_or(3000.0) as u32;
         let which = asked(url, "body").map_or(Which::gate(seed), |b| Which::named(seed, b).unwrap());
-        let mut worlds = Worlds::new(1, 128, pool.threads());
+        // (Today's land, without its mountains' ranges, 9b, i: what is held to today's game.)
+        let mut worlds = Worlds::new(1, 128, pool.threads()).as_today(true);
         let id = worlds.ask_at(which, if which.body == Body::Gate { Stand::said(today::gate(seed)) } else { Stand::Drawn }, Need::Ahead, &pool).unwrap();
         let from = Instant::now();
         while !worlds.get(id).unwrap().ready() {

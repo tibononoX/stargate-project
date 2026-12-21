@@ -19,6 +19,8 @@ pub struct Facts {
     /// The gate's world of its system, and that system: the same for all its bodies.
     pub home: Environment,
     pub system: StarSystem,
+    /// Its mountains' ranges (9b, i), the game's own; none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
+    pub ranges: bool,
 }
 impl Facts {
     /// None where there is no world to stand on: a giant, a body its system has not.
@@ -27,10 +29,10 @@ impl Facts {
         let system = star_system(&home, which.seed);
         if which.body == Body::Gate {
             let (env, body, orbit) = (home.clone(), system.planet.clone(), gate_orbit(&home, which.seed));
-            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system });
+            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system, ranges: true });
         }
         let OwnWorld { seed, env, body, orbit } = world_of(which.body, &home, &system, which.seed)?;
-        Some(Facts { which, seed, env, body, orbit, home, system })
+        Some(Facts { which, seed, env, body, orbit, home, system, ranges: true })
     }
     /// Its sky's dangers wherever one stands.
     pub(super) fn dangers(&self) -> Vec<SurvivalProblem> {

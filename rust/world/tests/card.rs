@@ -100,8 +100,12 @@ fn the_card_answers_as_the_processor() {
     for backend in [wgpu::Backends::VULKAN, wgpu::Backends::DX12] {
         let Some((device, queue)) = device(backend) else { continue };
         cards += 1;
-        for (kind, (by, text)) in ["living", "airless"].iter().flat_map(|k| sums.iter().map(move |s| (*k, s))) {
-            let (world, lattices) = given(kind);
+        // (A living world with its mountains' ranges too, 9b, i: today's blocks have none.)
+        for (kind, (by, text)) in ["living", "living with its ranges", "airless"].iter().flat_map(|k| sums.iter().map(move |s| (*k, s))) {
+            let (mut world, lattices) = given(kind.split(' ').next().unwrap_or(kind));
+            if kind.contains("ranges") {
+                world.ranges_ = world::numbers::RANGES as f32;
+            }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
             let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);

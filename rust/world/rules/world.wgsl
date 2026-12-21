@@ -32,5 +32,8 @@ struct World_ {
   // Its trees, by kind: how far each reaches, what it does in the open, in shade, in clearings; its elders' shares.
   treeOwn_: array<vec4f, 32>,
   treeElders_: array<vec4f, 16>,
+  // Its mountains' ranges (9b, i): how high their ridges stand over their valleys between, m where its map says all mountains; 0 in today's game,
+  // whose blocks end before it.
+  ranges_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

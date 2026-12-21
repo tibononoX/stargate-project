@@ -18,10 +18,10 @@ pub struct Made {
     stars: Option<Asked<Option<GalaxySky>>>,
 }
 impl Made {
-    /// Waited for, with room for so many squares.
-    pub fn new(which: Which, gate: Stand, squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
+    /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
+    pub fn new(which: Which, (gate, today_s): (Stand, bool), squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
-        let mut worlds = Worlds::new(1 + OTHERS, squares, pool.threads());
+        let mut worlds = Worlds::new(1 + OTHERS, squares, pool.threads()).as_today(today_s);
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {

@@ -8,8 +8,12 @@ const PX: [f32; 3] = [0.5, 20.0, 200.0];
 
 #[test]
 fn eight_points_answer_as_one_to_the_bit() {
-    for kind in ["living", "airless"] {
-        let (world, lattices) = given(kind);
+    // (A living world with its mountains' ranges too, 9b, i: today's blocks have none.)
+    for (kind, ranged) in [("living", false), ("living", true), ("airless", false)] {
+        let (mut world, lattices) = given(kind);
+        if ranged {
+            world.ranges_ = world::numbers::RANGES as f32;
+        }
         let all = points(&world, POINTS);
         for px in PX {
             let mut apart = 0;
@@ -32,15 +36,19 @@ fn eight_points_answer_as_one_to_the_bit() {
 
 #[test]
 fn how_long_a_point_takes() {
-    for kind in ["living", "airless"] {
-        let (world, lattices) = given(kind);
+    // (A living world with its mountains' ranges too, 9b, i: today's blocks have none.)
+    for (kind, ranged) in [("living", false), ("living", true), ("airless", false)] {
+        let (mut world, lattices) = given(kind);
+        if ranged {
+            world.ranges_ = world::numbers::RANGES as f32;
+        }
         let all = points(&world, if cfg!(debug_assertions) { 4_000 } else { POINTS });
         let time = |f: &dyn Fn() -> f32| {
             let t = Instant::now();
             assert!(f().is_finite());
             t.elapsed().as_nanos() as f64 / all.len() as f64
         };
-        let mut told = format!("{kind}, ns a point, one at a time and eight:");
+        let mut told = format!("{kind}{}, ns a point, one at a time and eight:", if ranged { " with its ranges" } else { "" });
         let a = time(&|| all.iter().map(|p| world::land::one::State::new(&world, &lattices).reliefHere(p.q, p.land, p.over, p.climate, 2.0, 6.0)).sum());
         let b = time(&|| all.chunks_exact(8).map(|p| relief(&world, &lattices, p)).sum());
         let c = time(&|| all.iter().map(|p| world::land::one::State::new(&world, &lattices).cratersHere(p.q, p.up, p.over, 2.0, 7)).sum());

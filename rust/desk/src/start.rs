@@ -29,10 +29,12 @@ pub struct From {
     pub gate: Stand,
     /// The first world of the book dialled so long ago, ms.
     pub dialled: Option<f64>,
+    /// Its land as today's game had it, without its mountains' ranges (`--old-look`, and the views of today compared with).
+    pub today_s_land: bool,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, ahead: 0.0, pace: 1.0, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false }
     }
 }
 impl From {
