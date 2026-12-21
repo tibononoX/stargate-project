@@ -62,6 +62,8 @@ const HIGH = [
    '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);'],
   ['  return vec4f(own * (1.0 - (*through)) + glareAt(',
    '  var own_: vec3f = own * (1.0 - (*through));\n  airWhole(at, way, off, weather, lowMist_, behind, through, &own_);\n  return vec4f(own_ + glareAt('],
+  // (And from outside the air, each pixel of the land its own way through it: the picture is too coarse once the planet is small.)
+  ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
 ];

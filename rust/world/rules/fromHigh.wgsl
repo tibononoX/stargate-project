@@ -134,6 +134,30 @@ fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: v
   *own = fr.u_globe.z * l * s * veil + restLight;
 }
 
+// The land's air from outside the air, behind the same switch (the owner, 2026-12-21, of the planet's night side seen from its moon: "That shadow
+// doesn't look right"). The far air's picture has 96 ways round and 64 distances; from far off the whole planet lies within a few of them, and the
+// lit air's light was spread past the day's edge over the night side: over world 3000 (6,800 km round) from 40,000 km a wide grey band, from
+// 200,000 km lit patches; from 3,000 km none, from 6,800 km hardly. From as high as the planet's radius each pixel sums its own way as the picture
+// does (its steps, its lean, the haze by place), all of them from twice that, where the planet is small enough for that to cost little: 0.35 ms
+// more from 40,000 km at 2560 x 1440, where it would be 7 ms more with the land filling the window (from 120 or 400 km).
+fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
+  airTo(way, off, high, through, light);
+  let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(1.0, 2.0, fr.u_globe.y);
+  if (k <= 0.0) {
+    return;
+  }
+  let to: vec3f = fr.u_frame * way;
+  let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
+  var t: vec3f;
+  var l: vec3f;
+  let was: bool = airPlaced_;
+  airPlaced_ = true;
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
+  airPlaced_ = was;
+  *through = mix(*through, t, k);
+  *light = mix(*light, l, k);
+}
+
 // Borders as they are (part 11, A4), behind the same switch. A smooth noise the planet's own, at p (in its cells), number n: what the far land's
 // patches are made of.
 fn farNoise(p: vec3f, n: i32) -> f32 {

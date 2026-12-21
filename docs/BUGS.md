@@ -45,6 +45,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [x] From a moon, its planet never among the worlds near when it is the gate's: no way back to the gate's world by its own frame (`sim::near` was told it had no land) · *2026-12-21, mended the same day*
 - [x] A small moon's own reach (six of the world's radii) shorter than the one at which it took the jumper (its Hill sphere, by the sky's radius): its planet took it back at once, over and over, once the planet was near · *2026-12-21, mended the same day*
 - [ ] Seed 107's smallest moon 180 km in its planet's sky, 162 km as its own world: one moon, two sizes · *2026-12-21*
+- [x] A planet's night side lit past its day's edge from far off: a wide grey band from its moon, lit patches from 200,000 km (the far air's picture too coarse for a small planet) · *the owner, 2026-12-21, mended the same day*
 
 ## To confirm
 
