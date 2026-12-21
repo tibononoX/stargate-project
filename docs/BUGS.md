@@ -21,7 +21,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 **Light and looks**
 - [ ] Faint straight rays in the sky beside the moon · *video 1, 3:25*
-- [ ] Grass by the gate as flat pale triangles in the moonlight · *video 1, 0:46, 0:59*
+- [ ] Grass by the gate as flat pale triangles in the moonlight, and in the Rust game by day, all over the clearing · *video 1, 0:46, 0:59; video 3, 0:00 to 0:30*
 - [ ] Some trees pale and bright on black ground · *video 1, 2:31*
 - [ ] A bluish patch some 200 m wide on the woods round the player, seen from straight above (world 3000, -10.129, -72.659, 450 and 900 m up) · *2026-12-16*
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
