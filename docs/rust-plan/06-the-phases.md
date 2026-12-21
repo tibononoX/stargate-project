@@ -218,6 +218,8 @@ Phase 5 is done (16 h). Phase 9 holds three sub-phases, 9a, 9b and 9c, and no st
 - f. The flicker among the floes near 700 km.
 - g. The ground repainted as the season turns and when wet, the snow on the peaks seen from orbit with it (the owner, 2026-12-21: "Phase 4 leftover (repainted as seasons), needs to be done").
 - h. `surface.ts`'s two gains in the one land shader every world is baked with (the item "to do after the culling" above).
+- i. Mountains lit and shaded from afar: the relief reaching the light at that distance, ranges with a sunlit and a shaded side from orbit (the owner, 2026-12-21, on the picture from 400 km: "add them to 9b"; an ISS photo the target).
+- j. The sea from afar with the sun's glint and lighter shallows (the same; an ISS photo the target).
 
 Not in it: clouds (with the weather); human marks. Shade in the air between peaks is 9c's.
 
