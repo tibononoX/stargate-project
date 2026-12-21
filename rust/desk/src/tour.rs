@@ -28,7 +28,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
         }
         took.push(from.elapsed().as_secs_f64() * 1000.0);
         card.queue.submit([encoder.finish()]);
-        scene.sent(&mut f.over.back);
+        f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
         let left = f.over.land.waiting();
         (waits, most) = (waits + usize::from(left > 0), most.max(left));

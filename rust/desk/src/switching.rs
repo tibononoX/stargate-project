@@ -22,21 +22,29 @@ struct Held {
 #[derive(Default)]
 pub struct Others {
     held: Vec<Held>,
-    near: Vec<Near>,
+    pub(crate) near: Vec<Near>,
     /// Those held as the choice is told them: kept from frame to frame, so that none asks for memory.
     told: Vec<HeldAs>,
     wanted: Wanted,
     /// Which of its system's planets have ground, once asked.
     lands: Vec<(u8, bool)>,
     /// The one got ready to be gone over to.
-    ahead: Making,
+    pub(crate) ahead: Making,
+    /// The one whose land is drawn beside one's own this beat, and the eye over it (`beside.rs`); which of those made, at what size, the scene
+    /// was last told to lay in.
+    pub(crate) beside: Option<crate::beside::Beside>,
+    pub(crate) laid: Option<(u64, [u32; 2])>,
     /// How many times one went over to another world.
     pub gone: u32,
 }
 impl Flown {
     /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to. Only sat in it, in space.
     pub(crate) fn others(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
-        let Some((aloft, bodies)) = self.ship.as_ref().filter(|_| self.seated).and_then(|s| Some((s.flying.aloft?, s.bodies()))) else { return Ok(()) };
+        let Some((aloft, bodies)) = self.ship.as_ref().filter(|_| self.seated).and_then(|s| Some((s.flying.aloft?, s.bodies()))) else {
+            self.others.near.clear();
+            return Ok(());
+        };
+        let detail = self.detail();
         let (system, seed, wide) = (&self.over.light.sky.system, self.over.place().mapped.facts.which.seed, f64::from(self.wide()));
         let (map, o) = (&system.map, &mut self.others);
         // (One's own world: the moon it is, the planet that moon goes round, how far its pull holds.)
@@ -74,7 +82,7 @@ impl Flown {
         // Its sky, its land and its scene, for the nearest that is to have them.
         let wants = o.wanted.scenes.first().copied().and_then(|id| o.held.iter().find(|h| h.id == id));
         if let Some((h, place)) = wants.and_then(|h| Some((h, self.made.placed(h.world)?))) {
-            o.ahead.ask(h.id, h.world, place, pool);
+            o.ahead.ask(h.id, h.world, place, detail, pool);
         }
         o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
         // Its frame takes the jumper: only one that is ready.
@@ -83,7 +91,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, over, scene: next } = ahead;
+        let Ahead { id, world, over, scene: next, .. } = ahead;
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)
@@ -92,6 +100,9 @@ impl Flown {
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
+        // (What was drawn beside is this world now; the bodies near were told in the frame left.)
+        (self.others.beside, self.others.laid) = (None, None);
+        self.others.near.clear();
         if to.is_some() {
             self.others.held.push(Held { id: was, world: left });
             self.others.lands.clear();

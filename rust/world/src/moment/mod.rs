@@ -172,6 +172,18 @@ impl Over {
         out.airs = planet_airs(&self.light.hour.planets);
     }
 }
+impl Moment {
+    /// Bodies of its sky left out of it, their lands drawn in their stead beside this world's by their own scenes (desk/src/beside.rs): `ks`,
+    /// their places among the sky's planets (`Light::hour.planets`). From out in space every moon is drawn as the planets are (`Sky::planets`): its
+    /// place there is told no way, which the sky passes over. Its air's row, its ground and its light stay where they are, for the others' places.
+    pub fn apart(&mut self, ks: impl IntoIterator<Item = usize>) {
+        for k in ks.into_iter().filter(|&k| k < PLANETS) {
+            for f in [&mut *self.frame, &mut *self.sky] {
+                f.u_planets[k] = V4::new(0.0, 0.0, 0.0, f.u_planets[k].w);
+            }
+        }
+    }
+}
 impl Default for Moment {
     fn default() -> Moment {
         Moment {
@@ -192,4 +204,26 @@ impl Default for Moment {
 fn sees(at: &At, wide: f32, tall: f32) -> ([f32; 16], [f32; 12]) {
     let e = packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide };
     (eye::see(&e, tall), eye::way(&e, tall))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The moon whose land is drawn beside is gone from its sky, in both frames; the others stay as they were.
+    #[test]
+    fn a_body_drawn_beside_is_left_out_of_the_sky() {
+        let mut m = Moment::default();
+        for f in [&mut *m.frame, &mut *m.sky] {
+            for (k, at) in [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]].into_iter().enumerate() {
+                f.u_planets[k] = V4::new(at[0], at[1], at[2], 0.01);
+            }
+        }
+        let was = m.frame.u_planets;
+        m.apart([1]);
+        for f in [&*m.frame, &*m.sky] {
+            assert_eq!([f.u_planets[1].x, f.u_planets[1].y, f.u_planets[1].z, f.u_planets[1].w], [0.0, 0.0, 0.0, 0.01], "its way is told none");
+            assert_eq!((f.u_planets[0], f.u_planets[2]), (was[0], was[2]), "the others as they were");
+        }
+    }
 }
