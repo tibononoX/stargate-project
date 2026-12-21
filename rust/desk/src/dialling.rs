@@ -1,50 +1,81 @@
-//! The gate's machine, held: the worlds one can dial from here (each of a seed, with its seed's own address), their gates' states stepped by the
-//! rules (`rules::gate`) as the clock goes and as keys are pressed. No server yet: the book is this program's own.
+//! The gate's machine, held: the worlds one can dial from here, today's address book (the canon worlds of the series and Earth, `rules::canon`, with
+//! the world one is on), their gates' states stepped by the rules (`rules::gate`) as the clock goes and as keys are pressed. No server yet: the book
+//! is this program's own, as a new database of today's has it.
 use std::collections::BTreeMap;
 
 use rules::address::{DialMode, PlanetInfo, seeded_address};
+use rules::canon::{CANON, canon_of};
 use rules::gate::{GateEvent, GateState, GateWorld, Outcome, StepContext, gate_of, next_wake_at, resting_gate, step};
 use rules::glyphs::{GlyphId, glyph_by_letter};
 use rules::timings::TIMINGS;
 
-/// The worlds dialled to when none is told (`--book`), of other climates than most. (More than are kept: see `new`.)
-pub const BOOK: [u32; 6] = [107, 41, 66, 12, 77, 5];
-/// So many of them at the most, with the one one is on.
-pub const MOST: usize = 4;
 /// The planet one is on, among the book's: the first.
 pub const HERE: u32 = 1;
 
+/// A world of the book: its name, its seed, its gate's address and point of origin; whether its gate is gone and why; what the game says of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct World {
+    pub name: String,
+    pub seed: u32,
+    pub address: String,
+    pub poo: GlyphId,
+    pub gone: Option<&'static str>,
+    pub about: Option<&'static str>,
+}
+impl World {
+    /// The world of a seed: the canon one, or one of its own (today's `worldOf`: "World <seed>", its seed's address and its own point of origin).
+    pub fn of(seed: u32) -> World {
+        match canon_of(seed) {
+            Some(c) => World::from(c),
+            None => {
+                let (address, poo) = seeded_address(seed, |_| false).unwrap_or_default();
+                World { name: format!("World {seed}"), seed, address, poo, gone: None, about: None }
+            }
+        }
+    }
+}
+impl From<&rules::canon::Canon> for World {
+    fn from(c: &rules::canon::Canon) -> World {
+        World { name: c.name.into(), seed: c.seed, address: c.address.into(), poo: c.poo, gone: c.gone, about: c.about }
+    }
+}
+
 pub struct Dialling {
     world: GateWorld,
+    /// Those whose gate is there: a gone one's is not, so dialling it fails.
     planets: BTreeMap<u32, PlanetInfo>,
-    /// Each planet's seed, by its number less one.
-    seeds: Vec<u32>,
+    /// The book's worlds, by their planet's number less one.
+    worlds: Vec<World>,
     /// What was last heard of: what its rules cued, to be played and shown (till sound and the screens are there, said).
     pub outcome: Option<Outcome>,
+    /// What its rules cued last, to be heard (`heard.rs`): the latest `CUES`, some still to come.
+    pub cues: Vec<rules::gate::Cue>,
 }
+/// So many cues kept.
+const CUES: usize = 64;
 impl Dialling {
-    /// The book: the world of `here`, then those of `others`, `MOST` in all; a seed met twice, or without an address, is left out, and so is one
-    /// that cannot be dialled from each of those kept and back: a point of origin is a symbol like the others in a seed's own address, and none
-    /// is pressed twice.
-    pub fn new(here: u32, others: &[u32]) -> Dialling {
-        let mut planets = BTreeMap::new();
-        let mut seeds = Vec::new();
-        for seed in [here].into_iter().chain(others.iter().copied()) {
-            let taken = |a: &str| planets.values().any(|p: &PlanetInfo| p.address == a);
-            let Some((address, poo)) = seeded_address(seed, taken).filter(|_| !seeds.contains(&seed) && seeds.len() < MOST) else { continue };
-            let letter = |id: GlyphId| rules::glyphs::glyph_by_id(id).map(|g| g.letter);
-            if planets.values().any(|p: &PlanetInfo| letter(p.poo).is_some_and(|l| address.contains(l)) || letter(poo).is_some_and(|l| p.address.contains(l))) {
-                continue;
-            }
-            seeds.push(seed);
-            let id = seeds.len() as u32;
-            planets.insert(id, PlanetInfo { id, address, poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false });
-        }
-        Dialling { world: GateWorld::default(), planets, seeds, outcome: None }
+    /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`). Every gate dials with its DHD and none
+    /// has an iris, in 3D (docs/webgl-features/03-dialling.md).
+    pub fn new(here: u32) -> Dialling {
+        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(CANON.iter().filter(|c| c.seed != here).map(World::from)).collect();
+        let planets = (1..)
+            .zip(&worlds)
+            .filter(|(id, w)| *id == HERE || w.gone.is_none())
+            .map(|(id, w)| (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false }))
+            .collect();
+        Dialling { world: GateWorld::default(), planets, worlds, outcome: None, cues: Vec::with_capacity(CUES * 2) }
+    }
+    /// How many worlds the book has.
+    pub fn count(&self) -> u32 {
+        self.worlds.len() as u32
+    }
+    /// A world of the book, by its planet's number.
+    pub fn world(&self, planet: u32) -> Option<&World> {
+        self.worlds.get(planet.checked_sub(1)? as usize)
     }
     /// A planet's seed, and the planet of a seed.
     pub fn seed_of(&self, planet: u32) -> Option<u32> {
-        self.seeds.get(planet.checked_sub(1)? as usize).copied()
+        self.world(planet).map(|w| w.seed)
     }
     pub fn planet(&self, id: u32) -> Option<&PlanetInfo> {
         self.planets.get(&id)
@@ -58,6 +89,10 @@ impl Dialling {
         let ctx = StepContext { now, planets: &self.planets, timings: &TIMINGS, find_hidden: None };
         let result = step(&self.world, event, &ctx);
         self.world = result.world;
+        self.cues.extend(result.cues);
+        if self.cues.len() > CUES {
+            self.cues.drain(..self.cues.len() - CUES);
+        }
         self.outcome = Some(result.outcome);
         result.outcome
     }
@@ -101,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_world_of_the_book_dialled_opens() {
-        let mut d = Dialling::new(3000, &BOOK);
+        let mut d = Dialling::new(3000);
         assert_eq!(d.seed_of(HERE), Some(3000));
         assert!(d.seed_of(2).is_some());
         assert_eq!(d.gate(HERE).map(|g| g.phase), Some(GatePhase::Idle));
@@ -117,5 +152,20 @@ mod tests {
         assert!(seen.contains(&GatePhase::Opening) && seen.contains(&GatePhase::Open), "{seen:?}");
         // (The other end is dialled to: its gate is another's.)
         assert_eq!(d.gate(2).and_then(|g| g.peer), Some(HERE));
+    }
+
+    #[test]
+    fn the_book_is_today_s_canon_worlds_with_the_one_one_is_on() {
+        let d = Dialling::new(3000);
+        assert_eq!(d.world(HERE).map(|w| (w.name.as_str(), w.poo)), Some(("World 3000", rules::glyphs::OWN_ORIGIN)));
+        assert_eq!(d.count() as usize, CANON.len() + 1);
+        assert_eq!(d.world(2).map(|w| w.name.as_str()), Some("Earth"));
+        // (On a canon world, it is that one, not twice.)
+        let abydos = CANON.iter().find(|c| c.name == "Abydos").expect("Abydos");
+        let there = Dialling::new(abydos.seed);
+        assert_eq!((there.world(HERE).map(|w| w.address.as_str()), there.count() as usize), (Some("aGOfLd"), CANON.len()));
+        // (A gone gate is not there to answer.)
+        let gone = (1..=d.count()).find(|id| d.world(*id).is_some_and(|w| w.gone.is_some())).expect("a gone one");
+        assert!(d.planet(gone).is_none() && d.planet(2).is_some());
     }
 }

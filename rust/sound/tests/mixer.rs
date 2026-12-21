@@ -1,0 +1,115 @@
+use std::sync::Arc;
+
+use base::glam::Vec3;
+use sound::clips::Clips;
+use sound::ears::{Ears, HEADS, Layout};
+use sound::loudness::{Ear, Range};
+use sound::made::{Drive, Gen, Leaves, Sea, Surf, Wind};
+use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides};
+use sound::render::{band, channel, level, longest_gap, render, worst_click};
+use sound::{BLOCK, RATE};
+
+fn mixer(ears: Ears) -> Mixer {
+    Mixer::new(ears, RATE, Arc::new(Clips::default()))
+}
+fn wind(seed: u32) -> Gen {
+    Gen::Wind(Wind::new(seed, 8.0))
+}
+fn at(dir: Vec3) -> Placing {
+    Placing { dir, gain: 1.0, ..HERE }
+}
+
+#[test]
+fn headphones_hear_a_sound_on_the_right_first_and_louder_there() {
+    let mut m = mixer(Ears::Headphones(HEADS[1]));
+    m.order(Order::Start(0, Gen::Leaves(Leaves::new(3, 10.0, RATE)), at(Vec3::X)));
+    let pcm = render(&mut m, 2.0, |_, _| {});
+    let (l, r) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
+    let (hl, hr) = (band(&l, 3000.0, 10000.0, RATE), band(&r, 3000.0, 10000.0, RATE));
+    assert!(hr - hl > 8.0, "highs right {hr:.1} left {hl:.1}");
+    // (The left ear late by some 0.6 ms: where the two match best.)
+    let lag = (0..60).max_by(|a, b| corr(&r, &l, *a).total_cmp(&corr(&r, &l, *b))).unwrap_or(0);
+    assert!((20..40).contains(&lag), "left late by {lag} samples");
+}
+fn corr(a: &[f32], b: &[f32], lag: usize) -> f32 {
+    a[48000..90000].iter().zip(&b[48000 + lag..90000 + lag]).map(|(x, y)| x * y).sum()
+}
+
+#[test]
+fn speakers_place_a_point_between_the_two_nearest_and_lows_go_to_the_deep_one() {
+    let mut m = mixer(Ears::Speakers(Layout::Seven1));
+    m.order(Order::Start(0, wind(1), Placing { lfe: 1.0, ..at(Vec3::new(-0.6, 0.0, -0.8)) }));
+    let pcm = render(&mut m, 2.0, |_, _| {});
+    let levels: Vec<f32> = (0..8).map(|c| level(&channel(&pcm, 8, c))).collect();
+    let most = (0..8).filter(|c| *c != 3).max_by(|a, b| levels[*a].total_cmp(&levels[*b])).unwrap_or(0);
+    assert_eq!(most, 4, "back left loudest: {levels:?}");
+    let deep = channel(&pcm, 8, 3);
+    assert!(band(&deep, 400.0, 4000.0, RATE) < band(&deep, 20.0, 100.0, RATE) - 20.0, "the deep channel holds lows alone");
+    let mut s = mixer(Ears::Speakers(Layout::Stereo));
+    s.order(Order::Start(0, wind(1), at(Vec3::Z)));
+    let pcm = render(&mut s, 2.0, |_, _| {});
+    assert!((level(&channel(&pcm, 2, 0)) - level(&channel(&pcm, 2, 1))).abs() < 0.5, "ahead: even");
+}
+
+#[test]
+fn a_huge_sound_is_loud_and_then_the_ear_is_used_to_it() {
+    let mut ear = Ear::new(Range::Normal);
+    let leaf = ear.out(25.0);
+    let kawoosh = ear.out(110.0);
+    assert!(kawoosh - leaf > 25.0 && kawoosh <= sound::loudness::CEILING, "{leaf} {kawoosh}");
+    for _ in 0..100 {
+        ear.hear(110.0, 0.1);
+    }
+    assert!(ear.out(25.0) < -60.0, "a wood faint after: {}", ear.out(25.0));
+    for _ in 0..600 {
+        ear.hear(25.0, 0.1);
+    }
+    assert!((ear.out(25.0) - leaf).abs() < 1.0, "and heard again in a minute");
+    let night = Ear::new(Range::Night);
+    assert!(night.out(90.0) - night.out(40.0) < ear.out(90.0) - ear.out(40.0) + 1.0 && night.out(70.0) - night.out(40.0) < 18.0);
+}
+
+/// Every point, every bed, the echoes: a minute of it takes under 5 % of a core, and has no gap and no click.
+#[test]
+fn a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core() {
+    for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Seven1)] {
+        // (The best of two: three sessions share this machine.)
+        let took = (0..2).map(|_| full_minute(ears)).fold(f32::MAX, f32::min);
+        let most = if cfg!(debug_assertions) { 30.0 } else { 3.0 };
+        assert!(took < most, "{ears:?}: a minute in {took:.2} s");
+    }
+}
+fn full_minute(ears: Ears) -> f32 {
+    {
+        let mut m = mixer(ears);
+        for i in 0..POINTS {
+            let a = i as f32 * 0.7;
+            m.order(Order::Start(i, Gen::Wind(Wind::new(i as u32 + 1, 5.0)), Placing { send: 0.3, lfe: 0.1, ..at(Vec3::new(a.sin(), 0.1, a.cos())) }));
+        }
+        for b in 0..8 {
+            let gens: [Gen; STREAMS] =
+                std::array::from_fn(|k| if b % 2 == 0 { Gen::Sea(Sea::new((b * 4 + k) as u32, 9.0, RATE)) } else { Gen::Surf(Surf::new((b * 4 + k) as u32, 8.0, 0.5)) });
+            let sides = std::array::from_fn(|k| (Vec3::new((k as f32).sin(), 0.0, (k as f32).cos()), 0.5));
+            m.order(Order::Bed(b, gens, Sides { sides, spread: 0.3, gain: 0.3, cut: 8000.0, send: 0.2, lfe: 0.1 }));
+        }
+        let mut room = sound::echoes::OPEN;
+        room.tail = 1.5;
+        room.tail_gain = 0.3;
+        m.order(Order::Room(room));
+        let start = std::time::Instant::now();
+        let pcm = render(&mut m, 60.0, |m, t| {
+            let q = base::glam::Quat::from_rotation_y(t * 0.8);
+            m.order(Order::Head(q));
+            m.order(Order::Drive(0, Drive { a: 5.0 + t.sin(), b: 0.0 }));
+        });
+        let took = start.elapsed().as_secs_f32();
+        let ch = ears.channels();
+        assert!(pcm.iter().all(|v| v.is_finite()));
+        for c in 0..ch.min(2) {
+            let x = channel(&pcm, ch, c);
+            assert!(longest_gap(&x[BLOCK * 400..], RATE) < 0.01, "a gap in {c}");
+            assert!(worst_click(&x) < 40.0, "a click in {c}: {}", worst_click(&x));
+        }
+        took
+    }
+}

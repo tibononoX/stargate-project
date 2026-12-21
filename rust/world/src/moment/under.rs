@@ -13,11 +13,20 @@ use crate::pieces::nodes::{GRID, LEAF, across};
 use crate::tiles::{LEVELS, TileKey};
 use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
 
-/// What today's options are told as, till there are some: how near the ground's textures are read, m; its grass's and its woods' reach; its stones' depth.
-const NEAR_GROUND: [f32; 2] = [130.0, 235.0];
-const GRASS: f32 = 750.0;
-const TREES: f64 = 6500.0;
-const PARALLAX: f32 = 10.0;
+/// How far what is drawn near reaches, as the player's graphics set it (High at first, today's numbers): where the ground's textures fade out, m;
+/// its grass's and its woods' reach, m; its stones' depth, m.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reach {
+    pub near: [f32; 2],
+    pub grass: f32,
+    pub trees: f64,
+    pub parallax: f32,
+}
+impl Default for Reach {
+    fn default() -> Reach {
+        Reach { near: [130.0, 235.0], grass: 750.0, trees: 6500.0, parallax: 10.0 }
+    }
+}
 /// Under so high over the ground, m (a world without water: the second), the textures are laid wherever a pixel is under so wide there; over it, a little past
 /// their reach.
 const LOW: [f64; 2] = [700.0, 3000.0];
@@ -42,12 +51,13 @@ pub struct Under {
     meadow: super::meadow::Meadow,
     /// The world's own time, s: what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
+    pub reach: Reach,
 }
 impl Under {
     pub fn new(place: Arc<Placed>) -> Under {
         let reader = Ground::new(place.mapped.map.size);
         let paint = super::things::Paint::of(&place);
-        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES], paint, meadow: Default::default(), time: 0.0 }
+        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES], paint, meadow: Default::default(), time: 0.0, reach: Reach::default() }
     }
     pub fn radius(&self) -> f64 {
         self.place.globe.radius
@@ -99,10 +109,11 @@ impl Under {
         self.meadow.give(&self.place, at, v, (self.time, self.high), f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
-        (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, GRASS, V2::new(NEAR_GROUND[0], NEAR_GROUND[1]), PARALLAX);
+        let o = self.reach;
+        (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, o.grass, V2::new(o.near[0], o.near[1]), o.parallax);
         let low = high < LOW[usize::from(self.dry())];
-        f.u_nearTo = if low { LAID * v.across as f32 / (0.7 * 2.0 * v.wide) } else { 1.25 * NEAR_GROUND[1] };
-        f.u_treesTo = if aloft.is_some() && high >= TREES { 0.0 } else { TREES as f32 };
+        f.u_nearTo = if low { LAID * v.across as f32 / (0.7 * 2.0 * v.wide) } else { 1.25 * o.near[1] };
+        f.u_treesTo = if aloft.is_some() && high >= o.trees { 0.0 } else { o.trees as f32 };
         let km = r / 1000.0;
         f.u_mapFocus = three(aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r)));
         let reach: [f32; LEVELS as usize] = core::array::from_fn(|l| (reach_of(l as u32 + 1, km) / NONE * squares.reach) as f32);

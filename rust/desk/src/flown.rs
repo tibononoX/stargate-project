@@ -70,6 +70,10 @@ pub struct Flown {
     pub bare: bool,
     /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
     pub crowns_told: bool,
+    /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
+    pub motion: f64,
+    /// How fine the land is drawn, as the player's graphics set it.
+    detail: Detail,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -96,12 +100,12 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
-        self.over.land = Land::new(self.over.place(), Detail::default());
+        self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         if let Some(g) = &self.over.light.galaxy {
@@ -112,6 +116,21 @@ impl Flown {
     /// So many hours of its clock later.
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;
+    }
+    /// Its clock's pace: so many of its seconds a second of ours (0: held).
+    pub fn paced(&mut self, pace: f64) {
+        self.pace = pace;
+    }
+    /// Its view so wide, from its left edge to its right, degrees.
+    pub fn widen(&mut self, degrees: f32) {
+        self.wide = (degrees / 2.0).to_radians().tan();
+    }
+    /// Its land drawn so fine from now on: made again round one.
+    pub fn detailed(&mut self, d: Detail) {
+        if d != self.detail {
+            self.detail = d;
+            self.over.land = Land::new(self.over.place(), d);
+        }
     }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
@@ -137,6 +156,13 @@ impl Flown {
         let body = self.at;
         if let (true, Some(eye)) = (self.walks && !self.seated, self.walking.drawn) {
             self.at = eye;
+            // (The DHD used by hand: the camera over its dial, or turned a little after the mouse.)
+            if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
+                let (chart, r) = (self.over.under.chart, self.over.radius());
+                let [yaw, pitch] = h.turned();
+                (self.at.yaw, self.at.pitch) = (self.at.yaw + yaw, self.at.pitch + pitch);
+                self.at = h.over(|p| chart.way(p, r)).unwrap_or(self.at);
+            }
         }
         let there = self.seen_beat(card, pool, scene, encoder, s);
         self.at = body;

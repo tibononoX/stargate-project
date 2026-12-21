@@ -52,6 +52,14 @@ impl Scene {
     }
     /// This frame seen a hair aside from the last (`smooth`): the eye's ways told again so, the land's and the sky's alike, and its smoothing told where
     /// the last frame stood.
+    /// By how much of the window's half width and height the frame to come is seen aside, its edges smoothed over several frames (none: they
+    /// are not): what draws by a view of its own shifts it so (`packet::eye::shifted`).
+    pub fn shaken(&self) -> [f32; 2] {
+        if self.aside.standing.and_then(|s| s.stood).is_none() {
+            return [0.0; 2];
+        }
+        self.aside.smooth.ahead(self.pictures.size)
+    }
     fn aside(&mut self, queue: &wgpu::Queue) {
         let Some(s) = self.aside.standing else { return };
         let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);

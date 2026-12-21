@@ -25,7 +25,7 @@ Door sum: `8628dcfd`
 
 ## In and out
 
-In: the gate's passage and what shows of its opening, the world's clock and the frames' own, how the gate is seen. Out: the picture drawn, the sheet in the things' pass.
+In: the gate's passage and what shows of its opening, the world's clock and the frames' own, how the gate is seen. Out: the picture drawn; the sheet, its depth first, and the kawoosh laid on the view in the "through" pass, after the trees and the sky (2026-12-21: drawn with the things, before them, the woods and the sky covered the kawoosh and the trees behind the sheet were cut by its depth).
 
 ## How it is built
 

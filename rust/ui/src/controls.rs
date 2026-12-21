@@ -1,0 +1,214 @@
+//! Every key, button and stick the game reads, in one list (the Controls page): the binds of `sim` (on foot, flying, the jumper's buttons) and the
+//! game's own keys beside them; each place a key or a stick is bound to is a `Slot`, read and set the same way, named as the player says it.
+use sim::binds::{AxisBind, Binds, Key, Press, Source};
+
+/// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
+pub const OWN: [&str; 4] = ["Use", "Change the view", "Star map", "Address book"];
+/// Their keys at first: today's game's.
+pub const OWN_KEYS: [&str; 4] = ["KeyF", "KeyV", "KeyM", "KeyH"];
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Controls {
+    pub binds: Binds,
+    pub own: [Key; 4],
+    /// How fast the mouse turns one's head, beside the game's own (1).
+    pub look: f32,
+}
+impl Default for Controls {
+    fn default() -> Controls {
+        Controls { binds: Binds::default(), own: OWN_KEYS.map(Key::of), look: 1.0 }
+    }
+}
+
+/// A place a key, a button or a stick is bound to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    Foot(usize),
+    Own(usize),
+    /// A pair of keys or buttons on an axis: its bind, the plus one or the minus one.
+    AxisKey {
+        axis: usize,
+        bind: usize,
+        plus: bool,
+    },
+    /// A stick's axis, or the mouse's.
+    Axis {
+        axis: usize,
+        bind: usize,
+    },
+    Button {
+        button: usize,
+        index: usize,
+    },
+}
+
+/// What a slot holds.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Bound {
+    Press(Press),
+    Source(Source),
+}
+
+pub struct Row {
+    pub group: &'static str,
+    pub name: &'static str,
+    pub slots: Vec<Slot>,
+}
+
+pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint", "Walk", "Jump", "Crouch"];
+/// The flight's axes, as the list names them: what the minus way does, then the plus.
+pub const AXES: [&str; 6] = ["Throttle (back, forward)", "Sideways (left, right)", "Down, up", "Turn (left, right)", "Nose (down, up)", "Roll (left, right)"];
+pub const BUTTONS: [&str; 7] = ["Power", "Flight mode", "Reverse", "Lights", "Ramp", "Leave the seat (held)", "Look round"];
+
+/// The rows of the list, in the order it shows them.
+pub fn rows(c: &Controls) -> Vec<Row> {
+    let mut rows: Vec<Row> = OWN.iter().enumerate().map(|(i, name)| Row { group: "Anywhere", name, slots: vec![Slot::Own(i)] }).collect();
+    rows.extend(FOOT.iter().enumerate().map(|(i, name)| Row { group: "On foot", name, slots: vec![Slot::Foot(i)] }));
+    for (axis, name) in AXES.iter().enumerate() {
+        let slots = c.binds.axes[axis]
+            .iter()
+            .enumerate()
+            .flat_map(|(bind, b)| match b {
+                AxisBind::Keys(..) => vec![Slot::AxisKey { axis, bind, plus: false }, Slot::AxisKey { axis, bind, plus: true }],
+                AxisBind::Axis(..) => vec![Slot::Axis { axis, bind }],
+            })
+            .collect();
+        rows.push(Row { group: "Flying the jumper", name, slots });
+    }
+    for (button, name) in BUTTONS.iter().enumerate() {
+        let n = c.binds.buttons[button].len().max(1);
+        rows.push(Row { group: "In the jumper", name, slots: (0..n + 1).map(|index| Slot::Button { button, index }).collect() });
+    }
+    rows
+}
+
+fn foot_key(c: &mut Controls, i: usize) -> Option<&mut Key> {
+    let f = &mut c.binds.foot;
+    [&mut f.forward, &mut f.back, &mut f.left, &mut f.right, &mut f.sprint, &mut f.walk, &mut f.jump, &mut f.crouch].into_iter().nth(i)
+}
+
+/// What a slot holds (none: nothing yet).
+pub fn get(c: &Controls, s: Slot) -> Option<Bound> {
+    match s {
+        Slot::Foot(i) => {
+            let f = &c.binds.foot;
+            [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch].get(i).map(|k| Bound::Press(Press::Key(*k)))
+        }
+        Slot::Own(i) => c.own.get(i).map(|k| Bound::Press(Press::Key(*k))),
+        Slot::AxisKey { axis, bind, plus } => match c.binds.axes.get(axis)?.get(bind)? {
+            AxisBind::Keys(minus, p) => if plus { p } else { minus }.clone().map(Bound::Press),
+            AxisBind::Axis(..) => None,
+        },
+        Slot::Axis { axis, bind } => match c.binds.axes.get(axis)?.get(bind)? {
+            AxisBind::Axis(source, _) => Some(Bound::Source(source.clone())),
+            AxisBind::Keys(..) => None,
+        },
+        Slot::Button { button, index } => c.binds.buttons.get(button)?.get(index).cloned().map(Bound::Press),
+    }
+}
+
+/// Puts `b` in the slot, or empties it (none). What cannot go there (a stick for a key, a button where a key alone is read) is left out.
+pub fn set(c: &mut Controls, s: Slot, b: Option<Bound>) {
+    match (s, b) {
+        (Slot::Foot(i), Some(Bound::Press(Press::Key(k)))) => {
+            if let Some(f) = foot_key(c, i) {
+                *f = k;
+            }
+        }
+        (Slot::Own(i), Some(Bound::Press(Press::Key(k)))) => {
+            if let Some(o) = c.own.get_mut(i) {
+                *o = k;
+            }
+        }
+        (Slot::AxisKey { axis, bind, plus }, b) => {
+            if let Some(AxisBind::Keys(minus, p)) = c.binds.axes.get_mut(axis).and_then(|a| a.get_mut(bind)) {
+                let press = match b {
+                    Some(Bound::Press(p)) => Some(p),
+                    None => None,
+                    Some(Bound::Source(_)) => return,
+                };
+                *(if plus { p } else { minus }) = press;
+            }
+        }
+        (Slot::Axis { axis, bind }, Some(Bound::Source(source))) => {
+            if let Some(AxisBind::Axis(s, _)) = c.binds.axes.get_mut(axis).and_then(|a| a.get_mut(bind)) {
+                *s = source;
+            }
+        }
+        (Slot::Button { button, index }, b) => {
+            let Some(list) = c.binds.buttons.get_mut(button) else { return };
+            match b {
+                Some(Bound::Press(p)) if index < list.len() => list[index] = p,
+                Some(Bound::Press(p)) => list.push(p),
+                None if index < list.len() => drop(list.remove(index)),
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A key's name as it is written on it: `KeyW` W, `ShiftLeft` Left Shift.
+pub fn key_name(k: &Key) -> String {
+    let code = k.code();
+    if let Some(l) = code.strip_prefix("Key").or(code.strip_prefix("Digit")) {
+        return l.into();
+    }
+    for (side, word) in [("Left", "Left "), ("Right", "Right ")] {
+        if let Some(what) = code.strip_suffix(side) {
+            let what = match what {
+                "Control" => "Ctrl",
+                "Meta" => "Windows",
+                w => w,
+            };
+            return format!("{word}{what}");
+        }
+    }
+    match code {
+        "ArrowUp" => "Up".into(),
+        "ArrowDown" => "Down".into(),
+        "ArrowLeft" => "Left".into(),
+        "ArrowRight" => "Right".into(),
+        "Escape" => "Esc".into(),
+        c if c.starts_with("Numpad") => format!("Pad {}", &c[6..]),
+        c => c.into(),
+    }
+}
+
+/// A controller's buttons, as laid out on the standard one (an Xbox controller).
+pub const PAD_BUTTONS: [&str; 17] =
+    ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "Left stick in", "Right stick in", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Guide"];
+pub const PAD_AXES: [&str; 4] = ["Left stick across", "Left stick up and down", "Right stick across", "Right stick up and down"];
+
+pub fn bound_name(b: &Bound) -> String {
+    let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
+    match b {
+        Bound::Press(Press::Key(k)) => key_name(k),
+        Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), PAD_BUTTONS.get(*i).map_or_else(|| format!("Button {}", i + 1), |n| (*n).into())),
+        Bound::Source(Source::MouseX) => "Mouse across".into(),
+        Bound::Source(Source::MouseY) => "Mouse up and down".into(),
+        Bound::Source(Source::Axis(d, i)) => format!("{}{}", device(d), PAD_AXES.get(*i).map_or_else(|| format!("Axis {}", i + 1), |n| (*n).into())),
+    }
+}
+
+/// Whether a slot takes a stick (else a key or a button).
+pub fn takes_axis(s: Slot) -> bool {
+    matches!(s, Slot::Axis { .. })
+}
+/// Whether a slot takes a key alone (on foot, the game's own).
+pub fn keys_alone(s: Slot) -> bool {
+    matches!(s, Slot::Foot(_) | Slot::Own(_))
+}
+
+/// The dead zone and the curve of every controller's stick, as the first one has them.
+pub fn sticks(c: &Controls) -> (f64, f64) {
+    c.binds.axes.iter().flatten().find_map(|b| if let AxisBind::Axis(Source::Axis(..), t) = b { Some((t.dead, t.curve)) } else { None }).unwrap_or((sim::binds::DEAD[1], 0.0))
+}
+/// The dead zone and the curve set on every controller's stick.
+pub fn set_sticks(c: &mut Controls, dead: f64, curve: f64) {
+    for b in c.binds.axes.iter_mut().flatten() {
+        if let AxisBind::Axis(Source::Axis(..), t) = b {
+            (t.dead, t.curve) = (dead, curve);
+        }
+    }
+}

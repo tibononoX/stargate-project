@@ -12,6 +12,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
   --weigh=near.living   what each of its functions costs its compiler, no window
+  --quiet           no sound played
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
@@ -19,6 +20,10 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
+  --walk            on foot from the start (F6)
+  --camera=eyes     on foot, seen so: near, middle, far (behind him), eyes
+  --open=options:sound   a screen open from the start: paused, options:<game, graphics, sound, controls, interface>, map:<planet, system, galaxy>
+  --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --logs=<folder>   where reports of faults are written; without it logs/
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
   --from=0,12,60,0,5  from there: east and south of its gate, up, m; turned left and down, degrees
@@ -47,6 +52,7 @@ pub struct Told {
     pub full: bool,
     pub free: bool,
     pub lose: bool,
+    pub quiet: bool,
     pub shot: Option<String>,
     pub time: Option<usize>,
     pub live: Option<Which>,
@@ -77,6 +83,14 @@ pub struct Told {
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
     pub eye: Option<Vec<f32>>,
+    /// Where it is kept in `resume.txt`: none, not; true, it starts from there.
+    pub resume: Option<bool>,
+    pub walk: bool,
+    /// The view on foot, of `sim::rig::View::ALL`.
+    pub camera: Option<usize>,
+    pub open: Option<ui::Shown>,
+    /// What it started from, put to work once its world is open.
+    pub resumed: Option<crate::resume::Resume>,
 }
 /// How the card is spoken to.
 #[derive(Clone, Copy, Default)]
@@ -89,7 +103,7 @@ pub struct By {
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
-fn which(named: &str) -> Option<Which> {
+pub(crate) fn which(named: &str) -> Option<Which> {
     match named.split_once(',') {
         None => Some(Which::gate(named.parse().ok()?)),
         Some((seed, body)) => Which::named(seed.parse().ok()?, body),
@@ -111,11 +125,16 @@ impl Told {
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
+                "--quiet" => t.quiet = true,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
+                "--walk" => t.walk = true,
+                "--camera" => t.camera = Some(crate::resume::VIEWS.iter().position(|v| *v == value).ok_or_else(wrong)?),
+                "--open" => t.open = Some(crate::resume::shown_of(value).ok_or_else(wrong)?),
+                "--resume" => t.resume = Some(value != "new"),
                 "--logs" => t.logs = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => {

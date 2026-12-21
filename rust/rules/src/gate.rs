@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::address::PlanetInfo;
-use crate::glyphs::{GlyphId, glyph_by_id, ring_angle};
+use crate::glyphs::GlyphId;
 use crate::timings::Timings;
 use run::Run;
 
@@ -233,11 +233,10 @@ pub fn next_wake_at(world: &GateWorld) -> Option<f64> {
     world.gates.values().filter_map(earliest_deadline).map(|d| d.0).min_by(f64::total_cmp)
 }
 
-fn home_angle(planet: &PlanetInfo) -> f64 {
-    glyph_by_id(planet.poo).map_or(0.0, ring_angle)
-}
+/// The ring at rest: the gate's point of origin on top (`ring`).
+const HOME: f64 = 0.0;
 pub fn resting_gate(planet: &PlanetInfo) -> GateState {
-    let home = home_angle(planet);
+    let home = HOME;
     GateState {
         planet_id: planet.id,
         phase: GatePhase::Idle,
@@ -287,10 +286,10 @@ pub fn step(world: &GateWorld, event: &GateEvent, ctx: &StepContext) -> StepResu
     run.result(outcome)
 }
 
-fn is_at_rest(gate: &GateState, planet: &PlanetInfo, now: f64) -> bool {
+fn is_at_rest(gate: &GateState, now: f64) -> bool {
     let shut = gate.iris.is_some_and(|i| i.closed || i.moving_until.is_some());
     let auto = !gate.queued.is_empty() || gate.auto || gate.auto_at.is_some() || gate.aborting;
     let timed = gate.timeout_at.is_some() || gate.until.is_some();
-    let home = gate.ring.to == home_angle(planet) && now >= gate.ring.started_at + gate.ring.duration_ms;
+    let home = gate.ring.to == HOME && now >= gate.ring.started_at + gate.ring.duration_ms;
     gate.phase == GatePhase::Idle && !timed && !shut && !auto && home
 }

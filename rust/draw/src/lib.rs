@@ -25,6 +25,7 @@ pub mod programs;
 pub mod specks;
 pub mod rings;
 pub mod scene;
+pub mod screens;
 pub mod shade;
 pub mod smooth;
 pub mod tables;

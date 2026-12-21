@@ -1,0 +1,126 @@
+use sim::binds::{Key, Press};
+use ui::controls::{self, Bound, Controls, Slot};
+use ui::settings::{Clock, Level, Settings};
+use ui::stored::Stored;
+use ui::{Here, Input, Page, Screens, Shown};
+
+fn pressed(s: &mut Screens, code: &str, t: f64) -> ui::Asked {
+    let mut i = Input { size: [1920, 1080], time: t, keys: vec![(Key::of(code), true), (Key::of(code), false)], ..Input::default() };
+    s.frame(&mut i, &Here::default()).1
+}
+fn idle(s: &mut Screens, t: f64) -> (usize, ui::Asked) {
+    let mut i = Input { size: [1920, 1080], time: t, ..Input::default() };
+    let (shapes, asked) = s.frame(&mut i, &Here::default());
+    (shapes.runs.len(), asked)
+}
+
+#[test]
+fn settings_are_written_and_read_again() {
+    let mut s = Settings::default();
+    s.game.clock = Clock::Sixty;
+    s.graphics.at(Level::Low);
+    s.sound.kinds[2] = 0.25;
+    let mut c = s.controls.controls();
+    controls::set(&mut c, Slot::Foot(0), Some(Bound::Press(Press::Key(Key::of("ArrowUp")))));
+    controls::set(&mut c, Slot::Button { button: 0, index: 2 }, Some(Bound::Press(Press::Button(Some("Its stick".into()), 7))));
+    s.controls = Stored::from(&c);
+    let again = Settings::read(&s.written());
+    assert_eq!(again, s);
+    assert_eq!(again.controls.controls(), c);
+    // (What a file cannot say is the default; what is out of bounds, brought in.)
+    assert_eq!(Settings::read("not json"), Settings::default());
+    assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
+}
+
+#[test]
+fn every_slot_is_read_and_set_the_same_way() {
+    let mut c = Controls::default();
+    let rows = controls::rows(&c);
+    assert!(rows.len() >= 3 + 8 + 6 + 7);
+    for row in &rows {
+        for s in &row.slots {
+            let was = controls::get(&c, *s);
+            if let Some(b) = was.clone() {
+                controls::set(&mut c, *s, Some(b));
+                assert_eq!(controls::get(&c, *s), was, "{} {s:?}", row.name);
+            }
+        }
+    }
+    assert_eq!(c, Controls::default());
+    assert_eq!(controls::key_name(&Key::of("ShiftLeft")), "Left Shift");
+    assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
+}
+
+#[test]
+fn esc_opens_the_menu_and_shuts_it() {
+    let mut s = Screens::new(Settings::default(), false);
+    assert_eq!(idle(&mut s, 0.0).0, 0, "nothing shown, nothing drawn");
+    assert!(pressed(&mut s, "Escape", 0.01).holds);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    let (runs, asked) = idle(&mut s, 0.5);
+    assert!(runs > 0 && asked.holds);
+    s.show(Some(Shown::Options(Page::Graphics)));
+    idle(&mut s, 0.6);
+    pressed(&mut s, "Escape", 0.7);
+    assert_eq!(s.shown, Some(Shown::Paused), "Esc goes back a step");
+    pressed(&mut s, "Escape", 0.8);
+    assert_eq!(s.shown, None);
+    // (Shut, but drawn until it is switched off.)
+    assert!(idle(&mut s, 0.85).0 > 0);
+    assert_eq!(idle(&mut s, 1.2).0, 0);
+    // (The map's key opens the map; the developer's panel is not there in a game for players.)
+    pressed(&mut s, "KeyM", 1.3);
+    assert!(matches!(s.shown, Some(Shown::Map(_))));
+    pressed(&mut s, "KeyM", 1.4);
+    pressed(&mut s, "F3", 1.5);
+    assert_eq!((s.shown, s.dev.0), (None, false));
+}
+
+#[test]
+fn the_menus_open_at_once_without_motion() {
+    let mut settings = Settings::default();
+    settings.game.motion = 0.0;
+    let mut s = Screens::new(settings, true);
+    pressed(&mut s, "Escape", 0.0);
+    pressed(&mut s, "Escape", 0.001);
+    assert_eq!(idle(&mut s, 0.002).0, 0, "shut at once");
+    pressed(&mut s, "F3", 0.01);
+    assert!(s.dev.0 && idle(&mut s, 0.02).0 > 0);
+}
+
+#[test]
+fn options_is_opened_by_a_click() {
+    const SIZE: [u32; 2] = [1920, 1080];
+    let mut s = Screens::new(Settings::default(), false);
+    s.show(Some(Shown::Paused));
+    let mut t = 0.0;
+    let at = |s: &mut Screens, t: &mut f64, pointer: [f32; 2], clicks: Vec<(usize, bool)>| {
+        *t += 0.05;
+        let mut i = Input { size: SIZE, time: *t, pointer: Some(pointer), clicks, ..Input::default() };
+        s.frame(&mut i, &Here::default());
+    };
+    for _ in 0..20 {
+        at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+    }
+    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it, till the options come.)
+    let ppp = ui::look::pixels_per_point(SIZE);
+    let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
+    let mut y = 0.0;
+    while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
+        if s.shown.is_none() {
+            s.show(Some(Shown::Paused));
+            for _ in 0..20 {
+                at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+            }
+        }
+        at(&mut s, &mut t, [x, y], Vec::new());
+        at(&mut s, &mut t, [x, y], vec![(0, true)]);
+        at(&mut s, &mut t, [x, y], vec![(0, false)]);
+        y += 6.0;
+    }
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "a click on Options opens them");
+    for _ in 0..20 {
+        at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+    }
+    assert!(matches!((s.shown, s.drawn()), (Some(Shown::Options(_)), Some(Shown::Options(_)))), "and they are drawn, and stay");
+}

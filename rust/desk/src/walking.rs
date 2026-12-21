@@ -33,10 +33,12 @@ pub struct Walking {
     pub drawn: Option<At>,
     /// His head through his eyes (today's `bob.ts`).
     bob: Option<Bob>,
+    /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
+    pub motion: f64,
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0 }
     }
 }
 impl Walking {
@@ -116,7 +118,7 @@ impl Walking {
         let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
         let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
-        let e = if self.view == View::Eyes { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB) } else { eye_for(rig, &RIG, &earth, false, None) };
+        let e = if self.view == View::Eyes { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &RIG, &earth, false, None) };
         self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
         At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
     }

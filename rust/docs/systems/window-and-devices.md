@@ -2,7 +2,7 @@
 
 ## Job
 
-The program itself: what it is told, its window, its keys, its card, its files, a lost card met.
+The program itself: what it is told, its window, its keys, its card, its files, a lost card met; its sound device, lost and found again.
 **Not its job**: what is drawn (`draw`); benches ([benches and pictures](benches-and-pictures.md)).
 
 ## Owns
@@ -15,18 +15,24 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
 - `desk/src/files.rs`
+- `desk/src/screened.rs`
+- `desk/src/whereabouts.rs`
+- `desk/src/pads.rs`
+- `desk/src/heard.rs`
+- `desk/src/caught.rs`
+- `desk/src/resume.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key; `building`: the build's toast), `whereabouts::here_of` (the map told the world's seed, the body whose pull holds one, the scene's moment), `whereabouts::fits` (the map's level that fits); `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand or the address book (its key: the player's fourth own key, H); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
 
-Door sum: `675eeb06`
+Door sum: `f7adea3b`
 
 ## In and out
 
-`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window: the keys are said as it starts.
+`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window, plays with the settings of `settings.json` and Esc opens its menu: the keys are said as it starts.
 
 ## How it is built
 
@@ -34,16 +40,17 @@ Each beat of the window: the profiler's clock, a lost card, the keys, the files 
 
 ## What is modular
 
-An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`. Another device (pads, sound): a file of its own here.
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device: a file of its own here, as the pads (`pads.rs`) and the sound (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
 
 ## What must hold
 
 - What is told and not known is refused: `what_is_not_known_is_refused`.
+- Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.
 
 ## Why so
 
-winit (Apache) for the window; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
+winit (Apache) for the window; gilrs (MIT or Apache) for the pads, read the same way through XInput and the others, laid out as the browsers' standard pad; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
 the old one takes a minute where it takes six seconds.
 
 ## Cost

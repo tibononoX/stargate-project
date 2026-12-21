@@ -9,6 +9,8 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 
 - `desk/src/dialling.rs`
 - `desk/src/dialled.rs`
+- `desk/src/dhd_hand.rs`
+- `desk/src/booked.rs`
 - `sim/src/gating.rs`
 - `sim/src/gating/motion.rs`
 - `sim/src/dhd_use.rs`
@@ -19,9 +21,9 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
 
-**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `light`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`, `count`, `world`; its last `cues`, heard by [what is heard](what-is-heard.md)), `World` (`of`: a seed's world, canon's or its own; its name, address, point of origin, a gone gate and why, what the game says of it), `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `press_part`, `light`; `pick`, `lit_planet`: the address picked in the book, lit on the DHD), `EVERY`; `desk::booked`: `book_of`, `picked` (the book as the screens show it, each world known by its seed, the route to it); `desk::dhd_hand`: `Hand` (`beat`, `leave`, `frees_mouse`; `book`, `book_key`, `shut_book`: the address book as today's opens and shuts it, `over`: the camera over the dial, `turned`: the view after the mouse; its `pointer`), `Told`, `Pointer`, `view_axes` (the eye's own right, up and back from its yaw, pitch and roll: what the jumper, the kawoosh and the horizon are drawn by, not the moment's `Seen::axes`, the chart's own); `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `4dc813e6`
+Door sum: `420ba084`
 
 ## In and out
 
@@ -54,4 +56,4 @@ Sums each frame; no memory asked but the DHD's look (a short list).
 
 ## State
 
-Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. The chevrons' light on the land is there, dimmed; with the horizon's own (the default look's, till it is measured); not yet: a server.
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F): through one's eyes, what is in the middle of the view; tapped beside it from behind him, the camera over the dial and the mouse freed to click its keys and dome; held, the mouse freed where one is, the view following it a little (`dhd_hand.rs`, 2026-12-21; reach told from his feet). The camera over the dial is drawn with the player's width of view, set back to make the dial as big, its middle in the view's (ours has no lens off its middle). The address book (2026-12-21) opens with its key (H) anywhere, by itself over the dial, or with F on the dome of an idle DHD through his eyes; an address picked lights its symbols on the DHD one after the other and shuts it, cleared as today's when the dial is over (the gate open, or at rest again after failing or shutting) or a symbol off it is pressed; Esc clears its search, else shuts it. As today's: its search, its one-way and unreachable filters, its stars and the bookmarked first; not today's players' and canon worlds apart (a book of four worlds). Not yet: the hand's own motion, the hints. The chevrons' light on the land is there, dimmed; with the horizon's own (the default look's, till it is measured); not yet: a server.

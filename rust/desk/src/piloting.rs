@@ -25,8 +25,8 @@ pub struct Piloting {
     pub flying: Flying,
     /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
     /// new one.
-    up: [f64; 3],
-    chart: Chart,
+    pub(crate) up: [f64; 3],
+    pub(crate) chart: Chart,
     cockpit: Option<Follow>,
     /// The world it was last by.
     here: Option<Here>,
@@ -34,6 +34,8 @@ pub struct Piloting {
     pub high: Option<f64>,
     bodies: Vec<space::Body>,
     grounds: Vec<(Which, GroundFrame)>,
+    /// How much the view from the cockpit moves with it, the player's comfort: 1 as the game has it, 0 rigid.
+    pub motion: f64,
 }
 impl Piloting {
     /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
@@ -48,7 +50,7 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES) }
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0 }
     }
     /// The pull where it is, m/s².
     pub fn gravity(&self) -> f64 {
@@ -86,7 +88,7 @@ impl Piloting {
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
-        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, 1.0));
+        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, self.motion));
     }
     /// Over to another world of its system (`to`, among the bodies it was last told; `axes`: the sky's it leaves), whose frame is its own from
     /// now on: `over`, that world's, its hour told already. False: it is not in space, where alone another world takes it.

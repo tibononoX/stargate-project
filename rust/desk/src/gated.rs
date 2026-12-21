@@ -53,6 +53,8 @@ pub struct Gated {
     pub(crate) horizon: crate::horizoned::Horizoned,
     /// Its kawoosh.
     pub(crate) kawoosh: crate::kawooshed::Kawooshed,
+    /// Its DHD used by hand.
+    pub hand: crate::dhd_hand::Hand,
 }
 impl Gated {
     /// Its pieces made: the gate of this address and point of origin's.
@@ -60,12 +62,12 @@ impl Gated {
         let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, dialled: None, horizon: Default::default(), kawoosh: Default::default() }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default() }
     }
-    /// The gate of a seed's own world. (A canon world's has canon's address: those are told in no seed, and not here yet.)
+    /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
-        let (address, poo) = rules::address::seeded_address(seed, |_| false)?;
-        Some(Gated::new(GateSymbols { address: &address, poo }))
+        let w = crate::dialling::World::of(seed);
+        (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }))
     }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).

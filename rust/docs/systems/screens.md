@@ -1,0 +1,79 @@
+# The screens
+
+## Job
+
+What is laid over the game: the pause menu, the options' five pages (Game, Graphics, Sound, Controls, Interface), the star map (as today's, docs/webgl-features/01-maps.md: the ground, the planet, its star system, the galaxy), where one is (the world, its hour, the coordinates or "In space"), the key hints bottom right, the developer's panel; the settings, kept in `settings.json` and applied at once.
+**Not its job**: what the settings change (the beat, the land's reach, the smoothing: their own systems); the sound itself ([what is heard](what-is-heard.md): the Sound page's settings reach it by `Heard::set`).
+
+## Owns
+
+- `ui/src/lib.rs`
+- `ui/src/look.rs`
+- `ui/src/menu.rs`
+- `ui/src/pages.rs`
+- `ui/src/settings.rs`
+- `ui/src/controls.rs`
+- `ui/src/stored.rs`
+- `ui/src/pick.rs`
+- `ui/src/map/mod.rs`
+- `ui/src/map/view.rs`
+- `ui/src/map/laid.rs`
+- `ui/src/map/system.rs`
+- `ui/src/map/clock.rs`
+- `ui/src/map/galaxy.rs`
+- `ui/src/book.rs`
+- `ui/src/dev.rs`
+- `ui/src/shapes.rs`
+- `ui/src/toast.rs`
+- `ui/tests/screens.rs`
+- `packet/src/screens.rs`
+- `draw/src/screens.rs`
+- `desk/tests/screens.rs`
+
+**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Map` (`seed`, `on`, `now`, `chart`, `book`: what the star map is told), `ui::Chart`, `ui::MapLevel` (`fitting`), `ui::Here` (its `fits`: the map's level that fits; its `book`, open, and `aim`: the dot in the view's middle; its `toast`: a word top right, `ui::Toast`, amber square breathing while `busy`, under where one is while a menu is open), `ui::Asked` (its `book`: an address picked, or shut), `ui::book` (`Book`, `Entry` (its `gone`, `about`), `sign`: a point of origin drawn, a gate's own in outline, `Route`, `Asks`: the address book down the view's left, the glyph font's letters; `listed`: today's order, filters and search; `Shown`: its filters and stars, kept in the settings; `reticle`), `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
+
+Door sum: `3547dc81`
+
+## In and out
+
+In: what the window did (keys, the mouse, the pads' presses and sticks), where one is (`Here`, from the flight: `whereabouts::here_of`). Out: `Shapes` (corners, colours, runs each with its cut and picture, the letters' pictures changed) drawn by `draw` over the frame before it is sent; `Asked` (quit, the settings changed, the hour asked, the developer's keys). Esc opens the pause menu and goes back a step; M the star map; F3 the developer's panel.
+
+## How it is built
+
+`ui` lays out with egui (its core alone, no window or card of its own) in points of 1/16 of a unit, a unit being 0.86 % of the width or 1.62 % of the height, the smaller: as the gate room's computer (the site's UI style). Its shapes are cut into triangles there and handed over as plain lists; `draw` keeps the letters' pictures by id and draws the lists with one program, each run cut to its rectangle. The layout is the mockup the owner approved (the artifact "Stargate Galaxy menus"): the pause menu at the left, halfway down, its entries wide; the options at the left the screen's height, their head (Back, the title, the page back to its defaults) over their tabs down the left and the page beside them. While a menu is open a faint vignette darkens the screen towards its edges, smoothly and the same at each corner, so where one is reads over any sky (`look::vignette`). A button that opens another screen goes through `Screens::show`, as Esc does, so what is drawn follows. A frame opens as the gate room's: a line across (0.3 s), then up and down; its words come in 0.2 s, it shuts in 0.17 s, a page's rows slide in in 0.16 s; all at once when "Motion of the view" is 0.
+
+The settings, today's to this one (the log of the status page, "Phase 8: the settings kept and dropped"): **Game**: the worlds' clock (Held, 1x real life, 10x, 60x, 300x), the hour here, the view's width, its motion (head bob, the camera's following; 0 for none), units. **Graphics**: a quality (Low, Medium, High, Ultra) that sets the four below, or each alone: land (its pieces' fineness), ground up close (the near ground's and the parallax's reach), trees (how far), grass and small things (how far); window or full screen, frame limit, edge smoothing (Off, Simple, Several frames), graphics API (at the next start). **Sound**: all of it, five kinds, headphones or speakers, loud and quiet (Night, Normal, Cinema): heard at once. **Interface**: the menus' background, how solid (75 % at first). **Controls**: mouse speed, the mouse as the jumper's stick, back to the middle, the sticks' dead zone and curve, then every key, button and stick in one list, searched by name or found by pressing; each row a slot, set by pressing what is wanted, cleared by Delete.
+
+While a screen is open, play hears none of the keys, the mouse or the pads (`Running::key`, the window's events). The settings' file is read only by a run that plays (`screened::plays`); a shot, a time, a tour keep the game's own numbers.
+
+## What is modular
+
+- **A setting**: its field in `settings.rs` (clamped in `Settings::read`), its row in `pages.rs` with its "?" text, its effect in `desk`'s `Screened::apply`; `settings_are_written_and_read_again` holds it. A page: a `Page` (`ALL`, `name`) and its function in `pages::page`.
+- **A figure shown live** (a frame rate, a speed): a field of `Here` (`lib.rs`), filled by `desk`'s `whereabouts::here_of` from the `Flown`, or by `Screened::draw` from what the window gives it; drawn in `drawn_ui`. The hints are made again only as one sits or stands (`Screened::hints`).
+- **A bind**: a pressed thing of play is a button of `sim::binds` (`BUTTONS`, `Binds::default`; their count is in `sim/src/binds.rs` and `ui/src/stored.rs`, 7 today), named in `controls.rs` (`BUTTONS`, `rows`, which puts all of them under "In the jumper"), read by `desk/src/controls.rs` (`Controls::read`, while seated); a key that works anywhere is one of the own keys (`Controls.own`: Use, Change the view, and the star map's, which the screens alone read).
+- **The menus' motion**: `OPENS`, `WORDS`, `SHUTS`, `SLIDES` (`lib.rs`). Their glass: the Interface page's "Menu background" (`Interface.glass`, 75 % solid at first), drawn by `look::framed`; the colours and letters: `look.rs`.
+- **The developer's panel**: a line from `whereabouts::here_of`; a button: a `dev::Do` and its line in `dev::BUTTONS`, its key in `desk`'s `screened::key_of`, what that key does in `Running::pressed` (`desk/src/window.rs`), a key of its own that nothing else takes.
+- **A level of the map**: `map::Level` (its name, its icon in `map::icon`, the level that fits in `Level::fitting`) and what draws it: the ground's panel in `map::ground`; the planet and the system in `map/system.rs` (`Sys`: its camera `view::Eased`, its layout `laid`, its clock `clock`); the galaxy in `map/galaxy.rs` (`Gal`: the address book's systems, each where `rules::galaxy::Galaxy::place_of` puts its address; its list shares the book's filters, `book::listed`).
+- **A figure on a body's card**: `Sys::figures`, from the rules' own (`rules::bodies::SystemBody`); distances by `system::distance`.
+- **A toast** (UI_STYLE, Parts): `Here.toast = Some(Toast { text, busy })`, from `desk` (as `Screened::building` does for the dev build); `None` takes it away. Drawn by `toast.rs`, switched on anew each time it changes; `busy`: its square breathes.
+
+## What must hold
+
+- The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`.
+- A click on Options opens them and draws them: `options_is_opened_by_a_click`.
+- Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
+- Every screen is drawn on the card, and draws nothing where it is not: `every_screen_is_drawn` (its pictures left in `out/screens-*.rgba`).
+
+## Why so
+
+egui (MIT or Apache): menus with text, lists that scroll, a search box, laid out each frame; its own renderer wants wgpu 30 where the game has 31, so `draw` has its own, 150 lines. The letters: Michroma and Chakra Petch (SIL Open Font License, their texts beside them in `ui/src/fonts/`), the gate room's.
+
+**The laws' exception**: egui asks for memory as it lays out, so a frame with a screen open does; with none open and no hints nothing is laid out, and the hints are laid out only as they change.
+
+## Cost
+
+Not measured yet (phase 9's benches): what each setting costs is to be said beside it from them.
+
+## State
+
+Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's four levels (the ground's panel; the planet and the system in 3D with Bodies, Whole system, Habitable zone, True scale, its clock and a body's card; the galaxy: the book's systems, routes, names, a scale bar, the Systems list with its search and filters, a system's card with Set destination, Star system, To the DHD), where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), the map's ground level and its speeds, names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).

@@ -65,6 +65,7 @@ impl Flown {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
+            ship.motion = self.motion;
             ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), self.still, BEAT);
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated.)
@@ -75,6 +76,7 @@ impl Flown {
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
+                        c.motion = self.motion;
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
                     }
                     None => ship.eye_from(&chart, r, a.head, place),
@@ -161,6 +163,7 @@ impl Flown {
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
+        self.walking.motion = self.motion;
         self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.

@@ -18,9 +18,14 @@ packet = { path = "../packet" }
 rules = { path = "../rules" }
 sim = { path = "../sim" }
 wgpu.workspace = true
+ui = { path = "../ui" }
+gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 winit = "0.30"
 world = { path = "../world" }
 pollster = "0.4"
+cpal = "0.18"
+rtrb = "0.4"
+sound = { path = "../sound" }
 
 
 [dev-dependencies]

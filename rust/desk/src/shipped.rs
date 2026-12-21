@@ -119,6 +119,8 @@ impl Shipped {
         }
         let mut failed = None;
         let mut sun_drawn = false;
+        // (Seen a hair aside as the land is this frame, its edges smoothed with the land's.)
+        let shaken = scene.shaken();
         let mut sink = |step: Step| match step {
             Step::Sun => sun_drawn = true,
             Step::Draw(pass, part, table) => {
@@ -141,7 +143,12 @@ impl Shipped {
         }
         if let Some(s) = seen {
             let eye = Eye { at: s.eye, right: s.axes[0], up: s.axes[1] };
-            self.room.draw_in(ship, &see_of(s), &eye, lit, None, &mut sink);
+            let mut see = see_of(s);
+            for k in 0..4 {
+                see[4 * k] += f64::from(shaken[0]) * see[4 * k + 3];
+                see[4 * k + 1] += f64::from(shaken[1]) * see[4 * k + 3];
+            }
+            self.room.draw_in(ship, &see, &eye, lit, None, &mut sink);
         }
         if let Some(e) = failed {
             return Err(e);

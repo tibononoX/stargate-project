@@ -4,3 +4,5 @@ target
 /cache
 /answers
 /logs
+/settings.json
+/resume.txt

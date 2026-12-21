@@ -6,7 +6,7 @@ Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then th
 
 ## The crates
 
-In `rust/`. Each may use only those named in its last column: checked. How large each is: [crates](made/crates.md). To come, when a phase needs them: `sound`, `ui`, `net`, `game`, `site`.
+In `rust/`. Each may use only those named in its last column: checked. How large each is: [crates](made/crates.md). To come, when a phase needs them: `net`, `game`, `site`.
 
 | Crate | Holds | May use |
 |---|---|---|
@@ -19,7 +19,9 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
 | `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
-| `desk` | the program: window, keys, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw` |
+| `ui` | the menus, the settings, the hints, the star map: laid out into lists of shapes and letters | `base`, `packet`, `rules` (the star map's systems and galaxy), `sim` |
+| `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
+| `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 
 ## A frame, from key to picture
@@ -28,7 +30,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 2. `Flown::beat`: what was made taken in, the trip through the gate on (`Flown::trip`: the tunnel drawn in the place of the frame while it covers); the eye carried on (`At`), the frame drawn from where the camera is (`Walking::drawn`: behind him, or his eyes with his head's bob); the world's squares asked for round it (`Worlds::beat`); its pieces chosen (`Land::beat`).
 3. `Scene::land`: the squares that came put on the card, the pieces and pages that are wanting made there.
 4. `Over::at`: the `Moment`: where the sun and the moons are, how open the eye is, every number the shaders read. `Scene::told` writes it, and draws what hangs on it alone: the hills' shadow, the northern lights, the sky's picture.
-5. Before it, the gate's horizon and kawoosh pictures and the jumper's sun picture are drawn, and the casts by the gate (gate, DHD, person, jumper) go into the sun's near map. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, sort, mark, colour (with the things: the gate, the DHD, the person, the jumper, its glass and glows, the horizon's sheet, the kawoosh laid), sky, smooth, keep, show.
+5. Before it, the gate's horizon and kawoosh pictures and the jumper's sun picture are drawn, and the casts by the gate (gate, DHD, person, jumper) go into the sun's near map. `Scene::draw`: the passes of [the list](made/frame.md), in order: air, pack, coarse, sort, mark, colour (with the things: the gate, the DHD, the person, the jumper, its glass and glows, the horizon's sheet, the kawoosh laid), sky, smooth, keep, show. Over it, what the screens laid out ([screens](systems/screens.md)).
 6. Sent; what the card read back (the sky's light, the passes' times) comes some beats later, never waited for.
 
 A view of today's (`desk 1km`) has its numbers from its files in place of 2 to 4: `Scene::look` moves its eye. Beside it, on the pool: a world's stages, its squares, its stars, programs made, files read.
@@ -41,7 +43,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 
 1. No global that changes. What a function needs comes in, what it makes goes out. (the docs' check)
 2. A crate uses only those the table lets it. (the docs' check)
-3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing; but as a world's stage ends, when another is asked for or comes. (memory: `a_frame_asks_for_no_memory`, `a_beat_of_worlds_asks_for_no_memory`, `a_beat_of_a_whole_world_asks_for_no_memory`, of the frame's own thread; the rest: read)
+3. Once loaded, a frame asks for no memory, takes no lock, reads no file, compiles nothing, waits for nothing; but as a world's stage ends, when another is asked for or comes, and while a screen is open (its layout). (memory: `a_frame_asks_for_no_memory`, `a_beat_of_worlds_asks_for_no_memory`, `a_beat_of_a_whole_world_asks_for_no_memory`, of the frame's own thread; the rest: read)
 4. A rule of the world is written once, in `world/rules/`. (`the_card_answers_as_the_processor`) What is still held twice, each with its reason: [the gate's place](systems/the-gates-place.md) (the rolling land's search), [a world's numbers](systems/a-worlds-numbers.md) (the trees' kinds, till phase 4 moves them).
 5. What a player can touch is worked out by the processor alone: the rules as Rust, and `base`'s `sums`. (read; the ground one stands on: `a_floor_goes_through_its_points`)
 6. `draw` reads the packet and what it was given, nothing else. (read: it may know `rules` and `world` for their types, never ask them for anything)
@@ -57,6 +59,7 @@ No prose in the code: exact names, and a line of why where something would look 
 
 | | Read |
 |---|---|
+| a sound: what is heard and from where; its level, its clip; echoes, muffling, the wind; speakers, headphones, loudness | [what is heard](systems/what-is-heard.md), [sounds made](systems/sounds-made.md), [the ways to the ear](systems/the-ways-to-the-ear.md), [the sound mixer](systems/the-sound-mixer.md) |
 | the land's shape: hills, craters | [relief](systems/relief.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |
@@ -99,10 +102,9 @@ No prose in the code: exact names, and a line of why where something would look 
 | what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | work beside the frame; a list, an id | [jobs](systems/jobs.md), [caches](systems/caches.md); [tables and the arena](systems/tables-and-arena.md) |
 | what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
-| the window, a key, an option, a file | [the window and the devices](systems/window-and-devices.md) |
+| the window, a key, an option, a file; the game rebuilt live, opened in given conditions; a menu, a setting, a bind, the hints, the star map, a pad | [the window and the devices](systems/window-and-devices.md); [screens](systems/screens.md); [a change seen live](recipes/a-change-seen-live.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
-| a rule of today's, to be moved | [moving a rule](recipes/moving-a-rule-of-todays.md) |
-| what today's rules answer | [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
+| a rule of today's, to be moved; what today's rules answer | [moving a rule](recipes/moving-a-rule-of-todays.md); [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
 | the gate's shape, the DHD's, a ring's signs; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
 | the person one plays and the cameras on foot; the jumper drawn, walked aboard, its seats, its lamps | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`) |
 | the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
@@ -113,7 +115,6 @@ No prose in the code: exact names, and a line of why where something would look 
 
 From `rust/`: `cargo run --release -p desk -- --help`. A world: `--world=3000`. Views of today's game are for comparing, and a new machine has none: [a view](recipes/a-view-of-today.md). All tests: `cargo test --release --workspace`, and
 `node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`.
-
 Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
 
 **The phases**, named on many pages: 0 the trial, 1 the ground floor, 2 worlds, 3 land and sky (all done), 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.

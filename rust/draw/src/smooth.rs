@@ -61,6 +61,15 @@ impl Smooth {
         self.edges = next;
         name
     }
+    /// By how much the next frame will be seen aside (`step`'s first answer, if it is told where one stands): for what is drawn by a view of its own
+    /// (the jumper), to be smoothed with the land.
+    pub fn ahead(&self, size: [u32; 2]) -> [f32; 2] {
+        if self.edges != Edges::Frames {
+            return [0.0; 2];
+        }
+        let p = place(self.frame.wrapping_add(1));
+        [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
+    }
     /// Its past thrown away: a jump (a gate's trip, another camera, another world).
     pub fn anew(&mut self) {
         self.last = None;
@@ -121,6 +130,10 @@ mod tests {
         let now = Stood { at: [2.0, 10.0, 0.0], axes: [[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]], ..STILL };
         let (_, b) = s.step(Some(now), [200, 100]);
         assert_eq!(b.mode, 2.0);
+        // (What the next frame's shift will be is told ahead, as it then is.)
+        let ahead = s.ahead([200, 100]);
+        assert_eq!(s.step(Some(now), [200, 100]).0, ahead);
+        let _ = s.step(Some(now), [200, 100]);
         // (A point 5 m ahead of the new eye: at -5 along its back, which is the old right: 5 m to the old eye's right, and the 2 m gone.)
         let carried: Vec<f32> = (0..3).map(|r| b.turn[2][r] * -5.0 + b.went[r]).collect();
         assert!((carried[0] - -3.0).abs() < 1e-6 && carried[1].abs() < 1e-6 && carried[2].abs() < 1e-6, "{carried:?}");

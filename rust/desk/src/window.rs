@@ -20,6 +20,7 @@ use crate::flown::Flown;
 use crate::fly::Fly;
 use crate::open;
 use crate::reports::Reports;
+use crate::screened::Screened;
 use crate::told::Told;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
@@ -42,7 +43,11 @@ pub struct Opened {
     pub reports: Arc<Reports>,
 }
 
-pub fn open(o: Opened) -> Result<(), String> {
+pub fn open(mut o: Opened) -> Result<(), String> {
+    // (The player's card first: their settings may ask for Vulkan.)
+    if crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
+        o.told.by.vulkan = true;
+    }
     let mut app = App { o, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
@@ -66,8 +71,12 @@ struct Running {
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
+    /// What is heard there (none: `--quiet`, or no world).
+    heard: Option<crate::heard::Heard>,
     #[cfg(feature = "watch")]
     watch: crate::watch::Watch,
+    /// `--resume`: where it is, kept.
+    keeper: Option<crate::resume::Keeper>,
     profiler: Profiler,
     fly: Fly,
     /// What is held, as play is told it.
@@ -77,6 +86,13 @@ struct Running {
     again: Option<Instant>,
     title: String,
     frames: u32,
+    /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
+    screened: Screened,
+    holding: bool,
+    /// The mouse caught by the view (`caught.rs`).
+    caught: crate::caught::Caught,
+    pads: crate::pads::Pads,
+    paced: Instant,
 }
 
 /// What is the card's own, made anew when it is lost.
@@ -133,7 +149,23 @@ impl Running {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
+        let mut flown = flown;
+        screened.apply(flown.as_mut(), Some(&mut scene), &window);
+        match (&o.told.resumed, &mut flown) {
+            (Some(r), Some(f)) => r.put(f, &mut screened),
+            (None, Some(f)) => crate::resume::asked(&o.told, f, &mut screened),
+            _ => {}
+        }
+        if let Some(e) = o.told.edges {
+            scene.smoothing().edges = e;
+        }
+        let mut heard = (flown.is_some() && !o.told.quiet).then(|| crate::heard::Heard::open(&o.root));
+        if let Some(h) = &mut heard {
+            screened.heard(h);
+        }
         Ok(Running {
+            heard,
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
@@ -142,12 +174,18 @@ impl Running {
             flown,
             #[cfg(feature = "watch")]
             watch: crate::watch::Watch::new(&o.root, o.folder.clone()),
+            keeper: o.told.resume.map(|_| crate::resume::Keeper::new(&o.root)),
             profiler: Profiler::new(4096),
             told: Instant::now(),
             began: 0,
             again: None,
             title: String::new(),
             frames: 0,
+            screened,
+            holding: false,
+            caught: Default::default(),
+            pads: Default::default(),
+            paced: Instant::now(),
         })
     }
 
@@ -169,13 +207,14 @@ impl Running {
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
         });
         o.reports.card(&self.screen.card);
+        self.screened.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         println!("the card was lost; another, and all that was on it, in {:.2} s: the picture is back once its programs are", from.elapsed().as_secs_f64());
         Ok(())
     }
 
-    fn beat(&mut self, o: &Opened) -> Result<(), String> {
+    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
@@ -196,32 +235,44 @@ impl Running {
             #[cfg(not(feature = "watch"))]
             scene.programs.take();
         }
+        if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
+            let _heard = self.profiler.span(Lane::Frame, &"what is heard");
+            h.beat(f, self.told.elapsed().as_secs_f64());
+        }
         self.draw(o)
     }
 
-    fn draw(&mut self, o: &Opened) -> Result<(), String> {
+    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
         use wgpu::CurrentSurfaceTexture as T;
-        let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(()) };
-        let Some(surface) = &s.surface else { return Ok(()) };
+        let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
+        let Some(surface) = &s.surface else { return Ok(Default::default()) };
         let frame = {
             let _open = self.profiler.span(Lane::Frame, &"the screen's picture");
             match surface.get_current_texture() {
                 T::Success(t) | T::Suboptimal(t) => t,
-                T::Timeout | T::Occluded => return Ok(()),
+                T::Timeout | T::Occluded => return Ok(Default::default()),
                 T::Outdated | T::Lost => {
                     s.set();
-                    return Ok(());
+                    return Ok(Default::default());
                 }
                 // (A lost card refuses first, and says why later, if at all.)
                 T::Validation => {
                     s.card.lose();
-                    return Ok(());
+                    return Ok(Default::default());
                 }
             }
         };
         let _open = self.profiler.span(Lane::Frame, &"drawn");
         let into = frame.texture.create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        // (The pads: their presses to the screens; to play, unless a screen holds them.)
+        self.pads.read(&mut self.screened.input.pad);
+        self.screened.input.sticks = self.pads.sticks();
+        if self.holding {
+            self.held.pads.clear();
+        } else {
+            self.held.pads.clone_from(&self.pads.list);
+        }
         let there = if let Some(f) = &mut self.flown {
             let since = f.since();
             // (The keys down as play names them; the mouse as far as it moved.)
@@ -239,6 +290,7 @@ impl Running {
         if there {
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
+        let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref());
         s.card.queue.submit([encoder.finish()]);
         if let Some(f) = &mut self.flown {
             scene.sent(&mut f.over.back);
@@ -248,7 +300,45 @@ impl Running {
         }
         s.card.queue.present(frame);
         self.frames += 1;
-        Ok(())
+        Ok(asked)
+    }
+
+    /// What the screens asked put to work.
+    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
+        if a.quit {
+            events.exit();
+        }
+        if a.holds && !self.holding {
+            self.fly.let_go();
+            self.flown.iter_mut().for_each(Flown::let_go);
+        }
+        self.holding = a.holds;
+        // (The mouse: a menu lets it go till a click takes it again; the DHD has it while it is used by hand.)
+        if a.holds {
+            self.caught.wanted = false;
+        }
+        let hand = self.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand);
+        let dhd = hand.is_some_and(|h| {
+            h.pointer.at = Some(self.caught.at);
+            h.frees_mouse()
+        });
+        self.caught.keep(&self.window, a.holds || dhd);
+        self.fly.looking = self.caught.on;
+        self.screened.aim = self.caught.on;
+        crate::screened::Screened::booked(self.flown.as_mut(), a.book);
+        if a.changed {
+            self.screened.apply(self.flown.as_mut(), self.scene.as_mut(), &self.window);
+            if let Some(h) = &mut self.heard {
+                self.screened.heard(h);
+            }
+        }
+        if let (Some(h), Some(f)) = (a.hour, &mut self.flown) {
+            self.screened.hour(f, h);
+        }
+        for d in a.dev {
+            let key = crate::screened::key_of(d);
+            self.pressed(key);
+        }
     }
 
     fn tell(&mut self, o: &Opened) {
@@ -270,14 +360,21 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        self.kept(o, false);
         self.told = Instant::now();
         self.frames = 0;
     }
 
-    fn pressed(&mut self, events: &ActiveEventLoop, key: KeyCode) {
+    /// `--resume`: where it is written, if it is time (`now`: it closes).
+    fn kept(&mut self, o: &Opened, now: bool) {
+        if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {
+            k.beat(f, &mut self.screened, &o.told, now);
+        }
+    }
+
+    fn pressed(&mut self, key: KeyCode) {
         let s = &mut self.screen;
         match key {
-            KeyCode::Escape => events.exit(),
             KeyCode::Home => self.fly.eye = self.fly.first,
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
             KeyCode::PageUp => self.flown.iter_mut().for_each(|f| f.later(1.0)),
@@ -302,11 +399,16 @@ impl Running {
         }
     }
 
-    fn key(&mut self, events: &ActiveEventLoop, key: KeyCode, down: bool) {
+    fn key(&mut self, key: KeyCode, down: bool) {
+        // (Esc is the menus', and while one is open every key.)
+        if down && (key == KeyCode::Escape || self.screened.ui.holds()) {
+            return;
+        }
         if !down {
             self.fly.held.remove(&key);
         } else if self.fly.held.insert(key) {
-            self.pressed(events, key);
+            self.pressed(key);
+            self.screened.book_key(key, self.flown.as_mut());
         }
     }
 
@@ -337,25 +439,40 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         let Some(r) = &mut self.running else { return };
+        r.screened.event(&event);
         let mut done = Ok(());
+        let pointed = r.screened.ui.has_pointer();
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
+                r.caught.wanted = false;
+                r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(key) = event.physical_key {
-                    r.key(events, key, event.state == ElementState::Pressed);
+                    r.key(key, event.state == ElementState::Pressed);
                 }
             }
-            WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed,
-            WindowEvent::MouseInput { state, .. } => r.fly.looking = state == ElementState::Pressed,
+            WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
+            WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
+            // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
+                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| h.frees_mouse()) {
+                    Some(h) => h.pointer.clicks += 1,
+                    None => r.caught.wanted = true,
+                }
+            }
+            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() => {}
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
             WindowEvent::RedrawRequested => {
-                done = r.beat(&self.o);
+                match r.beat(&self.o) {
+                    Ok(a) => r.answered(events, a),
+                    Err(e) => done = Err(e),
+                }
                 r.tell(&self.o);
             }
             _ => {}
@@ -367,8 +484,12 @@ impl ApplicationHandler for App {
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
         let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event) else { return };
+        r.screened.input.moved = [r.screened.input.moved[0] + x, r.screened.input.moved[1] + y];
+        if r.screened.ui.holds() || !r.caught.on {
+            return;
+        }
         match &r.flown {
-            // (Sat in the jumper, the mouse is its stick or one's head; else it turns the eye while its button is held.)
+            // (Caught: sat in the jumper, the mouse is its stick or one's head; else it turns the eye.)
             Some(f) if f.seated || r.fly.looking => r.held.mouse = [r.held.mouse[0] + x, r.held.mouse[1] + y],
             None if r.fly.looking => r.fly.turn(x, y, r.screen.config.width),
             _ => {}
@@ -376,14 +497,26 @@ impl ApplicationHandler for App {
     }
 
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        if let Some(r) = &mut self.running {
+            r.kept(&self.o, true);
+        }
         // (What was asked, written as it closes.)
         if let (Some(file), Some(f)) = (&self.o.told.keep, self.running.as_ref().and_then(|r| r.flown.as_ref())) {
             let _ = std::fs::write(file, f.kept());
         }
     }
-    fn about_to_wait(&mut self, _: &ActiveEventLoop) {
-        if let Some(r) = &self.running {
-            r.window.request_redraw();
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        let Some(r) = &mut self.running else { return };
+        // (The player's frame limit: the next frame waited for.)
+        if let Some(each) = r.screened.frame_time().map(Duration::from_secs_f64) {
+            let (now, next) = (Instant::now(), r.paced + each);
+            if now < next {
+                events.set_control_flow(ControlFlow::WaitUntil(next));
+                return;
+            }
+            r.paced = if now - next < each { next } else { now };
         }
+        events.set_control_flow(ControlFlow::Poll);
+        r.window.request_redraw();
     }
 }

@@ -4,9 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use base::sums::round;
 
 use super::{Audience, Cue, CueName, Deadline, Direction, GateEvent, GatePhase, GateState, GateWorld, IgnoreReason, IrisState, Outcome, RingMotion, StepContext, StepResult};
-use super::{earliest_deadline, home_angle, is_at_rest, resting_gate, ring_angle_at};
+use super::{HOME, earliest_deadline, is_at_rest, resting_gate, ring_angle_at};
 use crate::address::{ADDRESS_LENGTH, DialMode, PlanetInfo, glyph_letters, match_destinations};
-use crate::glyphs::{DEGREES_PER_SLOT, GlyphId, glyph_by_id, is_on_dhd, ring_angle};
+use crate::glyphs::{DEGREES_PER_SLOT, GlyphId, glyph_by_id, is_on_dhd};
+use crate::ring::{GateSymbols, ring_angle_of};
 
 /// Past this, what is due is left: no gates' clocks have so many.
 const MOST_TRANSITIONS: usize = 10_000;
@@ -31,7 +32,7 @@ impl<'a> Run<'a> {
     }
     pub fn result(self, outcome: Outcome) -> StepResult {
         let Run { ctx, gates, changed, cues, .. } = self;
-        let busy = |(id, g): &(u32, GateState)| ctx.planets.get(id).is_some_and(|p| !is_at_rest(g, p, ctx.now));
+        let busy = |(id, g): &(u32, GateState)| ctx.planets.contains_key(id) && !is_at_rest(g, ctx.now);
         StepResult { world: GateWorld { gates: gates.into_iter().filter(busy).collect() }, cues, changed: changed.into_iter().collect(), outcome }
     }
 
@@ -250,7 +251,9 @@ impl<'a> Run<'a> {
             self.set_phase(id, GatePhase::Encoding, Some(t.dhd_encode));
             return self.edit(id, |g| g.lit_at = Some(now + t.dhd_encode));
         }
-        let roll = self.roll_to(id, glyph_by_id(glyph).map_or(0.0, ring_angle));
+        // (Where it is on this gate's ring: its own order, by its address, today's `ringAngleOf`.)
+        let at = self.planet(id).map_or(0.0, |p| ring_angle_of(GateSymbols { address: &p.address, poo: p.poo }, glyph));
+        let roll = self.roll_to(id, at);
         if last {
             return self.set_phase(id, GatePhase::Locking, Some(roll));
         }
@@ -441,11 +444,11 @@ impl<'a> Run<'a> {
         self.edit(id, |g| g.timeout_at = None);
     }
     fn start_reset(&mut self, id: u32) {
-        let (Some(g), Some(planet)) = (self.read(id), self.planet(id)) else { return };
+        let (Some(g), Some(_)) = (self.read(id), self.planet(id)) else { return };
         if let Some(peer) = g.peer.filter(|_| g.direction == Some(Direction::Outbound)) {
             self.stop_preview(peer, id);
         }
-        let roll = self.roll_to(id, home_angle(planet));
+        let roll = self.roll_to(id, HOME);
         self.edit(id, |g| {
             (g.direction, g.peer, g.chevrons, g.lit_at, g.timeout_at) = (None, None, 0, None, None);
             undial(g);
