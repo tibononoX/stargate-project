@@ -2,7 +2,7 @@
 
 var<private> gl_FragCoord: vec4f;
 
-@fragment
+@fragment @early_depth_test(less_equal)
 fn pixels(in: Sided) -> SidedPixel {
   gl_FragCoord = in.at;
   v_p = in.v_p;

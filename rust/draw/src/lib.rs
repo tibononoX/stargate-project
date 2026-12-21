@@ -40,8 +40,9 @@ pub mod whole;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE.union(wgpu::Features::DEPTH32FLOAT_STENCIL8);
-/// What is made use of where it is: the card's own clock; its own code, kept (dxil.rs).
-pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::PASSTHROUGH_SHADERS);
+/// What is made use of where it is: the card's own clock; its own code, kept (dxil.rs); pixels left out before they are painted, though they write their
+/// own depth (`@early_depth_test`: the far trees' pictures), which a card without it paints and leaves out after.
+pub const USES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::PASSTHROUGH_SHADERS).union(wgpu::Features::SHADER_EARLY_DEPTH_TEST);
 
 /// WebGPU's own limits, but for two a page may ask for too: what a pixel of the land's buffer holds (68 bytes; 32 are promised, desktop cards have 128), and
 /// how many tiles of the map lie in one picture (640; 256 are promised, they have 2,048).

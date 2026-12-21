@@ -15,6 +15,21 @@ fn corners(f: Far) -> Sided {
   if (!all(gl_Position == vec4f(2.0, 2.0, 2.0, 1.0))) {
     gl_Position = dr.u_see * vec4f(v_centre + v_p + vec3f(0.0, v_low, 0.0) - fr.u_eyeAt, 1.0);
   }
-  return Sided(placed(gl_Position), v_p, v_centre, v_low, v_how, v_radius, v_toward, v_gone, v_look_afar, v_year, v_squash, v_own, v_air_afar, v_shine_afar);
+  return Sided(nearest(placed(gl_Position)), v_p, v_centre, v_low, v_how, v_radius, v_toward, v_gone, v_look_afar, v_year, v_squash, v_own, v_air_afar, v_shine_afar);
 }
 var<private> gl_Position: vec4f;
+
+// Its square told at the depth of the nearest any pixel of it may be, the same all over it: each pixel's own depth, written, is never nearer (the pixels
+// say so, `less_equal`), so that the card leaves out before painting them all those behind what is already drawn, the land first.
+fn nearest(p: vec4f) -> vec4f {
+  if (p.w <= 0.0) {
+    return p;
+  }
+  let kind: i32 = i32(a_which + 0.5);
+  // (How far a pixel's place may be from its middle: across its square, before or behind it by its depth, and down or up its slope at its foot.)
+  let foot: f32 = length(fa.u_spheres[kind].xyz) * a_place.w + 1.5 * v_radius;
+  let low: f32 = abs(fa.u_pool[kind].w) * length(a_ground.xz) / max(abs(a_ground.y), 0.01) * foot;
+  let ahead: vec3f = vec3f(dr.u_see[0].w, dr.u_see[1].w, dr.u_see[2].w);
+  let w: f32 = (dr.u_see * vec4f(v_centre - fr.u_eyeAt, 1.0)).w - (2.5 * v_radius + low + 0.5) * length(ahead);
+  return vec4f(p.xy, NEAREST_ * p.w / max(w, NEAREST_), p.w);
+}
