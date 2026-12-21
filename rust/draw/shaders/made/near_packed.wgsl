@@ -46,7 +46,7 @@ fn main_() {
       craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
-  coversHere(q_, v_at.y, mesh, px);
+  coversHere(q_, v_at.y, mesh, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);
   if (waterKept()) {

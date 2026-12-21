@@ -42,10 +42,12 @@ impl Maker {
             // (What may grow there first: what lies big keeps off every tree's place.)
             give(globe, Tile { what: What::Trees, ..t }, 0, high, &mut self.frame, &mut self.lattices);
             globe.give(&mut self.frame);
+            globe.look(&mut self.frame);
             grown(&self.frame, &self.lattices, read, ROUND, &mut self.trees);
         }
         give(globe, t, 0, high, &mut self.frame, &mut self.lattices);
         globe.give(&mut self.frame);
+        globe.look(&mut self.frame);
         self.stood(t.what, read, out);
     }
     /// The same from what `frame` and `lattices` hold already, the trees round what lies big worked out.

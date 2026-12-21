@@ -80,7 +80,8 @@ fn sunnyOf(n: vec3f) -> f32 {
   return -sign(v_north.z) * smoothstep(0.05, 0.3, abs(v_north.z)) * dot(n.xz, v_north.xy);
 }
 
-fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {
+fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
+  nearWay_ = way;
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   let sr: vec2f = shiftedBy(own_.x - fr.u_land.z * high, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(n));
   let summer: f32 = sr.x;
@@ -88,7 +89,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {
   let half_: f32 = own_.w;
   let warm: f32 = summer - half_;
   let wets: f32 = rainHere / max(0.02, 0.02 * warm + own_.z);
-  let field: f32 = choiceAt(q, px);
+  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
   let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
   let growing: f32 = growingWarmth(warm, half_);
@@ -296,7 +297,7 @@ fn summerOwn(high: f32) -> f32 {
 // Bare rock over the trees and where it is too steep for soil; snow where it lies all year (summer under -1 °C): by its place's climate so high, ragged.
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
-  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);
+  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
   let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
   return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - isDry()));

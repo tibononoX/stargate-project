@@ -26,6 +26,16 @@ const HIGH = [
   ['lost(px, 230.0)) - 0.5);\n  // (Its lines', 'lost(px, 230.0)) - 0.5) + farRough(d, px);\n  // (Its lines'],
   ['90.0 * lost(px, 900.0)));', '90.0 * lost(px, 900.0))) + farRoughLost(px);'],
   ['  c = mix(c, fr.u_snow, ice);\n', '  ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);\n  c = mix(c, fr.u_snow, ice);\n'],
+  // (And the near land's the same, 9b b: its covers' borders and its lines, what grows and lies by them; the near ground's pixels told
+  // their way from the planet's middle first.)
+  ['coversHere(q_, v_at.y, mesh, px);', 'coversHere(q_, v_at.y, mesh, px, normalize(v_way));'],
+  ['fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32) {\n', 'fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {\n  nearWay_ = way;\n'],
+  ['  let field: f32 = choiceAt(q, px);\n', '  let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);\n'],
+  ['\n  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
+   '\n  let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);'],
+  ['  let field: f32 = choiceAt(q, 0.0);\n  wetLow_ = select(-water0.x', '  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);\n  wetLow_ = select(-water0.x'],
+  ['\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
+   '\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(d, 0.0);'],
   ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
   ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
    '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],

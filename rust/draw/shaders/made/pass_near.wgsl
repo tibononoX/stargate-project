@@ -63,7 +63,7 @@ fn main_() {
     // (terrain.ts CRATERS_KEPT_GLSL); from 3 km up worked out here, the smallest, a few pixels there, finer than its pieces keep them.)
     craterFresh_ = pieceCraters_.y;
   }
-  coversHere(q_, v_at.y, mesh, px);
+  coversHere(q_, v_at.y, mesh, px, normalize(v_way));
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);
   if (waterKept()) {

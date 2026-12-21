@@ -125,7 +125,7 @@ fn main_() {
   let warm: f32 = sr.x - k.x;
   var wets: f32 = sr.y / max(0.02, 0.02 * warm + k.y);
   let growing: f32 = growingWarmth(warm, k.x);
-  let field: f32 = choiceAt(q, 0.0);
+  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);
   wetLow_ = select(-water0.x, 1000.0, tides_ || water0.x <= -60.0 || water0.z > 0.05);
   // (A river's water, no lake's: land.ts still, terrainGlsl.ts lastWater.)
   wetRun_ = step(0.011811023622047244, water0.y);
@@ -355,7 +355,7 @@ fn main_() {
   let south: u32 = select(0u, 1u, f32((h3 >> 16u) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, north));
   if (fr.u_what > 0) {
     // What lies there (thingPlaces.ts lainIn): none on the bare rock over the trees, ragged as the land is painted (glTrial.ts linesAt), but stones.
-    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);
+    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(d, 0.0);
     let rock: f32 = select(smoothstep(-12.0 * lapse, 12.0 * lapse, 3.0 - summer_ + lapse * rough), 1.0, over > 0.0);
     let grows: f32 = smoothstep(0.35, 1.3, wets) * smoothstep(3.0, 7.0, sr.x) * (1.0 - rock);
     let wooded: f32 = wood * share;

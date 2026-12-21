@@ -6,6 +6,8 @@ pub mod read;
 pub mod stand;
 pub mod trees;
 
+use core::sync::atomic::{AtomicBool, Ordering};
+
 use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::sin_cos;
 
@@ -42,6 +44,10 @@ pub struct Globe {
     mid: V3,
     relief: [[f64; 9]; LATTICES],
     looks: [[f64; 9]; LOOKS.len()],
+    /// Whether it is drawn with the look from high up (the game's own: `Sky::from_high`; told by `Flown::look_from_high` at the start, before any
+    /// tile is made, and as one goes to it): the rules worked out here (what stands, the ground one is on) go by it as the card's do, their near
+    /// land as ragged as the far land's (world/rules/fromHigh.wgsl `nearWay_`). All else of it never changes.
+    pub from_high: AtomicBool,
 }
 
 impl Globe {
@@ -57,6 +63,7 @@ impl Globe {
             mid: mid_shift(radius),
             relief: core::array::from_fn(|i| scaled(RELIEF_TURN + i, if i < SIZES.len() { SIZES[i] } else { CRATER_CELLS[i - SIZES.len()] })),
             looks: core::array::from_fn(|i| scaled(LOOK_TURN + i, LOOKS[i])),
+            from_high: AtomicBool::new(true),
         }
     }
     pub fn to_map(&self, d: V3) -> V3 {
@@ -69,6 +76,10 @@ impl Globe {
     pub fn point(&self, d: V3) -> V3 {
         let r = self.radius;
         [r * d[0] + OWN_AT[0], r * (d[1] - 1.0) + OWN_AT[1], r * d[2] + OWN_AT[2]]
+    }
+    /// A frame of the rules worked out here told its look as the card's frames are (`u_globe`'s fourth, 2 more).
+    pub fn look(&self, f: &mut Frame) {
+        f.u_globe.w = if self.from_high.load(Ordering::Relaxed) { 2.0 } else { 0.0 };
     }
     /// What is the whole world's, whatever the patch.
     pub fn give(&self, f: &mut Frame) {

@@ -153,6 +153,8 @@ impl Flown {
     }
     /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
     pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
+        // (What stands and the ground one is on, worked out here, by the same: world::patch::Globe::from_high.)
+        self.over.place().globe.from_high.store(on, std::sync::atomic::Ordering::Relaxed);
         if self.over.light.look_from_high(on) {
             scene.through_anew(&card.queue, &self.over);
         }

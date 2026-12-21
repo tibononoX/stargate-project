@@ -108,7 +108,8 @@ fn most(of: &mut f64, a: &[f64], b: &[f64]) {
 
 /// A world made here from its seed reads of its own gate what today's rule reads in the game (its covers there, how far north, its colours, its tones at
 /// today's seasons) to the bit, and so answers as today's rule did wherever that read the same covers; the land under its legs is today's as near as
-/// its ground is (`a_world_s_ground_is_today_s`).
+/// its ground is (`a_world_s_ground_is_today_s`). In today's look: the look from high up makes its near land's covers' borders as ragged as its far
+/// land's (world/rules/fromHigh.wgsl `nearWay_`), which today's never were.
 #[test]
 fn a_world_reads_its_own_gate_s_foot() {
     if today::folder().is_none() || told(SEEDS[0]).is_none() {
@@ -128,6 +129,7 @@ fn a_world_reads_its_own_gate_s_foot() {
         let (first, all) = told(seed).unwrap();
         let w = worlds.get(id).unwrap();
         let place = w.placed().unwrap();
+        place.globe.from_high.store(false, std::sync::atomic::Ordering::Relaxed);
         let stands = GateFoot::new(place).stands(place, &w.squares).expect("its gate's squares are there");
         let light = Light::new(place).expect("its system says where it is");
         let (ours, theirs) = (light.sky.colors, colors(&first));

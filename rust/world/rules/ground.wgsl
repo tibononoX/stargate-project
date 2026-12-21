@@ -78,7 +78,7 @@ fn groundBy(e: vec2f, wide: f32) {
   let moved: vec2f = shiftedBy(summer, map.z, shape.x, shape.y, shape.z, sunny);
   let warm: f32 = moved.x - k.x;
   let wets: f32 = moved.y / max(0.02, 0.02 * warm + k.y);
-  let field: f32 = choiceAt(q, 0.0);
+  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);
   wetLow_ = select(-water.x, 1000.0, tides || water.x <= -60.0 || water.z > 0.05);
   wetRun_ = step(0.011811023622047244, water.y);
   wetTan_ = steep;

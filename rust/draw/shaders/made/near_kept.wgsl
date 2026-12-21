@@ -57,7 +57,7 @@ fn main_() {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
   if (ring_ < 0) {
-    coversHere(q_, v_at.y, mesh, px);
+    coversHere(q_, v_at.y, mesh, px, normalize(v_way));
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken where every pixel takes it.)
   let dDeep_: f32 = fwidth(pieceWater_.x);

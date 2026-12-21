@@ -72,6 +72,7 @@ impl Ground {
         let high = p.high(d);
         p.globe.give(&mut self.frame);
         give(&p.globe, tile, 0, high, &mut self.frame, &mut self.lattices);
+        p.globe.look(&mut self.frame);
         self.at = Some((which, tile));
         true
     }
