@@ -17,26 +17,25 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
 }
 
 pub fn paused(ui: &mut Ui, screen: Rect, open: f32, words: f32, asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
-    let r = Rect::from_center_size(screen.center(), vec2(18.0 * UNIT, 15.0 * UNIT));
+    // (At the left, halfway down, as the mockup the owner saw.)
+    let r = Rect::from_min_size(pos2(screen.left() + 5.0 * UNIT, screen.center().y - 10.0 * UNIT), vec2(27.0 * UNIT, 20.0 * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
     }
-    inside(ui, r.shrink(2.0 * UNIT), words, |ui| {
-        ui.vertical_centered(|ui| {
-            ui.label(egui::RichText::new("PAUSED").font(look::titled(1.5)).color(CYAN));
-            ui.add_space(1.5 * UNIT);
-            for (name, does) in [("Resume", 0), ("Options", 1), ("Quit", 2)] {
-                if look::button(ui, name, false, false).clicked() {
-                    match does {
-                        0 => *shown = None,
-                        1 => *shown = Some(Shown::Options(*page)),
-                        _ => asked.quit = true,
-                    }
+    inside(ui, r.shrink2(vec2(2.0 * UNIT, 2.2 * UNIT)), words, |ui| {
+        ui.label(egui::RichText::new("PAUSED").font(look::titled(1.9)).color(look::WHITE));
+        ui.add_space(1.4 * UNIT);
+        for (name, does) in [("Resume", 0), ("Options", 1), ("Quit", 2)] {
+            if look::big(ui, name, does == 0).clicked() {
+                match does {
+                    0 => *shown = None,
+                    1 => *shown = Some(Shown::Options(*page)),
+                    _ => asked.quit = true,
                 }
-                ui.add_space(0.6 * UNIT);
             }
-        });
+            ui.add_space(0.5 * UNIT);
+        }
     });
 }
 
@@ -50,41 +49,61 @@ pub struct Options<'a> {
     pub hour: (Option<f64>, &'a mut Option<f64>),
 }
 
-/// `(open, words, slide)`: how far the frame is switched on, its words come, the page's rows slid in, 0 to 1.
+/// `(open, words, slide)`: how far the frame is switched on, its words come, the page's rows slid in, 0 to 1. The frame at the left, the
+/// screen's height; its head (Back, the title, the page back to its defaults) over the tabs down its left and the page at their right.
 pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32), o: &mut Options, asked: &mut Asked) {
-    let width = (48.0 * UNIT).min(screen.width() * 0.6);
-    let r = Rect::from_min_max(pos2(screen.left() + 2.5 * UNIT, screen.top() + 2.5 * UNIT), pos2(screen.left() + 2.5 * UNIT + width, screen.bottom() - 3.5 * UNIT));
+    let width = (82.0 * UNIT).min(screen.width() * 0.66);
+    let r = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 2.0 * UNIT), pos2(screen.left() + 2.0 * UNIT + width, screen.bottom() - 2.0 * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
         return;
     }
-    inside(ui, r.shrink2(vec2(2.0 * UNIT, 1.6 * UNIT)), words, |ui| {
+    let inner = r.shrink2(vec2(2.0 * UNIT, 1.5 * UNIT));
+    inside(ui, inner, words, |ui| {
         ui.horizontal(|ui| {
-            if look::button(ui, "< Back", true, false).clicked() {
+            if look::button(ui, "\u{2039} Back", false, false).clicked() {
                 *o.shown = Some(Shown::Paused);
             }
-            ui.add_space(UNIT);
-            ui.label(egui::RichText::new("OPTIONS").font(look::titled(1.5)).color(CYAN));
+            ui.add_space(1.2 * UNIT);
+            ui.label(egui::RichText::new("OPTIONS").font(look::titled(1.25)).color(CYAN));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if look::faint(ui, &format!("{} back to the defaults", o.page.name())).clicked() {
+                    pages::reset(*o.page, o.settings);
+                    *o.pick = Pick::default();
+                    asked.changed = true;
+                }
+            });
         });
-        ui.add_space(0.6 * UNIT);
-        ui.horizontal(|ui| {
+        ui.add_space(0.7 * UNIT);
+        let line = ui.cursor().top();
+        ui.painter().line_segment([pos2(inner.left(), line), pos2(inner.right(), line)], egui::Stroke::new(2.0, look::LINE));
+        ui.add_space(1.1 * UNIT);
+        let below = ui.available_rect_before_wrap();
+        let tabs = Rect::from_min_max(below.min, pos2(below.left() + 15.0 * UNIT, below.bottom()));
+        ui.scope_builder(UiBuilder::new().max_rect(Rect::from_min_max(tabs.min, pos2(tabs.right() - 1.2 * UNIT, tabs.bottom()))), |ui| {
+            ui.spacing_mut().item_spacing.y = 0.5 * UNIT;
             for p in Page::ALL {
-                if look::button(ui, p.name(), true, p == *o.page).clicked() && p != *o.page {
+                if look::tab(ui, p.name(), p == *o.page).clicked() && p != *o.page {
                     *o.shown = Some(Shown::Options(p));
                     *o.pick = Pick::default();
                 }
             }
         });
-        ui.add_space(0.4 * UNIT);
-        let line = ui.cursor().top();
-        ui.painter().line_segment([pos2(ui.max_rect().left(), line), pos2(ui.max_rect().right(), line)], egui::Stroke::new(1.0, look::faded(look::LINE, 0.5)));
-        ui.add_space(0.8 * UNIT);
+        ui.painter().line_segment([pos2(tabs.right(), tabs.top()), pos2(tabs.right(), tabs.bottom())], egui::Stroke::new(3.0, look::LINE));
         // (A page changed: its rows slide in.)
-        let mut page = ui.available_rect_before_wrap();
-        page.min.x += (1.0 - slide) * 2.0 * UNIT;
+        let mut page = Rect::from_min_max(pos2(tabs.right() + 1.8 * UNIT, below.top()), below.max);
+        page.min.x += (1.0 - slide) * 0.8 * UNIT;
         ui.scope_builder(UiBuilder::new().max_rect(page), |ui| {
             ui.multiply_opacity(slide.max(0.2));
-            asked.changed |= pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
+            let mut changed = false;
+            if *o.page == Page::Controls {
+                changed = pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
+            } else {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    changed = pages::page(ui, *o.page, o.settings, o.pick, (o.hour.0, &mut *o.hour.1));
+                });
+            }
+            asked.changed |= changed;
         });
     });
 }

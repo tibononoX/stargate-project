@@ -87,3 +87,40 @@ fn the_menus_open_at_once_without_motion() {
     pressed(&mut s, "F3", 0.01);
     assert!(s.dev.0 && idle(&mut s, 0.02).0 > 0);
 }
+
+#[test]
+fn options_is_opened_by_a_click() {
+    const SIZE: [u32; 2] = [1920, 1080];
+    let mut s = Screens::new(Settings::default(), false);
+    s.show(Some(Shown::Paused));
+    let mut t = 0.0;
+    let mut at = |s: &mut Screens, t: &mut f64, pointer: [f32; 2], clicks: Vec<(usize, bool)>| {
+        *t += 0.05;
+        let mut i = Input { size: SIZE, time: *t, pointer: Some(pointer), clicks, ..Input::default() };
+        s.frame(&mut i, &Here::default());
+    };
+    for _ in 0..20 {
+        at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+    }
+    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it, till the options come.)
+    let ppp = ui::look::pixels_per_point(SIZE);
+    let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
+    let mut y = 0.0;
+    while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
+        if s.shown.is_none() {
+            s.show(Some(Shown::Paused));
+            for _ in 0..20 {
+                at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+            }
+        }
+        at(&mut s, &mut t, [x, y], Vec::new());
+        at(&mut s, &mut t, [x, y], vec![(0, true)]);
+        at(&mut s, &mut t, [x, y], vec![(0, false)]);
+        y += 6.0;
+    }
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "a click on Options opens them");
+    for _ in 0..20 {
+        at(&mut s, &mut t, [0.0, 0.0], Vec::new());
+    }
+    assert!(matches!((s.shown, s.drawn()), (Some(Shown::Options(_)), Some(Shown::Options(_)))), "and they are drawn, and stay");
+}

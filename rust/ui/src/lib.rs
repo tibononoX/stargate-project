@@ -151,6 +151,11 @@ impl Screens {
         look::set(&self.ctx);
     }
 
+    /// What is drawn: what is open, or what is shutting.
+    pub fn drawn(&self) -> Option<Shown> {
+        self.drawn
+    }
+
     /// A screen opened, or another, or none.
     pub fn show(&mut self, s: Option<Shown>) {
         if s.is_some() {
@@ -230,7 +235,14 @@ impl Screens {
         self.raw_from(input);
         let raw = std::mem::take(&mut self.raw);
         let ctx = self.ctx.clone();
+        let before = self.shown;
         let mut full = ctx.run_ui(raw, |ui| self.drawn_ui(ui, here, &mut asked));
+        // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
+        if self.shown != before {
+            let chosen = self.shown;
+            self.shown = before;
+            self.show(chosen);
+        }
         let ppp = full.pixels_per_point;
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);

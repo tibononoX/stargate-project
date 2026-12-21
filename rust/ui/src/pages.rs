@@ -1,5 +1,5 @@
-//! The options' four pages: Game, Graphics, Sound, Controls. A row a setting: its name, its "?", what sets it; "Back to the defaults" at each
-//! page's foot. Each says if it changed anything.
+//! The options' pages: Game, Graphics, Sound, Controls, Interface. A row a setting: its name, its "?", what sets it; a page back to the
+//! defaults from the options' head (`reset`). Each says if it changed anything.
 use egui::{Rect, Sense, Ui, pos2, vec2};
 
 use crate::controls::{self, Controls};
@@ -57,9 +57,15 @@ fn bar(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], said: impl Fn(f32) ->
     *v != was
 }
 
-fn defaults(ui: &mut Ui) -> bool {
-    ui.add_space(0.8 * UNIT);
-    look::button(ui, "Back to the defaults", true, false).clicked()
+/// A page's settings back to the game's own.
+pub fn reset(page: Page, s: &mut Settings) {
+    match page {
+        Page::Game => s.game = Game::default(),
+        Page::Graphics => s.graphics = Graphics::default(),
+        Page::Sound => s.sound = Sound::default(),
+        Page::Controls => s.controls = Stored::from(&Controls::default()),
+        Page::Interface => s.interface = Interface::default(),
+    }
 }
 
 /// A page; true if a setting changed. `hour`: the hour where one is, and the one asked for if it is set here.
@@ -79,9 +85,6 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     changed |= row(ui, "Menu background", "How much the menus' glass hides the game behind it: 0 % clear, 100 % solid.", |ui| {
         bar(ui, &mut i.glass, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
     });
-    if defaults(ui) {
-        (*i, changed) = (Interface::default(), true);
-    }
     changed
 }
 
@@ -118,9 +121,6 @@ fn game(ui: &mut Ui, g: &mut Game, (hour, asked): (Option<f64>, &mut Option<f64>
     look::heading(ui, "Units");
     changed |=
         row(ui, "Heights and distances", "In metres and kilometres, or in feet and miles.", |ui| choices(ui, &mut g.units, &[(Units::Metres, "Metres"), (Units::Feet, "Feet")]));
-    if defaults(ui) {
-        (*g, changed) = (Game::default(), true);
-    }
     changed
 }
 
@@ -171,9 +171,6 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     changed |= row(ui, "Graphics API", "How the game speaks to the graphics card: Direct3D 12 or Vulkan. Takes effect at the next start.", |ui| {
         choices(ui, &mut g.api, &[(Api::Direct3D12, "Direct3D 12"), (Api::Vulkan, "Vulkan")])
     });
-    if defaults(ui) {
-        (*g, changed) = (Graphics::default(), true);
-    }
     changed
 }
 
@@ -196,9 +193,6 @@ fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
     changed |= row(ui, "Heard through", "Headphones: each sound placed round one as it would reach each ear. Speakers: left and right alone, for sound in a room.", |ui| {
         choices(ui, &mut s.headphones, &[(true, "Headphones"), (false, "Speakers")])
     });
-    if defaults(ui) {
-        (*s, changed) = (Sound::default(), true);
-    }
     changed
 }
 
@@ -247,9 +241,6 @@ fn controls_page(ui: &mut Ui, stored: &mut Stored, pick: &mut Pick) -> bool {
         }
     });
     changed |= list(ui, &mut c, pick);
-    if defaults(ui) {
-        (c, changed) = (Controls::default(), true);
-    }
     if changed {
         *stored = Stored::from(&c);
     }
@@ -261,7 +252,7 @@ fn list(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
     let search = pick.search.to_lowercase();
     let rows = controls::rows(c);
     let mut group = "";
-    egui::ScrollArea::vertical().max_height(ui.available_height() - 3.0 * UNIT).auto_shrink([false, true]).show(ui, |ui| {
+    egui::ScrollArea::vertical().max_height(ui.available_height()).auto_shrink([false, true]).show(ui, |ui| {
         for row in &rows {
             let bound: Vec<Option<controls::Bound>> = row.slots.iter().map(|s| controls::get(c, *s)).collect();
             if !search.is_empty() && !row.name.to_lowercase().contains(&search) && !row.group.to_lowercase().contains(&search) {

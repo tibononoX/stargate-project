@@ -164,6 +164,51 @@ pub fn framed(r: Rect, open: f32, glass: f32) -> Vec<Shape> {
     out
 }
 
+/// The deep fill of a big entry or a tab; a tab chosen.
+pub const DEEP: Color32 = Color32::from_rgb(0x0b, 0x40, 0x56);
+pub const CHOSEN: Color32 = Color32::from_rgb(0x17, 0x80, 0x9c);
+
+/// A big entry of the pause menu, the width it is given, its words at the left: deep with a line round it, cyan when the pointer is on it;
+/// `first`, cyan always.
+pub fn big(ui: &mut Ui, text: &str, first: bool) -> egui::Response {
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 3.0 * UNIT), egui::Sense::click());
+    let lit = response.hovered() || response.has_focus();
+    let p = ui.painter();
+    let (fill, words) = if first || lit { (if first && lit { WHITE } else { CYAN }, ON_CYAN) } else { (DEEP, TEXT) };
+    p.rect_filled(r, 0.0, fill);
+    if !(first || lit) {
+        p.rect_stroke(r, 0.0, Stroke::new(1.0, LINE), egui::StrokeKind::Inside);
+    }
+    p.text(pos2(r.left() + 1.1 * UNIT, r.center().y), Align2::LEFT_CENTER, text, strong(1.25), words);
+    response
+}
+
+/// A tab of the options, down their left side: deep; chosen, lighter with a white edge and a white bar at its left.
+pub fn tab(ui: &mut Ui, text: &str, on: bool) -> egui::Response {
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 2.9 * UNIT), egui::Sense::click());
+    let p = ui.painter();
+    if on {
+        p.rect_filled(r, 0.0, CHOSEN);
+        p.rect_stroke(r, 0.0, Stroke::new(2.0, WHITE), egui::StrokeKind::Inside);
+        p.rect_filled(Rect::from_min_size(r.min, vec2(0.35 * UNIT, r.height())), 0.0, WHITE);
+    } else {
+        p.rect_filled(r, 0.0, DEEP);
+        let edge = if response.hovered() { CYAN } else { LINE };
+        p.rect_stroke(r, 0.0, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    }
+    p.text(pos2(r.left() + 1.0 * UNIT, r.center().y), Align2::LEFT_CENTER, text, strong(1.15), TEXT);
+    response
+}
+
+/// A faint link: dim words, cyan with the pointer on them.
+pub fn faint(ui: &mut Ui, text: &str) -> egui::Response {
+    let galley = ui.painter().layout_no_wrap(text.into(), read(1.0), SECOND);
+    let (r, response) = ui.allocate_exact_size(galley.size(), egui::Sense::click());
+    let c = if response.hovered() { CYAN } else { SECOND };
+    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, read(1.0), c);
+    response
+}
+
 /// A heading: small, blue, after a lime square.
 pub fn heading(ui: &mut Ui, text: &str) {
     let font = titled(0.82);
