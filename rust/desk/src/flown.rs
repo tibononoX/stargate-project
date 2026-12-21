@@ -56,6 +56,8 @@ pub struct Flown {
     pub(crate) when: When,
     pace: f64,
     pub(crate) still: bool,
+    /// The last beat's parts, what each took: told to the developer's panel.
+    pub parts: Vec<(&'static &'static str, Instant, Duration)>,
     pub moment: Moment,
     began: Instant,
     last: Instant,
@@ -118,7 +120,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), parts: Vec::new() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -174,8 +176,11 @@ impl Flown {
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.parts.clear();
+        let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let body = self.at;
         if let (true, Some(eye)) = (self.walks && !self.seated, self.walking.drawn) {
@@ -210,40 +215,54 @@ impl Flown {
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let (place, r) = (self.over.place().clone(), self.over.radius());
         let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0), reach: REACH };
+        let part = (&"the world's making", Instant::now());
         self.made.beat(on, &self.over.land.wanted, pool);
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
+        let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
         self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
+        self.parts.push((part.0, part.1, part.1.elapsed()));
+        let part = (&"the land told the card", Instant::now());
         if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
             return Ok(false);
         }
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         if !self.still {
             self.when.time += s * 1000.0 * self.pace;
         }
         self.when.since = s;
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
+        let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
+            let part = (&"what the eye sees", Instant::now());
             self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
             self.forest.occlude(&mut self.sight);
             self.sight.rise();
+            self.parts.push((part.0, part.1, part.1.elapsed()));
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
             let mut gated = self.gated.take();
+            let part = (&"the gate", Instant::now());
             self.gate_beat(&mut gated, card, scene, &seen, focal);
+            self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
             // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
             let mut shipped = self.shipped.take();
+            let part = (&"the jumper", Instant::now());
             let drawn = match (&mut shipped, &self.ship) {
                 (Some(s), _) => self.jumper_beat(s, card, scene, &seen, focal),
                 (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), card, scene, &seen, focal),
                 (None, None) => Ok(()),
             };
+            self.parts.push((part.0, part.1, part.1.elapsed()));
             self.shipped = shipped;
             drawn?;
             let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
@@ -254,7 +273,9 @@ impl Flown {
                 p.beat(card, scene, here, seen_him)?;
             }
             self.uses = false;
+            let part = (&"the woods", Instant::now());
             self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.parts.push((part.0, part.1, part.1.elapsed()));
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);

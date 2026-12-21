@@ -277,8 +277,10 @@ impl Running {
         let into = frame.texture.create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
+        let pads = self.profiler.span(Lane::Frame, &"the pads");
         self.pads.read(&mut self.screened.input.pad);
         self.pads.shown(&mut self.screened.input.pads);
+        drop(pads);
         if self.holding {
             self.held.pads.clear();
         } else {
@@ -292,11 +294,21 @@ impl Running {
             self.held.keys.sort_unstable_by_key(|k| *k.code().as_bytes().first().unwrap_or(&0));
             (self.held.looking, self.held.wide) = (self.fly.looking, (s.config.width, f64::from(f.wide())));
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
+            let held = self.profiler.span(Lane::Frame, &"play's beat");
             f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
+            drop(held);
+            let told = self.profiler.span(Lane::Frame, &"the reports, the grounds told");
             o.reports.at(f);
             self.grounds.tell(f);
-            let _beat = self.profiler.span(Lane::Frame, &"the world's beat");
-            f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
+            drop(told);
+            let beat = self.profiler.span(Lane::Frame, &"the world's beat");
+            let there = f.beat(&s.card, &o.pool, scene, &mut encoder, since);
+            drop(beat);
+            // (Its parts, timed as it went.)
+            for (name, at, took) in f.parts.drain(..) {
+                self.profiler.note(name, Lane::Frame, self.profiler.now().saturating_sub(at.elapsed().as_nanos() as u64), took.as_nanos() as u64);
+            }
+            there?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
