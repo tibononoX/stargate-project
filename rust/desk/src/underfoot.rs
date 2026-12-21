@@ -47,13 +47,12 @@ impl Met {
 /// Those within `reach` m of a place of the chart, of what lies among the trees: each taken from those near before (`was`) if it is there.
 #[allow(clippy::too_many_arguments)]
 fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, rocks: &mut Vec<Arc<RockHere>>, posts: &mut Vec<Solid>, was: (&[(Arc<RockHere>, Vec<Solid>)], &[Solid])) {
-    let (big, quarry) = lying.big();
-    for t in big {
+    let (big, quarry) = lying.big(p, chart);
+    for (t, ([x, z], lean)) in big {
         let model = things::model_of(t.kind);
         if !matches!(model, Model::Rock(_)) && things::name(t.kind) != "stump" {
             continue;
         }
-        let ([x, z], lean) = t.on(p, chart);
         if (x - at[0]) * (x - at[0]) + (z - at[1]) * (z - at[1]) > reach * reach {
             continue;
         }

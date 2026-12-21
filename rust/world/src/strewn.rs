@@ -238,6 +238,10 @@ impl Strewn {
     }
     /// Those of the tiles asked for last.
     pub fn lying(&self) -> impl Iterator<Item = &Lying> {
-        self.held.iter().filter(|h| self.near.contains(&h.0)).flat_map(|h| h.1.iter())
+        self.tiles().flat_map(|(_, l)| l.iter())
+    }
+    /// The same by the tile.
+    pub fn tiles(&self) -> impl Iterator<Item = (Tile, &[Lying])> {
+        self.held.iter().filter(|h| self.near.contains(&h.0)).map(|h| (h.0, &h.1[..]))
     }
 }

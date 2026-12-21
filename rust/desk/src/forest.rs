@@ -248,6 +248,7 @@ impl Forest {
         let window = scene.size().map(|v| v as f32);
         self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), sight, (all, phase, later, painted));
         self.lap(&"the woods: what lies among them");
+        self.parts.append(&mut self.things.parts);
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)
         if self.tops.0 != self.grown.there() {
             self.tops = (self.grown.there(), self.grown.tops());
