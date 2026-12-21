@@ -150,3 +150,29 @@ fn the_controls_options_are_kept() {
     assert_eq!((old.look, old.looks), (2.0, sim::binds::Looks::default()));
     assert!(!controls::rows(&Controls::default()).iter().any(|r| r.name == "Throttle reverse"));
 }
+
+/// The developer's panel, its figures unchanged, drawn the same frame after frame: anchored at the bottom by its own height, it moved by a
+/// fraction of a pixel each frame and its rows were seen to jump (the owner's video, 2026-12-21).
+#[test]
+fn the_developer_s_panel_holds_still() {
+    use ui::DevLine::{Head, Row};
+    let mut s = Screens::new(Settings::default(), true);
+    s.dev.0 = true;
+    let lines = vec![
+        Head("FRAMES"),
+        Row("Frames", "30 a second, longest 41.3 ms".into()),
+        Row("Card", "NVIDIA GeForce RTX 4060 Ti, Dx12, 2560 x 1440".into()),
+        Head("CAMERA"),
+        Row("Facing", "330°, 1° down".into()),
+        Row("Width", "89°".into()),
+    ];
+    let here = Here { dev: Some(lines), ..Here::default() };
+    let mut drawn = Vec::new();
+    for k in 0..40 {
+        let mut i = Input { size: [2560, 1437], time: f64::from(k) / 60.0, ..Input::default() };
+        drawn.push(s.frame(&mut i, &here).0.corners.clone());
+    }
+    for k in 30..40 {
+        assert!(drawn[k] == drawn[k - 1], "frame {k} drawn otherwise than the one before");
+    }
+}

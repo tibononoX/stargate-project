@@ -55,7 +55,8 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) {
     // (Laid out once to know its height, then where it ends at the bottom.)
     let id = egui::Id::NULL.with("dev high");
     let high = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(room.height());
-    let top = (room.bottom() - high).max(room.top());
+    // (On a whole pixel: else its rows snap to one pixel, then the next, frame after frame, and are seen to jump.)
+    let top = (room.bottom() - high).max(room.top()).round();
     let inner = Rect::from_min_max(pos2(room.left() + 0.7 * UNIT, top + 0.5 * UNIT), pos2(room.right() - 0.6 * UNIT, room.bottom() - 0.5 * UNIT));
     let held = ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
         ui.spacing_mut().item_spacing.y = 0.1 * UNIT;
@@ -85,8 +86,12 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], asked: &mut Asked) {
             }
         });
     });
-    let used = held.response.rect.bottom() - top + 0.5 * UNIT;
-    ui.ctx().data_mut(|d| d.insert_temp(id, used));
+    // (Its height kept in whole pixels, and changed only when it has: a line more or less, not a fraction a frame.)
+    let used = (held.response.rect.bottom() - top + 0.5 * UNIT).ceil();
+    if (used - high).abs() >= 2.0 {
+        ui.ctx().data_mut(|d| d.insert_temp(id, used));
+    }
+    let used = if (used - high).abs() >= 2.0 { used } else { high };
     let r = Rect::from_min_max(pos2(room.left(), top), pos2(room.right(), (top + used).min(room.bottom())));
     let shapes = vec![
         egui::Shape::rect_filled(r, 0.0, egui::Color32::from_black_alpha(130)),
