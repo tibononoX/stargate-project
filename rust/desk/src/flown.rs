@@ -96,6 +96,8 @@ pub struct Flown {
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
     kept_season: Option<f64>,
+    /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
+    pub(crate) finer: f64,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -136,7 +138,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, parts: Vec::new(), solid: pool.into() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, parts: Vec::new(), solid: pool.into() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -173,6 +175,10 @@ impl Flown {
             self.detail = d;
             self.over.land = Land::new(self.over.place(), d);
         }
+    }
+    /// How fine its land is drawn.
+    pub fn detail(&self) -> Detail {
+        self.detail
     }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
@@ -233,7 +239,7 @@ impl Flown {
         let size = scene.size();
         let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let (place, r) = (self.over.place().clone(), self.over.radius());
-        let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0), reach: REACH };
+        let on = Eye { at: place.globe.to_map(self.at.up).map(|v| v * (1.0 + self.at.y / r)), high: self.high().max(0.0) / self.finer, reach: REACH };
         let part = (&"the world's making", Instant::now());
         self.made.beat(on, &self.over.land.wanted, pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));

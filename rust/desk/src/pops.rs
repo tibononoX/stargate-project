@@ -1,10 +1,12 @@
 //! A flight that tells pops (plan, part 11): always the same, straight down from 3,000 km to standing over a place by the gate and back up,
 //! each frame drawn once all it waits for is there, and compared with the frame before, part by part of the picture: where a part changes
 //! many times more than it had been changing and than it goes on changing, something has popped (what sweeps by goes on); it has a moment, a
-//! height and a place in the picture.
+//! height and a place in the picture. And the second measure: down the same flight, at a few heights, the view against the same drawn with its
+//! land twice as fine: what it lacks there (what goes or comes slowly, over many frames, the first does not see).
 use base::jobs::Pool;
 use draw::scene::Scene;
 use world::moment::{At, Chart};
+use world::pieces::Detail;
 
 use crate::bench;
 use crate::card::Card;
@@ -23,6 +25,11 @@ const LAST: usize = 12;
 /// A point has changed much past so much of 255; a part all of whose points did counts as so much.
 const MUCH: u8 = 32;
 const SHARP: f64 = 400.0;
+/// The second measure: its land so many times as fine; frames drawn over it, all it waits for there, before its picture is taken (the edges
+/// smoothed over frames settle on it); a part lacks much past so much of 255.
+const FINER: f64 = 2.0;
+const SETTLED: usize = 8;
+const LACKS: f64 = 6.0;
 
 /// A pop: the frame, the seconds in, how high, m; how many parts popped, the worst of them (across, down) and by how much it changed (of 255)
 /// where it had been changing so much.
@@ -77,26 +84,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (second
         f.at = eye(f, k as f64 / frames as f64, along.map(|high| (high, seconds)));
         f.over.follow(&mut f.at);
         // (Drawn once all it waits for is there: what pops then is no late piece, but one thing becoming another.)
-        let mut calm = 0;
-        for n in 0..40 {
-            let mut encoder = card.device.create_command_encoder(&Default::default());
-            let there = f.beat(card, pool, scene, &mut encoder, if n == 0 { BEAT } else { 0.0 })?;
-            if there {
-                scene.draw(&card.queue, &mut encoder, None, None);
-            }
-            card.queue.submit([encoder.finish()]);
-            scene.sent(&mut f.over.back);
-            card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-            let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || (!f.bare && f.forest.waits_afield());
-            calm = if waits { 0 } else { calm + 1 };
-            if calm >= 2 {
-                break;
-            }
-            if waits {
-                std::thread::sleep(std::time::Duration::from_millis(1));
-            }
-        }
-        unsettled += usize::from(calm < 2);
+        unsettled += usize::from(!drawn(card, pool, f, scene, (BEAT, 2, 40))?);
         let now = bench::seen(card, scene)?;
         if !was.is_empty() {
             let changed = parts(&now, &was, size);
@@ -140,6 +128,66 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (second
     }
     let said = format!("{frames} frames, {} by {}: {} with a pop, {} parts in all; {unsettled} drawn before all was there", size[0], size[1], pops.len(), pops.iter().map(|p| p.parts).sum::<usize>());
     Ok((pops, said))
+}
+/// Beats drawn, the first `beat` s on and the others none, till all it waits for has been there for `calm` of them, or `most` are drawn: whether it was.
+fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (beat, calm, most): (f64, usize, usize)) -> Result<bool, String> {
+    let mut still = 0;
+    for n in 0..most {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let there = f.beat(card, pool, scene, &mut encoder, if n == 0 { beat } else { 0.0 })?;
+        if there {
+            scene.draw(&card.queue, &mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        scene.sent(&mut f.over.back);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+        let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || (!f.bare && f.forest.waits_afield());
+        still = if waits { 0 } else { still + 1 };
+        if still >= calm {
+            return Ok(true);
+        }
+        if waits {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+    Ok(false)
+}
+/// The second measure, at so many heights down the flight (as far apart each as the flight's own steps): the view as it is drawn, and again with its
+/// land `FINER` times as fine (its pieces; its map's levels asked for from as many times as high), part by part. A line a height: how much it lacks
+/// on the whole and in its worst part (of 255), how many of its parts lack much. `seen`: where the pictures of a height that lacks much go.
+pub fn finer(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, heights: usize, seen: Option<&str>) -> Result<String, String> {
+    let size = scene.size().map(|v| v as usize);
+    let was = f.detail();
+    let fine = Detail { k: was.k * FINER, finest: was.finest * FINER, ..was };
+    let mut out = format!("the land {FINER} times as fine, {} by {}:\n", size[0], size[1]);
+    let mut lacking = 0;
+    for k in 0..heights {
+        f.at = eye(f, 0.5 * k as f64 / heights.max(2).saturating_sub(1) as f64, None);
+        f.over.follow(&mut f.at);
+        let mut both = Vec::new();
+        for (finer, detail) in [(1.0, was), (FINER, fine)] {
+            f.finer = finer;
+            f.detailed(detail);
+            let settled = drawn(card, pool, f, scene, (0.0, SETTLED, 400))?;
+            both.push((bench::seen(card, scene)?, settled));
+        }
+        f.finer = 1.0;
+        f.detailed(was);
+        let lacks = parts(&both[0].0, &both[1].0, size);
+        let worst = (0..lacks.len()).max_by(|a, b| lacks[*a].total_cmp(&lacks[*b])).unwrap_or(0);
+        let much = lacks.iter().filter(|v| **v > LACKS).count();
+        let high = f.high();
+        let high = if high < 1000.0 { format!("{high:.0} m") } else { format!("{:.1} km", high / 1000.0) };
+        let unsettled = if both.iter().all(|b| b.1) { "" } else { ", drawn before all was there" };
+        out += &format!("{high:>10}: {:5.2} in its middle part, the worst part at {},{} by {:5.1}; {much:3} parts lack much{unsettled}\n", middle(lacks.iter().copied()), worst % PARTS[0], worst / PARTS[0], lacks[worst]);
+        if let Some(to) = seen.filter(|_| much > 0) {
+            for (name, bytes) in [(format!("{to}-{k}-as-drawn.rgba"), &both[0].0), (format!("{to}-{k}-finer.rgba"), &both[1].0)] {
+                std::fs::write(&name, bytes).map_err(|e| format!("{name}: {e}"))?;
+            }
+        }
+        lacking += usize::from(much > 0);
+    }
+    Ok(out + &format!("{lacking} heights of {heights} lack much somewhere"))
 }
 /// The middle one of some numbers.
 fn middle(of: impl Iterator<Item = f64>) -> f64 {

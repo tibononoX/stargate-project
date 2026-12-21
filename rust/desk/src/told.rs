@@ -31,6 +31,9 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --hour=10, --now=<ms>, --pace=60   the hour its clock shows there; the server's time, held still; time going so many times as fast
   --tour=20         flown from its ground to space and down, so many seconds, each beat timed, no window; with --shot=out/tour, eight pictures
   --pops=30         the flight that tells pops: straight down from 3,000 km to standing in so many seconds, and back up, each frame against the one before (30,2000: level at 2000 m instead, ahead for 30 s); with --shot=out/pop, the pictures before and after the worst, or of the frames --pops-see=1068,1102 names
+  --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
+                    pieces, and its map's levels from twice as high), part by part: what the land lacks there, where the first measure sees nothing come
+                    at once; with --shot=out/finer, the pictures of each height where it lacks much
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --old-look        from high up as today's game had it, to compare: the eye metered with the black round the planet, the land's air not read from the air's picture alone
@@ -78,6 +81,7 @@ pub struct Told {
     pub tour: Option<f64>,
     pub pops: Option<(f64, Option<f64>)>,
     pub pops_see: Vec<usize>,
+    pub pops_finer: Option<usize>,
     /// The look from high up as today's game had it, not part 11's (the game's own since 2026-12-21).
     pub old_look: bool,
     pub from: From,
@@ -166,6 +170,7 @@ impl Told {
                 }
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
+                "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {
                     let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
@@ -205,7 +210,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.weigh.is_none()
+        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.weigh.is_none()
     }
 }
 

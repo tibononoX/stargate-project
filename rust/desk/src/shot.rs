@@ -59,6 +59,10 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
         return Ok(());
     }
+    if let Some(n) = t.pops_finer {
+        println!("{}", crate::pops::finer(&card, &pool, &mut flown, &mut scene, n, t.shot.as_deref())?);
+        return Ok(());
+    }
     if let Some(s) = t.pops {
         let (pops, said) = crate::pops::flown(&card, &pool, &mut flown, &mut scene, s, (t.shot.as_deref(), &t.pops_see))?;
         println!("{}{said}", crate::pops::told(&pops));
