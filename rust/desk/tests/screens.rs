@@ -115,8 +115,10 @@ fn every_screen_is_drawn() {
         let (teal, cyan) = (near([0x12, 0x80, 0x9b], 6), near([0x7f, 0xe9, 0xff], 10));
         println!("{name}: {teal} px of the frame's teal, {cyan} of cyan");
         assert!(teal > 2000 && cyan > 500, "{name}: its frame and its letters");
-        // (The far bottom left corner is the view's: no screen there.)
+        // (The far bottom left corner is the view's, under the vignette alone: a little darker, never covered.)
         let corner = &pixels[((SIZE[1] - 4) * SIZE[0] * 4 + 8) as usize..][..4];
-        assert_eq!(corner[..3], BEHIND.map(|c| (c * 255.0).round() as u8), "{name}: the view's corner");
+        for (c, b) in corner[..3].iter().zip(BEHIND.map(|c| (c * 255.0).round() as u8)) {
+            assert!(*c <= b && f32::from(*c) >= 0.5 * f32::from(b), "{name}: the view's corner, {corner:?}");
+        }
     }
 }

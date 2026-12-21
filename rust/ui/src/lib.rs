@@ -294,6 +294,9 @@ impl Screens {
         let screen = ui.max_rect();
         let words = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.open - OPENS as f32 / (OPENS + WORDS) as f32).max(0.0) * 3.0).min(1.0) };
         let slide = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.last - self.paged) / SLIDES).clamp(0.0, 1.0) as f32 };
+        if self.drawn.is_some() {
+            look::vignette(ui.painter(), screen, self.open);
+        }
         match self.drawn {
             Some(Shown::Paused) => menu::paused(ui, screen, self.open, words, asked, &mut self.shown, &mut self.page),
             Some(Shown::Options(_)) => {

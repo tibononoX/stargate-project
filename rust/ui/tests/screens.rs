@@ -94,7 +94,7 @@ fn options_is_opened_by_a_click() {
     let mut s = Screens::new(Settings::default(), false);
     s.show(Some(Shown::Paused));
     let mut t = 0.0;
-    let mut at = |s: &mut Screens, t: &mut f64, pointer: [f32; 2], clicks: Vec<(usize, bool)>| {
+    let at = |s: &mut Screens, t: &mut f64, pointer: [f32; 2], clicks: Vec<(usize, bool)>| {
         *t += 0.05;
         let mut i = Input { size: SIZE, time: *t, pointer: Some(pointer), clicks, ..Input::default() };
         s.frame(&mut i, &Here::default());

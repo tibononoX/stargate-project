@@ -209,6 +209,40 @@ pub fn faint(ui: &mut Ui, text: &str) -> egui::Response {
     response
 }
 
+/// While a menu is open, a faint dark round the screen's edges, darker behind the top right where one is named: the words there read over
+/// any sky. `open`, how far the menu is.
+pub fn vignette(p: &egui::Painter, screen: Rect, open: f32) {
+    let edge = faded(GROUND, 0.4 * open);
+    let clear = Color32::TRANSPARENT;
+    let inner = screen.shrink2(vec2(screen.width() * 0.22, screen.height() * 0.22));
+    let mut m = egui::Mesh::default();
+    let o = [screen.left_top(), screen.right_top(), screen.right_bottom(), screen.left_bottom()];
+    let i = [inner.left_top(), inner.right_top(), inner.right_bottom(), inner.left_bottom()];
+    for k in 0..4 {
+        m.colored_vertex(o[k], edge);
+        m.colored_vertex(i[k], clear);
+    }
+    for k in 0..4u32 {
+        let (a, b) = (2 * k, 2 * ((k + 1) % 4));
+        m.add_triangle(a, b, a + 1);
+        m.add_triangle(b, b + 1, a + 1);
+    }
+    // (Behind where one is: a soft dark from the top right corner.)
+    let corner = screen.right_top();
+    let reach = 34.0 * UNIT;
+    let middle = m.vertices.len() as u32;
+    m.colored_vertex(corner, faded(GROUND, 0.45 * open));
+    const ROUND: u32 = 16;
+    for k in 0..=ROUND {
+        let a = std::f32::consts::FRAC_PI_2 * k as f32 / ROUND as f32;
+        m.colored_vertex(corner + vec2(-a.cos() * reach, a.sin() * reach * 0.6), clear);
+    }
+    for k in 0..ROUND {
+        m.add_triangle(middle, middle + 1 + k, middle + 2 + k);
+    }
+    p.add(Shape::mesh(m));
+}
+
 /// A heading: small, blue, after a lime square.
 pub fn heading(ui: &mut Ui, text: &str) {
     let font = titled(0.82);
