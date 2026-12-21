@@ -54,7 +54,7 @@ The owner, the same day: "Can that include atmosphere improvements?" **What is t
 
 1. **Its strength, first** (A1): the veil. Also looked at: the eye's opening, which from high up may lift the air's blue with the dark land **?**.
 2. **Haze by place.** Today one air lies over a whole world. Thicker and whiter over warm seas and wet lowland, tan over deserts, clear over cold high ground, lying in valleys with the peaks out of it. It is the climate's, steady: not weather, no fog banks, no storms.
-3. **Shade in the air.** Mountains and the world's own edge cut the light in it: rays between peaks at a low sun, a valley's air dark while its ridges burn, the world's shadow rising at dusk. At half size, smoothed over several frames.
+3. **Shade in the air.** Mountains and the world's own edge cut the light in it: rays between peaks at a low sun, a valley's air dark while its ridges burn, the world's shadow rising at dusk. At half size, smoothed over several frames. **In phase 9**, not 5b (the owner, 2026-12-21: "Leave it for phase 9"): the world's shadow at dusk is in the sum already; what is left needs a horizon map made once per world.
 4. **The edge of the world from space.** Its air in its true thinness: a sharp blue line, layers of haze seen edge on, the night's faint glow; a sunset as a band of red to blue along the line between day and night, and the land under it lit red.
 5. **Depth.** Far ridges one behind the other, each paler and bluer, down to the horizon: finer steps in the air's table where one looks along the ground, so that no band shows.
 6. **One air from outside to inside**: the same sum from 3,000 km to the ground, with no change of rule on the way in.

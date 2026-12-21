@@ -9,7 +9,7 @@ use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
 use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown};
 use sim::aboard::used::{ShipPart, looked_at};
-use sim::aboard::{PARKED_LOOK, blocks_near, down, floor_at, floors_near};
+use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
@@ -24,7 +24,7 @@ pub struct Sitting {
     pub seat: Seat,
     pub place: usize,
 }
-/// What one walks on near it now: floors and steps, what one bumps into, and the floor under a place.
+/// What one walks on near it now: floors and steps, what one bumps into, and the floor under a place (filled anew each beat in the room it has).
 pub struct ShipGround {
     pub solids: Vec<Solid>,
     pub blocks: Vec<Solid>,
@@ -44,6 +44,7 @@ pub struct Boarding {
     kept: LampsKept,
     lamps: LampsWay,
     pub sitting: Option<Sitting>,
+    ground: ShipGround,
     /// The ramp's turn and the door's way what one walks on was made for.
     at: [f64; 2],
 }
@@ -56,7 +57,7 @@ impl Default for Boarding {
         let solid = solid_of(&make_jumper(&SHAPE, 0), STANDS, down());
         let now = solid_now(&solid, 0.0, 1.0);
         // (As today's parks it: its ramp up, its door open.)
-        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, at: [0.0, 1.0] }
+        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), walked: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } }, at: [0.0, 1.0] }
     }
 }
 impl Boarding {
@@ -83,10 +84,17 @@ impl Boarding {
         Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: down() * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
     }
     /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
-    pub fn ground(&self, b: &Body, at: [f64; 2]) -> ShipGround {
-        let parked = parked_of(b);
-        let walked = self.now.floors[..self.now.floors.len() - self.solid.tops.len()].to_vec();
-        ShipGround { solids: floors_near(&self.now.floors, &parked, [0.0; 2], at, NEAR), blocks: blocks_near(&self.now.boxes, &parked, [0.0; 2], at, NEAR), walked, parked }
+    pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {
+        let (g, parked) = (&mut self.ground, parked_of(b));
+        // (Room for all of it the first time.)
+        g.solids.reserve(self.now.floors.len());
+        g.blocks.reserve(self.now.boxes.len());
+        g.walked.clear();
+        g.walked.extend_from_slice(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()]);
+        floors_near_in(&mut g.solids, &self.now.floors, &parked, ([0.0; 2], at), NEAR);
+        blocks_near_in(&mut g.blocks, &self.now.boxes, &parked, ([0.0; 2], at), NEAR);
+        g.parked = parked;
+        g
     }
     /// What the use key does to what one looks at from `eye` along `way` (`head`: one's head): a place sat in (its number), else the ramp or
     /// the door sent the other way; none: nothing there.

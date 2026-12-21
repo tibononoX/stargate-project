@@ -132,17 +132,31 @@ fn near([x0, x1, z0, z1]: [f64; 4], [x, _, z]: V3, reach: f64) -> bool {
 }
 /// Its boxes that reach within `reach` m of a place on the chart (`at`: x, z, unshifted), as the walker's (`foot::Ground::blocks`).
 pub fn blocks_near(boxes: &[Box], p: &Parked, shift: [f64; 2], at: [f64; 2], reach: f64) -> Vec<Solid> {
+    let mut out = Vec::new();
+    blocks_near_in(&mut out, boxes, p, (shift, at), reach);
+    out
+}
+/// The same, into `out` (what it held let go, its room kept: a beat asks for no memory).
+pub fn blocks_near_in(out: &mut Vec<Solid>, boxes: &[Box], p: &Parked, (shift, at): ([f64; 2], [f64; 2]), reach: f64) {
     let here = into_ship(p, [at[0], 0.0, at[1]], false);
-    boxes.iter().filter(|b| near([b.x0, b.x1, b.z0, b.z1], here, reach)).map(|b| block_of(b, p, shift)).collect()
+    out.clear();
+    out.extend(boxes.iter().filter(|b| near([b.x0, b.x1, b.z0, b.z1], here, reach)).map(|b| block_of(b, p, shift)));
 }
 /// What of it is stood on that reaches within `reach` m of a place on the chart, as the walker's (`foot::Ground::solids`); none turned otherwise
 /// than square (`floor_at` then).
 pub fn floors_near(floors: &[Floor], p: &Parked, shift: [f64; 2], at: [f64; 2], reach: f64) -> Vec<Solid> {
+    let mut out = Vec::new();
+    floors_near_in(&mut out, floors, p, (shift, at), reach);
+    out
+}
+/// The same, into `out` (what it held let go, its room kept).
+pub fn floors_near_in(out: &mut Vec<Solid>, floors: &[Floor], p: &Parked, (shift, at): ([f64; 2], [f64; 2]), reach: f64) {
+    out.clear();
     if !is_square(p) {
-        return Vec::new();
+        return;
     }
     let here = into_ship(p, [at[0], 0.0, at[1]], false);
-    floors.iter().filter(|f| near([f.x0, f.x1, f.z0, f.z1], here, reach)).map(|f| floor_of(f, p, shift)).collect()
+    out.extend(floors.iter().filter(|f| near([f.x0, f.x1, f.z0, f.z1], here, reach)).map(|f| floor_of(f, p, shift)));
 }
 /// Turned otherwise than square to the chart: how high what of it is stood on is at a place on the chart (unshifted), as ground the walker stands
 /// on there (to take into `foot::Ground::earth`); none (-∞) where none of it is, or square.

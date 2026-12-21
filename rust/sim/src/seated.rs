@@ -80,6 +80,25 @@ pub fn places() -> [Place; 10] {
 pub fn pilot() -> usize {
     places().iter().position(|p| p.name == "Sit in the pilot\u{2019}s seat").unwrap_or(0)
 }
+/// Whether it is flown from a place: the cockpit's two front seats, the pilot's and the co-pilot's (today's `PILOTS`); the others are only sat in.
+pub fn flies_from(k: usize) -> bool {
+    places().get(k).is_some_and(|p| p.name.contains("pilot\u{2019}s seat"))
+}
+/// A way of the pilot's seat (across, up, ahead to the nose) turned as a place faces.
+pub fn turned_to(place: &Place, [x, y, z]: V3) -> V3 {
+    let [wx, wz] = place.way;
+    [x * wz + z * wx, y, -x * wx + z * wz]
+}
+/// One's eyes sat in a place, its own frame, from the pilot's (`pilots`): as far over his hips and ahead of them, turned as it faces.
+pub fn eyes_of(k: usize, pilots: V3) -> V3 {
+    let (all, p) = (places(), pilot());
+    if k == p || k >= all.len() {
+        return pilots;
+    }
+    let (h, o) = (all[k].hips, all[p].hips);
+    let [x, y, z] = turned_to(&all[k], [pilots[0] - o[0], pilots[1] - o[1], pilots[2] - o[2]]);
+    [h[0] + x, h[1] + y, h[2] + z]
+}
 /// How long he takes to be set down into it, s.
 pub const SIT: f64 = 0.6;
 fn deg(f: f64) -> [f64; 3] {

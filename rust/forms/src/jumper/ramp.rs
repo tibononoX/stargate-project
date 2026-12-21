@@ -115,8 +115,10 @@ pub fn rear_surface(s: &Shape) -> Surface<'static> {
 
 /// Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor (today's `RAMP.hinge`).
 pub fn hinge() -> [f64; 2] {
-    let at = rear_surface(&SHAPE).at(0.0, FOOT, -REAR_SUNK);
-    [at[1], at[2]]
+    // (`rear_surface`'s sum at its foot, without making the surface: it is asked for each beat by who walks aboard, and a surface asks for memory.)
+    let (e, h) = (ends(&SHAPE), -REAR_SUNK);
+    let (up, out) = (unit([0.0, SHAPE.tall, -SHAPE.rear_run]), e.rear_out);
+    [up[1] * FOOT + out[1] * h, e.rear_at(0.0) + up[2] * FOOT + out[2] * h]
 }
 /// How thick it is under its inner side at the hinge; how long it takes to go down or up, s, and how much of that to get under way and to come to
 /// rest (today's `RAMP`; its length is `LONG`).

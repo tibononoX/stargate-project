@@ -1,7 +1,8 @@
-//! Play at the parked jumper (`boarding.rs`): each beat its ramp, door and lamps on; the use key on what one looks at in it (a pilot's seat sat
-//! down in, the ramp or the door sent the other way); sitting down over `SIT` seconds, then its pilot; up from the seat, standing where one sat.
+//! Play at the parked jumper (`boarding.rs`): each beat its ramp, door and lamps on; the use key on what one looks at in it (any of its seats sat
+//! down in, the ramp or the door sent the other way); sitting down over `SIT` seconds, then seated in it, its pilot only in the cockpit's front
+//! two (`flies_from`); up from the seat, standing where one sat.
 use sim::beat::{Asked, LEAVE, RAMP, USE};
-use sim::seated::{SIT, Stood, pilot, places, seat_of, stood_up};
+use sim::seated::{SIT, Stood, flies_from, pilot, places, seat_of, stood_up};
 use sim::ship::STANDS;
 use world::moment::At;
 
@@ -9,20 +10,33 @@ use crate::boarding::{Boarding, Sitting, parked_of};
 use crate::walking::EYES;
 
 impl crate::flown::Flown {
+    /// Seated where it is flown from (sat in at once, `sit`: the pilot's seat).
+    pub fn pilots(&self) -> bool {
+        self.seated && self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| flies_from(s.place))
+    }
     /// A beat of it at the jumper, before one moves: false while one is being set down into its seat (nothing else of one moves).
     pub(crate) fn board(&mut self, a: &Asked, dt: f64) -> bool {
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let b = ship.flying.ship;
         let boarding = self.boarding.get_or_insert_with(Boarding::default);
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);
-        boarding.beat(&b, feet, self.seated, dt);
+        // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
+        let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(s.place));
+        boarding.beat(&b, feet, pilot_seat, dt);
         // (Who sits in it: set down so far, in the seat where it is now.)
+        // (Once set down, posed again only as the seat moves: a beat of sitting still asks for no memory.)
         if let (Some(s), Some(p)) = (&mut boarding.sitting, &mut self.walking.person) {
-            s.seat = seat_of(&places()[s.place], &parked_of(&b), STANDS, 1.0, [0.0; 2]);
-            p.sat(&s.from, &s.seat, s.t.min(1.0));
+            let seat = seat_of(&places()[s.place], &parked_of(&b), STANDS, 1.0, [0.0; 2]);
+            if seat != s.seat || s.t < 2.0 {
+                s.seat = seat;
+                p.sat(&s.from, &s.seat, s.t.min(1.0));
+                if s.t >= 1.0 {
+                    s.t = 2.0;
+                }
+            }
         }
         if self.seated {
-            if a.does & RAMP != 0 {
+            if a.does & RAMP != 0 && pilot_seat {
                 boarding.ramp();
             }
             if a.does & LEAVE != 0 {
@@ -49,15 +63,11 @@ impl crate::flown::Flown {
         let eye = { let [x, z] = chart.flat(self.at.up, r); [x, self.at.y, z] };
         let (yaw, pitch) = (self.at.yaw, self.at.pitch);
         let way = [-yaw.sin() * pitch.cos(), -pitch.sin(), -yaw.cos() * pitch.cos()];
-        match boarding.used(&b, eye, way, eye) {
-            // (Its pilots' seats: the others are not sat in yet.)
-            Some(k) if k == pilot() => {
-                let seat = seat_of(&places()[k], &parked_of(&b), STANDS, 1.0, [0.0; 2]);
-                let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
-                boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k });
-            }
-            Some(_) => {}
-            None => {}
+        // (Any of its places, as today's.)
+        if let Some(k) = boarding.used(&b, eye, way, eye) {
+            let seat = seat_of(&places()[k], &parked_of(&b), STANDS, 1.0, [0.0; 2]);
+            let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
+            boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k });
         }
         true
     }

@@ -118,12 +118,20 @@ impl Piloting {
     }
     /// The eye from its pilot's seat, his head turned so far from ahead (round, down): where it is and how it looks, the jumper's turn and
     /// its speeding up felt very faintly.
-    pub fn eye(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2]) -> At {
+    pub fn eye(&self, chart: &Chart, r: f64, head: [f64; 2]) -> At {
+        self.eye_from(chart, r, head, sim::seated::pilot())
+    }
+    /// The same from any of its places (`sim::seated::places`), his head turned from the way it faces.
+    pub fn eye_from(&self, chart: &Chart, r: f64, [yaw, pitch]: [f64; 2], place: usize) -> At {
         let b = &self.flying.ship;
         let [port, up, nose] = ways_in(self.cockpit.map_or(b.q, |c| c.q));
-        let along = |[x, y, z]: [f64; 3]| [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z);
+        let faces = sim::seated::places().get(place).copied();
+        let along = |v: [f64; 3]| {
+            let [x, y, z] = faces.map_or(v, |p| sim::seated::turned_to(&p, v));
+            [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z)
+        };
         let (foot, shove) = (foot_of(b), self.cockpit.map_or([0.0; 3], |c| c.shove));
-        let seat = out_of(&sim::ship::matrix_of(b.q), EYES);
+        let seat = out_of(&sim::ship::matrix_of(b.q), sim::seated::eyes_of(place, EYES));
         let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k]);
         let [yaw, pitch, roll] = eye_turn(along([-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()]), along([-yaw.cos(), 0.0, -yaw.sin()]));
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }

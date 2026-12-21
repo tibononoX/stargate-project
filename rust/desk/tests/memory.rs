@@ -12,6 +12,7 @@ use desk::flown::{Flown, Hands};
 use desk::start::From;
 use draw::times::Times;
 use packet::Packet;
+use sim::beat::Asked;
 use told::{ASKED, HELD, ON, OURS};
 use world::worlds::{Eye, Worlds};
 
@@ -97,4 +98,72 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
     }
     println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
     assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
+}
+
+/// On foot by the parked jumper, its ramp lowered, up it and aboard; sat down on a bench of its cabin and seated a while (its power asked for in
+/// vain: it is flown from the cockpit's front seats only); up again, and back out down its ramp. All of it twice, the second time told: a beat of
+/// it asks for no memory once it has had what it needs (sixteen beats a frame drawn, the beats alone told: the frames are `a_beat_of_a_whole_world_asks_for_no_memory`'s). The person's body,
+/// made anew each beat wherever one walks (`sim::person`), still asks some nine times a beat: counted, not held as ours by `told.rs`.
+#[test]
+fn a_beat_at_the_jumper_asks_for_no_memory() {
+    let pool = Pool::new(6);
+    let Some(card) = card(false) else { return };
+    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
+    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut s).expect("settled");
+    let beat = |f: &mut Flown, s: &mut draw::scene::Scene, a: &Asked, told: bool| {
+        ON.set(told);
+        for _ in 0..16 {
+            f.step(a);
+        }
+        ON.set(false);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        if f.beat(&card, &pool, s, &mut encoder, 16.0 / 60.0).expect("a beat") {
+            s.draw(&card.queue, &mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        s.sent(&mut f.over.back);
+        ON.set(false);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+    };
+    let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
+    // (Its ramp lowered, as the use key on it does: `person.rs`.)
+    beat(&mut f, &mut s, &on_foot, false);
+    f.boarding.as_mut().expect("parked by the gate").ramp();
+    for _ in 0..20 {
+        beat(&mut f, &mut s, &on_foot, false);
+    }
+    let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
+    for told in [false, true] {
+        let mut k = 0;
+        while k < 80 && chart_z(&f) > 0.85 {
+            beat(&mut f, &mut s, &Asked { foot: [0.0, -1.0], ..on_foot }, told);
+            k += 1;
+        }
+        let ship = f.ship.as_ref().expect("parked").flying.ship;
+        let up = f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]);
+        println!("aboard after {k} frames, {up:.2} m over its foot; asked {} times", ASKED.replace(0));
+        assert!(k < 80 && up > 0.3, "walked aboard");
+        // (Set down on the port bench's middle place, as the use key on it does.)
+        let place = 5;
+        let seat = sim::seated::seat_of(&sim::seated::places()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
+        let from = f.walking.stood_at().expect("standing");
+        f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place });
+        for k in 0..15 {
+            beat(&mut f, &mut s, &Asked { does: if k == 8 { sim::beat::POWER } else { 0 }, ..on_foot }, told);
+        }
+        println!("seated; asked {} times", ASKED.replace(0));
+        assert!(f.seated && !f.pilots() && !f.ship.as_ref().expect("parked").flying.ship.on, "seated on its bench, not its pilot");
+        beat(&mut f, &mut s, &Asked { does: sim::beat::LEAVE, ..on_foot }, told);
+        assert!(!f.seated && f.walks, "up again");
+        let mut k = 0;
+        while k < 80 && chart_z(&f) < 12.0 {
+            beat(&mut f, &mut s, &Asked { foot: if k < 3 { [0.0; 2] } else { [0.0, 1.0] }, ..on_foot }, told);
+            k += 1;
+        }
+        println!("out again after {k} frames; asked {} times", ASKED.replace(0));
+        assert!(k < 80, "walked out");
+    }
+    assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
 }

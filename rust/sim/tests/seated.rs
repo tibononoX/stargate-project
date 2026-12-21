@@ -113,3 +113,20 @@ fn he_sits_as_today() {
     println!("{n} poses set down: {} numbers, {pose_off} not to the bit, the farthest {pose_far:e} of them apart; their skins {} numbers, {skin_off} not to the bit, the farthest {skin_far} steps, {skin_apart:e} apart", poses.len(), skins.len());
     assert!(seat_far == 0.0 && pose_far <= 1e-9 && skin_apart <= 1e-8);
 }
+
+/// Every place sat in, but flown only from the cockpit's two front seats (today's `PILOTS`); one's eyes in each as over the pilot's hips,
+/// turned as it faces: on a bench, across the cabin, over it.
+#[test]
+fn every_place_is_sat_in_and_two_fly() {
+    let all = places();
+    let flown: Vec<usize> = (0..all.len()).filter(|&k| sim::seated::flies_from(k)).collect();
+    assert!(flown.len() == 2 && flown.contains(&pilot()) && flown.iter().all(|&k| k < 4 && all[k].way == [0.0, 1.0]), "{flown:?}");
+    let pilots = [0.56, 1.4, 1.6];
+    assert_eq!(sim::seated::eyes_of(pilot(), pilots), pilots);
+    let p = all[pilot()].hips;
+    for (k, place) in all.iter().enumerate() {
+        let e = sim::seated::eyes_of(k, pilots);
+        let ahead = (e[0] - place.hips[0]) * place.way[0] + (e[2] - place.hips[2]) * place.way[1];
+        assert!((e[1] - place.hips[1] - (pilots[1] - p[1])).abs() < 1e-12 && (ahead - (pilots[2] - p[2])).abs() < 1e-12, "{k}: {e:?}");
+    }
+}

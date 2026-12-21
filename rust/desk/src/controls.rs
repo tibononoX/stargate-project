@@ -30,6 +30,8 @@ pub struct Held {
 pub struct Seen {
     pub walks: bool,
     pub seated: bool,
+    /// Seated where it is flown from.
+    pub pilots: bool,
     pub on: bool,
     pub flies: bool,
 }
@@ -59,7 +61,7 @@ impl Controls {
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
         let now = Now { keys: &held.keys, mouse: self.stick, pads: &[] };
-        let (pilots, piloting) = (seen.seated, seen.seated && seen.on);
+        let (pilots, piloting) = (seen.pilots, seen.pilots && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;
         let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
@@ -71,7 +73,7 @@ impl Controls {
         let reverses = pilots && held_of(&b[binds::REVERSE], &now);
         self.reversed ^= reverses && !self.reversed_was;
         self.reversed_was = reverses;
-        let leaves = pilots && held_of(&b[binds::LEAVE], &now);
+        let leaves = seen.seated && held_of(&b[binds::LEAVE], &now);
         let before = self.leave;
         self.leave = if leaves { self.leave + dt } else { 0.0 };
         if leaves && self.leave >= binds::LEAVE_HOLD && before < binds::LEAVE_HOLD {
@@ -79,8 +81,8 @@ impl Controls {
         }
         self.was = (down, uses);
         // (The mouse: the jumper's stick while it is powered; one's head in free view; out of the seat, the eye's way while its button is held.)
-        self.look = self.look.step(pilots && held_of(&b[binds::LOOK], &now), dt, false);
-        let looking = pilots && self.look.free();
+        self.look = self.look.step(seen.seated && held_of(&b[binds::LOOK], &now), dt, false);
+        let looking = seen.seated && self.look.free();
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1));
         let (mut yaw, mut pitch) = (at.yaw, at.pitch);
@@ -88,7 +90,7 @@ impl Controls {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if looking {
             self.look = self.look.moved(mouse, HEAD / zoom_by(self.zoom));
-        } else if !pilots && held.looking {
+        } else if !seen.seated && held.looking {
             (yaw, pitch) = (yaw - mouse[0] * each, (pitch + mouse[1] * each).clamp(-LOOKS, LOOKS));
         }
         let now = Now { mouse: self.stick, ..now };
@@ -101,7 +103,7 @@ impl Controls {
             self.throttle.on(&self.binds, &now, dt);
         }
         // (Seated, the walk key is not his: it is the look key by default.)
-        let foot = if seen.walks && !pilots { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
+        let foot = if seen.walks && !seen.seated { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
         Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does }
     }
