@@ -25,6 +25,8 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Some trees pale and bright on black ground · *video 1, 2:31*
 - [ ] A bluish patch some 200 m wide on the woods round the player, seen from straight above (world 3000, -10.129, -72.659, 450 and 900 m up) · *2026-12-16*
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
+- [ ] On an airless moon by day, the land within some 100 m to 1 km of the eye dark with a sharp edge, rocks seeming to float over it (Rust game, planet-3000-7-2 and planet-3000-3-moon-3, `desk --shot`) · *2026-12-21*
+- [ ] A moon's gate placed near a pole, its land dark at every hour (Rust game, planet-3000-7-2 and planet-3000-3-moon-3) · *2026-12-21*
 
 **From space and high up** (seen 2026-12-13 and 14, to be looked at again: the light has changed since)
 - [ ] A soft yellowish disc on the land right under one, from 1,500 km up (world 3000, -38.256, -98.498); in its light or its air, not in its ground's colour · *2026-12-16*
