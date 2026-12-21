@@ -29,11 +29,13 @@ pub struct Dialled {
     ago: Option<f64>,
     /// What the gate showed at the last frame: its wormhole among it.
     pub moves: Option<Moves>,
+    /// The address picked in the book, lit on the DHD key after key: its planet.
+    lit: Option<u32>,
 }
 impl Dialled {
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed, &BOOK), here: HERE, gating: Gating::default(), ago, moves: None }
+        Dialled { machine: Dialling::new(seed, &BOOK), here: HERE, gating: Gating::default(), ago, moves: None, lit: None }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows.
     pub fn beat(&mut self, keys: &[DhdKey], now: f64) -> (Doing, Look) {
@@ -46,7 +48,7 @@ impl Dialled {
         let pose = self.gating.pose(now);
         let doing = Doing { ring: pose.ring, lock_top: pose.lock_top, lock_bottom: pose.lock_bottom, lit: moves.lit as i32, lock_lit: moves.lock_lit };
         self.moves = Some(moves);
-        (doing, look_of(keys, gate.as_ref(), ""))
+        (doing, look_of(keys, gate.as_ref(), &self.sequence()))
     }
     /// Where its open wormhole leads, going out: the planet there in its book, its world's seed, whether it takes one yet.
     pub fn leads(&self) -> Option<Leads> {
@@ -57,7 +59,7 @@ impl Dialled {
     }
     /// The same machine, for one who went through to that planet of its book: its gate there, as it is.
     pub fn there(self, planet: u32) -> Dialled {
-        Dialled { machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None }
+        Dialled { machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None }
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`). `open`: how
     /// open the eye is; `glow`: its surface's own light.
@@ -65,6 +67,19 @@ impl Dialled {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
         sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).flat()
+    }
+    /// The planet whose address is lit on the DHD.
+    pub fn lit_planet(&self) -> Option<u32> {
+        self.lit
+    }
+    /// An address picked in the book: lit, or, lit already, cleared (today's `selectAddress`).
+    pub fn pick(&mut self, planet: u32) {
+        self.lit = (self.lit != Some(planet)).then_some(planet);
+    }
+    /// What is lit: its address and the point of origin here, as letters ("": none).
+    fn sequence(&self) -> String {
+        let poo = self.machine.planet(self.here).and_then(|p| rules::glyphs::glyph_by_id(p.poo)).map(|g| g.letter);
+        self.lit.and_then(|l| self.machine.planet(l)).map_or_else(String::new, |p| p.address.chars().chain(poo).collect())
     }
     /// A part of its DHD pressed by hand.
     pub fn press_part(&mut self, part: sim::dhd_use::Spot, keys: &[DhdKey], now: f64) {
@@ -115,5 +130,23 @@ mod tests {
             dialled(&d) == 1
         });
         assert!(pressed, "a key under the eye");
+    }
+
+    #[test]
+    fn an_address_picked_in_the_book_lights_its_first_symbol_and_picked_again_clears() {
+        let mut d = Dialled::new(3000, None);
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let next = |look: &Look| look.keys.iter().zip(&keys).filter(|(b, _)| **b == forms::dhd::look::DhdButton::Next).map(|(_, k)| k.glyph.letter).collect::<Vec<_>>();
+        let book = crate::booked::book_of(&d);
+        assert!(!book.others.is_empty() && book.lit.is_none());
+        let planet = crate::booked::picked(&d, 0).expect("one to pick");
+        d.pick(planet);
+        let (_, look) = d.beat(&keys, 1000.0);
+        let first = d.machine.planet(planet).and_then(|p| p.address.chars().next());
+        assert_eq!(next(&look), first.into_iter().collect::<Vec<_>>(), "its first symbol is the next to press");
+        assert_eq!(crate::booked::book_of(&d).lit, Some(0), "the book shows it lit");
+        d.pick(planet);
+        let (_, look) = d.beat(&keys, 1016.0);
+        assert!(next(&look).is_empty(), "cleared");
     }
 }

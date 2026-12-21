@@ -1,6 +1,7 @@
 //! The screens: the pause menu and its options, the hints in the corner, where one is, the star map, the developer's panel. Drawn in the gate
 //! room's look (docs/UI_STYLE.md) by egui, into plain lists of triangles (`packet::screens`) that `draw` lays over the frame. Told each frame what
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
+pub mod book;
 pub mod controls;
 mod dev;
 pub mod look;
@@ -58,6 +59,10 @@ pub struct Here {
     pub map: Option<Map>,
     /// The developer's panel's figures, a line each; none in a game for players.
     pub dev: Option<Vec<String>>,
+    /// The address book, open; none, shut.
+    pub book: Option<book::Book>,
+    /// The mouse turns the view: the dot in its middle shown.
+    pub aim: bool,
 }
 
 /// What the screens ask of the game this frame.
@@ -72,6 +77,8 @@ pub struct Asked {
     pub hour: Option<f64>,
     /// The developer's panel's buttons pressed.
     pub dev: Vec<dev::Do>,
+    /// The address book's ask.
+    pub book: Option<book::Asks>,
 }
 pub use dev::Do;
 
@@ -122,6 +129,8 @@ pub struct Screens {
     pick: pick::Pick,
     out: Shapes,
     raw: RawInput,
+    /// The address book was open at the last frame.
+    booked: bool,
 }
 
 impl Screens {
@@ -138,6 +147,7 @@ impl Screens {
             last: 0.0,
             paged: 0.0,
             page: Page::Game,
+            booked: false,
             dev: (false, dev),
             pick: pick::Pick::default(),
             out: Shapes::default(),
@@ -195,7 +205,7 @@ impl Screens {
     }
     /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
     pub fn has_pointer(&self) -> bool {
-        self.shown.is_some() || (self.dev.0 && self.ctx.is_pointer_over_egui())
+        self.shown.is_some() || ((self.dev.0 || self.booked) && self.ctx.is_pointer_over_egui())
     }
 
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
@@ -207,9 +217,15 @@ impl Screens {
         asked.changed |= changed;
         if !taken {
             for k in &pressed {
+                // (Esc shuts the address book first.)
+                if here.book.is_some() && self.shown.is_none() && k.code() == "Escape" {
+                    asked.book = Some(book::Asks::Shut);
+                    continue;
+                }
                 self.keyed(*k);
             }
         }
+        self.booked = here.book.is_some() && self.shown.is_none();
         let dt = (input.time - self.last).clamp(0.0, 0.1);
         self.last = input.time;
         let still = self.settings.game.motion <= 0.0;
@@ -227,7 +243,7 @@ impl Screens {
             self.drawn = None;
         }
         self.out.clear();
-        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty();
+        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.book.is_some() || here.aim;
         if !anything {
             input_cleared(input);
             return (&self.out, asked);
@@ -314,6 +330,13 @@ impl Screens {
                 self.drawn = Some(Shown::Map(l));
             }
             None => {}
+        }
+        if self.drawn.is_none() {
+            match &here.book {
+                Some(b) => book::shown(ui, screen, b, &mut asked.book),
+                None if here.aim => book::reticle(ui.painter(), screen),
+                None => {}
+            }
         }
         if self.drawn.is_some() {
             menu::where_one_is(ui, screen, here, &self.settings, words);

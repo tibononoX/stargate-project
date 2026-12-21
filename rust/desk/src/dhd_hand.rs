@@ -1,7 +1,8 @@
 //! The DHD used by hand, on foot (today's `dhdHand.ts`, its rules ported in `sim::dhd_use`): its key tapped beside it puts the camera over its
 //! dial, the mouse freed to press its keys and its dome; held, the mouse is freed where one is and the view follows it a little; through his
-//! eyes, a tap presses what is in the middle of the view. Reach is told from his feet. Not here: the address book (no Rust page for it yet).
-use sim::dhd_use::{self, Eye, Key, Near, Size, Spot, Use, Using};
+//! eyes, a tap presses what is in the middle of the view. Reach is told from his feet. The address book opened and shut as today's: by its key,
+//! anywhere; by itself over the dial; by the use key on the dome of a DHD wholly idle, through his eyes (`dhd_use::book_after`).
+use sim::dhd_use::{self, Book, Does, Eye, Key, Near, Size, Spot, Use, Using};
 use world::moment::At;
 
 /// Within so far of it (m, his feet to its foot), one is beside it and the camera stays over its dial (today's `BESIDE_DHD`).
@@ -32,6 +33,7 @@ pub struct Hand {
     turned: [[f64; 2]; 2],
     pub pointer: Pointer,
     last: Option<f64>,
+    book: Book,
 }
 
 /// What a beat of it is told: the world's clock (ms); the use key; his feet on the chart (none: not on foot); seen through his eyes; the eye
@@ -44,16 +46,34 @@ pub struct Told {
     pub eye: Eye,
     pub focal: f64,
     pub size: Size,
+    /// The DHD wholly idle (`dhd_use::idle`).
+    pub idle: bool,
 }
 
 impl Hand {
-    /// Whether the mouse is the DHD's now: over its dial, or its key held.
+    /// Whether the mouse is the DHD's now, or the book's: over its dial, its key held, the book open.
     pub fn frees_mouse(&self) -> bool {
-        self.used.using != Using::No
+        self.used.using != Using::No || self.book != Book::Shut
     }
-    /// One left it (another world, no gate here): all let go.
+    /// One left it (another world, no gate here): all let go, the book shut unless its own key opened it.
     pub fn leave(&mut self) {
+        if self.used.using == Using::Dial {
+            self.book = dhd_use::book_after(self.book, Does::Left);
+        }
+        self.book = dhd_use::book_after(self.book, Does::Away);
         (self.used, self.over, self.turned, self.pointer.clicks) = (dhd_use::UNUSED, None, [[0.0; 2]; 2], 0);
+    }
+    /// The address book: open or shut.
+    pub fn book(&self) -> Book {
+        self.book
+    }
+    /// Its key pressed: opened, or shut.
+    pub fn book_key(&mut self) {
+        self.book = dhd_use::book_after(self.book, Does::Key);
+    }
+    /// An address picked in it, or Esc: shut (today's Play in 3D shuts it once one is picked).
+    pub fn shut_book(&mut self) {
+        self.book = Book::Shut;
     }
     /// The camera over its dial, on the chart (`way`: a place of it to its up).
     pub fn over(&self, way: impl Fn([f64; 2]) -> [f64; 3]) -> Option<At> {
@@ -73,19 +93,30 @@ impl Hand {
                 ((x - place.x).hypot(z - place.z) < BESIDE).then_some(Near::Beside)
             }
         });
+        let was_over = self.used.using == Using::Dial;
         self.used = dhd_use::used(self.used, t.now, t.key, near, t.eyes);
+        let is_over = self.used.using == Using::Dial;
+        if is_over != was_over {
+            self.book = dhd_use::book_after(self.book, if is_over { Does::Over } else { Does::Left });
+        }
+        if near.is_none() {
+            self.book = dhd_use::book_after(self.book, Does::Away);
+        }
         let dt = self.last.map_or(0.0, |l| ((t.now - l) / 1000.0).clamp(0.0, 0.25));
         self.last = Some(t.now);
         let clicks = std::mem::take(&mut self.pointer.clicks);
         // (Through his eyes, tapped: what is in the middle of the view, if he reached it.)
         if self.used.taps && (self.used.there || near == Some(Near::Reach)) {
             let way = dhd_use::way_at(&t.eye, t.focal, t.size, t.size.w / 2.0, t.size.h / 2.0);
-            if let Some(part) = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys) {
+            let part = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys);
+            if dhd_use::opens_book(self.used, part, t.idle, near == Some(Near::Reach)) {
+                self.book = dhd_use::book_after(self.book, Does::Dhd);
+            } else if let Some(part) = part {
                 press(part);
             }
         }
         // (The mouse freed, over the dial or the key held: what it is on, pressed by a click.)
-        let way = self.pointer.at.filter(|_| self.frees_mouse()).map(|[x, y]| dhd_use::way_at(&t.eye, t.focal, t.size, x * t.size.w, y * t.size.h));
+        let way = self.pointer.at.filter(|_| self.used.using != Using::No).map(|[x, y]| dhd_use::way_at(&t.eye, t.focal, t.size, x * t.size.w, y * t.size.h));
         if let (Some(way), true) = (way, clicks > 0)
             && let Some(part) = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys)
         {
@@ -94,7 +125,7 @@ impl Hand {
         self.over = (self.used.using == Using::Dial).then(|| over(&place, t));
         // (Held: the view a little after the mouse; let go, back to its own way.)
         let own = [t.eye.yaw - self.turned[0][0], t.eye.pitch - self.turned[1][0]];
-        let goal = match way.filter(|_| dhd_use::follows(self.used, false)) {
+        let goal = match way.filter(|_| dhd_use::follows(self.used, self.book != Book::Shut)) {
             Some(w) => dhd_use::aside_of(own[0], own[1], w).map(|a| a * dhd_use::STICKS_SHARE),
             None => [0.0; 2],
         };
@@ -123,7 +154,7 @@ mod tests {
 
     fn told(now: f64, pressed: bool, down: bool, feet: [f64; 3]) -> Told {
         let eye = Eye { x: feet[0], y: feet[1] + 1.68, z: feet[2] + 2.0, pitch: 0.3, yaw: 0.0, level: 0.5, roll: 0.0 };
-        Told { now, key: Key { pressed, down }, feet: Some(feet), eyes: false, eye, focal: 900.0, size: Size { w: 1600.0, h: 900.0 } }
+        Told { now, key: Key { pressed, down }, feet: Some(feet), eyes: false, eye, focal: 900.0, size: Size { w: 1600.0, h: 900.0 }, idle: true }
     }
 
     #[test]
@@ -135,6 +166,7 @@ mod tests {
         h.beat(&told(0.0, true, true, feet), 0.0, &keys, |_| {});
         h.beat(&told(50.0, false, false, feet), 0.0, &keys, |_| {});
         assert!(h.over.is_some() && h.frees_mouse(), "over the dial, the mouse freed");
+        assert_eq!(h.book(), Book::Dial, "the address book opened by itself over the dial");
         // (A click somewhere over the dial: some part of it pressed, wherever the view puts it.)
         let mut pressed = 0;
         for i in 0..40 {
@@ -149,7 +181,18 @@ mod tests {
         assert!(pressed > 0, "a click on the dial presses");
         // (Its key again: the camera back.)
         h.beat(&told(200.0, true, true, feet), 0.0, &keys, |_| {});
-        assert!(h.over.is_none() && !h.frees_mouse());
+        assert!(h.over.is_none() && !h.frees_mouse() && h.book() == Book::Shut, "the camera back, the book shut");
+    }
+
+    #[test]
+    fn the_books_key_opens_it_anywhere_till_pressed_again_and_it_frees_the_mouse() {
+        let mut h = Hand::default();
+        h.book_key();
+        assert!(h.book() == Book::Key && h.frees_mouse());
+        h.leave();
+        assert_eq!(h.book(), Book::Key, "opened by its key, it stays as one goes");
+        h.book_key();
+        assert!(h.book() == Book::Shut && !h.frees_mouse());
     }
 
     #[test]

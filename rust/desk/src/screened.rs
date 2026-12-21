@@ -43,6 +43,8 @@ pub struct Screened {
     hinted: Option<bool>,
     /// The galaxy's seed last shown, and where its system is in the galaxy.
     galaxy: (Option<u32>, Option<[f64; 2]>),
+    /// The mouse turns the view (the window's catch): the dot in its middle.
+    pub aim: bool,
 }
 
 impl Screened {
@@ -58,6 +60,7 @@ impl Screened {
             here: ui::Here::default(),
             hinted: None,
             galaxy: (None, None),
+            aim: false,
         }
     }
     /// The settings a run starts with, before its window: whether it is to speak to the card by Vulkan.
@@ -89,6 +92,25 @@ impl Screened {
         }
     }
 
+    /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
+    pub fn booked(flown: Option<&mut Flown>, asks: Option<ui::book::Asks>) {
+        let (Some(g), Some(asks)) = (flown.and_then(|f| f.gated.as_mut()), asks) else { return };
+        if let (ui::book::Asks::Pick(i), Some(d)) = (asks, &mut g.dialled)
+            && let Some(planet) = crate::booked::picked(d, i)
+        {
+            d.pick(planet);
+        }
+        g.hand.shut_book();
+    }
+    /// A key pressed in play: the address book's, the player's, opens or shuts it.
+    pub fn book_key(&self, key: winit::keyboard::KeyCode, flown: Option<&mut Flown>) {
+        if crate::controls::named(key) == Some(self.ui.settings.controls.controls().own[3])
+            && let Some(g) = flown.and_then(|f| f.gated.as_mut())
+        {
+            g.hand.book_key();
+        }
+    }
+
     /// The card was lost: what was on it is made again on the next.
     pub fn lost(&mut self) {
         self.painter = None;
@@ -117,6 +139,9 @@ impl Screened {
                 crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, self.ui.dev.0);
             }
         }
+        let gated = flown.and_then(|f| f.gated.as_ref());
+        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if !shapes.none() {
             let painter = self.painter.get_or_insert_with(|| draw::screens::Screens::new(&card.device, format));

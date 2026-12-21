@@ -16,6 +16,7 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 - `ui/src/stored.rs`
 - `ui/src/pick.rs`
 - `ui/src/map.rs`
+- `ui/src/book.rs`
 - `ui/src/dev.rs`
 - `ui/src/shapes.rs`
 - `ui/tests/screens.rs`
@@ -23,9 +24,9 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 - `draw/src/screens.rs`
 - `desk/tests/screens.rs`
 
-**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here`, `ui::Asked`, `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
+**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here` (its `book`, open, and `aim`: the dot in the view's middle), `ui::Asked` (its `book`: an address picked, or shut), `ui::book` (`Book`, `Entry`, `Asks`: the address book down the view's left, the glyph font's letters; `reticle`), `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `0fea7090`
+Door sum: `b5be921c`
 
 ## In and out
 

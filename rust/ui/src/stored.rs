@@ -16,7 +16,8 @@ pub enum StoredAxis {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stored {
     pub foot: [String; 8],
-    pub own: [String; 3],
+    /// (As many as were kept: a key added since is the game's own.)
+    pub own: Vec<String>,
     pub axes: [Vec<StoredAxis>; 6],
     pub buttons: [Vec<String>; 7],
     pub ramp: f64,
@@ -71,7 +72,7 @@ impl From<&Controls> for Stored {
         let f = &c.binds.foot;
         Stored {
             foot: [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch].map(|k| k.code().into()),
-            own: c.own.map(|k| k.code().into()),
+            own: c.own.iter().map(|k| k.code().into()).collect(),
             axes: c.binds.axes.clone().map(|binds| {
                 binds
                     .iter()
@@ -123,6 +124,6 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
-        Controls { binds, own: std::array::from_fn(|i| key(&self.own[i], d.own[i])), look: self.look.clamp(0.2, 4.0) }
+        Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.2, 4.0) }
     }
 }

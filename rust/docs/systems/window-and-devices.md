@@ -25,9 +25,9 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left or the DHD used by hand: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand or the address book (its key: the player's fourth own key, H); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
 
-Door sum: `8b250f8e`
+Door sum: `439451d9`
 
 ## In and out
 

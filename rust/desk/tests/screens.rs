@@ -34,6 +34,8 @@ fn here() -> Here {
         hints: vec![("Y".into(), "Hold to leave the seat")],
         map: Some(map),
         dev: Some(vec!["World 3000, Gate".into(), "1204.0 m up".into()]),
+        book: None,
+        aim: false,
     }
 }
 
@@ -72,14 +74,20 @@ fn every_screen_is_drawn() {
         ("planet", Shown::Map(MapLevel::Planet)),
         ("system", Shown::Map(MapLevel::System)),
         ("galaxy", Shown::Map(MapLevel::Galaxy)),
+        // (The address book, over the game with no menu: its key's.)
+        ("book", Shown::Paused),
     ];
     let mut s = Screens::new(Default::default(), true);
 
     let here = here();
+    let entry = |name: &str, address: &str, poo| ui::book::Entry { name: name.into(), address: address.into(), poo };
+    let book = ui::book::Book { here: entry("World 3000", "AbCdEf", 'g'), others: vec![entry("World 107", "hIjKlM", 'g'), entry("World 41", "nOpQrS", 'g')], lit: Some(1) };
+    let booked = Here { book: Some(book), aim: true, ..here.clone() };
     let mut t = 0.0;
     std::fs::create_dir_all("../out").expect("out");
     for (name, shown) in screens {
-        s.show(Some(shown));
+        let (shown, here) = if name == "book" { (None, &booked) } else { (Some(shown), &here) };
+        s.show(shown);
         s.dev.0 = name == "paused";
         let mut encoder = card.device.create_command_encoder(&Default::default());
         let clear = wgpu::Color { r: BEHIND[0], g: BEHIND[1], b: BEHIND[2], a: 1.0 };
@@ -87,7 +95,7 @@ fn every_screen_is_drawn() {
         for k in 0..40 {
             t += 0.03;
             let mut input = Input { size: SIZE, time: t, ..Input::default() };
-            let (shapes, _) = s.frame(&mut input, &here);
+            let (shapes, _) = s.frame(&mut input, here);
             let load = if k == 39 { wgpu::LoadOp::Clear(clear) } else { wgpu::LoadOp::Load };
             drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {

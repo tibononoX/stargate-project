@@ -49,7 +49,7 @@ impl crate::flown::Flown {
             if let (true, Some(high), true) = (chart.at_gate, gated.dhd_high, self.walks && !self.seated) {
                 let size = sim::dhd_use::Size { w: f64::from(size[0]), h: f64::from(size[1]) };
                 let drawn = sim::dhd_use::Eye { x: eye[0], y: eye[1], z: eye[2], pitch: self.at.pitch, yaw: self.at.yaw, level: 0.5, roll: self.at.roll };
-                let told = crate::dhd_hand::Told { now, key: sim::dhd_use::Key { pressed: self.uses, down: self.controls.using() }, feet: self.walking.feet(), eyes: !self.walking.behind(), eye: drawn, focal, size };
+                let told = crate::dhd_hand::Told { now, key: sim::dhd_use::Key { pressed: self.uses, down: self.controls.using() }, feet: self.walking.feet(), eyes: !self.walking.behind(), eye: drawn, focal, size, idle: sim::dhd_use::idle(dialled.machine.gate(dialled.here).as_ref()) };
                 gated.hand.beat(&told, high, &dhd.keys, |part| dialled.press_part(part, &dhd.keys, now));
             } else {
                 gated.hand.leave();

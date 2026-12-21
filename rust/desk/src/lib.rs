@@ -4,6 +4,7 @@ pub mod canopy;
 pub mod blossom;
 pub mod boarding;
 pub mod card;
+pub mod booked;
 pub mod caught;
 pub mod chased;
 pub mod controls;

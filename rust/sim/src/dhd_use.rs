@@ -124,8 +124,9 @@ pub const STICKS_TAKES: f64 = 0.5;
 
 /// The address book: shut; open by its key, anywhere, until that is pressed again; by itself over the dial, until one leaves it; or by the
 /// interaction key at a DHD wholly idle, through his eyes, until one goes out of its reach.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Book {
+    #[default]
     Shut,
     Key,
     Dial,

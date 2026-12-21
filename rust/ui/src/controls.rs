@@ -2,15 +2,15 @@
 //! game's own keys beside them; each place a key or a stick is bound to is a `Slot`, read and set the same way, named as the player says it.
 use sim::binds::{AxisBind, Binds, Key, Press, Source};
 
-/// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map.
-pub const OWN: [&str; 3] = ["Use", "Change the view", "Star map"];
+/// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
+pub const OWN: [&str; 4] = ["Use", "Change the view", "Star map", "Address book"];
 /// Their keys at first: today's game's.
-pub const OWN_KEYS: [&str; 3] = ["KeyF", "KeyV", "KeyM"];
+pub const OWN_KEYS: [&str; 4] = ["KeyF", "KeyV", "KeyM", "KeyH"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Controls {
     pub binds: Binds,
-    pub own: [Key; 3],
+    pub own: [Key; 4],
     /// How fast the mouse turns one's head, beside the game's own (1).
     pub look: f32,
 }

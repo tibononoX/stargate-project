@@ -316,6 +316,8 @@ impl Running {
         });
         self.caught.keep(&self.window, a.holds || dhd);
         self.fly.looking = self.caught.on;
+        self.screened.aim = self.caught.on;
+        crate::screened::Screened::booked(self.flown.as_mut(), a.book);
         if a.changed {
             self.screened.apply(self.flown.as_mut(), self.scene.as_mut(), &self.window);
             if let Some(h) = &mut self.heard {
@@ -390,6 +392,7 @@ impl Running {
             self.fly.held.remove(&key);
         } else if self.fly.held.insert(key) {
             self.pressed(key);
+            self.screened.book_key(key, self.flown.as_mut());
         }
     }
 
