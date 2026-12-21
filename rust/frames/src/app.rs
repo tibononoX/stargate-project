@@ -1,7 +1,11 @@
-//! The program's state and its screen: the video opened, the spacing and the tiles' size, the shots' scores, the frames chosen, the large
-//! view; laid out as the gate room's computer (`ui::look`): the header, the settings down the left, the tiles, the figures along the bottom.
+//! The tool's one door, `FrameTiles`: its state and its screen (the video opened, the spacing and the tiles' size, the shots' scores, the
+//! frames chosen, the large view), laid out as the gate room's computer (`ui::look`): the header, the settings down the left, the tiles, the
+//! figures along the bottom. Whatever window holds it, its runner or the editor to come, only calls `ui`: its threads wake that window
+//! through egui (`Context::request_repaint`), and what they sent is taken in at the next frame.
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
 
 use egui::{Align2, Rect, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
@@ -26,7 +30,7 @@ pub enum Choice {
 /// Tiles' widths, points.
 pub const TILE: (f32, f32, f32) = (80.0, 520.0, 220.0);
 
-pub struct App {
+pub struct FrameTiles {
     pub(crate) tools: Tools,
     pub(crate) sent: Sent,
     pub(crate) opening: Option<PathBuf>,
@@ -57,12 +61,21 @@ pub struct App {
     /// The tile to scroll to (the one last seen large).
     focus: Option<u64>,
     focused: Option<u64>,
-    waiting: Vec<Msg>,
+    /// What the threads sent, not taken in yet.
+    received: Receiver<Msg>,
 }
 
-impl App {
-    pub fn new(tools: Tools, sent: Sent, first: Option<PathBuf>) -> App {
-        let mut app = App {
+impl FrameTiles {
+    /// The tool for the window of this context (its look set by `ui::look::set`); a video to open at once, or none.
+    pub fn new(ctx: &egui::Context, tools: Tools, first: Option<PathBuf>) -> FrameTiles {
+        let (to, received) = mpsc::channel();
+        let wake = ctx.clone();
+        let sent: Sent = Arc::new(move |m| {
+            if to.send(m).is_ok() {
+                wake.request_repaint();
+            }
+        });
+        let mut app = FrameTiles {
             tools,
             sent,
             opening: None,
@@ -88,7 +101,7 @@ impl App {
             note: String::new(),
             focus: None,
             focused: None,
-            waiting: Vec::new(),
+            received,
         };
         if let Some(p) = first {
             app.open(p);
@@ -109,11 +122,6 @@ impl App {
         self.opening = Some(path.clone());
         let (tools, sent) = (self.tools.clone(), self.sent.clone());
         std::thread::spawn(move || sent(Msg::Probed(probe(&tools, &path))));
-    }
-
-    /// What a thread sent, taken in at the next frame (the pictures need the screen's context).
-    pub fn take(&mut self, msg: Msg) {
-        self.waiting.push(msg);
     }
 
     /// The video as the program reads it: its own rate, or the one picked.
@@ -191,8 +199,9 @@ impl App {
         }
     }
 
+    /// What the threads sent, taken in at the frame (the pictures need the screen's context).
     fn taken(&mut self, ctx: &egui::Context) {
-        for msg in std::mem::take(&mut self.waiting) {
+        while let Ok(msg) = self.received.try_recv() {
             match msg {
                 Msg::Probed(Ok(v)) if Some(&v.path) == self.opening.as_ref() => {
                     self.video = Some(v);
@@ -231,12 +240,10 @@ impl App {
         }
     }
 
-    /// The whole screen.
+    /// The whole tool, over the rect `ui` is given; the frame round it is the window's (its runner's, or the editor's tab).
     pub fn ui(&mut self, ui: &mut Ui) {
         self.taken(ui.ctx());
-        let screen = ui.max_rect();
-        look::frame(ui, screen.shrink(0.5 * UNIT), 1.0);
-        let inner = screen.shrink2(vec2(2.4 * UNIT, 1.8 * UNIT));
+        let inner = ui.max_rect();
         let head = Rect::from_min_size(inner.min, vec2(inner.width(), 2.6 * UNIT));
         let strip = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 4.2 * UNIT), inner.max);
         let side = Rect::from_min_max(pos2(inner.left(), head.bottom() + UNIT), pos2(inner.left() + 17.0 * UNIT, strip.top() - UNIT));

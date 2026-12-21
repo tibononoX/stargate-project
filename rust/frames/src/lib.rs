@@ -1,6 +1,6 @@
 //! The frame tiles (the owner's request, 2026-12-21): a video on this computer as tiles of its frames, to find a shot of the show quickly.
 //! A program of its own, for the kit of tools to come: `frames [video] [--ffmpeg=<folder>]` (docs/systems/frame-tiles.md).
-pub mod app;
+mod app;
 pub mod decode;
 mod grid;
 pub mod outside;
@@ -13,7 +13,9 @@ mod viewer;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// What the threads beside the window send it; each wakes it.
+pub use app::FrameTiles;
+
+/// What the threads beside the window send the tool; each wakes the window.
 pub enum Msg {
     Probed(Result<probe::Video, String>),
     /// A picture from the decoder of this number (one made again for another video or rate decodes under a new one).
@@ -30,5 +32,5 @@ pub enum Msg {
     Copied(bool),
 }
 
-/// How a thread sends to the window.
+/// How a thread sends to the tool.
 pub type Sent = Arc<dyn Fn(Msg) + Send + Sync>;

@@ -4,19 +4,20 @@
 use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::app::{App, Choice, TILE};
+use crate::app::{Choice, FrameTiles, TILE};
 use crate::outside;
 use crate::spacing::{Rate, THRESHOLD, time_written};
 
 /// The rates one may pick in place of the video's: films' and episodes' (NTSC's 1000/1001 ones), PAL's.
 const RATES: [(u32, u32); 8] = [(24000, 1001), (24, 1), (25, 1), (30000, 1001), (30, 1), (50, 1), (60000, 1001), (60, 1)];
 
-pub fn head(ui: &mut Ui, r: Rect, app: &mut App) {
+pub fn head(ui: &mut Ui, r: Rect, app: &mut FrameTiles) {
     let p = ui.painter();
     p.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(2.0, look::LINE));
-    let title = p.text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, "FRAME TILES", look::titled(1.05), look::CYAN);
+    // (The tool's name is the window's, or the tab's: here the video's, after a lime square.)
+    p.rect_filled(Rect::from_center_size(pos2(r.left() + 0.25 * UNIT, r.center().y), vec2(0.5 * UNIT, 0.5 * UNIT)), 0.0, look::LIME);
     let name = app.video.as_ref().map(|v| v.name()).or_else(|| app.opening.as_ref().map(|o| o.display().to_string())).unwrap_or_else(|| "No video yet".into());
-    p.text(pos2(title.right() + 1.5 * UNIT, r.center().y), Align2::LEFT_CENTER, name, look::read(1.1), look::WHITE);
+    p.text(pos2(r.left() + 1.1 * UNIT, r.center().y), Align2::LEFT_CENTER, name, look::read(1.1), look::WHITE);
     let right = Rect::from_min_max(pos2(r.right() - 14.0 * UNIT, r.top()), r.max);
     ui.scope_builder(egui::UiBuilder::new().max_rect(right), |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -33,7 +34,7 @@ pub fn head(ui: &mut Ui, r: Rect, app: &mut App) {
     });
 }
 
-pub fn settings(ui: &mut Ui, app: &mut App) {
+pub fn settings(ui: &mut Ui, app: &mut FrameTiles) {
     ui.spacing_mut().item_spacing = vec2(0.5 * UNIT, 0.45 * UNIT);
     headed(ui, "Spacing", "Which frames become tiles. Each shot: the first frame after each cut, by ffmpeg's scene score of every frame.");
     let before = app.choice;
@@ -70,7 +71,7 @@ pub fn settings(ui: &mut Ui, app: &mut App) {
     chosen(ui, app);
 }
 
-fn shots(ui: &mut Ui, app: &mut App) {
+fn shots(ui: &mut Ui, app: &mut FrameTiles) {
     ui.add_space(0.6 * UNIT);
     headed(ui, "Shots", "Threshold: how much a frame must change from the one before to be a cut (ffmpeg's scene score; lower finds more). Moved at once, no new scan.");
     row(ui, "Threshold", |ui| ui.add(egui::Slider::new(&mut app.threshold, THRESHOLD.0..=THRESHOLD.1).step_by(0.01)));
@@ -89,7 +90,7 @@ fn shots(ui: &mut Ui, app: &mut App) {
     });
 }
 
-fn rate(ui: &mut Ui, app: &mut App) {
+fn rate(ui: &mut Ui, app: &mut FrameTiles) {
     let Some(own) = app.video.as_ref().map(|v| v.rate) else { return };
     let before = app.rate_picked;
     row(ui, "Frame rate", |ui| {
@@ -105,7 +106,7 @@ fn rate(ui: &mut Ui, app: &mut App) {
     }
 }
 
-fn chosen(ui: &mut Ui, app: &mut App) {
+fn chosen(ui: &mut Ui, app: &mut FrameTiles) {
     headed(
         ui,
         "Chosen",
@@ -171,7 +172,7 @@ fn segments(ui: &Ui, r: Rect, done: f32, c: Color32) {
 }
 
 /// The figures along the bottom: a tile each, its name over its figure.
-pub fn strip(ui: &mut Ui, r: Rect, app: &App) {
+pub fn strip(ui: &mut Ui, r: Rect, app: &FrameTiles) {
     let p = ui.painter();
     p.line_segment([r.left_top(), r.right_top()], Stroke::new(3.0, look::LINE));
     let v = app.read();

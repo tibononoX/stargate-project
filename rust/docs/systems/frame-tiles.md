@@ -8,6 +8,7 @@ A program of its own, for the kit of tools to come (the owner, 2026-12-21: "a st
 ## Owns
 
 - `frames/src/main.rs`
+- `frames/src/chrome.rs`
 - `frames/src/lib.rs`
 - `frames/src/app.rs`
 - `frames/src/side.rs`
@@ -20,9 +21,9 @@ A program of its own, for the kit of tools to come (the owner, 2026-12-21: "a st
 - `frames/src/outside.rs`
 - `frames/tests/frames.rs`
 
-**Door**: `frames [video] [--ffmpeg=<folder>]`, from `rust/`: `cargo run --release -p frames -- "<video>"`. In the crate: `frames::app::App` (`new`, `open`, `take`, `ui`), `frames::Msg` and `frames::Sent` (what the threads send the window), `frames::spacing` (`Rate`, `Spacing`, `Tiles`, `Score`, `cuts_of`, `runs`, `time_written`, `file_name`, `times_text`), `frames::probe` (`Tools`, `Video`, `probe`, `read`, `fraction`), `frames::decode` (`Decoder`, `Run`, `Picture`, `arguments`), `frames::scan` (`Scan`, `read_line`), `frames::outside` (`save`, `png_arguments`, `first_folder`, `pick_video`, `pick_folder`, `copy`).
+**Door**: `frames [video] [--ffmpeg=<folder>]`, from `rust/`: `cargo run --release -p frames -- "<video>"`. In the crate, the tool for any window of egui's (its runner's, the editor's tab to come): `frames::FrameTiles` (`new(ctx, tools, video)`, `open`, `ui(&mut self, &mut egui::Ui)`), `frames::Msg` and `frames::Sent` (what its threads send it), `frames::spacing` (`Rate`, `Spacing`, `Tiles`, `Score`, `cuts_of`, `runs`, `time_written`, `file_name`, `times_text`), `frames::probe` (`Tools`, `Video`, `probe`, `read`, `fraction`), `frames::decode` (`Decoder`, `Run`, `Picture`, `arguments`), `frames::scan` (`Scan`, `read_line`), `frames::outside` (`save`, `png_arguments`, `first_folder`, `pick_video`, `pick_folder`, `copy`).
 
-Door sum: `bf9fa787`
+Door sum: `bc311625`
 
 ## In and out
 
@@ -40,7 +41,11 @@ In: a video's path (the command line, the Open button, a file dropped on the win
 
 **The shots** (`scan.rs`): ffmpeg's scene score of every frame (`select='gte(scene,0)',metadata=print`, on pictures 160 wide, for speed), read as it goes with its progress; every frame's score kept, so the threshold moves the cuts at once with no new scan (`spacing::cuts_of`: over the threshold, and 0.4 s after the last cut, so a flash is one). Each cut's tile is the first frame of its shot, exactly. A 3-minute clip at 1080p is scanned in some 10 s.
 
-**Outside** (`outside.rs`): a frame saved is made by ffmpeg from the video itself, at its full size as shown; the dialogs to open a video or pick a folder are Windows' own, by PowerShell, as the clipboard is; each in a thread of its own, its answer a `Msg`. Every thread's message wakes the window (winit's user events); it is drawn only when something changed.
+**Outside** (`outside.rs`): a frame saved is made by ffmpeg from the video itself, at its full size as shown; the dialogs to open a video or pick a folder are Windows' own, by PowerShell, as the clipboard is; each in a thread of its own, its answer a `Msg`.
+
+**One door** (`app.rs`, for the editor to come, whose Tools tab will hold it unchanged): `FrameTiles` keeps its own channel; each message a thread sends it asks egui for a frame (`Context::request_repaint`), and is taken in at that frame. Whatever window holds it only calls `ui`, and wakes as egui asks: the runner by `set_request_repaint_callback` (winit's user event), drawn only when something changed.
+
+**The window** (`chrome.rs`, the runner's alone): ours from edge to edge, as Stargate Galaxy Launcher (dev)'s (the owner, 2026-12-22): no border nor title bar of Windows'; the frame at its edge, its corners cut and see-through (DirectX 12's picture composed by Windows, `DxgiFromVisual`, premultiplied; on a card without, the corners are the ground's); moved by its heading, twice the whole screen; sized by its edges, 8 pixels, and its cut corners; put away, the whole screen and close drawn at the top right, lit where pointed at. Built for use, no console beside it.
 
 The look is the gate room's computer (docs/UI_STYLE.md at the root of the repository), by `ui::look`: its frame, headings after a lime square, its buttons, the figures in tiles along the bottom, the keys in the bottom right corner of the large view.
 
@@ -62,6 +67,7 @@ The look is the gate room's computer (docs/UI_STYLE.md at the root of the reposi
 - ffprobe is read with the picture as it is shown: `ffprobe_is_read_with_the_picture_as_it_is_shown`.
 - ffmpeg's scene lines are read: `ffmpegs_scene_lines_are_read`.
 - With ffmpeg there (else said and passed): the frames decoded are those asked, `the_frames_decoded_are_those_asked`; the scan finds the cut, `the_scan_finds_the_cut`.
+- The window's edges size it and its middle does not; a cut corner sizes it by both its sides: `the_edges_size_the_window_and_its_middle_does_not`, `a_cut_corner_sizes_by_both_its_sides` (in `chrome.rs`).
 
 ## Why so
 
@@ -73,4 +79,4 @@ A screen of 42 tiles of a 1080p H.264 video, every frame, after a jump: made in 
 
 ## State
 
-Works on Windows, tried on clips made by ffmpeg (H.264 and HEVC 10 bit in Matroska): tiles, the large view and its steps, choosing, saving, the shots' scan. Not tried: copying times (the clipboard), the Open and Folder dialogs (each a PowerShell line), an episode of the show. Not on other systems: the dialogs and the clipboard are Windows'.
+Works on Windows, tried on clips made by ffmpeg (H.264 and HEVC 10 bit in Matroska): tiles, the large view and its steps, choosing, saving, the shots' scan; its window moved by its heading, its corners see-through, its three lit. Not tried yet: sizing the window by an edge, the whole screen and back. Not tried: copying times (the clipboard), the Open and Folder dialogs (each a PowerShell line), an episode of the show. Not on other systems: the dialogs and the clipboard are Windows'.
