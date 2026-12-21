@@ -94,7 +94,8 @@ pub struct Sky {
     pub refract: f64,
     /// How far the eye opens by day.
     pub exposure: f64,
-    /// The look from high up as the plan's part 11 has it, where it is not today's: shown to the owner before it is the rule.
+    /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's
+    /// (`--old-look`, and the tests against today's).
     pub from_high: bool,
     /// Its star's light there, by colour, the Sun's from Earth 1.
     pub star: V3,
@@ -163,7 +164,7 @@ impl Sky {
             night: night_light(&air, &glow),
             refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
             exposure: sky_exposure(&earthly) * EXPOSED,
-            from_high: false,
+            from_high: true,
             star: hue.map(|c| c * env.star.insolation),
             star_color: hue,
             reflects: reflected(&p.mapped.map, env, &colors, air),

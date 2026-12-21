@@ -85,6 +85,8 @@ impl Flown {
         let Ahead { id, world, over, scene: next } = ahead;
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
+        // (The look from high up as it was told, today's kept with --old-look.)
+        self.over.light.sky.from_high = old.light.sky.from_high;
         let _ = std::mem::replace(scene, next);
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);

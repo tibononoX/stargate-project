@@ -26,7 +26,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         flown.crowns_told = true;
     }
     flown.bare = t.bare;
-    flown.over.light.sky.from_high = t.high_look;
+    flown.over.light.sky.from_high = !t.old_look;
     flown.over.suns.reach = t.sunmap;
     flown.over.light.still = t.lights;
     scene.smoothing().edges = t.edges.unwrap_or_default();

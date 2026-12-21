@@ -31,10 +31,13 @@ fn hiddenShade(mountains: f32, sun: f32, px: f32) -> f32 {
 // where a ray goes follows the climate there, as the Earth's does. Warm air holds more water (some 7 % more a degree, Clausius and Clapeyron's), and
 // haze grows on it where it is wet: thick and white over warm seas and wet lowland, thin over cold ground; over warm dry land, dust in its place
 // (tan). Its height is the world's own: it lies low, the peaks out of it. The world's own amounts are those of a mild, wet place (15 °C, rain
-// enough): elsewhere so many times them.
+// enough): elsewhere so many times them. Only in the far air's picture the land reads (pass_air sets airPlaced_): the sky's light, its picture and
+// the eye's metering keep the world's one air, so on foot all is as it was.
+var<private> airPlaced_: bool = false;
+
 fn placedDensities(at: vec3f, high: f32) -> vec4f {
   var n: vec4f = densities(high);
-  if (fr.u_globe.w < 1.5) {
+  if (fr.u_globe.w < 1.5 || !airPlaced_) {
     return n;
   }
   let d: vec3f = fr.u_toMap * normalize(at);

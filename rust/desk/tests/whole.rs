@@ -107,6 +107,8 @@ fn whole_worlds_are_drawn_as_today() {
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
         flown.bare = true;
+        // (Today's look from high up, as its pictures were taken: the game's own since 2026-12-21 is part 11's, `--old-look` the way back.)
+        flown.over.light.sky.from_high = false;
         flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
         flown.settled(&card, &pool, &mut scene).expect("settled");
         for (edges, most, many) in [(Edges::Off, 0.2, 2e-3), (Edges::Frames, 0.35, 12e-3)] {

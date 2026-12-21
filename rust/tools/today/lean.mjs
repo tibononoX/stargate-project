@@ -40,6 +40,9 @@ const HIGH = [
   ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, ',
    '\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), select(tableLean(high - y), '],
   [', &through, &light);\n  o = vec4f(select(light', ', fr.u_globe.w < 1.5), &through, &light);\n  o = vec4f(select(light'],
+  // (Haze by place, B2, in that picture alone: the sky's light, its picture and the eye's metering keep one air.)
+  ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),',
+   '\n  airPlaced_ = true;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),'],
   // (One air from outside to inside, B6: the near air, while one flies, the far air's sum.)
   ['//! uses: made/air, made/blocks, made/light, made/sky, world\n', '//! uses: fromHigh, made/air, made/airFar, made/blocks, made/light, made/sky, world\n'],
   ['  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + max(0.0, off - 220.0) * low / 4200.0;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);',

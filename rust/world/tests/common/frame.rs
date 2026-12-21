@@ -23,7 +23,9 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
         if which.body == Body::Gate { Stand::said(gate) } else { Stand::Drawn },
         Crew(Some(pool)),
     );
-    let sky = Sky::new(&p).unwrap();
+    let mut sky = Sky::new(&p).unwrap();
+    // (Today's look from high up, against which these hold, not the game's own since 2026-12-21.)
+    sky.from_high = false;
     (p, sky)
 }
 

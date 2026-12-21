@@ -56,6 +56,8 @@ fn the_card_is_told_the_land_as_today() {
         let (eye_at, see) = (given(&view, "u_eyeAt").unwrap().0, given(&view, "u_see").unwrap().0);
         let seen = packet::eye::of(&core::array::from_fn(|k| see[k] as f32));
         let mut over = Over::new(p.clone(), Land::new(&p, Detail::default())).unwrap();
+        // (Today's look from high up, as the views were taken, not the game's own since 2026-12-21.)
+        over.light.sky.from_high = false;
         let at = At::on_chart(&Chart::default(), [eye_at[0], eye_at[2]], eye_at[1], seen.yaw.into(), seen.pitch.into(), p.globe.radius);
         let on = Eye { at: p.globe.to_map(at.up).map(|v| v * (1.0 + at.y / p.globe.radius)), high: at.y, reach: 4.2353 };
         while worlds.get(id).unwrap().squares.told().waiting > 0 || worlds.get(id).unwrap().squares.told().ready < 12 {
