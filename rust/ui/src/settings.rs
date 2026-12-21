@@ -169,7 +169,7 @@ pub struct Interface {
     pub glass: f32,
 }
 /// The glass at first (the owner, 2026-12-21).
-pub const GLASS: f32 = 0.25;
+pub const GLASS: f32 = 0.75;
 impl Default for Interface {
     fn default() -> Interface {
         Interface { glass: GLASS }
