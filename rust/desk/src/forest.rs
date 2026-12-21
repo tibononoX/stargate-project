@@ -110,6 +110,11 @@ impl Forest {
     fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
         let (card, points) = ((&card.device, &card.queue), [NEAR_POINTS, FAR_POINTS]);
         let (lists, stood, runs, tiles) = &mut self.shaded;
+        let mut from = Instant::now();
+        let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
+            parts.push((name, from, from.elapsed()));
+            from = Instant::now();
+        };
         if let Some(d) = &draws[0] {
             lists.clear();
             for t in self.woods.standing().filter(|_| d.shines) {
@@ -132,16 +137,22 @@ impl Forest {
                 }
                 stood.push(s);
             }
+            lap(&mut self.parts, &"the shade: near trees listed");
             let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach + ROUND), false) } else { (&[][..], &[][..]) };
+            lap(&mut self.parts, &"the shade: near things listed");
             scene.trees_shade_near(card, points, &d.see, (stood, runs), lying);
+            lap(&mut self.parts, &"the shade: near told the card");
             if d.shines {
                 scene.casts(card, &d.see);
             }
+            lap(&mut self.parts, &"the shade: casts");
         }
         if let Some(d) = &draws[1] {
             self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
             let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach), true) } else { (&[][..], &[][..]) };
+            lap(&mut self.parts, &"the shade: far listed");
             scene.trees_shade_far(card, points, &d.see, tiles, lying);
+            lap(&mut self.parts, &"the shade: far told the card");
         }
     }
     /// What the ground and the thick woods of its far tiles hide, told to the eye's sight before anything is listed (`sight.rs`).

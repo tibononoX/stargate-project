@@ -12,7 +12,7 @@ const REACH: f64 = 12.0;
 
 impl crate::flown::Flown {
     /// The jumper this frame, where there is one on this world's chart.
-    pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
+    pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
         let Some(p) = &self.ship else { return Ok(()) };
         let b = &p.flying.ship;
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
@@ -29,6 +29,6 @@ impl crate::flown::Flown {
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
-        shipped.beat(card, scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), seen)
+        shipped.beat((card, pool, self.whole), scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), seen)
     }
 }

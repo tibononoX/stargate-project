@@ -54,10 +54,10 @@ impl Flown {
             kept.push(*a);
         }
         if a.walks != self.walks {
-            self.walk();
+            self.timed(&"play: on foot or flying again", Self::walk);
         }
         self.over.follow(&mut self.at);
-        self.parked();
+        self.timed(&"play: the jumper parked", Self::parked);
         let moves = self.board(a, BEAT);
         self.seats(a);
         let (pilots, place) = (self.pilots(), self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map_or_else(sim::seated::pilot, |s| s.place));
@@ -66,7 +66,9 @@ impl Flown {
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
+            let from = std::time::Instant::now();
             ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), self.still, BEAT);
+            self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated.)
                 if a.does & VIEW != 0 {
@@ -89,7 +91,7 @@ impl Flown {
             if !moves {
                 return;
             }
-            return self.afoot(a);
+            return self.timed(&"play: on foot", |f| f.afoot(a));
         }
         if a.go != [0.0; 3] {
             let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * BEAT;
@@ -104,6 +106,13 @@ impl Flown {
             // (On foot on it; flying never in it.)
             self.at.y = self.at.y.max(ground + crate::walking::EYES);
         }
+    }
+    /// A part of a beat, timed for the developer's panel.
+    fn timed<T>(&mut self, name: &'static &'static str, part: impl FnOnce(&mut Self) -> T) -> T {
+        let from = std::time::Instant::now();
+        let done = part(self);
+        self.parts.push((name, from, from.elapsed()));
+        done
     }
     /// The jumper parked by the gate, once the ground there is at hand.
     fn parked(&mut self) {

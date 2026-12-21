@@ -157,7 +157,7 @@ mod tests {
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight);"));
         // (The trees' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

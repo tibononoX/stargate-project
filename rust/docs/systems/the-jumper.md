@@ -77,7 +77,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 
 **Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid, Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp`, `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`; `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`; `desk::shipped`: `Shipped` (`beat`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`); `desk::boarding`: `Boarding` (`beat`, `ramp`, `look`, `ground`, `used`), `Flown::pilots`, `Piloting::eye_from`, `Sitting`, `ShipGround` (`floor`), `parked_of`.
 
-Door sum: `3f61e0f2`
+Door sum: `aa317c3f`
 
 ## In and out
 
@@ -107,7 +107,7 @@ To the bit, as the owner asked of the jumper (2026-12-20).
 
 ## Cost
 
-Some 31 million numbers over its four levels, made once a level; a sun picture of 2048 by 2048 made again only when it moves or opens.
+Some 31 million numbers over its four levels, made once a level, by a thread of the jobs as its size on the screen first asks for it (made in the frame, a level took 80 to 280 ms of it, the owner's flight up, 2026-12-21), drawn meanwhile at the nearest level made, not yet where none is; at once only where all is waited for (shots, the settled world); a sun picture of 2048 by 2048 made again only when it moves or opens.
 
 ## State
 

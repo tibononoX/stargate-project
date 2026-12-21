@@ -1,6 +1,7 @@
 //! The puddle jumper drawn where it is (`forms::jumper`): its model at the level of detail its size on the screen asks for, given to the scene
 //! once a level; each frame today's draw list (`told::Room`: its own picture from the sun when that has changed, its shadow in the sun's near
 //! map, its solid parts, its panes, its glows) laid in the scene's blocks, a block a draw.
+use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use draw::ship::Onto;
 use forms::jumper::hull::{Jumper, level_for, make_jumper};
@@ -17,15 +18,21 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
+/// A level made on a thread of the jobs: its model, its meshes as the card is given them, the windshield's signs' picture.
+type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>);
 pub struct Shipped {
     made: [Option<Jumper>; 4],
     given: [bool; 4],
+    /// The level its size on the screen asks for.
     level: usize,
     room: Room,
+    /// Those levels being made by the jobs, and what each brought not given to the card yet: a frame makes none itself, unless all is asked now.
+    asked: [Option<Asked<Made>>; 4],
+    brought: [Option<(Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>)>; 4],
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { made: Default::default(), given: [false; 4], level: 3, room: Room::new() }
+        Shipped { made: Default::default(), given: [false; 4], level: 3, room: Room::new(), asked: Default::default(), brought: Default::default() }
     }
 }
 /// A mesh's own number among the scene's: its level's hundred, then its part.
@@ -102,19 +109,40 @@ impl Shipped {
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the sun's near map's view (none:
     /// it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<&[f32; 16]>, seen: Option<&Seen>) -> Result<(), String> {
+    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<&[f32; 16]>, seen: Option<&Seen>) -> Result<(), String> {
         let by = (&card.device, &card.queue);
         scene.ship_begun();
         if let Some(s) = seen {
             let far = (0..3).map(|k| (s.eye[k] - parked.at[k]).powi(2)).sum::<f64>().sqrt().max(0.1);
             self.level = level_for(s.px / far, self.level);
         }
-        let level = self.level;
-        let ship = self.made[level].get_or_insert_with(|| make_jumper(&SHAPE, level));
+        // (The levels made meanwhile taken; the one asked for made, here if all is asked now, else by the jobs.)
+        for (k, asked) in self.asked.iter_mut().enumerate() {
+            match asked.as_mut().map(Asked::take) {
+                Some(State::Done((ship, meshes, glyphs))) => (self.made[k], self.brought[k], *asked) = (Some(ship), Some((meshes, glyphs)), None),
+                Some(State::Failed) => *asked = None,
+                Some(State::Waiting) | None => {}
+            }
+        }
+        let wanted = self.level;
+        if self.made[wanted].is_none() {
+            if now {
+                self.made[wanted] = Some(make_jumper(&SHAPE, wanted));
+            } else if self.asked[wanted].is_none() {
+                self.asked[wanted] = Some(pool.ask(Need::Ahead, move |_| {
+                    let ship = make_jumper(&SHAPE, wanted);
+                    let meshes = meshes(wanted, &ship);
+                    (ship, meshes, glyph_picture())
+                }));
+            }
+        }
+        // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
+        let Some(level) = (0..4).filter(|k| self.made[*k].is_some()).min_by_key(|k| k.abs_diff(wanted)) else { return Ok(()) };
+        let Some(ship) = self.made[level].as_ref() else { return Ok(()) };
         if !self.given[level] || !scene.ship_has() {
-            let all = meshes(level, ship);
+            let (all, glyphs) = self.brought[level].take().unwrap_or_else(|| (meshes(level, ship), glyph_picture()));
             let given: Vec<(usize, &[f32], &[u32])> = all.iter().map(|(k, c, t)| (*k, &c[..], &t[..])).collect();
-            scene.ship_put(by, &given, &glyph_picture())?;
+            scene.ship_put(by, &given, &glyphs)?;
             self.given[level] = true;
         }
         let mut failed = None;

@@ -178,6 +178,10 @@ impl Strewn {
         self.near = near;
         self.near.iter().copied().find(|t| !self.held.iter().any(|h| h.0 == *t))
     }
+    /// None asked for any more, the eye being farther than any reaches: none listed by `lying` (those held kept, for when it nears again).
+    pub fn away(&mut self) {
+        self.near.clear();
+    }
     /// A tile's things, made elsewhere, held from now on: one no longer asked for let go once too many are kept. A list's room given back for the
     /// next, so that none is asked of memory once there are enough.
     pub fn put(&mut self, t: Tile, lying: Vec<Lying>) -> Vec<Lying> {

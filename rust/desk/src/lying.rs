@@ -95,8 +95,13 @@ impl Lying {
         let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
         let reach = reach.map(|r| round(r + 2.0));
         if all {
-            self.big.hold(p, at.up, reach[0], 99);
-            self.small.hold(p, at.up, reach[1], 99);
+            for (strewn, reach) in [(&mut self.big, reach[0]), (&mut self.small, reach[1])] {
+                if reach > 0.0 {
+                    strewn.hold(p, at.up, reach, 99);
+                } else {
+                    strewn.away();
+                }
+            }
         } else {
             self.strew(pool, p, at.up, reach);
         }
@@ -140,6 +145,7 @@ impl Lying {
                 *at = None;
             }
             if reach[k] <= 0.0 {
+                strewn.away();
                 continue;
             }
             if let Some(t) = strewn.wants(p, up, reach[k])

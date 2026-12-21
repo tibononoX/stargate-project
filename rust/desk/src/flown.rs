@@ -72,7 +72,7 @@ pub struct Flown {
     /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
     pub(crate) uses: bool,
     /// Every tree near made at once: while all of it is waited for.
-    whole: bool,
+    pub(crate) whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
     pub bare: bool,
     /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
@@ -176,7 +176,10 @@ impl Flown {
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
-        self.parts.clear();
+        // (Its parts told and let go by whoever shows them; kept no longer where none does.)
+        if self.parts.len() > 512 {
+            self.parts.clear();
+        }
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;
@@ -258,8 +261,8 @@ impl Flown {
             let mut shipped = self.shipped.take();
             let part = (&"the jumper", Instant::now());
             let drawn = match (&mut shipped, &self.ship) {
-                (Some(s), _) => self.jumper_beat(s, card, scene, &seen, focal),
-                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), card, scene, &seen, focal),
+                (Some(s), _) => self.jumper_beat(s, (card, pool), scene, &seen, focal),
+                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), (card, pool), scene, &seen, focal),
                 (None, None) => Ok(()),
             };
             self.parts.push((part.0, part.1, part.1.elapsed()));
