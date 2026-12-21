@@ -280,6 +280,7 @@ impl Running {
             self.held.keys.extend(self.fly.held.iter().filter_map(|k| crate::controls::named(*k)));
             self.held.keys.sort_unstable_by_key(|k| *k.code().as_bytes().first().unwrap_or(&0));
             (self.held.looking, self.held.wide) = (self.fly.looking, (s.config.width, f64::from(f.wide())));
+            self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
             f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
             o.reports.at(f);
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?

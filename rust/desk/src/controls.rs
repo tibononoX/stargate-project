@@ -24,6 +24,8 @@ pub struct Held {
     pub wide: (u32, f64),
     /// The pads, as they are held.
     pub pads: Vec<crate::pads::Held>,
+    /// The map open (its key, M by default): on foot, the camera up to its map view, as today's.
+    pub map: bool,
 }
 /// What play is in as the hands are read: on foot; sat in the jumper; its power on; in flight mode.
 #[derive(Clone, Copy, Debug, Default)]
@@ -113,7 +115,7 @@ impl Controls {
         // (Seated, the walk key is not his: it is the look key by default.)
         let foot = if seen.walks && !seen.seated { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
-        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does }
+        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, map: held.map }
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
@@ -137,4 +139,37 @@ pub fn named(key: winit::keyboard::KeyCode) -> Option<Key> {
     let mut name = Name([0; 20], 0);
     write!(name, "{key:?}").ok()?;
     core::str::from_utf8(&name.0[..name.1]).ok().map(Key::of)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim::rig::{Ask, RIG, Rig, View, Who, eye_for, rigged};
+
+    /// Today's M on foot: the map open, the camera up to its map view (900 m, 72° down), through his eyes too; shut, back down to him.
+    #[test]
+    fn the_maps_key_takes_the_view_up_and_back() {
+        let mut screens = ui::Screens::new(ui::settings::Settings::default(), false);
+        let mut press = |t: f64| {
+            let mut i = ui::Input { size: [1920, 1080], time: t, keys: vec![(Key::of("KeyM"), true), (Key::of("KeyM"), false)], ..Default::default() };
+            screens.frame(&mut i, &ui::Here::default());
+            matches!(screens.shown(), Some(ui::Shown::Map(_)))
+        };
+        let (mut c, at) = (Controls::default(), At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 });
+        let (land, who) = (|_: f64, _: f64| 0.0, Who { at: [0.0; 3], v: [0.0; 2], facing: 0.0, sprints: false, crouches: false });
+        let mut rig = Rig::at([0.0; 3], 0.0, &RIG);
+        // (Three seconds of beats with the map open or not, as the window tells the hands.)
+        let mut beats = |map: bool| {
+            let held = Held { map, ..Held::default() };
+            for _ in 0..360 {
+                let a = c.read(&held, [0.0; 2], Seen { walks: true, ..Seen::default() }, &at, (&Hands::default(), 1.0), crate::beats::BEAT);
+                rig = rigged(&rig, &RIG, &who, &Ask { turn: 0.0, way: 0.0, drag: [0.0; 2], view: View::Eyes, map: a.map }, &land, crate::beats::BEAT, None);
+            }
+            (rig.map, eye_for(&rig, &RIG, &land, false, None))
+        };
+        let (map, up) = beats(press(0.0));
+        assert!(map > 0.99 && up.at[1] > 800.0 && (up.pitch - 72f64.to_radians()).abs() < 0.01, "up: {map} {up:?}");
+        let (map, down) = beats(press(0.5));
+        assert!(map < 0.004 && down.at[1] < 3.0, "back: {map} {down:?}");
+    }
 }

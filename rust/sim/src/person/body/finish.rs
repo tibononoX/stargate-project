@@ -4,9 +4,10 @@ use crate::person::holds::Figure;
 use crate::person::recorded::{Ease, Feet, Going, ease_from, eased_on, footed, going_from, jointed};
 use crate::person::springs::swung;
 use base::sums::sqrt;
-use forms::person::math::{V3, add, add_k, chase, clamp, least, length, most, scale, sub};
+use crate::foot::{Mover, Solid};
+use forms::person::math::{V3, add, add_k, chase, clamp, ease, least, length, most, scale, sub};
 use forms::person::model::Model;
-use forms::person::pose::{Hold, Posed, Spot, posed};
+use forms::person::pose::{Clear, Hold, Posed, Spot, posed};
 use forms::person::skeleton::{Sided, sided};
 use forms::person::skin::skin_of;
 
@@ -63,9 +64,48 @@ fn held(w: &Walker, model: &Model, own: &Posed, mut eases: Option<Ease>, dt: f64
     (f.0, if eases.is_none() && there { [None, None] } else { f.1.map(Some) }, eases)
 }
 
+/// What a place of a hand must move by to be clear of what stands round him (`blocks`; `m`, where he is): out of it on his side of it (today's
+/// `clearOfWalls`). None: nothing near. (What is near is picked again at each place asked: no list is made.)
+pub(super) fn clear_of_walls<'a>(blocks: &'a [Solid], m: &Mover) -> Option<impl Fn(V3) -> V3 + 'a> {
+    let [mx, my, mz] = [m.x, m.y, m.z];
+    let near = move |b: &&Solid| mx > b.x0 - 0.9 && mx < b.x1 + 0.9 && mz > b.z0 - 0.9 && mz < b.z1 + 0.9 && b.low.unwrap_or(-9.0) < my + 2.0 && !(if b.poly.is_some() { b.edge(mx, mz).within } else { mx > b.x0 && mx < b.x1 && mz > b.z0 && mz < b.z1 });
+    if !blocks.iter().any(|b| near(&b)) {
+        return None;
+    }
+    const OFF: f64 = 0.05;
+    // (Gently in over its top, and no further than an arm gives.)
+    let gently = |by: V3, way: V3, under: f64| add_k(by, way, ease(under / 0.12) * least(1.0, 0.3 / most(0.3, length(way))));
+    Some(move |p: V3| {
+        let mut by = [0.0; 3];
+        for b in blocks.iter().filter(near) {
+            let (x, z) = (p[0] + by[0], p[2] + by[2]);
+            if b.poly.is_some() {
+                // (A rock: out through its side nearest the hand, as far as its top there.)
+                let e = b.edge(x, z);
+                let under = b.top_near(x, z) + OFF - p[1];
+                if (!e.within && (x - e.x).hypot(z - e.z) >= OFF) || under <= 0.0 {
+                    continue;
+                }
+                by = gently(by, [e.x + e.nx * OFF - x, 0.0, e.z + e.nz * OFF - z], under);
+                continue;
+            }
+            let under = b.top_of(z) + OFF - p[1];
+            if x <= b.x0 - OFF || x >= b.x1 + OFF || z <= b.z0 - OFF || z >= b.z1 + OFF || under <= 0.0 || p[1] < b.low.unwrap_or(-9.0) - OFF {
+                continue;
+            }
+            // (The side he is on: it doesn't change as his hand swings.)
+            let (fx, fz) = (most(b.x0 - mx, mx - b.x1), most(b.z0 - mz, mz - b.z1));
+            let way = if fx > fz { [(if mx < b.x0 { b.x0 - OFF } else { b.x1 + OFF }) - x, 0.0, 0.0] } else { [0.0, 0.0, (if mz < b.z0 { b.z0 - OFF } else { b.z1 + OFF }) - z] };
+            by = gently(by, way, under);
+        }
+        by
+    })
+}
+
 /// Today's `finish`; `w`: him with his steps made, his pose still the last one; `left`: he has just gone over from another way of moving;
-/// `under`: the ground's height, m in the world.
-pub(super) fn finish(mut w: Walker, model: &Model, spot: Spot, hold: Hold, dt: f64, (quiet, left): (bool, bool), under: &dyn Fn(f64, f64) -> f64) -> Walker {
+/// `under`: the ground's height, m in the world; `clear`: what moves a hand clear of what stands round him (`clear_of_walls`).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn finish(mut w: Walker, model: &Model, spot: Spot, hold: Hold, dt: f64, (quiet, left): (bool, bool), under: &dyn Fn(f64, f64) -> f64, clear: Option<Clear>) -> Walker {
     let was = w.pose.at[0];
     let slip: [f64; 3] = std::array::from_fn(|i| {
         w.follows[fl::SLIP[i]] = chase(w.follows[fl::SLIP[i]], 0.0, 13.0, dt);
@@ -79,7 +119,7 @@ pub(super) fn finish(mut w: Walker, model: &Model, spot: Spot, hold: Hold, dt: f
         pushed[side] = p;
         [p[0].v, p[1].v, p[2].v]
     };
-    let own = posed(model, Spot { x: spot.x + slip[0], y: spot.y + slip[1], z: spot.z + slip[2], ..spot }, &hold, &feet, None, Some(&mut gently));
+    let own = posed(model, Spot { x: spot.x + slip[0], y: spot.y + slip[1], z: spot.z + slip[2], ..spot }, &hold, &feet, clear, Some(&mut gently));
     let size = model.size;
     let eases = if left { Some(ease_from(&w.pose, w.goes.as_ref(), &own, &Going { turns: None, hips: [w.last.vx * size, 0.0, w.last.vz * size], ankles: [[0.0; 3]; 2] }, dt)) } else { eased_on(w.ease.as_ref(), dt) };
     let (mut pose, footings, eases) = held(&w, model, &own, eases, dt, left, under);

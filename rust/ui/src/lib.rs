@@ -185,6 +185,11 @@ impl Screens {
         self.drawn
     }
 
+    /// What is open (not what is still shutting).
+    pub fn shown(&self) -> Option<Shown> {
+        self.shown
+    }
+
     /// A screen opened, or another, or none.
     pub fn show(&mut self, s: Option<Shown>) {
         if matches!(s, Some(Shown::Map(_))) && !matches!(self.shown, Some(Shown::Map(_))) {

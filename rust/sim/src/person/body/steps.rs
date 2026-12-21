@@ -28,6 +28,8 @@ pub(super) struct Frame<'a> {
     pub who: &'a Who<'a>,
     pub at: &'a Mover,
     pub earth: &'a dyn Fn(f64, f64) -> f64,
+    /// What he bumps into: his hands are kept clear of it.
+    pub blocks: &'a [crate::foot::Solid],
     pub m: Him,
     pub g: Land<'a>,
     pub dt: f64,
@@ -251,7 +253,7 @@ pub fn walked(w: &Walker, at: &Mover, ground: &Ground, dt: f64, who: &Who) -> Wa
     let m = Him::of(at, size);
     let blank = Stride { ax: 0.0, az: 0.0, pace: 0.0, travel: [0.0; 2], gait: gait_of(0.0), moving: false, hips_face: 0.0, shoulders: 0.0, phase: 0.0, beat: 0.0, feet: w.feet, landing: false, hurry: 0.0, quick: 1.0 };
     let st = Stands { standing: false, random: w.random, onto: w.onto, shift: w.shift, gesture: w.gesture, on: 0.0, stance: [[0.0; 3]; 2] };
-    let mut f = Frame { w, who, at, earth: ground.earth, m, g: land(ground, size), dt, size, follows: w.follows, did: Vec::new(), time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st };
+    let mut f = Frame { w, who, at, earth: ground.earth, blocks: ground.blocks, m, g: land(ground, size), dt, size, follows: w.follows, did: Vec::new(), time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st };
     f.breathes();
     let last = Last { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing };
     if let Some(done) = f.recorded(last) {

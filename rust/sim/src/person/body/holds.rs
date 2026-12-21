@@ -133,6 +133,8 @@ impl Frame<'_> {
             did: std::mem::take(&mut self.did),
             ..w.clone()
         };
-        super::finish::finish(next, model, spot, hold, self.dt, (quiet, left || turned), self.earth)
+        // (His hands clear of the rocks and walls he stands by.)
+        let clear = super::finish::clear_of_walls(self.blocks, self.at);
+        super::finish::finish(next, model, spot, hold, self.dt, (quiet, left || turned), self.earth, clear.as_ref().map(|c| c as forms::person::pose::Clear))
     }
 }

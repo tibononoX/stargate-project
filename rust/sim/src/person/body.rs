@@ -3,8 +3,8 @@
 //! and her hair swing (`springs`); landings, leans, breath and tiredness over it all; what he does that is heard or leaves a trace comes out as
 //! cues (`Did`). Pure: the same moves give the same poses.
 //! As Play in 3D asks for him: never climbing (its rules give him no act: today's `acts.ts` is not here), nothing told of the weather, of what
-//! he looks at or of reduced motion (today's `scene`, `still`), nothing built to step on but in the ground's height (today's `solids`). Not
-//! here yet: his hands pushed clear of the rocks he stands by (today's `clearOfWalls`: the outlines of `foot::Solid` are its own).
+//! he looks at or of reduced motion (today's `scene`, `still`), nothing built to step on but in the ground's height (today's `solids`). His
+//! hands are pushed clear of the rocks and walls he stands by (today's `clearOfWalls`, `finish::clear_of_walls`).
 mod finish;
 mod holds;
 mod played;

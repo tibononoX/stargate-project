@@ -35,10 +35,12 @@ pub struct Walking {
     bob: Option<Bob>,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
     pub motion: f64,
+    /// The map open (today's M): the camera up to its map view (`rig`'s `map`), and back as it shuts.
+    pub map: bool,
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0 }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, map: false }
     }
 }
 impl Walking {
@@ -111,14 +113,15 @@ impl Walking {
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         let rig = self.rig.get_or_insert_with(|| Rig::at([m.x, m.y, m.z], at.yaw, &RIG));
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
-        let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: false };
+        let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map };
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
         *rig = rigged(rig, &RIG, &who, &ask, &earth, s, None);
         let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
         let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
         let head = self.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
-        let e = if self.view == View::Eyes { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &RIG, &earth, false, None) };
+        // (Through his eyes too, the map open takes the view up to it, as today's.)
+        let e = if self.view == View::Eyes && rig.map < 0.004 { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &RIG, &earth, false, None) };
         self.drawn = Some(At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
         At { up: chart.way([m.x, m.z], r), y: eyes, yaw, pitch, ..*at }
     }
