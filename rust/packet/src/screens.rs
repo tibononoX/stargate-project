@@ -34,6 +34,8 @@ pub struct Shapes {
     pub runs: Vec<Run>,
     pub pictures: Vec<Picture>,
     pub freed: Vec<u64>,
+    /// The star map, drawn in the game's view under the screens.
+    pub map: Option<crate::map::Map>,
 }
 impl Shapes {
     pub fn clear(&mut self) {
@@ -43,9 +45,10 @@ impl Shapes {
         self.runs.clear();
         self.pictures.clear();
         self.freed.clear();
+        self.map = None;
     }
     /// Nothing to draw nor to change.
     pub fn none(&self) -> bool {
-        self.runs.is_empty() && self.pictures.is_empty() && self.freed.is_empty()
+        self.runs.is_empty() && self.pictures.is_empty() && self.freed.is_empty() && self.map.is_none()
     }
 }

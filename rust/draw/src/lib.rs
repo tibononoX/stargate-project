@@ -14,6 +14,7 @@ pub mod ground;
 mod groups;
 mod laid;
 pub mod list;
+pub mod map;
 pub mod meadow;
 pub mod pages;
 pub mod paint;

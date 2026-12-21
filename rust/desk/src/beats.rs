@@ -163,7 +163,8 @@ impl Flown {
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
-        (self.walking.motion, self.walking.map) = (self.motion, a.map);
+        self.walking.motion = self.motion;
+        self.walking.map_open(a.map);
         self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.

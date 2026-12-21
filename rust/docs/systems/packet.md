@@ -10,9 +10,9 @@ An eye: how it is turned, how wide it sees, and what follows from that alone. Pl
 - `packet/src/lib.rs`
 - `packet/src/eye.rs`
 
-**Door**: `Packet`, `Eye`, `Stood` (where an eye stood for a frame: [smooth edges](smooth-edges.md)); `eye` (`of`, `see`, `way`, `shifted`, `go`, `air_reach`, `axes`); `screens` (`Shapes`: what the [screens](screens.md) laid out, as lists).
+**Door**: `Packet`, `Eye`, `Stood` (where an eye stood for a frame: [smooth edges](smooth-edges.md)); `eye` (`of`, `see`, `way`, `shifted`, `go`, `air_reach`, `axes`); `screens` (`Shapes`: what the [screens](screens.md) laid out, as lists; its `map`); `map` (`Map`, `Draw`, `Program`, `Meets`, `Value`: what the star map asks of the game's view, [screens](screens.md)).
 
-Door sum: `129387e6`
+Door sum: `1aa58d70`
 
 ## In and out
 

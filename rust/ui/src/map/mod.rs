@@ -1,20 +1,24 @@
 //! The star map (M), as today's (docs/webgl-features/01-maps.md): four levels, Ground, Planet, Star system, Galaxy, as tabs at its top, opened on
 //! the one that fits where the player is. Ground: where one is, over the game's own view; Planet and Star system: one map in 3D (`system`), framed
 //! on a body or on the whole system; Galaxy: the address book's systems (`galaxy`). All from the rules' own figures, none made up.
+mod bodies;
 mod clock;
 mod galaxy;
+pub mod ground;
 mod laid;
+mod looks;
+mod painted;
 mod system;
 mod view;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use egui::{Align2, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use rules::bodies::SystemBodies;
 
 use crate::book;
-use crate::look::{self, AMBER, CYAN, GREEN, SECOND, TEXT, UNIT};
+use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
 pub use system::Went;
 
@@ -66,6 +70,8 @@ pub struct Map {
     pub chart: Option<Chart>,
     /// The address book's worlds: the galaxy's systems.
     pub book: Option<book::Book>,
+    /// The ground's view as the game drew it; none, not drawn.
+    pub seen: Option<ground::Seen>,
 }
 
 /// Along the ground from one place to another, m, on a ball so big.
@@ -109,6 +115,12 @@ pub struct State {
     last: Option<f64>,
     /// The level drawn last.
     drawn: Option<Level>,
+    /// What it asks of the game's view this frame (`packet::map`), and the part of the window that is.
+    pub painted: Vec<packet::map::Draw>,
+    pub cut: Option<Rect>,
+    /// The ground's view, kept while the game runs; what it asks this frame.
+    pub ground: ground::Ground,
+    pub ground_asks: Option<ground::Asks>,
 }
 impl State {
     /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
@@ -159,10 +171,10 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
     state.last = Some(time);
     let r = screen.shrink2(vec2(2.5 * UNIT, 2.5 * UNIT));
     let r = Rect::from_min_max(r.min, pos2(r.max.x, r.max.y - UNIT));
-    // (The ground is the game's own view: no glass over it.)
-    if *level != Level::Ground {
-        look::frame(ui, r, open);
-    }
+    // (The map fills the view, as today's: space behind it drawn by the game's view, no glass nor grid over it; the ground is the game's own view.)
+    state.painted.clear();
+    state.ground_asks = None;
+    state.cut = (open > 0.0 && *level != Level::Ground).then_some(screen);
     if words <= 0.0 {
         return (asks, changed);
     }
@@ -191,16 +203,16 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
         }
     }
     match *level {
-        Level::Ground => ground(ui, inner, m, s),
+        Level::Ground => state.ground_asks = Some(ground::shown(ui, (screen, inner), m, &mut state.ground, (dt, still, ui.ctx().pixels_per_point()))),
         Level::Planet | Level::System => {
-            if let Some(Went::Pick(seed)) = systems(ui, inner, m, level, state, (dt, still)) {
+            if let Some(Went::Pick(seed)) = systems(ui, (screen, inner), m, level, state, (dt, still)) {
                 asks.book = Some(book::Asks::Pick(seed));
             }
         }
         Level::Galaxy => {
             let placed = state.placed.get_or_insert_with(|| Arc::new(rules::galaxy::Galaxy::new())).clone();
             let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
-            match state.galaxy.drawn(ui, inner, &g, &mut s.book, &mut changed) {
+            match state.galaxy.drawn(ui, (screen, inner), &g, (&mut s.book, &mut changed), &mut state.painted) {
                 Some(galaxy::Went::Into(seed)) => {
                     state.visiting = (seed != m.seed).then_some(seed);
                     state.sys = None;
@@ -228,7 +240,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
 }
 
 /// The Planet and Star system levels: the system shown made once, then drawn; the level it is framed at.
-fn systems(ui: &mut Ui, inner: Rect, m: &Map, level: &mut Level, state: &mut State, (dt, still): (f64, bool)) -> Option<Went> {
+fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Level, state: &mut State, (dt, still): (f64, bool)) -> Option<Went> {
     let seed = state.visiting.unwrap_or(m.seed);
     if state.sys.as_ref().is_none_or(|x| x.seed != seed) {
         let b = state.made(seed);
@@ -254,7 +266,7 @@ fn systems(ui: &mut Ui, inner: Rect, m: &Map, level: &mut Level, state: &mut Sta
         still,
         lit: m.book.as_ref().and_then(|b| b.lit),
     };
-    let went = x.drawn(ui, inner, &told);
+    let went = x.drawn(ui, (screen, inner), &told, &mut state.painted);
     *level = match went {
         Some(Went::Galaxy) => Level::Galaxy,
         Some(Went::Ground) => Level::Ground,
@@ -334,49 +346,6 @@ fn icon(p: &egui::Painter, r: Rect, l: Level, c: egui::Color32) {
             p.circle_filled(mid, 0.12 * w, c);
         }
     }
-}
-
-/// The Ground level, "Round you": the game's own view behind, a panel at its side with where one is, live, and the places round.
-fn ground(ui: &mut Ui, r: Rect, m: &Map, s: &Settings) {
-    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 14.0 * UNIT));
-    let behind = ui.painter().add(Shape::Noop);
-    let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("ROUND YOU").font(look::titled(1.0)).color(look::HEADING));
-            look::help(ui, "Where you are on this world, and how far along the ground the places worth going to are. The other levels are the planet, its star system and the galaxy.");
-        });
-        let Some(c) = &m.chart else {
-            ui.label(egui::RichText::new("In space: no ground under you.").font(look::read(0.9)).color(SECOND));
-            return;
-        };
-        let row = |ui: &mut Ui, a: &str, b: String| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(a).font(look::read(0.85)).color(SECOND));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(b).font(look::read(0.85)).color(TEXT)));
-            });
-        };
-        row(ui, "You", c.here.map_or("-".into(), latitude_longitude));
-        row(ui, "Over the ground", crate::pages::height(c.high, s));
-        look::heading(ui, "Places");
-        match (c.here, c.gate) {
-            (Some(h), Some(g)) => {
-                ui.horizontal(|ui| {
-                    let (dot, _) = ui.allocate_exact_size(vec2(0.9 * UNIT, 0.9 * UNIT), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 0.3 * UNIT, look::BLUE);
-                    ui.painter().circle_stroke(dot.center(), 0.38 * UNIT, Stroke::new(1.5, AMBER));
-                    ui.label(egui::RichText::new("The Stargate").font(look::read(0.9)).color(GREEN));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(metres(along(h, g, c.radius * 1000.0))).font(look::read(0.85)).color(SECOND))
-                    });
-                });
-            }
-            _ => {
-                ui.label(egui::RichText::new("None on this world.").font(look::read(0.85)).color(SECOND));
-            }
-        }
-    });
-    let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
-    ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
 }
 
 #[cfg(test)]
