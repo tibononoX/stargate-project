@@ -1,0 +1,875 @@
+# Stargate Galaxy Launcher (dev): every build of the Rust game on this machine, to play any one (rust/docs/recipes/every-build-tried.md): the Rust counterpart of
+# "Stargate 3D Dev" (desktop/dev.js), which switches between the sessions' dev servers. Here there is no server: each worktree of the
+# repository that holds the Rust game is a build of its own, played through its own dev runner (tools/dev.ps1: it builds into that
+# worktree's target, opens the game, rebuilds it on save and opens it again where it was).
+#
+# It only reads the other worktrees (git with --no-optional-locks, their files' times, the processes running) and starts their own
+# dev.ps1, which builds into their own target; it never switches a branch nor writes in their folders.
+#
+# From rust/:  .\tools\launcher.ps1            the window
+#              .\tools\launcher.ps1 -List      the same, printed
+#              .\tools\launcher.ps1 -Shortcut  its shortcut on the desktop
+param(
+    [switch]$List,
+    [switch]$Shortcut
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+
+$Here = Split-Path -Parent $PSScriptRoot            # rust/ of this worktree
+$Repo = (Split-Path -Parent (git -C $Here rev-parse --path-format=absolute --git-common-dir)) -replace '/', '\'
+$Trees = Join-Path $Repo '.claude\worktrees'
+# The branch the others start from: how far each has gone past it is told.
+$Trunk = 'rust-conversion'
+# A first build of the game in a worktree that never built it (measured on this machine, 2026-12-21: see the recipe).
+$FirstBuild = 'about 2.5 min'
+$Title = 'Stargate Galaxy Launcher (dev)'
+
+# (What is read of git and the files: also run apart, so the window never waits on it: Start-Looking.)
+$Data = {
+$ErrorActionPreference = 'Stop'
+function Get-Git([string]$dir, [string[]]$a) {
+    $out = & git -C $dir --no-optional-locks @a 2>$null
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return $out
+}
+
+function Get-Ago([DateTime]$t) {
+    $s = ((Get-Date) - $t).TotalSeconds
+    if ($s -lt 90) { return 'just now' }
+    if ($s -lt 5400) { return '{0:N0} min ago' -f ($s / 60) }
+    if ($s -lt 129600) { return '{0:N0} h ago' -f ($s / 3600) }
+    return '{0:N0} days ago' -f ($s / 86400)
+}
+
+# ---- What is there: the worktrees, their sessions, their builds ----
+
+# The sessions of the Claude app, by the worktree they work in: their titles (read only; none found, the branch names the row).
+function Get-Sessions {
+    $by = @{}
+    $files = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Claude-Data\*\claude-code-sessions\*\*\local_*.json') -ErrorAction SilentlyContinue
+    foreach ($f in $files) {
+        $t = [IO.File]::ReadAllText($f.FullName)
+        if ($t -notmatch '"worktreePath"\s*:\s*"((?:[^"\\]|\\.)*)"') { continue }
+        $tree = ($Matches[1] -replace '\\\\', '\').TrimEnd('\')
+        if ($t -notmatch '"title"\s*:\s*"((?:[^"\\]|\\.)*)"') { continue }
+        $name = $Matches[1] -replace '\\"', '"' -replace '\\\\', '\'
+        $archived = $t -match '"isArchived"\s*:\s*true'
+        $last = 0.0
+        if ($t -match '"lastActivityAt"\s*:\s*(\d+)') { $last = [double]$Matches[1] }
+        # (The live one before the archived; of those, the last active.)
+        $rank = $last + $(if ($archived) { 0 } else { 1e15 })
+        $key = $tree.ToLowerInvariant()
+        if (-not $by.ContainsKey($key) -or $by[$key].Rank -lt $rank) {
+            $by[$key] = [pscustomobject]@{ Title = $name; Archived = $archived; Rank = $rank }
+        }
+    }
+    return $by
+}
+
+# The newest of what dev.ps1 builds the game from, as it reckons it (its own list of crates, read from it).
+function Get-Newest([string]$rust) {
+    $crates = 'base', 'today', 'rules', 'make', 'forms', 'world', 'packet', 'sim', 'draw', 'ui', 'sound', 'desk'
+    $dev = Join-Path $rust 'tools\dev.ps1'
+    if ((Test-Path $dev) -and ([IO.File]::ReadAllText($dev) -match "\`$crates = ([^\r\n]+)")) {
+        $crates = [regex]::Matches($Matches[1], "'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+    }
+    $newest = [IO.File]::GetLastWriteTimeUtc((Join-Path $rust 'Cargo.toml'))
+    foreach ($c in $crates) {
+        $src = Join-Path $rust "$c\src"
+        if (Test-Path $src) {
+            foreach ($f in [IO.Directory]::EnumerateFiles($src, '*.rs', 'AllDirectories')) {
+                $t = [IO.File]::GetLastWriteTimeUtc($f)
+                if ($t -gt $newest) { $newest = $t }
+            }
+        }
+        foreach ($f in (Join-Path $rust "$c\Cargo.toml"), (Join-Path $rust "$c\build.rs")) {
+            if ([IO.File]::Exists($f)) {
+                $t = [IO.File]::GetLastWriteTimeUtc($f)
+                if ($t -gt $newest) { $newest = $t }
+            }
+        }
+    }
+    return $newest
+}
+
+function Get-Builds {
+    $sessions = Get-Sessions
+    # (Every branch's last commit at once.)
+    $heads = @{}
+    foreach ($l in @(Get-Git $Repo @('for-each-ref', '--format=%(refname:short)%09%(objectname:short)%09%(committerdate:unix)%09%(subject)', 'refs/heads'))) {
+        $p = ([string]$l).Split("`t", 2)
+        $heads[$p[0]] = $p[1]
+    }
+    $worked = New-Object System.Collections.Generic.List[object]
+    $held = @{}
+    $tree = $null
+    foreach ($line in @(Get-Git $Repo @('worktree', 'list', '--porcelain')) + '') {
+        if ($line -like 'worktree *') { $tree = @{ Dir = $line.Substring(9) -replace '/', '\'; Branch = ''; Head = '' } }
+        elseif ($line -like 'HEAD *') { $tree.Head = $line.Substring(5) }
+        elseif ($line -like 'branch refs/heads/*') { $tree.Branch = $line.Substring(18) }
+        elseif ($line -eq '' -and $tree) {
+            if ($tree.Branch) { $held[$tree.Branch] = $true }
+            $t = $tree
+            $tree = $null
+            # (Those the sessions work in, as the Electron app lists: the main folder and .claude/worktrees; not throwaway ones elsewhere.)
+            if (-not ($t.Dir -eq $Repo -or $t.Dir.StartsWith("$Trees\", 'OrdinalIgnoreCase'))) { continue }
+            if (-not (Test-Path (Join-Path $t.Dir 'rust\desk\Cargo.toml'))) { continue }
+            $commit = if ($t.Branch -and $heads.ContainsKey($t.Branch)) { $heads[$t.Branch] } else { Get-Git $t.Dir @('log', '-1', '--format=%h%x09%ct%x09%s') }
+            $worked.Add((Get-Tree $t.Dir $t.Branch $commit $sessions))
+        }
+    }
+    # The trunk first, then the newest; those with no dev runner last.
+    $rows = New-Object System.Collections.Generic.List[object]
+    $worked | Sort-Object @{ e = { $_.Branch -ne $Trunk } }, @{ e = { -not $_.Playable } }, @{ e = { $_.When }; Descending = $true } | ForEach-Object { $rows.Add($_) }
+    # The branches that hold the game but are checked out nowhere, with work of their own (not all in the trunk already): listed, not built
+    # (each would need a worktree of its own and a first build).
+    $loose = @($heads.Keys | Where-Object { -not $held.ContainsKey($_) })
+    if ($loose.Count) {
+        $asked = ($loose | ForEach-Object { "${_}:rust/desk/Cargo.toml" }) -join "`n"
+        $seen = @($asked | & git -C $Repo cat-file --batch-check 2>$null)
+        $more = New-Object System.Collections.Generic.List[object]
+        for ($i = 0; $i -lt $loose.Count; $i++) {
+            if ($seen[$i] -match 'missing$') { continue }
+            $b = $loose[$i]
+            $past = Get-Past $Repo $b
+            if ($past -eq '0') { continue }
+            $more.Add((New-Row -Branch $b -Commit $heads[$b] -Past $past -Build 'not checked out: no worktree to build it in' -State 'none'))
+        }
+        $more | Sort-Object When -Descending | ForEach-Object { $rows.Add($_) }
+    }
+    return $rows
+}
+
+function Get-Changed($r) {
+    if ($r.Changed -eq 1) { return '1 file not committed' }
+    if ($r.Changed) { return "$($r.Changed) files not committed" }
+    return ''
+}
+
+function Get-Past([string]$dir, [string]$rev) {
+    if ($rev -eq $Trunk) { return '' }
+    $n = Get-Git $dir @('rev-list', '--count', "$Trunk..$rev")
+    if ($null -eq $n) { return '' }
+    return [string]$n
+}
+
+function New-Row {
+    param($Dir = '', $Branch = '', $Session = '', $Commit = $null, $Past = '', $Changed = 0, $Build = '', $State = 'none', $Playable = $false, $Who = $false)
+    $when = $null; $sha = ''; $subject = ''
+    if ($Commit) {
+        $p = ([string]$Commit).Split("`t", 3)
+        $sha = $p[0]; $when = [DateTimeOffset]::FromUnixTimeSeconds([long]$p[1]).LocalDateTime; $subject = $p[2]
+    }
+    $name = $Branch -replace '^claude/', ''
+    if (-not $name) { $name = Split-Path -Leaf $Dir }
+    [pscustomobject]@{
+        Key = $(if ($Dir) { $Dir } else { "branch:$Branch" }); Dir = $Dir; Branch = $Branch; Name = $name; Session = $Session
+        Sha = $sha; When = $when; Subject = $subject; Past = $Past; Changed = $Changed
+        Build = $Build; State = $State; Playable = $Playable; KnowsWho = $Who; Said = ''
+    }
+}
+
+function Get-Tree([string]$dir, [string]$branch, $commit, $sessions) {
+    $rust = Join-Path $dir 'rust'
+    $changed = @(Get-Git $dir @('status', '--porcelain', '--untracked-files=no', '--', 'rust')).Count
+    $s = $sessions[$dir.ToLowerInvariant()]
+    $session = ''
+    if ($s) { $session = $s.Title + $(if ($s.Archived) { ' (archived)' } else { '' }) }
+    $dev = Join-Path $rust 'tools\dev.ps1'
+    $told = Join-Path $rust 'desk\src\told.rs'
+    $who = (Test-Path $told) -and ([IO.File]::ReadAllText($told).Contains('"--who"'))
+    $exe = Join-Path $rust 'target\live\desk.exe'
+    if (-not (Test-Path $dev)) { $build = 'no dev runner on this branch'; $state = 'none' }
+    elseif (-not (Test-Path $exe)) { $build = "never built: a first build, $FirstBuild"; $state = 'never' }
+    else {
+        $built = [IO.File]::GetLastWriteTimeUtc($exe)
+        $newest = Get-Newest $rust
+        if ($built -ge $newest) { $build = 'up to date, built ' + (Get-Ago $built.ToLocalTime()); $state = 'good' }
+        else { $build = 'behind its Rust saved ' + (Get-Ago $newest.ToLocalTime()) + ': rebuilt as it starts'; $state = 'behind' }
+    }
+    # (Its runner's word, believed while a runner of its is open: Get-Open.)
+    $said = Join-Path $rust 'out\dev-build.txt'
+    $word = ''
+    if (Test-Path $said) { $word = ([IO.File]::ReadAllText($said)).Trim() }
+    $row = New-Row -Dir $dir -Branch $branch -Session $session -Commit $commit -Past (Get-Past $dir 'HEAD') -Changed $changed `
+        -Build $build -State $state -Playable (Test-Path $dev) -Who $who
+    $row.Said = $word
+    return $row
+}
+
+}
+. $Data
+
+# ---- What is open: the game's copies, the dev runners, Stargate 3D Dev ----
+
+function Get-WhoOf([string]$line) {
+    # (Given as "--who=a b", --who="a b" or --who=a.)
+    if ($line -match '"--who=([^"]*)"') { return $Matches[1].Trim() }
+    if ($line -match '--who=(?:"([^"]*)"|''([^'']*)''|(\S+))') { return ($Matches[1] + $Matches[2] + $Matches[3]).Trim() }
+    return ''
+}
+
+function Get-Open {
+    $f = "Name LIKE 'desk%.exe' OR Name = 'Stargate 3D Dev.exe' OR ((Name = 'powershell.exe' OR Name = 'pwsh.exe') AND CommandLine LIKE '%dev.ps1%')"
+    $all = @(Get-CimInstance Win32_Process -Filter $f -ErrorAction SilentlyContinue)
+    $copies = New-Object System.Collections.Generic.List[object]
+    $runners = New-Object System.Collections.Generic.List[object]
+    foreach ($p in $all) {
+        $line = [string]$p.CommandLine
+        if ($p.Name -like 'desk*.exe') {
+            $exe = [string]$p.ExecutablePath
+            if ($exe -match '\\deps\\') { continue } # (A test of the desk crate, not the game.)
+            $copies.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'Rust'; Path = $exe; Who = (Get-WhoOf $line) })
+        } elseif ($p.Name -eq 'Stargate 3D Dev.exe') {
+            if ($line -match '--type=') { continue } # (Electron's own helpers.)
+            $copies.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'WebGL'; Path = [string]$p.ExecutablePath; Who = (Get-WhoOf $line) })
+        } else {
+            $runners.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Line = $line })
+        }
+    }
+    return [pscustomobject]@{ Copies = $copies; Runners = $runners }
+}
+
+# A worktree's own: the copies built in its target, the runners started on its dev.ps1 (or the parents of its copies).
+function Get-OpenOf($row, $open) {
+    if (-not $row.Dir) { return [pscustomobject]@{ Copies = @(); Runners = @() } }
+    $target = (Join-Path $row.Dir 'rust\target') + '\'
+    $dev = Join-Path $row.Dir 'rust\tools\dev.ps1'
+    $copies = @($open.Copies | Where-Object { $_.Kind -eq 'Rust' -and $_.Path -and $_.Path.StartsWith($target, 'OrdinalIgnoreCase') })
+    $parents = @($copies | ForEach-Object { $_.Parent })
+    $runners = @($open.Runners | Where-Object { $_.Line.IndexOf($dev, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or $parents -contains $_.Id })
+    return [pscustomobject]@{ Copies = $copies; Runners = $runners }
+}
+
+function Get-OpenText($row, $mine) {
+    if ($mine.Copies.Count) {
+        $whos = @($mine.Copies | ForEach-Object { if ($_.Who) { $_.Who } else { 'nobody named' } }) -join ', '
+        return "playing ($whos)"
+    }
+    if ($mine.Runners.Count) {
+        if ($row.Said -eq 'building') { return 'building...' }
+        if ($row.Said -eq 'failed') { return 'build failed: see its runner' }
+        return 'runner open, no game'
+    }
+    return ''
+}
+
+function Get-CopiesText($open) {
+    if (-not $open.Copies.Count) { return 'No copy of the game open.' }
+    $each = $open.Copies | ForEach-Object {
+        $w = if ($_.Who) { $_.Who } else { 'nobody named' }
+        $where = if ($_.Kind -eq 'WebGL') { 'Stargate 3D Dev' }
+        elseif ($_.Path -match '\\worktrees\\([^\\]+)\\rust\\target\\') { $Matches[1] }
+        else { ($_.Path -split '\\' | Select-Object -Last 4) -join '\' }
+        "$w ($where)"
+    }
+    $t = "Open now: " + ($each -join ';  ')
+    if (@($open.Copies | Where-Object { $_.Who -match ', timing$' }).Count) { $t += '.  One is timing: open no other until it is closed.' }
+    return $t
+}
+
+# ---- Playing one, closing one ----
+
+$Started = @{}   # the runners this window started: worktree -> process id
+
+function Start-Build($row, $open, [string]$options, [bool]$fresh) {
+    $rust = Join-Path $row.Dir 'rust'
+    $dev = Join-Path $rust 'tools\dev.ps1'
+    $who = $row.Name + $(if ($row.Session) { ', ' + ($row.Session -replace ' \(archived\)$', '') } else { '' })
+    # (No-break spaces: a runner older than its quoting passes the game --who="a b" as --who=a.)
+    $whoTold = $who.Replace(' ', [string][char]0xA0)
+    $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
+    $parts = @()
+    if ($fresh) { $parts += '-Fresh' }
+    foreach ($o in ($options -split '\s+' | Where-Object { $_ })) { $parts += (& $q $o) }
+    if ($row.KnowsWho) { $parts += (& $q "--who=$whoTold") }
+    # (Its own window, titled; a build dir another shell set is not this worktree's: dev.ps1 runs what is in its own target.)
+    $cmd = '$Host.UI.RawUI.WindowTitle = ' + (& $q "Dev runner: $who") + '; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; ' +
+        'try { & ' + (& $q $dev) + ' ' + ($parts -join ' ') + ' } catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Enter to close'' }'
+    $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', $cmd) -WorkingDirectory $rust -PassThru
+    $Started[$row.Dir] = $p.Id
+    return $p
+}
+
+function Stop-Build($row, $open) {
+    $mine = Get-OpenOf $row $open
+    foreach ($copy in $mine.Copies) {
+        # (Asked to close, as its window's cross does: it writes where it is first, for --resume.)
+        $p = Get-Process -Id $copy.Id -ErrorAction SilentlyContinue
+        if ($p) {
+            $null = $p.CloseMainWindow()
+            if (-not $p.WaitForExit(8000)) { $p.Kill() }
+        }
+    }
+    foreach ($r in $mine.Runners) { & taskkill.exe /PID $r.Id /T /F 2>&1 | Out-Null }
+    $Started.Remove($row.Dir)
+}
+
+# ---- The desktop shortcut ----
+
+if ($Shortcut) {
+    # (It finds the launcher when clicked: the one of the worktree on rust-conversion, else the newest copy, so it outlives this worktree.)
+    $find = "`$r='$Repo'; `$t=(git -C `$r worktree list --porcelain) -join ""``n""; `$m=[regex]::Match(`$t,'worktree (\S+)\r?\nHEAD \S+\r?\nbranch refs/heads/$Trunk');" +
+        " `$f=if(`$m.Success){Join-Path `$m.Groups[1].Value 'rust\tools\launcher.ps1'}; if(-not `$f -or -not (Test-Path `$f)){`$f=(Get-ChildItem `"`$r\.claude\worktrees\*\rust\tools\launcher.ps1`" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName};" +
+        " & `$f"
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Stargate Galaxy Launcher (dev).lnk'
+    $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $sh.TargetPath = (Get-Command powershell.exe).Source
+    $sh.Arguments = '-NoProfile -WindowStyle Hidden -Command "' + ($find -replace '"', '\"') + '"'
+    $sh.WorkingDirectory = $Repo
+    $sh.IconLocation = "$env:SystemRoot\System32\imageres.dll,186"
+    $sh.Description = $Title
+    $sh.Save()
+    Write-Host "Made: $lnk"
+    return
+}
+
+# ---- Printed ----
+
+if ($List) {
+    $open = Get-Open
+    $i = 0
+    foreach ($r in Get-Builds) {
+        $i++
+        $mine = Get-OpenOf $r $open
+        $when = if ($r.When) { Get-Ago $r.When } else { '' }
+        $past = if ($r.Past -and $r.Past -ne '0') { "$($r.Past) past $Trunk" } else { '' }
+        Write-Host ("{0,2}  {1}" -f $i, $r.Name) -ForegroundColor Cyan -NoNewline
+        Write-Host $(if ($r.Session) { "  ($($r.Session))" } else { ' ' })
+        Write-Host ("    {0} {1}  {2}  {3}" -f $r.Sha, $when, $past, (Get-Changed $r))
+        Write-Host ("    {0}  {1}" -f $r.Build, (Get-OpenText $r $mine))
+        if ($r.Dir) { Write-Host "    $($r.Dir)" -ForegroundColor DarkGray }
+    }
+    Write-Host (Get-CopiesText $open)
+    return
+}
+
+# ---- The window ----
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+# The window is ours from edge to edge (the owner, 2026-12-21: "Get rid of the normal window UI, I want our own style applied fully"): no
+# border nor title bar of Windows'; moved by its heading, sized by its edges (Frame), its corners cut.
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+namespace Builds {
+    public static class Native {
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] public static extern int AddFontResourceEx(string name, uint fl, IntPtr res);
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
+        [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w, int msg, IntPtr a, IntPtr b);
+    }
+    public class Frame : Form {
+        public int Grip = 8;
+        public bool Full;
+        Rectangle was;
+        public Frame() {
+            FormBorderStyle = FormBorderStyle.None;
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.ResizeRedraw, true);
+        }
+        protected override CreateParams CreateParams {
+            get { CreateParams p = base.CreateParams; p.Style |= 0x00020000; p.ClassStyle |= 0x00020000; return p; }
+        }
+        protected override void WndProc(ref Message m) {
+            base.WndProc(ref m);
+            if (m.Msg != 0x84 || Full || WindowState != FormWindowState.Normal) return;
+            long lp = m.LParam.ToInt64();
+            Point at = PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF)));
+            bool l = at.X < Grip, r = at.X >= ClientSize.Width - Grip, t = at.Y < Grip, b = at.Y >= ClientSize.Height - Grip;
+            int hit = t ? (l ? 13 : r ? 14 : 12) : b ? (l ? 16 : r ? 17 : 15) : l ? 10 : r ? 11 : 0;
+            if (hit != 0) m.Result = (IntPtr)hit;
+        }
+        /// <summary>Moved as by a title bar.</summary>
+        public void Drag() {
+            if (Full) return;
+            Native.ReleaseCapture();
+            Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero);
+        }
+        /// <summary>The whole of its screen but the taskbar, or back.</summary>
+        public void Toggle() {
+            if (Full) { Full = false; Bounds = was; }
+            else { was = Bounds; Full = true; Bounds = Screen.FromControl(this).WorkingArea; }
+        }
+    }
+}
+'@
+[Windows.Forms.Application]::EnableVisualStyles()
+
+# The gate room's computer (docs/UI_STYLE.md): its colours, its two typefaces (the game's own files, rust/ui/src/fonts), Segoe UI without them.
+$C = @{
+    Ground = '#01070d'; Glass = '#041421'; Frame = '#12809b'; Line = '#0a2a36'; Cyan = '#7fe9ff'; Head = '#6fa8ff'; Text = '#d3f4ff'
+    Second = '#7fb6cb'; Green = '#3dff8f'; Lime = '#cbe83a'; Amber = '#ffb02e'
+}
+foreach ($k in @($C.Keys)) { $C[$k] = [Drawing.ColorTranslator]::FromHtml($C[$k]) }
+$fonts = New-Object Drawing.Text.PrivateFontCollection
+$read = 'Segoe UI'; $titled = 'Segoe UI Semibold'
+foreach ($file in 'ChakraPetch-Medium.ttf', 'ChakraPetch-SemiBold.ttf', 'Michroma-Regular.ttf') {
+    $path = Join-Path $Here "ui\src\fonts\$file"
+    if (Test-Path $path) { $fonts.AddFontFile($path); $null = [Builds.Native]::AddFontResourceEx($path, 0x10, [IntPtr]::Zero) }
+}
+foreach ($fam in $fonts.Families) {
+    if ($fam.Name -eq 'Chakra Petch') { $read = $fam.Name }
+    if ($fam.Name -eq 'Michroma') { $titled = $fam.Name }
+}
+function New-Font([string]$name, [float]$size, $style = 'Regular') {
+    $fam = $fonts.Families | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+    if ($fam) { return New-Object Drawing.Font($fam, $size, [Drawing.FontStyle]$style) }
+    return New-Object Drawing.Font($name, $size, [Drawing.FontStyle]$style)
+}
+
+# Its frame: one teal edge, the corners cut at 45 degrees, a few notches along the sides (UI_STYLE, Parts); the window cut the same.
+$cutFrame = 16
+function Get-Cut([int]$w, [int]$h, [int]$c) {
+    $path = New-Object Drawing.Drawing2D.GraphicsPath
+    $path.AddPolygon([Drawing.Point[]]@(
+            (New-Object Drawing.Point($c, 0)), (New-Object Drawing.Point(($w - $c), 0)), (New-Object Drawing.Point($w, $c)), (New-Object Drawing.Point($w, ($h - $c))),
+            (New-Object Drawing.Point(($w - $c), $h)), (New-Object Drawing.Point($c, $h)), (New-Object Drawing.Point(0, ($h - $c))), (New-Object Drawing.Point(0, $c))))
+    return $path
+}
+function Set-Framed($f) {
+    $f.BackColor = $C.Ground
+    $f.ForeColor = $C.Text
+    $f.Add_Resize({ $this.Region = New-Object Drawing.Region((Get-Cut $this.Width $this.Height $cutFrame)); $this.Invalidate() })
+    $f.Add_Paint({
+            param($s, $e)
+            $g = $e.Graphics
+            $g.SmoothingMode = 'AntiAlias'
+            $w = $s.ClientSize.Width; $h = $s.ClientSize.Height
+            $inner = New-Object Drawing.Drawing2D.Matrix
+            $inner.Translate(1, 1)
+            $edge = Get-Cut ($w - 3) ($h - 3) ($cutFrame - 1)
+            $edge.Transform($inner)
+            $g.DrawPath((New-Object Drawing.Pen($C.Frame, 2)), $edge)
+            # (The notches: short bright marks on the edge, a third and two thirds along each side.)
+            $bright = New-Object Drawing.Pen($C.Cyan, 3)
+            foreach ($x in [int]($w / 3), [int]($w * 2 / 3)) { $g.DrawLine($bright, $x - 14, 1, $x + 14, 1); $g.DrawLine($bright, $x - 14, $h - 2, $x + 14, $h - 2) }
+            foreach ($y in [int]($h / 3), [int]($h * 2 / 3)) { $g.DrawLine($bright, 1, $y - 10, 1, $y + 10); $g.DrawLine($bright, $w - 2, $y - 10, $w - 2, $y + 10) }
+        })
+}
+
+$form = New-Object Builds.Frame
+$form.Text = $Title
+Set-Framed $form
+$form.Font = New-Font $read 10.5
+$script:buttonFont = New-Font $read 10 'Bold'
+$form.ClientSize = New-Object Drawing.Size(1280, 700)
+$form.MinimumSize = New-Object Drawing.Size(1180, 360)
+$form.StartPosition = 'CenterScreen'
+$form.KeyPreview = $true
+$form.Padding = New-Object Windows.Forms.Padding(22, 12, 22, 14)
+
+$top = New-Object Windows.Forms.Panel
+$top.Dock = 'Top'; $top.Height = 92
+$heading = New-Object Windows.Forms.Label
+$heading.Text = 'STARGATE GALAXY LAUNCHER (DEV)'
+$heading.Font = New-Font $titled 15
+$heading.ForeColor = $C.Cyan
+$heading.AutoSize = $true
+$heading.Location = New-Object Drawing.Point(0, 8)
+$top.Controls.Add($heading)
+$square = New-Object Windows.Forms.Panel
+$square.BackColor = $C.Lime; $square.Size = New-Object Drawing.Size(9, 9); $square.Location = New-Object Drawing.Point(0, 64)
+$top.Controls.Add($square)
+$sub = New-Object Windows.Forms.Label
+$sub.Font = New-Font $titled 8.5
+$sub.ForeColor = $C.Head
+$sub.AutoSize = $true
+$sub.Location = New-Object Drawing.Point(16, 59)
+$sub.Text = 'THE WORKTREES AND BRANCHES THAT HOLD THE GAME'
+$top.Controls.Add($sub)
+# (Its heading moves it, as a title bar would; twice, the whole screen.)
+foreach ($handle in $top, $heading, $square, $sub) {
+    $handle.Add_MouseDown({ param($s, $e) if ($e.Button -eq 'Left') { if ($e.Clicks -ge 2) { $form.Toggle() } else { $form.Drag() } } })
+}
+
+# The window's own three: put away, the whole screen, close. Drawn, lit where pointed at.
+function New-Corner([string]$what, [scriptblock]$does) {
+    $p = New-Object Windows.Forms.Panel
+    $p.Size = New-Object Drawing.Size(38, 30); $p.Tag = @{ What = $what; Lit = $false }; $p.Cursor = 'Hand'; $p.Anchor = 'Top,Right'
+    $p.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
+    $p.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
+    $p.Add_Click($does)
+    $p.Add_Paint({
+            param($s, $e)
+            $g = $e.Graphics
+            $g.SmoothingMode = 'AntiAlias'
+            if ($s.Tag.Lit) { $g.Clear($C.Glass) } else { $g.Clear($C.Ground) }
+            $pen = New-Object Drawing.Pen($(if ($s.Tag.Lit) { $C.Cyan } else { $C.Second }), 1.6)
+            $x = 13; $y = 9; $d = 12
+            switch ($s.Tag.What) {
+                'away' { $g.DrawLine($pen, $x, $y + $d - 1, $x + $d, $y + $d - 1) }
+                'full' {
+                    if ($form.Full) { $g.DrawRectangle($pen, $x, $y + 3, $d - 3, $d - 3); $g.DrawLines($pen, [Drawing.Point[]]@((New-Object Drawing.Point(($x + 3), ($y + 3))), (New-Object Drawing.Point(($x + 3), $y)), (New-Object Drawing.Point(($x + $d), $y)), (New-Object Drawing.Point(($x + $d), ($y + $d - 3))), (New-Object Drawing.Point(($x + $d - 3), ($y + $d - 3))))) }
+                    else { $g.DrawRectangle($pen, $x, $y, $d, $d) }
+                }
+                'close' { $g.DrawLine($pen, $x, $y, $x + $d, $y + $d); $g.DrawLine($pen, $x + $d, $y, $x, $y + $d) }
+            }
+        })
+    return $p
+}
+$corners = @(
+    (New-Corner 'away' { $form.WindowState = 'Minimized' }),
+    (New-Corner 'full' { $form.Toggle(); foreach ($c2 in $corners) { $c2.Invalidate() } }),
+    (New-Corner 'close' { $form.Close() }))
+$top.Controls.AddRange($corners)
+
+# The options given to the game at each start, and whether it starts where it was.
+$optLabel = New-Object Windows.Forms.Label
+$optLabel.Text = 'Options for the game'; $optLabel.ForeColor = $C.Second; $optLabel.AutoSize = $true
+$optBox = New-Object Windows.Forms.Panel
+$optBox.BackColor = $C.Frame; $optBox.Size = New-Object Drawing.Size(260, 28); $optBox.Padding = New-Object Windows.Forms.Padding(1)
+$optIn = New-Object Windows.Forms.Panel
+$optIn.BackColor = $C.Glass; $optIn.Dock = 'Fill'; $optIn.Padding = New-Object Windows.Forms.Padding(7, 4, 7, 0)
+$options = New-Object Windows.Forms.TextBox
+$options.BackColor = $C.Glass; $options.ForeColor = $C.Text; $options.BorderStyle = 'None'; $options.Dock = 'Fill'
+# (A world to start in: a fresh start, or a worktree's first, needs one; else "no view 1km". Where it was wins at the others.)
+$options.Text = '--world=3000'
+$optIn.Controls.Add($options)
+$optBox.Controls.Add($optIn)
+# A choice, as a row with a state: a small square, filled when on, then its words.
+function New-Toggle([string]$text, [bool]$on) {
+    $t = New-Object Windows.Forms.Label
+    $t.Text = $text; $t.Tag = $on; $t.AutoSize = $true; $t.ForeColor = $C.Second; $t.Cursor = 'Hand'
+    $t.Padding = New-Object Windows.Forms.Padding(20, 2, 0, 2)
+    $t.Add_Click({ $this.Tag = -not $this.Tag; $this.Invalidate() })
+    $t.Add_MouseEnter({ $this.ForeColor = $C.Text })
+    $t.Add_MouseLeave({ $this.ForeColor = $C.Second })
+    $t.Add_Paint({
+            param($s, $e)
+            $y = [int](($s.Height - 12) / 2)
+            $e.Graphics.DrawRectangle((New-Object Drawing.Pen($C.Frame)), 1, $y, 11, 11)
+            if ($s.Tag) { $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Cyan)), 4, $y + 3, 6, 6) }
+        })
+    return $t
+}
+$fresh = New-Toggle 'Fresh, not where it was' $false
+$leave = New-Toggle 'Close the one I left' $true
+$top.Controls.AddRange(@($optLabel, $optBox, $fresh, $leave))
+$place = {
+    $w = $top.ClientSize.Width
+    $x = $w
+    foreach ($c2 in @($corners)[2..0]) { $x -= $c2.Width; $c2.Location = New-Object Drawing.Point($x, 0) }
+    # (The options on the heading's line, left of the three; the choices under them.)
+    $optBox.Location = New-Object Drawing.Point(($x - $optBox.Width - 24), 2)
+    $optLabel.Location = New-Object Drawing.Point(($optBox.Left - $optLabel.Width - 8), 6)
+    $leave.Location = New-Object Drawing.Point(($w - $leave.Width), 58)
+    $fresh.Location = New-Object Drawing.Point(($leave.Left - $fresh.Width - 22), 58)
+}
+$top.Add_Resize($place)
+
+$grid = New-Object Windows.Forms.DataGridView
+$grid.Dock = 'Fill'
+$grid.BackgroundColor = $C.Ground
+$grid.BorderStyle = 'None'
+$grid.GridColor = $C.Line
+$grid.CellBorderStyle = 'SingleHorizontal'
+$grid.ColumnHeadersBorderStyle = 'None'
+$grid.EnableHeadersVisualStyles = $false
+$grid.RowHeadersVisible = $false
+$grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false
+$grid.ReadOnly = $true
+$grid.MultiSelect = $false
+$grid.SelectionMode = 'FullRowSelect'
+$grid.AutoSizeRowsMode = 'None'
+$grid.RowTemplate.Height = 42
+$grid.ScrollBars = 'None' # (Windows' own: the window grows to hold its rows instead, and the wheel moves them.)
+$grid.ColumnHeadersHeight = 30
+$grid.ColumnHeadersHeightSizeMode = 'DisableResizing'
+$grid.DefaultCellStyle.BackColor = $C.Ground
+$grid.DefaultCellStyle.ForeColor = $C.Text
+$grid.DefaultCellStyle.SelectionBackColor = $C.Glass
+$grid.DefaultCellStyle.SelectionForeColor = [Drawing.Color]::White
+$grid.DefaultCellStyle.WrapMode = 'True'
+$grid.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 2, 8, 2)
+$grid.ColumnHeadersDefaultCellStyle.BackColor = $C.Ground
+$grid.ColumnHeadersDefaultCellStyle.ForeColor = $C.Head
+$grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = $C.Ground
+$grid.ColumnHeadersDefaultCellStyle.Font = New-Font $titled 7.5
+$grid.ColumnHeadersDefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 0, 8, 0)
+foreach ($col in @(
+        @('Key', '#', 30), @('Whose', 'WHOSE', 300), @('Commit', 'LAST COMMIT', 330), @('Build', 'BUILD', 290), @('Open', 'OPEN', 170))) {
+    $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
+    $column.Name = $col[0]; $column.HeaderText = $col[1]; $column.Width = $col[2]; $column.SortMode = 'NotSortable'
+    $null = $grid.Columns.Add($column)
+}
+$grid.Columns['Commit'].AutoSizeMode = 'Fill'
+$grid.Columns['Key'].DefaultCellStyle.ForeColor = $C.Cyan
+# The buttons, drawn as the gate room's are (cyan, dark letters, two corners cut; the lesser one faint text in a faint frame).
+foreach ($col in @(@('Play', 100), @('Close', 84))) {
+    $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
+    $column.Name = $col[0]; $column.HeaderText = ''; $column.Width = $col[1]; $column.SortMode = 'NotSortable'
+    $null = $grid.Columns.Add($column)
+}
+$cut = 7
+$grid.Add_CellPainting({
+        param($s, $e)
+        if ($e.RowIndex -lt 0) { return }
+        $name = $grid.Columns[$e.ColumnIndex].Name
+        if ($name -ne 'Play' -and $name -ne 'Close') { return }
+        $chosen = ($e.State -band [Windows.Forms.DataGridViewElementStates]::Selected) -ne 0
+        $back = if ($chosen) { $C.Glass } else { $C.Ground }
+        $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($back)), $e.CellBounds)
+        $e.Graphics.DrawLine((New-Object Drawing.Pen($C.Line)), $e.CellBounds.Left, $e.CellBounds.Bottom - 1, $e.CellBounds.Right, $e.CellBounds.Bottom - 1)
+        $text = [string]$e.Value
+        if ($text) {
+            $b = $e.CellBounds
+            $x = $b.Left + 8; $y = $b.Top + 9; $w = $b.Width - 16; $h = $b.Height - 18
+            $pts = [Drawing.Point[]]@(
+                (New-Object Drawing.Point(($x + $cut), $y)), (New-Object Drawing.Point(($x + $w), $y)), (New-Object Drawing.Point(($x + $w), ($y + $h - $cut))),
+                (New-Object Drawing.Point(($x + $w - $cut), ($y + $h))), (New-Object Drawing.Point($x, ($y + $h))), (New-Object Drawing.Point($x, ($y + $cut))))
+            $e.Graphics.SmoothingMode = 'AntiAlias'
+            $box = New-Object Drawing.Rectangle($x, $y, $w, $h)
+            if ($name -eq 'Play') {
+                $e.Graphics.FillPolygon((New-Object Drawing.SolidBrush($(if ($chosen) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
+                [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $script:buttonFont, $box, $C.Ground, 'HorizontalCenter, VerticalCenter')
+            } else {
+                $e.Graphics.DrawPolygon((New-Object Drawing.Pen($C.Frame)), $pts)
+                [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $grid.DefaultCellStyle.Font, $box, $(if ($chosen) { $C.Text } else { $C.Second }), 'HorizontalCenter, VerticalCenter')
+            }
+        }
+        $e.Handled = $true
+    })
+$grid.Add_MouseWheel({
+        param($s, $e)
+        if (-not $grid.Rows.Count) { return }
+        $i = $grid.FirstDisplayedScrollingRowIndex - [Math]::Sign($e.Delta)
+        $grid.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($grid.Rows.Count - 1, $i))
+    })
+$grid.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and $grid.Columns[$e.ColumnIndex].Name -in 'Play', 'Close' -and $grid.Rows[$e.RowIndex].Cells[$e.ColumnIndex].Value) { $grid.Cursor = 'Hand' } else { $grid.Cursor = 'Default' } })
+
+$bottom = New-Object Windows.Forms.Panel
+$bottom.Dock = 'Bottom'; $bottom.Height = 54
+$copies = New-Object Windows.Forms.Label
+$copies.ForeColor = $C.Second; $copies.AutoSize = $false; $copies.Dock = 'Top'; $copies.Height = 24
+$hints = New-Object Windows.Forms.FlowLayoutPanel
+$hints.Dock = 'Right'; $hints.AutoSize = $true; $hints.WrapContents = $false; $hints.Padding = New-Object Windows.Forms.Padding(0, 4, 0, 0)
+function Add-Hint([string]$key, [string]$what) {
+    $k = New-Object Windows.Forms.Label
+    $k.Text = $key; $k.BackColor = $C.Cyan; $k.ForeColor = $C.Ground; $k.AutoSize = $true; $k.Padding = New-Object Windows.Forms.Padding(5, 1, 5, 1)
+    $k.Margin = New-Object Windows.Forms.Padding(14, 0, 5, 0); $k.Font = New-Font $read 9 'Bold'
+    $w = New-Object Windows.Forms.Label
+    $w.Text = $what; $w.ForeColor = $C.Text; $w.AutoSize = $true; $w.Margin = New-Object Windows.Forms.Padding(0, 1, 0, 0)
+    $hints.Controls.AddRange(@($k, $w))
+}
+$press = New-Object Windows.Forms.Label
+$press.Text = 'Press'; $press.ForeColor = $C.Text; $press.AutoSize = $true; $press.Margin = New-Object Windows.Forms.Padding(0, 1, 0, 0)
+$hints.Controls.Add($press)
+Add-Hint '1-9' 'play that one'
+Add-Hint 'Enter' 'play the one chosen'
+Add-Hint 'Del' 'close it'
+Add-Hint 'F5' 'look again'
+$bottom.Controls.AddRange(@($hints, $copies))
+
+$form.Controls.AddRange(@($grid, $bottom, $top))
+
+# A button of the gate room's: cyan, dark letters, two corners cut; the lesser one its frame alone, lit where pointed at.
+function New-Button([string]$text, [bool]$main, [scriptblock]$does) {
+    $b = New-Object Windows.Forms.Panel
+    $b.Size = New-Object Drawing.Size(150, 34); $b.Cursor = 'Hand'; $b.Tag = @{ Text = $text; Main = $main; Lit = $false }
+    $b.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
+    $b.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
+    $b.Add_Click($does)
+    $b.Add_Paint({
+            param($s, $e)
+            $g = $e.Graphics
+            $g.Clear($C.Ground)
+            $g.SmoothingMode = 'AntiAlias'
+            $w = $s.Width - 1; $h = $s.Height - 1; $c = 8
+            $pts = [Drawing.Point[]]@((New-Object Drawing.Point($c, 0)), (New-Object Drawing.Point($w, 0)), (New-Object Drawing.Point($w, ($h - $c))),
+                (New-Object Drawing.Point(($w - $c), $h)), (New-Object Drawing.Point(0, $h)), (New-Object Drawing.Point(0, $c)))
+            $box = New-Object Drawing.Rectangle(0, 0, $s.Width, $s.Height)
+            if ($s.Tag.Main) {
+                $g.FillPolygon((New-Object Drawing.SolidBrush($(if ($s.Tag.Lit) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
+                [Windows.Forms.TextRenderer]::DrawText($g, $s.Tag.Text, $script:buttonFont, $box, $C.Ground, 'HorizontalCenter, VerticalCenter')
+            } else {
+                $g.DrawPolygon((New-Object Drawing.Pen($(if ($s.Tag.Lit) { $C.Cyan } else { $C.Frame }))), $pts)
+                [Windows.Forms.TextRenderer]::DrawText($g, $s.Tag.Text, $form.Font, $box, $(if ($s.Tag.Lit) { $C.Text } else { $C.Second }), 'HorizontalCenter, VerticalCenter')
+            }
+        })
+    return $b
+}
+
+# A question, in a window of ours as the rest (none of Windows' message boxes). Esc or Enter: no.
+function Show-Ask([string]$text, [string]$yes) {
+    $d = New-Object Builds.Frame
+    $d.Text = $Title
+    Set-Framed $d
+    $d.Font = $form.Font
+    $d.ClientSize = New-Object Drawing.Size(600, 200)
+    $d.StartPosition = 'CenterParent'
+    $d.ShowInTaskbar = $false
+    $d.KeyPreview = $true
+    $d.Tag = $false
+    $head = New-Object Windows.Forms.Label
+    $head.Text = 'BEFORE IT GOES ON'; $head.Font = New-Font $titled 8.5; $head.ForeColor = $C.Head; $head.AutoSize = $true
+    $head.Location = New-Object Drawing.Point(30, 24)
+    $words = New-Object Windows.Forms.Label
+    $words.Text = $text; $words.ForeColor = $C.Text; $words.AutoSize = $false
+    $words.Location = New-Object Drawing.Point(30, 52); $words.Size = New-Object Drawing.Size(540, 70)
+    $no = New-Button 'No' $false { $this.FindForm().Close() }
+    $ok = New-Button $yes $true { $f = $this.FindForm(); $f.Tag = $true; $f.Close() }
+    $no.Location = New-Object Drawing.Point((600 - 30 - $no.Width), 140)
+    $ok.Location = New-Object Drawing.Point(($no.Left - 14 - $ok.Width), 140)
+    $d.Controls.AddRange(@($head, $words, $ok, $no))
+    $d.Add_KeyDown({ param($s, $e) if ($e.KeyCode -in 'Escape', 'Enter') { $s.Close() } })
+    $null = $d.ShowDialog($form)
+    $answer = [bool]$d.Tag
+    $d.Dispose()
+    return $answer
+}
+
+# ---- Filling it ----
+
+$script:rows = @()
+$script:held = 0
+$script:open = $null
+
+function Show-Open {
+    $script:open = Get-Open
+    foreach ($g in $grid.Rows) {
+        $r = $script:rows[$g.Index]
+        $mine = Get-OpenOf $r $script:open
+        $text = Get-OpenText $r $mine
+        $g.Cells['Open'].Value = $text
+        $g.Cells['Open'].Style.ForeColor = $(if ($text -like 'playing*') { $C.Lime } elseif ($text -like 'build failed*') { $C.Amber } elseif ($text) { $C.Amber } else { $C.Second })
+        # (None while its runner builds: it opens the game itself.)
+        $g.Cells['Play'].Value = $(if (-not $r.Playable) { '' } elseif ($mine.Copies.Count) { 'To front' } elseif ($mine.Runners.Count) { '' } else { 'Play' })
+        $g.Cells['Close'].Value = $(if ($mine.Copies.Count -or $mine.Runners.Count) { 'Close' } else { '' })
+    }
+    $copies.Text = Get-CopiesText $script:open
+    $copies.ForeColor = $(if ($copies.Text -match 'timing') { $C.Amber } else { $C.Second })
+}
+
+# Git and the builds read apart (a second or two), the window filled once they are.
+$script:looking = $null
+function Start-Looking {
+    if ($script:looking) { return }
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.Open()
+    foreach ($v in 'Repo', 'Trees', 'Trunk', 'FirstBuild') { $rs.SessionStateProxy.SetVariable($v, (Get-Variable $v -ValueOnly)) }
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    $null = $ps.AddScript($Data.ToString() + "`nSet-StrictMode -Version 2`nGet-Builds")
+    $script:looking = @{ Ps = $ps; Rs = $rs; Async = $ps.BeginInvoke() }
+    $sub.Text = 'LOOKING AT THE WORKTREES...'
+}
+
+function Wait-Looking {
+    $l = $script:looking
+    if (-not $l -or -not $l.Async.IsCompleted) { return }
+    $script:looking = $null
+    try {
+        $found = @($l.Ps.EndInvoke($l.Async))
+        if ($l.Ps.HadErrors) { $sub.Text = 'LOOKING FAILED: ' + [string]$l.Ps.Streams.Error[0] } else { $sub.Text = 'THE WORKTREES AND BRANCHES THAT HOLD THE GAME'; Show-All $found }
+    } catch { $sub.Text = 'LOOKING FAILED: ' + $_.Exception.Message }
+    finally { $l.Ps.Dispose(); $l.Rs.Dispose() }
+}
+
+function Show-All($found) {
+    $form.Cursor = 'WaitCursor'
+    try {
+        $chosen = if ($grid.CurrentRow) { $script:rows[$grid.CurrentRow.Index].Key } else { $null }
+        $script:rows = $found
+        $grid.Rows.Clear()
+        $i = 0
+        foreach ($r in $script:rows) {
+            $i++
+            $whose = $r.Name + $(if ($r.Session) { "`n" + $r.Session } else { '' })
+            $commit = if ($r.Sha) { "$($r.Sha)  $(Get-Ago $r.When)" + $(if ($r.Past -and $r.Past -ne '0') { ",  $($r.Past) past $Trunk" } else { '' }) + $(if ($r.Changed) { ',  ' + (Get-Changed $r) } else { '' }) + "`n" + $r.Subject } else { '' }
+            $n = $grid.Rows.Add($(if ($i -le 9) { "$i" } else { '' }), $whose, $commit, $r.Build, '', '', '')
+            $g = $grid.Rows[$n]
+            $g.Cells['Build'].Style.ForeColor = switch ($r.State) { 'good' { $C.Green } 'behind' { $C.Amber } 'never' { $C.Amber } default { $C.Second } }
+            $g.Cells['Commit'].Style.ForeColor = $C.Second
+            if ($r.Key -eq $chosen) { $grid.CurrentCell = $g.Cells['Whose'] }
+        }
+        Show-Open
+        # (Grown to hold its rows when there are more than before, within its screen: it has no scroll bar.)
+        if ($grid.Rows.Count -gt $script:held -and -not $form.Full) {
+            $script:held = $grid.Rows.Count
+            $short = $grid.ColumnHeadersHeight + $grid.Rows.Count * $grid.RowTemplate.Height + 2 - $grid.ClientSize.Height
+            if ($short -gt 0) {
+                $area = [Windows.Forms.Screen]::FromControl($form).WorkingArea
+                $form.Height = [Math]::Min($area.Height, $form.Height + $short)
+                if ($form.Bottom -gt $area.Bottom) { $form.Top = [Math]::Max($area.Top, $area.Bottom - $form.Height) }
+            }
+        }
+    } finally { $form.Cursor = 'Default' }
+}
+
+function Invoke-Play([int]$i) {
+    if ($i -lt 0 -or $i -ge $script:rows.Count) { return }
+    $r = $script:rows[$i]
+    if (-not $r.Playable) { return }
+    $open = Get-Open
+    $mine = Get-OpenOf $r $open
+    $front = $mine.Copies | Select-Object -First 1
+    if ($front) {
+        $p = Get-Process -Id $front.Id -ErrorAction SilentlyContinue
+        if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { $null = [Builds.Native]::ShowWindow($p.MainWindowHandle, 9); $null = [Builds.Native]::SetForegroundWindow($p.MainWindowHandle) }
+        return
+    }
+    if ($mine.Runners.Count) { return } # (Its runner is building: it opens the game itself.)
+    # (The owner's rule, CLAUDE.md: one game at a time when anything is timed.)
+    $timing = @($open.Copies | Where-Object { $_.Who -match ', timing$' })
+    if ($timing.Count) {
+        if (-not (Show-Ask "$($timing[0].Who) is timing something: another copy of the game would make its figures wrong. Open this one anyway?" 'Open it')) { return }
+    }
+    if ($leave.Tag) {
+        foreach ($other in @($script:rows | Where-Object { $_.Dir -and $_.Dir -ne $r.Dir -and $Started.ContainsKey($_.Dir) })) { Stop-Build $other $open }
+    }
+    $null = Start-Build $r $open $options.Text ([bool]$fresh.Tag)
+    Start-Sleep -Milliseconds 300
+    Show-Open
+}
+
+function Invoke-Close([int]$i) {
+    if ($i -lt 0 -or $i -ge $script:rows.Count) { return }
+    $r = $script:rows[$i]
+    $open = Get-Open
+    $mine = Get-OpenOf $r $open
+    if (-not ($mine.Copies.Count -or $mine.Runners.Count)) { return }
+    # (A copy opened by someone else, a session trying things: asked first.)
+    $theirs = @($mine.Copies | Where-Object { -not $Started.ContainsKey($r.Dir) -and $_.Who })
+    if ($theirs.Count) {
+        if (-not (Show-Ask "This copy was opened by ""$($theirs[0].Who)"". Close it?" 'Close it')) { return }
+    }
+    Stop-Build $r $open
+    Show-Open
+}
+
+$grid.Add_CellClick({
+        param($s, $e)
+        if ($e.RowIndex -lt 0 -or $e.ColumnIndex -lt 0 -or -not $grid.Rows[$e.RowIndex].Cells[$e.ColumnIndex].Value) { return }
+        if ($grid.Columns[$e.ColumnIndex].Name -eq 'Play') { Invoke-Play $e.RowIndex }
+        elseif ($grid.Columns[$e.ColumnIndex].Name -eq 'Close') { Invoke-Close $e.RowIndex }
+    })
+$grid.Add_CellDoubleClick({ param($s, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -ge 0 -and $grid.Columns[$e.ColumnIndex].Name -notin 'Play', 'Close') { Invoke-Play $e.RowIndex } })
+$form.Add_KeyDown({
+        param($s, $e)
+        if ($options.Focused) { return }
+        $k = [int]$e.KeyCode
+        if ($k -ge 49 -and $k -le 57) { Invoke-Play ($k - 49); $e.Handled = $true }
+        elseif ($k -ge 97 -and $k -le 105) { Invoke-Play ($k - 97); $e.Handled = $true }
+        elseif ($e.KeyCode -eq 'Enter' -and $grid.CurrentRow) { Invoke-Play $grid.CurrentRow.Index; $e.Handled = $true; $e.SuppressKeyPress = $true }
+        elseif ($e.KeyCode -eq 'Delete' -and $grid.CurrentRow) { Invoke-Close $grid.CurrentRow.Index; $e.Handled = $true }
+        elseif ($e.KeyCode -eq 'F5') { Start-Looking; $e.Handled = $true }
+    })
+
+# What is open, every 3 s; the rest (git, the builds) every 30 s and at F5.
+$fast = New-Object Windows.Forms.Timer
+$fast.Interval = 250
+$script:ticks = 0
+$fast.Add_Tick({
+        Wait-Looking
+        $script:ticks++
+        if ($script:ticks % 120 -eq 0) { Start-Looking } elseif ($script:ticks % 12 -eq 0 -and $script:rows.Count) { Show-Open }
+    })
+# (Shown as it is meant, whatever way the PowerShell that runs it was started: Windows gives its first window the console's.)
+$form.Add_Shown({ $form.WindowState = 'Normal'; $form.Activate(); & $place; Start-Looking; $fast.Start(); $null = $grid.Focus() })
+$form.Add_FormClosed({ $fast.Stop() })
+[void]$form.ShowDialog()

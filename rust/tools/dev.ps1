@@ -57,7 +57,8 @@ function Start-Game($first) {
     $exe = Join-Path $runs ("desk-{0}.exe" -f ($script:n % 2))
     Copy-Item $built $exe -Force
     $kept = if ($Fresh) { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
-    $all = @($Told) + $kept
+    # (Quoted where it holds a space: Start-Process joins them as they are, and --who="a b" reached the game as --who=a.)
+    $all = @(@($Told) + $kept | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } })
     Write-Host "[dev] desk $($all -join ' ')" -ForegroundColor Cyan
     Start-Process -FilePath $exe -ArgumentList $all -WorkingDirectory $root -NoNewWindow -PassThru
 }
