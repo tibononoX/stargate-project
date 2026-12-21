@@ -87,6 +87,8 @@ struct Running {
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
+    /// The mouse caught by the view (`caught.rs`).
+    caught: crate::caught::Caught,
     pads: crate::pads::Pads,
     paced: Instant,
 }
@@ -173,6 +175,7 @@ impl Running {
             frames: 0,
             screened,
             holding: false,
+            caught: Default::default(),
             pads: Default::default(),
             paced: Instant::now(),
         })
@@ -302,6 +305,17 @@ impl Running {
             self.flown.iter_mut().for_each(Flown::let_go);
         }
         self.holding = a.holds;
+        // (The mouse: a menu lets it go till a click takes it again; the DHD has it while it is used by hand.)
+        if a.holds {
+            self.caught.wanted = false;
+        }
+        let hand = self.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand);
+        let dhd = hand.is_some_and(|h| {
+            h.pointer.at = Some(self.caught.at);
+            h.frees_mouse()
+        });
+        self.caught.keep(&self.window, a.holds || dhd);
+        self.fly.looking = self.caught.on;
         if a.changed {
             self.screened.apply(self.flown.as_mut(), self.scene.as_mut(), &self.window);
             if let Some(h) = &mut self.heard {
@@ -413,6 +427,8 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
+                r.caught.wanted = false;
+                r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
@@ -421,8 +437,15 @@ impl ApplicationHandler for App {
                     r.key(key, event.state == ElementState::Pressed);
                 }
             }
-            WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && !pointed,
-            WindowEvent::MouseInput { state, .. } => r.fly.looking = state == ElementState::Pressed && !pointed,
+            WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
+            WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
+            // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
+                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| h.frees_mouse()) {
+                    Some(h) => h.pointer.clicks += 1,
+                    None => r.caught.wanted = true,
+                }
+            }
             WindowEvent::MouseWheel { .. } if r.screened.ui.holds() => {}
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
@@ -443,11 +466,11 @@ impl ApplicationHandler for App {
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
         let (Some(r), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.running, event) else { return };
         r.screened.input.moved = [r.screened.input.moved[0] + x, r.screened.input.moved[1] + y];
-        if r.screened.ui.holds() {
+        if r.screened.ui.holds() || !r.caught.on {
             return;
         }
         match &r.flown {
-            // (Sat in the jumper, the mouse is its stick or one's head; else it turns the eye while its button is held.)
+            // (Caught: sat in the jumper, the mouse is its stick or one's head; else it turns the eye.)
             Some(f) if f.seated || r.fly.looking => r.held.mouse = [r.held.mouse[0] + x, r.held.mouse[1] + y],
             None if r.fly.looking => r.fly.turn(x, y, r.screen.config.width),
             _ => {}

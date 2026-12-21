@@ -66,6 +66,12 @@ impl Dialled {
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
         sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).flat()
     }
+    /// A part of its DHD pressed by hand.
+    pub fn press_part(&mut self, part: sim::dhd_use::Spot, keys: &[DhdKey], now: f64) {
+        if let Some(event) = sim::dhd_use::pressed(part, keys, self.here) {
+            self.machine.act(&event, now);
+        }
+    }
     /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
     /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
     pub fn press(&mut self, keys: &[DhdKey], high: f64, eye: [f64; 3], ahead: [f64; 3], now: f64) {

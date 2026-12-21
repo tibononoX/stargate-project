@@ -156,6 +156,13 @@ impl Flown {
         let body = self.at;
         if let (true, Some(eye)) = (self.walks && !self.seated, self.walking.drawn) {
             self.at = eye;
+            // (The DHD used by hand: the camera over its dial, or turned a little after the mouse.)
+            if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
+                let (chart, r) = (self.over.under.chart, self.over.radius());
+                let [yaw, pitch] = h.turned();
+                (self.at.yaw, self.at.pitch) = (self.at.yaw + yaw, self.at.pitch + pitch);
+                self.at = h.over(|p| chart.way(p, r)).unwrap_or(self.at);
+            }
         }
         let there = self.seen_beat(card, pool, scene, encoder, s);
         self.at = body;

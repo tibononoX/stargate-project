@@ -1,0 +1,156 @@
+//! The DHD used by hand, on foot (today's `dhdHand.ts`, its rules ported in `sim::dhd_use`): its key tapped beside it puts the camera over its
+//! dial, the mouse freed to press its keys and its dome; held, the mouse is freed where one is and the view follows it a little; through his
+//! eyes, a tap presses what is in the middle of the view. Reach is told from his feet. Not here: the address book (no Rust page for it yet).
+use sim::dhd_use::{self, Eye, Key, Near, Size, Spot, Use, Using};
+use world::moment::At;
+
+/// Within so far of it (m, his feet to its foot), one is beside it and the camera stays over its dial (today's `BESIDE_DHD`).
+const BESIDE: f64 = 2.5;
+
+/// The pointer, as the window gives it: where it is (0 to 1 across and down the view) and the clicks since the last beat.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pointer {
+    pub at: Option<[f64; 2]>,
+    pub clicks: u32,
+}
+
+#[derive(Default)]
+pub struct Hand {
+    used: Use,
+    /// The camera over its dial, as last worked out, in the DHD's land's frame: where, its yaw and pitch (none: not over it).
+    over: Option<([f64; 3], f64, f64)>,
+    /// How far the view has turned after the mouse, the key held: its yaw and pitch, and how fast each goes.
+    turned: [[f64; 2]; 2],
+    pub pointer: Pointer,
+    last: Option<f64>,
+}
+
+/// What a beat of it is told: the world's clock (ms); the use key; his feet on the chart (none: not on foot); seen through his eyes; the eye
+/// drawn from, its focal (px a metre, a metre off) and the view's size, px.
+pub struct Told {
+    pub now: f64,
+    pub key: Key,
+    pub feet: Option<[f64; 3]>,
+    pub eyes: bool,
+    pub eye: Eye,
+    pub focal: f64,
+    pub size: Size,
+}
+
+impl Hand {
+    /// Whether the mouse is the DHD's now: over its dial, or its key held.
+    pub fn frees_mouse(&self) -> bool {
+        self.used.using != Using::No
+    }
+    /// One left it (another world, no gate here): all let go.
+    pub fn leave(&mut self) {
+        (self.used, self.over, self.turned, self.pointer.clicks) = (dhd_use::UNUSED, None, [[0.0; 2]; 2], 0);
+    }
+    /// The camera over its dial, on the chart (`way`: a place of it to its up).
+    pub fn over(&self, way: impl Fn([f64; 2]) -> [f64; 3]) -> Option<At> {
+        self.over.map(|(at, yaw, pitch)| At { up: way([at[0], at[2]]), y: at[1], yaw, pitch, roll: 0.0 })
+    }
+    /// The view turned after the mouse, its key held: so much more yaw and pitch.
+    pub fn turned(&self) -> [f64; 2] {
+        [self.turned[0][0], self.turned[1][0]]
+    }
+    /// A beat: what its key asks, where the camera goes, what is pressed (`press`: the part pressed, to the gate's machine).
+    pub fn beat(&mut self, t: &Told, high: f64, keys: &[forms::dhd::layout::DhdKey], mut press: impl FnMut(Spot)) {
+        let place = forms::dhd::told::place_at(high);
+        let near = t.feet.and_then(|[x, y, z]| {
+            if forms::dhd::place::at_dhd(&place, [x, y - high, z]) {
+                Some(Near::Reach)
+            } else {
+                ((x - place.x).hypot(z - place.z) < BESIDE).then_some(Near::Beside)
+            }
+        });
+        self.used = dhd_use::used(self.used, t.now, t.key, near, t.eyes);
+        let dt = self.last.map_or(0.0, |l| ((t.now - l) / 1000.0).clamp(0.0, 0.25));
+        self.last = Some(t.now);
+        let clicks = std::mem::take(&mut self.pointer.clicks);
+        // (Through his eyes, tapped: what is in the middle of the view, if he reached it.)
+        if self.used.taps && (self.used.there || near == Some(Near::Reach)) {
+            let way = dhd_use::way_at(&t.eye, t.focal, t.size, t.size.w / 2.0, t.size.h / 2.0);
+            if let Some(part) = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys) {
+                press(part);
+            }
+        }
+        // (The mouse freed, over the dial or the key held: what it is on, pressed by a click.)
+        let way = self.pointer.at.filter(|_| self.frees_mouse()).map(|[x, y]| dhd_use::way_at(&t.eye, t.focal, t.size, x * t.size.w, y * t.size.h));
+        if let (Some(way), true) = (way, clicks > 0)
+            && let Some(part) = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys)
+        {
+            press(part);
+        }
+        self.over = (self.used.using == Using::Dial).then(|| over(&place, t));
+        // (Held: the view a little after the mouse; let go, back to its own way.)
+        let own = [t.eye.yaw - self.turned[0][0], t.eye.pitch - self.turned[1][0]];
+        let goal = match way.filter(|_| dhd_use::follows(self.used, false)) {
+            Some(w) => dhd_use::aside_of(own[0], own[1], w).map(|a| a * dhd_use::STICKS_SHARE),
+            None => [0.0; 2],
+        };
+        let k = 1.0 - (-dt / dhd_use::STICKS_TAKES).exp();
+        for (t, g) in self.turned.iter_mut().zip(goal) {
+            t[0] += (g - t[0]) * k;
+        }
+    }
+}
+
+/// The camera over the dial, as `over_dial` has it, drawn with the player's own width of view: as far back as makes the dial as big, and
+/// turned to the middle of the view (ours has no lens moved off its middle).
+fn over(place: &forms::dhd::place::DhdPlace, t: &Told) -> ([f64; 3], f64, f64) {
+    let o = dhd_use::over_dial(place, t.size);
+    let mid = forms::dhd::place::to_world(place, [0.0, 0.06, 0.0]);
+    let back = (t.focal / o.focal).max(0.1);
+    let at = [0, 1, 2].map(|k| mid[k] + ([o.eye.x, o.eye.y, o.eye.z][k] - mid[k]) * back);
+    let way = dhd_use::way_at(&o.eye, o.focal, t.size, t.size.w / 2.0, t.size.h / 2.0);
+    let [yaw, pitch] = dhd_use::aside_of(0.0, 0.0, way);
+    (at, yaw, pitch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn told(now: f64, pressed: bool, down: bool, feet: [f64; 3]) -> Told {
+        let eye = Eye { x: feet[0], y: feet[1] + 1.68, z: feet[2] + 2.0, pitch: 0.3, yaw: 0.0, level: 0.5, roll: 0.0 };
+        Told { now, key: Key { pressed, down }, feet: Some(feet), eyes: false, eye, focal: 900.0, size: Size { w: 1600.0, h: 900.0 } }
+    }
+
+    #[test]
+    fn tapped_beside_it_from_behind_the_camera_goes_over_its_dial_and_a_click_presses() {
+        let [x, z, _] = forms::dhd::told::SPOT;
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(1, None));
+        let mut h = Hand::default();
+        let feet = [x + 0.9, 0.0, z];
+        h.beat(&told(0.0, true, true, feet), 0.0, &keys, |_| {});
+        h.beat(&told(50.0, false, false, feet), 0.0, &keys, |_| {});
+        assert!(h.over.is_some() && h.frees_mouse(), "over the dial, the mouse freed");
+        // (A click somewhere over the dial: some part of it pressed, wherever the view puts it.)
+        let mut pressed = 0;
+        for i in 0..40 {
+            for j in 0..24 {
+                h.pointer = Pointer { at: Some([f64::from(i) / 40.0, f64::from(j) / 24.0]), clicks: 1 };
+                let mut t = told(100.0, false, false, feet);
+                let o = dhd_use::over_dial(&forms::dhd::told::place_at(0.0), t.size);
+                (t.eye, t.focal) = (o.eye, o.focal);
+                h.beat(&t, 0.0, &keys, |_| pressed += 1);
+            }
+        }
+        assert!(pressed > 0, "a click on the dial presses");
+        // (Its key again: the camera back.)
+        h.beat(&told(200.0, true, true, feet), 0.0, &keys, |_| {});
+        assert!(h.over.is_none() && !h.frees_mouse());
+    }
+
+    #[test]
+    fn far_from_it_its_key_does_nothing() {
+        let [x, z, _] = forms::dhd::told::SPOT;
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(1, None));
+        let mut h = Hand::default();
+        let feet = [x + 20.0, 0.0, z];
+        h.beat(&told(0.0, true, true, feet), 0.0, &keys, |_| panic!("nothing pressed"));
+        h.beat(&told(50.0, false, false, feet), 0.0, &keys, |_| panic!("nothing pressed"));
+        assert!(h.over.is_none() && !h.frees_mouse());
+    }
+}

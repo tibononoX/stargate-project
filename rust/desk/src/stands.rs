@@ -45,9 +45,14 @@ impl crate::flown::Flown {
         // (Its machine, a frame on: what the gate and its DHD show of it.)
         let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::new(which.seed, self.dialled));
         if let Some(dhd) = &mut gated.dhd {
-            if let (true, true, Some(high)) = (self.uses, chart.at_gate, gated.dhd_high) {
-                let back = seen.axes[2];
-                dialled.press(&dhd.keys, high, eye, core::array::from_fn(|k| -(frame[k][0] * back[0] + frame[k][1] * back[1] + frame[k][2] * back[2])), now);
+            // (Used by hand on foot: `dhd_hand.rs`.)
+            if let (true, Some(high), true) = (chart.at_gate, gated.dhd_high, self.walks && !self.seated) {
+                let size = sim::dhd_use::Size { w: f64::from(size[0]), h: f64::from(size[1]) };
+                let drawn = sim::dhd_use::Eye { x: eye[0], y: eye[1], z: eye[2], pitch: self.at.pitch, yaw: self.at.yaw, level: 0.5, roll: self.at.roll };
+                let told = crate::dhd_hand::Told { now, key: sim::dhd_use::Key { pressed: self.uses, down: self.controls.using() }, feet: self.walking.feet(), eyes: !self.walking.behind(), eye: drawn, focal, size };
+                gated.hand.beat(&told, high, &dhd.keys, |part| dialled.press_part(part, &dhd.keys, now));
+            } else {
+                gated.hand.leave();
             }
             (gated.doing, dhd.look) = dialled.beat(&dhd.keys, now);
         }

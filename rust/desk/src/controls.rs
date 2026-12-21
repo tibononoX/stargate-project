@@ -59,6 +59,10 @@ impl Default for Controls {
     }
 }
 impl Controls {
+    /// Whether the use key is down, as the last beat read it.
+    pub fn using(&self) -> bool {
+        self.was.1
+    }
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {

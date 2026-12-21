@@ -9,6 +9,7 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 
 - `desk/src/dialling.rs`
 - `desk/src/dialled.rs`
+- `desk/src/dhd_hand.rs`
 - `sim/src/gating.rs`
 - `sim/src/gating/motion.rs`
 - `sim/src/dhd_use.rs`
@@ -19,9 +20,9 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
 
-**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`; its last `cues`, heard by [what is heard](what-is-heard.md)), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `light`), `EVERY`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`; its last `cues`, heard by [what is heard](what-is-heard.md)), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `press_part`, `light`), `EVERY`; `desk::dhd_hand`: `Hand` (`beat`, `leave`, `frees_mouse`, `over`: the camera over the dial, `turned`: the view after the mouse; its `pointer`), `Told`, `Pointer`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `f17e7702`
+Door sum: `1cd5c5cc`
 
 ## In and out
 
@@ -54,4 +55,4 @@ Sums each frame; no memory asked but the DHD's look (a short list).
 
 ## State
 
-Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F) through one's eyes; not yet: today's held key (the mouse over the dial), the camera over the dial, the address book. The chevrons' light on the land is there, dimmed; with the horizon's own (the default look's, till it is measured); not yet: a server.
+Written on 2026-12-20 (phase 6, steps c and d; three ports by helpers, checked here). Keys are pressed with the use key (F): through one's eyes, what is in the middle of the view; tapped beside it from behind him, the camera over the dial and the mouse freed to click its keys and dome; held, the mouse freed where one is, the view following it a little (`dhd_hand.rs`, 2026-12-21; reach told from his feet). The camera over the dial is drawn with the player's width of view, set back to make the dial as big, its middle in the view's (ours has no lens off its middle). Not yet: the address book, the hand's own motion, the hints. The chevrons' light on the land is there, dimmed; with the horizon's own (the default look's, till it is measured); not yet: a server.
