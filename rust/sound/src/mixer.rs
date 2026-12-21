@@ -293,7 +293,7 @@ impl Mixer {
                 }
             }
             self.body[k] += x * (b0 + (b1 - b0) * t);
-            self.send[k] += a * p.to.send;
+            self.send[k] += y * p.to.send;
             self.lfe[k] += a * p.to.lfe;
         }
         p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };

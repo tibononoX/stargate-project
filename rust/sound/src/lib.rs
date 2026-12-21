@@ -10,6 +10,7 @@ pub mod foley;
 pub mod loudness;
 pub mod made;
 pub mod mixer;
+pub mod place;
 pub mod render;
 pub mod table;
 
