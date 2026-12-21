@@ -36,6 +36,9 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] 34 to 45 frames a second from 100 km down to 600 m · *video 2*
 - [ ] An airless world's land is flat and without relief from 10 km up (world 126) · *2026-12-13*
 
+**The Rust game, the owner's play-through** (video 4)
+- [ ] Sat in a seat of the jumper it is not flown from, the hints bottom right offer its power key, which does nothing there · *video 4, 0:23 to 0:31*
+
 **The Rust game against today's** (its tests, run with `--release -- --test-threads=1`; the same on f78374c1, before 9b's ranges)
 - [ ] Its pieces of land at the 1km view not today's: the sea at -1,437 m where today's is at -1,559 (world `pieces`) · *2026-12-21*
 - [ ] The moon view's card told otherwise than today's: its sea and lowest land, how far its levels reach, where its map is read (world `moment`) · *2026-12-21*
