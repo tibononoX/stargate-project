@@ -136,8 +136,27 @@ fn hull_of(mut points: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
     hull.extend(chain(&mut points.iter().rev().copied()));
     hull
 }
-/// Something round (a stump) as whoever walks meets it: a post of eight sides round its middle, so tall none climbs it.
+/// Something round (a stump) as whoever walks meets it: a post of eight sides round its middle, so tall none climbs it (today's `roundSolid`: 99 m
+/// over the gate's ground).
 pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
     let poly: Vec<f64> = (0..16).map(|k| ((k >> 1) as f64 * core::f64::consts::PI / 4.0, k % 2 == 1)).map(|(a, odd)| if odd { z + r * sin(a) } else { x + r * cos(a) }).collect();
     Solid { poly: Some(poly.into()), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
+}
+/// The same standing on ground `foot` m high (a stump, a tree's trunk): as tall over it, wherever its ground is. (Today's posts are 99 m over the gate's
+/// ground: on land higher than that, one walked through them.)
+pub fn round_post(x: f64, z: f64, r: f64, foot: f64) -> Solid {
+    let top = foot.max(0.0) + 99.0;
+    Solid { top0: top, top1: top, ..round_solid(x, z, r) }
+}
+/// What of a gate stops whoever walks, on its own chart (x to its right, z towards who faces it; today's `CameraTrial.tsx` `BUILT`, `SHUT`): the
+/// ring's two feet where it goes into the ground, its DHD (where Play in 3D has it: `forms::dhd::told::SPOT`) a post as wide as its base, and, while
+/// a wormhole is there but not calm yet (`shut`), its event horizon a wall. So tall none climbs them.
+pub fn gate_built(shut: bool, out: &mut Vec<Solid>) {
+    let post = |x: f64, z: f64, r: f64| Solid::boxed([x - r, x + r], [z - r, z + r], 99.0);
+    let [dx, dz, _] = forms::dhd::told::SPOT;
+    out.extend([-2.75, 2.75].map(|x| Solid { x0: x - 0.75, x1: x + 0.75, ..post(x, 0.0, 0.3) }));
+    out.push(post(dx, dz, 0.5));
+    if shut {
+        out.push(Solid::boxed([-2.5, 2.5], [-0.06, 0.06], 99.0));
+    }
 }

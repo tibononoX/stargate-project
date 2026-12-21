@@ -162,7 +162,10 @@ impl Flown {
     fn afoot(&mut self, a: &Asked) {
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
-        let things = (!self.bare).then(|| self.forest.things());
+        let forest = (!self.bare).then_some(&self.forest);
+        // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
+        let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
+        let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
         // (Between two gates nothing of one's own moves; out of the one there, forward by oneself till right in front of it.)
         if self.trip.going() {
             return;
@@ -175,7 +178,7 @@ impl Flown {
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
-        self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship), &self.at, &asked, BEAT);
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {

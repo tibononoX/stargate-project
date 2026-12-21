@@ -1,5 +1,5 @@
-//! Who walks over a world flown over: carried on by `sim::foot` on the chart, over the land as it is drawn and the rocks and stumps near him. The
-//! way asked is the eye's own, level.
+//! Who walks over a world flown over: carried on by `sim::foot` on the chart, over the land as it is drawn and the rocks near him, kept out of the
+//! stumps and trees' trunks near him and what of the gate stands there. The way asked is the eye's own, level.
 use std::cell::{Cell, RefCell};
 
 use sim::foot::{Ground, Input, Mover, Solid, moved};
@@ -154,9 +154,10 @@ impl Walking {
     pub fn next_view(&mut self) {
         self.view = View::ALL[(self.view as usize + 1) % View::ALL.len()];
     }
-    /// A beat of `s` seconds: where the eye is after it. `things`: what lies among the trees, if any is drawn; `asked`: the way he is asked
+    /// A beat of `s` seconds: where the eye is after it. `forest`: the trees and what lies among them, if any is drawn; `gate`: whether the gate
+    /// stands on the chart (its own), and its wormhole not calm yet: what of it stops him (`sim::met::gate_built`); `asked`: the way he is asked
     /// to go as he faces (to his right, back), how fast, a jump, a crouch.
-    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (things, ship): (Option<&crate::lying::Lying>, Option<&crate::boarding::ShipGround>), at: &At, asked: &Input, s: f64) -> At {
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, ship, gate): (Option<&crate::forest::Forest>, Option<&crate::boarding::ShipGround>, Option<bool>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
         let [x, z] = chart.flat(at.up, r);
         let under = RefCell::new(under);
@@ -168,10 +169,11 @@ impl Walking {
             }
             last.get()
         };
-        // (What he meets, gathered again once he has gone a metre, or the chart was laid anew: the rocks and stumps within reach.)
-        if let Some(things) = things.filter(|_| !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
+        // (What he meets, gathered again once he has gone a metre, or the chart was laid anew: the rocks, stumps and trunks within reach.)
+        if let Some(forest) = forest.filter(|_| !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
             self.gathered = [x, z];
-            self.met.gather(things, place, &chart, [x, z], NEAR_ROCKS + 1.5);
+            self.met.gather(forest.things(), place, &chart, [x, z], NEAR_ROCKS + 1.5);
+            forest.trunks(place, &chart, [x, z], NEAR_ROCKS + 1.5, &mut self.met.blocks);
         }
         let rocks = &self.met.rocks;
         // (Where the jumper stands turned off square, its floors are the ground there.)
@@ -180,13 +182,13 @@ impl Walking {
         let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
         let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
-        // (With the jumper's, in the room they had.)
+        // (With what of the gate stands there, and the jumper's, in the room they had.)
         self.joined.clear();
-        if let Some(g) = ship {
-            self.joined.reserve(self.met.blocks.capacity() + g.blocks.capacity());
-            self.joined.extend(self.met.blocks.iter().chain(&g.blocks).cloned());
+        self.joined.extend(self.met.blocks.iter().chain(ship.map_or(&[][..], |g| &g.blocks)).cloned());
+        if let Some(shut) = gate {
+            sim::met::gate_built(shut, &mut self.joined);
         }
-        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.solids), blocks: if ship.is_some() { &self.joined } else { &self.met.blocks } };
+        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.solids), blocks: &self.joined };
         // (Stood anew: on what is under his feet there, the jumper's floors too.)
         let was = self.walker.take().unwrap_or_else(|| Mover::standing([x, ground.surface_at(x, z, at.y - EYES + 0.3), z], 0.0));
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));

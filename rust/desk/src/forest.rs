@@ -168,6 +168,16 @@ impl Forest {
     pub fn things(&self) -> &crate::lying::Lying {
         &self.things
     }
+    /// The trunks of its trees standing within `reach` m of a place of the chart, round posts as thick as each is at its foot, for whoever walks
+    /// (today's `glTrial.ts` `near`, its woods' part).
+    pub fn trunks(&self, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, out: &mut Vec<sim::foot::Solid>) {
+        for t in self.woods.standing() {
+            let ([x, z], _) = t.on(p, chart);
+            if (x - at[0]).hypot(z - at[1]) <= reach {
+                out.push(sim::met::round_post(x, z, world::woods::trunk_of(self.grown.feet(), t.tree) * t.size, t.foot));
+            }
+        }
+    }
     /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
         self.afield.waits() || self.things.waits_far()
