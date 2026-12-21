@@ -25,7 +25,7 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 
 **Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here`, `ui::Asked`, `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `d6152a9d`
+Door sum: `54c955b3`
 
 ## In and out
 
