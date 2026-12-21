@@ -209,36 +209,26 @@ pub fn faint(ui: &mut Ui, text: &str) -> egui::Response {
     response
 }
 
-/// While a menu is open, a faint dark round the screen's edges, darker behind the top right where one is named: the words there read over
-/// any sky. `open`, how far the menu is.
+/// While a menu is open, a faint dark towards the screen's edges, the same at each corner, so the words at the top right read over any sky.
+/// A fine grid, each point's dark from how far it is from the middle, eased: no seams. `open`, how far the menu is.
 pub fn vignette(p: &egui::Painter, screen: Rect, open: f32) {
-    let edge = faded(GROUND, 0.4 * open);
-    let clear = Color32::TRANSPARENT;
-    let inner = screen.shrink2(vec2(screen.width() * 0.22, screen.height() * 0.22));
+    const ACROSS: u32 = 32;
+    const DOWN: u32 = 18;
     let mut m = egui::Mesh::default();
-    let o = [screen.left_top(), screen.right_top(), screen.right_bottom(), screen.left_bottom()];
-    let i = [inner.left_top(), inner.right_top(), inner.right_bottom(), inner.left_bottom()];
-    for k in 0..4 {
-        m.colored_vertex(o[k], edge);
-        m.colored_vertex(i[k], clear);
+    for j in 0..=DOWN {
+        for i in 0..=ACROSS {
+            let (u, v) = (i as f32 / ACROSS as f32 * 2.0 - 1.0, j as f32 / DOWN as f32 * 2.0 - 1.0);
+            let t = (((u * u + v * v).sqrt() - 0.45) / (std::f32::consts::SQRT_2 - 0.45)).clamp(0.0, 1.0);
+            let dark = 0.55 * t * t * (3.0 - 2.0 * t) * open;
+            m.colored_vertex(pos2(screen.left() + screen.width() * (u + 1.0) / 2.0, screen.top() + screen.height() * (v + 1.0) / 2.0), faded(GROUND, dark));
+        }
     }
-    for k in 0..4u32 {
-        let (a, b) = (2 * k, 2 * ((k + 1) % 4));
-        m.add_triangle(a, b, a + 1);
-        m.add_triangle(b, b + 1, a + 1);
-    }
-    // (Behind where one is: a soft dark from the top right corner.)
-    let corner = screen.right_top();
-    let reach = 34.0 * UNIT;
-    let middle = m.vertices.len() as u32;
-    m.colored_vertex(corner, faded(GROUND, 0.45 * open));
-    const ROUND: u32 = 16;
-    for k in 0..=ROUND {
-        let a = std::f32::consts::FRAC_PI_2 * k as f32 / ROUND as f32;
-        m.colored_vertex(corner + vec2(-a.cos() * reach, a.sin() * reach * 0.6), clear);
-    }
-    for k in 0..ROUND {
-        m.add_triangle(middle, middle + 1 + k, middle + 2 + k);
+    let at = |i: u32, j: u32| j * (ACROSS + 1) + i;
+    for j in 0..DOWN {
+        for i in 0..ACROSS {
+            m.add_triangle(at(i, j), at(i + 1, j), at(i, j + 1));
+            m.add_triangle(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+        }
     }
     p.add(Shape::mesh(m));
 }
