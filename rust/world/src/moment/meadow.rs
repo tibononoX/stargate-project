@@ -26,8 +26,9 @@ impl Meadow {
             self.0 = Some([h.summer, h.rain, 0.02 * (h.summer - h.half) + h.term, h.half]);
         }
     }
-    /// `now`: the world's own time, s; `under`: the ground under the eye, m over the gate's.
-    pub fn give(&self, place: &Placed, at: &At, v: &View, (now, under): (f64, f64), f: &mut Frame) {
+    /// `now`: the world's own time, s; `under`: the ground under the eye, m over the gate's; `by`: how far the grass's places are moved from its own
+    /// chart onto the chart now (`Under::grass`).
+    pub fn give(&self, place: &Placed, at: &At, v: &View, (now, under): (f64, f64), by: [f64; 2], f: &mut Frame) {
         let [summer, rain, dry, half] = self.0.unwrap_or([20.0, 1.2, 0.54, 10.0]);
         f.u_here = V4::new(summer, rain, place.globe.land[2] as f32, dry);
         // (How much colder than its summer the chart's middle is now: half its swing, by its half of the planet's season.)
@@ -37,6 +38,8 @@ impl Meadow {
         f.u_wind = V4::new(WIND[0], WIND[1], WIND[2], (now % 100_000.0) as f32);
         f.u_whoAt = if v.walks { Three { x: f.u_eyeAt.x, y: under as f32, z: f.u_eyeAt.z } } else { Three { x: NOWHERE, y: NOWHERE, z: NOWHERE } };
         let _ = at;
-        (f.u_shipAt, f.u_shipYaw, f.u_unrolled) = (Three { x: NOWHERE, y: NOWHERE, z: 0.0 }, V2::new(-1.0, 0.0), V2::new(0.0, 0.0));
+        // (Its tufts' chances and its gusts read by where they are on the grass's own chart, the chart now moving or not: today's look.ts u_unrolled.)
+        (f.u_shipAt, f.u_shipYaw) = (Three { x: NOWHERE, y: NOWHERE, z: 0.0 }, V2::new(-1.0, 0.0));
+        f.u_unrolled = V2::new(-by[0] as f32, -by[1] as f32);
     }
 }

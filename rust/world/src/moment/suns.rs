@@ -110,6 +110,17 @@ impl Suns {
             self.draws[1] = Some(Draws { see: self.see[1], at: eye, reach: far, deep: FAR_DEEP, shines });
         }
     }
+    /// The chart laid anew, what was on the last one moved so far (x, z, m) on it: the maps moved with it, not drawn again for it.
+    pub fn moved(&mut self, [x, z]: [f64; 2]) {
+        for (key, see) in self.keys.iter_mut().zip(&mut self.see) {
+            if let Some(k) = key {
+                (k.at[0], k.at[2]) = (k.at[0] + x, k.at[2] + z);
+            }
+            for r in 0..4 {
+                see[12 + r] -= (f64::from(see[r]) * x + f64::from(see[8 + r]) * z) as f32;
+            }
+        }
+    }
     /// What the shaders are told: how each map sees; none of one's own shadow yet (its map sees nothing).
     pub fn give(&self, f: &mut Frame) {
         if !self.on || self.keys[0].is_none() {

@@ -15,9 +15,9 @@ Where an eye is over a world, which way it looks, and every number the shaders a
 - `world/src/moment/light.rs`
 - `world/tests/moment.rs`
 
-**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`), `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`, `suns`); `suns::Suns` (`beat`, `give`; `on`, `stood`, `reach`, `draws`: the sun's maps of what stands on the land, where each is and when it is drawn again), `suns::Draws`, `NEAR_POINTS`, `FAR_POINTS`; `Reach` (`Under.reach`: how far the near ground, the parallax, the grass and the trees go, as the [screens](screens.md)' settings ask); what the things among the trees are told each beat (`things.rs`, inside it, its `Paint` worked out once a world; `Under.time`, the world's own time, which the wind in its grass goes by ([grass](grass.md), `meadow.rs`): the rocks' paint by bedrock, which side is shaded there, a metre's pixels, the eye's frame); `Under` (`floor`, `read`, `here`, `high`); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
+**Door**: `At` (`on_chart`, `gone`, `flown`, `in_sky`), `Chart` (`frame`, `flat`, `way`, `follow`, `moved`: what was laid on another chart carried onto it, a turn and a step), `moved_by`, `LOOKS`; `Over` (`new`, `at`, `seen`, `follow`, `place`, `radius`; `under`, `light`, `land`, `shade`, `back`, `suns`); `suns::Suns` (`beat`, `give`, `moved`; `on`, `stood`, `reach`, `draws`: the sun's maps of what stands on the land, where each is and when it is drawn again), `suns::Draws`, `NEAR_POINTS`, `FAR_POINTS`; `Reach` (`Under.reach`: how far the near ground, the parallax, the grass and the trees go, as the [screens](screens.md)' settings ask); what the things among the trees are told each beat (`things.rs`, inside it, its `Paint` worked out once a world; `Under.time`, the world's own time, which the wind in its grass goes by ([grass](grass.md), `meadow.rs`): the rocks' paint by bedrock, which side is shaded there, a metre's pixels, the eye's frame); `Under` (`floor`, `read`, `here`, `high`; `grass`, `grass_by`: the grass's own chart, laid anew only 6 km from its middle, and how far the chart now is from it at the eye: its tufts' chances and gusts read it, so a chart laid anew moves none); `Light`; `View`, `When`, `Back`, `Moment` (with `stood`: where the eye stands, for [smooth edges](smooth-edges.md)), `Crowns`, `LAYERS`.
 
-Door sum: `5217c920`
+Door sum: `8b01a613`
 
 ## In and out
 
@@ -26,7 +26,7 @@ In: a `Placed`, once (some 0.2 s: aside); each beat an `At`, a `View`, the world
 ## How it is built
 
 - `At`: the way to the eye from the planet's middle, its height over the gate's ground, where it looks by the land's own axes there (round, down, and rolled to its right: in a ship that banks). Going on, its way ahead goes round the world with it; among the stars, from 200 km, it stays. The chart laid anew (`Chart::follow`) has its axes made a unit long and square again each time: in a ship it is laid anew every 1.5 km, and what the sums lost doubled each time (after some 400 the chart had shrunk to a quarter).
-- `Chart`: near land is told on a flat sheet, x and z from its middle: the gate's till 3 km from it, then laid anew each 1.5 km, its axes carried there. Nothing on the planet moves by it.
+- `Chart`: near land is told on a flat sheet, x and z from its middle: the gate's till 3 km from it, then laid anew each 1.5 km, its axes carried there. Nothing on the planet moves by it: what was laid on the last one is moved onto it (the far tiles of trees and things, the sun's maps: `Over::follow`), not made again.
 - `Under`: the ground under the eye, the finer squares coming in over 0.6 s, what the land's programs are told whatever the piece. `Light`: the sky at the time, how far the eye has opened, the light on the land.
 - Two `Frame`s: on foot the sky's own pass is told otherwise than the land's.
 

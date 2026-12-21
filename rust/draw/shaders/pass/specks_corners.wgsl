@@ -6,8 +6,10 @@ const SPECK_SQUARE_: array<vec2f, 4> = array<vec2f, 4>(vec2f(-1.0, -1.0), vec2f(
 // its ball's near side's depth (how far that is, told in the place of today's depth).
 @vertex
 fn corners(s: Speck) -> Specked {
-  a_place = s.a_place;
-  a_how = s.a_how;
+  let m = s.moved;
+  a_place = vec4f(m.x * s.a_place.x - m.y * s.a_place.z + m.z, s.a_place.y, m.y * s.a_place.x + m.x * s.a_place.z + m.w, s.a_place.w);
+  // (Its ground's slope along x and z turned with it; its own turn, by some millionths of a radian, left: world::moment `Chart::moved`.)
+  a_how = vec4f(s.a_how.xy, m.x * s.a_how.z - m.y * s.a_how.w, m.y * s.a_how.z + m.x * s.a_how.w);
   a_own = s.a_own;
   a_more = s.a_more;
   main_();

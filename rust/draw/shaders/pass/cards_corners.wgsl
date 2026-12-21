@@ -4,7 +4,8 @@
 @vertex
 fn corners(c: CardIn) -> Carded {
   a_corner = c.a_corner;
-  a_tuftRoot = c.a_tuftRoot;
+  // (Kept on the grass's own chart: moved onto the chart now, pass/tufts.wgsl `far`.)
+  a_tuftRoot = vec4f(c.a_tuftRoot.x - fr.u_unrolled.x, c.a_tuftRoot.y, c.a_tuftRoot.z - fr.u_unrolled.y, c.a_tuftRoot.w);
   a_form = c.a_form;
   a_tone = c.a_tone;
   a_lie = c.a_lie;

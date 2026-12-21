@@ -1,11 +1,14 @@
 //! A world's trees far off, by the tile: each tile within the trees' reach of the eye made on the jobs' threads (its trees as they stand on the chart),
 //! kept on the card, and drawn while it is in view: as dots, and, where it is near enough, by its trees' pictures. A beat lists no tree: only tiles.
+//! The chart laid anew (every 1,500 m, `Chart::follow`), each tile is moved onto it, on the card by its move (draw::trees `MOVE`), here where its
+//! patches are seen and hide; none is made again (the owner, 2026-12-21: "the trees reappearing twice in this video", every tile within 6.5 km let
+//! go at once and made again, a dozen at a time).
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::trees::Stood;
-use world::moment::Chart;
+use world::moment::{Chart, moved_by};
 use world::patch::trees::{TILE, Tile};
 use world::woods::{PATCH, PATCHES, Standing, Woods};
 use world::worlds::Placed;
@@ -56,6 +59,9 @@ struct Patches {
 /// How far round its foot a tree's crown may reach, m.
 const CROWN: f64 = 12.0;
 struct There {
+    /// The chart its trees were laid on, and its move from it onto the chart now (`Chart::moved`): what follows is on the first.
+    laid: Chart,
+    moved: [f64; 4],
     tile: Tile,
     middle: [f64; 3],
     radius: f64,
@@ -99,8 +105,11 @@ impl Chances {
     }
 }
 pub struct Afield {
-    /// The chart its tiles' trees are laid on: another, and all are made again.
+    /// The world and the chart its tiles are on now: another world, and all are made again; another chart, and all are moved onto it.
+    world: Option<Arc<Placed>>,
     chart: Option<Chart>,
+    /// Whether the card is still to be told the tiles' moves onto it.
+    untold: bool,
     /// The hands that make tiles, and the tile each is at.
     hands: Vec<(Hand<Room>, Option<Tile>)>,
     there: Vec<There>,
@@ -112,7 +121,7 @@ pub struct Afield {
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15) }
+        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15) }
     }
 }
 
@@ -209,21 +218,46 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     }
 }
 
+impl There {
+    /// A place (x, height, z) on the chart its trees were laid on, on the chart now.
+    fn now(&self, [x, y, z]: [f64; 3]) -> [f64; 3] {
+        let [x, z] = moved_by(&self.moved, [x, z]);
+        [x, y, z]
+    }
+    /// One of its trees, on the chart now: its foot and its ground's way (its turn by some millionths of a radian left as it was: `Chart::moved`).
+    fn stood(&self, s: &Stood) -> Stood {
+        let m = self.moved;
+        if m == [1.0, 0.0, 0.0, 0.0] {
+            return *s;
+        }
+        let [x, _, z] = self.now([s.place[0], 0.0, s.place[2]].map(f64::from));
+        let [c, n] = [m[0] as f32, m[1] as f32];
+        let g = s.how2;
+        Stood { place: [x as f32, s.place[1], z as f32, s.place[3]], how2: [c * g[0] - n * g[2], g[1], n * g[0] + c * g[2], g[3]], ..*s }
+    }
+}
+
 impl Afield {
     /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`: in
     /// the view, not behind hills nor thick woods) shown. Those within `pictured` m of the eye are drawn by their trees' pictures too: `nearest`, how near the nearest tile
     /// that has each of the pool is.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, nearest: &mut Vec<f64>) {
         let Asks { place: p, up, chart, eye, reach, pictured, own, tops, all, zoom } = *asks;
-        if self.chart != Some(*chart) {
-            self.chart = Some(*chart);
-            // (Another chart may be another world's: what is being made is let go, and the hands' woods with it.)
+        if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
+            self.world = Some(p.clone());
+            // (Another world: what is being made is let go, and the hands' woods with it.)
             for h in &mut self.hands {
                 h.0.stop();
                 h.1 = None;
             }
             for t in self.there.drain(..) {
                 scene.trees.tile_gone(key(t.tile));
+            }
+        }
+        self.onto(chart, p.globe.radius);
+        if std::mem::take(&mut self.untold) {
+            for t in &self.there {
+                scene.trees.tile_moved(&card.queue, key(t.tile), t.moved.map(|m| m as f32));
             }
         }
         for (hand, at) in &mut self.hands {
@@ -233,17 +267,16 @@ impl Afield {
                 continue;
             };
             match hand.take(|r| {
-                // (Made for another chart, or another world: not this one's.)
-                let ours = r.of.as_ref().is_some_and(|o| Arc::ptr_eq(&o.0, p) && o.1 == *chart && o.3 == tile);
-                if ours {
-                    scene.trees.tile_put(&card.device, key(tile), &r.stood);
-                }
-                ours.then_some((r.middle, r.radius, r.top, r.kinds, r.chances, r.hides, std::mem::take(&mut r.patches)))
+                // (Made for another world: not this one's. Laid on another chart, it is moved onto this one.)
+                let of = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p) && o.3 == tile)?;
+                let moved = chart.moved(&of.1, [r.middle[0], r.middle[2]], p.globe.radius);
+                scene.trees.tile_put(&card.device, key(tile), &r.stood, moved.map(|m| m as f32));
+                Some((of.1, moved, r.middle, r.radius, r.top, r.kinds, r.chances, r.hides, std::mem::take(&mut r.patches)))
             }) {
                 At::Working => {}
-                At::Done(Some((middle, radius, top, kinds, chances, hides, patches))) => {
+                At::Done(Some((laid, moved, middle, radius, top, kinds, chances, hides, patches))) => {
                     *at = None;
-                    self.there.push(There { tile, middle, radius, top, kinds, chances, hides, patches });
+                    self.there.push(There { laid, moved, tile, middle, radius, top, kinds, chances, hides, patches });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
             }
@@ -278,8 +311,9 @@ impl Afield {
         self.shown.clear();
         self.afar.clear();
         nearest.clear();
-        for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)) {
-            let off = ((0..3).map(|k| (h.middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - h.radius).max(0.0);
+        for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.now(h.middle), h.radius, h.top)) {
+            let middle = h.now(h.middle);
+            let off = ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - h.radius).max(0.0);
             self.shown.push((key(h.tile), h.chances.upto(off, zoom)));
             if off > pictured {
                 continue;
@@ -288,8 +322,8 @@ impl Afield {
             let (p, before) = (&h.patches, self.afar.len());
             for k in 0..PATCHES {
                 let [x, y, z, round, top] = p.balls[k];
-                if p.ends[k + 1] > p.ends[k] && sight.shows_under([x, y, z], round, top) {
-                    self.afar.extend_from_slice(&p.trees[p.ends[k] as usize..p.ends[k + 1] as usize]);
+                if p.ends[k + 1] > p.ends[k] && sight.shows_under(h.now([x, y, z]), round, top) {
+                    self.afar.extend(p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
                 }
             }
             if self.afar.len() == before {
@@ -305,18 +339,31 @@ impl Afield {
         scene.trees.tiles_show(&self.shown);
         scene.trees.afar_stand(&card.device, &card.queue, &self.afar);
     }
-    /// What the ground and the thick woods of its tiles hide, told to the eye's sight before anything is drawn (`sight.rs`).
-    pub fn occlude(&self, sight: &mut Sight) {
+    /// Its tiles moved onto the chart now, if it is another (planets of so large a radius, m); the card told at the next beat.
+    fn onto(&mut self, chart: &Chart, radius: f64) {
+        if self.chart == Some(*chart) {
+            return;
+        }
+        self.chart = Some(*chart);
+        for t in &mut self.there {
+            t.moved = chart.moved(&t.laid, [t.middle[0], t.middle[2]], radius);
+        }
+        self.untold = true;
+    }
+    /// What the ground and the thick woods of its tiles hide, told to the eye's sight before anything is drawn (`sight.rs`): moved onto the chart now
+    /// first, the chart laid anew since the last beat.
+    pub fn occlude(&mut self, sight: &mut Sight, chart: &Chart, radius: f64) {
+        self.onto(chart, radius);
         for h in self.there.iter().filter(|h| self.round.contains(&h.tile)) {
             for [x, z, half, high] in h.hides.iter().copied().filter(|p| !p[3].is_nan()) {
-                sight.stands([x, z], half, high);
+                sight.stands(moved_by(&h.moved, [x, z]), half, high);
             }
         }
     }
     /// The tiles whose trees may stand within `reach` of a place on the chart, each way.
     pub fn within(&self, at: [f64; 3], reach: f64, into: &mut Vec<u64>) {
         into.clear();
-        into.extend(self.there.iter().filter(|h| (0..3).step_by(2).all(|k| (h.middle[k] - at[k]).abs() < reach + h.radius)).map(|h| key(h.tile)));
+        into.extend(self.there.iter().filter(|h| (0..3).step_by(2).all(|k| (h.now(h.middle)[k] - at[k]).abs() < reach + h.radius)).map(|h| key(h.tile)));
     }
     /// How many are there: a number that changes as they come.
     pub fn there(&self) -> usize {

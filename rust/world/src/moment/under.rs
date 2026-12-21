@@ -37,9 +37,18 @@ const FADE: f64 = 0.6;
 /// Nobody stands there: under all that is.
 const NOWHERE: f32 = -9999.0;
 
+/// How far from its middle the grass's own chart is laid anew, m.
+const GRASS_ANEW: f64 = 6000.0;
+
 pub struct Under {
     pub place: Arc<Placed>,
     pub chart: Chart,
+    /// The grass's own chart, which its patches and cells are laid on: kept while the chart is laid anew under the eye (every 1,500 m), so that what
+    /// it made is not made again, nor its tufts drawn by other chances; laid anew once the eye is `GRASS_ANEW` from its middle. Then how far its
+    /// places are moved onto the chart now, x and z, m, as the eye has it (`grass_by`, a step alone: the turn between the two, some millionths of
+    /// a radian, moves its farthest cards, 750 m off, by some millimetres).
+    pub grass: Chart,
+    pub grass_by: [f64; 2],
     /// The ground under the eye, over the gate's, m: as last read.
     pub high: f64,
     reader: Ground,
@@ -57,7 +66,7 @@ impl Under {
     pub fn new(place: Arc<Placed>) -> Under {
         let reader = Ground::new(place.mapped.map.size);
         let paint = super::things::Paint::of(&place);
-        Under { place, chart: Chart::default(), high: 0.0, reader, came: vec![(None, 0.0); FADES], paint, meadow: Default::default(), time: 0.0, reach: Reach::default() }
+        Under { place, chart: Chart::default(), grass: Chart::default(), grass_by: [0.0; 2], high: 0.0, reader, came: vec![(None, 0.0); FADES], paint, meadow: Default::default(), time: 0.0, reach: Reach::default() }
     }
     pub fn radius(&self) -> f64 {
         self.place.globe.radius
@@ -106,7 +115,13 @@ impl Under {
         let [x, z] = self.chart.flat(at.up, r).map(|v| v as f32);
         (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
         self.paint.give(&self.place, &self.chart, at, v, [x, z], f);
-        self.meadow.give(&self.place, at, v, (self.time, self.high), f);
+        let [x, z] = self.chart.flat(at.up, r);
+        if base::sums::length(self.grass.flat(at.up, r)) > GRASS_ANEW {
+            self.grass = self.chart;
+        }
+        let [gx, gz] = self.grass.flat(at.up, r);
+        self.grass_by = [x - gx, z - gz];
+        self.meadow.give(&self.place, at, v, (self.time, self.high), self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
         let o = self.reach;

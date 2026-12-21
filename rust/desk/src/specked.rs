@@ -7,7 +7,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::specks::Far;
 use draw::strewn::Lain;
-use world::moment::Chart;
+use world::moment::{Chart, moved_by};
 use world::patch::trees::{Tile, What};
 use world::strewn::{Lying, Strewn};
 use world::worlds::Placed;
@@ -44,6 +44,9 @@ struct Room {
     top: f64,
 }
 struct There {
+    /// The chart its things were laid on, and its move from it onto the chart now (`Chart::moved`; afield.rs): its middle is on the first.
+    laid: Chart,
+    moved: [f64; 4],
     tile: Tile,
     middle: [f64; 3],
     radius: f64,
@@ -53,7 +56,8 @@ struct There {
 /// The tiles of the big things, or of the small ones.
 pub struct Specked {
     what: What,
-    /// The chart its tiles' things are laid on: another, and all are made again.
+    /// The world and the chart its tiles are on now: another world, and all are made again; another chart, and all are moved onto it.
+    world: Option<Arc<Placed>>,
     chart: Option<Chart>,
     /// The hands that make tiles, and the tile each is at.
     hands: Vec<(Hand<Room>, Option<Tile>)>,
@@ -95,21 +99,28 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
 impl Specked {
     pub fn new(what: What) -> Specked {
         let hands = (0..AT_ONCE * 4).map(|_| (Hand::new(Room::default(), tiled as fn(&mut Room, &Wanted<'_>)), None)).collect();
-        Specked { what, chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 4), round: Vec::with_capacity(2 * KEPT) }
+        Specked { what, world: None, chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 4), round: Vec::with_capacity(2 * KEPT) }
     }
     /// A beat: the tiles within reach of the eye's place asked for, the nearest first; those made since, onto the card; those the eye sees (`sight`:
     /// in the view, not behind hills nor thick woods) added to those shown.
     pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), pool: &Pool, asks: &Asks<'_>, sight: &Sight, shown: &mut Vec<u64>) {
         let Asks { place: p, up, chart, reach, all } = *asks;
-        if self.chart != Some(*chart) {
-            self.chart = Some(*chart);
-            // (Another chart may be another world's: what is being made is let go, and the hands' lists with it.)
+        if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
+            self.world = Some(p.clone());
+            // (Another world: what is being made is let go, and the hands' lists with it.)
             for h in &mut self.hands {
                 h.0.stop();
                 h.1 = None;
             }
             for t in self.there.drain(..) {
                 scene.far_things.gone(key(t.tile));
+            }
+        }
+        if self.chart != Some(*chart) {
+            self.chart = Some(*chart);
+            for t in &mut self.there {
+                t.moved = chart.moved(&t.laid, [t.middle[0], t.middle[2]], p.globe.radius);
+                scene.far_things.moved(&card.queue, key(t.tile), t.moved.map(|m| m as f32));
             }
         }
         for (hand, at) in &mut self.hands {
@@ -119,16 +130,16 @@ impl Specked {
                 continue;
             };
             match hand.take(|r| {
-                let ours = r.of.as_ref().is_some_and(|o| Arc::ptr_eq(&o.0, p) && o.1 == *chart && o.3 == tile);
-                if ours {
-                    scene.far_things.put(&card.device, key(tile), &r.far);
-                }
-                ours.then_some((r.middle, r.radius, r.top))
+                // (Made for another world: not this one's. Laid on another chart, it is moved onto this one.)
+                let of = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p) && o.3 == tile)?;
+                let moved = chart.moved(&of.1, [r.middle[0], r.middle[2]], p.globe.radius);
+                scene.far_things.put(&card.device, key(tile), &r.far, moved.map(|m| m as f32));
+                Some((of.1, moved, r.middle, r.radius, r.top))
             }) {
                 At::Working => {}
-                At::Done(Some((middle, radius, top))) => {
+                At::Done(Some((laid, moved, middle, radius, top))) => {
                     *at = None;
-                    self.there.push(There { tile, middle, radius, top });
+                    self.there.push(There { laid, moved, tile, middle, radius, top });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
             }
@@ -162,7 +173,11 @@ impl Specked {
             let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
             scene.far_things.gone(key(self.there.swap_remove(old).tile));
         }
-        shown.extend(self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.middle, h.radius, h.top)).map(|h| key(h.tile)));
+        let now = |h: &There| {
+            let [x, z] = moved_by(&h.moved, [h.middle[0], h.middle[2]]);
+            [x, h.middle[1], z]
+        };
+        shown.extend(self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)).map(|h| key(h.tile)));
     }
     /// Whether some of the tiles within reach are still to come.
     pub fn waits(&self) -> bool {

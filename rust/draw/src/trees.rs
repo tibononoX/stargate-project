@@ -14,6 +14,9 @@ pub const PLANTS_AT: usize = 448;
 pub const CORNER: u64 = 20;
 /// So many tiles of far trees kept at the most.
 const TILES: usize = 4096;
+/// A tile's move from the chart its trees were laid on to the chart now, (cos, sin) of its turn and (x, z), m: kept first in its buffer, before its
+/// trees, and read by each of them (`laid.rs` `TILED`; the chart laid anew, the tile is moved, not made again: desk/src/afield.rs).
+pub const MOVE: u64 = 16;
 
 /// A tree standing: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its share of the dither (from, to); whether it
 /// lies, its half of the planet, its ground's slope along x and z; which of the pool it is.
@@ -42,6 +45,11 @@ pub struct Run {
     pub mid: bool,
     pub first: u32,
     pub count: u32,
+}
+/// A tile's trees, then its move, as a draw reads them.
+fn tiled(p: &mut wgpu::RenderPass<'_>, b: &wgpu::Buffer) {
+    p.set_vertex_buffer(0, b.slice(MOVE..));
+    p.set_vertex_buffer(1, b.slice(..MOVE));
 }
 #[derive(Default)]
 pub struct Trees {
@@ -113,9 +121,8 @@ impl Trees {
         self.runs.clear();
         self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
     }
-    /// A tile's trees, kept on the card under its number; let go; those shown this frame.
-    pub fn tile_put(&mut self, device: &wgpu::Device, key: u64, all: &[Stood]) {
-        use wgpu::util::DeviceExt;
+    /// A tile's trees, kept on the card under its number, and its move onto the chart now (`MOVE`); moved again; let go; those shown this frame.
+    pub fn tile_put(&mut self, device: &wgpu::Device, key: u64, all: &[Stood], moved: [f32; 4]) {
         if all.is_empty() {
             return;
         }
@@ -124,8 +131,23 @@ impl Trees {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
         }
-        let b = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tile's trees"), contents: bytemuck::cast_slice(all), usage: wgpu::BufferUsages::VERTEX });
-        self.tiles.insert(key, (b, all.len() as u32));
+        // (Written where it is mapped: its move, then its own; nothing asked for on the way.)
+        let (count, all) = (all.len() as u32, bytemuck::cast_slice::<_, u8>(all));
+        let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
+        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's trees"), size: MOVE + all.len() as u64, usage, mapped_at_creation: true });
+        if let Ok(mut into) = b.slice(..MOVE).get_mapped_range_mut() {
+            into.copy_from_slice(bytemuck::bytes_of(&moved));
+        }
+        if let Ok(mut into) = b.slice(MOVE..).get_mapped_range_mut() {
+            into.copy_from_slice(all);
+        }
+        b.unmap();
+        self.tiles.insert(key, (b, count));
+    }
+    pub fn tile_moved(&self, queue: &wgpu::Queue, key: u64, moved: [f32; 4]) {
+        if let Some((b, _)) = self.tiles.get(&key) {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&moved));
+        }
     }
     pub fn tile_gone(&mut self, key: u64) {
         self.tiles.remove(&key);
@@ -156,19 +178,19 @@ impl Trees {
     }
     pub(crate) fn draw_tiles(&self, p: &mut wgpu::RenderPass<'_>) {
         for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
-            p.set_vertex_buffer(0, b.slice(..));
+            tiled(p, b);
             p.draw(0..4, 0..upto);
         }
         // (Then the upper level of those on their way from one level of groups to the next, by corners of their own: shaders/pass/dots_corners.wgsl.)
         for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
-            p.set_vertex_buffer(0, b.slice(..));
+            tiled(p, b);
             p.draw(4..8, 0..upto);
         }
     }
     /// Those tiles' trees, each a square of six corners.
     pub(crate) fn draw_tiles_of(&self, p: &mut wgpu::RenderPass<'_>, tiles: &[u64]) {
         for (b, count) in tiles.iter().filter_map(|k| self.tiles.get(k)) {
-            p.set_vertex_buffer(0, b.slice(..));
+            tiled(p, b);
             p.draw(0..6, 0..*count);
         }
     }

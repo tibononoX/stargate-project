@@ -42,9 +42,11 @@ fn far(@builtin(global_invocation_id) id: vec3u) {
   let t: u32 = id.x % 256u;
   if (t >= its.y) { return; }
   let c: Card = cardsOf[its.x + t];
-  a_far0 = c.far0;
+  // (Its card is laid on the grass's own chart: worked out where it is on the chart now, its chances by where it is on its own, as the near tufts'
+  // (`u_unrolled`, world::moment `Under::grass`); kept on its own, and moved as it is drawn: cards_corners.wgsl.)
+  a_far0 = vec4f(c.far0.xy - fr.u_unrolled, c.far0.zw);
   a_far1 = c.far1;
   tf.u_far = 1.0;
   main_();
-  farTuftsOf[its.x + t] = Tuft(t_root, t_form, t_tone, t_lie);
+  farTuftsOf[its.x + t] = Tuft(vec4f(t_root.x + fr.u_unrolled.x, t_root.y, t_root.z + fr.u_unrolled.y, t_root.w), t_form, t_tone, t_lie);
 }

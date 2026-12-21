@@ -63,9 +63,11 @@ impl Turfed {
         let room = || Vec::with_capacity(512 * NUMBERS);
         Turfed { turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
     }
-    /// A beat: `eye`, where it is on the chart (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball
-    /// of the chart; `all`: every patch made now.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), (chart, eye, high): (&Chart, [f64; 3], f64), sight: &Sight, all: bool) {
+    /// A beat: `chart`, the grass's own, its patches laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`);
+    /// `eye`, where it is on the chart now (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball of the
+    /// chart now; `all`: every patch made now.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, all: bool) {
+        let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
         if !scene.grass.given() {
             scene.grass_given(&card.device, &card.queue, [&blades(true), &blades(false)], &table());
         }
@@ -87,7 +89,7 @@ impl Turfed {
                         continue;
                     }
                     match self.patches.get(&(i, j)) {
-                        Some(patch) => show(&mut self.lists, patch, middle, off, sight),
+                        Some(patch) => show(&mut self.lists, patch, (middle, by), off, sight),
                         None => self.wanted.push((off, i, j)),
                     }
                 }
@@ -101,7 +103,7 @@ impl Turfed {
                 self.patches.clear();
             }
             self.patches.insert((i, j), patch);
-            show(&mut self.lists, &patch, [(f64::from(i) + 0.5) * PATCH, (f64::from(j) + 0.5) * PATCH], off, sight);
+            show(&mut self.lists, &patch, ([(f64::from(i) + 0.5) * PATCH, (f64::from(j) + 0.5) * PATCH], by), off, sight);
             if !all && Instant::now() > until {
                 break;
             }
@@ -118,12 +120,15 @@ impl Turfed {
         !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
     }
 }
-/// A patch in view, into its band's list: by how far its middle is.
-fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], middle: [f64; 2], off: f64, sight: &Sight) {
-    if !sight.shows([middle[0], f64::from(patch[3]), middle[1]], 4.2) {
+/// A patch in view, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
+fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f64; 2], [f64; 2]), off: f64, sight: &Sight) {
+    if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
         return;
     }
     if let Some(band) = (0..MANY).find(|b| off - 0.7 * PATCH <= BANDS[*b]) {
+        let at = lists[band].len();
         lists[band].extend_from_slice(patch);
+        lists[band][at] = (f64::from(patch[0]) + by[0]) as f32;
+        lists[band][at + 1] = (f64::from(patch[1]) + by[1]) as f32;
     }
 }

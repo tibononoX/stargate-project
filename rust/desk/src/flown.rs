@@ -251,7 +251,7 @@ impl Flown {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
             let part = (&"what the eye sees", Instant::now());
             self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
-            self.forest.occlude(&mut self.sight);
+            self.forest.occlude(&mut self.sight, &self.over.under.chart, r);
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
@@ -280,7 +280,7 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)

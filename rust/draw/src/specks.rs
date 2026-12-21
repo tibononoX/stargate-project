@@ -49,8 +49,8 @@ pub struct Tiles {
     shown: Vec<u64>,
 }
 impl Tiles {
-    pub fn put(&mut self, device: &wgpu::Device, key: u64, all: &[Far]) {
-        use wgpu::util::DeviceExt;
+    /// A tile's things, kept under its number, after its move onto the chart now (trees.rs `MOVE`); moved again; let go; those shown.
+    pub fn put(&mut self, device: &wgpu::Device, key: u64, all: &[Far], moved: [f32; 4]) {
         if all.is_empty() {
             return;
         }
@@ -58,8 +58,23 @@ impl Tiles {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
         }
-        let b = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a tile's things"), contents: bytemuck::cast_slice(all), usage: wgpu::BufferUsages::VERTEX });
-        self.tiles.insert(key, (b, all.len() as u32));
+        // (Written where it is mapped: its move, then its own; nothing asked for on the way.)
+        let (count, all) = (all.len() as u32, bytemuck::cast_slice::<_, u8>(all));
+        let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
+        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's things"), size: crate::trees::MOVE + all.len() as u64, usage, mapped_at_creation: true });
+        if let Ok(mut into) = b.slice(..crate::trees::MOVE).get_mapped_range_mut() {
+            into.copy_from_slice(bytemuck::bytes_of(&moved));
+        }
+        if let Ok(mut into) = b.slice(crate::trees::MOVE..).get_mapped_range_mut() {
+            into.copy_from_slice(all);
+        }
+        b.unmap();
+        self.tiles.insert(key, (b, count));
+    }
+    pub fn moved(&self, queue: &wgpu::Queue, key: u64, moved: [f32; 4]) {
+        if let Some((b, _)) = self.tiles.get(&key) {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&moved));
+        }
     }
     pub fn gone(&mut self, key: u64) {
         self.tiles.remove(&key);
@@ -74,7 +89,8 @@ impl Tiles {
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
         for (b, count) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
-            p.set_vertex_buffer(0, b.slice(..));
+            p.set_vertex_buffer(0, b.slice(crate::trees::MOVE..));
+            p.set_vertex_buffer(1, b.slice(..crate::trees::MOVE));
             p.draw(0..4, 0..*count);
         }
     }

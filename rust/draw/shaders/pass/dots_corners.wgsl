@@ -4,10 +4,10 @@ const SQUARE_: array<vec2f, 4> = array<vec2f, 4>(vec2f(-1.0, -1.0), vec2f(1.0, -
 
 // A tree standing far, seen as a dot: all it can know worked out here, once a corner; its square as wide as today's point, so many pixels.
 @vertex
-fn corners(f: Far) -> Dotted {
-  a_place = fallen_(f.a_place);
+fn corners(f: Far, @location(8) moved: vec4f) -> Dotted {
+  a_place = fallen_(movedOn_(f.a_place, moved));
   a_how = f.a_how;
-  a_ground = f.a_ground;
+  a_ground = turnedOn_(f.a_ground, moved);
   a_which = f32(f.which);
   // (Its lower level's square by the corners 0 to 3, its upper's by 4 to 7: drawn apart, trees.rs.)
   a_copy = select(0.0, 1.0, f.corner >= 4u);

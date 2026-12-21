@@ -55,6 +55,11 @@ fn told(f: &[V3; 3], v: V3) -> V3 {
     f.map(|a| dot3(a, v))
 }
 
+/// Where a place (x, z) laid on one chart lies on another, by the move `m` from the one to the other (`Chart::moved`).
+pub fn moved_by(m: &[f64; 4], [x, z]: [f64; 2]) -> [f64; 2] {
+    [m[0] * x - m[1] * z + m[2], m[1] * x + m[0] * z + m[3]]
+}
+
 impl Chart {
     /// The land's right, up and back over there: the chart's, carried straight to it.
     pub fn frame(&self, way: V3) -> [V3; 3] {
@@ -78,6 +83,18 @@ impl Chart {
         }
         let a = off / radius;
         along(&self.turn, [x / off * sin(a), cos(a), z / off * sin(a)])
+    }
+    /// How what was laid on the chart `from` round `middle` (x, z on it, m) lies on this one: turned by (cos, sin) and moved by (x, z), as `moved`
+    /// does. Laid anew 1,500 m from its middle, a chart is this one but for a step and a turn of some millionths of a radian (the corner its two
+    /// middles and a place make, over the planet's round), and a tile's few hundred metres are on it as they were within a millimetre.
+    pub fn moved(&self, from: &Chart, middle: [f64; 2], radius: f64) -> [f64; 4] {
+        if from == self {
+            return [1.0, 0.0, 0.0, 0.0];
+        }
+        let [a, b] = [middle, [middle[0] + 100.0, middle[1]]].map(|m| self.flat(from.way(m, radius), radius));
+        let turn = atan2(b[1] - a[1], b[0] - a[0]);
+        let [c, s] = [cos(turn), sin(turn)];
+        [c, s, a[0] - (c * middle[0] - s * middle[1]), a[1] - (s * middle[0] + c * middle[1])]
     }
     /// The chart for one who is there now: laid anew once far enough from its middle. An eye's yaw is told by the land's axes, so it is told anew with it.
     /// Whether it was.
@@ -169,6 +186,25 @@ mod tests {
             chart.follow(&mut at, R);
         }
         assert!(length(chart.flat(from.up, R)) < 4000.0 && at.pitch.abs() < 0.2, "{at:?}");
+    }
+    /// What was laid on a chart, moved as `Chart::moved` has it, lies where it would be laid on the next: within a millimetre over a tile, its
+    /// middle 9 km from the old chart's on a planet of 1,000 km.
+    #[test]
+    fn a_tile_moved_onto_the_next_chart() {
+        let r = 1_000_000.0;
+        let from = Chart { turn: Chart::default().frame(unit([0.3, 0.8, -0.2])), at_gate: false };
+        let mut at = At::on_chart(&from, [1400.0, 600.0], 300.0, 0.0, 0.0, r);
+        let mut next = from;
+        assert!(next.follow(&mut at, r));
+        let middle = [-7000.0, 5500.0];
+        let m = next.moved(&from, middle, r);
+        for d in [[0.0, 0.0], [180.0, 180.0], [-180.0, 180.0], [180.0, -180.0], [-180.0, -180.0]] {
+            let [x, z] = [middle[0] + d[0], middle[1] + d[1]];
+            let laid = next.flat(from.way([x, z], r), r);
+            let moved = moved_by(&m, [x, z]);
+            assert!((laid[0] - moved[0]).hypot(laid[1] - moved[1]) < 1e-3, "{laid:?} {moved:?}");
+        }
+        assert_eq!(from.moved(&from, middle, r), [1.0, 0.0, 0.0, 0.0]);
     }
     #[test]
     fn a_place_and_its_way() {

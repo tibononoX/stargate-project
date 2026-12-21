@@ -86,9 +86,12 @@ impl Meadowed {
             }
         }
     }
-    /// A beat: `eye`, where it is on the chart; `high`, how high over its ground, m; `sight`: whether the eye sees a ball of the chart; `from`: the year's
-    /// moment and whether the ground's textures are read (the cards' numbers are worked out again as these change); `all`: every cell made now.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), (chart, eye, high): (&Chart, [f64; 3], f64), sight: &Sight, (from, all): ((f64, bool), bool)) {
+    /// A beat: `chart`, the grass's own, its cells laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`; on
+    /// the card by the frame's `u_unrolled`: shaders/pass/tufts.wgsl, cards_corners.wgsl); `eye`, where it is on the chart now; `high`, how high over its
+    /// ground, m; `sight`: whether the eye sees a ball of the chart now; `from`: the year's moment and whether the ground's textures are read (the
+    /// cards' numbers are worked out again as these change); `all`: every cell made now.
+    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, all): ((f64, bool), bool)) {
+        let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
         self.painted(card, scene);
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
@@ -101,7 +104,7 @@ impl Meadowed {
         // (None on a world where no plant grows, from so high, nor before its pictures are there.)
         let on = self.pictured && high < REACH && p.numbers.kit_.y <= 0.5;
         let shown = if on { (0..RINGS).take_while(|r| ring(*r).inner < REACH).count() } else { 0 };
-        let shows = |round: &[f64; 4]| sight.shows([round[0], round[1], round[2]], round[3]);
+        let shows = |round: &[f64; 4]| sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3]);
         let mut told = [[[0f32; 4]; 8]; 2];
         for r in 0..RINGS {
             self.wanted[r].clear();

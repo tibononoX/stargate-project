@@ -157,8 +157,8 @@ impl Forest {
         }
     }
     /// What the ground and the thick woods of its far tiles hide, told to the eye's sight before anything is listed (`sight.rs`).
-    pub fn occlude(&self, sight: &mut Sight) {
-        self.afield.occlude(sight);
+    pub fn occlude(&mut self, sight: &mut Sight, chart: &Chart, radius: f64) {
+        self.afield.occlude(sight, chart, radius);
     }
     /// What the land is told of the woods' crowns, when it has changed: once.
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
@@ -181,8 +181,9 @@ impl Forest {
     }
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m; `phase`, its north's year from its spring's
-    /// equinox, the south's `later` more; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, sight): (&At, &Chart, &Sight), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns, painted): (bool, &[Option<Draws>; 2], bool)) {
+    /// equinox, the south's `later` more; `all`: every tile near made now, none left for later; `grass`: the grass's own chart and its step onto the
+    /// chart now (world::moment `Under::grass`).
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, high): (f64, f64), (phase, later): (f64, f64), (all, suns, painted): (bool, &[Option<Draws>; 2], bool)) {
         self.parts.clear();
         self.from = Instant::now();
         self.grown.taken((&card.device, &card.queue), scene);
@@ -246,7 +247,7 @@ impl Forest {
         self.lap(&"the woods: near trees listed");
         // (What lies among them, near enough for its model.)
         let window = scene.size().map(|v| v as f32);
-        self.things.beat((card, scene, pool), (p, squares), (at, chart, eye), (focal, high, window), sight, (all, phase, later, painted));
+        self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (all, phase, later, painted));
         self.lap(&"the woods: what lies among them");
         self.parts.append(&mut self.things.parts);
         // (Those farther, by the tile: by their pictures as far as `reach`, as dots farther still, no farther than trees end.)

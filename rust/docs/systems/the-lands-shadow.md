@@ -11,9 +11,9 @@ Hills shading the land: when their shadow is drawn again, of which pieces, how i
 - `draw/src/shade.rs`
 - `draw/shaders/pass/shade_corners.wgsl`
 
-**Door**: `pieces::shade::Shade` (`beat`, `moved`; `quarters`, `see`, `draws`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
+**Door**: `pieces::shade::Shade` (`beat`, `moved`: the chart laid anew, the map drawn moved with it, its points held where they were; `quarters`, `see`, `draws`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
 
-Door sum: `d53ecab6`
+Door sum: `c5893759`
 
 ## In and out
 

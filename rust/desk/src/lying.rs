@@ -102,8 +102,9 @@ impl Lying {
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
-    /// the picture's size; `sight`: whether the eye sees a ball of the chart; `all`: every tile near made now, none left for later.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, chart, eye): (&At, &Chart, [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (all, phase, later, painted): (bool, f64, f64, bool)) {
+    /// the picture's size; `sight`: whether the eye sees a ball of the chart; `all`: every tile near made now, none left for later; `grass`: the
+    /// grass's own chart and its step onto the chart now.
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), eye): (&At, (&Chart, (&Chart, [f64; 2])), [f64; 3]), (focal, high, window): (f64, f64, [f32; 2]), sight: &Sight, (all, phase, later, painted): (bool, f64, f64, bool)) {
         self.parts.clear();
         let mut from = std::time::Instant::now();
         let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
@@ -111,9 +112,9 @@ impl Lying {
             from = std::time::Instant::now();
         };
         self.taken(card, scene);
-        self.turf.beat((card, scene), (p, squares), (chart, eye, high), sight, all);
+        self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, all);
         lap(&mut self.parts, &"what lies: the grass near");
-        self.meadow.beat((card, scene), (p, squares), (chart, eye, high), sight, ((phase, painted), all));
+        self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), all));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });

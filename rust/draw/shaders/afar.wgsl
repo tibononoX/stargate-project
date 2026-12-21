@@ -39,6 +39,15 @@ struct SidedPixel {
   @builtin(frag_depth) depth: f32,
 }
 
+// Where a far tree of a tile stands on the chart now, and its ground's way: as it was laid, turned and moved by its tile's move, (cos, sin) and
+// (x, z) (trees.rs `MOVE`).
+fn movedOn_(place: vec4f, moved: vec4f) -> vec4f {
+  return vec4f(moved.x * place.x - moved.y * place.z + moved.z, place.y, moved.y * place.x + moved.x * place.z + moved.w, place.w);
+}
+fn turnedOn_(ground: vec4f, moved: vec4f) -> vec4f {
+  return vec4f(moved.x * ground.x - moved.y * ground.z, ground.y, moved.y * ground.x + moved.x * ground.z, ground.w);
+}
+
 // A far tree's foot as it is seen: on its chart it stands as high as its ground is over the sea; from the eye, the planet's round has it lower by so
 // much, so far off.
 fn fallen_(place: vec4f) -> vec4f {

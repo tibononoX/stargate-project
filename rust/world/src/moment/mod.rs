@@ -24,7 +24,7 @@ use crate::sky::{Eye, ORBIT_FROM, PLANETS};
 use crate::worlds::{Placed, Squares};
 
 pub use light::{Light, When};
-pub use place::{At, Chart, LOOKS};
+pub use place::{At, Chart, LOOKS, moved_by};
 pub use under::{Reach, Under};
 
 /// The planet's own drawing shows from so high over the ground, m, and wholly.
@@ -103,11 +103,16 @@ impl Over {
     pub fn radius(&self) -> f64 {
         self.under.radius()
     }
-    /// The eye carried to the chart that is its own there (`Chart::follow`).
+    /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps, the land's and those of what stands, moved onto it, not
+    /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).
     pub fn follow(&mut self, at: &mut At) {
         let r = self.radius();
+        let was = self.under.chart.flat(at.up, r);
         if self.under.chart.follow(at, r) {
-            self.shade.moved();
+            let now = self.under.chart.flat(at.up, r);
+            let by = [now[0] - was[0], now[1] - was[1]];
+            self.shade.moved(by);
+            self.suns.moved(by);
         }
     }
     /// Where the eye is, for its sky.

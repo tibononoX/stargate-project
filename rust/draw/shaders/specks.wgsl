@@ -15,6 +15,8 @@ struct Speck {
   @location(1) a_how: vec4f,
   @location(2) a_own: vec4f,
   @location(3) a_more: vec4f,
+  // (Its tile's move from the chart it was laid on to the chart now: (cos, sin) of its turn, then (x, z); trees.rs `MOVE`.)
+  @location(4) moved: vec4f,
   @builtin(vertex_index) corner: u32,
 }
 // A speck: a square as wide as its thing is seen, all at its ball's near side's depth; what its corner worked out; where a pixel is on it (0 to 1,

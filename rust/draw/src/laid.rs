@@ -14,6 +14,9 @@ static PIECES: [Laid; 2] = [laid(8, Vertex, &GRID), laid(64, Instance, &PIECE)];
 const CORNER: [Attribute; 4] = attributes![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
 const STOOD: [Attribute; 4] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32];
 static TREES: [Laid; 2] = [laid(crate::trees::CORNER, Vertex, &CORNER), laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD)];
+// (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: trees.rs `MOVE`.)
+const MOVED: [Attribute; 1] = attributes![8 => Float32x4];
+static TILED: [Laid; 2] = [laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD), laid(0, Instance, &MOVED)];
 // (A thing's corner, nine numbers; a thing lying, twelve: strewn.rs.)
 const THING: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3];
 const LYING: [Attribute; 3] = attributes![3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
@@ -24,7 +27,8 @@ const SPRUNG: [Attribute; 3] = attributes![4 => Float32x4, 5 => Float32x4, 6 => 
 static PLANTS: [Laid; 2] = [laid(48, Vertex, &SPRIG), laid(48, Instance, &SPRUNG)];
 // (A thing seen by its pictures: lying as any, then its chance and how thick its wood is. A thing's corners as its pictures are made.)
 const SPECK: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
-static SPECKS: [Laid; 1] = [laid(64, Instance, &SPECK)];
+const SPECK_MOVED: [Attribute; 1] = attributes![4 => Float32x4];
+static SPECKS: [Laid; 2] = [laid(64, Instance, &SPECK), laid(0, Instance, &SPECK_MOVED)];
 // (A blade's corner, seven numbers; its tuft's sixteen, one a tuft: grass.rs.)
 const BLADE: [Attribute; 2] = attributes![0 => Float32x3, 1 => Float32x4];
 const TUFT: [Attribute; 4] = attributes![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
@@ -77,7 +81,8 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "pack" | "pages" | "shade" => &PIECES,
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
-        "afar" | "dots" | "shadow" => &TREES[1..],
+        "afar" => &TREES[1..],
+        "dots" | "shadow" => &TILED,
         "things" | "rockshade" => &THINGS,
         "plant" | "plantshade" => &PLANTS,
         "specks" => &SPECKS,
