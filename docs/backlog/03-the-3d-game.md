@@ -161,3 +161,10 @@ middle, changing as one walks round it; its pull a thousandth of a g and less, s
 it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); the jumper's frame one's own inside it (jumperFly.ts tiltOf); no air, one's steps heard through
 one's boots alone (lib/ambience/engine.ts). What is there: the rock's ground from its middle any way (rock.ts `rockRadius`), its pull, the jumper landed
 on it and carried with its turning (phases 2 and 3). Waits on: the owner.
+
+### The Rust game in a page: threads, then the test site (rust/ phase 11; the owner, 2026-12-21: "Not now, keep it in the backlog")
+The Rust game plays in a Chromium page since 2026-12-21 (`rust/tools/web.ps1`, http://localhost:8090/), but at 5 to 8 frames a second against
+desk.exe's 60, its pool's jobs done on the page's one thread. Left: **threads** (a nightly compiler and the standard library built with atomics,
+the pool on Workers, the page's thread never waiting on a lock, the page cross-origin isolated), then **the test site** (a Rust stage in the
+Dockerfile, served as a tool for admins, its CSP, the wasm compressed, /legal). Both written in rust/docs/systems/the-page.md, "State".
+Waits on: the owner.
