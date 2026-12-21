@@ -4,6 +4,7 @@ use egui::{Rect, Sense, Ui, pos2, vec2};
 
 use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
+
 use crate::pick::Pick;
 use crate::settings::{Api, Clock, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
 use crate::stored::Stored;
@@ -13,20 +14,21 @@ use crate::Page;
 pub(crate) const NAME: f32 = 17.0 * UNIT;
 const ROW: f32 = 2.25 * UNIT;
 
-/// A setting's row: its name and its "?" in the name column, then what sets it.
+/// A setting's row: its name in the name column, then what sets it; pointed at, what it does is told (`look::tell`, the box at the top right).
 pub(crate) fn row<R>(ui: &mut Ui, name: &str, help: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.horizontal(|ui| {
+    row_lit(ui, name, help, false, add)
+}
+/// A row, `lit`: found by a search, marked.
+pub(crate) fn row_lit<R>(ui: &mut Ui, name: &str, help: &str, lit: bool, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let behind = ui.painter().add(egui::Shape::Noop);
+    let r = ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(NAME, ROW), Sense::hover());
-        let g = ui.painter().layout(name.into(), look::read(1.0), TEXT, NAME - 2.6 * UNIT);
-        let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
-        let end = at.x + g.size().x;
-        ui.painter().galley(at, g, TEXT);
-        // (Its "?" after the name, in the name's column: what sets it starts where every other one does.)
-        let mut asked = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_center_size(pos2(end + 0.9 * UNIT, r.center().y), vec2(1.2 * UNIT, 1.2 * UNIT))));
-        look::help(&mut asked, help);
+        let g = ui.painter().layout(name.into(), look::read(1.0), if lit { CYAN } else { TEXT }, NAME - UNIT);
+        ui.painter().galley(pos2(r.left() + 0.6 * UNIT, r.center().y - g.size().y / 2.0), g, TEXT);
         add(ui)
-    })
-    .inner
+    });
+    look::marked(ui, behind, r.response.rect, lit, name, help);
+    r.inner
 }
 
 /// One of some, side by side.

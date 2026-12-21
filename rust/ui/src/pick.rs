@@ -24,8 +24,12 @@ pub struct Pick {
     pub slot: Option<Slot>,
     /// What is opened, to tune it.
     pub open: Option<Open>,
-    /// The Controls page's parts opened (on foot, looking round, the sticks, flight, the devices): shut at first.
-    pub parts: [bool; 5],
+    /// The Controls page's parts opened (on foot, the camera, the sticks, flight): shut at first.
+    pub parts: [bool; 4],
+    /// What is searched for by name; the next key, button or stick pressed is searched for (`find`), and what was (`found`).
+    pub search: String,
+    pub find: bool,
+    pub found: Option<Bound>,
     /// The controllers as they are held this frame.
     pub pads: Vec<crate::PadShown>,
     /// The mouse's moves summed while a slot waits.
@@ -34,7 +38,7 @@ pub struct Pick {
 
 impl Pick {
     pub fn taking(&self) -> bool {
-        self.slot.is_some()
+        self.slot.is_some() || self.find
     }
 
     /// What was pressed this frame, taken by what waits for it. Gives whether the settings changed, and whether what was pressed was its own.
@@ -46,6 +50,10 @@ impl Pick {
         let key = pressed.first().copied();
         if key.is_some_and(|k| k.code() == "Escape") {
             // (A pair just added and left with nothing is taken off again.)
+            if self.find {
+                self.find = false;
+                return (false, true);
+            }
             let mut c = s.controls.controls();
             let empty = match self.slot {
                 Some(Slot::AxisKey { axis, bind, .. }) => [false, true].iter().all(|plus| controls::get(&c, Slot::AxisKey { axis, bind, plus: *plus }).is_none()).then_some((axis, bind)),
@@ -62,6 +70,15 @@ impl Pick {
         let stick = sticks.iter().position(|v| v.abs() > PUSHED);
         self.moved = [self.moved[0] + moved[0].abs(), self.moved[1] + moved[1].abs()];
         let mouse = if self.moved[0].max(self.moved[1]) > MOVED { Some(if self.moved[0] > self.moved[1] { Source::MouseX } else { Source::MouseY }) } else { None };
+        if self.find {
+            let found = key.map(|k| Bound::Press(Press::Key(k))).or(pad.first().map(|b| Bound::Press(Press::Button(None, *b)))).or(stick.map(|i| Bound::Source(Source::Axis(None, i))));
+            let any = found.is_some();
+            if any {
+                (self.found, self.find) = (found, false);
+                self.search.clear();
+            }
+            return (false, any || !pressed.is_empty());
+        }
         let Some(slot) = self.slot else { return (false, false) };
         let got = if controls::takes_axis(slot) {
             stick.map(|i| Bound::Source(Source::Axis(None, i))).or(mouse.map(Bound::Source))
@@ -83,5 +100,29 @@ impl Pick {
         };
         s.controls = Stored::from(&c);
         (true, true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_pressed_is_found() {
+        let mut s = Settings::default();
+        let mut p = Pick { find: true, search: "yaw".into(), ..Pick::default() };
+        assert!(p.taking(), "waiting for something pressed");
+        assert_eq!(p.take(&mut s, &[], &[], [0.0; 4], [0.0; 2]), (false, false), "nothing yet");
+        let (changed, taken) = p.take(&mut s, &[Key::of("KeyQ")], &[], [0.0; 4], [0.0; 2]);
+        assert!(!changed && taken, "found, nothing changed");
+        assert_eq!(p.found, Some(Bound::Press(Press::Key(Key::of("KeyQ")))));
+        assert!(!p.find && p.search.is_empty(), "the words searched for give way to it");
+        // (A stick pushed, then Esc: nothing found, the search let go of.)
+        p.find = true;
+        p.take(&mut s, &[], &[], [0.0, 0.0, 0.9, 0.0], [0.0; 2]);
+        assert_eq!(p.found, Some(Bound::Source(Source::Axis(None, 2))));
+        p.find = true;
+        assert_eq!(p.take(&mut s, &[Key::of("Escape")], &[], [0.0; 4], [0.0; 2]), (false, true));
+        assert!(!p.find);
     }
 }

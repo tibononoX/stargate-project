@@ -1,31 +1,96 @@
 //! The Controls page, laid out as today's (ControlsPage.tsx, and CameraTrial.tsx's "Looking round" and "Joystick curves") in the gate room's
-//! look: on foot a key each; looking round; the controllers' sticks, each curve opened below its line; in flight each action a block, its binds a
-//! line each (a stick's opened below it to tune it, each taken off by its cross), then what adds one; the devices. Each says if it changed anything.
+//! look: searched by name or by pressing what is looked for, what is found opened and lit; on foot a key each; the camera; the controllers'
+//! sticks, each curve opened below its line; in flight each action a block, its binds a line each (a stick's opened below it to tune it, each
+//! taken off by its cross), then what adds one. Each part folds, shut at first. What a setting does is told in the box at the top right
+//! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
 use sim::binds::{AxisBind, Source, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
-use crate::pages::{NAME, bar, choices, row};
+use crate::pages::{NAME, bar, choices, row_lit};
 use crate::pick::{Open, Pick};
 use crate::stored::Stored;
 use crate::tune;
 
 const KEY: f32 = 14.0 * UNIT;
 
+/// What the page is searched for: words in a name, or what a key, a button or a stick pressed is bound to.
+struct Seek {
+    words: String,
+    found: Option<Bound>,
+}
+impl Seek {
+    fn of(pick: &Pick) -> Seek {
+        Seek { words: pick.search.trim().to_lowercase(), found: pick.found.clone() }
+    }
+    fn on(&self) -> bool {
+        !self.words.is_empty() || self.found.is_some()
+    }
+    /// Whether what is named so, bound to these, is what is looked for.
+    fn hit(&self, name: &str, bound: &[Bound]) -> bool {
+        self.on() && (self.words.is_empty() || name.to_lowercase().contains(&self.words)) && self.found.as_ref().is_none_or(|f| bound.contains(f))
+    }
+    fn shows(&self, name: &str, bound: &[Bound]) -> bool {
+        !self.on() || self.hit(name, bound)
+    }
+}
+
 pub fn page(ui: &mut Ui, stored: &mut Stored, pick: &mut Pick) -> bool {
     let mut c = stored.controls();
-    let mut changed = on_foot(ui, &mut c, pick);
-    changed |= looking(ui, &mut c, pick);
-    changed |= sticks(ui, &mut c, pick);
-    changed |= flight(ui, &mut c, pick);
-    if look::section(ui, "Devices", &mut pick.parts[4]) {
-        tune::devices(ui, &pick.pads);
+    search(ui, pick);
+    let seek = Seek::of(pick);
+    let none = egui::Id::NULL.with("none found");
+    ui.ctx().data_mut(|d| d.insert_temp(none, true));
+    let mut changed = on_foot(ui, &mut c, pick, &seek);
+    changed |= camera(ui, &mut c, pick, &seek);
+    changed |= sticks(ui, &mut c, pick, &seek);
+    changed |= flight(ui, &mut c, pick, &seek);
+    if seek.on() && ui.ctx().data(|d| d.get_temp::<bool>(none)).unwrap_or(false) {
+        ui.label(egui::RichText::new("Nothing found.").font(look::read(1.0)).color(SECOND));
     }
     if changed {
         *stored = Stored::from(&c);
     }
     changed
+}
+
+/// The search: words typed, or the next key, button or stick pressed; what was pressed said, each cleared.
+fn search(ui: &mut Ui, pick: &mut Pick) {
+    ui.horizontal(|ui| {
+        let typed = egui::Frame::new()
+            .fill(look::GLASS[0])
+            .stroke(Stroke::new(1.0, LINE))
+            .inner_margin(egui::Margin::symmetric(8, 4))
+            .show(ui, |ui| ui.add(egui::TextEdit::singleline(&mut pick.search).hint_text("Search").frame(egui::Frame::NONE).desired_width(18.0 * UNIT).font(look::read(1.0))))
+            .inner;
+        if typed.changed() {
+            (pick.found, pick.find) = (None, false);
+        }
+        let label = if pick.find { "Press a key, a button or a stick..." } else { "Press an input to find" };
+        if look::button(ui, label, true, pick.find).clicked() {
+            (pick.find, pick.slot) = (!pick.find, None);
+        }
+        if let Some(f) = &pick.found {
+            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f))).font(look::read(1.0)).color(AMBER));
+        }
+        if (pick.found.is_some() || !pick.search.is_empty()) && look::button(ui, "Clear", true, false).clicked() {
+            (pick.found, pick.search) = (None, String::new());
+        }
+    });
+    ui.add_space(0.3 * UNIT);
+}
+
+/// A part's heading, folding what is under it; searched, open if anything in it is found, else not there at all.
+fn part(ui: &mut Ui, pick: &mut Pick, seek: &Seek, k: usize, title: &str, any: bool) -> bool {
+    if seek.on() {
+        if any {
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::NULL.with("none found"), false));
+        }
+        let mut open = true;
+        return any && look::section(ui, title, &mut open);
+    }
+    look::section(ui, title, &mut pick.parts[k])
 }
 
 /// A bind's line: its words on the left, `width` wide; a chevron at its right if it opens (`open`: opened); amber while it waits for a press.
@@ -59,15 +124,28 @@ fn dropdown(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> bool) -> bool {
         .inner
 }
 
-/// An action's name, its "?" if it has one.
-fn action(ui: &mut Ui, name: &str, help: Option<&str>) {
-    ui.add_space(0.5 * UNIT);
-    ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(name).font(look::strong(1.0)).color(TEXT));
-        if let Some(h) = help {
-            look::help(ui, h);
-        }
+/// A setting's row, left out if a search does not find it, lit if it does.
+fn setting(ui: &mut Ui, seek: &Seek, name: &str, help: &str, add: impl FnOnce(&mut Ui) -> bool) -> bool {
+    if !seek.shows(name, &[]) {
+        return false;
+    }
+    row_lit(ui, name, help, seek.hit(name, &[]), add)
+}
+
+/// An action's block: its name, then what `body` lays under it; pointed at, what it does is told; left out if a search does not find it.
+fn block(ui: &mut Ui, seek: &Seek, (name, help): (&str, &str), bound: &[Bound], body: impl FnOnce(&mut Ui) -> bool) -> bool {
+    if !seek.shows(name, bound) {
+        return false;
+    }
+    let lit = seek.hit(name, bound);
+    ui.add_space(0.4 * UNIT);
+    let behind = ui.painter().add(egui::Shape::Noop);
+    let r = ui.vertical(|ui| {
+        ui.label(egui::RichText::new(name).font(look::strong(1.0)).color(if lit { CYAN } else { TEXT }));
+        body(ui)
     });
+    look::marked(ui, behind, r.response.rect, lit, name, help);
+    r.inner
 }
 
 /// A slot waited on, or no longer.
@@ -75,32 +153,51 @@ fn ask(pick: &mut Pick, slot: Slot) {
     pick.slot = if pick.slot == Some(slot) { None } else { Some(slot) };
 }
 
-/// A key's row: its name, the key's line, pressed to wait for another.
-fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, name: &str, slot: Slot) {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(NAME, 2.0 * UNIT), Sense::hover());
-        ui.painter().text(pos2(r.left(), r.center().y), egui::Align2::LEFT_CENTER, name, look::read(1.0), TEXT);
+/// A key's row: its name, the key's line, pressed to wait for another; left out if a search does not find it.
+fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help): (&str, &str), slot: Slot) {
+    let bound: Vec<Bound> = controls::get(c, slot).into_iter().collect();
+    if !seek.shows(name, &bound) {
+        return;
+    }
+    let lit = seek.hit(name, &bound);
+    let behind = ui.painter().add(egui::Shape::Noop);
+    let r = ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(NAME, 2.25 * UNIT), Sense::hover());
+        ui.painter().text(pos2(r.left() + 0.6 * UNIT, r.center().y), egui::Align2::LEFT_CENTER, name, look::read(1.0), if lit { CYAN } else { TEXT });
         let waits = pick.slot == Some(slot);
-        let text = if waits { "Press a key...".into() } else { controls::get(c, slot).map_or("+".into(), |b| controls::bound_name(&b)) };
+        let text = if waits { "Press a key...".into() } else { bound.first().map_or("+".into(), controls::bound_name) };
         if line(ui, KEY, &text, None, waits).clicked() {
             ask(pick, slot);
         }
     });
+    look::marked(ui, behind, r.response.rect, lit, name, help);
 }
 
-/// On foot (today's "On foot"): a key each, the game's own keys after them; all back to the game's.
-fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    if !look::section(ui, "On foot", &mut pick.parts[0]) {
+/// What a key does, said for each of the game's own (`OWN`) and on foot.
+const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
+const OWN_HELP: [&str; 4] = [
+    "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. Its key: click it, then press another.",
+    "The next way of seeing: from behind, near or far, or through one's own eyes. Its key: click it, then press another.",
+    "The star map: the ground round you, the system, the galaxy. Its key: click it, then press another.",
+    "The address book: the worlds and their addresses. Its key: click it, then press another.",
+];
+
+/// On foot (today's "On foot"): a key each, the game's own keys after them (the view's is the camera's); all back to the game's.
+fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
+    let own = [0, 2, 3];
+    let key = |s: Slot| controls::get(c, s).into_iter().collect::<Vec<_>>();
+    let any = FOOT.iter().enumerate().any(|(i, n)| seek.hit(n, &key(Slot::Foot(i)))) || own.iter().any(|i| seek.hit(OWN[*i], &key(Slot::Own(*i))));
+    if !part(ui, pick, seek, 0, "On foot", any) {
         return false;
     }
     for (i, name) in FOOT.iter().enumerate() {
-        key_row(ui, c, pick, name, Slot::Foot(i));
+        key_row(ui, c, pick, seek, (name, KEY_HELP), Slot::Foot(i));
     }
-    for (i, name) in OWN.iter().enumerate() {
-        key_row(ui, c, pick, name, Slot::Own(i));
+    for i in own {
+        key_row(ui, c, pick, seek, (OWN[i], OWN_HELP[i]), Slot::Own(i));
     }
     ui.add_space(0.3 * UNIT);
-    if look::button(ui, "Reset the keys on foot", true, false).clicked() {
+    if !seek.on() && look::button(ui, "Reset the keys on foot", true, false).clicked() {
         let d = Controls::default();
         (c.binds.foot, c.own, pick.slot) = (d.binds.foot, d.own, None);
         return true;
@@ -118,107 +215,141 @@ fn bar64(ui: &mut Ui, v: &mut f64, bounds: [f32; 3], said: impl Fn(f32) -> Strin
     moved
 }
 
-/// Looking round (today's "Looking round"): the mouse, up and down the other way, the arrows' and the right stick's speeds, the softness.
-fn looking(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    if !look::section(ui, "Looking round", &mut pick.parts[1]) {
+/// The camera's settings, by name, and what each does.
+const CAMERA: [(&str, &str); 5] = [
+    ("Mouse", "How fast the mouse turns one's head and the view, beside the game's own."),
+    ("Up and down the other way", "The mouse and the right stick looking up as they are moved down, and down as they are moved up."),
+    ("Stick and arrows, across", "How fast the arrow keys and a controller's right stick pushed all the way turn the view left and right, on foot."),
+    ("Stick and arrows, up and down", "How fast the arrow keys and a controller's right stick pushed all the way turn the view up and down, on foot."),
+    ("Softness", "How softly the view behind one follows where it is turned, s: more, smoother and later. None through one's eyes."),
+];
+
+/// The camera (today's "Looking round"): the key that changes the view, the mouse, up and down the other way, the arrows' and the right stick's
+/// speeds, the softness.
+fn camera(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
+    let view = Slot::Own(1);
+    let any = seek.hit(OWN[1], &controls::get(c, view).into_iter().collect::<Vec<_>>()) || CAMERA.iter().any(|(n, _)| seek.hit(n, &[]));
+    if !part(ui, pick, seek, 1, "Camera", any) {
         return false;
     }
+    key_row(ui, c, pick, seek, (OWN[1], OWN_HELP[1]), view);
     let l = &mut c.looks;
-    let mut changed = row(ui, "Mouse", "How fast the mouse turns one's head and the view, beside the game's own.", |ui| bar(ui, &mut c.look, [0.1, 4.0, 0.05], |v| format!("{v:.2}x")));
-    changed |= row(ui, "Up and down the other way", "The mouse and the right stick looking up as they are moved down, and down as they are moved up.", |ui| {
-        choices(ui, &mut l.invert, &[(false, "Off"), (true, "On")])
-    });
-    changed |= row(ui, "Stick and arrows, across", "How fast the arrow keys and a controller's right stick pushed all the way turn the view left and right, on foot.", |ui| {
-        bar64(ui, &mut l.turn, [30.0, 400.0, 5.0], |v| format!("{v:.0}°/s"))
-    });
-    changed |= row(ui, "Stick and arrows, up and down", "How fast the arrow keys and a controller's right stick pushed all the way turn the view up and down, on foot.", |ui| {
-        bar64(ui, &mut l.turn_up, [20.0, 300.0, 5.0], |v| format!("{v:.0}°/s"))
-    });
-    changed |= row(ui, "Softness", "How softly the view behind one follows where it is turned, s: more, smoother and later. None through one's eyes.", |ui| {
-        bar64(ui, &mut l.soft, [0.01, 0.6, 0.01], |v| format!("{v:.2} s"))
-    });
+    let mut changed = setting(ui, seek, CAMERA[0].0, CAMERA[0].1, |ui| bar(ui, &mut c.look, [0.1, 4.0, 0.05], |v| format!("{v:.2}x")));
+    changed |= setting(ui, seek, CAMERA[1].0, CAMERA[1].1, |ui| choices(ui, &mut l.invert, &[(false, "Off"), (true, "On")]));
+    changed |= setting(ui, seek, CAMERA[2].0, CAMERA[2].1, |ui| bar64(ui, &mut l.turn, [30.0, 400.0, 5.0], |v| format!("{v:.0}°/s")));
+    changed |= setting(ui, seek, CAMERA[3].0, CAMERA[3].1, |ui| bar64(ui, &mut l.turn_up, [20.0, 300.0, 5.0], |v| format!("{v:.0}°/s")));
+    changed |= setting(ui, seek, CAMERA[4].0, CAMERA[4].1, |ui| bar64(ui, &mut l.soft, [0.01, 0.6, 0.01], |v| format!("{v:.2} s")));
     changed
 }
 
+/// The sticks on foot, by name, and what each does.
+const STICKS: [(&str, &str); 3] = [
+    ("Right stick, across", "Turning left and right: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
+    ("Right stick, up and down", "Looking up and down: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
+    ("Left stick, my speed", "From how far the left stick is pushed to how fast one goes: 1 as far as it is pushed; more, slower till it is pushed far."),
+];
+
 /// The controllers' sticks on foot (today's "Joystick curves"): a line each, opened below it to its curve drawn, its curve and the right stick's dead zone.
-fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    if !look::section(ui, "Controllers' sticks", &mut pick.parts[2]) {
+fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
+    if !part(ui, pick, seek, 2, "Controllers' sticks", STICKS.iter().any(|(n, _)| seek.hit(n, &[]))) {
         return false;
     }
     let mut changed = false;
-    const NAMES: [(&str, &str); 3] = [
-        ("Right stick, across", "Turning left and right: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
-        ("Right stick, up and down", "Looking up and down: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
-        ("Left stick, my speed", "From how far the left stick is pushed to how fast one goes: 1 as far as it is pushed; more, slower till it is pushed far."),
-    ];
-    for (k, (name, help)) in NAMES.iter().enumerate() {
-        action(ui, name, Some(help));
+    for (k, named) in STICKS.iter().enumerate() {
         let l = &mut c.looks;
         let (curve, dead) = match k {
             0 => (&mut l.curve_x, Some(&mut l.dead)),
             1 => (&mut l.curve_y, Some(&mut l.dead)),
             _ => (&mut l.curve_walk, None),
         };
-        let open = pick.open == Some(Open::Stick(k));
-        let said = match &dead {
-            Some(d) => format!("Curve {:.1}, dead zone {:.0} %", *curve, **d * 100.0),
-            None => format!("Curve {:.1}", *curve),
-        };
-        if line(ui, ui.available_width() - 2.6 * UNIT, &said, Some(open), false).clicked() {
-            pick.open = if open { None } else { Some(Open::Stick(k)) };
-        }
-        if !open {
-            continue;
-        }
-        changed |= dropdown(ui, |ui| {
-            ui.horizontal(|ui| {
-                let shown = (*curve, dead.as_deref().copied().unwrap_or(0.0));
-                tune::curve(ui, 6.0 * UNIT, |v| stick_ask(-v, shown.0, shown.1), false, None);
-                ui.add_space(UNIT);
-                ui.vertical(|ui| {
-                    let mut moved = row(ui, "Curve", "1 as far as it is pushed; more, softer round its middle.", |ui| bar64(ui, curve, [0.5, 4.0, 0.1], |v| format!("{v:.1}")));
-                    if let Some(d) = dead {
-                        moved |= row(ui, "Dead zone", "How far round its middle the right stick does nothing, of its way: a stick at rest is never quite in its middle.", |ui| {
-                            bar64(ui, d, [0.0, 0.4, 0.01], |v| format!("{:.0} %", v * 100.0))
-                        });
-                    }
-                    moved
-                })
-                .inner
-            })
-            .inner
-        });
+        changed |= block(ui, seek, *named, &[], |ui| stick(ui, pick, k, curve, dead));
     }
     changed
 }
 
+/// A stick's line, opened below it: its curve drawn, its curve and its dead zone.
+fn stick(ui: &mut Ui, pick: &mut Pick, k: usize, curve: &mut f64, dead: Option<&mut f64>) -> bool {
+    let open = pick.open == Some(Open::Stick(k));
+    let said = match &dead {
+        Some(d) => format!("Curve {:.1}, dead zone {:.0} %", *curve, **d * 100.0),
+        None => format!("Curve {:.1}", *curve),
+    };
+    if line(ui, ui.available_width() - 2.6 * UNIT, &said, Some(open), false).clicked() {
+        pick.open = if open { None } else { Some(Open::Stick(k)) };
+    }
+    if !open {
+        return false;
+    }
+    dropdown(ui, |ui| {
+        ui.horizontal(|ui| {
+            let shown = (*curve, dead.as_deref().copied().unwrap_or(0.0));
+            tune::curve(ui, 6.0 * UNIT, |v| stick_ask(-v, shown.0, shown.1), false, None);
+            ui.add_space(UNIT);
+            ui.vertical(|ui| {
+                let mut moved = row_lit(ui, "Curve", "1 as far as it is pushed; more, softer round its middle.", false, |ui| bar64(ui, curve, [0.5, 4.0, 0.1], |v| format!("{v:.1}")));
+                if let Some(d) = dead {
+                    moved |= row_lit(ui, "Dead zone", "How far round its middle the right stick does nothing, of its way: a stick at rest is never quite in its middle.", false, |ui| {
+                        bar64(ui, d, [0.0, 0.4, 0.01], |v| format!("{:.0} %", v * 100.0))
+                    });
+                }
+                moved
+            })
+            .inner
+        })
+        .inner
+    })
+}
+
+/// Flight's own settings, by name, and what each does.
+const FLIGHT: [(&str, &str); 3] = [
+    ("Keys to full", "How long a key or a button held takes to give all of its way, and to give it back once let go: 0 at once."),
+    ("Mouse stick", "The mouse as a stick, for the axes bound to it: how far it goes from the middle of its circle to all of its way, px."),
+    ("Mouse stick returns in", "In flight, the mouse as a stick comes back to the middle by itself as the mouse rests, most of the way in this time. 0: it stays where you leave it."),
+];
+/// What each way of going and turning does, said with its ways.
+fn axis_help(axis: usize) -> String {
+    format!(
+        "Flying the jumper, {} and {}: its axes (a controller's, a stick's, a throttle's, or the mouse as a stick) and pairs of keys or buttons, one each way; the strongest wins. + Axis, then move one; + Keys, then press each way's in turn. Click an axis to tune it.",
+        WAYS[axis][0].to_lowercase(),
+        WAYS[axis][1].to_lowercase()
+    )
+}
+fn axis_bound(c: &Controls, axis: usize) -> Vec<Bound> {
+    c.binds.axes[axis]
+        .iter()
+        .flat_map(|b| match b {
+            AxisBind::Keys(m, p) => [m, p].into_iter().flatten().cloned().map(Bound::Press).collect::<Vec<_>>(),
+            AxisBind::Axis(s, _) => vec![Bound::Source(s.clone())],
+        })
+        .collect()
+}
+fn button_bound(c: &Controls, button: usize) -> Vec<Bound> {
+    c.binds.buttons[button].iter().cloned().map(Bound::Press).collect()
+}
+
 /// Flight (today's "Flight"): keys to full, the mouse as a stick; each way of going and turning, each of the jumper's buttons; all back to the game's.
-fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick) -> bool {
-    if !look::section(ui, "Flight", &mut pick.parts[3]) {
+fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
+    // (Its reverse only once a throttle has its full range one way, as today's.)
+    let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
+    let buttons: Vec<usize> = (0..BUTTONS.len()).filter(|b| *b != sim::binds::REVERSE || full).collect();
+    let any = FLIGHT.iter().any(|(n, _)| seek.hit(n, &[])) || (0..AXES.len()).any(|a| seek.hit(AXES[a], &axis_bound(c, a))) || buttons.iter().any(|b| seek.hit(BUTTONS[*b], &button_bound(c, *b)));
+    if !part(ui, pick, seek, 3, "Flight", any) {
         return false;
     }
     let b = &mut c.binds;
-    let mut changed = row(ui, "Keys to full", "How long a key or a button held takes to give all of its way, and to give it back once let go: 0 at once.", |ui| {
-        bar64(ui, &mut b.ramp, [0.0, 1.0, 0.05], |v| format!("{v:.2} s"))
-    });
-    changed |= row(ui, "Mouse stick", "The mouse as a stick, for the axes bound to it: how far it goes from the middle of its circle to all of its way, px.", |ui| {
-        bar64(ui, &mut b.mouse, [50.0, 1000.0, 10.0], |v| format!("{v:.0} px"))
-    });
-    changed |= row(ui, "Mouse stick returns in", "In flight, the mouse as a stick comes back to the middle by itself as the mouse rests, most of the way in this time. 0: it stays where you leave it.", |ui| {
-        bar64(ui, &mut b.recenter, [0.0, 5.0, 0.1], |v| if v > 0.0 { format!("{v:.1} s") } else { "Never".into() })
-    });
+    let mut changed = setting(ui, seek, FLIGHT[0].0, FLIGHT[0].1, |ui| bar64(ui, &mut b.ramp, [0.0, 1.0, 0.05], |v| format!("{v:.2} s")));
+    changed |= setting(ui, seek, FLIGHT[1].0, FLIGHT[1].1, |ui| bar64(ui, &mut b.mouse, [50.0, 1000.0, 10.0], |v| format!("{v:.0} px")));
+    changed |= setting(ui, seek, FLIGHT[2].0, FLIGHT[2].1, |ui| bar64(ui, &mut b.recenter, [0.0, 5.0, 0.1], |v| if v > 0.0 { format!("{v:.1} s") } else { "Never".into() }));
     for (axis, name) in AXES.iter().enumerate() {
-        action(ui, name, None);
-        changed |= axis_binds(ui, c, pick, axis);
+        let bound = axis_bound(c, axis);
+        changed |= block(ui, seek, (name, &axis_help(axis)), &bound, |ui| axis_binds(ui, c, pick, axis));
     }
-    // (Its reverse only once a throttle has its full range one way, as today's.)
-    let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    for (button, name) in BUTTONS.iter().enumerate().filter(|(b, _)| *b != sim::binds::REVERSE || full) {
-        action(ui, name, Some(BUTTON_HELP[button]));
-        changed |= button_binds(ui, c, pick, button);
+    for button in buttons {
+        let bound = button_bound(c, button);
+        changed |= block(ui, seek, (BUTTONS[button], BUTTON_HELP[button]), &bound, |ui| button_binds(ui, c, pick, button));
     }
     ui.add_space(0.5 * UNIT);
-    if look::button(ui, "Reset flight", true, false).clicked() {
+    if !seek.on() && look::button(ui, "Reset flight", true, false).clicked() {
         let d = Controls::default().binds;
         (c.binds.axes, c.binds.buttons, c.binds.ramp, c.binds.mouse, c.binds.recenter) = (d.axes, d.buttons, d.ramp, d.mouse, d.recenter);
         (pick.open, pick.slot, changed) = (None, None, true);

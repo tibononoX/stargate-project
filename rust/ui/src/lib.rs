@@ -279,7 +279,9 @@ impl Screens {
                 }
                 // (The galaxy's search being typed in: its keys are its own, but Esc, which empties it.)
                 let mapped = matches!(self.shown, Some(Shown::Map(_)));
-                if self.typing && (here.book.is_some() || mapped) && !(mapped && k.code() == "Escape") {
+                // (The Controls page's search too, but Esc, which goes back.)
+                let optioned = matches!(self.shown, Some(Shown::Options(_)));
+                if self.typing && (here.book.is_some() || mapped || optioned) && !((mapped || optioned) && k.code() == "Escape") {
                     continue;
                 }
                 if !self.keyed(*k) && matches!(self.shown, Some(Shown::Map(_))) {
@@ -340,7 +342,7 @@ impl Screens {
             let draws = std::mem::take(&mut self.mapped.painted);
             self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
         }
-        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_)))) && ctx.egui_wants_keyboard_input();
+        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.egui_wants_keyboard_input();
         asked.holds = self.holds();
         input_cleared(input);
         (&self.out, asked)

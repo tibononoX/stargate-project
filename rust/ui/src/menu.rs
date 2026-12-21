@@ -86,6 +86,7 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
                 if look::tab(ui, p.name(), p == *o.page).clicked() && p != *o.page {
                     *o.shown = Some(Shown::Options(p));
                     *o.pick = Pick::default();
+                    look::untold(ui);
                 }
             }
         });
@@ -101,6 +102,43 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
             });
             asked.changed |= changed;
         });
+    });
+    beside(ui, screen, r, (open, words), o);
+}
+
+/// The boxes at the right of the options, under where one is: what the setting pointed at does; on the Controls page, under it the devices.
+fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: &Options) {
+    let (left, right) = (panel.right() + 3.0 * UNIT, screen.right() - 2.5 * UNIT);
+    if right - left < 14.0 * UNIT {
+        return;
+    }
+    let said = Rect::from_min_max(pos2(left, screen.top() + 12.0 * UNIT), pos2(right, screen.top() + 30.0 * UNIT));
+    look::frame(ui, said, open);
+    let told = look::told(ui);
+    inside(ui, said.shrink2(vec2(1.6 * UNIT, 1.4 * UNIT)), words, |ui| {
+        match &told {
+            Some((name, does)) => {
+                ui.label(egui::RichText::new(name.to_uppercase()).font(look::titled(0.9)).color(look::HEADING));
+                ui.add_space(0.6 * UNIT);
+                ui.label(egui::RichText::new(does).font(look::read(1.05)).color(TEXT));
+            }
+            None => {
+                ui.label(egui::RichText::new("Point at a setting to see what it does.").font(look::read(1.0)).color(SECOND));
+            }
+        }
+    });
+    if *o.page != Page::Controls {
+        return;
+    }
+    let devices = Rect::from_min_max(pos2(left, (screen.bottom() - 30.0 * UNIT).max(said.bottom() + 2.0 * UNIT)), pos2(right, screen.bottom() - 5.0 * UNIT));
+    if devices.height() < 8.0 * UNIT {
+        return;
+    }
+    look::frame(ui, devices, open);
+    inside(ui, devices.shrink2(vec2(1.6 * UNIT, 1.4 * UNIT)), words, |ui| {
+        ui.label(egui::RichText::new("DEVICES").font(look::titled(0.9)).color(look::HEADING));
+        ui.add_space(0.6 * UNIT);
+        crate::tune::devices(ui, &o.pick.pads);
     });
 }
 

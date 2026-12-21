@@ -250,6 +250,36 @@ pub fn heading(ui: &mut Ui, text: &str) {
     ui.painter().text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), font, HEADING);
 }
 
+/// What a setting does, told as it is pointed at, for the options' box at the top right (kept till another is pointed at).
+pub fn tell(ui: &Ui, name: &str, does: &str) {
+    let key = egui::Id::NULL.with("told");
+    if ui.ctx().data(|d| d.get_temp::<(String, String)>(key)).is_none_or(|(n, _)| n != name) {
+        ui.ctx().data_mut(|d| d.insert_temp(key, (name.to_string(), does.to_string())));
+    }
+}
+/// What was last told; none, nothing yet (or since it was `untold`).
+pub fn told(ui: &Ui) -> Option<(String, String)> {
+    ui.ctx().data(|d| d.get_temp(egui::Id::NULL.with("told")))
+}
+pub fn untold(ui: &Ui) {
+    ui.ctx().data_mut(|d| d.remove::<(String, String)>(egui::Id::NULL.with("told")));
+}
+/// A setting's place laid out in `r`: marked behind (the shape kept for it, `behind`) if it is `lit`, lit too while pointed at, then told.
+pub fn marked(ui: &Ui, behind: egui::layers::ShapeIdx, r: Rect, lit: bool, name: &str, does: &str) {
+    let pointed = ui.rect_contains_pointer(r);
+    if lit || pointed {
+        let fill = faded(LINE, if lit { 0.16 } else { 0.07 });
+        let mut shapes = vec![Shape::rect_filled(r.expand2(vec2(0.3 * UNIT, 0.1 * UNIT)), 0.0, fill)];
+        if lit {
+            shapes.push(Shape::line_segment([pos2(r.left() - 0.3 * UNIT, r.top()), pos2(r.left() - 0.3 * UNIT, r.bottom())], Stroke::new(2.0, CYAN)));
+        }
+        ui.painter().set(behind, Shape::Vec(shapes));
+    }
+    if pointed {
+        tell(ui, name, does);
+    }
+}
+
 /// A heading that opens and shuts what is under it: the lime square, its words, a chevron at its right, a faint line under it. Gives whether it is open.
 pub fn section(ui: &mut Ui, text: &str, open: &mut bool) -> bool {
     ui.add_space(0.25 * UNIT);
