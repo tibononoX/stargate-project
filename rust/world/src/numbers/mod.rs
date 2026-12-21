@@ -91,7 +91,8 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
 /// The same, its trees known.
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_ {
     let (own, elders) = tree_rows(trees);
-    let radius = world.body.radius_km * 1000.0;
+    // (Its map's sphere: a small moon's at its lowest place, `map::rock`; any other world's its own.)
+    let radius = map.radius_km * 1000.0;
     let cells = cells_of(radius);
     let angle = PI / 2.0 / cells;
     let locked = world.env.day.locked.is_some();

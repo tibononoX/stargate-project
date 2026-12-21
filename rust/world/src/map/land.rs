@@ -123,10 +123,13 @@ impl Raw {
             (shape.raw as f32, shape.mount as f32, shape.crust as f32, if arc || rift { VENTS } else { 0 }, sunk)
         });
         // (On a world of plates, only those on its continents: its sea floors are too young to keep any so big.)
-        let mut big_ones = map_craters(&crater_world(craters), &g.turns, g.radius_km);
+        let world = crater_world(craters);
+        let mut big_ones = map_craters(&world, &g.turns, g.radius_km);
         big_ones.retain(|v| !crust.plated() || crust.crust[cell_of(v.at, grid.size)] > 0.5);
-        if g.rock.is_some() {
-            big_ones.clear();
+        // (A small moon's are its own, from as wide as its lattices' widest on: so much of its sphere's radius, at its lowest place.)
+        if let Some(rock) = &g.rock {
+            let lowest = shapes.iter().fold(f64::MAX, |l, s| l.min(f64::from(s.0)));
+            big_ones = rock.craters_on(big.seed, &world, (rock.radius + lowest) / 1000.0);
         }
         let mut out = Raw {
             raw: shapes.iter().map(|s| s.0).collect(),

@@ -24,7 +24,7 @@ In: a point, a step from the eye, m; how mountainous and how cut its country is;
 
 - Some 23 lattices of random values, each cell's size its own, each turned its own way so that none shows. Those finer than `px` are left out.
 - Each size is held by the slope of the larger ones: steep land is not made rough twice.
-- Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean.
+- Craters: in each cell of seven lattices at most one, as many and as wide as its world's age and air allow; they wear, the young ones keep their rays. Those all too small to see give their mean. On a small moon, none as wide as 0.07 of its sphere's radius (`widest_`): those are its map's ([its plates and its sea](plates-and-sea.md)).
 - A lattice's cell and place are told from the eye in whole numbers (`Lattices`), so that the card's 32 bits hold anywhere on the planet.
 
 ## What is modular

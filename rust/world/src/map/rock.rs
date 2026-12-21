@@ -4,6 +4,8 @@ use base::stream::Stream;
 use base::sums::{cbrt, cos, exp, sqrt};
 
 use super::climate::sunward_of;
+use super::craters::{CraterSurface, CraterWorld, craters_over, worn_of, young_share};
+use super::volcanoes::{Kind, State, Volcano};
 use super::ways::{V3, dot, unit};
 
 /// Under so much of radius, m, a moon is a rock: no plates, air, water nor climate shape it.
@@ -11,6 +13,11 @@ pub const ROCK_UNDER: f64 = 300_000.0;
 /// From so small, m, its shape is as lumpy as a rock's gets (Phobos, 11 km; Deimos, 6 km); as round as a ball by `ROCK_UNDER`.
 const LUMPIEST: f64 = 20_000.0;
 pub const LUMPS: usize = 8;
+/// Its craters from so wide on (a share of its sphere's radius) are its map's, the largest nine tenths of its radius (a Stickney); finer, its land's
+/// lattices' (`craters.wgsl`, `widest_`).
+pub const CRATERS_FROM: f64 = 0.07;
+/// No more than so many on its map (each a test wherever its ground is asked for).
+const MOST_CRATERS: f64 = 260.0;
 
 /// A broad lump: its middle's way; how wide, as the rule reads it (1 over 1 less the cosine of its width, radians); how high over its radius (a share of it,
 /// below none).
@@ -28,6 +35,15 @@ pub struct RockShape {
     pub axes: V3,
     pub lumps: [Lump; LUMPS],
     pub meridian: [f64; 2],
+}
+
+/// One of its craters as its stream draws it: its middle's way, in its own ways; how wide, km; whether young, else how worn (1 as made).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drawn {
+    pub way: V3,
+    pub wide: f64,
+    pub young: bool,
+    pub worn: f64,
 }
 
 /// A way on the sphere, even over it, from two draws.
@@ -55,6 +71,60 @@ impl RockShape {
         });
         let m = sunward_of(seed);
         RockShape { radius, axes, lumps, meridian: [m[0], m[2]] }
+    }
+    /// Its craters, the widest first (today's `rockShape`, its stream on after its lumps): as many as its surface makes over its area from `from` km wide
+    /// to nine tenths of its radius, `MOST_CRATERS` at most; each as wide as their counts fall with width, its way, young or worn.
+    pub fn craters(&self, seed: u32, s: CraterSurface, from: f64) -> Vec<Drawn> {
+        let mut random = Stream::new(seed, 77);
+        for _ in 0..2 + 4 * LUMPS {
+            random.share();
+        }
+        let km = self.radius / 1000.0;
+        let (lo, hi) = (from, 0.9 * km);
+        let over = |d: f64| craters_over(d, s);
+        let count = MOST_CRATERS.min((4.0 * core::f64::consts::PI * km * km * over(lo) + random.share()).floor());
+        let mut sizes: Vec<f64> = (0..count as usize)
+            .map(|_| {
+                let target = random.share() * over(lo);
+                if target <= over(hi) {
+                    return hi;
+                }
+                let (mut a, mut z) = (base::sums::log(lo), base::sums::log(hi));
+                for _ in 0..40 {
+                    let m = (a + z) / 2.0;
+                    if over(exp(m)) > target { a = m } else { z = m }
+                }
+                exp((a + z) / 2.0)
+            })
+            .collect();
+        sizes.sort_by(|x, y| y.total_cmp(x));
+        sizes
+            .into_iter()
+            .map(|wide| {
+                let way = way_of(random.share(), random.share());
+                let young = random.share() < young_share(wide, s);
+                Drawn { way, wide, young, worn: if young { 1.0 } else { worn_of(random.share()) } }
+            })
+            .collect()
+    }
+    /// Its craters as its map lays them (`Volcano::rise`), from `CRATERS_FROM` of its sphere's radius (km) on, by its world's crater rule.
+    pub fn craters_on(&self, seed: u32, w: &CraterWorld, sphere_km: f64) -> Vec<Volcano> {
+        if w.rate <= 0.0 || w.old <= 0.0 {
+            return Vec::new();
+        }
+        let km = self.radius / 1000.0;
+        let laid = |c: Drawn| {
+            let (deep, high, complex) = w.depths_of(c.wide, c.worn);
+            let radius = c.wide / 2.0 / km;
+            let kind = if complex { Kind::Basin } else { Kind::Impact };
+            Volcano { at: self.on_map(c.way), kind, wide: 2.0 * radius, high, crater: radius, deep, age: if c.young { 0.0 } else { 1.0 }, state: State::Extinct, chain: -1 }
+        };
+        self.craters(seed, CraterSurface { age: w.old, rate: w.rate }, CRATERS_FROM * sphere_km).into_iter().map(laid).collect()
+    }
+    /// A way of its own on its map.
+    pub fn on_map(&self, o: V3) -> V3 {
+        let [m0, m2] = self.meridian;
+        [o[0] * m0 + o[1] * m2, o[2], o[0] * m2 - o[1] * m0]
     }
     /// A way of its map in its own ways.
     pub fn own(&self, d: V3) -> V3 {
