@@ -52,6 +52,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: in the jumper's seats it is not flown from, the view turned only while Left Alt was held or after a tap; now the mouse looks round there always, its key the pilots' alone · *video 4, 0:23 to 0:31, mended 2026-12-22*
 - [x] The Rust game: the jumper's cabin white at night, its lamps far too bright: they were drawn full, not dimmed by the dark outside, and the eye not metered by the cabin; now both as today's · *video 4, 0:08 to 0:33, mended 2026-12-22*
 - [x] The Rust game: sat in the jumper's pilot's seat, the view far too low: 0.83 m over its floor, some 0.5 m under his eyes; now from his posed eyes, 1.33 m over it, as today's · *video 3, 0:52, mended 2026-12-21*
 - [x] The Rust game: in the jumper, its floor slippery and the player going through it: his body's feet were put on the land some 0.65 m under its cabin's floor, which the rules' walker stood on; now on its floors · *video 3, 0:33 to 0:47, mended 2026-12-21*
