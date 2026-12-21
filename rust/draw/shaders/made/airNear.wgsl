@@ -17,7 +17,7 @@ fn airAt(at: vec3f, way: vec3f, off: f32, mist: f32, through: ptr<function, vec3
   let thick: vec3f = select(fr.u_hazeHigh * (e0 - exp(-h1 / fr.u_hazeHigh)) / (h1 - h0), e0, abs(h1 - h0) < 1.0);
   let low: f32 = select(0.0, mist * exp(-max(0.0, at.y + 110.0) / 120.0), fr.u_hazeGas.z > 0.0);
   let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;
-  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;
+  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;
   let weather: vec2f = mistAlong(off, h1 - h0);
   let all_: vec3f = clear + weather.x + weather.y;
   *through = exp(-all_);

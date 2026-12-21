@@ -155,7 +155,7 @@ impl Sky {
     }
     fn metered(&self, h: &Hour, eye: &Eye, table: &SkyLight, read: &Read, round: &Round, mu: f64) -> Here {
         debug_assert!(read.sky.is_finite());
-        let (a, e, high) = (&self.air, self.exposure, (eye.y / self.radius).max(0.0));
+        let (a, e, high) = (self.air_now(), self.exposure, (eye.y / self.radius).max(0.0));
         let left = |high: f64, sine: f64| self.by_star(sun_left(a, high, sine));
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);

@@ -6,7 +6,7 @@ use std::f64::consts::PI;
 
 use base::sums::exp;
 use rules::environment::seeded_planet;
-use rules::light::air::{AirLayers, air_layers, densities, sun_left, takes_at};
+use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, densities, sun_left, takes_at};
 use rules::light::atmosphere::EARTH_DAY;
 use rules::light::sky_light::{Many, many_table};
 
@@ -82,27 +82,32 @@ fn a_seed_s_air_from_above_is_told() {
     for seed in [3000, 114, 41, 6] {
         let env = seeded_planet(seed);
         let planet = rules::system::star_system(&env, seed).planet;
-        let a = air_layers(&env, planet.scale_height * 1000.0, planet.radius_km * 1000.0);
-        let many = many_table(&a);
-        let (air, o) = (&env.atmosphere, rules::light::atmosphere::optics(&env.atmosphere));
+        let air = &env.atmosphere;
         let three = |v: V3| format!("{:.3} {:.3} {:.3}", v[0], v[1], v[2]);
-        println!(
-            "{seed}: {} bar, dust {}, haze {}; straight up its gas scatters {}, its dust {}, its haze {}",
-            air.pressure,
-            air.dust,
-            air.haze,
-            three(o.rayleigh),
-            three(o.dust),
-            three(o.haze)
-        );
-        for (sun, hour) in [(1.0, "overhead"), (0.174, "10 degrees up")] {
-            let (all, once, thr) = down_from(&a, &many, 400_000.0, sun, planet.radius_km * 1000.0);
-            let lit = sun_left(&a, 0.0, sun);
-            // (A ground that sends back a tenth of its light, as woods do: what of it reaches the eye, beside the air's own.)
-            let ground: V3 = core::array::from_fn(|i| 0.1 * lit[i] * thr[i]);
-            println!("  {hour:>14}: the air's light {} (once {}); let through {}; a ground of 0.1 gives {}", three(all), three(once), three(thr), three(ground));
-            // (No air sends up more light than falls on it, nor lets through more than comes.)
-            assert!((0..3).all(|i| all[i] >= once[i] && all[i] < 1.0 && thr[i] > 0.0 && thr[i] <= 1.0), "{seed}");
+        // (Its one air, today's; and the share of its haze that lies over all of it alone, the look from high up's, part 11, B2.)
+        for (o, a, which) in [
+            (rules::light::atmosphere::optics(air), air_layers(&env, planet.scale_height * 1000.0, planet.radius_km * 1000.0), "all its haze"),
+            (rules::light::atmosphere::optics_everywhere(air), air_layers_everywhere(&env, planet.scale_height * 1000.0, planet.radius_km * 1000.0), "its haze everywhere"),
+        ] {
+            let many = many_table(&a);
+            println!(
+                "{seed}, {which}: {} bar, dust {}, haze {}; straight up its gas scatters {}, its dust {}, its haze {}",
+                air.pressure,
+                air.dust,
+                air.haze,
+                three(o.rayleigh),
+                three(o.dust),
+                three(o.haze)
+            );
+            for (sun, hour) in [(1.0, "overhead"), (0.174, "10 degrees up")] {
+                let (all, once, thr) = down_from(&a, &many, 400_000.0, sun, planet.radius_km * 1000.0);
+                let lit = sun_left(&a, 0.0, sun);
+                // (A ground that sends back a tenth of its light, as woods do: what of it reaches the eye, beside the air's own.)
+                let ground: V3 = core::array::from_fn(|i| 0.1 * lit[i] * thr[i]);
+                println!("  {hour:>14}: the air's light {} (once {}); let through {}; a ground of 0.1 gives {}", three(all), three(once), three(thr), three(ground));
+                // (No air sends up more light than falls on it, nor lets through more than comes.)
+                assert!((0..3).all(|i| all[i] >= once[i] && all[i] < 1.0 && thr[i] > 0.0 && thr[i] <= 1.0), "{seed}");
+            }
         }
     }
 }

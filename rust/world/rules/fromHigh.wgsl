@@ -27,27 +27,69 @@ fn hiddenShade(mountains: f32, sun: f32, px: f32) -> f32 {
   return select((3.535 * a + 2.181 * a * a) / (1.0 + 2.276 * a + 2.577 * a * a), 1.0, a >= 1.6);
 }
 
-// Haze by place (part 11, B2), behind the same switch: one air lies over the world, its gases, dust and haze its own; how much haze and dust there is
-// where a ray goes follows the climate there, as the Earth's does. Warm air holds more water (some 7 % more a degree, Clausius and Clapeyron's), and
-// haze grows on it where it is wet: thick and white over warm seas and wet lowland, thin over cold ground; over warm dry land, dust in its place
-// (tan). Its height is the world's own: it lies low, the peaks out of it. The world's own amounts are those of a mild, wet place (15 °C, rain
-// enough): elsewhere so many times them. Only in the far air's picture the land reads (pass_air sets airPlaced_): the sky's light, its picture and
-// the eye's metering keep the world's one air, so on foot all is as it was.
+// Haze by place (part 11, B2), behind the same switch: one air lies over the world, its gases and dust its own, and of its haze only the share that
+// is everywhere (the processor's air_layers_everywhere, by rules light/atmosphere.rs haze_everywhere: a quarter up to a haze of 0.2, the Earth's clean
+// air, some 0.045 at 550 nm on world 3000; all of it from 0.5, a Titan's, which fills its air). The rest lies low where the climate puts it, as the
+// Earth's does: a layer of 1.5 km over the sea, high plateaus and peaks out of it, as many times the share's column as the place has of it. Warm
+// air holds more water (some 7 % more a degree, Clausius and Clapeyron's), and haze grows on it where it is wet: thick over warm wet lowland (some
+// 0.3 at 550 nm in all), thin over cold or dry ground (near the share's alone), a little over the sea (its salt); over hot dry land, dust (tan, some
+// 0.3 more). On the Earth's land some 0.12 to 0.15 on the whole. In the far air's picture the land reads (pass_air sets airPlaced_) along each way;
+// in the near air on foot as it is where the eye is (nearPlaced). The sky's light, its picture and the eye's metering take the share alone.
 var<private> airPlaced_: bool = false;
+// The layer's scale height, m.
+const HAZE_LOW_: f32 = 1500.0;
+
+// The rest of the haze, so many times the share's: the card knows the share by how high the haze reaches over the gas (0.5 times up to a haze of
+// 0.2, 2 times at 0.8: air_layers), as the processor's haze_everywhere has it.
+fn hazeRest() -> f32 {
+  let lifted: f32 = clamp((fr.u_airs2.x / max(fr.u_airs.x, 1e-12) - 0.5) / 1.5, 0.0, 1.0);
+  return 1.0 / mix(0.25, 1.0, smoothstep(0.0, 0.5, lifted)) - 1.0;
+}
+
+// Over a place of the land's frame (way, from the planet's middle): the low haze's column there, so many times the share's; how many times its own
+// dust there is there.
+fn hazePlaced(way: vec3f) -> vec2f {
+  let d: vec3f = fr.u_toMap * normalize(way);
+  let m: vec4f = look_u_map(d, 0.0);
+  let k: vec4f = look_u_climate(d, 0.0);
+  let wets: f32 = m.z / max(0.02, 0.02 * m.y + k.y);
+  let vapour: f32 = exp(0.07 * (clamp(m.y, -30.0, 35.0) - 15.0));
+  let sea: f32 = smoothstep(20.0, -20.0, m.x);
+  let land: f32 = min(1.6, 0.6 * mix(0.3, 1.0, smoothstep(0.3, 1.5, wets)) * vapour);
+  let rest: f32 = hazeRest() * mix(land, 0.25 * sqrt(vapour), sea);
+  // (Dust: up to some 0.3 at 550 nm more over hot dry land, at most 9 times the world's own.)
+  let desert: f32 = (1.0 - smoothstep(0.4, 1.0, wets)) * smoothstep(5.0, 20.0, m.y) * (1.0 - 0.7 * sea);
+  let dust: f32 = fr.u_dustTakes.y * fr.u_airs.y;
+  return vec2f(rest, 1.0 + desert * min(8.0, 0.3 / max(dust, 1e-4)));
+}
+
+// How thick the low haze is so high (radii over the gate's ground), per the share's at its foot.
+fn hazeLow(high: f32) -> f32 {
+  return (fr.u_airs2.x * world_.R_ / HAZE_LOW_) * exp(-max(high * world_.R_ - fr.u_sea, -200.0) / HAZE_LOW_);
+}
 
 fn placedDensities(at: vec3f, high: f32) -> vec4f {
   var n: vec4f = densities(high);
   if (fr.u_globe.w < 1.5 || !airPlaced_) {
     return n;
   }
-  let d: vec3f = fr.u_toMap * normalize(at);
-  let m: vec4f = look_u_map(d, 0.0);
-  let k: vec4f = look_u_climate(d, 0.0);
-  let wets: f32 = m.z / max(0.02, 0.02 * m.y + k.y);
-  let vapour: f32 = exp(0.07 * (clamp(m.y, -30.0, 35.0) - 15.0));
-  n.z *= clamp(mix(0.5, 1.0, smoothstep(0.3, 1.5, wets)) * vapour, 0.25, 2.5);
-  n.y *= 1.0 + 2.0 * (1.0 - smoothstep(0.4, 1.0, wets)) * smoothstep(5.0, 20.0, m.y);
+  let p: vec2f = hazePlaced(at);
+  n.z += p.x * hazeLow(high);
+  n.y *= p.y;
   return n;
+}
+
+// The near air's, on foot: what the haze and dust where the eye is take a metre more, on the whole along a way from h0 to h1 (m over the gate's
+// ground), its dust as thick as dust is on it.
+fn nearPlaced(h0: f32, h1: f32, dust: f32) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return vec3f(0.0);
+  }
+  let p: vec2f = hazePlaced(fr.u_frame[1]);
+  let l0: f32 = hazeLow(h0 / world_.R_);
+  let l1: f32 = hazeLow(h1 / world_.R_);
+  let low: f32 = select(HAZE_LOW_ * (l0 - l1) / (h1 - h0), l0, abs(h1 - h0) < 1.0);
+  return fr.u_hazeHaze * p.x * low + fr.u_hazeDust * dust * (p.y - 1.0);
 }
 
 // Depth (part 11, B5), behind the same switch: the far air's picture (pass_air) sums each way in 16 steps where it had 8, closer together where

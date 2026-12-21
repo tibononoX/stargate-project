@@ -28,7 +28,7 @@ Their sums are today's: `made/pass_many` and so on ([today's shaders](todays-sha
 
 **Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`, `Scene::globe_kept` (its ground as another world's is kept), `Scene::bake_elsewhere` (another world's ground baked by its program), `Scene::sky_grounds` (the sky's bodies' grounds put in its places); `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`, `kept`; `FORMAT`, `SIDE`, `SMALL`, `LEAST`, `levels`), `SkyGrounds` (`new`, `put`), `mean_of` (what a ground's faces reflect on the mean), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
 
-Door sum: `4a1715d0`
+Door sum: `e9905391`
 
 ## In and out
 

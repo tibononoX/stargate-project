@@ -24,7 +24,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 
 **Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
 
-Door sum: `3bef8d04`
+Door sum: `2def3aca`
 
 ## In and out
 

@@ -52,7 +52,7 @@ impl Sky {
     /// `over_sea`: how high the ground under the eye is over the sea, m; `open`: how open the eye is (`exposure` times how far it has adapted).
     pub fn land_light(&self, h: &Hour, eye: &Eye, table: &SkyLight, over_sea: f64, open: f64) -> LandLight {
         let high = over_sea.max(0.0) / self.radius;
-        let through = |sine: f64| sun_on_land(&self.air, high, sine, self.dry);
+        let through = |sine: f64| sun_on_land(self.air_now(), high, sine, self.dry);
         // (Two lights nearer than 3° cast one shadow.)
         let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
         let sun = h.sun.at;

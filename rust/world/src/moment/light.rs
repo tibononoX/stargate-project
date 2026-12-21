@@ -48,7 +48,7 @@ impl Light {
             hour: Hour::default(),
             galaxy: None,
             crowns: None,
-            through: air_mass_table(&sky.air),
+            through: air_mass_table(sky.air_now()),
             still: None,
             northern: [0.0; 2],
             opened: Opened::default(),
@@ -57,6 +57,16 @@ impl Light {
             around: [0.2; 3],
             sky,
         })
+    }
+    /// The look from high up as the plan's part 11 has it, or today's (`Sky::from_high`); the star's light through its air made again for the air it
+    /// takes. True: that table changed, and the card's is to be told again.
+    pub fn look_from_high(&mut self, on: bool) -> bool {
+        if self.sky.from_high == on {
+            return false;
+        }
+        self.sky.from_high = on;
+        self.through = air_mass_table(self.sky.air_now());
+        true
     }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {

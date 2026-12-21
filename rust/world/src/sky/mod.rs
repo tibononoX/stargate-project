@@ -18,7 +18,7 @@ use rules::bodies::system_bodies;
 use rules::calendar::year_of;
 use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
-use rules::light::air::{AirLayers, air_layers, sun_left};
+use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
 use rules::light::atmosphere::{EARTH_DAY, optics, sky_exposure, star_color};
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
@@ -86,7 +86,10 @@ pub struct Sky {
     latitude: f64,
     facing: f64,
     longitude: f64,
+    /// Its air as one (today's); and with only the share of its haze that lies over all of it, the look from high up's (part 11, B2: the rest is laid
+    /// by place on the card, `world/rules/fromHigh.wgsl`). `air_now`: the one the sky's light, its pictures and the eye's metering take.
     pub air: AirLayers,
+    pub air_everywhere: AirLayers,
     /// Its air's own glow; the night's light on level ground.
     pub glow: Glow,
     pub night: V3,
@@ -189,6 +192,7 @@ impl Sky {
             dry: p.mapped.map.kit.no_water > 0.5,
             env: Environment { year: Some(year_of(env, facts.seed)), ..env.clone() },
             body: facts.body.clone(),
+            air_everywhere: air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius),
             air,
             glow,
             colors,
@@ -208,6 +212,10 @@ impl Sky {
             }
         }
         self.grounds = g;
+    }
+    /// Its air as the sky is drawn by: from high up, only the share of its haze that lies over all of it.
+    pub fn air_now(&self) -> &AirLayers {
+        if self.from_high { &self.air_everywhere } else { &self.air }
     }
     /// Nothing is drawn for Earth's own system: its planets are no worlds of ours.
     fn earth(&self) -> bool {

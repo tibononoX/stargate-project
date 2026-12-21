@@ -138,7 +138,7 @@ impl Running {
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some(which) = o.told.world {
             let (mut f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
-            f.over.light.sky.from_high = !o.told.old_look;
+            f.look_from_high(!o.told.old_look, &screen.card, &s);
             if o.told.keep.is_some() {
                 f.keep();
             }

@@ -108,7 +108,7 @@ fn whole_worlds_are_drawn_as_today() {
         let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
         flown.bare = true;
         // (Today's look from high up, as its pictures were taken: the game's own since 2026-12-21 is part 11's, `--old-look` the way back.)
-        flown.over.light.sky.from_high = false;
+        flown.look_from_high(false, &card, &scene);
         flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
         flown.settled(&card, &pool, &mut scene).expect("settled");
         for (edges, most, many) in [(Edges::Off, 0.2, 2e-3), (Edges::Frames, 0.35, 12e-3)] {
@@ -128,7 +128,9 @@ fn whole_worlds_are_drawn_as_today() {
 /// and a pixel's grain. A past carried to the wrong place, or kept where it should not be, would show as trails. Measured, of 255, over the bare land:
 /// 0.9 on average standing still, and the same flying. With its wood under the eye (2026-12-20), whose far trees are dots a pixel or two wide: 2.4
 /// standing still (the lone frame's dots are jagged, the smoothed ones not) and 4.4 flying, where the past is read between its points and what is a
-/// pixel fine is softened (5.2 before the past was read sharply, `pass/smooth.wgsl` `before_`); the two pictures looked at, no trail in them.
+/// pixel fine is softened (5.2 before the past was read sharply, `pass/smooth.wgsl` `before_`); the two pictures looked at, no trail in them. With the clean
+/// air and haze by place (plan part 11, B2, 2026-12-21) the woods show more of their crowns' edges through it: 2.7 to 3.1 standing still, 4.6 to 5.3
+/// flying, of their pixels over 24 2.3 % to 3.4 % and 5.6 % to 7.9 %; the difference looked at, the crowns' edges everywhere alike, no trail.
 #[test]
 fn a_moving_eye_leaves_no_trail() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -157,7 +159,7 @@ fn a_moving_eye_leaves_no_trail() {
         told.push((mean, share));
     }
     let [still, flying] = [told[0], told[1]];
-    assert!(still.0 < 3.0 && flying.0 < still.0 + 2.5 && flying.1 < still.1 + 0.045, "{told:?}");
+    assert!(still.0 < 3.5 && flying.0 < still.0 + 2.5 && flying.1 < still.1 + 0.05, "{told:?}");
 }
 
 /// Walking, the near ground is read from the rings it is kept in, painted a tile at a time as one goes: after a hundred metres of it the picture is the one

@@ -4,7 +4,7 @@ use base::num::V4;
 use base::sums::{exp, length, pow, smooth};
 use serde::{Deserialize, Serialize};
 
-use super::atmosphere::{DUST_ALBEDO, DUST_G, HAZE_ALBEDO, HAZE_G, optics};
+use super::atmosphere::{DUST_ALBEDO, DUST_G, HAZE_ALBEDO, HAZE_G, Optics, optics, optics_everywhere};
 use super::{V3, each};
 use crate::environment::{Environment, normalized_gases};
 use crate::weather::Weather;
@@ -47,8 +47,15 @@ const EMPTY_AIR_HEIGHT: f64 = 1000.0;
 
 /// `scale_height`, `radius`: m.
 pub fn air_layers(env: &Environment, scale_height: f64, radius: f64) -> AirLayers {
+    layers_of(env, &optics(&env.atmosphere), scale_height, radius)
+}
+/// The same with only the share of its haze that lies over all of it (`haze_everywhere`): the look from high up's, whose rest is laid by place.
+pub fn air_layers_everywhere(env: &Environment, scale_height: f64, radius: f64) -> AirLayers {
+    layers_of(env, &optics_everywhere(&env.atmosphere), scale_height, radius)
+}
+fn layers_of(env: &Environment, o: &Optics, scale_height: f64, radius: f64) -> AirLayers {
     let air = &env.atmosphere;
-    let (o, high) = (optics(air), scale_height.max(EMPTY_AIR_HEIGHT));
+    let high = scale_height.max(EMPTY_AIR_HEIGHT);
     let gas = high / radius;
     let dust = (DUST_HIGH + (high - DUST_HIGH) * smooth(0.1, 0.6, air.dust)) / radius;
     let haze = (high * (0.5 + 1.5 * smooth(0.2, 0.8, air.haze))) / radius;

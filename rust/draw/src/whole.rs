@@ -20,6 +20,8 @@ use crate::tables::Tables;
 /// What else a world drawn whole has on the card: its air's tables, the other planets' airs, its sky's own numbers.
 pub(crate) struct Whole {
     tables: Tables,
+    /// The star's light through its air (`Light::through`).
+    through: wgpu::Texture,
     airs: wgpu::Texture,
     pub(crate) sky: wgpu::Buffer,
     paint: Paint,
@@ -42,7 +44,8 @@ impl Scene {
         use wgpu::TextureFormat as F;
         let [wide, high] = TABLE;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
-        put("u_through", &picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.light.through)));
+        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.light.through));
+        put("u_through", &through);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
         let sky = device.create_buffer(&wgpu::BufferDescriptor {
@@ -57,8 +60,14 @@ impl Scene {
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         let rings = Rings::new(device, &self.programs, &mut self.data, &self.pictures)?;
         self.live(device, queue, o.place())?;
-        self.whole = Some(Whole { tables, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
+    }
+    /// The star's light through its air told again, its table made again (`Light::look_from_high`).
+    pub fn through_anew(&self, queue: &wgpu::Queue, o: &Over) {
+        if let Some(w) = &self.whole {
+            write(queue, &w.through, bytemuck::cast_slice(&o.light.through));
+        }
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32) -> Result<Vec<u8>, String> {

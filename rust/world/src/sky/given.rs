@@ -127,7 +127,7 @@ impl Sky {
         f.u_airs.w = smooth(5000.0, 16_000.0, eye.high) as f32;
     }
     fn give_air(&self, h: &Hour, f: &mut Frame) {
-        let a = &self.air;
+        let a = self.air_now();
         (f.u_airs.x, f.u_airs.y, f.u_airs.z) = (a.gas as f32, a.dust as f32, a.top as f32);
         f.u_airs2 = fours([a.haze, a.ozone[0], a.ozone[1], a.haze_g]);
         (f.u_gasScatters, f.u_gasTakes, f.u_ozoneTakes) = (three(a.gas_scatters), three(a.gas_takes), three(a.ozone_takes));
@@ -144,7 +144,7 @@ impl Sky {
     }
     /// The air between the eye and the land, a metre; the weather's fog and dust in it.
     fn give_haze(&self, h: &Hour, eye: &Eye, f: &mut Frame) {
-        let (a, r) = (&self.air, self.radius);
+        let (a, r) = (self.air_now(), self.radius);
         f.u_hazeHigh = three([a.gas * r, a.dust * r, a.haze * r]);
         f.u_hazeGas = three(each(|i| (a.gas_takes[i] + a.ozone_takes[i] * (a.ozone[1] / a.gas) * exp(-a.ozone[0] / a.gas)) / r));
         (f.u_hazeDust, f.u_hazeHaze) = (three(a.dust_takes.map(|c| c / r)), three(a.haze_takes.map(|c| c / r)));
@@ -161,11 +161,11 @@ impl Sky {
         for (i, s) in h.suns.iter().take(SUNS).enumerate() {
             f.u_suns[i] = four(s.at, s.radius);
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
-            let through = sun_left(&self.air, high, s.at[1]);
+            let through = sun_left(self.air_now(), high, s.at[1]);
             let by = k * (1.0 - h.overcast) * veiled(s.at[1]) * seen.glare_in_view(s.at);
             f.u_sunsGlare[i] = four(each(|c| through[c] * self.star[c] * s.light[c] * by), 0.0);
         }
-        let through = sun_left(&self.air, high, dot3(eye.up, h.heavens.sun));
+        let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
         let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * veiled(h.sun.at[1]) * seen.sun_seen * seen.glare_in_view(h.sun.at);
         f.u_glare = four(each(|c| self.star[c] * through[c] * k * h.sun.light), left);
     }

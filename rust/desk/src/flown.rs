@@ -131,6 +131,12 @@ impl Flown {
         }
         Ok(scene)
     }
+    /// The look from high up as the plan's part 11 has it, or today's (`--old-look`): its air's tables told again for it.
+    pub fn look_from_high(&mut self, on: bool, card: &Card, scene: &Scene) {
+        if self.over.light.look_from_high(on) {
+            scene.through_anew(&card.queue, &self.over);
+        }
+    }
     /// So many hours of its clock later.
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;

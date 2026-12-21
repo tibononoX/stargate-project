@@ -76,6 +76,21 @@ pub fn optics(atmosphere: &Atmosphere) -> Optics {
     Optics { rayleigh, absorb, dust, haze, extinction, pressure: p, max_path, thick, ozone: OZONE.map(|c| ozone * c) }
 }
 
+/// Of its haze, the share that lies over all of it, the rest where its climate puts it, low (plan, part 11, B2, the look from high up alone): a quarter
+/// up to a haze of 0.2 (the Earth's clean air, some 0.045 at 550 nm of world 3000's 0.18), rising to all of it at 0.5, a Titan's, which fills its air.
+/// By how high its haze reaches over its gas (`air_layers`), which the card knows too (`world/rules/fromHigh.wgsl`, `hazeRest`).
+pub fn haze_everywhere(haze: f64) -> f64 {
+    0.25 + 0.75 * smooth(0.0, 0.5, smooth(0.2, 0.8, haze))
+}
+/// The same of the air where its haze is that share of it.
+pub fn optics_everywhere(atmosphere: &Atmosphere) -> Optics {
+    let mut o = optics(atmosphere);
+    let share = haze_everywhere(atmosphere.haze);
+    o.extinction = each(|c| o.extinction[c] - o.haze[c] * (1.0 - share));
+    o.haze = o.haze.map(|c| c * share);
+    o
+}
+
 /// How many times its air straight up a way so high crosses, degrees (Kasten and Young).
 pub fn air_mass(altitude: f64) -> f64 {
     let a = altitude.max(0.0);

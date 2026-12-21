@@ -40,7 +40,7 @@ const HIGH = [
   ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, ',
    '\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), select(tableLean(high - y), '],
   [', &through, &light);\n  o = vec4f(select(light', ', fr.u_globe.w < 1.5), &through, &light);\n  o = vec4f(select(light'],
-  // (Haze by place, B2, in that picture alone: the sky's light, its picture and the eye's metering keep one air.)
+  // (Haze by place, B2, along the ways of that picture; the sky's light, its picture and the eye's metering take the share everywhere alone.)
   ['\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),',
    '\n  airPlaced_ = true;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),'],
   // (One air from outside to inside, B6: the near air, while one flies, the far air's sum.)
@@ -49,6 +49,8 @@ const HIGH = [
    '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);'],
   ['  return vec4f(own * (1.0 - (*through)) + glareAt(',
    '  var own_: vec3f = own * (1.0 - (*through));\n  airWhole(at, way, off, weather, lowMist_, behind, through, &own_);\n  return vec4f(own_ + glareAt('],
+  // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
+  ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

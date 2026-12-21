@@ -26,6 +26,8 @@ In: the air's pictures (how the sky looks, what it lets through: [a world on the
 
 `air`: a picture of 96 ways round, 64 distances, 20 heights, twice (the light, what is let through), drawn again only as the eye climbs; from 700 m up, or, with the look from high up (the game's own since 2026-12-21, the owner's words; `--old-look` the way back), whenever one flies, where the land's air is then read from it alone (plan part 11, B6: `world/rules/fromHigh.wgsl`). `sky`: where no land is, into the land's own picture, one sample a pixel.
 
+Haze by place (plan part 11, B2; the owner, 2026-12-21: "Do 1 & 2 right now"), with the look from high up alone: the sky's light, its picture, the star's light through the air and the eye's metering take an air with only the share of its haze that is everywhere (`Sky::air_now`, `rules` `haze_everywhere`: a quarter up to a haze of 0.2, all of it from 0.5, a Titan's), world 3000's some 0.045 at 550 nm of 0.18, the Earth's clean air (straight down from 400 km it adds 0.026 0.054 0.117 and lets through 85 % 81 % 70 %; the Earth's 0.026 0.051 0.110). The rest lies low where the climate puts it, a layer of 1.5 km over the sea (`fromHigh.wgsl` `hazePlaced`): along each way of the far air's picture, and in the near air on foot as it is where the eye is (`nearPlaced`). World 3000 at 550 nm: 0.14 over its land on the whole, 0.12 over its sea, its hot dry land's dust up to 0.4; at the gate (1,190 m, 22 °C, wet) 0.11, where the one air had 0.22. `light::Light::look_from_high` makes the star's table again when the look is changed; the card's is told again (`Scene::through_anew`).
+
 ## What is modular
 
 A world with no air takes `no_air.wgsl` in the place of both its modules: `programs.txt`.
