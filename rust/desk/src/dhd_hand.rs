@@ -14,6 +14,15 @@ pub struct Pointer {
     pub clicks: u32,
 }
 
+/// The eye's own axes on the chart, right, up and back, from its yaw, pitch and roll (today's camera: `sim::dhd_use::way_at`). Not the
+/// moment's `Seen::axes`: those are the chart's own there, whichever way one looks.
+pub fn view_axes(at: &world::moment::At) -> [[f64; 3]; 3] {
+    let (sa, ca, s, c, sr, cr) = (at.yaw.sin(), at.yaw.cos(), at.pitch.sin(), at.pitch.cos(), at.roll.sin(), at.roll.cos());
+    let (right, up) = ([ca, 0.0, -sa], [-sa * s, c, -ca * s]);
+    let rolled = |a: f64, b: f64| -> [f64; 3] { core::array::from_fn(|k| a * right[k] + b * up[k]) };
+    [rolled(cr, -sr), rolled(sr, cr), [sa * c, s, ca * c]]
+}
+
 #[derive(Default)]
 pub struct Hand {
     used: Use,
@@ -152,5 +161,50 @@ mod tests {
         h.beat(&told(0.0, true, true, feet), 0.0, &keys, |_| panic!("nothing pressed"));
         h.beat(&told(50.0, false, false, feet), 0.0, &keys, |_| panic!("nothing pressed"));
         assert!(h.over.is_none() && !h.frees_mouse());
+    }
+}
+
+#[cfg(test)]
+mod axes {
+    use super::view_axes;
+    use world::moment::At;
+
+    fn at(yaw: f64, pitch: f64) -> At {
+        At { up: [0.0, 1.0, 0.0], y: 1.7, yaw, pitch, roll: 0.0 }
+    }
+
+    #[test]
+    fn the_eyes_axes_turn_with_it_as_todays_camera_has_them() {
+        let size = sim::dhd_use::Size { w: 1600.0, h: 900.0 };
+        for (yaw, pitch) in [(0.0, 0.0), (1.2, 0.3), (-2.5, -0.4), (3.0, 0.8)] {
+            let [right, up, back] = view_axes(&at(yaw, pitch));
+            let eye = sim::dhd_use::Eye { x: 0.0, y: 0.0, z: 0.0, pitch, yaw, level: 0.5, roll: 0.0 };
+            let ahead = sim::dhd_use::way_at(&eye, 800.0, size, 800.0, 450.0);
+            let aside = sim::dhd_use::way_at(&eye, 800.0, size, 1600.0, 450.0);
+            let above = sim::dhd_use::way_at(&eye, 800.0, size, 800.0, 0.0);
+            for k in 0..3 {
+                assert!((ahead[k] + back[k]).abs() < 1e-9, "{yaw} {pitch}: back");
+                assert!((aside[k] - ahead[k] - right[k]).abs() < 1e-9, "{yaw} {pitch}: right");
+                assert!((above[k] - ahead[k] - 0.5625 * up[k]).abs() < 1e-9, "{yaw} {pitch}: up");
+            }
+        }
+    }
+
+    #[test]
+    fn a_thing_parked_stays_where_it_is_as_the_eye_turns() {
+        // (The jumper parked some 10 m off: turned to it, it is in the middle of the view; turned away, behind; turned a quarter, to the side.)
+        let thing = [7.0, 0.0, -7.0];
+        let seen = |yaw: f64| {
+            let [right, up, back] = view_axes(&at(yaw, 0.0));
+            let d = |a: [f64; 3]| a[0] * thing[0] + a[1] * thing[1] + a[2] * thing[2];
+            (d(right), d(up), -d(back))
+        };
+        let facing = -std::f64::consts::FRAC_PI_4;
+        let (x, _, ahead) = seen(facing);
+        assert!(x.abs() < 1e-9 && ahead > 9.8, "faced: {x} {ahead}");
+        let (_, _, ahead) = seen(facing + std::f64::consts::PI);
+        assert!(ahead < -9.8, "turned away: {ahead}");
+        let (x, _, _) = seen(facing + std::f64::consts::FRAC_PI_2);
+        assert!(x > 9.8, "turned left, it is on the right: {x}");
     }
 }

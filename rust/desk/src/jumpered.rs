@@ -9,7 +9,7 @@ use crate::shipped::Seen;
 
 impl crate::flown::Flown {
     /// The jumper this frame, where there is one on this world's chart.
-    pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, card: &Card, scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) -> Result<(), String> {
+    pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
         let Some(p) = &self.ship else { return Ok(()) };
         let b = &p.flying.ship;
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
@@ -20,9 +20,8 @@ impl crate::flown::Flown {
         let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());
-        let frame = chart.frame(at.up);
         let size = scene.size();
-        let eye = Seen { eye: [ex, at.y, ez], axes: seen.axes.map(|a| core::array::from_fn(|k| frame[k][0] * a[0] + frame[k][1] * a[1] + frame[k][2] * a[2])), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
+        let eye = Seen { eye: [ex, at.y, ez], axes: crate::dhd_hand::view_axes(at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
         let map = self.over.suns.draws[0].as_ref().filter(|d| d.shines).map(|d| d.see);
         shipped.beat(card, scene, (&parked, &look), three(f.u_sunTo), &lit, map.as_ref(), Some(&eye))
     }

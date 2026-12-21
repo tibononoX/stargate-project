@@ -41,7 +41,7 @@ impl crate::flown::Flown {
                 gated.dhd_high = ground.high_at(&place, squares, [forms::dhd::told::SPOT[0], forms::dhd::told::SPOT[1]]);
             }
         }
-        let here = chart.at_gate.then(|| Seen { eye, axes: seen.axes.map(|a| core::array::from_fn(|k| frame[k][0] * a[0] + frame[k][1] * a[1] + frame[k][2] * a[2])), px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
+        let here = chart.at_gate.then(|| Seen { eye, axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
         // (Its machine, a frame on: what the gate and its DHD show of it.)
         let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::new(which.seed, self.dialled));
         if let Some(dhd) = &mut gated.dhd {

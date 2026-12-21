@@ -20,9 +20,9 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
 
-**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`; its last `cues`, heard by [what is heard](what-is-heard.md)), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `press_part`, `light`), `EVERY`; `desk::dhd_hand`: `Hand` (`beat`, `leave`, `frees_mouse`, `over`: the camera over the dial, `turned`: the view after the mouse; its `pointer`), `Told`, `Pointer`; `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
+**Door**: `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`; its last `cues`, heard by [what is heard](what-is-heard.md)), `BOOK`, `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `press_part`, `light`), `EVERY`; `desk::dhd_hand`: `Hand` (`beat`, `leave`, `frees_mouse`, `over`: the camera over the dial, `turned`: the view after the mouse; its `pointer`), `Told`, `Pointer`, `view_axes` (the eye's own right, up and back from its yaw, pitch and roll: what the jumper, the kawoosh and the horizon are drawn by, not the moment's `Seen::axes`, the chart's own); `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`), `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
-Door sum: `1cd5c5cc`
+Door sum: `fb7dd77c`
 
 ## In and out
 
