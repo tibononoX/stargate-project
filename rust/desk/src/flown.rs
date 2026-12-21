@@ -70,6 +70,10 @@ pub struct Flown {
     pub bare: bool,
     /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
     pub crowns_told: bool,
+    /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
+    pub motion: f64,
+    /// How fine the land is drawn, as the player's graphics set it.
+    detail: Detail,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -96,12 +100,48 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, whole: false, bare: false, crowns_told: false }, scene))
+        Ok((
+            Flown {
+                gated: None,
+                dialled: from.dialled,
+                uses: false,
+                made,
+                over,
+                at,
+                walks: false,
+                walking: Default::default(),
+                paced: Default::default(),
+                ship: None,
+                shipped: None,
+                chased: None,
+                boarding: None,
+                seated: false,
+                controls: Default::default(),
+                others: Default::default(),
+                trip: Default::default(),
+                screen: window.1,
+                trust,
+                wide,
+                when,
+                pace: from.pace,
+                still,
+                moment,
+                began,
+                last,
+                forest,
+                whole: false,
+                bare: false,
+                crowns_told: false,
+                motion: 1.0,
+                detail: Detail::default(),
+            },
+            scene,
+        ))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
-        self.over.land = Land::new(self.over.place(), Detail::default());
+        self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         if let Some(g) = &self.over.light.galaxy {
@@ -112,6 +152,21 @@ impl Flown {
     /// So many hours of its clock later.
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;
+    }
+    /// Its clock's pace: so many of its seconds a second of ours (0: held).
+    pub fn paced(&mut self, pace: f64) {
+        self.pace = pace;
+    }
+    /// Its view so wide, from its left edge to its right, degrees.
+    pub fn widen(&mut self, degrees: f32) {
+        self.wide = (degrees / 2.0).to_radians().tan();
+    }
+    /// Its land drawn so fine from now on: made again round one.
+    pub fn detailed(&mut self, d: Detail) {
+        if d != self.detail {
+            self.detail = d;
+            self.over.land = Land::new(self.over.place(), d);
+        }
     }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
@@ -190,7 +245,14 @@ impl Flown {
                 p.beat(card, scene, here, behind)?;
             }
             self.uses = false;
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, &self.over.under.chart, &seen), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat(
+                (card, scene, pool),
+                (&place, squares),
+                (&self.at, &self.over.under.chart, &seen),
+                (focal, self.high()),
+                year,
+                (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()),
+            );
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns = Some(c);
@@ -237,7 +299,12 @@ impl Flown {
                 std::thread::sleep(Duration::from_millis(5));
             }
             let waits = afield
-                || !there || self.made.waits() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none() || self.over.back.ground.is_none();
+                || !there
+                || self.made.waits()
+                || self.over.land.waiting() > 0
+                || self.over.back.light.is_none()
+                || self.over.back.read.is_none()
+                || self.over.back.ground.is_none();
             still = if waits { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 return Err(format!("{} pieces still wait", self.over.land.waiting()));

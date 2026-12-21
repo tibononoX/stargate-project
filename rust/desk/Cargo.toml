@@ -18,6 +18,7 @@ packet = { path = "../packet" }
 rules = { path = "../rules" }
 sim = { path = "../sim" }
 wgpu.workspace = true
+ui = { path = "../ui" }
 winit = "0.30"
 world = { path = "../world" }
 pollster = "0.4"

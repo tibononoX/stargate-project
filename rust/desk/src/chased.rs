@@ -17,10 +17,12 @@ pub struct Chased {
     far: f64,
     idle: f64,
     chase: Option<Follow>,
+    /// How much the view moves with the jumper, the player's comfort: 1 as the game has it, 0 rigid.
+    pub motion: f64,
 }
 impl Default for Chased {
     fn default() -> Chased {
-        Chased { orbit: [0.0, ORBIT_PITCH], far: FAR, idle: 9.0, chase: None }
+        Chased { orbit: [0.0, ORBIT_PITCH], far: FAR, idle: 9.0, chase: None, motion: 1.0 }
     }
 }
 impl Chased {
@@ -36,7 +38,7 @@ impl Chased {
         } else {
             (self.orbit, self.idle) = ([head[0], ORBIT_PITCH + head[1]], 0.0);
         }
-        let c = followed(self.chase.as_ref(), b, round_and_down(self.orbit[0], self.orbit[1]), p.gravity(), dt, &CHASE, 1.0);
+        let c = followed(self.chase.as_ref(), b, round_and_down(self.orbit[0], self.orbit[1]), p.gravity(), dt, &CHASE, self.motion);
         let [port, _, nose] = ways_in(c.q);
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER, 0.0]);

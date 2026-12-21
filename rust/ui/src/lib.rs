@@ -1,0 +1,354 @@
+//! The screens: the pause menu and its options, the hints in the corner, where one is, the star map, the developer's panel. Drawn in the gate
+//! room's look (docs/UI_STYLE.md) by egui, into plain lists of triangles (`packet::screens`) that `draw` lays over the frame. Told each frame what
+//! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
+pub mod controls;
+mod dev;
+pub mod look;
+mod map;
+mod menu;
+mod pages;
+mod pick;
+pub mod settings;
+mod shapes;
+pub mod stored;
+
+use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
+use packet::screens::Shapes;
+use sim::binds::Key;
+
+pub use map::{Body, Chart, Galaxy, Level as MapLevel, Map};
+pub use settings::Settings;
+
+/// What the window did since the last frame. Emptied by `Screens::frame`.
+#[derive(Clone, Debug, Default)]
+pub struct Input {
+    pub size: [u32; 2],
+    /// Seconds since the program began.
+    pub time: f64,
+    /// Where the pointer is, px from the window's top left; none, out of it.
+    pub pointer: Option<[f32; 2]>,
+    /// Its buttons pressed (true) or let go: 0 the left, 1 the right.
+    pub clicks: Vec<(usize, bool)>,
+    /// The wheel turned, lines.
+    pub wheel: f32,
+    /// Keys pressed (true) or let go, by their place on the keyboard.
+    pub keys: Vec<(Key, bool)>,
+    /// What was typed.
+    pub text: String,
+    /// A controller's buttons pressed, as the standard one has them.
+    pub pad: Vec<usize>,
+    /// Its sticks, -1 to 1: across and up and down, the left, then the right.
+    pub sticks: [f32; 4],
+    /// How far the mouse moved, px.
+    pub moved: [f64; 2],
+}
+
+/// Where one is and what is to be shown of it.
+#[derive(Clone, Debug, Default)]
+pub struct Here {
+    /// Its world's name.
+    pub world: String,
+    /// The hour there, 0 to 24.
+    pub hour: Option<f64>,
+    /// Its latitude and longitude, degrees, and how high, m; none in space.
+    pub on: Option<[f64; 3]>,
+    /// What the keys do here, at this moment: a key's name, what it does.
+    pub hints: Vec<(String, &'static str)>,
+    /// What the star map shows; none, no map yet.
+    pub map: Option<Map>,
+    /// The developer's panel's figures, a line each; none in a game for players.
+    pub dev: Option<Vec<String>>,
+}
+
+/// What the screens ask of the game this frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Asked {
+    pub quit: bool,
+    /// The settings changed: to be put to work, and written.
+    pub changed: bool,
+    /// A screen is open: the keys and the mouse are its own, not play's.
+    pub holds: bool,
+    /// The hour where one is set, 0 to 24.
+    pub hour: Option<f64>,
+    /// The developer's panel's buttons pressed.
+    pub dev: Vec<dev::Do>,
+}
+pub use dev::Do;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Game,
+    Graphics,
+    Sound,
+    Controls,
+}
+impl Page {
+    pub const ALL: [Page; 4] = [Page::Game, Page::Graphics, Page::Sound, Page::Controls];
+    pub fn name(self) -> &'static str {
+        ["Game", "Graphics", "Sound", "Controls"][self as usize]
+    }
+}
+
+/// What is shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    Paused,
+    Options(Page),
+    Map(MapLevel),
+}
+
+/// How long a screen takes to be switched on, its words to come, to shut, a page's rows to slide in, s (UI_STYLE, "What moves").
+pub const OPENS: f64 = 0.3;
+pub const WORDS: f64 = 0.2;
+pub const SHUTS: f64 = 0.17;
+pub const SLIDES: f64 = 0.16;
+
+pub struct Screens {
+    ctx: Context,
+    pub settings: Settings,
+    /// What is open; none, the game alone.
+    pub shown: Option<Shown>,
+    /// What is drawn: what is open, or what is shutting.
+    drawn: Option<Shown>,
+    /// How far it is switched on, 0 to 1, and when that last changed, s.
+    open: f32,
+    last: f64,
+    /// When the page last changed, s.
+    paged: f64,
+    page: Page,
+    /// The developer's panel is open; it may be (a development build).
+    pub dev: (bool, bool),
+    pick: pick::Pick,
+    out: Shapes,
+    raw: RawInput,
+}
+
+impl Screens {
+    /// `dev`: whether the developer's panel may be opened.
+    pub fn new(settings: Settings, dev: bool) -> Screens {
+        let ctx = Context::default();
+        look::set(&ctx);
+        Screens {
+            ctx,
+            settings,
+            shown: None,
+            drawn: None,
+            open: 0.0,
+            last: 0.0,
+            paged: 0.0,
+            page: Page::Game,
+            dev: (false, dev),
+            pick: pick::Pick::default(),
+            out: Shapes::default(),
+            raw: RawInput::default(),
+        }
+    }
+
+    /// On another card: its pictures, the letters', are made again.
+    pub fn again(&mut self) {
+        self.ctx = Context::default();
+        look::set(&self.ctx);
+    }
+
+    /// A screen opened, or another, or none.
+    pub fn show(&mut self, s: Option<Shown>) {
+        if s.is_some() {
+            self.drawn = s;
+        }
+        if let Some(Shown::Options(p)) = s {
+            self.page = p;
+        }
+        if s != self.shown {
+            self.paged = self.last;
+        }
+        self.shown = s;
+        self.pick = pick::Pick::default();
+    }
+
+    /// Esc, the map's key, the panel's: what they open and shut. True if the key was the screens'.
+    fn keyed(&mut self, k: Key) -> bool {
+        if self.pick.taking() {
+            return true;
+        }
+        let map = self.settings.controls.own.get(2).map(|w| Key::of(w));
+        match (self.shown, k.code()) {
+            (_, "F3") if self.dev.1 => self.dev.0 = !self.dev.0,
+            (None, "Escape") => self.show(Some(Shown::Paused)),
+            (Some(Shown::Options(_)), "Escape") => self.show(Some(Shown::Paused)),
+            (Some(_), "Escape") => self.show(None),
+            (None, _) if Some(k) == map => self.show(Some(Shown::Map(MapLevel::System))),
+            (Some(Shown::Map(_)), _) if Some(k) == map => self.show(None),
+            _ => return false,
+        }
+        true
+    }
+
+    /// The keys the game is not to see: Esc, and while a screen is open, all.
+    pub fn holds(&self) -> bool {
+        self.shown.is_some()
+    }
+    /// The pointer is over a screen (the developer's panel, while play goes on): its clicks are not play's.
+    pub fn has_pointer(&self) -> bool {
+        self.shown.is_some() || (self.dev.0 && self.ctx.is_pointer_over_egui())
+    }
+
+    /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
+    pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
+        let mut asked = Asked::default();
+        let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
+        // (A key being bound takes what is pressed, Esc and the map's key with them.)
+        let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.sticks, input.moved);
+        asked.changed |= changed;
+        if !taken {
+            for k in &pressed {
+                self.keyed(*k);
+            }
+        }
+        let dt = (input.time - self.last).clamp(0.0, 0.1);
+        self.last = input.time;
+        let still = self.settings.game.motion <= 0.0;
+        let want = if self.shown.is_some() { 1.0 } else { 0.0 };
+        self.open = if still {
+            want
+        } else if want > self.open {
+            (self.open + (dt / OPENS) as f32).min(1.0)
+        } else if want < self.open {
+            (self.open - (dt / SHUTS) as f32).max(0.0)
+        } else {
+            want
+        };
+        if self.open <= 0.0 && self.shown.is_none() {
+            self.drawn = None;
+        }
+        self.out.clear();
+        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty();
+        if !anything {
+            input_cleared(input);
+            return (&self.out, asked);
+        }
+        self.raw_from(input);
+        let raw = std::mem::take(&mut self.raw);
+        let ctx = self.ctx.clone();
+        let mut full = ctx.run_ui(raw, |ui| self.drawn_ui(ui, here, &mut asked));
+        let ppp = full.pixels_per_point;
+        let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
+        shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
+        full.textures_delta.clear();
+        asked.holds = self.holds();
+        input_cleared(input);
+        (&self.out, asked)
+    }
+
+    fn raw_from(&mut self, input: &Input) {
+        let ppp = look::pixels_per_point(input.size);
+        let r = &mut self.raw;
+        r.viewport_id = ViewportId::ROOT;
+        r.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+        r.screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(input.size[0] as f32, input.size[1] as f32) / ppp));
+        r.time = Some(input.time);
+        r.focused = true;
+        r.events.clear();
+        let at = input.pointer.map(|[x, y]| pos2(x / ppp, y / ppp));
+        match at {
+            Some(p) => r.events.push(Event::PointerMoved(p)),
+            None => r.events.push(Event::PointerGone),
+        }
+        for (b, down) in &input.clicks {
+            let button = if *b == 1 { PointerButton::Secondary } else { PointerButton::Primary };
+            r.events.push(Event::PointerButton { pos: at.unwrap_or(Pos2::ZERO), button, pressed: *down, modifiers: Modifiers::NONE });
+        }
+        if input.wheel != 0.0 {
+            r.events.push(Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: vec2(0.0, input.wheel),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        for (k, down) in &input.keys {
+            if let Some(key) = egui_key(k.code()) {
+                r.events.push(Event::Key { key, physical_key: None, pressed: *down, repeat: false, modifiers: Modifiers::NONE });
+            }
+        }
+        if !input.text.is_empty() && !self.pick.taking() {
+            r.events.push(Event::Text(input.text.clone()));
+        }
+    }
+
+    fn drawn_ui(&mut self, ui: &mut egui::Ui, here: &Here, asked: &mut Asked) {
+        let screen = ui.max_rect();
+        let words = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.open - OPENS as f32 / (OPENS + WORDS) as f32).max(0.0) * 3.0).min(1.0) };
+        let slide = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.last - self.paged) / SLIDES).clamp(0.0, 1.0) as f32 };
+        match self.drawn {
+            Some(Shown::Paused) => menu::paused(ui, screen, self.open, words, asked, &mut self.shown, &mut self.page),
+            Some(Shown::Options(_)) => {
+                let mut hour = None;
+                let mut c = menu::Options { settings: &mut self.settings, page: &mut self.page, pick: &mut self.pick, shown: &mut self.shown, hour: (here.hour, &mut hour) };
+                menu::options(ui, screen, (self.open, words, slide), &mut c, asked);
+                asked.hour = hour;
+            }
+            Some(Shown::Map(level)) => {
+                let mut l = level;
+                map::shown(ui, screen, (self.open, words), here.map.as_ref(), &mut l, &self.settings);
+                if self.shown.is_some() {
+                    self.shown = Some(Shown::Map(l));
+                }
+                self.drawn = Some(Shown::Map(l));
+            }
+            None => {}
+        }
+        if self.drawn.is_some() {
+            menu::where_one_is(ui, screen, here, &self.settings, words);
+        }
+        if self.dev.0 {
+            dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked);
+        }
+        let menu_hints: &[(&str, &str)] = match self.shown {
+            _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],
+            Some(Shown::Paused) => &[("Esc", "Resume")],
+            Some(Shown::Options(_)) => &[("Esc", "Back")],
+            Some(Shown::Map(_)) => &[("Esc", "Close the map")],
+            None => &[],
+        };
+        let mut y = screen.bottom() - 1.6 * look::UNIT;
+        let right = screen.right() - 2.0 * look::UNIT;
+        let p = ui.painter();
+        let game_hints = if self.shown.is_none() { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
+        for (k, does) in menu_hints.iter().copied().chain(game_hints) {
+            look::hint(p, pos2(right, y), k, does, 1.0);
+            y -= 2.0 * look::UNIT;
+        }
+        // (While a menu is switched on or off, it is drawn each frame.)
+        if self.drawn.is_some() {
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
+fn input_cleared(i: &mut Input) {
+    i.clicks.clear();
+    i.keys.clear();
+    i.text.clear();
+    i.pad.clear();
+    (i.wheel, i.moved) = (0.0, [0.0; 2]);
+}
+
+/// The keys a text box and the menus read, from their place on the keyboard.
+fn egui_key(code: &str) -> Option<egui::Key> {
+    use egui::Key as K;
+    Some(match code {
+        "Backspace" => K::Backspace,
+        "Delete" => K::Delete,
+        "Enter" | "NumpadEnter" => K::Enter,
+        "Tab" => K::Tab,
+        "ArrowLeft" => K::ArrowLeft,
+        "ArrowRight" => K::ArrowRight,
+        "ArrowUp" => K::ArrowUp,
+        "ArrowDown" => K::ArrowDown,
+        "Home" => K::Home,
+        "End" => K::End,
+        "Space" => K::Space,
+        _ => return None,
+    })
+}

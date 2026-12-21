@@ -21,7 +21,19 @@ impl Flown {
     /// Carried on by a test's hands: flying a free eye as fast as it is high, or on foot (up a jump, down a crouch, faster a sprint).
     pub fn go(&mut self, h: &Hands, speed: f64, s: f64) {
         for _ in 0..self.paced.beats.due(s) {
-            let a = Asked { go: h.go, fast: h.fast > 1.0, speed, walks: self.walks, yaw: self.at.yaw, pitch: self.at.pitch, foot: [h.go[0], -h.go[2]], pace: if h.fast > 1.0 { 2 } else { 1 }, jump: h.go[1] > 0.0, crouch: h.go[1] < 0.0, ..Asked::default() };
+            let a = Asked {
+                go: h.go,
+                fast: h.fast > 1.0,
+                speed,
+                walks: self.walks,
+                yaw: self.at.yaw,
+                pitch: self.at.pitch,
+                foot: [h.go[0], -h.go[2]],
+                pace: if h.fast > 1.0 { 2 } else { 1 },
+                jump: h.go[1] > 0.0,
+                crouch: h.go[1] < 0.0,
+                ..Asked::default()
+            };
             self.step(&a);
         }
     }
@@ -61,9 +73,11 @@ impl Flown {
         let moves = self.board(a, BEAT);
         self.seats(a);
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
-            let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
+            let ask =
+                Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
+            ship.motion = self.motion;
             ship.beat(&mut self.over, squares, (if self.seated { ask } else { alone }, a.throttle), self.still, BEAT);
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated.)
@@ -74,6 +88,7 @@ impl Flown {
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
+                        c.motion = self.motion;
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
                     }
                     None => ship.eye(&chart, r, a.head),
@@ -159,6 +174,7 @@ impl Flown {
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let ship = self.boarding.as_ref().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
+        self.walking.motion = self.motion;
         self.at = self.walking.step((&place, squares, &mut self.over.under), (things, ship.as_ref()), &self.at, &asked, BEAT);
     }
     /// On foot, or flying again from there.

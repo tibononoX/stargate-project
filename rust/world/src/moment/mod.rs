@@ -1,9 +1,9 @@
 //! A moment over a world, seen from a place: every number the shaders are given of it, the land's, the sky's, the light's.
 pub mod gate_foot;
 mod light;
+mod meadow;
 mod place;
 pub mod suns;
-mod meadow;
 mod things;
 mod under;
 
@@ -25,7 +25,7 @@ use crate::worlds::{Placed, Squares};
 
 pub use light::{Light, When};
 pub use place::{At, Chart, LOOKS};
-pub use under::Under;
+pub use under::{Reach, Under};
 
 /// The planet's own drawing shows from so high over the ground, m, and wholly.
 const ALOFT: [f64; 2] = [500.0, 4500.0];

@@ -34,6 +34,8 @@ pub struct Piloting {
     pub high: Option<f64>,
     bodies: Vec<space::Body>,
     grounds: Vec<(Which, GroundFrame)>,
+    /// How much the view from the cockpit moves with it, the player's comfort: 1 as the game has it, 0 rigid.
+    pub motion: f64,
 }
 impl Piloting {
     /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
@@ -48,7 +50,17 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES) }
+        Piloting {
+            flying,
+            up: chart.way([x, z], radius),
+            chart: *chart,
+            cockpit: None,
+            here: None,
+            high: Some(0.0),
+            bodies: Vec::with_capacity(sim::flying::BODIES),
+            grounds: Vec::with_capacity(sim::flying::BODIES),
+            motion: 1.0,
+        }
     }
     /// The pull where it is, m/s².
     pub fn gravity(&self) -> f64 {
@@ -86,7 +98,7 @@ impl Piloting {
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
-        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, 1.0));
+        self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, self.motion));
     }
     /// Over to another world of its system (`to`, among the bodies it was last told; `axes`: the sky's it leaves), whose frame is its own from
     /// now on: `over`, that world's, its hour told already. False: it is not in space, where alone another world takes it.
@@ -149,11 +161,25 @@ fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius:
     let scaled = |way: [f64; 3], far: f64| way.map(|c| c * far);
     bodies.push(space::Body { key: Which::Home, id: id(system.me), at: [0.0; 3], radius, mass: system.mass, sphere: system.sphere });
     bodies.push(space::Body { key: Which::Sun, id: None, at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
-    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: None, at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
+    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body {
+        key: Which::Star(i as u8),
+        id: None,
+        at: scaled(s.way, s.far),
+        radius: s.radius * s.far,
+        mass: s.mass,
+        sphere: 0.0,
+    }));
     if let (Some(g), Some(now)) = (&system.giant, &h.giant) {
         bodies.push(space::Body { key: Which::Giant, id: id(g.body), at: now.at, radius: g.radius, mass: g.mass, sphere: g.sphere });
     }
-    bodies.extend(h.planets.iter().map(|p| space::Body { key: Which::Planet(p.index as u8), id: id(p.body), at: scaled(p.way, p.far), radius: p.radius, mass: p.mass, sphere: p.sphere }));
+    bodies.extend(h.planets.iter().map(|p| space::Body {
+        key: Which::Planet(p.index as u8),
+        id: id(p.body),
+        at: scaled(p.way, p.far),
+        radius: p.radius,
+        mass: p.mass,
+        sphere: p.sphere,
+    }));
     let mut counts = [0u8; 64];
     for m in &h.moons {
         let (slot, round) = match m.of {

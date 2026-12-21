@@ -11,10 +11,8 @@ use crate::flown::Hands;
 
 /// How far a pixel of the mouse turns one's head in free view, radians (today's `LOOKS`).
 const HEAD: f64 = 0.0035;
-/// What uses what one stands by: today's own key.
-const USE_KEY: Key = Key::of("KeyF");
-/// The next way of seeing: today's own key.
-const VIEW_KEY: Key = Key::of("KeyV");
+/// What uses what one stands by, and the next way of seeing: today's own keys, till the player binds others.
+const OWN: [Key; 2] = [Key::of("KeyF"), Key::of("KeyV")];
 /// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
 /// eye and one on foot only then), and its right one; how wide the window is, px, and the tangent of half its view.
 #[derive(Clone, Debug, Default)]
@@ -35,6 +33,10 @@ pub struct Seen {
 }
 pub struct Controls {
     pub binds: Binds,
+    /// The use key, the view key.
+    pub own: [Key; 2],
+    /// How fast the mouse turns one's head and the eye, beside the game's own (1).
+    pub speed: f64,
     ramps: [f64; 6],
     throttle: Throttle,
     feet: Feet,
@@ -51,7 +53,22 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
+        Controls {
+            binds: Binds::default(),
+            own: OWN,
+            speed: 1.0,
+            ramps: [0.0; 6],
+            throttle: Throttle::default(),
+            feet: Feet::default(),
+            stick: [0.0; 2],
+            was: (0, false),
+            leave: 0.0,
+            look: LOOK_AHEAD,
+            zoom: 0.0,
+            reversed: false,
+            reversed_was: false,
+            viewed: false,
+        }
     }
 }
 impl Controls {
@@ -62,9 +79,10 @@ impl Controls {
         let (pilots, piloting) = (seen.seated, seen.seated && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;
-        let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
-        let uses = held.keys.contains(&USE_KEY);
-        let views = held.keys.contains(&VIEW_KEY);
+        let down =
+            [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
+        let uses = held.keys.contains(&self.own[0]);
+        let views = held.keys.contains(&self.own[1]);
         let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
         self.viewed = views;
         debug_assert_eq!([POWER, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
@@ -82,12 +100,12 @@ impl Controls {
         self.look = self.look.step(pilots && held_of(&b[binds::LOOK], &now), dt, false);
         let looking = pilots && self.look.free();
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
-        let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1));
+        let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
         let (mut yaw, mut pitch) = (at.yaw, at.pitch);
         if piloting && !looking {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if looking {
-            self.look = self.look.moved(mouse, HEAD / zoom_by(self.zoom));
+            self.look = self.look.moved(mouse, HEAD * self.speed / zoom_by(self.zoom));
         } else if !pilots && held.looking {
             (yaw, pitch) = (yaw - mouse[0] * each, (pitch + mouse[1] * each).clamp(-LOOKS, LOOKS));
         }
@@ -103,7 +121,22 @@ impl Controls {
         // (Seated, the walk key is not his: it is the look key by default.)
         let foot = if seen.walks && !pilots { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
-        Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [foot.x, foot.z], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does }
+        Asked {
+            go: h.go,
+            fast: h.fast > 1.0,
+            speed,
+            walks: seen.walks,
+            yaw,
+            pitch,
+            foot: [foot.x, foot.z],
+            pace,
+            jump: foot.jump,
+            crouch: foot.crouch,
+            fly: if piloting { fly } else { [0.0; 6] },
+            throttle: self.throttle.set,
+            head: [self.look.yaw, self.look.pitch],
+            does,
+        }
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
