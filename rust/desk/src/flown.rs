@@ -18,6 +18,17 @@ use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 const REACH: f64 = 4.2353;
+/// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (on the shortest
+/// year, 8 hours, every 29 s; its tiles four a frame, the land worked out at each pixel meanwhile).
+const SEASON_STEP: f64 = 1e-3;
+
+/// Whether the near ground kept is to be painted again: painted when its year stood at `was`, it stands at `now` (its share, 0 to 1).
+fn season_turned(was: Option<f64>, now: f64) -> bool {
+    was.is_some_and(|w| {
+        let d = (now - w).rem_euclid(1.0);
+        d.min(1.0 - d) > SEASON_STEP
+    })
+}
 /// What hands ask in a beat: to the right, up, ahead, each from -1 to 1; by how much faster.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -83,6 +94,8 @@ pub struct Flown {
     pub motion: f64,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
+    /// Where its year stood when the near ground kept was last painted whole again.
+    kept_season: Option<f64>,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -123,7 +136,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), parts: Vec::new(), solid: pool.into() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, parts: Vec::new(), solid: pool.into() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -243,6 +256,13 @@ impl Flown {
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        // (The near ground kept painted again as the season turns: the owner, 2026-12-21, "Phase 4 leftover (repainted as seasons), needs to be done".)
+        let season = self.over.light.hour.season;
+        if season_turned(self.kept_season, season) {
+            scene.ground_anew();
+            self.kept_season = Some(season);
+        }
+        self.kept_season.get_or_insert(season);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
@@ -339,5 +359,21 @@ impl Flown {
         self.solid.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Painted again once its year has turned by a thousandth, either way, across the year's end too; not before.
+    #[test]
+    fn the_ground_kept_is_painted_again_as_the_season_turns() {
+        assert!(!season_turned(None, 0.3));
+        assert!(!season_turned(Some(0.3), 0.3005));
+        assert!(season_turned(Some(0.3), 0.3015));
+        assert!(season_turned(Some(0.3), 0.2985));
+        assert!(!season_turned(Some(0.9998), 0.0003));
+        assert!(season_turned(Some(0.9995), 0.0010));
     }
 }

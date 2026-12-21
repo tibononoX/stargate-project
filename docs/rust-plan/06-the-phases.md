@@ -216,7 +216,7 @@ Phase 5 is done (16 h). Phase 9 holds three sub-phases, 9a, 9b and 9c, and no st
 - d. The second measure, each frame against the same drawn finest, and the three slow pops it should catch: ponds from 25 to 80 km, the tree line on ridges, relief ending at 220 km.
 - e. The five ridges' measure.
 - f. The flicker among the floes near 700 km.
-- g. The ground repainted as the season turns and when wet, the snow on the peaks seen from orbit with it (the owner, 2026-12-21: "Phase 4 leftover (repainted as seasons), needs to be done").
+- g. The ground repainted as the season turns and when wet, the snow on the peaks seen from orbit with it (the owner, 2026-12-21: "Phase 4 leftover (repainted as seasons), needs to be done"). **Done for the season, 2026-12-21**: the near ground kept is painted again whole once its year has turned by a thousandth (`desk/src/flown.rs`, `SEASON_STEP`). The rest already followed the season: one's own world from orbit is its land drawn live, its snow by the temperature its season gives (`seasonC_`), and the ground from afar, painted in its summer, lays its snow and its covers' tones by the season now, each frame (`Tones::turned`, `u_turned`, `globe.wgsl`). When wet: with the weather, which is not moved yet.
 - h. `surface.ts`'s two gains in the one land shader every world is baked with (the item "to do after the culling" above).
 - i. Mountains lit and shaded from afar: the relief reaching the light at that distance, ranges with a sunlit and a shaded side from orbit (the owner, 2026-12-21, on the picture from 400 km: "add them to 9b"; an ISS photo the target).
 - j. The sea from afar with the sun's glint and lighter shallows (the same; an ISS photo the target).
