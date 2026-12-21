@@ -172,8 +172,9 @@ fn now_there<F: Future>(f: F) -> Option<F::Output> {
     }
 }
 
-/// What lets the card leave a pixel out before it is painted, though it writes its own depth: never nearer than its triangle's (`programs.rs`).
-const EARLY: &str = "@early_depth_test(less_equal)";
+/// What lets the card leave a pixel out before it is painted, though it writes its own depth: never nearer than its triangle's (the view's depth
+/// grows nearer, the sun's maps' farther).
+const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(greater_equal)"];
 
 impl Order {
     fn made(&self) -> Result<(Made, u64), String> {
@@ -197,8 +198,8 @@ impl Order {
     fn module(&self, text: &str, stage: Stage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
         // (Pixels left out before they are painted where the card can: the same picture where it cannot.)
-        let text: Cow<'_, str> = if self.trust.dxil.is_none() && !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && text.contains(EARLY) {
-            text.replace(EARLY, "").into()
+        let text: Cow<'_, str> = if self.trust.dxil.is_none() && !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && EARLY.iter().any(|e| text.contains(e)) {
+            EARLY.iter().fold(text.into_owned(), |t, e| t.replace(e, "")).into()
         } else {
             text
         };

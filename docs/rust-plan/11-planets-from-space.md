@@ -29,10 +29,10 @@ DETAIL_PLAN's, made a law: **a thing keeps its place, its width, its height and 
 
 1. **The air, measured first.** Light through and light added, looking straight down from 5, 37 and 400 km, at noon and at evening, held to what the Earth's air gives; then each world's own by its air. If the veil is a fault, this alone changes the most, for an hour's work.
 2. **Mountains one can see from orbit.** Each square of the map keeps, with its mean height, **how its slopes are spread**: how steep, which way they face. A far pixel is lit by that spread, not by its mean: ranges have a bright and a dark side, and a texture. At low sun they throw shade, from a map of horizons made once with the world.
-3. **Colours with something between.** Between a biome (hundreds of km) and a tree: bare rock where it is steep, darker valleys where it is wet, lighter dry slopes, sand by the rivers, soils by their rock, burnt and new growth. From the world's own numbers, the same rule from one's feet to space.
+3. **Colours with something between.** No human marks (cities, fields, greenhouses): the owner, 2026-12-21, "We won't need human marks for now". Between a biome (hundreds of km) and a tree: bare rock where it is steep, darker valleys where it is wet, lighter dry slopes, sand by the rivers, soils by their rock, burnt and new growth. From the world's own numbers, the same rule from one's feet to space.
 4. **Borders as they are.** One cover gives way to the next over kilometres, by height, slope and wet, in patches; no line. Ice ends in tongues down valleys, in floes on the sea.
 5. **Water.** Rivers and ponds keep their share of a pixel when thinner than one; the sun's glint on seas by the wind; shallow and deep.
-6. **Clouds**: not here. Their place is kept (a layer between the land and the eye, its shade on the land), for the weather's plan. **Without them a world like the Earth will still look bare from space**: they are half of what one sees of it.
+6. **Clouds**: not here (the owner, 2026-12-21: "Clouds for later"). Their place is kept (a layer between the land and the eye, its shade on the land), for the weather's plan. **Without them a world like the Earth will still look bare from space**: they are half of what one sees of it.
 
 **A1, measured on 2026-12-20: the veil is no plain fault.** (`rust/rules/tests/air_from_above.rs`, the card's own sum by its own tables.)
 
@@ -69,7 +69,7 @@ The law holds: **no light comes from nowhere**, and a world without air has none
 1. **Detail by what the eye would see** (part 08, 6): a piece is split when its error is over a pixel, not at a distance. Told for height, and also for colour, water and the line against the sky.
 2. **Fades the eye cannot find.** With smoothing over several frames ([part 09](09-edges-and-crash-reports.md)) one level gives way to the next pixel by pixel, over half a second, for next to nothing. Never a cut, never two levels changed at once in the same place; coming back, a level holds a little longer, so that nothing flickers.
 3. **Asked for ahead.** Pieces, pages and trees along the way one flies, as far as two seconds on. A tile takes 3.7 ms where it took 55 to 90: there is room now.
-4. **Woods that keep their height** (DETAIL_PLAN phase 4): past the last tree drawn, the land rises by the crowns' height and has their colour and their shade. The groups of far trees and the painted wood are made from the same trees.
+4. **Woods that keep their height** (DETAIL_PLAN phase 4; in the backlog since 2026-12-21, the owner: "Put this one in the backlog instead"): past the last tree drawn, the land rises by the crowns' height and has their colour and their shade. The groups of far trees and the painted wood are made from the same trees.
 5. **One budget** for pieces, pages, trees and things: short of time, all get a little coarser together, the farthest first, instead of one thing dropping.
 
 ## How it is judged
@@ -81,6 +81,8 @@ The law holds: **no light comes from nowhere**, and a world without air has none
 Painterly stays the rule ([LOOK_RULES](../LOOK_RULES.md)): the photographs say what is there and how strong, not how it is painted.
 
 ## When: during, as a phase of its own after play
+
+**The rest, sub-phase 9b** (the owner, 2026-12-21: "Can you make a whole phase for those items?", then "phase 5 is 100%, should be complete" and "put all the secondary phases inside the main 9th one", as sub-phases): what 5b left (the near tiles' borders, tongues and floes, small streams, the second measure and its three slow pops, the ridges' measure, the floes' flicker), with the ground repainted by season and wet and `surface.ts`'s two gains in the one land shader; its list in [part 06](06-the-phases.md), "Phase 9's sub-phases", 9b. After the owner's OK.
 
 **Phase 5b, between Play (5) and the Gate (6).** Its first part was made there; **the rest (steps 2 to 6) comes right after phase 6, before phase 7** (the owner, 2026-12-20, who had first put it after phase 9: "Phase 5 isn't finished, have it finish it after finishing phase 6, then start phase 7 and continue on").
 

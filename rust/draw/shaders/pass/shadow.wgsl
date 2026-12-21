@@ -2,7 +2,7 @@
 
 var<private> gl_FragCoord: vec4f;
 
-@fragment
+@fragment @early_depth_test(greater_equal)
 fn pixels(in: Shadowed) -> @builtin(frag_depth) f32 {
   gl_FragCoord = in.at;
   v_p = in.v_p;

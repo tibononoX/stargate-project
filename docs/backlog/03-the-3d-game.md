@@ -161,3 +161,7 @@ middle, changing as one walks round it; its pull a thousandth of a g and less, s
 it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); the jumper's frame one's own inside it (jumperFly.ts tiltOf); no air, one's steps heard through
 one's boots alone (lib/ambience/engine.ts). What is there: the rock's ground from its middle any way (rock.ts `rockRadius`), its pull, the jumper landed
 on it and carried with its turning (phases 2 and 3). Waits on: the owner.
+
+### Woods that keep their height past the last tree (the owner, 2026-12-21: "Put this one in the backlog instead")
+
+In the Rust game (docs/rust-plan/11-planets-from-space.md, C4's rest): past the last tree drawn, the land raised by the crowns' height, with their colour and shade, so a wooded ridge's outline holds as one goes away from it. Done when five ridges move under a pixel from Low to Ultra. Waits on: the owner.

@@ -203,15 +203,39 @@ Next, in this order (phase 4's row):
 
 To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/today/whole.mjs all` (the views are in `rust/worlds/`, out of git, on this machine).
 
+## Phase 9's sub-phases (the owner, 2026-12-21: "phase 5 is 100%, should be complete", "put all the secondary phases inside the main 9th one", then "No i meant as 'sub-phases', dont dilute them as steps")
+
+Phase 5 is done (16 h). Phase 9 holds three sub-phases, 9a, 9b and 9c, and no steps of its own, each with its items, hours and state; phase 9 (18 to 36 h in all) waits for the owner's OK, after the picture from 400 km and the high look made the game's own ("Make --high-look the default").
+
+**9a. Small moons and near worlds** (the owner, 2026-12-21: "add this to phase 9", then "rename 9c to 9b", then "invert 9b and 9a, small moons and near worlds first"): not begun; 5 to 10 h (today's some 1,300 lines). Built as part of the one generator (the owner, 2026-12-21: "Part of the one generator, why not?"): a small moon (under the 300 km where `Facts::new` gives no world today) is a cut-down path of the same generator, not a system apart. Its shape from today's `rock.ts` (three axes, broad lumps, rounder the bigger; `rockRadius` for what lands on it, `rockSolids.ts`); its craters by the shared rule already ported (`map/craters.rs`, `cratersOf2`); its ground by the same land shader and the same kept-cube bake as every world (`afar.rs`), one look from afar to close up; no plates, air, water or climate. Its near land made as any world's (today's `glRock.ts`, `1a6aaed8`, the reference for what must load close up). Then two worlds drawn at once near a moon (`otherWorld.ts`). Walking on a small moon stays in the backlog.
+
+**9b. Planets from space, the rest**: not begun; 8 to 17 h (the woods' height past the last tree is in the backlog: the owner, 2026-12-21, "Put this one in the backlog instead"). The consistency rule first: one planet from the ground to a dot.
+
+- b. The near tiles given the far look's ragged borders, ice tongues and floes, so that the snow line agrees near and far.
+- c. Small streams keep their share of a pixel.
+- d. The second measure, each frame against the same drawn finest, and the three slow pops it should catch: ponds from 25 to 80 km, the tree line on ridges, relief ending at 220 km.
+- e. The five ridges' measure.
+- f. The flicker among the floes near 700 km.
+- g. The ground repainted as the season turns and when wet, the snow on the peaks seen from orbit with it (the owner, 2026-12-21: "Phase 4 leftover (repainted as seasons), needs to be done").
+- h. `surface.ts`'s two gains in the one land shader every world is baked with (the item "to do after the culling" above).
+
+Not in it: clouds (with the weather); human marks. Shade in the air between peaks is 9c's.
+
+**9c. DLSS, polish and leftovers** (the owner, 2026-12-21: "9c becomes the dlss, polish and leftovers"): not begun; 5 to 9 h. The benches, and the quality levels set from what they measure; the list of what was forgotten (kept from phase 2 on); a lost graphics card; DLSS, NVIDIA's terms read first (09, 4); shade in the air between peaks (part 11, B3); the installer.
+
+**The web** (the owner, 2026-12-21: "put the web out of phase 9, it'll be a standalone task out of the dashboard"): a task of its own, apart from the phases (`rust/docs/systems/the-page.md`, and its backlog entry).
+
 ## Left for later, by phase
 
 | Phase | What |
 |---|---|
 | 4 | The one budget shared by squares, pieces and trees; the woods' colour from afar, read off their trees' pictures (a first guess till then); trees' shadows; a species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |
-| 5 | **Waiting on the owner** (2026-12-21, "neither yet"; nobody starts them): the small moons (today's `rock.ts`, `glRock.ts`, `rockSolids.ts`: their shapes, craters by `craters.ts`, a small moon's land made whole, `1a6aaed8`; walking on one is in the backlog), and two worlds drawn at once, near a moon (today's `otherWorld.ts`). other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
+| 5 | (The small moons and two worlds drawn at once: sub-phase 9a.) Other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
 | 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
 | 8 | The glyphs' labels; the map's numbers set by hand (the graphics options' own numbers: done, `Reach`) |
 | 9 | Shade in the air between peaks (part 11, B3; the owner, 2026-12-21: "Leave it for phase 9"). Which is right, to choose when today's need no longer be matched: the land near passes no mountains to its covers (`coverWeights`' `belts`), the map's covers and the gate's biome do, as today's. What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
+
+**Not now** (the owner, 2026-12-21): "We won't need human marks for now" (cities, fields, greenhouses seen from orbit); "Clouds for later" (clouds and their shade, with the weather).
 
 **To do after the culling** (the owner, 2026-12-21: "It'll need improvement but all that matters is that the consistency of the planet hold until it's not visible anymore (becomes a dot as we're far away), so put it on the list of things to do"): today's `surface.ts`'s two gains brought into the one land shader every world is baked with (phase 8's globed, from each world's own cubes): mixing by how much the ground rises within a pixel (snow lines, coasts and plains crisp, ranges mottled), and edges a texel wide, never stairs; so the world one is on, the others, the sky's balls and the star map get them at once, and a planet stays one planet from the ground to a dot.
 
