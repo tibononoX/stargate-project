@@ -44,6 +44,7 @@ pub mod stands;
 pub mod sprigs;
 pub mod switching;
 pub mod reports;
+pub mod resume;
 pub mod round;
 pub mod screened;
 pub mod shipped;

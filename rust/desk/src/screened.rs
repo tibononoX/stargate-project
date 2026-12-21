@@ -168,6 +168,11 @@ impl Screened {
         self.hinted = Some(seated);
     }
 
+    /// The build's word, a toast top right till another; none, nothing.
+    pub fn building(&mut self, said: Option<ui::Toast>) {
+        self.here.toast = said;
+    }
+
     /// The settings put to work: in the world flown, its scene, the window.
     /// The Sound page's settings, heard from the next beat.
     pub fn heard(&self, h: &mut crate::heard::Heard) {

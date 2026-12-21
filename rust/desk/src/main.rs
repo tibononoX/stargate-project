@@ -36,7 +36,8 @@ fn main() {
     }
 }
 
-fn run(t: Told, root: PathBuf, reports: &Arc<Reports>) -> Result<(), String> {
+fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>) -> Result<(), String> {
+    desk::resume::started(&mut t, &root);
     if t.world.is_some() && !t.window() {
         return shot::whole(&t, &root, PLAIN, reports);
     }

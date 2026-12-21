@@ -12,6 +12,8 @@ mod pick;
 pub mod settings;
 mod shapes;
 pub mod stored;
+mod toast;
+pub use toast::Toast;
 
 use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use packet::screens::Shapes;
@@ -63,6 +65,8 @@ pub struct Here {
     pub book: Option<book::Book>,
     /// The mouse turns the view: the dot in its middle shown.
     pub aim: bool,
+    /// A word top right (the build's, from `tools/dev.ps1`); none, nothing.
+    pub toast: Option<Toast>,
 }
 
 /// What the screens ask of the game this frame.
@@ -127,6 +131,8 @@ pub struct Screens {
     /// The developer's panel is open; it may be (a development build).
     pub dev: (bool, bool),
     pick: pick::Pick,
+    /// The toast last shown, and when it came, s.
+    toasted: (Option<Toast>, f64),
     out: Shapes,
     raw: RawInput,
     /// The address book was open at the last frame.
@@ -150,6 +156,7 @@ impl Screens {
             booked: false,
             dev: (false, dev),
             pick: pick::Pick::default(),
+            toasted: (None, 0.0),
             out: Shapes::default(),
             raw: RawInput::default(),
         }
@@ -243,7 +250,10 @@ impl Screens {
             self.drawn = None;
         }
         self.out.clear();
-        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.book.is_some() || here.aim;
+        if here.toast != self.toasted.0 {
+            self.toasted = (here.toast, input.time);
+        }
+        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim;
         if !anything {
             input_cleared(input);
             return (&self.out, asked);
@@ -343,6 +353,10 @@ impl Screens {
         }
         if self.dev.0 {
             dev::panel(ui, here.dev.as_deref().unwrap_or(&[]), asked);
+        }
+        if let Some(t) = here.toast {
+            let still = self.settings.game.motion <= 0.0;
+            toast::drawn(ui, screen, t, (self.last - self.toasted.1, self.last), self.drawn.is_some(), still);
         }
         let menu_hints: &[(&str, &str)] = match self.shown {
             _ if self.pick.taking() => &[("Esc", "Keep it"), ("Delete", "Clear it")],

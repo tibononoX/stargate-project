@@ -36,6 +36,7 @@ fn here() -> Here {
         dev: Some(vec!["World 3000, Gate".into(), "1204.0 m up".into()]),
         book: None,
         aim: false,
+        toast: None,
     }
 }
 

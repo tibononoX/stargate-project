@@ -20,14 +20,15 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/pads.rs`
 - `desk/src/heard.rs`
 - `desk/src/caught.rs`
+- `desk/src/resume.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand or the address book (its key: the player's fourth own key, H); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)).
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key; `building`: the build's toast), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand or the address book (its key: the player's fourth own key, H); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
 
-Door sum: `439451d9`
+Door sum: `572450f1`
 
 ## In and out
 
@@ -44,6 +45,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 ## What must hold
 
 - What is told and not known is refused: `what_is_not_known_is_refused`.
+- Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.
 
 ## Why so

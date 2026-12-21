@@ -25,8 +25,8 @@ pub struct Piloting {
     pub flying: Flying,
     /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
     /// new one.
-    up: [f64; 3],
-    chart: Chart,
+    pub(crate) up: [f64; 3],
+    pub(crate) chart: Chart,
     cockpit: Option<Follow>,
     /// The world it was last by.
     here: Option<Here>,
