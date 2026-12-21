@@ -1,15 +1,16 @@
-# The jumper's HUD, made anew: the brainstorm and the owner's pick (2026-12-21)
+# The jumper's HUD, made anew: the brainstorm and the owner's pick (2026-12-21, second round 2026-12-22)
 
 Asked through the optimisation session: the owner wants "a better UI and a HUD better built into the Jumper itself", seen first as examples. This holds what is
-there now, what the show, the games and the research on HUDs say, the first round of five directions, the owner's answers, and the direction they picked, drawn
-over pictures of the game. **Nothing is built**: the pick waits for its plan and its phases, in the Rust game (its phase 8, the screens, has the HUD left to do).
+there now, what the show, the games and the research on HUDs say, the first round of five directions, the owner's answers, the direction they picked, and its second
+round after their word on it, drawn over pictures of the game. **Nothing is built**: the pick waits for its plan and its phases, in the Rust game (its phase 8, the screens, has the HUD left to do).
 
 | Part | What it holds | Lines |
 |---|---|---|
 | [14-hud/01-the-show-and-games.md](14-hud/01-the-show-and-games.md) | The jumper's HUD in the show (what the sources say, what is from memory); how Star Citizen, Elite Dangerous, Dead Space, Metroid Prime, Flight Simulator, No Man's Sky, Outer Wilds, Kerbal and others build theirs, what players liked and did not; real aircraft HUDs; every point with its source | 193 |
 | [14-hud/02-readable.md](14-hud/02-readable.md) | What makes a HUD readable, with figures and sources: depth and focus, attention, contrast against sky and ground, motion, text and numbers, placement | 191 |
-| [14-hud/mockups.html](14-hud/mockups.html) | The pick drawn over the game's pictures (hover, flight, space, two displays called), today's HUD beside; open it in a browser, a click shows a picture whole | page |
-| [14-hud/pictures/](14-hud/pictures/) | The game's pictures they are drawn over (`flight`, `space`, `ground`), today's HUD (`today-*`), the pick drawn (`pick-*`) | |
+| [14-hud/edge.html](14-hud/edge.html) | The second round, built into the glass's edge: hover, flight, space, two displays called, the flow; open it in a browser, a click shows a picture whole | page |
+| [14-hud/mockups.html](14-hud/mockups.html) | The first pick drawn over the game's pictures, today's HUD beside | page |
+| [14-hud/pictures/](14-hud/pictures/) | The game's pictures they are drawn over (`flight`, `space`, `ground`), today's HUD (`today-*`), the first pick (`pick-*`), the second round (`edge-*`) | |
 
 ## What is there now
 
@@ -95,6 +96,35 @@ the hover's relief are samples.
   `sim`'s flight; the land's places from the planet's making; marks hidden as the world hides them (culled as the rest: CLAUDE.md); the displays' pictures; the
   hover's relief from the land's heights under it.
 
+## The second round: built into the glass's edge (2026-12-22)
+
+The owner on the pick as drawn, 2026-12-21: "These looks a bit too cluttered, I'm no sure about the plain boxes too. You can make use of the windshield's edge shapes
+too, adding some accent lines for look etc. I like this idea overall but work more on the UX and flow."
+
+Four variants were drawn over the same pictures, each looked over by a critic and mended, then scored by three judges (the owner's taste, readability, the flow):
+the glass's edge as the HUD's home; look to reveal (places open only near where one looks); the show's tone without boxes; one element that changes shape with the
+mode. The edge won with all three (56, 55 and 54 of 70; the others 47 to 54); what they agreed to take from the others is in. Its pictures, `edge-hover`,
+`edge-flight`, `edge-flight-display`, `edge-space`, `edge-space-display`, `edge-flow`; the figures are today's HUD's, the places, the relief, the weather, the ground
+ahead and the orbit sketch's planet are samples.
+
+- **The edge**: a lit line in the frame, the show's blue, doubled and notched, along the pillar and the stepped sill; its root a node at the corner where they meet.
+  The mode sits level in a raised notch of the sill, with the throttle (`FLIGHT  THR 0 %`). Nothing else rides the sill but destinations docked out of sight.
+- **No boxes**: a display has no pane; its lines share one left edge with a soft dark smoke behind each; it hangs on a spine parallel to the pillar.
+- **Beside the nose**, always: speed, and height with its companion under it (radio height in flight, the height over the sea in hover, the apoapsis in space),
+  gold, outside the clear middle. Where it goes, and the nose.
+- **By mode**: hover, the ground's relief as a mesh hologram on a beam out of the sill's middle notch, brighter where higher, too steep to set down hatched amber
+  (never colour alone), the gate on it where it is; flight, the horizon on the land out of the pillar's level tick, the heading under where it goes, the ground
+  under its path as chevrons every 15 s, the minute named with its distance; space, where it goes docked on the view's edge, its path down to where it meets the
+  ground, amber.
+- **Places** (the planet's making): far from where one looks, a bare mark; near the middle, or when it matters, its name and one fact; dangers and destinations
+  never fold; while a display is out, names only.
+- **Colours ranked**: gold the jumper and its destinations, white names, cyan the land and the displays' figures, blue the frame, amber danger only.
+- **The flow** (`edge-flow`): H, the rail lights at the pillar where a display will leave, its tab rises naming it and, faintly, what H brings next, then its rows;
+  F held moves a lit node, the row's line running on, dashed, to its place, bracketed; about 10 s unlooked at, it slides back. By itself: a path into the ground
+  warns first (the X and the rail's stretch pulse amber), then the orbit's display comes out the same way. Coming on (U), a blue streak from the corner along the
+  rail; changing mode, the relief sinks into the notch and the horizon draws out of the pillar.
+- **Cost**, estimated, not timed: as the first pick's, a little less (no panes).
+
 ## Not checked
 
 - The show's HUD is partly from memory and from the owner's two clips; nothing of it is copied.
@@ -103,5 +133,5 @@ the hover's relief are samples.
 
 ## Next
 
-The owner's word on the pick as drawn, then its plan: its phases in the Rust game (the painter of marks at infinity first, then each mode's layer, then the
+The owner's word on the second round, then its plan: its phases in the Rust game (the painter of marks at infinity first, then each mode's layer, then the
 displays, then the land's information), each with its tests.
