@@ -58,7 +58,17 @@ impl Walking {
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None }
+        Walking::with(crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok())
+    }
+}
+impl Walking {
+    /// As new, the person kept: his model and motion read once (some 0.6 s), only how and where he stood forgotten.
+    pub fn anew(&mut self) {
+        let person = self.person.take().map(crate::personed::Personed::anew);
+        *self = Walking::with(person);
+    }
+    fn with(person: Option<crate::personed::Personed>) -> Walking {
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None }
     }
 }
 impl Walking {

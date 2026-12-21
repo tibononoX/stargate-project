@@ -56,6 +56,8 @@ pub struct Flown {
     pub(crate) when: When,
     pace: f64,
     pub(crate) still: bool,
+    /// What one walks on in the jumper, made ahead.
+    pub(crate) solid: crate::boarding::Readied,
     /// The last beat's parts, what each took: told to the developer's panel.
     pub parts: Vec<(&'static &'static str, Instant, Duration)>,
     pub moment: Moment,
@@ -104,8 +106,9 @@ impl Flown {
     /// run begins, the owner, 2026-12-21); out of the jumper's seat, which stays where it is.
     pub fn respawn(&mut self) {
         self.at = started(self.start, self.over.radius());
-        (self.seated, self.boarding, self.chased, self.walks) = (false, None, None, true);
-        self.walking = Default::default();
+        (self.seated, self.chased, self.walks) = (false, None, true);
+        self.unboard();
+        self.walking.anew();
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
@@ -120,7 +123,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), parts: Vec::new() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), parts: Vec::new(), solid: pool.into() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -333,6 +336,7 @@ impl Flown {
             }
         }
         self.whole = false;
+        self.solid.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         Ok(())
     }

@@ -108,7 +108,7 @@ impl Flown {
         }
         let place = self.over.place().clone();
         self.forest = crate::forest::Forest::new(&place, pool);
-        self.walking = Default::default();
+        self.walking.anew();
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };

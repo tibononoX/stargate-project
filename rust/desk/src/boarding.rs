@@ -52,15 +52,58 @@ pub struct Boarding {
 pub fn parked_of(b: &Body) -> Parked {
     Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) }
 }
+/// What one walks on in it and bumps into, made from its finest model: some 0.7 s, so made by a thread of the jobs as the run begins.
+fn solid_made() -> ShipSolid {
+    solid_of(&make_jumper(&SHAPE, 0), STANDS, down())
+}
+/// That made ahead, kept till it is taken.
+pub struct Readied {
+    asked: Option<base::jobs::Asked<ShipSolid>>,
+    made: Option<ShipSolid>,
+}
+/// Asked of the jobs as a world is made.
+impl From<&base::jobs::Pool> for Readied {
+    fn from(pool: &base::jobs::Pool) -> Readied {
+        Readied { asked: Some(pool.ask(base::jobs::Need::Ahead, |_| solid_made())), made: None }
+    }
+}
+impl Readied {
+    /// Taken once made: none while it is being made; made here if it could not be there, or was taken already.
+    pub fn take(&mut self) -> Option<ShipSolid> {
+        self.look();
+        if self.asked.is_some() {
+            return None;
+        }
+        Some(self.made.take().unwrap_or_else(solid_made))
+    }
+    /// Waited for, by whoever waits for all of a world.
+    pub fn wait(&mut self) {
+        self.look();
+        while self.asked.is_some() {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            self.look();
+        }
+    }
+    fn look(&mut self) {
+        match self.asked.as_mut().map(base::jobs::Asked::take) {
+            Some(base::jobs::State::Done(s)) => (self.made, self.asked) = (Some(s), None),
+            Some(base::jobs::State::Failed) => self.asked = None,
+            Some(base::jobs::State::Waiting) | None => {}
+        }
+    }
+}
 impl Default for Boarding {
     fn default() -> Boarding {
-        let solid = solid_of(&make_jumper(&SHAPE, 0), STANDS, down());
+        Boarding::with(solid_made())
+    }
+}
+impl Boarding {
+    /// As it is parked, what one walks on in it made already.
+    pub fn with(solid: ShipSolid) -> Boarding {
         let now = solid_now(&solid, 0.0, 1.0);
         // (As today's parks it: its ramp up, its door open.)
         Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), walked: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } }, at: [0.0, 1.0] }
     }
-}
-impl Boarding {
     /// A beat of `dt` s: its ramp and door on their way, its lamps as asked (`feet`: where one's feet are; `seated` in a pilot's seat), what
     /// one walks on in it as they are.
     pub fn beat(&mut self, b: &Body, feet: [f64; 3], seated: bool, dt: f64) {

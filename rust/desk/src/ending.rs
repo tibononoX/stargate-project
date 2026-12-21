@@ -10,7 +10,7 @@ impl Flown {
     /// One put there from the gate (its own frame: to its side, before it, m), turned so (0: looking at it), standing.
     pub(crate) fn put_by_gate(&mut self, at: [f64; 2], yaw: f64) {
         self.at = At::on_chart(&Default::default(), at, self.at.y, yaw, 0.0, self.over.radius());
-        self.walking = Default::default();
+        self.walking.anew();
     }
     /// A ripple on the event horizon where one touches it, so far aside.
     pub(crate) fn touch(&mut self, x: f64) {

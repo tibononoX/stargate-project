@@ -29,6 +29,11 @@ impl Personed {
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
         Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()) })
     }
+    /// The same man, standing nowhere yet.
+    pub fn anew(mut self) -> Personed {
+        (self.walker, self.was) = (None, None);
+        self
+    }
     /// The rules' mover with what his legs do (today's `driven`).
     pub fn drive(&self, m: &Mover) -> Mover {
         self.walker.as_ref().map_or(*m, |w| driven(m, w, &self.model))

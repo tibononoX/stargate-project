@@ -14,11 +14,20 @@ impl crate::flown::Flown {
     pub fn pilots(&self) -> bool {
         self.seated && self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| flies_from(s.place))
     }
+    /// Out of it as it is first parked, what one walks on in it kept.
+    pub(crate) fn unboard(&mut self) {
+        self.boarding = self.boarding.take().map(|b| Boarding::with(b.solid));
+    }
     /// A beat of it at the jumper, before one moves: false while one is being set down into its seat (nothing else of one moves).
     pub(crate) fn board(&mut self, a: &Asked, dt: f64) -> bool {
+        // (What one walks on in it, made ahead: none of it yet while that is being made.)
+        if self.boarding.is_none() && self.ship.is_some() {
+            let Some(solid) = self.solid.take() else { return true };
+            self.boarding = Some(Boarding::with(solid));
+        }
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let b = ship.flying.ship;
-        let boarding = self.boarding.get_or_insert_with(Boarding::default);
+        let Some(boarding) = self.boarding.as_mut() else { return true };
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);
         // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
         let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(s.place));
