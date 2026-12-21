@@ -251,7 +251,7 @@ pub fn started(t: &mut Told, root: &Path) {
     }
 }
 
-/// While the run lasts: the file written every two seconds and as it closes; what the build says, shown in the hints' corner.
+/// While the run lasts: the file written every two seconds and as it closes; what the build says, a toast top right.
 pub struct Keeper {
     file: PathBuf,
     build: PathBuf,
@@ -277,8 +277,8 @@ impl Keeper {
             let said = std::fs::read_to_string(&self.build).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
             if said != self.said {
                 screened.building(match said.as_deref() {
-                    Some("building") => Some("Rebuilding\u{2026}"),
-                    Some(_) => Some("Build failed: see its window"),
+                    Some("building") => Some(ui::Toast { text: "Rebuilding\u{2026}", busy: true }),
+                    Some(_) => Some(ui::Toast { text: "Build failed: see its window", busy: false }),
                     None => None,
                 });
                 self.said = said;

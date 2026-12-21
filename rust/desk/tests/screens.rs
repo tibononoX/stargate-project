@@ -34,6 +34,7 @@ fn here() -> Here {
         hints: vec![("Y".into(), "Hold to leave the seat")],
         map: Some(map),
         dev: Some(vec!["World 3000, Gate".into(), "1204.0 m up".into()]),
+        toast: None,
     }
 }
 

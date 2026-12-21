@@ -25,9 +25,9 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `building`: the build's toast), `whereabouts::here_of`; `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count): the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
 
-Door sum: `737a2b55`
+Door sum: `b32485d7`
 
 ## In and out
 

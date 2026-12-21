@@ -18,14 +18,15 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 - `ui/src/map.rs`
 - `ui/src/dev.rs`
 - `ui/src/shapes.rs`
+- `ui/src/toast.rs`
 - `ui/tests/screens.rs`
 - `packet/src/screens.rs`
 - `draw/src/screens.rs`
 - `desk/tests/screens.rs`
 
-**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here`, `ui::Asked`, `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
+**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Here` (its `toast`: a word top right, `ui::Toast`, amber square breathing while `busy`, under where one is while a menu is open), `ui::Asked`, `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `0fea7090`
+Door sum: `21d1a86f`
 
 ## In and out
 
@@ -47,6 +48,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 - **The menus' motion**: `OPENS`, `WORDS`, `SHUTS`, `SLIDES` (`lib.rs`). Their glass: the Interface page's "Menu background" (`Interface.glass`, 75 % solid at first), drawn by `look::framed`; the colours and letters: `look.rs`.
 - **The developer's panel**: a line from `whereabouts::here_of`; a button: a `dev::Do` and its line in `dev::BUTTONS`, its key in `desk`'s `screened::key_of`, what that key does in `Running::pressed` (`desk/src/window.rs`), a key of its own that nothing else takes.
 - **A level of the map**: `map::Level` and its picture.
+- **A toast** (UI_STYLE, Parts): `Here.toast = Some(Toast { text, busy })`, from `desk` (as `Screened::building` does for the dev build); `None` takes it away. Drawn by `toast.rs`, switched on anew each time it changes; `busy`: its square breathes.
 
 ## What must hold
 

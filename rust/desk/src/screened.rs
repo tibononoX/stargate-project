@@ -43,8 +43,6 @@ pub struct Screened {
     hinted: Option<bool>,
     /// The galaxy's seed last shown, and where its system is in the galaxy.
     galaxy: (Option<u32>, Option<[f64; 2]>),
-    /// What `tools/dev.ps1` says of the build, in the hints' corner (`resume.rs`).
-    built: Option<&'static str>,
 }
 
 impl Screened {
@@ -60,7 +58,6 @@ impl Screened {
             here: ui::Here::default(),
             hinted: None,
             galaxy: (None, None),
-            built: None,
         }
     }
     /// The settings a run starts with, before its window: whether it is to speak to the card by Vulkan.
@@ -143,13 +140,12 @@ impl Screened {
         } else {
             Vec::new()
         };
-        self.here.hints.extend(self.built.map(|b| ("Build".to_string(), b)));
         self.hinted = Some(seated);
     }
 
-    /// The build's word, said in the hints' corner till another; none, nothing.
-    pub fn building(&mut self, said: Option<&'static str>) {
-        (self.built, self.hinted) = (said, None);
+    /// The build's word, a toast top right till another; none, nothing.
+    pub fn building(&mut self, said: Option<ui::Toast>) {
+        self.here.toast = said;
     }
 
     /// The settings put to work: in the world flown, its scene, the window.
