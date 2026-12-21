@@ -183,6 +183,17 @@ impl Ribbons {
             self.corner(b, eb, wb, b.half, kind);
         }
     }
+    /// A filled band between two lines of as many points, in one colour (glMap.ts `band`).
+    pub fn band(&mut self, inner: &[LinePoint], outer: &[LinePoint]) {
+        for i in 1..inner.len().min(outer.len()) {
+            let quad = [&inner[i - 1], &outer[i - 1], &inner[i], &outer[i]];
+            if quad.iter().all(|p| p.ok) {
+                for k in [0, 1, 2, 2, 1, 3] {
+                    self.corner(quad[k], [0.0, 0.0], 0.0, 9.0, 0.0);
+                }
+            }
+        }
+    }
     /// The lines drawn: hidden by what stands in front of them, or over everything.
     pub fn drawn(self, seen: &Seen, meets: Meets, scale: f32, show: f64) -> Option<Draw> {
         if self.corners.is_empty() {
@@ -196,6 +207,11 @@ impl Ribbons {
         ];
         Some(Draw::Lines { meets, told, corners: self.corners })
     }
+}
+
+/// A depth as the programs take it, -1 near to 1 far, for one so far ahead with the nearest seen so near (glMap.ts `depthOf`).
+pub fn depth_of(depth: f64, near: f64) -> f64 {
+    1.0 - 2.0 * near / near.max(depth)
 }
 
 /// A spot on the map: where (points from its corner) and its radius.

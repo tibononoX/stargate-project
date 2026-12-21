@@ -3,16 +3,18 @@
 //! True scale; Set destination in another world's system), its clock below, a body's card at its right.
 use std::sync::Arc;
 
-use egui::{Align2, Color32, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 use packet::map::Draw;
 use rules::bodies::{Role, SystemBodies};
 use rules::moons::AU_KM;
 
 use super::clock::{self, Clock};
+use super::bodies::{Look, Scene};
 use super::laid::{self, Laid};
+use super::looks;
 use super::painted;
 use super::view::{self, Eased, Seen, V};
-use crate::look::{self, AMBER, CYAN, GREEN, LINE, SECOND, TEXT, UNIT};
+use crate::look::{self, AMBER, CYAN, GREEN, SECOND, TEXT, UNIT};
 
 const LS_KM: f64 = 299_792.458;
 pub const LY_KM: f64 = 9.460_730_472_580_8e12;
@@ -91,6 +93,14 @@ pub struct Sys {
     laid: Laid,
     /// Framed on the gate's world: turned to where one is, once.
     faced: bool,
+    /// Each body's look, its marks' colour, the lights of its worlds (looks.rs), made once; the seconds it has been shown (a pulsar's beams).
+    looked: Option<Looked>,
+    seconds: f64,
+}
+struct Looked {
+    looks: Vec<Look>,
+    colours: Vec<painted::C3>,
+    lights: Vec<(usize, painted::C3)>,
 }
 
 impl Sys {
@@ -113,6 +123,8 @@ impl Sys {
             aside: [0.0; 3],
             laid,
             faced: false,
+            looked: None,
+            seconds: 0.0,
         };
         s.whole();
         s.cam.now = s.cam.to;
@@ -292,8 +304,9 @@ impl Sys {
         // (Space behind, its band of far light and its far stars, as the system's own sky: glMap.ts `backdrop`.)
         let stars = self.stars.get_or_insert_with(|| Arc::new(painted::far_stars(self.seed, painted::band_of(self.seed)))).clone();
         out.extend(painted::space(&seen, self.seed, 1.0, Some(&stars), ui.ctx().pixels_per_point()));
+        let marked = self.bodies(&seen, &shown, (moment, t, ui.ctx().pixels_per_point()), out);
         let p = ui.painter_at(whole);
-        self.paint(&p, &seen, &shown, moment, t);
+        self.paint(&p, &seen, &shown, moment, (t, marked));
         if let Some(w) = self.you(ui, &p, &seen, &shown, moment, t) {
             went = Some(w);
         }
@@ -317,71 +330,59 @@ impl Sys {
         view::add(view::scale(view::add(view::scale(m, lo.cos()), view::scale(e, lo.sin())), la.cos()), view::scale(a, la.sin()))
     }
 
-    fn paint(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, t: &Told) {
+    /// The bodies and their lines as today's map draws them (`bodies.rs`): each body by today's program, the orbits, the habitable zone, the
+    /// marks. Whether the small gate is round the gate's world.
+    fn bodies(&mut self, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (now, t, scale): (f64, &Told, f32), out: &mut Vec<Draw>) -> bool {
+        self.seconds += t.dt;
+        let (b, gate) = (self.b.clone(), self.gate());
+        let looked = self.looked.get_or_insert_with(|| Looked {
+            looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, b.seed)))).collect(),
+            colours: b.bodies.iter().map(|x| looks::mark_colour(&b, x)).collect(),
+            lights: looks::lights(&b),
+        });
+        // (A moon fades into its planet as they come together on the screen.)
+        let show: Vec<f64> = (0..b.bodies.len())
+            .map(|i| match self.up[i].filter(|_| b.bodies[i].role != Role::Star) {
+                Some(p) => shown[p].map_or(0.0, |(_, ahead, _)| ((f64::from(seen.size(view::length(view::sub(self.laid.at[i], self.laid.at[p])), ahead)) - 8.0) / 8.0).clamp(0.0, 1.0)),
+                None => 1.0,
+            })
+            .collect();
         let truth = smooth(self.truth.1);
         // (Where water could be liquid round its star: from the square root of its light over 1.1 to over 0.53, AU.)
-        if self.zone
-            && let Some(s) = self.b.bodies.iter().find_map(|x| x.star.as_ref())
-        {
-            {
-                let mid = self.b.bodies.iter().position(|x| x.role == Role::Star).map_or([0.0; 3], |i| self.laid.at[i]);
-                let read = |d: f64| d.sqrt() + (d - d.sqrt()) * truth;
-                let (a, b) = (read((s.luminosity / 1.1).sqrt()), read((s.luminosity / 0.53).sqrt()));
-                let ring = |d: f64, k: usize| {
-                    let w = k as f64 * std::f64::consts::TAU / 96.0;
-                    view::add(mid, [d * w.cos(), d * w.sin(), 0.0])
-                };
-                let mut mesh = Mesh::default();
-                let fill = look::faded(GREEN, 0.12);
-                for k in 0..96 {
-                    if let [Some(q0), Some(q1), Some(q2), Some(q3)] = [ring(a, k), ring(b, k), ring(b, k + 1), ring(a, k + 1)].map(|v| seen.point(v)) {
-                        let at = mesh.vertices.len() as u32;
-                        for q in [q0, q1, q2, q3] {
-                            mesh.colored_vertex(q.0, fill);
-                        }
-                        mesh.add_triangle(at, at + 1, at + 2);
-                        mesh.add_triangle(at, at + 2, at + 3);
-                    }
-                }
-                p.add(Shape::mesh(mesh));
-                for d in [a, b] {
-                    line(p, seen, &(0..=96).map(|k| ring(d, k)).collect::<Vec<_>>(), look::faded(GREEN, 0.35), 1.0);
-                }
-            }
-        }
-        // (The orbits: the planets', and a body's moons' once they are spread wide enough to be told apart.)
-        for i in 0..self.b.bodies.len() {
-            let wide = |parent: usize| shown[parent].is_some_and(|(_, ahead, _)| seen.size(view::length(view::sub(self.laid.at[i], self.laid.at[parent])), ahead) > 14.0);
-            if self.b.bodies[i].role == Role::Star || !(self.of_a_star(i) || self.up[i].is_some_and(wide)) {
-                continue;
-            }
-            let bright = self.picked == Some(i) || self.b.bodies[i].gate;
-            let c = look::faded(if bright { CYAN } else { LINE }, if bright { 0.55 } else { 0.28 });
-            line(p, seen, &laid::orbit(&self.b, &self.up, &self.laid, i, truth), c, 1.0);
-        }
-        // (The bodies, the farthest first, each lit from its system's first star.)
-        let star = self.b.bodies.iter().position(|x| x.role == Role::Star);
-        let mut order: Vec<usize> = (0..self.b.bodies.len()).filter(|i| shown[*i].is_some()).collect();
-        order.sort_by(|a, b| shown[*b].map_or(0.0, |s| s.1).total_cmp(&shown[*a].map_or(0.0, |s| s.1)));
-        for i in order {
-            let Some((at, _, px)) = shown[i] else { continue };
-            let x = &self.b.bodies[i];
-            let c = laid::colour(x);
-            if x.role == Role::Star {
-                let glow = colour32(c);
-                for (k, a) in [(3.0, 0.06), (2.0, 0.12), (1.4, 0.25)] {
-                    p.circle_filled(at, px * k, look::faded(glow, a));
-                }
-                p.circle_filled(at, px, glow);
-                continue;
-            }
-            let light = star.filter(|s| *s != i).map(|s| seen.turned(view::unit(view::sub(self.laid.at[s], self.laid.at[i]))));
-            rings(p, seen, x, self.laid.at[i], self.laid.size[i]);
-            ball(p, at, px, c, light);
-        }
-        // (The gate's mark on its world's ball, on the side facing the view, once the ball is drawn 14 px wide or more.)
+        let zone = b.bodies.iter().find_map(|x| x.star.as_ref()).filter(|_| self.zone).map(|s| {
+            let mid = b.bodies.iter().position(|x| x.role == Role::Star).map_or([0.0; 3], |i| self.laid.at[i]);
+            let read = |d: f64| d.sqrt() + (d - d.sqrt()) * truth;
+            (mid, [read((s.luminosity / 1.1).sqrt()), read((s.luminosity / 0.53).sqrt())])
+        });
+        let scene = Scene {
+            b: &b,
+            up: &self.up,
+            laid: &self.laid,
+            truth,
+            now,
+            seen,
+            shown,
+            show: &show,
+            looks: &looked.looks,
+            colours: &looked.colours,
+            lights: &looked.lights,
+            gate,
+            picked: self.picked,
+            hovered: self.hovered,
+            zone,
+            far: self.cam.now.far,
+            target: self.cam.now.at,
+            seconds: self.seconds,
+            scale,
+        };
+        out.extend(scene.drawn());
+        scene.gate_marked()
+    }
+
+    fn paint(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], now: f64, (t, marked): (&Told, bool)) {
+        // (The gate's place on its world's ball, once the small gate round it is gone, the ball big.)
         let g = self.gate();
-        if let (true, Some((at, _, px)), Some(ll)) = (self.own, shown[g], t.chart.and_then(|c| c.gate)) {
+        if let (true, false, Some((at, _, px)), Some(ll)) = (self.own, marked, shown[g], t.chart.and_then(|c| c.gate)) {
             let d = seen.turned(self.on_ball(g, ll, now));
             if px >= 7.0 && d[2] > 0.0 {
                 let q = at + vec2(d[0] as f32, -d[1] as f32) * px;
@@ -709,78 +710,6 @@ impl Sys {
 fn smooth(k: f64) -> f64 {
     k * k * (3.0 - 2.0 * k)
 }
-
-/// A line through points of the map, cut where they go behind the eye.
-pub fn line(p: &egui::Painter, seen: &Seen, points: &[V], c: Color32, w: f32) {
-    let mut run: Vec<Pos2> = Vec::new();
-    for q in points {
-        match seen.point(*q) {
-            Some((s, _)) => run.push(s),
-            None => {
-                if run.len() > 1 {
-                    p.add(Shape::line(std::mem::take(&mut run), Stroke::new(w, c)));
-                }
-                run.clear();
-            }
-        }
-    }
-    if run.len() > 1 {
-        p.add(Shape::line(run, Stroke::new(w, c)));
-    }
-}
-
-/// A body's ball, lit from `light` (as the screen has it: across, up, towards the eye); none, evenly.
-fn ball(p: &egui::Painter, at: Pos2, px: f32, c: [f32; 3], light: Option<V>) {
-    let shade = |n: [f32; 3]| {
-        let lit = light.map_or(0.75, |l| (f64::from(n[0]) * l[0] + f64::from(n[1]) * l[1] + f64::from(n[2]) * l[2]).max(0.0) as f32 * 0.95 + 0.1);
-        colour32(c.map(|v| v * lit.min(1.0)))
-    };
-    if px < 2.5 {
-        p.circle_filled(at, px, shade([0.0, 0.0, 1.0]));
-        return;
-    }
-    let (rings, round) = (6u32, (24.0 + px * 0.5).min(72.0) as u32);
-    let mut mesh = Mesh::default();
-    mesh.colored_vertex(at, shade([0.0, 0.0, 1.0]));
-    for j in 1..=rings {
-        let s = j as f32 / rings as f32;
-        let z = (1.0 - s * s).max(0.0).sqrt();
-        for k in 0..round {
-            let a = k as f32 / round as f32 * std::f32::consts::TAU;
-            let (x, y) = (s * a.cos(), s * a.sin());
-            mesh.colored_vertex(at + vec2(x, -y) * px, shade([x, y, z]));
-        }
-    }
-    for k in 0..round {
-        mesh.add_triangle(0, 1 + k, 1 + (k + 1) % round);
-        for j in 1..rings {
-            let (a, b) = (1 + (j - 1) * round, 1 + j * round);
-            mesh.add_triangle(a + k, b + k, b + (k + 1) % round);
-            mesh.add_triangle(a + k, b + (k + 1) % round, a + (k + 1) % round);
-        }
-    }
-    p.add(Shape::mesh(mesh));
-}
-
-/// Its rings, as a band in its equator's plane.
-fn rings(p: &egui::Painter, seen: &Seen, x: &rules::bodies::SystemBody, at: V, size: f64) {
-    let Some(r) = x.world().and_then(|w| w.rings.as_ref()).or_else(|| x.giant.as_ref().and_then(|g| g.rings.as_ref())) else { return };
-    // (In its radii, or in km for some.)
-    let k = if r.inner > 50.0 { 1.0 / laid::radius_km(x) } else { 1.0 };
-    let (u, v) = rules::bodies::equator(x.axis);
-    let mid = (r.inner + r.outer) * 0.5 * k * size;
-    let points: Vec<Pos2> = (0..=64)
-        .filter_map(|j| {
-            let a = f64::from(j) / 64.0 * std::f64::consts::TAU;
-            seen.point(view::add(at, view::add(view::scale(u, mid * a.cos()), view::scale(v, mid * a.sin())))).map(|s| s.0)
-        })
-        .collect();
-    let width = seen.point(at).map_or(1.0, |(_, ahead)| seen.size((r.outer - r.inner) * k * size, ahead).max(1.0));
-    if points.len() > 2 {
-        p.add(Shape::line(points, Stroke::new(width, Color32::from_rgba_unmultiplied(0xd8, 0xc8, 0xa8, 70))));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

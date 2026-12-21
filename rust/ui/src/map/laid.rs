@@ -8,7 +8,7 @@ use rules::stars::StellarKind;
 use rules::system::PlanetKind;
 use rules::vec3::orbit_at;
 
-use super::view::{V, add, length, lerp, scale, sub};
+use super::view::{V, add, dot, length, lerp, scale, sub};
 
 pub const SUN_KM: f64 = 695_700.0;
 
@@ -70,18 +70,20 @@ pub fn laid(b: &SystemBodies, up: &[Option<usize>], now: f64, truth: f64) -> Lai
     let size = b.bodies.iter().map(|x| readable_size(x) + (radius_km(x) / AU_KM - readable_size(x)) * truth).collect();
     Laid { at, size, real }
 }
-/// Its orbit as the map draws it, so many points round, from what it goes round.
-pub fn orbit(b: &SystemBodies, up: &[Option<usize>], laid: &Laid, i: usize, truth: f64) -> Vec<V> {
+/// A point of its orbit as the map draws it, so far round from its nearest point (radians), from what it goes round (glMap.ts `orbitLine`).
+pub fn orbit_point(b: &SystemBodies, up: &[Option<usize>], laid: &Laid, i: usize, truth: f64, a: f64) -> Option<V> {
     let x = &b.bodies[i];
-    let Some(o) = &x.orbit else { return Vec::new() };
+    let o = x.orbit.as_ref()?;
     let parent = up[i].map(|p| &b.bodies[p]);
     let from = up[i].map_or([0.0; 3], |p| laid.at[p]);
-    (0..=96)
-        .map(|k| {
-            let own = orbit_at(o.distance, o.e, o.p, o.q, std::f64::consts::TAU * k as f64 / 96.0);
-            add(from, lerp(readable_from(x, parent, own), own, truth))
-        })
-        .collect()
+    let own = orbit_at(o.distance, o.e, o.p, o.q, a);
+    Some(add(from, lerp(readable_from(x, parent, own), own, truth)))
+}
+/// How far round its orbit it is now, radians from its nearest point.
+pub fn angle_now(b: &SystemBodies, up: &[Option<usize>], laid: &Laid, i: usize) -> f64 {
+    let Some(o) = &b.bodies[i].orbit else { return 0.0 };
+    let own = sub(laid.real[i], up[i].map_or([0.0; 3], |p| laid.real[p]));
+    dot(own, o.q).atan2(dot(own, o.p))
 }
 
 fn roman(n: usize) -> String {

@@ -1,10 +1,12 @@
 //! The star map (M), as today's (docs/webgl-features/01-maps.md): four levels, Ground, Planet, Star system, Galaxy, as tabs at its top, opened on
 //! the one that fits where the player is. Ground: where one is, over the game's own view; Planet and Star system: one map in 3D (`system`), framed
 //! on a body or on the whole system; Galaxy: the address book's systems (`galaxy`). All from the rules' own figures, none made up.
+mod bodies;
 mod clock;
 mod galaxy;
 pub mod ground;
 mod laid;
+mod looks;
 mod painted;
 mod system;
 mod view;
