@@ -1,6 +1,7 @@
 //! A world being made from its seed, and its stars, which come after it.
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
@@ -26,7 +27,7 @@ impl Made {
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {
             worlds.beat(&[], pool);
-            std::thread::sleep(Duration::from_millis(1));
+            crate::open::rest(pool, 1);
             if from.elapsed() > LONG {
                 return Err("its world is not made".into());
             }

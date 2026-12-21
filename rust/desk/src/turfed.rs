@@ -2,7 +2,8 @@
 //! each beat those in view told to the card by bands (to 11 m the blades bend; to 20 m, to 32 m, plain ones), whose tufts' numbers the card then
 //! works out. Today's `camera/turf.ts` `Turf`.
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::stream::Stream;
 use draw::grass::{MANY, TUFTS};

@@ -1,5 +1,6 @@
 //! A view's land made by us, from its seed: its world, the pieces its eye sees, all waited for.
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Need, Pool};
 use draw::ground::{MOST, SQUARES};

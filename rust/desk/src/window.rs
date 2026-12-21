@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use base::profile::{Lane, Profiler};
@@ -41,16 +42,31 @@ pub struct Opened {
     pub folder: PathBuf,
     pub pool: Pool,
     pub reports: Arc<Reports>,
+    #[cfg(target_arch = "wasm32")]
+    pub page: crate::web::Page,
 }
+/// ms of the pool's jobs done each frame in a page, where the pool has no threads.
+#[cfg(target_arch = "wasm32")]
+const HELPED: u64 = 6;
 
 pub fn open(mut o: Opened) -> Result<(), String> {
     // (The player's card first: their settings may ask for Vulkan.)
-    if crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
+    if !cfg!(target_arch = "wasm32") && crate::screened::plays(&o.told) && Screened::vulkan(&o.root.join(crate::screened::FILE)) {
         o.told.by.vulkan = true;
     }
-    let mut app = App { o, running: None, failed: None };
+    let app = App { o, running: None, failed: None };
     let events = EventLoop::new().map_err(|e| e.to_string())?;
     events.set_control_flow(ControlFlow::Poll);
+    run(events, app)
+}
+/// A page's events are the browser's: the loop is handed to it, and this returns at once.
+#[cfg(target_arch = "wasm32")]
+fn run(events: EventLoop<()>, app: App) -> Result<(), String> {
+    winit::platform::web::EventLoopExtWebSys::spawn_app(events, app);
+    Ok(())
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn run(events: EventLoop<()>, mut app: App) -> Result<(), String> {
     events.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(r) = &app.running {
         println!("{}", r.title);
@@ -105,8 +121,12 @@ struct Screen {
 }
 
 impl Screen {
-    fn new(told: &Told, window: &Arc<Window>) -> Result<Screen, String> {
-        let (card, surface) = Card::for_window(told.by, window.clone())?;
+    /// On the card had (a page's), else on one asked for.
+    fn new(told: &Told, window: &Arc<Window>, had: Option<(Card, wgpu::Surface<'static>)>) -> Result<Screen, String> {
+        let (card, surface) = match had {
+            Some(had) => had,
+            None => Card::for_window(told.by, window.clone())?,
+        };
         let can = surface.get_capabilities(&card.adapter);
         // (The colours are as they are to be shown: a surface that leaves them so, if it has one.)
         let format = can.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f).or(can.formats.first().copied()).ok_or("the window takes no picture")?;
@@ -128,8 +148,17 @@ impl Screen {
 impl Running {
     fn new(events: &ActiveEventLoop, o: &Opened) -> Result<Running, String> {
         let size = winit::dpi::LogicalSize::new(1600.0, 900.0);
-        let window = Arc::new(events.create_window(Window::default_attributes().with_title("Stargate Galaxy").with_inner_size(size)).map_err(|e| e.to_string())?);
-        let screen = Screen::new(&o.told, &window)?;
+        let wanted = Window::default_attributes().with_title("Stargate Galaxy");
+        #[cfg(not(target_arch = "wasm32"))]
+        let (wanted, had) = (wanted.with_inner_size(size), None);
+        // (A page's window is its canvas, as large as the page makes it, its card already had.)
+        #[cfg(target_arch = "wasm32")]
+        let (wanted, had) = {
+            let _ = size;
+            (winit::platform::web::WindowAttributesExtWebSys::with_canvas(wanted, Some(o.page.canvas.clone())), o.page.card.borrow_mut().take())
+        };
+        let window = Arc::new(events.create_window(wanted).map_err(|e| e.to_string())?);
+        let screen = Screen::new(&o.told, &window, had)?;
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
         let size = [screen.config.width, screen.config.height];
         let (flown, mut scene) = if let Some(which) = o.told.world {
@@ -160,7 +189,12 @@ impl Running {
         if let Some(e) = o.told.edges {
             scene.smoothing().edges = e;
         }
-        let mut heard = (flown.is_some() && !o.told.quiet).then(|| crate::heard::Heard::open(&o.root));
+        let mut heard = (flown.is_some() && !o.told.quiet).then(|| {
+            #[cfg(target_arch = "wasm32")]
+            return crate::heard::Heard::of(o.page.clips.borrow_mut().take().unwrap_or_default());
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::heard::Heard::open(&o.root)
+        });
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -199,7 +233,7 @@ impl Running {
         let from = Instant::now();
         self.again = Some(from);
         self.screen.surface = None;
-        self.screen = Screen::new(&o.told, &self.window)?;
+        self.screen = Screen::new(&o.told, &self.window, None)?;
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
@@ -228,6 +262,11 @@ impl Running {
             self.again(o)?;
         }
         self.fly.on();
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _help = self.profiler.span(Lane::Frame, &"the pool's jobs");
+            crate::open::helped(&o.pool, HELPED);
+        }
         if let Some(scene) = &mut self.scene {
             let _open = self.profiler.span(Lane::Frame, &"files and programs");
             #[cfg(feature = "watch")]
@@ -360,6 +399,8 @@ impl Running {
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
+        #[cfg(target_arch = "wasm32")]
+        crate::web::titled(&self.title);
         self.kept(o, false);
         self.told = Instant::now();
         self.frames = 0;
@@ -422,6 +463,8 @@ impl Running {
 
 impl App {
     fn failed(&mut self, events: &ActiveEventLoop, e: String) {
+        #[cfg(target_arch = "wasm32")]
+        crate::web::said(&e);
         self.failed = Some(e);
         events.exit();
     }

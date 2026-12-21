@@ -11,7 +11,7 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 
 **Door**: `Pool` (`ask`, `each`, `help`), `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
 
-Door sum: `cb269220`
+Door sum: `781f4944`
 
 ## In and out
 
@@ -43,4 +43,4 @@ Not timed. Asking for a job asks the computer for memory (its box): done as a pl
 
 ## State
 
-Works. Programs are made on it, files read. Not tried as a page (no threads there without its headers).
+Works. Programs are made on it, files read. In a page (2026-12-21, [the page](the-page.md)): none of its own threads, `for_this_computer` gives one with none; its jobs done by who waits and 6 ms a frame.

@@ -1,5 +1,6 @@
 //! A world made from its seed, flown over freely from its ground to space, or walked on: all of it, its land, its sky and its light, by our own rules.
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use draw::given::Given;

@@ -198,6 +198,9 @@ impl Order {
             let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
             return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
         }
+        // (A page's compiler refuses a derivative where pixels of a quad may part, which the others take as drawn: told to take it too.)
+        #[cfg(target_arch = "wasm32")]
+        let text: Cow<'_, str> = format!("diagnostic(off, derivative_uniformity);\n{text}").into();
         let d = wgpu::ShaderModuleDescriptor { label: Some(self.name), source: wgpu::ShaderSource::Wgsl(text) };
         Ok((if self.trust.unchecked { trusted(&self.device, d) } else { self.device.create_shader_module(d) }, constants))
     }

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
+use web_time::Instant;
 
 use base::jobs::Pool;
 use desk::card::Card;
@@ -99,7 +99,7 @@ fn lost(by: By, card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result
     let from = Instant::now();
     let card = Card::new(by)?;
     let mut scene = scene.again(&card.device, &card.queue, pool, PLAIN)?;
-    open::waited(&mut scene)?;
+    open::waited(&mut scene, pool)?;
     let after = bench::picture(&card, &mut scene)?;
     let other = before.iter().zip(&after).filter(|(a, b)| a != b).count();
     println!("all made again in {:.2} s; {other} of its {} numbers are others", from.elapsed().as_secs_f64(), after.len());

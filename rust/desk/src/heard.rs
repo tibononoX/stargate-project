@@ -107,6 +107,10 @@ impl Heard {
         for w in wrong {
             println!("sound: {w}");
         }
+        Heard::of(clips)
+    }
+    /// The clips given (a page fetches them), the default device opened.
+    pub fn of(clips: Clips) -> Heard {
         let clips = Arc::new(clips);
         let lost = Arc::new(AtomicBool::new(false));
         let (out, tx, ears, ch) = match device(&clips, &lost, true) {

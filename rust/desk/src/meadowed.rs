@@ -1,7 +1,8 @@
 //! The grass far off: rings of cells round the eye, each twice as far out as the last, their cards made a few cells a beat (the rings taking turns,
 //! each one's nearest first) and told to the card, which works their numbers out once; each beat those in view are drawn. Today's
 //! `camera/grassCards.ts` `FarGrass`.
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::meadow::{ACROSS, CELLS, RINGS, each, first};

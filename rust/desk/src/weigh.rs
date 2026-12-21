@@ -16,7 +16,7 @@ pub fn weighed(card: &Card, pool: &Pool, scene: &mut Scene, name: &str) -> Resul
         let text = text.replace("  return o;\n}", &format!("  return o + {:.9};\n}}", f64::from(std::process::id() % 9973 + salt) * 1e-9));
         let texts = Texts { corners: corners.clone(), pixels: Some(text.into()), run: None };
         scene.programs.ask(&card.device, pool, &Trust::default(), Some(&|n| (n == name).then(|| texts.clone())));
-        crate::open::waited(scene)?;
+        crate::open::waited(scene, pool)?;
         Ok(scene.programs.slots.iter().find(|s| s.program.name == name).map_or(0.0, |s| s.took as f64 / 1e6))
     };
     let whole = made(text.into())?.min(made(text.into())?);

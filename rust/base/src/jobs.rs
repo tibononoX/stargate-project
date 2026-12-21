@@ -213,6 +213,11 @@ impl Pool {
     pub fn for_this_computer() -> Pool {
         Pool::new(num_cpus::get_physical().saturating_sub(2).max(1))
     }
+    /// None in a page, till it has threads: its jobs are done by who asks (`help`).
+    #[cfg(target_arch = "wasm32")]
+    pub fn for_this_computer() -> Pool {
+        Pool::new(0)
+    }
 
     pub fn threads(&self) -> usize {
         self.threads.len()
