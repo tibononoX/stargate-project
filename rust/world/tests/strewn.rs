@@ -19,6 +19,14 @@ fn the_things_near_a_gate_lie_on_its_ground() {
         let mut strewn = Strewn::new(p.mapped.map.size, what);
         assert!(strewn.hold(&p, up, reach, 99));
         let all: Vec<_> = strewn.lying().copied().collect();
+        // (Made elsewhere, a tile at a time, as a beat has them made: the same things.)
+        let (mut beat, mut maker, mut room) = (Strewn::new(p.mapped.map.size, what), Strewn::new(p.mapped.map.size, what), Vec::new());
+        while let Some(t) = beat.wants(&p, up, reach) {
+            maker.tile_into(&p, t, &mut room);
+            room = beat.put(t, room);
+        }
+        assert_eq!(beat.lying().count(), all.len(), "{what:?}: made a tile at a time, the same things");
+        assert!(beat.lying().zip(&all).all(|(a, b)| a == b), "{what:?}");
         let near: Vec<_> = all.iter().filter(|t| t.on(&p, &chart).0.iter().fold(0.0, |s, v| s + v * v) < reach * reach).collect();
         assert!(near.len() > 20, "{what:?}: things lie round the gate of world 3000 ({})", near.len());
         let (mut worst, mut kinds, mut nearest) = (0f64, std::collections::BTreeMap::new(), f64::INFINITY);

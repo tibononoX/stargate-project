@@ -170,6 +170,30 @@ impl Strewn {
         }
         true
     }
+    /// The tiles within `reach` m of the way `d` listed, and the nearest of them not held yet: for whoever has it made elsewhere (`tile_into`),
+    /// then held (`put`), so that a beat makes none itself.
+    pub fn wants(&mut self, p: &Placed, d: V3, reach: f64) -> Option<Tile> {
+        let mut near = std::mem::take(&mut self.near);
+        Strewn::round(p, d, reach, self.what, &mut near);
+        self.near = near;
+        self.near.iter().copied().find(|t| !self.held.iter().any(|h| h.0 == *t))
+    }
+    /// A tile's things, made elsewhere, held from now on: one no longer asked for let go once too many are kept. A list's room given back for the
+    /// next, so that none is asked of memory once there are enough.
+    pub fn put(&mut self, t: Tile, lying: Vec<Lying>) -> Vec<Lying> {
+        if self.held.iter().any(|h| h.0 == t) {
+            return lying;
+        }
+        if self.held.len() >= KEPT {
+            let near = &self.near;
+            if let Some(old) = self.held.iter().position(|h| !near.contains(&h.0)) {
+                let (_, room) = self.held.swap_remove(old);
+                self.spare.push(room);
+            }
+        }
+        self.held.push((t, lying));
+        self.spare.pop().unwrap_or_default()
+    }
     /// One tile's things: with the gate's own room kept clear, on its world.
     pub fn tile(&mut self, p: &Placed, t: Tile) -> Vec<Lying> {
         let mut lying = Vec::new();

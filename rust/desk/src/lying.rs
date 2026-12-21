@@ -1,10 +1,10 @@
 //! What lies among a world's trees in its view (its rocks are made by `quarry.rs`): each beat, the things lying near enough to be drawn by their corners listed from the processor's own tiles, by lots of a kind.
-use base::jobs::Pool;
+use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::strewn::{Lain, Lot};
 use forms::things::{self, Ball};
 use world::moment::{At, Chart};
-use world::patch::trees::What;
+use world::patch::trees::{Tile, What};
 use world::strewn::Strewn;
 use world::worlds::{Placed, Squares};
 
@@ -24,6 +24,9 @@ const REACH: [f64; 2] = [420.0, 60.0];
 pub struct Lying {
     big: Strewn,
     small: Strewn,
+    /// The hands that make the big things' tiles and the small ones', the tile each is at, and a list's room to give it back: a beat makes none
+    /// itself, unless all are asked now.
+    strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
     quarry: crate::quarry::Quarry,
     balls: Vec<Ball>,
     /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
@@ -40,10 +43,22 @@ pub struct Lying {
     meadow: crate::meadowed::Meadowed,
 }
 
+/// Where a tile's things are made, by a hand of the jobs': the world and the tile asked, the strewn things it makes them with, its own, and the list.
+#[derive(Default)]
+struct Strewing {
+    of: Option<(Arc<Placed>, Tile)>,
+    strewn: Option<Strewn>,
+    lying: Vec<world::strewn::Lying>,
+}
+fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
+    let Some((p, t)) = &room.of else { return };
+    room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what)).tile_into(p, *t, &mut room.lying);
+}
+
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool) }
+        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool) }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -76,8 +91,15 @@ impl Lying {
         // (No farther than the widest of each may still be its model.)
         let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
         let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
-        self.big.hold(p, at.up, reach[0] + 2.0, if all { 99 } else { 1 });
-        self.small.hold(p, at.up, reach[1] + 2.0, if all { 99 } else { 1 });
+        // (Over the ground, so much less of it round: none from higher than it reaches.)
+        let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
+        let reach = reach.map(|r| round(r + 2.0));
+        if all {
+            self.big.hold(p, at.up, reach[0], 99);
+            self.small.hold(p, at.up, reach[1], 99);
+        } else {
+            self.strew(pool, p, at.up, reach);
+        }
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         for t in self.big.lying().chain(self.small.lying()).filter(|t| scene.things.has(t.kind)) {
@@ -103,6 +125,38 @@ impl Lying {
         }
         self.lists = lists;
         scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
+    }
+    /// The nearest tile of big things and of small ones not there yet asked of the jobs, one of each at a time; those made taken. None asked where
+    /// none reaches.
+    fn strew(&mut self, pool: &Pool, p: &Arc<Placed>, up: [f64; 3], reach: [f64; 2]) {
+        for (k, strewn) in [&mut self.big, &mut self.small].into_iter().enumerate() {
+            let (hand, at, back) = &mut self.strewers[k];
+            if at.is_some() {
+                match hand.take(|r| r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| o.1).map(|t| (t, std::mem::take(&mut r.lying)))) {
+                    Hold::Working => continue,
+                    Hold::Done(Some((t, lying))) => *back = strewn.put(t, lying),
+                    Hold::Done(None) | Hold::Free | Hold::Failed => {}
+                }
+                *at = None;
+            }
+            if reach[k] <= 0.0 {
+                continue;
+            }
+            if let Some(t) = strewn.wants(p, up, reach[k])
+                && hand.ask(pool, Need::Ahead, |r| {
+                    // (Another world's things are not this one's.)
+                    if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
+                        r.strewn = None;
+                    }
+                    r.of = Some((p.clone(), t));
+                    if r.lying.capacity() == 0 {
+                        r.lying = std::mem::take(back);
+                    }
+                })
+            {
+                *at = Some(t);
+            }
+        }
     }
     /// Its big things near, and its rocks' shapes by form: what whoever walks may meet (`underfoot.rs`).
     pub fn big(&self) -> (impl Iterator<Item = &world::strewn::Lying>, &crate::quarry::Quarry) {
