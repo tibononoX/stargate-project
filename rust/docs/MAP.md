@@ -23,6 +23,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
 | `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
+| `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
 
 ## A frame, from key to picture
 
@@ -104,12 +105,11 @@ No prose in the code: exact names, and a line of why where something would look 
 | what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
 | the window, a key, an option, a file; the game rebuilt live, opened in given conditions; a menu, a setting, a bind, the hints, the star map, a pad | [the window and the devices](systems/window-and-devices.md); [screens](systems/screens.md); [a change seen live](recipes/a-change-seen-live.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
-| a rule of today's, to be moved; what today's rules answer | [moving a rule](recipes/moving-a-rule-of-todays.md); [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md) |
+| a rule of today's, to be moved; what today's rules answer; the shaders taken from today's game | [moving a rule](recipes/moving-a-rule-of-todays.md); [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md); [today's shaders](systems/todays-shaders.md) |
 | the gate's shape, the DHD's, a ring's signs; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
 | the person one plays and the cameras on foot; the jumper drawn, walked aboard, its seats, its lamps | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`) |
-| the shaders taken from today's game | [today's shaders](systems/todays-shaders.md) |
-| these docs, a limit, a new system or library | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md) |
-| a test of the card | [a test against the card](recipes/a-test-against-the-card.md) |
+| these docs, a limit, a new system or library; a test of the card | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md); [a test against the card](recipes/a-test-against-the-card.md) |
+| the frame tiles: a video's frames as tiles, to find a shot of the show | [the frame tiles](systems/frame-tiles.md) |
 
 ## To run
 

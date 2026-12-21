@@ -1,0 +1,18 @@
+[package]
+name = "frames"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+draw = { path = "../draw" }
+egui = { version = "0.38", default-features = false }
+packet = { path = "../packet" }
+pollster = "0.4"
+serde_json.workspace = true
+ui = { path = "../ui" }
+wgpu.workspace = true
+winit = "0.30"
+
+[lints]
+workspace = true

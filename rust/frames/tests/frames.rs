@@ -1,0 +1,202 @@
+//! The frame tiles' rules, and with ffmpeg (where it is installed) what it decodes and finds: on a clip made here whose every frame's colour
+//! says its number. No video of anyone's: the repository is public.
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
+use std::time::{Duration, Instant};
+
+use frames::decode::{Decoder, Run, arguments};
+use frames::outside::png_arguments;
+use frames::probe::{Tools, Video, fraction, probe, read};
+use frames::scan::{Line, Scan, read_line};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, runs, time_written, times_text};
+use frames::{Msg, Sent};
+
+const NTSC: Rate = Rate { num: 24000, den: 1001 };
+const PAL: Rate = Rate { num: 25, den: 1 };
+
+/// A frame's time as Matroska keeps it: to the millisecond.
+fn kept_ms(rate: Rate, n: u64) -> f64 {
+    (rate.time_of(n) * 1000.0).round() / 1000.0
+}
+
+#[test]
+fn a_frame_is_found_again_from_its_time_and_from_its_seek() {
+    for rate in [NTSC, PAL, Rate { num: 30000, den: 1001 }, Rate { num: 60, den: 1 }] {
+        for n in (0..200_000).step_by(997) {
+            assert_eq!(rate.frame_at(kept_ms(rate, n)), n, "{rate:?} {n}");
+            assert_eq!(rate.frame_at(rate.time_of(n)), n);
+            // (A seek half a frame before it: the first frame at or after the seek is it.)
+            let seek = rate.seek_to(n);
+            assert!(seek <= rate.time_of(n) && (n == 0 || seek > rate.time_of(n - 1)));
+        }
+    }
+    assert_eq!(NTSC.frames_in(12.012), 288);
+    assert_eq!(NTSC.frames_in(12.034), 288);
+    assert_eq!(PAL.frames_in(2640.0), 66_000);
+    assert_eq!((NTSC.written(), PAL.written(), Rate { num: 30000, den: 1001 }.written()), ("23.976".into(), "25".into(), "29.97".into()));
+}
+
+#[test]
+fn each_spacing_gives_its_tiles_in_order() {
+    let frames = NTSC.frames_in(60.0);
+    let all = |t: &Tiles| (0..t.count()).map(|i| t.frame_of(i)).collect::<Vec<_>>();
+    let every = Tiles::new(Spacing::Frames(1), frames, NTSC, &[]);
+    assert_eq!((every.count(), every.frame_of(1234)), (frames, 1234));
+    let twelve = Tiles::new(Spacing::Frames(12), frames, NTSC, &[]);
+    assert_eq!(twelve.count(), frames.div_ceil(12));
+    assert_eq!(all(&twelve)[..3], [0, 12, 24]);
+    let two = Tiles::new(Spacing::Seconds(2.0), frames, NTSC, &[]);
+    assert_eq!(two.count(), 30);
+    assert_eq!(all(&two)[..3], [0, NTSC.frame_at(2.0), NTSC.frame_at(4.0)]);
+    assert!(all(&Tiles::new(Spacing::Seconds(0.01), 25, PAL, &[])).iter().all(|f| *f < 25));
+    let shots = Tiles::new(Spacing::Shots, frames, NTSC, &[300, 72, 72, frames + 5]);
+    assert_eq!(all(&shots), [0, 72, 300]);
+    assert_eq!(Tiles::new(Spacing::Shots, frames, NTSC, &[]).count(), 1);
+    let tens = Tiles::new(Spacing::Frames(10), frames, NTSC, &[]);
+    assert_eq!((tens.from(0), tens.from(10), tens.from(11), tens.from(u64::MAX)), (0, 1, 2, tens.count()));
+}
+
+#[test]
+fn a_time_is_written_to_the_millisecond_and_a_saved_frame_named_by_it() {
+    assert_eq!(time_written(0.0, ':'), "00:00.000");
+    assert_eq!(time_written(83.4567, ':'), "01:23.457");
+    assert_eq!(time_written(3723.5, ':'), "1:02:03.500");
+    assert_eq!(time_written(3723.5, '-'), "1-02-03.500");
+    assert_eq!(file_name("Some video.mkv", 83.457, 2001), "Some video 01-23.457 f2001.png");
+    assert_eq!(file_name("a:b?c*.mp4", 0.0, 0), "a b c 00-00.000 f0.png");
+    assert_eq!(file_name(".mkv", 1.0, 24), "video 00-01.000 f24.png");
+    assert_eq!(times_text("v.mkv", &[48, 0], Rate { num: 24, den: 1 }), "v.mkv  00:00.000  frame 0\nv.mkv  00:02.000  frame 48");
+}
+
+#[test]
+fn a_cut_is_a_score_over_the_threshold_one_in_a_flash() {
+    let mut scores: Vec<Score> = (0..600).map(|frame| Score { frame, score: 0.02 }).collect();
+    for (f, s) in [(100, 0.8), (103, 0.7), (300, 0.45), (500, 0.25)] {
+        scores[f].score = s;
+    }
+    // (103 is the flash after 100: under MIN_SHOT; 500 is under 0.3.)
+    assert_eq!(cuts_of(&scores, 0.3, NTSC), [100, 300]);
+    assert_eq!(cuts_of(&scores, 0.6, NTSC), [100]);
+    assert_eq!(cuts_of(&scores, 0.2, NTSC), [100, 300, 500]);
+}
+
+#[test]
+fn frames_near_each_other_are_read_in_one_run() {
+    assert_eq!(runs(&[0, 48, 96, 400, 401, 2000], 96, 24), [vec![0, 48, 96], vec![400, 401], vec![2000]]);
+    assert_eq!(runs(&[5, 3], 96, 24), [vec![5], vec![3]]);
+    assert_eq!(runs(&(0..30).collect::<Vec<_>>(), 96, 24).iter().map(Vec::len).collect::<Vec<_>>(), [24, 6]);
+}
+
+fn video(path: &str) -> Video {
+    Video { path: PathBuf::from(path), size: [854, 480], rate: NTSC, duration: 60.0, codec: "h264".into(), offset: 0.0 }
+}
+
+#[test]
+fn a_run_seeks_before_its_first_frame_and_keeps_its_frames_at_its_size() {
+    let a = arguments(&video("D:/v.mkv"), &Run { frames: vec![48, 50, 96], size: [320, 180], view: false }).join(" ");
+    assert!(a.contains(&format!("-ss {:.6} -i D:/v.mkv", NTSC.seek_to(48))), "{a}");
+    assert!(a.contains("select='eq(n,0)+eq(n,2)+eq(n,48)',scale=320:180"), "{a}");
+    assert!(a.contains("-frames:v 3 -f rawvideo -pix_fmt rgba -"), "{a}");
+    let one = arguments(&video("v.mkv"), &Run { frames: vec![7], size: [64, 36], view: true }).join(" ");
+    assert!(one.contains("-vf scale=64:36") && !one.contains("select"), "{one}");
+    let png = png_arguments(&video("v.mkv"), 48, Path::new("o.png")).join(" ");
+    assert!(png.contains("-frames:v 1 -vf scale=854:480 o.png"), "{png}");
+}
+
+#[test]
+fn ffprobe_is_read_with_the_picture_as_it_is_shown() {
+    let dvd = r#"{"streams":[{"codec_name":"mpeg2video","width":720,"height":480,"sample_aspect_ratio":"32:27","r_frame_rate":"30000/1001","start_time":"0.067"}],
+                  "format":{"duration":"2640.5","start_time":"0.000"}}"#;
+    let v = read(Path::new("x.vob"), dvd).expect("read");
+    assert_eq!((v.size, v.rate, v.codec.as_str()), ([854, 480], Rate { num: 30000, den: 1001 }, "mpeg2video"));
+    assert!((v.duration - 2640.5).abs() < 1e-9 && (v.offset - 0.067).abs() < 1e-9);
+    let plain = r#"{"streams":[{"codec_name":"hevc","width":1920,"height":1080,"sample_aspect_ratio":"0:1","r_frame_rate":"24000/1001"}],"format":{"duration":"12.0"}}"#;
+    assert_eq!(read(Path::new("x.mkv"), plain).expect("read").size, [1920, 1080]);
+    assert!(read(Path::new("x.mp3"), r#"{"streams":[],"format":{"duration":"3"}}"#).is_err());
+    assert_eq!(fraction(Some("25")), Some(Rate { num: 25000, den: 1000 }));
+}
+
+#[test]
+fn ffmpegs_scene_lines_are_read() {
+    assert_eq!(read_line("[Parsed_metadata_2 @ 0000017ccd1aae40] frame:72   pts:3003    pts_time:3.003"), Some(Line::Frame(72)));
+    assert_eq!(read_line("[Parsed_metadata_2 @ 0000017ccd1aae40] lavfi.scene_score=0.635634"), Some(Line::Score(0.635_634)));
+    assert_eq!(read_line("frame=  288 fps=0.0 q=-0.0 size=N/A"), None);
+}
+
+/// ffmpeg is there, or the tests that need it say so and pass.
+fn ffmpeg() -> Option<Tools> {
+    let t = Tools::default();
+    t.command("ffmpeg").arg("-version").output().ok().filter(|o| o.status.success()).map(|_| t)
+}
+
+/// A clip of 144 frames at 23.976 (6 s and a bit) whose every frame's colour says its number, three steps a frame (its red for the first 85,
+/// then its green), a cut at 85; key frames 50 apart with B frames between; in a folder of its own.
+const CUT: u64 = 85;
+fn coded(tools: &Tools, test: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("frames-test-{}-{test}", std::process::id()));
+    std::fs::create_dir_all(&dir).ok();
+    let out = dir.join("coded.mkv");
+    {
+        let made = tools
+            .command("ffmpeg")
+            .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("color=c=black:s=64x36:r=24000/1001:d=6,geq=r='if(lt(N,85),N*3,30)':g='if(lt(N,85),40,(N-85)*3)':b='if(lt(N,85),90,220)'")
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-g", "50", "-bf", "2", "-pix_fmt", "yuv444p", "-qp", "0"])
+            .arg(&out)
+            .status();
+        assert!(made.is_ok_and(|s| s.success()), "the clip wasn't made");
+    }
+    out
+}
+
+fn channel() -> (Sent, mpsc::Receiver<Msg>) {
+    let (tx, rx) = mpsc::channel();
+    (Arc::new(move |m| drop(tx.send(m))), rx)
+}
+
+#[test]
+fn the_frames_decoded_are_those_asked() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let clip = coded(&tools, "decoded");
+    let v = probe(&tools, &clip).expect("probed");
+    assert_eq!((v.rate, v.size, v.frames()), (NTSC, [64, 36], 144));
+    let (sent, got) = channel();
+    let d = Decoder::new(&tools, &v, &sent, 1);
+    let asked = [vec![0], vec![59, 60, 61], vec![82, 83, 84, 85, 86, 87], vec![3, 48], vec![143]];
+    d.want(asked.iter().map(|f| Run { frames: f.clone(), size: [32, 18], view: false }).collect());
+    let mut left: Vec<u64> = asked.concat();
+    let until = Instant::now() + Duration::from_secs(60);
+    while !left.is_empty() && Instant::now() < until {
+        let Ok(Msg::Picture(1, p)) = got.recv_timeout(Duration::from_secs(5)) else { continue };
+        let [r, g] = [p.rgba[0], p.rgba[1]];
+        let (said, meant) = if p.frame < CUT { (r, p.frame * 3) } else { (g, (p.frame - CUT) * 3) };
+        assert!((i64::from(said) - meant as i64).abs() <= 1, "frame {} came as {:?}", p.frame, &p.rgba[..4]);
+        assert_eq!((p.size, p.rgba.len()), ([32, 18], 32 * 18 * 4));
+        left.retain(|f| *f != p.frame);
+    }
+    drop(d);
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert!(left.is_empty(), "never came: {left:?}");
+}
+
+#[test]
+fn the_scan_finds_the_cut() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let clip = coded(&tools, "scanned");
+    let v = probe(&tools, &clip).expect("probed");
+    let (sent, got) = channel();
+    let scan = Scan::start(&tools, &v, &sent, 7).expect("started");
+    let mut scores = Vec::new();
+    let until = Instant::now() + Duration::from_secs(60);
+    while Instant::now() < until {
+        match got.recv_timeout(Duration::from_secs(5)) {
+            Ok(Msg::Scores(7, s)) => scores.extend(s),
+            Ok(Msg::Scanned(7, done)) if done >= 1.0 => break,
+            _ => {}
+        }
+    }
+    drop(scan);
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    assert_eq!(scores.len(), 144);
+    assert_eq!(cuts_of(&scores, 0.3, v.rate), [CUT]);
+}
