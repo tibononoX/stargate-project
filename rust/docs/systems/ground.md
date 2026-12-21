@@ -15,7 +15,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 **Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `037b16d7`
+Door sum: `d3ad240b`
 
 ## In and out
 
@@ -25,6 +25,7 @@ In: a place as a tile of the trees' lattice and so many cells from its middle; t
 
 - All is told from a middle near by, in 64 bits (`Globe::land_from`), then worked out in small steps in 32: the ground holds to under a millimetre anywhere on the planet.
 - `land_from` is for any patch: a tile of trees now, a piece of the land drawn next.
+- The squares it reads are its world's finest (`held::under`, `Lattice::finest`): a small moon has fewer levels, or none, and its ground is then read from its map ([the map's tiles](tiles-of-the-map.md), `tiles::finest`).
 - `Reader` holds eight of the map's squares, copied beside one another, for one who reads alone: a thread of the pool, the feet. Where a cover begins is judged by the big forms, not by the bumps underfoot.
 
 ## What is modular

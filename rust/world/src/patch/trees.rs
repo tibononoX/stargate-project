@@ -9,7 +9,7 @@ use super::read::{RING, exact_of};
 use super::{Globe, Middle, three};
 use crate::given::{Frame, Lattices};
 use crate::map::ways::{V3, aside, face_point, face_way, way_face};
-use crate::tiles::{LEVELS, TileKey};
+use crate::tiles::{TileKey, finest};
 
 /// A cell's side at its widest, m; a block's and a tile's, in cells.
 pub const CELL: f64 = 5.6;
@@ -52,11 +52,13 @@ pub struct Lattice {
     /// Cells along a face's side.
     pub cells: i32,
     radius: f64,
+    /// The finest of the map's levels its world has (`tiles::finest`).
+    pub finest: u32,
 }
 impl Lattice {
     pub fn new(radius: f64) -> Lattice {
         let blocks = (PI / 2.0 * radius / (CELL * f64::from(BLOCK))).ceil();
-        Lattice { cells: blocks as i32 * BLOCK, radius }
+        Lattice { cells: blocks as i32 * BLOCK, radius, finest: finest(radius / 1000.0) }
     }
     /// A cell's angle, radians.
     pub fn angle(self) -> f64 {
@@ -98,7 +100,7 @@ impl Lattice {
     pub fn reads(self, t: Tile, out: &mut Vec<TileKey>) {
         let (round, side) = (RING / (0.69 * CELL) + 16.0, f64::from(TILE) / f64::from(t.what.fine()));
         let at = |t: i32, k: usize| f64::from(t) * side - round + k as f64 / 4.0 * (side + 2.0 * round);
-        under((0..25).map(|k| aside(self.way(t.face, at(t.i, k / 5), at(t.j, k % 5)), self.radius / 1000.0)), out);
+        under(self.finest, (0..25).map(|k| aside(self.way(t.face, at(t.i, k / 5), at(t.j, k % 5)), self.radius / 1000.0)), out);
     }
     /// The nine places a tile's map is read exactly from.
     pub fn read_at(self, t: Tile) -> [V3; 9] {
@@ -127,7 +129,7 @@ pub fn give(globe: &Globe, t: Tile, round: i32, high: f64, f: &mut Frame, l: &mu
     let middle = globe.from_map(on(at[0], at[1]));
     let m = lattice.metric(i, j);
     let ways = lattice.read_at(t);
-    (f.u_face, f.u_what, f.u_level, f.u_zero) = (t.face as i32, t.what as i32, LEVELS as i32, 0);
+    (f.u_face, f.u_what, f.u_level, f.u_zero) = (t.face as i32, t.what as i32, lattice.finest as i32, 0);
     f.u_first = V2::new(t.i * TILE - round, t.j * TILE - round);
     f.u_tile = V2::new(t.i * TILE + TILE / 2, t.j * TILE + TILE / 2);
     (f.u_side, f.u_cells) = (1.0 / fine as f32, lattice.cells * fine);

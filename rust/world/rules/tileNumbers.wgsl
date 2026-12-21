@@ -8,6 +8,12 @@ struct Tile_ {
   sunward: vec4f,
   plateAt: array<vec4f, 32>,
   plateSpin: array<vec4f, 32>,
+  // A small moon's shape: its three axes, its radius (m; none: no rock); its prime meridian on its map (x, z); its lumps' ways in its own ways and how wide
+  // (map/rock.rs Lump), how high, four a texel.
+  rock: vec4f,
+  rockMeridian: vec4f,
+  lumps: array<vec4f, 8>,
+  lumpsHigh: array<vec4f, 2>,
   // Each river level's rectangles of cells: face, i0, j0, w; then h, where its entries begin.
   rects: array<vec4i, 12>,
   rectsAt: array<vec4i, 12>,

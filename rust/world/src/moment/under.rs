@@ -10,7 +10,7 @@ use super::place::{At, Chart};
 use crate::given::Frame;
 use crate::map::ways::{aside, face_way, way_face};
 use crate::pieces::nodes::{GRID, LEAF, across};
-use crate::tiles::{LEVELS, TileKey};
+use crate::tiles::{LEVELS, TileKey, finest};
 use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
 
 /// How far what is drawn near reaches, as the player's graphics set it (High at first, today's numbers): where the ground's textures fade out, m;
@@ -131,7 +131,9 @@ impl Under {
         f.u_treesTo = if aloft.is_some() && high >= o.trees { 0.0 } else { o.trees as f32 };
         let km = r / 1000.0;
         f.u_mapFocus = three(aside(g.to_map(at.up), km).map(|c| c * (1.0 + at.y / r)));
-        let reach: [f32; LEVELS as usize] = core::array::from_fn(|l| (reach_of(l as u32 + 1, km) / NONE * squares.reach) as f32);
+        // (None of a level its world has not.)
+        let had = finest(km) as usize;
+        let reach: [f32; LEVELS as usize] = core::array::from_fn(|l| if l < had { (reach_of(l as u32 + 1, km) / NONE * squares.reach) as f32 } else { 0.0 });
         (f.u_levelReach, f.u_levelSeen) = (V4::from(reach), V4::new(1.0, 1.0, 1.0, 1.0));
         f.u_fade = bytemuck::cast(self.fades(squares, now));
     }

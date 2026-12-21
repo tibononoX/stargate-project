@@ -45,7 +45,8 @@ fn madeAt(d: vec3f, stands: f32) {
   g_rise = rise_;
   g_rough = rough;
   g_lat = 57.29577951308232 * asin_(clamp(select(d.y, dot(d, tile_.sunward.xyz), tile_.sunward.w > 0.5), -1.0, 1.0));
-  g_h = standsAt(raw - tile_.level, g_rise, stands, F.xyz) - g_rise;
+  // (A small moon's has no sea, nor insides that settle: its shape alone.)
+  g_h = select(standsAt(raw - tile_.level, g_rise, stands, F.xyz), raw - tile_.level, tile_.rock.w > 0.0) - g_rise;
   if (g_h > 300.0 && tile_.ice.y > 0.5) {
     let summer: f32 = summers[clamp(i32(floor((g_lat + 90.0) * 10.0 + 0.5)), 0, 1800)] - tile_.ice.x;
     let cap: f32 = max(0.0, (summer / tile_.lapse) * 1000.0) + 300.0;
@@ -144,15 +145,19 @@ fn groundAt(d: vec3f) {
   let E: vec4f = plane(MANTLE_, d);
   madeAt(d, E.w);
   // Its hollows filled by its rivers' rock; its loess, cut by gullies; its ridges over its mean as far as its valleys go under it.
+  // (A small moon's ground is its shape alone, as made: no rivers, no loess, no marks.)
+  let rock: bool = tile_.rock.w > 0.0;
   let B: vec4f = plane(WATERS_, d);
-  if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
-  if (E.x > 0.0 && g_h > 0.0) {
-    g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
-    var gullied: f32 = 0.0;
-    if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
-    g_h += E.x * (1.0 - gullied);
+  if (!rock) {
+    if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
+    if (E.x > 0.0 && g_h > 0.0) {
+      g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
+      var gullied: f32 = 0.0;
+      if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
+      g_h += E.x * (1.0 - gullied);
+    }
+    g_h += select(0.0, min((300.0 + 2700.0 * min(1.0, g_mount)) / 2.0, min(12.0, 3.0 * g_h) + g_h), g_h > 0.0);
   }
-  g_h += select(0.0, min((300.0 + 2700.0 * min(1.0, g_mount)) / 2.0, min(12.0, 3.0 * g_h) + g_h), g_h > 0.0);
   g_river = 0.0;
   g_gravel = 0.0;
   g_sea = false;
@@ -166,6 +171,11 @@ fn groundAt(d: vec3f) {
   v_pattern = 0;
   v_stepHigh = 0.0;
   v_slope = 1.0;
+  if (rock) {
+    g_lake = vec3f(0.0);
+    g_still = -30000.0;
+    return;
+  }
   // Its fans, its rivers through them, its lakes, then its mouths: one loop, so that a compiler pastes `shaped` in once.
   for (var turn: i32 = 0; turn < 2; turn++) {
     let laid: vec2i = select(tile_.mouths, tile_.fans, turn == 0);

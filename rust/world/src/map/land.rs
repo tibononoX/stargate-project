@@ -11,6 +11,7 @@ use super::crew::Crew;
 use super::kit::{GroundKind, Kit, ground_kind};
 use super::map_craters::map_craters;
 use super::plates::{Finer, Ground, Meet, Plate, Round, plates_of};
+use super::rock::{ROCK_UNDER, RockShape};
 use super::volcanoes::{BigFacts, PlateFacts, Volcano, big_volcanoes};
 use super::water::Hollow;
 use super::ways::{Grid, Turns, V3, angle, cell_of, cross, face_way, long};
@@ -33,9 +34,11 @@ pub struct Crust {
 impl Crust {
     pub fn new(land: rules::geology::GlobeLand, seed: u32, body: &PlanetBody, age: f64, grid: &Grid, crew: Crew<'_>) -> Crust {
         let n = grid.len();
-        let plated = body.regime == Regime::Plates;
+        // (A small moon's land is its shape alone: no plates move it.)
+        let rock = (body.radius_km * 1000.0 < ROCK_UNDER).then(|| RockShape::new(seed, body.radius_km * 1000.0));
+        let plated = body.regime == Regime::Plates && rock.is_none();
         let plates = if plated { plates_of(seed, body.radius) } else { Vec::new() };
-        let mut ground = Ground { land, plates, radius_km: body.radius_km, spread: 0.0, turns: Turns::default() };
+        let mut ground = Ground { land, plates, radius_km: body.radius_km, spread: 0.0, turns: Turns::default(), rock };
         if !plated {
             return Crust { ground, rounds: Vec::new(), edges: vec![0.0; n], crust: vec![0.0; n], ages: vec![0.0; n] };
         }
@@ -109,7 +112,8 @@ impl Raw {
     pub fn new(crust: &Crust, big: BigFacts, craters: &CraterFacts, grid: &Grid, crew: Crew<'_>) -> Raw {
         let n = grid.len();
         let g = &crust.ground;
-        let volcanoes = big_volcanoes(big, |d| plate_at(g, d));
+        // (A small moon has no heat to build any.)
+        let volcanoes = if g.rock.is_some() { Vec::new() } else { big_volcanoes(big, |d| plate_at(g, d)) };
         let shapes = crew.fill(n, |c| {
             let shape = g.shape(grid.ways[c], crust.rounds.get(c), super::coasts::floor_depth(f64::from(crust.ages[c])), &Finer::default());
             let e = f64::from(crust.edges[c]);
@@ -121,6 +125,9 @@ impl Raw {
         // (On a world of plates, only those on its continents: its sea floors are too young to keep any so big.)
         let mut big_ones = map_craters(&crater_world(craters), &g.turns, g.radius_km);
         big_ones.retain(|v| !crust.plated() || crust.crust[cell_of(v.at, grid.size)] > 0.5);
+        if g.rock.is_some() {
+            big_ones.clear();
+        }
         let mut out = Raw {
             raw: shapes.iter().map(|s| s.0).collect(),
             mount: shapes.iter().map(|s| s.1).collect(),

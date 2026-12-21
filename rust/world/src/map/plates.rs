@@ -4,6 +4,7 @@ use rules::geology::GlobeLand;
 use serde::Serialize;
 
 use super::coasts::{OLDEST, RIDGE_REACH, SPREADING, floor_depth, thinned, trench};
+use super::rock::RockShape;
 use super::volcanoes::on_sphere;
 use super::ways::{Soft, Turns, V3, angle, bell, fbm, unit};
 
@@ -106,6 +107,9 @@ pub struct Ground {
     pub spread: f64,
     #[serde(skip)]
     pub turns: Turns,
+    /// A small moon's shape: its land, where a world's has its swells.
+    #[serde(skip)]
+    pub rock: Option<RockShape>,
 }
 /// How much continental crust a plate's own places have, before its noise.
 pub const CRUST_LAND: f64 = 0.64;
@@ -219,6 +223,9 @@ impl Ground {
     /// What a place's land is, by the plates round it (none: one crust); `deep`: how deep its ocean's floor lies for its age there, m.
     pub fn shape(&self, d: V3, r: Option<&Round>, deep: f64, finer: &Finer) -> Shape {
         let own = self.own_salt();
+        if let Some(rock) = &self.rock {
+            return Shape { raw: rock.height(d), ..Shape::default() };
+        }
         let Some(r) = r.filter(|_| !self.plates.is_empty()) else {
             // One crust, one-peaked land: broad swells and basins, its lows filled by what water it has.
             let raw = self.land.peak * 0.7 * (self.noise(d, 1.6, 5, (self.land.salt % 997) as i32, finer.swell) - 0.5);

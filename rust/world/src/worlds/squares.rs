@@ -7,7 +7,7 @@ use base::table::Id;
 
 use super::{Placed, World};
 use crate::map::ways::{V3, aside, face_way, long};
-use crate::tiles::{LEVELS, Lists, TILE, TileKey, TileNumbers, cell_km, level_size};
+use crate::tiles::{LEVELS, Lists, TILE, TileKey, TileNumbers, cell_km, finest, level_size};
 
 impl Place for TileKey {
     fn above(self) -> Option<TileKey> {
@@ -115,7 +115,7 @@ impl Squares {
             let lift = long(eye.at).max(1e-9);
             let at = aside(eye.at.map(|v| v / lift), radius_km).map(|v| v * lift);
             self.round.clear();
-            for level in 1..=LEVELS {
+            for level in 1..=finest(radius_km) {
                 let own = reach_of(level, radius_km);
                 if eye.high < SEEN * own * p.globe.radius {
                     round(level, at, own * eye.reach, |key, off| self.round.push((off / (own * eye.reach), key)));
