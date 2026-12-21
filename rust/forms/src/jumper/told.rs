@@ -68,14 +68,16 @@ struct World {
     look: Look,
     light: [f32; 16],
 }
-/// The room its drawings are told in, kept from one frame to the next: its program's uniforms, what its picture from the sun holds, what
-/// `prepare` was last given; the ways its pods and its weapon bays go, worked out once.
+/// The room its drawings are told in, kept from one frame to the next: its program's uniforms (each list refilled, so that a frame asks for no
+/// memory), what its picture from the sun holds, what `prepare` was last given; the ways its pods and its weapon bays go, its door's corners on
+/// its ramp's inner side (`u_lid`, before the ramp is turned), worked out once.
 pub struct Room {
     table: Table,
     sun: Option<[f64; 8]>,
     world: Option<World>,
     ways: Ways,
     reach: f64,
+    lid: [V3; 6],
 }
 impl Default for Room {
     fn default() -> Room {
@@ -84,17 +86,28 @@ impl Default for Room {
 }
 impl Room {
     pub fn new() -> Room {
-        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), reach: weapons_out() }
+        let (rear, d) = (rear_surface(&SHAPE), door());
+        let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));
+        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), reach: weapons_out(), lid }
+    }
+    /// The list told by that name, emptied (made the first time).
+    fn list(&mut self, name: &'static str) -> &mut Vec<f32> {
+        let at = match self.table.iter().position(|(n, _)| *n == name) {
+            Some(at) => at,
+            None => {
+                self.table.push((name, Vec::new()));
+                self.table.len() - 1
+            }
+        };
+        let list = &mut self.table[at].1;
+        list.clear();
+        list
     }
     fn tell(&mut self, name: &'static str, values: &[f32]) {
-        match self.table.iter_mut().find(|(n, _)| *n == name) {
-            Some(at) => at.1 = values.to_vec(),
-            None => self.table.push((name, values.to_vec())),
-        }
+        self.list(name).extend_from_slice(values);
     }
     fn f64s(&mut self, name: &'static str, values: &[f64]) {
-        let all: Vec<f32> = values.iter().map(|v| *v as f32).collect();
-        self.tell(name, &all);
+        self.list(name).extend(values.iter().map(|v| *v as f32));
     }
     fn pictures(&mut self) {
         self.f64s("u_lit", &[UNITS[0] as f64]);
@@ -152,9 +165,13 @@ impl Room {
         let way = [own[0] / l, own[1] / l, own[2] / l];
         // (Its picture from the sun by its way rounded, the same till that moves.)
         let steady = steady_way(way);
-        let light = sun_view(steady, ship, look.turn);
-        self.world = Some(World { parked: *parked, way, look: *look, light });
         let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons];
+        // (The same as the last time while its picture from the sun is: `sun_view` makes a surface, which asks for memory.)
+        let light = match self.world {
+            Some(w) if self.sun.map(|k| k.map(f64::to_bits)) == Some(key.map(f64::to_bits)) => w.light,
+            _ => sun_view(steady, ship, look.turn),
+        };
+        self.world = Some(World { parked: *parked, way, look: *look, light });
         if self.sun == Some(key) {
             return;
         }
@@ -188,10 +205,8 @@ impl Room {
         self.pictures();
         self.tell("u_light", &w.light);
         self.tell("u_view", &times(see, &parked_matrix(parked)));
-        let rear = rear_surface(&SHAPE);
-        let d = door();
-        let lid: Vec<f64> = [0, 1, 2, 3, 8, 9].iter().flat_map(|&i| ramp_at(rear.at(d[i][0], d[i][1], -REAR_SUNK), look.turn)).collect();
-        self.f64s("u_lid", &lid);
+        let lid = self.lid.map(|p| ramp_at(p, look.turn));
+        self.f64s("u_lid", lid.as_flattened());
         self.f64s("u_sun", &w.way);
         let at = into_ship(parked, eye.at, false);
         self.f64s("u_shipEye", &at);

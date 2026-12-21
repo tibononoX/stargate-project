@@ -192,6 +192,14 @@ pub struct Look {
 /// What is lit on its keys and its dome: what the gate has dialled, the next symbol of the address picked (`selected`, its whole sequence; "": none).
 /// (Today's is also told where the player came from, which changes nothing of this.)
 pub fn look_of(keys: &[DhdKey], gate: Option<&GateState>, selected: &str) -> Look {
+    let mut look = Look { keys: Vec::with_capacity(keys.len()), dome: DomeLight::Dark, dome_next: false };
+    look_into(keys, gate, selected, &mut look);
+    look
+}
+/// `look_of` written into `look`, its list of keys refilled: no memory asked once it is as long.
+pub fn look_into(keys: &[DhdKey], gate: Option<&GateState>, selected: &str, look: &mut Look) {
     let dome = dome_of(gate);
-    Look { keys: keys.iter().map(|k| dhd_button(&k.glyph, gate, selected)).collect(), dome, dome_next: dome == DomeLight::Armed && dome_next(gate, selected) }
+    look.keys.clear();
+    look.keys.extend(keys.iter().map(|k| dhd_button(&k.glyph, gate, selected)));
+    (look.dome, look.dome_next) = (dome, dome == DomeLight::Armed && dome_next(gate, selected));
 }

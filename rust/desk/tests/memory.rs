@@ -102,8 +102,8 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
 
 /// On foot by the parked jumper, its ramp lowered, up it and aboard; sat down on a bench of its cabin and seated a while (its power asked for in
 /// vain: it is flown from the cockpit's front seats only); up again, and back out down its ramp. All of it twice, the second time told: a beat of
-/// it asks for no memory once it has had what it needs (sixteen beats a frame drawn, the beats alone told: the frames are `a_beat_of_a_whole_world_asks_for_no_memory`'s). The person's body,
-/// made anew each beat wherever one walks (`sim::person`), still asks some nine times a beat: counted, not held as ours by `told.rs`.
+/// it asks for no memory once it has had what it needs (sixteen beats a frame drawn, the beats alone told: the frames are `a_beat_of_a_whole_world_asks_for_no_memory`'s), the
+/// person's body with it (`sim::person`: refilled each beat, made anew where he stands up in the body he had).
 #[test]
 fn a_beat_at_the_jumper_asks_for_no_memory() {
     let pool = Pool::new(6);

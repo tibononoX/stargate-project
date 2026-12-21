@@ -94,6 +94,10 @@ impl crate::scene::Scene {
         !self.ship.meshes.is_empty() && self.ship.sun.is_some()
     }
     fn ship_slot(&mut self, device: &wgpu::Device, k: usize) {
+        // (Its block's name is told again only when it has to be: a name asks for memory.)
+        if self.ship.slots.len() > k && self.data.buffers.contains_key(BLOCK) {
+            return;
+        }
         while self.ship.slots.len() <= k {
             let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Ship>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
             self.ship.slots.push(device.create_buffer(&d));
