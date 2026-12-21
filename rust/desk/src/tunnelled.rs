@@ -37,7 +37,8 @@ impl Tunnelled {
     /// The tunnel from the world of this seed to that one's, along the way its wormhole goes through the galaxy: none where either has no place.
     pub fn between(here: u32, there: u32) -> Option<Tunnelled> {
         let galaxy = rules::galaxy::Galaxy::new();
-        let (from, to) = (rules::address::seeded_address(here, |_| false)?.0, rules::address::seeded_address(there, |_| false)?.0);
+        // (A canon world's address as the book has it: `dialling::World::of`.)
+        let (from, to) = (crate::dialling::World::of(here).address, crate::dialling::World::of(there).address);
         let way = galaxy.wormhole_way(galaxy.place_of_seed(here)?, &to)?;
         Some(Tunnelled::new(&way, sim::trip::seed_of(&from, &to)))
     }

@@ -7,7 +7,7 @@ use rules::gate::GatePhase;
 use rules::timings::TIMINGS;
 use sim::gating::{Gating, Moves};
 
-use crate::dialling::{BOOK, Dialling, HERE};
+use crate::dialling::{Dialling, HERE};
 use crate::gated::Doing;
 
 /// A dialling over: the gate open, or at rest again (today's `dialEnded`).
@@ -44,7 +44,7 @@ pub struct Dialled {
 impl Dialled {
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed, &BOOK), here: HERE, gating: Gating::default(), ago, moves: None, lit: None, phase: None }
+        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, lit: None, phase: None }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows.
     pub fn beat(&mut self, keys: &[DhdKey], now: f64) -> (Doing, Look) {

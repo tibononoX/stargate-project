@@ -27,6 +27,10 @@ pub struct Entry {
     pub address: String,
     pub poo: char,
     pub route: Route,
+    /// Its gate is gone, and why: dialling it fails.
+    pub gone: Option<String>,
+    /// What the game says of it.
+    pub about: Option<String>,
 }
 /// The book as the game has it: where one is, the others, the one lit on the DHD.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -174,7 +178,8 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
             p.text(r.left_top() + vec2(0.6 * UNIT, 1.5 * UNIT), Align2::LEFT_TOP, &h.name, look::strong(1.05), TEXT);
             p.text(r.left_bottom() + vec2(0.6 * UNIT, -0.4 * UNIT), Align2::LEFT_BOTTOM, &h.address, look::glyphs(1.5), SECOND);
             p.text(r.right_top() + vec2(-2.4 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
-            p.text(r.right_bottom() + vec2(-2.4 * UNIT, -0.4 * UNIT), Align2::RIGHT_BOTTOM, h.poo.to_string(), look::glyphs(1.8), CYAN);
+            let size = 1.8 * UNIT * 0.86;
+            sign(&p, Rect::from_min_size(r.right_bottom() + vec2(-2.4 * UNIT - size, -0.55 * UNIT - size), vec2(size, size)), h.poo, &h.address, CYAN);
             changed |= starred(ui, &p, r, h.id, shown);
         }
         let any_starred = others.iter().any(|e| shown.stars.contains(&e.id));
@@ -195,17 +200,17 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
                 (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
                 (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
             };
-            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(format!("{}\n{tip}", e.name));
+            // (As today's: its name, what a click does, a gone gate said and why, what the game says of it.)
+            let gone = e.gone.as_ref().map(|why| format!("Its gate is gone: dialling it fails. {tip}\n{why}"));
+            let said: Vec<&str> = [Some(e.name.as_str()), Some(if lit { tip } else { gone.as_deref().unwrap_or(tip) }), e.about.as_deref()].into_iter().flatten().collect();
+            let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(said.join("\n"));
             let pointed = response.hovered();
             let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
             p.rect_filled(r, 0.0, fill);
             p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
             let (colour, word) = route_of(e.route);
             p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, colour);
-            let name = p.text(r.left_top() + vec2(0.7 * UNIT, 0.35 * UNIT), Align2::LEFT_TOP, &e.name, look::strong(1.0), if can { TEXT } else { SECOND });
-            if let Some(w) = word {
-                p.text(pos2(name.right() + 0.6 * UNIT, name.center().y), Align2::LEFT_CENTER, w.to_uppercase(), look::read(0.7), colour);
-            }
+            named(&p, r, e, word.map(|w| (w, colour)));
             p.text(r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else if can { CYAN } else { SECOND });
             if response.clicked() {
                 *asked = Some(Asks::Pick(e.id));
@@ -226,6 +231,35 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
     let r = Rect::from_min_max(room.min, pos2(room.right().max(held.response.rect.right() + 1.2 * UNIT), held.response.rect.bottom() + 1.2 * UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(r, 1.0, look::glassed(ui))));
     changed
+}
+
+/// A row's name, its route's word, and a gone gate's name struck through and said.
+fn named(p: &egui::Painter, r: Rect, e: &Entry, word: Option<(&str, Color32)>) {
+    let ink = if e.route == Route::Unreachable { SECOND } else { TEXT };
+    let name = p.text(r.left_top() + vec2(0.7 * UNIT, 0.35 * UNIT), Align2::LEFT_TOP, &e.name, look::strong(1.0), ink);
+    let mut after = name.right();
+    if let Some((w, colour)) = word {
+        after = p.text(pos2(after + 0.6 * UNIT, name.center().y), Align2::LEFT_CENTER, w.to_uppercase(), look::read(0.7), colour).right();
+    }
+    if e.gone.is_some() {
+        p.line_segment([pos2(name.left(), name.center().y), pos2(name.right(), name.center().y)], Stroke::new(1.0, ink));
+        p.text(pos2(after + 0.6 * UNIT, name.center().y), Align2::LEFT_CENTER, "GATE GONE", look::read(0.7), AMBER);
+    }
+}
+
+/// A point of origin in this square: a glyph of the font, or a gate's own, the gate at `address`, drawn as the font draws the others, in outline
+/// (rules `origin`, today's `OwnSign`: its pieces each outlined, not yet merged into one).
+pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: Color32) {
+    if poo != rules::glyphs::OWN.letter {
+        p.text(square.center_bottom(), Align2::CENTER_BOTTOM, poo.to_string(), look::glyphs(square.height() / UNIT / 0.86), colour);
+        return;
+    }
+    let at = |[u, v]: [f64; 2]| square.min + vec2(u as f32, v as f32) * (square.width() / 100.0);
+    for (outline, hole) in rules::origin::origin_of(address) {
+        for ring in std::iter::once(outline).chain(hole) {
+            p.add(Shape::closed_line(ring.into_iter().map(at).collect(), Stroke::new((square.width() * 0.05).max(1.0), colour)));
+        }
+    }
 }
 
 /// The star at a row's right: a click bookmarks it, or no more.
@@ -257,7 +291,7 @@ mod tests {
     use super::*;
 
     fn entry(id: u32, name: &str, address: &str, route: Route) -> Entry {
-        Entry { id, name: name.into(), address: address.into(), poo: 'z', route }
+        Entry { id, name: name.into(), address: address.into(), poo: 'z', route, gone: None, about: None }
     }
     fn book() -> Book {
         Book {

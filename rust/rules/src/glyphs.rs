@@ -32,11 +32,15 @@ pub const GLYPHS: [Glyph; 40] = {
     all
 };
 
+/// A gate's own point of origin as the rules know it (today's 41st glyph): its letter, at the top of its own ring, its own gate's alone.
+pub const OWN: Glyph = Glyph { id: OWN_ORIGIN, letter: 'o', ring_slot: 0, exclusive: true };
+
+/// Among `GLYPHS`, or a gate's own, `OWN`.
 pub fn glyph_by_id(id: GlyphId) -> Option<&'static Glyph> {
-    GLYPHS.iter().find(|g| g.id == id)
+    GLYPHS.iter().chain([&OWN]).find(|g| g.id == id)
 }
 pub fn glyph_by_letter(letter: char) -> Option<&'static Glyph> {
-    GLYPHS.iter().find(|g| g.letter == letter)
+    GLYPHS.iter().chain([&OWN]).find(|g| g.letter == letter)
 }
 /// How far the ring turns to bring it to the top, degrees.
 pub fn ring_angle(glyph: &Glyph) -> f64 {

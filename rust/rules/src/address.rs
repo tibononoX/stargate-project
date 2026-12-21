@@ -1,7 +1,7 @@
 use base::stream::Stream;
 use serde::{Deserialize, Serialize};
 
-use crate::glyphs::{GLYPHS, GlyphId, glyph_by_id, glyph_by_letter};
+use crate::glyphs::{GLYPHS, GlyphId, OWN_ORIGIN, glyph_by_id, glyph_by_letter};
 
 /// Without its point of origin.
 pub const ADDRESS_LENGTH: usize = 6;
@@ -60,7 +60,7 @@ pub fn check_address(address: &str, poo: GlyphId, allow_exclusive_poo: bool) -> 
     }
     let origin = glyph_by_id(poo);
     add(UnknownPoo, origin.is_none());
-    add(ExclusivePoo, origin.is_some_and(|g| g.exclusive) && !allow_exclusive_poo);
+    add(ExclusivePoo, origin.is_some_and(|g| g.exclusive) && poo != OWN_ORIGIN && !allow_exclusive_poo);
     add(PooInAddress, origin.is_some_and(|g| letters.contains(&g.letter)));
     problems
 }
@@ -109,14 +109,14 @@ pub fn match_destinations<'a>(dialed: &[GlyphId], planets: impl Iterator<Item = 
     planets.filter(|p| !letters.is_empty() && p.id != from && !p.hidden && p.address.contains(&letters)).collect()
 }
 
-/// A seed's own address and point of origin: drawn again while it is `taken`. (Lore worlds have others, told in no seed.) None: all are, a thousand times over.
+/// A seed's own address, and its point of origin: its own (the owner, 2026-12-17: `OWN_ORIGIN`), so that every gate reaches it and it reaches every gate;
+/// drawn again while it is `taken`. (Lore worlds have others: `lore`.) None: all are, a thousand times over.
 pub fn seeded_address(seed: u32, taken: impl Fn(&str) -> bool) -> Option<(String, GlyphId)> {
     (0..1000).find_map(|attempt| {
         let mut random = Stream::new(seed, attempt + 306);
         let mut pool: Vec<_> = GLYPHS.iter().filter(|g| !g.exclusive).collect();
         let mut pick = || pool.remove((random.share() * pool.len() as f64) as usize);
         let address: String = (0..ADDRESS_LENGTH).map(|_| pick().letter).collect();
-        let poo = pick().id;
-        (!taken(&address)).then_some((address, poo))
+        (!taken(&address)).then_some((address, OWN_ORIGIN))
     })
 }

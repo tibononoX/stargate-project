@@ -30,9 +30,9 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 - `draw/src/screens.rs`
 - `desk/tests/screens.rs`
 
-**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Map` (`seed`, `on`, `now`, `chart`, `book`: what the star map is told), `ui::Chart`, `ui::MapLevel` (`fitting`), `ui::Here` (its `fits`: the map's level that fits; its `book`, open, and `aim`: the dot in the view's middle; its `toast`: a word top right, `ui::Toast`, amber square breathing while `busy`, under where one is while a menu is open), `ui::Asked` (its `book`: an address picked, or shut), `ui::book` (`Book`, `Entry`, `Route`, `Asks`: the address book down the view's left, the glyph font's letters; `listed`: today's order, filters and search; `Shown`: its filters and stars, kept in the settings; `reticle`), `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
+**Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Map` (`seed`, `on`, `now`, `chart`, `book`: what the star map is told), `ui::Chart`, `ui::MapLevel` (`fitting`), `ui::Here` (its `fits`: the map's level that fits; its `book`, open, and `aim`: the dot in the view's middle; its `toast`: a word top right, `ui::Toast`, amber square breathing while `busy`, under where one is while a menu is open), `ui::Asked` (its `book`: an address picked, or shut), `ui::book` (`Book`, `Entry` (its `gone`, `about`), `sign`: a point of origin drawn, a gate's own in outline, `Route`, `Asks`: the address book down the view's left, the glyph font's letters; `listed`: today's order, filters and search; `Shown`: its filters and stars, kept in the settings; `reticle`), `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `16374f1d`
+Door sum: `3547dc81`
 
 ## In and out
 

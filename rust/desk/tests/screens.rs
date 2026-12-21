@@ -7,10 +7,12 @@ const SIZE: [u32; 2] = [1920, 1080];
 /// What is behind the screens in the picture: a dull sky.
 const BEHIND: [f64; 3] = [0.25, 0.32, 0.4];
 
+/// Today's book of World 3000 (desk's `booked`: the canon worlds and Earth), one of its addresses lit.
 fn book() -> ui::book::Book {
-    let entry = |id, address: &str, route| ui::book::Entry { id, name: format!("World {id}"), address: address.into(), poo: 'g', route };
-    let others = vec![entry(107, "hIjKlM", ui::book::Route::TwoWay), entry(41, "nOpQrS", ui::book::Route::OneWay)];
-    ui::book::Book { here: entry(3000, "AbCdEf", ui::book::Route::TwoWay), others, lit: Some(41) }
+    let mut d = desk::dialled::Dialled::new(3000, None);
+    let abydos = (1..=d.machine.count()).find(|id| d.machine.world(*id).is_some_and(|w| w.name == "Chulak")).expect("Chulak");
+    d.pick(abydos);
+    desk::booked::book_of(&d)
 }
 
 fn here() -> Here {

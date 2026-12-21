@@ -495,7 +495,11 @@ impl Gal {
                 went = Some(Went::Into(id));
             }
             look::heading(ui, "Address");
-            ui.label(egui::RichText::new(format!("{} {}", q.address, q.poo)).font(look::glyphs(1.8)).color(CYAN));
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(&q.address).font(look::glyphs(1.8)).color(CYAN));
+                let (square, _) = ui.allocate_exact_size(vec2(1.55 * UNIT, 1.55 * UNIT), Sense::hover());
+                book::sign(ui.painter(), square, q.poo, &q.address, CYAN);
+            });
             let mut row = |a: &str, v: String| {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(a).font(look::read(0.85)).color(SECOND));
@@ -533,7 +537,7 @@ mod tests {
     fn each_system_is_where_its_address_puts_it_and_the_galaxy_keeps_them_in() {
         let e = |id: u32| {
             let address = rules::address::seeded_address(id, |_| false).map(|a| a.0).unwrap_or_default();
-            book::Entry { id, name: format!("World {id}"), address, poo: 'a', route: Route::TwoWay }
+            book::Entry { id, name: format!("World {id}"), address, poo: 'a', route: Route::TwoWay, gone: None, about: None }
         };
         for id in [3000, 41, 107] {
             let galaxy = rules::galaxy::Galaxy::new();

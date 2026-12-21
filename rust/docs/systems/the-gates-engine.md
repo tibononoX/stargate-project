@@ -2,7 +2,7 @@
 
 ## Job
 
-What every gate of the network does, from what players press and from the clock: dialling, locking, opening, the iris, who goes through, who dies; which sounds are heard where. And glyphs and addresses.
+What every gate of the network does, from what players press and from the clock: dialling, locking, opening, the iris, who goes through, who dies; which sounds are heard where. And glyphs and addresses: a seed's own, with its gate's own point of origin (`OWN_ORIGIN`, 41: no address holds it, so every such gate reaches every other both ways; today's since 2026-12-17), and the canon worlds' (`canon`: the show's worlds and Earth as a new database of today's server has them, written by `tools/today/canon.ts`; those whose point of origin the show tells keep it).
 **Not its job**: keeping time, sending, or drawing: who runs it calls `step`.
 
 ## Owns
@@ -11,12 +11,14 @@ What every gate of the network does, from what players press and from the clock:
 - `rules/src/gate/run.rs`
 - `rules/src/glyphs.rs`
 - `rules/src/address.rs`
+- `rules/src/canon.rs`
+- `tools/today/canon.ts`
 - `rules/src/timings.rs`
 - `rules/tests/gate.rs`
 
-**Door**: `step`, `next_wake_at`, `gate_of`, `ring_angle_at`; `GateWorld`, `GateEvent`, `Cue`, `Outcome`, `StepContext`; `seeded_address`, `check_address`, `route_kind`, `dial_sequence`, `GLYPHS`, `TIMINGS`.
+**Door**: `step`, `next_wake_at`, `gate_of`, `ring_angle_at`; `GateWorld`, `GateEvent`, `Cue`, `Outcome`, `StepContext`; `seeded_address`, `check_address`, `route_kind`, `dial_sequence`, `GLYPHS`, `OWN` (a gate's own point of origin as a glyph), `TIMINGS`; `canon::CANON`, `canon::canon_of`. The ring turns to a glyph by the gate's own order (`ring::ring_angle_of`), its point of origin on top at rest.
 
-Door sum: `4b108419`
+Door sum: `8a3066d4`
 
 ## In and out
 
