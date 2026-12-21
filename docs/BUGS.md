@@ -37,7 +37,6 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] An airless world's land is flat and without relief from 10 km up (world 126) · *2026-12-13*
 
 **The Rust game, the owner's play-through** (video 3)
-- [ ] In the jumper, its floor slippery and the player going through it · *video 3, 0:33 to 0:47*
 - [ ] Sat in the jumper's pilot's seat, the view far too low · *video 3, 0:52*
 
 **The Rust game against today's** (its tests, run with `--release -- --test-threads=1`; the same on f78374c1, before 9b's ranges)
@@ -51,6 +50,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: in the jumper, its floor slippery and the player going through it: his body's feet were put on the land some 0.65 m under its cabin's floor, which the rules' walker stood on; now on its floors · *video 3, 0:33 to 0:47, mended 2026-12-21*
 - [x] The Rust game: one walked through the gate, its DHD and the trees: the walker met only rocks and stumps; now the ring's feet, the DHD and the trunks as today's has them, and every such post as tall over its own ground (today's stood 99 m over the gate's ground) · *video 3, 0:04, 0:10, 0:13, mended 2026-12-21*
 - [x] The ground gone, pale between the trees, as the jumper comes down low from space (K'Tau, -14.008, 58.507): under 1,000 m its land stayed the last picture made of it from higher up, since 4a85b2ec (2026-12-16) makes one from 700 m up · *the owner, 2026-12-17, mended the same day*
 - [x] The jumper's lamps come on bright, then dim · *video 1, 1:01, mended 2026-12-16*

@@ -194,7 +194,11 @@ impl Walking {
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
         if let Some(p) = &mut self.person {
-            p.walk(&m, &ground, s);
+            // (His body reads the ground's height alone (`sim::person`): what he stands on that is built on it, the jumper's floors square to the
+            // chart, is put in it, up to a step over his feet as today's feet reach for it (`feet.ts` `high`). Without them his feet were set on the
+            // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
+            let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
+            p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
         }
         self.walker = Some(m);
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)

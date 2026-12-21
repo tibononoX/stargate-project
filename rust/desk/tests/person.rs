@@ -75,7 +75,8 @@ fn the_jumper_is_drawn_by_the_gate() {
 }
 
 /// Up the jumper's ramp into its cockpit: from behind it, the use key on its ramp lowers it; walked up it and along, the use key on the pilot's
-/// seat sets him down into it, then he flies it; up from it, he stands aboard.
+/// seat sets him down into it, then he flies it; up from it, he stands aboard. Along its cabin his body's feet are on its floor, not on the land
+/// under it (the owner's play-through, 2026-12-21: "floor in slippery, player clipping through").
 #[test]
 fn he_walks_aboard_and_sits_down() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -106,8 +107,14 @@ fn he_walks_aboard_and_sits_down() {
         turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
     }
     // (Up it and along, then the use key now and then on what is ahead and a little down, till he sits.)
-    let mut k = 0;
+    let (mut k, mut off, mut cabin) = (0, 0.0_f64, 0);
     while k < 1200 && !f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
+        // (In its cabin, past the ramp's top: the ground his body's feet are put on against where he stands, which is its floor.)
+        let z = chart_z(&f);
+        if let (Some(feet), Some(on), true) = (f.walking.feet(), f.walking.person.as_ref().and_then(desk::personed::Personed::footing), z < 4.0 && z > 1.5) {
+            off = off.max((on[0] - feet[1]).abs()).max((on[1] - feet[1]).abs());
+            cabin += 1;
+        }
         // (Inside, turned to the pilot's seat, the use key on it.)
         // (Down the middle to beside it, then turned to it.)
         let inside = chart_z(&f) < 0.85;
@@ -126,7 +133,8 @@ fn he_walks_aboard_and_sits_down() {
         k += 1;
     }
     let (b, ship) = (f.boarding.as_ref().expect("at its ramp"), f.ship.as_ref().expect("parked").flying.ship);
-    println!("sitting down after {k} beats; he went up to {:.2} m over its foot", f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]));
+    println!("sitting down after {k} beats; he went up to {:.2} m over its foot; in its cabin {cabin} beats, his body's feet put on ground {off:.3} m from its floor at most", f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]));
+    assert!(cabin > 30 && off < 0.01, "his feet put on its floor along its cabin, not on the land under it: {off:.3} m from it at most, over {cabin} beats");
     assert!(b.sitting.is_some(), "sat down in its pilot's seat");
     for _ in 0..150 {
         turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
