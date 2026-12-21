@@ -47,3 +47,5 @@ Processor: [rules once](rules-once.md). Card: 1 ms at 1 km up, 4.9 at 37 km, 8.1
 ## State
 
 Works. Against today's TypeScript: 0.2 mm on average, 3.2 at most; craters under 0.3 mm. The land's fine part (frost, peat, its bumps) is in `world/rules/made/relief.wgsl`, what the map adds in `made/pieces.wgsl` (`landAt`), both asked by [the ground](ground.md).
+
+`fromHigh.wgsl` holds the look from high up (plan part 11), behind `--high-look` (`u_globe.w` 2 more), laid into today's shaders by `tools/today/lean.mjs`: without the switch each of its rules gives today's to the bit. In it: the bare rock and shade of the land's big forms (A2, A3); haze by place (B2); the covers' borders as wide as the land's heights within a pixel, and a ragged edge of 6, 24 and 80 km for snow, ice, bare rock and the covers alike, so that no edge follows the map's cells; ice in tongues down valleys and in floes on the sea (A4); the lakes the map's levels leave out kept as their share of a pixel, the sea's depths within a pixel seen together, the star's glint spread by the wind (A5).

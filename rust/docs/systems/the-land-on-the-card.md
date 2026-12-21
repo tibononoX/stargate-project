@@ -22,7 +22,7 @@ Door sum: `c74ef6f8`
 
 ## In and out
 
-In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the pictures and lists the land's programs bind: `u_map`, `u_water`, `u_climate`, `u_tiles`, `u_where`, `u_atlas`, `u_slopes`, `u_pages`, `u_fresh`. False where a program is still missing. Through `Scene::land`.
+In: a `Placed`, its `Squares`, the lists `making` and `paging`. Out: the pictures and lists the land's programs bind: `u_map`, `u_water`, `u_climate`, `u_tiles`, `u_where`, `u_atlas`, `u_slopes`, `u_pages`, `u_fresh`. False where a program is still missing. Through `Scene::land`. `u_water`'s fourth number, none on the map, holds its lake districts' share of lake, as less than nothing, for what is seen of their lakes from too high for them to be drawn (`world/rules/fromHigh.wgsl` `pondsOnMap`; read as none everywhere else).
 
 ## How it is built
 

@@ -19,6 +19,23 @@ const HIGH = [
    '  var lit: f32 = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75 * hiddenShade(m.w * fr.u_land.y, from_.y, px);'],
   // (And its haze and dust by place, B2: the far air's steps read the climate where they are.)
   ['    let n: vec4f = densities(high);\n    let sg: vec3f = fr.u_gasScatters * n.x;', '    let n: vec4f = placedDensities(at, high);\n    let sg: vec3f = fr.u_gasScatters * n.x;'],
+  // (Its covers' borders as wide as its heights within a pixel, A4; its snow's, ice's and bare rock's edges ragged at every distance; its ice in
+  // tongues down its valleys and in floes on its sea.)
+  ['  let field: f32 = mix(choiceAt(q, px), 0.0, lost_);', '  let field: f32 = mix(choiceAt(q, px), 0.0, lost_) + farField(d, px);'],
+  ['field, mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), above_);', 'field, farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), above_);'],
+  ['lost(px, 230.0)) - 0.5);\n  // (Its lines', 'lost(px, 230.0)) - 0.5) + farRough(d, px);\n  // (Its lines'],
+  ['90.0 * lost(px, 900.0)));', '90.0 * lost(px, 900.0))) + farRoughLost(px);'],
+  ['  c = mix(c, fr.u_snow, ice);\n', '  ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);\n  c = mix(c, fr.u_snow, ice);\n'],
+  ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
+  ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
+   '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],
+  // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
+  ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
+  ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],
+  ['  var water: vec3f = seaAt(under);', '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);'],
+  ['  return vec4f(mix(c, still, sea), (sea + river) * (1.0 - floes));',
+   '  let ponds_: f32 = pondsFar(sea + river);\n  canopyFar_ *= 1.0 - ponds_;\n  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));'],
+  ['sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));', 'sun.y * glintBy(6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0), shine, d, px);'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

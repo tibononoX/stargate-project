@@ -46,7 +46,15 @@ impl Ground {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data) -> Result<Ground, String> {
         use wgpu::BufferUsages as U;
         let m = &p.mapped.map;
-        for (name, cells) in [("u_map", &m.cells), ("u_water", &m.wet), ("u_climate", &m.climate)] {
+        // (Its water's fourth number, none on the map itself, its lake districts' share of lake, as less than nothing: what is seen of their lakes from
+        // too high for them to be drawn, world/rules/fromHigh.wgsl pondsOnMap. Read as none but there.)
+        let shares = &p.mapped.plan.shapes.lake_share;
+        let wet: Vec<f32> = if 4 * shares.len() == m.wet.len() {
+            m.wet.chunks_exact(4).zip(shares).flat_map(|(w, s)| [w[0], w[1], w[2], w[3] - s.max(0.0)]).collect()
+        } else {
+            m.wet.clone()
+        };
+        for (name, cells) in [("u_map", &m.cells), ("u_water", &wet), ("u_climate", &m.climate)] {
             data.pictures.insert(name.into(), cube(device, queue, name, m.size as u32, bytemuck::cast_slice(cells)));
         }
         let tiles = device.create_texture(&wgpu::TextureDescriptor {
