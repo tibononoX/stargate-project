@@ -43,6 +43,10 @@ impl crate::flown::Flown {
                     s.t = 2.0;
                 }
             }
+            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's.)
+            if s.t >= 1.0 && s.eye.is_none() {
+                s.eye = p.head(sim::bob::EYES).map(|h| forms::jumper::told::into_ship(&parked_of(&b), h, false));
+            }
         }
         if self.seated {
             if a.does & RAMP != 0 && pilot_seat {
@@ -76,7 +80,7 @@ impl crate::flown::Flown {
         if let Some(k) = boarding.used(&b, eye, way, eye) {
             let seat = seat_of(&places()[k], &parked_of(&b), STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
-            boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k });
+            boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None });
         }
         true
     }

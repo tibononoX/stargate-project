@@ -17,12 +17,14 @@ use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
 /// So far round him what of it he may meet is gathered, m (today's).
 const NEAR: f64 = 2.0;
 
-/// Sitting down: so far set into it (0 to 1), how he stood, where, which place.
+/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
+/// `sitting.eye`): the view from the seat is from them.
 pub struct Sitting {
     pub t: f64,
     pub from: Stood,
     pub seat: Seat,
     pub place: usize,
+    pub eye: Option<[f64; 3]>,
 }
 /// What one walks on near it now: floors and steps, what one bumps into, and the floor under a place (filled anew each beat in the room it has).
 pub struct ShipGround {

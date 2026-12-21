@@ -37,6 +37,12 @@ fn the_jumper_is_sat_in_flown_and_left() {
     f.keep();
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&Asked { does: POWER, ..sat });
+    // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
+    // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
+    let b = f.ship.as_ref().unwrap().flying.ship;
+    let over = f.at.y - (sim::views::foot_of(&b)[1] + sim::ship::STANDS + forms::jumper::cabin::floor());
+    println!("the eye from its pilot's seat {over:.3} m over its floor");
+    assert!((over - 1.331).abs() < 0.01, "the eye from its pilot's seat {over:.2} m over its floor");
     for k in 0..900 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
     }

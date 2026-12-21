@@ -76,7 +76,8 @@ fn the_jumper_is_drawn_by_the_gate() {
 
 /// Up the jumper's ramp into its cockpit: from behind it, the use key on its ramp lowers it; walked up it and along, the use key on the pilot's
 /// seat sets him down into it, then he flies it; up from it, he stands aboard. Along its cabin his body's feet are on its floor, not on the land
-/// under it (the owner's play-through, 2026-12-21: "floor in slippery, player clipping through").
+/// under it (the owner's play-through, 2026-12-21: "floor in slippery, player clipping through"). Seated, the view is from his eyes (the same:
+/// "Sitting on pilot seat puts your view way too low"; the picture of it for whoever asks: PERSON_SHOTS).
 #[test]
 fn he_walks_aboard_and_sits_down() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -84,9 +85,9 @@ fn he_walks_aboard_and_sits_down() {
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
-    let mut turned = |f: &mut Flown, foot: [f64; 2], (yaw, pitch): (f64, f64), does: u8| {
+    let turned = |f: &mut Flown, scene: &mut draw::scene::Scene, foot: [f64; 2], (yaw, pitch): (f64, f64), does: u8| {
         f.step(&Asked { walks: true, foot, yaw, pitch, does, pace: 0, ..Asked::default() });
-        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        f.frame(&card, &pool, scene, 1.0 / 60.0).expect("a frame");
     };
     let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
     // (To its ramp's end, then the use key on it, looking down at it.)
@@ -98,13 +99,13 @@ fn he_walks_aboard_and_sits_down() {
         if press {
             pressed = k + 150;
         }
-        turned(&mut f, if near { [0.0; 2] } else { [0.0, -1.0] }, (0.0, 0.5), if press { sim::beat::USE } else { 0 });
+        turned(&mut f, &mut scene, if near { [0.0; 2] } else { [0.0, -1.0] }, (0.0, 0.5), if press { sim::beat::USE } else { 0 });
         lowered = f.boarding.as_ref().is_some_and(|b| b.look(&f.ship.as_ref().unwrap().flying.ship).turn > 0.1);
         k += 1;
     }
     assert!(lowered, "its ramp lowered, {:.2} m from the gate's plane", chart_z(&f));
     for _ in 0..400 {
-        turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
+        turned(&mut f, &mut scene, [0.0; 2], (0.0, 0.0), 0);
     }
     // (Up it and along, then the use key now and then on what is ahead and a little down, till he sits.)
     let (mut k, mut off, mut cabin) = (0, 0.0_f64, 0);
@@ -129,7 +130,7 @@ fn he_walks_aboard_and_sits_down() {
             (0.0, 0.35, 9.0)
         };
         let by = aim.2 < 1.2;
-        turned(&mut f, if by { [0.0; 2] } else { [0.0, -1.0] }, (aim.0, aim.1), if by && k % 10 == 0 { sim::beat::USE } else { 0 });
+        turned(&mut f, &mut scene, if by { [0.0; 2] } else { [0.0, -1.0] }, (aim.0, aim.1), if by && k % 10 == 0 { sim::beat::USE } else { 0 });
         k += 1;
     }
     let (b, ship) = (f.boarding.as_ref().expect("at its ramp"), f.ship.as_ref().expect("parked").flying.ship);
@@ -137,10 +138,24 @@ fn he_walks_aboard_and_sits_down() {
     assert!(cabin > 30 && off < 0.01, "his feet put on its floor along its cabin, not on the land under it: {off:.3} m from it at most, over {cabin} beats");
     assert!(b.sitting.is_some(), "sat down in its pilot's seat");
     for _ in 0..150 {
-        turned(&mut f, [0.0; 2], (0.0, 0.0), 0);
+        turned(&mut f, &mut scene, [0.0; 2], (0.0, 0.0), 0);
     }
     assert!(f.seated, "its pilot once set down");
-    turned(&mut f, [0.0; 2], (0.0, 0.0), sim::beat::LEAVE);
+    // (The view from the seat is from his eyes as he sits there, as today's: it was far lower, the owner's play-through, 2026-12-21.)
+    let eye = f.walking.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).expect("his head");
+    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+    let off = ((x - eye[0]).powi(2) + (f.at.y - eye[1]).powi(2) + (z - eye[2]).powi(2)).sqrt();
+    let floor = sim::views::foot_of(&ship)[1] + sim::ship::STANDS + forms::jumper::cabin::floor();
+    let own = forms::jumper::told::into_ship(&desk::boarding::parked_of(&ship), eye, false);
+    println!("seated, the view {off:.4} m from his eyes, {:.3} m over its floor; his eyes in its frame {own:?}", f.at.y - floor);
+    if let Ok(to) = std::env::var("PERSON_SHOTS") {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        scene.draw(&card.queue, &mut encoder, None, None);
+        card.queue.submit([encoder.finish()]);
+        std::fs::write(format!("{to}/seated.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
+    }
+    assert!(off < 0.03, "the view from the seat {off:.3} m from his eyes");
+    turned(&mut f, &mut scene, [0.0; 2], (0.0, 0.0), sim::beat::LEAVE);
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
     println!("up from it at {x:.2}, {z:.2}, eyes {:.2} m over its foot", f.at.y - sim::views::foot_of(&ship)[1]);
     assert!(!f.seated && f.walks && (x - 11.0).abs() < 1.5 && (z - 2.0).abs() < 3.0, "standing aboard");

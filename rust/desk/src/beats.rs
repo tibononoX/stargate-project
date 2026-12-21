@@ -60,7 +60,8 @@ impl Flown {
         self.timed(&"play: the jumper parked", Self::parked);
         let moves = self.board(a, BEAT);
         self.seats(a);
-        let (pilots, place) = (self.pilots(), self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map_or_else(sim::seated::pilot, |s| s.place));
+        let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
+        let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
@@ -81,7 +82,7 @@ impl Flown {
                         c.motion = self.motion;
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), a.head, BEAT)
                     }
-                    None => ship.eye_from(&chart, r, a.head, place),
+                    None => ship.eye_from(&chart, r, a.head, (place, eye)),
                 };
                 return;
             }
