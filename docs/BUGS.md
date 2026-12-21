@@ -36,6 +36,13 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] 34 to 45 frames a second from 100 km down to 600 m · *video 2*
 - [ ] An airless world's land is flat and without relief from 10 km up (world 126) · *2026-12-13*
 
+**The Rust game against today's** (its tests, run with `--release -- --test-threads=1`; the same on f78374c1, before 9b's ranges)
+- [ ] Its pieces of land at the 1km view not today's: the sea at -1,437 m where today's is at -1,559 (world `pieces`) · *2026-12-21*
+- [ ] The moon view's card told otherwise than today's: its sea and lowest land, how far its levels reach, where its map is read (world `moment`) · *2026-12-21*
+- [ ] Covers not today's at over 1 % of places (world 161, 107, 41: lava plains, high ground, ice), and more stands at a seed alone than today's (world `worlds`) · *2026-12-21*
+- [ ] The moon view drawn 113 of 255 apart from today's picture, nearly every pixel (planet-3000-3-moon-3, desk `whole`) · *2026-12-21*
+- [ ] The suns view drawn 48 of 255 apart from today's picture, every pixel (world 69 at 9 h, 900 m up, desk `whole`) · *2026-12-21*
+
 ## To confirm
 
 Mended; the owner has yet to see them right in the game.
