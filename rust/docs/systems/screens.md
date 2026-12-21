@@ -32,7 +32,7 @@ What is laid over the game: the pause menu, the options' five pages (Game, Graph
 
 **Door**: `ui::Screens` (`new`, `frame`, `show`, `drawn`, `holds`, `has_pointer`, `again`), `ui::Input`, `ui::Map` (`seed`, `on`, `now`, `chart`, `book`: what the star map is told), `ui::Chart`, `ui::MapLevel` (`fitting`), `ui::Here` (its `fits`: the map's level that fits; its `book`, open, and `aim`: the dot in the view's middle; its `toast`: a word top right, `ui::Toast`, amber square breathing while `busy`, under where one is while a menu is open), `ui::Asked` (its `book`: an address picked, or shut), `ui::book` (`Book`, `Entry`, `Route`, `Asks`: the address book down the view's left, the glyph font's letters; `listed`: today's order, filters and search; `Shown`: its filters and stars, kept in the settings; `reticle`), `ui::settings::Settings`; `packet::screens::Shapes`; `draw::screens::Screens` (`new`, `draw`). In the program, `desk`'s `Screened` gives them what they need and applies what they ask ([the window and the devices](window-and-devices.md)).
 
-Door sum: `9e4d8ade`
+Door sum: `16374f1d`
 
 ## In and out
 
@@ -53,7 +53,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 - **A bind**: a pressed thing of play is a button of `sim::binds` (`BUTTONS`, `Binds::default`; their count is in `sim/src/binds.rs` and `ui/src/stored.rs`, 7 today), named in `controls.rs` (`BUTTONS`, `rows`, which puts all of them under "In the jumper"), read by `desk/src/controls.rs` (`Controls::read`, while seated); a key that works anywhere is one of the own keys (`Controls.own`: Use, Change the view, and the star map's, which the screens alone read).
 - **The menus' motion**: `OPENS`, `WORDS`, `SHUTS`, `SLIDES` (`lib.rs`). Their glass: the Interface page's "Menu background" (`Interface.glass`, 75 % solid at first), drawn by `look::framed`; the colours and letters: `look.rs`.
 - **The developer's panel**: a line from `whereabouts::here_of`; a button: a `dev::Do` and its line in `dev::BUTTONS`, its key in `desk`'s `screened::key_of`, what that key does in `Running::pressed` (`desk/src/window.rs`), a key of its own that nothing else takes.
-- **A level of the map**: `map::Level` (its name, its icon in `map::icon`, the level that fits in `Level::fitting`) and what draws it: the ground's panel in `map::ground`; the planet and the system in `map/system.rs` (`Sys`: its camera `view::Eased`, its layout `laid`, its clock `clock`); the galaxy in `map/galaxy.rs`.
+- **A level of the map**: `map::Level` (its name, its icon in `map::icon`, the level that fits in `Level::fitting`) and what draws it: the ground's panel in `map::ground`; the planet and the system in `map/system.rs` (`Sys`: its camera `view::Eased`, its layout `laid`, its clock `clock`); the galaxy in `map/galaxy.rs` (`Gal`: the address book's systems, each where `rules::galaxy::Galaxy::place_of` puts its address; its list shares the book's filters, `book::listed`).
 - **A figure on a body's card**: `Sys::figures`, from the rules' own (`rules::bodies::SystemBody`); distances by `system::distance`.
 - **A toast** (UI_STYLE, Parts): `Here.toast = Some(Toast { text, busy })`, from `desk` (as `Screened::building` does for the dev build); `None` takes it away. Drawn by `toast.rs`, switched on anew each time it changes; `busy`: its square breathes.
 
@@ -76,4 +76,4 @@ Not measured yet (phase 9's benches): what each setting costs is to be said besi
 
 ## State
 
-Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's four levels (the ground's panel; the planet and the system in 3D with Bodies, Whole system, Habitable zone, True scale, its clock and a body's card), where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), the map's ground level and its speeds, names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).
+Works: the menus, the five pages, the sound's settings heard, the settings applied and kept, the list of binds, pads, the star map's four levels (the ground's panel; the planet and the system in 3D with Bodies, Whole system, Habitable zone, True scale, its clock and a body's card; the galaxy: the book's systems, routes, names, a scale bar, the Systems list with its search and filters, a system's card with Set destination, Star system, To the DHD), where one is, the hints, the developer's panel. Not yet: the drawn size (with the upscaler), shadows' and sun shafts' quality (no knob in Rust yet), the map's ground level and its speeds, names of worlds (a seed's number for now), the quality presets' figures from benches (phase 9).

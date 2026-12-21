@@ -100,6 +100,8 @@ pub struct State {
     /// Another world's system, come down into from the galaxy.
     visiting: Option<u32>,
     galaxy: galaxy::Gal,
+    /// Where the rules place each address: made once.
+    placed: Option<Arc<rules::galaxy::Galaxy>>,
     /// The keys pressed this frame, and Shift and Ctrl held.
     pub keys: Vec<String>,
     pub shift: bool,
@@ -196,7 +198,8 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), ma
             }
         }
         Level::Galaxy => {
-            let g = galaxy::Told { book: m.book.as_ref(), here: m.seed, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
+            let placed = state.placed.get_or_insert_with(|| Arc::new(rules::galaxy::Galaxy::new())).clone();
+            let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
             match state.galaxy.drawn(ui, inner, &g, &mut s.book, &mut changed) {
                 Some(galaxy::Went::Into(seed)) => {
                     state.visiting = (seed != m.seed).then_some(seed);

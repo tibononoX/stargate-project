@@ -257,7 +257,9 @@ impl Screens {
                     }
                     continue;
                 }
-                if self.typing && here.book.is_some() {
+                // (The galaxy's search being typed in: its keys are its own, but Esc, which empties it.)
+                let mapped = matches!(self.shown, Some(Shown::Map(_)));
+                if self.typing && (here.book.is_some() || mapped) && !(mapped && k.code() == "Escape") {
                     continue;
                 }
                 if !self.keyed(*k) && matches!(self.shown, Some(Shown::Map(_))) {
@@ -313,7 +315,7 @@ impl Screens {
         let prims = ctx.tessellate(std::mem::take(&mut full.shapes), ppp);
         shapes::fill(&mut self.out, &prims, &full.textures_delta, ppp);
         full.textures_delta.clear();
-        self.typing = here.book.is_some() && self.shown.is_none() && ctx.egui_wants_keyboard_input();
+        self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_)))) && ctx.egui_wants_keyboard_input();
         asked.holds = self.holds();
         input_cleared(input);
         (&self.out, asked)
