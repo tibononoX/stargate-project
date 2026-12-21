@@ -5,15 +5,15 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `base` |  |  | 16 | 2691 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 79 | 10266 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 183 | 10625 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 79 | 10329 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 183 | 10641 |
 | `forms` | `base`, `rules` | `today` | 158 | 26619 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 70 | 13936 |
+| `rules` | `base` | `today` | 70 | 13940 |
 | `sim` | `base`, `rules`, `forms` | `today` | 93 | 16697 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 1 | 162 |
 | `tools` | `draw`, `make` |  | 86 | 9473 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 24 | 6586 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 133 | 20922 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 133 | 21005 |

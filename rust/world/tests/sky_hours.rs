@@ -158,6 +158,46 @@ fn bodies_under_the_horizon_are_left_out() {
     assert!(hidden > 0, "no hour has a body under its horizon: the test shows nothing");
 }
 
+/// A planet that holds the eye is lit with its relief once its finer ground is kept (today's world.ts close `relief`: its highest land, its radii), its
+/// heights in that ground's alpha; none without it (`u_nearClose`'s first).
+#[test]
+fn a_near_planet_s_relief_is_told() {
+    use world::sky::Grounds;
+    let pool = Pool::for_this_computer();
+    let (mut hour, mut held) = (Hour::default(), 0);
+    for told_of in hours() {
+        let seed = told_of[0]["system"].as_u64().unwrap() as u32;
+        let which = told_of[0]["which"].as_str().map_or(Which::gate(seed), |w| Which::named(seed, w).unwrap());
+        let placed = || Some((serde_json::from_value(told_of[0]["place"].clone()).ok()?, told_of[0]["facing"].as_f64()?));
+        let (_, mut sky) = world_at(which, &pool, today::gate(seed).or_else(placed));
+        let table = made_up(sky.air.top);
+        for line in &told_of[1..] {
+            let up = way(&line["up"]);
+            let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
+            let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
+            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
+            sky.grounds = Grounds::default();
+            sky.at(num(&line["time"]), Some(kind), &eye, &mut hour);
+            let Some(p) = hour.planets.iter().find(|p| p.close.is_some() && p.body.is_some()) else { continue };
+            assert_eq!(p.close.unwrap().relief, 0.0, "no relief without its finer ground");
+            let (body, index) = (p.body, p.index.unwrap());
+            let radius = hour.heavens.planets.iter().find(|q| q.index == index).unwrap().radius;
+            sky.grounds = Grounds { fine: Some((body, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], 6000.0)), ..Grounds::default() };
+            sky.at(num(&line["time"]), Some(kind), &eye, &mut hour);
+            let p = hour.planets.iter().find(|p| p.body == body).unwrap();
+            assert!(p.near.is_some(), "its finer ground drawn");
+            assert!((p.close.unwrap().relief - 6000.0 / radius).abs() < 1e-12, "{:?}", p.close);
+            let (_, _, seen) = opening(&sky, &hour, &eye, &table, line, &mut |_, _| ());
+            let mut f: Box<Frame> = Box::new(Frame::zeroed());
+            sky.give(&hour, &eye, &seen, &mut f);
+            assert!((f64::from(f.u_nearClose.x) - 6000.0 / radius).abs() < 1e-9 * (6000.0 / radius).max(1.0), "{:?}", f.u_nearClose);
+            held += 1;
+        }
+    }
+    println!("{held} hours by a planet holding the eye");
+    assert!(held > 0, "no hour by a planet: the test shows nothing");
+}
+
 /// The eye through the three beats the answers were told in.
 fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, note: &mut impl FnMut(&str, Option<String>)) -> (Round, Opened, Seen) {
     let r = &line["round"];

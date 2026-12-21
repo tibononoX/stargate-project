@@ -324,7 +324,7 @@ fn give_planets(planets: &[SkyPlanet], f: &mut Frame) {
         f.u_planetTurn[k] = V4::new(x as f32, y as f32, z as f32, w as f32);
     }
     if let Some(c) = planets.iter().take(PLANETS).find_map(|p| p.close.as_ref()) {
-        f.u_nearClose = three([0.0, c.sun, c.many as f64]);
+        f.u_nearClose = three([c.relief, c.sun, c.many as f64]);
         for (k, m) in c.moons.iter().take(c.many.min(NEAR_MOONS)).enumerate() {
             (f.u_nearMoons[k], f.u_nearMoonLight[k]) = (four(m.at, m.radius), pad(m.light));
         }

@@ -21,11 +21,14 @@ const HOME_SLOT: usize = PLANET_SLOTS - 1;
 pub type Turn = [f64; 4];
 
 /// The grounds baked on the card, as the sky is told them (desk's afar.rs): each by its body's place on its system's map (none: the world itself), and
-/// how it lies on its ball (its ground frame, `Placed::ground_frame`, by columns); the one baked finer, for the body drawn widest.
+/// how it lies on its ball (its ground frame, `Placed::ground_frame`, by columns); the one baked finer, for the body drawn widest, and its highest
+/// land over its sea, m, that its heights are a share of.
 #[derive(Clone, Debug, Default)]
 pub struct Grounds {
     pub kept: Vec<(Option<usize>, [f64; 9])>,
-    pub fine: Option<(Option<usize>, [f64; 9])>,
+    pub fine: Option<(Option<usize>, [f64; 9], f64)>,
+    /// What each kept reflects on the mean over its whole face (linear, by colour), once read back.
+    pub means: Vec<(Option<usize>, V3)>,
 }
 /// Out past so many of its radii a world is drawn as the others are.
 const HOME_DISC: f64 = 200.0;
@@ -69,9 +72,11 @@ pub struct CloseMoon {
     pub radius: f64,
     pub light: V3,
 }
-/// The planet whose pull holds the eye: its sun's radius from it, radians; its moons; its air's glow.
+/// The planet whose pull holds the eye: its relief (its finer ground's highest land, its radii: none without it), its sun's radius from it, radians;
+/// its moons; its air's glow.
 #[derive(Clone, Copy, Debug)]
 pub struct Close {
+    pub relief: f64,
     pub sun: f64,
     pub moons: [CloseMoon; NEAR_MOONS],
     pub many: usize,
@@ -165,6 +170,9 @@ impl Sky {
         for (k, p) in list.iter_mut().enumerate() {
             if Some(k) != widest {
                 p.near = None;
+                if let Some(c) = &mut p.close {
+                    c.relief = 0.0;
+                }
             }
         }
         // The farthest first, the nearer drawn over it.
@@ -214,7 +222,8 @@ impl Sky {
         }
         if let Some(it) = list.iter_mut().find(|s| held && n.solid() && s.index == Some(p.index)) {
             let sun = asin((from.sun_radius / length(sub3(from.sun_at, parent.at))).min(0.9999));
-            it.close = Some(Close { sun, moons, many, glow: n.glow.light, glow_at: n.glow.at });
+            let relief = self.grounds.fine.filter(|g| it.near.is_some() && g.0 == it.body).map_or(0.0, |g| g.2 / p.radius);
+            it.close = Some(Close { relief, sun, moons, many, glow: n.glow.light, glow_at: n.glow.at });
         }
     }
     /// A moon from its planet, and from the eye, if it is bright enough to see: as lit as its planet lets it be.
@@ -244,7 +253,9 @@ impl Sky {
         let shine = of.reflects.map(|c| c * k);
         // (Its own ground, turned as it turns, its face to its planet; its place among the moons' told once they are chosen.)
         let (ground, near) = self.grounded(Some(m.body), m.axis, moon_face(m.axis, to_planet), Some(PLANET_SLOTS));
-        let seen = SkyPlanet { body: Some(m.body), ground, near, moon: Some(m.body), at: way, wide: asin(wide), sun: of.sun, light, before: far < from.sun_far, shine, far, ..shown(drawn, alpha) };
+        let its = shown(drawn, alpha);
+        let mean = self.grounds.means.iter().find(|g| g.0 == Some(m.body)).map_or(its.mean, |g| g.1);
+        let seen = SkyPlanet { body: Some(m.body), ground, near, moon: Some(m.body), at: way, wide: asin(wide), sun: of.sun, light, before: far < from.sun_far, shine, far, mean, ..its };
         (on_planet, Some(seen))
     }
 }

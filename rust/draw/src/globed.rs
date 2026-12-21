@@ -15,6 +15,20 @@ pub const fn levels(side: u32) -> u32 {
     (side / LEAST).ilog2() + 1
 }
 
+/// What faces reflect on the mean over the ball (today's groundWorker.ts lightOf): each texel's colour made light, by how much of the ball it covers.
+pub fn mean_of(faces: &[u8], side: usize) -> [f64; 3] {
+    let mut sum = [0.0; 4];
+    for (t, px) in faces.chunks_exact(4).enumerate() {
+        let (i, j) = (t % side, (t / side) % side);
+        let (a, b) = ((2.0 * (i as f64 + 0.5)) / side as f64 - 1.0, (2.0 * (j as f64 + 0.5)) / side as f64 - 1.0);
+        let w = 1.0 / (1.0 + a * a + b * b).powf(1.5);
+        for c in 0..3 {
+            sum[c] += w * rules::light::reflects(f64::from(px[c]) / 255.0);
+        }
+        sum[3] += w;
+    }
+    core::array::from_fn(|c| sum[c] / sum[3].max(1e-9))
+}
 /// Each point the mean of the four under it: read at the middle of the four, smoothly.
 const HALVE: &str = "
 @group(0) @binding(0) var picture: texture_2d<f32>;

@@ -4,9 +4,10 @@
 //! draw/src/globed.rs), as today's: 128 a side, or 512 for one drawn big. One at a time, the last asked first; so many kept, those wanted longest ago
 //! let go first; a finer one let go as soon as it is not wanted.
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use base::jobs::{Asked, Need, Pool, State};
-pub use draw::globed::{SIDE as FINE, SMALL};
+pub use draw::globed::{SIDE as FINE, SMALL, mean_of};
 use draw::scene::Scene;
 use world::other_world::Body;
 use world::moment::{At, Moment, Over, View, When};
@@ -28,6 +29,11 @@ pub struct Kept {
     pub ask: Ask,
     pub key: i32,
     pub frame: [f64; 9],
+    /// What it reflects on the mean over its whole face (linear, by colour; today's ground.ts `mean`), once read back; its faces on their way back.
+    pub mean: Option<[f64; 3]>,
+    /// Its highest land over its sea, m: what its heights (in its alpha) are a share of.
+    pub top: f64,
+    back: Option<(wgpu::Buffer, Arc<AtomicBool>)>,
     pub view: wgpu::TextureView,
     pub cube: wgpu::Texture,
     wanted: u64,
@@ -52,6 +58,31 @@ pub struct Afar {
 impl Default for Afar {
     fn default() -> Afar {
         Afar { worlds: None, making: None, kept: Vec::new(), key: 1, beats: 0 }
+    }
+}
+
+/// Its six faces asked back, as they are, not waited for (the card's polled each frame).
+fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
+    let side = cube.width();
+    let row = side * 4;
+    let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a ground's faces"), size: u64::from(row * side * 6), usage, mapped_at_creation: false });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(side) };
+    encoder.copy_texture_to_buffer(cube.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buffer, layout }, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
+    queue.submit([encoder.finish()]);
+    let here = Arc::new(AtomicBool::new(false));
+    let flag = here.clone();
+    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| flag.store(r.is_ok(), Relaxed));
+    (buffer, here)
+}
+impl Kept {
+    /// Its mean, once its faces are back.
+    fn read(&mut self) {
+        let Some((buffer, _)) = self.back.take_if(|b| b.1.load(Relaxed)) else { return };
+        if let Ok(data) = buffer.slice(..).get_mapped_range() {
+            self.mean = Some(mean_of(&data, self.cube.width() as usize));
+        }
     }
 }
 
@@ -82,6 +113,9 @@ impl Afar {
             }
         }
         self.kept.retain(|k| k.ask.1 <= SMALL || k.wanted == self.beats);
+        for k in &mut self.kept {
+            k.read();
+        }
         if self.making.is_none()
             && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.ask == **w))
         {
@@ -137,7 +171,8 @@ impl Afar {
             self.kept.swap_remove(old);
         }
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), view, cube, wanted: self.beats });
+        let back = (w.1 == SMALL).then(|| read_back(device, queue, &cube));
+        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats });
         self.key += 1;
         true
     }

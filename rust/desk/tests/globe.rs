@@ -148,11 +148,28 @@ fn other_worlds_grounds_are_their_own() {
     let (same, other) = (apart(&elsewhere, &here), apart(&neighbour, &here));
     println!("World 3000 from elsewhere {same:.2} apart from its own on average, its neighbour {other:.2}, in {:.1} s", began.elapsed().as_secs_f64());
     let _ = std::fs::write("../out/afar-3000.rgba", &neighbour);
+    // (Its heights in its alpha, a share of its highest land: many of them, some low, some high.)
+    let heights: std::collections::BTreeSet<u8> = neighbour.chunks_exact(4).map(|p| p[3]).collect();
+    println!("its heights: {} kinds, {:?} to {:?}", heights.len(), heights.first(), heights.last());
+    assert!(heights.len() > 32 && heights.first() < Some(&64), "{heights:?}");
     assert!(same < 4.0 && other > 3.0 * same.max(1.0), "{same} {other}");
     // (The sky told, a moment drawn: the neighbour has its ground's place, its turn, and the place's cube is its own.)
+    // (What it reflects on the mean, read back without waiting: as its faces, and what the sky lights it by.)
+    while afar.of(next).and_then(|k| k.mean).is_none() && began.elapsed().as_secs() < 130 {
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("polled");
+        afar.beat((&card.device, &card.queue), &pool, &scene, &[next, own], flown.now());
+    }
+    let mean = afar.of(next).and_then(|k| k.mean).expect("its mean");
+    let theirs = desk::afar::mean_of(&neighbour, SMALL as usize);
+    println!("its mean {mean:.3?}");
+    assert!((0..3).all(|c| (mean[c] - theirs[c]).abs() < 1e-9 && mean[c] > 0.0), "{mean:?} {theirs:?}");
     let mut sky = desk::skyward::Skyward::default();
     sky.afar = afar;
+    let before = flown.over.light.sky.neighbours.iter().find(|n| n.index == rocky).expect("its neighbour").reflects;
     sky.tell(&mut flown);
+    let lit = flown.over.light.sky.neighbours.iter().find(|n| n.index == rocky).expect("its neighbour");
+    println!("it reflects {before:.3?} as its seed estimates it, {:.3?} by its ground", lit.reflects);
+    assert!(lit.drawn.mean == mean && lit.reflects != before, "{:?}", lit.drawn.mean);
     let mut encoder = card.device.create_command_encoder(&Default::default());
     flown.beat(&card, &pool, &mut scene, &mut encoder, 0.016).expect("a beat");
     let afar = std::mem::take(&mut sky.afar);
@@ -167,6 +184,7 @@ fn other_worlds_grounds_are_their_own() {
     assert_eq!(held, vec![(slot, afar.of(next).expect("kept").key)]);
     let row = planets.iter().position(|p| p.index == Some(rocky)).expect("its row");
     assert_eq!(flown.moment.airs[row][4].w, slot as f32, "its place told the sky's program");
+    assert!(planets[row].mean == mean, "the sky draws it by its ground's mean");
     scene.sky_grounds(&card.device, &mut encoder, &places, None).expect("put");
     card.queue.submit([encoder.finish()]);
 }

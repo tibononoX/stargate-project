@@ -45,11 +45,16 @@ impl Skyward {
     fn which(&mut self, f: &Flown, p: &SkyPlanet) -> Option<Which> {
         let facts = &f.over.place().mapped.facts;
         let Some(body) = p.body else { return p.home.then_some(facts.which) };
+        Which::of_map(facts.which.seed, &self.bodies(f), body)
+    }
+    /// Its system's map, made once a system.
+    fn bodies(&mut self, f: &Flown) -> Arc<SystemBodies> {
+        let facts = &f.over.place().mapped.facts;
         let seed = facts.which.seed;
-        if self.bodies.as_ref().is_none_or(|b| b.0 != seed) {
-            self.bodies = Some((seed, Arc::new(rules::bodies::system_bodies(&facts.system, &facts.home, seed))));
+        match &self.bodies {
+            Some((s, b)) if *s == seed => b.clone(),
+            _ => self.bodies.insert((seed, Arc::new(rules::bodies::system_bodies(&facts.system, &facts.home, seed)))).1.clone(),
         }
-        Which::of_map(seed, &self.bodies.as_ref()?.1, body)
     }
     fn whiches(&mut self, f: &Flown) -> Vec<Option<Which>> {
         f.over.light.hour.planets.iter().map(|p| self.which(f, p)).collect()
@@ -57,6 +62,7 @@ impl Skyward {
     /// The sky told the grounds the card keeps of its bodies (as they were last drawn), before its moment.
     pub fn tell(&mut self, f: &mut Flown) {
         let whiches = self.whiches(f);
+        let (bodies, own) = (self.bodies(f), f.over.place().mapped.facts.which);
         let afar = &self.afar;
         let mut g = Grounds::default();
         for (p, w) in f.over.light.hour.planets.iter().zip(&whiches) {
@@ -66,10 +72,14 @@ impl Skyward {
                 g.kept.push((body, k.frame));
             }
             if let Some(k) = afar.of((w, SIDE)) {
-                g.fine = Some((body, k.frame));
+                g.fine = Some((body, k.frame, k.top));
             }
         }
-        f.over.light.sky.grounds = g;
+        // (What each kept of its system reflects, those under the horizon too: the land and the eye are lit by them as they rise.)
+        let mean = |w: Which| afar.of((w, SMALL)).and_then(|k| k.mean);
+        g.means.extend((0..bodies.bodies.len()).filter_map(|b| Some((Some(b), mean(Which::of_map(own.seed, &bodies, b)?)?))));
+        g.means.extend(mean(own).map(|m| (None, m)));
+        f.over.light.sky.tell_grounds(g);
     }
     /// What the sky asks for, the biggest drawn last (`focal`: px a radian across, at the middle of the view).
     pub fn asked(&mut self, afar: &Afar, f: &Flown, focal: f64) -> Vec<Ask> {
