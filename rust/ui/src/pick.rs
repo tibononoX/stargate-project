@@ -20,6 +20,10 @@ pub struct Pick {
     pub found: Option<Bound>,
     /// What is searched for by name.
     pub search: String,
+    /// The axis's bind whose tuning is open: its axis, its place.
+    pub open: Option<(usize, usize)>,
+    /// The controllers as they are held this frame.
+    pub pads: Vec<crate::PadShown>,
     /// The mouse's moves summed while a slot waits.
     moved: [f64; 2],
 }
@@ -66,8 +70,12 @@ impl Pick {
         }
         let mut c = s.controls.controls();
         controls::set(&mut c, slot, got);
+        // (A pair's minus way bound, its plus way is asked for next, if it has none.)
+        self.slot = match slot {
+            Slot::AxisKey { axis, bind, plus: false } if controls::get(&c, Slot::AxisKey { axis, bind, plus: true }).is_none() => Some(Slot::AxisKey { axis, bind, plus: true }),
+            _ => None,
+        };
         s.controls = Stored::from(&c);
-        self.slot = None;
         (true, true)
     }
 }

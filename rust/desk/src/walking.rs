@@ -38,6 +38,8 @@ pub struct Walking {
     bob: Option<Bob>,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
     pub motion: f64,
+    /// How softly the camera follows where it is turned, s (the player's; none through his eyes).
+    pub soft: f64,
     /// The star map's ground, open: its view so high over him (m); none, shut (today's CameraTrial `groundHigh`).
     pub map: Option<f64>,
     /// The ground's view moved by hand (m along the chart), going back over him once asked or shut; how high it was last asked.
@@ -49,7 +51,7 @@ pub struct Walking {
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], rocks: Vec::new(), blocks: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None }
+        Walking { walker: None, gathered: [f64::NAN; 2], rocks: Vec::new(), blocks: Vec::new(), person: crate::personed::Personed::new().map_err(|e| println!("the person: {e}")).ok(), rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None }
     }
 }
 impl Walking {
@@ -180,7 +182,7 @@ impl Walking {
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         // (The map's ground: the rig up over him as high as asked, the view moved by hand going back over him once asked, or shut.)
         Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
-        let rigs = sim::rig::RigSettings { map_far: self.high, ..RIG };
+        let rigs = sim::rig::RigSettings { map_far: self.high, soft: self.soft, ..RIG };
         let rig = self.rig.get_or_insert_with(|| Rig::at([m.x, m.y, m.z], at.yaw, &RIG));
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map.is_some() };

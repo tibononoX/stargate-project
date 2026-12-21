@@ -28,7 +28,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`; `booked`, `book_key`: the address book's asks and key; `building`: the build's toast), `whereabouts::here_of` (the map told the world's seed, the body whose pull holds one, the scene's moment), `whereabouts::fits` (the map's level that fits), `whereabouts::compass_of` (where one looks on foot and the gate's way, for the compass), `whereabouts::ground_frame` (the gate's world's ground laid on its ball in the star map, `Placed::ground_frame`); `Screened::draw` told the worlds' grounds on the card's cubes, the world's own (`Scene::globe`) and the others' (`afar::Afar`, [the screens](screens.md)); `Pads`; `heard::Heard` (`open`, `beat`; `set`: the Sound page's settings, `headphones`), `heard::ears_for` (the player's ears over the device's count); `caught::Caught` (`keep`, `moved`; `wanted`, `on`, `at`): the mouse caught by the view on a click, freed by a menu, the window left, the DHD used by hand or the address book (its key: the player's fourth own key, H); `Screened::aim`, the dot in the view's middle while it is caught on foot: the sound on the default device, fed from the world flown over ([what is heard](what-is-heard.md)); `resume::Resume` (`of`, `written`, `read`, `told`, `put`), `resume::started`, `resume::asked`, `resume::Keeper`, `resume::named`: where a run is, kept for the next (`--resume`, [a change seen live](../recipes/a-change-seen-live.md)).
 
-Door sum: `3f265fe1`
+Door sum: `73297064`
 
 ## In and out
 
@@ -50,7 +50,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 
 ## Why so
 
-winit (Apache) for the window; gilrs (MIT or Apache) for the pads, read the same way through XInput and the others, laid out as the browsers' standard pad; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
+winit (Apache) for the window; gilrs (MIT or Apache) for the pads, read the same way through XInput and the others, laid out as the browsers' standard pad (each one's name, sticks and buttons held shown on the Controls page: `Pads::shown`); pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
 the old one takes a minute where it takes six seconds.
 
 ## Cost

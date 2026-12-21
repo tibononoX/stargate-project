@@ -13,6 +13,7 @@ pub mod settings;
 mod shapes;
 pub mod stored;
 mod toast;
+mod tune;
 pub use toast::Toast;
 
 use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
@@ -44,6 +45,17 @@ pub struct Input {
     pub sticks: [f32; 4],
     /// How far the mouse moved, px.
     pub moved: [f64; 2],
+    /// The controllers plugged in, as they are held (the Controls page shows them).
+    pub pads: Vec<PadShown>,
+}
+
+/// A controller as it is held: its name, whether it is laid out as the standard one, its sticks (-1 to 1, down +), its buttons down.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PadShown {
+    pub name: String,
+    pub standard: bool,
+    pub axes: Vec<f32>,
+    pub buttons: Vec<bool>,
 }
 
 /// Where one is and what is to be shown of it.
@@ -250,6 +262,7 @@ impl Screens {
         self.fits = here.fits.unwrap_or(MapLevel::System);
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
+        self.pick.pads.clone_from(&input.pads);
         let (changed, taken) = self.pick.take(&mut self.settings, &pressed, &input.pad, input.sticks, input.moved);
         asked.changed |= changed;
         if !taken {

@@ -124,3 +124,29 @@ fn options_is_opened_by_a_click() {
     }
     assert!(matches!((s.shown, s.drawn()), (Some(Shown::Options(_)), Some(Shown::Options(_)))), "and they are drawn, and stay");
 }
+
+/// Looking round, each axis's tuning, binds added and taken off: all kept with the settings; a file from before them reads the game's own.
+#[test]
+fn the_controls_options_are_kept() {
+    use sim::binds::{AxisBind, Source};
+    let mut s = Settings::default();
+    let mut c = s.controls.controls();
+    c.looks = sim::binds::Looks { invert: true, turn: 140.0, turn_up: 80.0, soft: 0.3, curve_x: 1.0, curve_y: 2.5, curve_walk: 1.0, dead: 0.1 };
+    let throttle = c.binds.axes[0].len();
+    let slot = controls::new_axis(&c, 0);
+    controls::set(&mut c, slot, Some(Bound::Source(Source::Axis(Some("Lever".into()), 2))));
+    let t = controls::tuning(&mut c, 0, throttle).expect("a stick");
+    assert_eq!(t.dead, sim::binds::DEAD[0]);
+    (t.full, t.curve, t.sat_y) = (true, 0.4, 0.9);
+    assert!(controls::rows(&c).iter().any(|r| r.name == "Reverse"), "reverse once a throttle has its full range");
+    let roll = c.binds.axes[5].len();
+    assert_eq!(controls::add_keys(&mut c, 5), Some(Slot::AxisKey { axis: 5, bind: roll, plus: false }));
+    controls::drop_bind(&mut c, 3, 0);
+    assert!(!c.binds.axes[3].iter().any(|b| matches!(b, AxisBind::Axis(Source::MouseX, _))));
+    s.controls = Stored::from(&c);
+    let again = Settings::read(&s.written());
+    assert_eq!(again.controls.controls(), c);
+    let old = Settings::read(r#"{"controls":{"look":2.0}}"#).controls.controls();
+    assert_eq!((old.look, old.looks), (2.0, sim::binds::Looks::default()));
+    assert!(!controls::rows(&Controls::default()).iter().any(|r| r.name == "Reverse"));
+}

@@ -82,6 +82,20 @@ impl Pads {
         self.list.truncate(n);
     }
 
+    /// The pads as the screens show them: kept as they are while nothing moved.
+    pub fn shown(&self, into: &mut Vec<ui::PadShown>) {
+        into.resize_with(self.list.len(), Default::default);
+        for (s, h) in into.iter_mut().zip(&self.list) {
+            if s.name != h.id {
+                s.name.clone_from(&h.id);
+            }
+            s.standard = h.standard;
+            s.axes.clear();
+            s.axes.extend(h.axes.iter().map(|a| *a as f32));
+            s.buttons.clear();
+            s.buttons.extend(h.buttons.iter().map(|b| b.0));
+        }
+    }
     /// The first pad's sticks, for the screens.
     pub fn sticks(&self) -> [f32; 4] {
         self.list.first().map_or([0.0; 4], |h| h.axes.map(|a| a as f32))

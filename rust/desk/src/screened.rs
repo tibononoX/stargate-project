@@ -206,7 +206,7 @@ impl Screened {
             f.widen(s.game.wide);
             f.motion = f64::from(s.game.motion);
             let c = s.controls.controls();
-            (f.controls.binds, f.controls.own, f.controls.speed) = (c.binds, [c.own[0], c.own[1]], f64::from(c.look));
+            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1]], f64::from(c.look), c.looks);
             f.detailed(g.land.of([
                 Detail { k: 2.5, finest: 120.0, morph: 0.3 },
                 Detail { k: 3.0, finest: 160.0, morph: 0.3 },
