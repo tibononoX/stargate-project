@@ -7,6 +7,7 @@ pub mod clips;
 pub mod dsp;
 pub mod ears;
 pub mod echoes;
+pub mod events;
 pub mod foley;
 pub mod frame;
 pub mod life;

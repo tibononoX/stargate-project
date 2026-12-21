@@ -13,7 +13,7 @@ use crate::echoes::Room;
 use crate::ears::Ears;
 use crate::frame::{Frame, KEPT};
 use crate::life::{self, Active, Life, Moment};
-use crate::loudness::{Ear, Range, sum};
+use crate::loudness::{Ear, NOMINAL, Range, sum};
 use crate::made::{Drive, DroneKind, Gen, Leaves, River, Sea, Surf, Wind as WindGen};
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
@@ -55,6 +55,8 @@ struct Slot {
     playing: Option<usize>,
     ends: f64,
     looped: bool,
+    /// The interface's: straight to the ears, as loud whatever the place.
+    screen: bool,
 }
 /// The wide sounds' places among the mixer's beds.
 const WIND: usize = 0;
@@ -67,6 +69,9 @@ const DRONES: usize = 11;
 /// s between the place's works.
 const ROOM_EVERY: f64 = 1.0;
 const RING_EVERY: f64 = 0.5;
+/// The interface's sounds: dBFS, and always a voice.
+const SCREEN_DBFS: f32 = -24.0;
+const SCREEN_HEARD: f32 = 200.0;
 /// So many sounds counted at once (those without a voice wait for one).
 const COUNTED: usize = 64;
 
@@ -169,7 +174,14 @@ impl Hearing {
         let at = at.and_then(|p| self.frame.map(|f| f.local(p)));
         self.start(row, at, db, source, looped)
     }
+    /// A sound of the interface (the chat's note, the auto dial's): not of the place, heard as it is.
+    pub fn screen(&mut self, name: &str, source: Gen) -> Ticket {
+        self.start_as(named(name), None, 0.0, source, false, true)
+    }
     fn start(&mut self, row: &'static Row, at: Option<Vec3>, db: f32, source: Gen, looped: bool) -> Ticket {
+        self.start_as(row, at, db, source, looped, false)
+    }
+    fn start_as(&mut self, row: &'static Row, at: Option<Vec3>, db: f32, source: Gen, looped: bool, screen: bool) -> Ticket {
         self.tickets = self.tickets.wrapping_add(1);
         let ticket = self.tickets;
         let long = match &source {
@@ -182,7 +194,7 @@ impl Hearing {
             self.unplayed += 1;
             return Ticket(ticket);
         }
-        let mut s = Slot { ticket, row, at, db, way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 }, heard: UNHEARD, playing: None, ends: self.now + long, looped };
+        let mut s = Slot { ticket, row, at, db, way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 }, heard: UNHEARD, playing: None, ends: self.now + long, looped, screen };
         self.place_one(&mut s, &crate::place::Nothing);
         let Some(v) = self.voice_for(s.heard) else {
             self.unplayed += 1;
@@ -228,6 +240,8 @@ impl Hearing {
     }
     pub fn louder(&mut self, t: Ticket, db: f32) {
         if let Some(s) = self.slots.iter_mut().find(|s| s.ticket == t.0) {
+            s.way.spl += db - s.db;
+            s.heard += db - s.db;
             s.db = db;
         }
     }
@@ -301,7 +315,9 @@ impl Hearing {
         }
         self.wide(moment, spot.high);
         self.life_calls(moment, dt);
-        let heard = sum(self.slots.iter().map(|s| s.heard).chain(self.bed_db.iter().copied()));
+        // (The ear gets used to what lasts, its loops and the wide sounds: not to a bang, nor to the interface.)
+        let lasting = self.slots.iter().filter(|s| s.looped && !s.screen).map(|s| s.heard);
+        let heard = sum(lasting.chain(self.bed_db.iter().copied()));
         self.ear.hear(heard, dt);
     }
     /// Those whose time is over let go.
@@ -321,6 +337,10 @@ impl Hearing {
         }
     }
     fn place_one(&self, s: &mut Slot, around: &dyn Around) {
+        if s.screen {
+            s.heard = SCREEN_HEARD;
+            return;
+        }
         let spl = s.row.spl + s.db;
         s.way = match s.at {
             Some(at) => way(at - self.here, spl, s.row.width, &self.air, around),
@@ -342,6 +362,9 @@ impl Hearing {
         s.heard = s.way.spl.max(if s.row.ways.body > 0.0 { s.row.spl + s.db - 12.0 } else { UNHEARD });
     }
     fn placing(&self, s: &Slot) -> Placing {
+        if s.screen {
+            return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), ..crate::mixer::HERE };
+        }
         let ways = s.row.ways;
         let gain = if ways.air > 0.0 { self.ear.gain(s.way.spl) * ways.air } else { 0.0 };
         let body = if ways.body > 0.0 { self.ear.gain(s.row.spl + s.db - 12.0) * ways.body } else { 0.0 };

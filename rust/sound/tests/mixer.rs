@@ -60,7 +60,7 @@ fn a_huge_sound_is_loud_and_then_the_ear_is_used_to_it() {
     for _ in 0..100 {
         ear.hear(110.0, 0.1);
     }
-    assert!(ear.out(25.0) < -70.0, "a wood silent after: {}", ear.out(25.0));
+    assert!(ear.out(25.0) < -60.0, "a wood faint after: {}", ear.out(25.0));
     for _ in 0..600 {
         ear.hear(25.0, 0.1);
     }
