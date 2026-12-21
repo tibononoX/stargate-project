@@ -67,6 +67,10 @@ static PERSON: [Laid; 1] = [laid(36, Vertex, &BODY)];
 static TRIP_TUBE: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF)];
 
+// (A way to a point over the sun's disc: sunseen.rs.)
+const SPOT: [Attribute; 1] = attributes![0 => Float32x4];
+static SPOTS: [Laid; 1] = [laid(16, Vertex, &SPOT)];
+
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
@@ -77,6 +81,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "things" | "rockshade" => &THINGS,
         "plant" | "plantshade" => &PLANTS,
         "specks" => &SPECKS,
+        "sunseen" => &SPOTS,
         "blades" => &BLADES,
         "cards" => &CARDS,
         "painter" => &THINGS[..1],

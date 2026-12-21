@@ -79,13 +79,13 @@ impl Light {
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(here);
         if let Some(t) = &back.light {
-            let round = Round { reflects: lum(self.around), lamps: [0.0; 3], sun_seen: 1.0, look, room: None };
+            let round = Round { reflects: lum(self.around), lamps: [0.0; 3], sun_seen: back.sun_seen.unwrap_or(1.0), look, room: None };
             let want = self.sky.wanted(&self.hour, e, t, back.read, &round);
             self.opened = self.opened.settled(want.open, None, when.since);
             self.stars = want.stars;
         }
         let [adapt, open] = self.open();
-        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, sun_seen: 1.0, look };
+        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, sun_seen: back.sun_seen.unwrap_or(1.0), look };
         self.sky.give(&self.hour, e, &seen, f);
         // (The northern lights flow up to three times as fast as they break up.)
         self.northern[0] += when.since;

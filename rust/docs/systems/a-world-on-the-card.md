@@ -13,6 +13,9 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/src/paint.rs`
 - `draw/src/rings.rs`
 - `draw/src/globed.rs`
+- `draw/src/sunseen.rs`
+- `draw/shaders/pass/sunseen_corners.wgsl`
+- `draw/shaders/pass/sunseen.wgsl`
 - `draw/shaders/rings.wgsl`
 - `draw/shaders/pass/ring.wgsl`
 - `draw/shaders/pass/many.wgsl`
@@ -26,9 +29,9 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 
 Their sums are today's: `made/pass_many` and so on ([today's shaders](todays-shaders.md)).
 
-**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`, `Scene::globe_kept` (its ground as another world's is kept), `Scene::bake_elsewhere` (another world's ground baked by its program), `Scene::sky_grounds` (the sky's bodies' grounds put in its places); `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`, `kept`; `FORMAT`, `SIDE`, `SMALL`, `LEAST`, `levels`), `SkyGrounds` (`new`, `put`), `mean_of` (what a ground's faces reflect on the mean), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
+**Door**: `Scene::over`, `Scene::stars`, `Scene::told`, `Scene::sent`, `Scene::painted`, `Scene::kept_ground`, `Scene::ground_anew`, `Scene::globe`, `Scene::globe_read`, `Scene::globe_kept` (its ground as another world's is kept), `Scene::bake_elsewhere` (another world's ground baked by its program), `Scene::sky_grounds` (the sky's bodies' grounds put in its places); `sunseen::SunSeen` (`new`, `ask`, `counting`, `draw`, `copy`, `sent`, `back`; `seen`), `sunseen::spots_of`, `sunseen::in_window`, `sunseen::POINTS`; `Tables`, `Aurora`, `Paint`, `Globed` (`new`, `bake`, `cube`, `read`, `kept`; `FORMAT`, `SIDE`, `SMALL`, `LEAST`, `levels`), `SkyGrounds` (`new`, `put`), `mean_of` (what a ground's faces reflect on the mean), `Rings` (`new`, `beat` (told whether none of the land is waited for), `anew`, `whole`, `read`), `rings::By`; in a shader `ringFor`, `ringColour`, `ringShape`, `ringMore`, `ringHigh`; told: `--rings`.
 
-Door sum: `e9905391`
+Door sum: `d01178d9`
 
 ## In and out
 
@@ -38,6 +41,7 @@ Door sum: `e9905391`
 
 - Once a world: `many` (the light scattered many times, 32 by 32), then `skylight` (what the sky sends down, 64 by 16), read back for the land's light. Each is drawn with a picture of one point in its own place: nothing reads what it draws into.
 - Each beat: `skyview`, the sky all round, 256 by 128, its upper and lower halves' mean light read back every six beats: the eye opens by it. `aurora`, at half the window's size, if the eye could see it; the sky adds it, and `over` lays it on the land from above it.
+- **How much of the sun's disc is seen** (`sunseen.rs`, today's sunSeen.ts; the owner, 2026-12-21: its glare was laid over the woods as if they were not there, as it was over today's gate before it was measured): sixteen points over the disc (a sunflower's, out to 0.85 of its radius, round the middle of what is seen of it), drawn at the end of the pass `dots`, once all that stands is drawn, at the depth nothing drawn has, an occlusion query each; asked again once the last is read, a frame or two later. The share of them seen, each reading taken at 0.6 of its way, is `Back.sun_seen`: the glare in the eye and the sun's veil are held to it (`world::moment::light`). Its points out of the window: not asked, as it was last seen; nor far under the horizon (`Moment.sun`, 0).
 - The ground's textures: eleven materials, two ways each, 512 points a side, a layer a beat with its nine half sizes; each layer's mean read back, and from then on they are drawn with.
 - **Its ground from afar, for the star map** (`globed.rs`, today's maps/groundWorker.ts): once a world, at its first beat, the six faces of a cube, 512 points a side (today's GROUND_SIDE), painted one under the other by `pass/globed.wgsl` and copied into a cube. Each point is the land's own colour there as from high up (`groundAt` of `made/globe`, the far planet's: its covers, its seas by their depth, its ice, its snow and its season), unlit, its height its map's with its relief as a point some kilometres wide sees it. Its faces are by the map's frame, as today's (`u_toMap` turned back to the land's). The star map lays it on the ball of the world one is on ([the screens](screens.md)). The other worlds' are baked by the same program (`Scene::bake_elsewhere`): that world's map on cubes (`ground::map_cubes`), its numbers and its frame bound in the place of this world's, its finer tiles left out, its faces halved to 128 a side (512 for the one drawn big in the sky) into a cube of their own with its smaller copies down to 8 (`Globed::kept`), kept by desk/src/afar.rs for the map and the sky. The sky's bodies read them as today's (`u_planetGrounds`, six layers a place, 128 a side, and `u_planetNear`, the finer one's, 512): Every ground baked holds its heights in its alpha (`pass/globed.wgsl`: over its sea, a share of its highest land, `top_` of the world's block; the sea 0), read only by the sky's lighting of a near planet's relief. `SkyGrounds` copies each kept cube into its place on the card, once, as it comes; its pictures are made the first time one comes, the groups bound again then. One program for every world's ground from afar: what it gains, every world gains at once. To come in it (the main session's to-do): what today's 2D game's surface.ts does better, its colours mixed by relief and edges a texel wide; not ported into a program of the map's own, so that the map and the sky never part from the land.
 

@@ -98,6 +98,7 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, shade: &world::pieces::shade::Shade) -> bool {
+        self.sun_seen.ask(queue, &m.see, m.sun);
         let Some(w) = &mut self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
             if let Some(b) = self.data.buffers.get(name) {
@@ -137,6 +138,10 @@ impl Scene {
     }
     /// Once the frame is the card's: what it is to send back asked for; what has come since, taken.
     pub fn sent(&mut self, back: &mut Back) {
+        self.sun_seen.sent();
+        if let Some(seen) = self.sun_seen.back() {
+            back.sun_seen = Some(seen);
+        }
         if let Some(w) = &mut self.whole {
             w.tables.sent();
             w.tables.back(back);

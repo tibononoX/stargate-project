@@ -100,7 +100,8 @@ pub const FRAME: &[Pass] = &[
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
     drawn("afar", &["afar"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
-    drawn("dots", &["dots"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (Then, all that stands drawn, how much of the sun's disc it leaves seen: read a frame or two later.)
+    drawn("dots", &["dots", "sunseen"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     drawn("sky", &["sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view.)
     drawn("through", &["sheetdeep", "sheet", "lay"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),

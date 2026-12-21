@@ -102,6 +102,7 @@ impl Scene {
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
             }
         }
+        self.sun_seen.copy(encoder);
         self.climbed = false;
         self.marks.at(None);
         if let Some(t) = times {
@@ -166,7 +167,7 @@ impl Scene {
             color_attachments: &into[..n],
             depth_stencil_attachment: deep,
             timestamp_writes: times.map(|t| t.drawing(pass.name)),
-            occlusion_query_set: None,
+            occlusion_query_set: if pass.name == "dots" { self.sun_seen.counting() } else { None },
             multiview_mask: None,
         });
         for (g, group) in self.groups.shared.iter().enumerate() {
@@ -264,6 +265,8 @@ impl Scene {
                     self.trees.draw_tiles(p);
                 }
             }
+            "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
+            "sunseen" => {}
             "over" if !self.northern => {}
             _ => {
                 if self.with(p, base, None).is_some() {

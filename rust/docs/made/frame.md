@@ -14,7 +14,7 @@ Made from the code by `tools docs`, never by hand.
 | 8 | early | trees_early | FarAir |  | Depth, gone on with | Always |
 | 9 | trees | trees | FarAir | Colour, as it was left | Depth, read | Always |
 | 10 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 11 | dots | dots | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 11 | dots | dots, sunseen | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 12 | sky | sky, over |  | Colour, as it was left | Depth, gone on with | Always |
 | 13 | through | sheetdeep, sheet, lay | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |

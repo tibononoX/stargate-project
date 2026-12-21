@@ -76,6 +76,8 @@ pub struct Scene {
     pub(crate) land_whole: bool,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
+    /// How much of the sun's disc all that stands leaves seen.
+    pub(crate) sun_seen: crate::sunseen::SunSeen,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -135,6 +137,7 @@ impl Scene {
             trip: Default::default(),
             covered: false,
             land_whole: true,
+            sun_seen: crate::sunseen::SunSeen::new(device),
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));

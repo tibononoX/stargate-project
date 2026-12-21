@@ -46,6 +46,8 @@ pub struct Back {
     pub read: Option<Read>,
     /// The ground's textures' means, once they are painted.
     pub ground: Option<[V4<f32>; LAYERS]>,
+    /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
+    pub sun_seen: Option<f64>,
 }
 /// Eleven materials of the ground, two ways each.
 pub const LAYERS: usize = 22;
@@ -56,6 +58,8 @@ pub struct Moment {
     pub lattices: Lattices,
     /// How the window sees the pieces (packet::eye `see`).
     pub see: [f32; 16],
+    /// The way to the middle of what is seen of the sun, in the land's frame, and its radius (radians): 0 where it is not looked for, far under the horizon.
+    pub sun: [f32; 4],
     /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
     pub stood: Stood,
     /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
@@ -134,6 +138,9 @@ impl Over {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
         }
         let (see, way) = sees(at, v.wide, v.tall);
+        let sun = &self.light.hour.sun;
+        let [x, y, z] = sun.glare;
+        out.sun = if y < -2.0 * sun.radius - 0.02 { [0.0; 4] } else { [x as f32, y as f32, -z as f32, sun.radius as f32] };
         (out.see, f.u_way) = (see, bytemuck::cast::<[f32; 12], [Pad; 3]>(way));
         let of_eye = self.seen(at, v);
         // (Its right, up and back as the land lies under it, told in the frame that stays.)
@@ -164,6 +171,7 @@ impl Default for Moment {
             sky: Box::new(Frame::zeroed()),
             lattices: Lattices::zeroed(),
             see: [0.0; 16],
+            sun: [0.0; 4],
             stood: Stood { at: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0; 2] },
             adapt: 1.0,
             opened: 1.0,

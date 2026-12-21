@@ -22,6 +22,7 @@ pub mod paint;
 pub mod pictured;
 pub mod strewn;
 pub mod suns;
+pub mod sunseen;
 pub mod pictures;
 pub mod programs;
 pub mod specks;
