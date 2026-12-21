@@ -22,9 +22,9 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 - `world/tests/common/frame.rs`
 - `desk/tests/memory_sky.rs`
 
-**Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`).
+**Door**: `Tones::later` (how much later the south's year is); `Sky` (`new`, `at`, `land_light`, `wanted`, `give`, `give_own`, `give_seasons`, `give_aurora`), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`; `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`.
 
-Door sum: `5e25bba9`
+Door sum: `842afcc2`
 
 ## In and out
 
@@ -54,7 +54,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 - On foot the land's passes are given no `u_globe`, and the sky's is; an eclipse dims the star for the sky's pass alone (the land has `u_sunShows`). One block cannot hold both: `give_own` goes over a copy, for the sky's pass.
 - A giant holds its moons as any planet, but is never `Close`: today gives its sky no relief, no glow.
-- `u_planetTurn` is no turn, and `u_nearClose` has no relief, till the planets' grounds are drawn; `Neighbour::grounded` takes a ground's mean light then.
+- A body's ground is drawn on its disc once the card keeps it (today's planetsFrom `ground` and `near`): the game tells the sky which (`Sky::grounds`, by each body's place on its system's map, none the world itself, and how each lies on its ball), and each body seen gets its place among the sky's grounds (a planet's its place among its neighbours, the world itself from far out the last of the planets', the moons' after them, by how wide they look) and its turn now (`ground_turn`: by its axis and its prime meridian, a moon's face to its planet), in `u_planetAirs` (its fifth row's fourth, -1 none; its sixth's, 1 the finer one) and `u_planetTurn`. One finer ground is drawn, the widest-looking body's that has one. That the turn takes the land's way onto its map: `a_ground_is_turned_onto_its_map`. `u_nearClose` has no relief yet (the finer ground's heights are not baked), and `Neighbour::grounded` does not yet take a ground's mean light.
 
 ## Cost
 

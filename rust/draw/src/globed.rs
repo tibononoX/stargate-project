@@ -7,6 +7,13 @@ pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 pub const SIDE: u32 = 512;
 /// Points a face of another world's, as today's (ground.ts NEIGHBOUR_SIDE).
 pub const SMALL: u32 = 128;
+/// The smallest copy a kept ground has (today's surfaceTexture.ts SMALLEST).
+pub const LEAST: u32 = 8;
+
+/// So many sizes a kept ground of `side` points a face has, down to `LEAST`.
+pub const fn levels(side: u32) -> u32 {
+    (side / LEAST).ilog2() + 1
+}
 
 /// Each point the mean of the four under it: read at the middle of the four, smoothly.
 const HALVE: &str = "
@@ -78,10 +85,11 @@ impl Globed {
     pub fn cube(&self) -> Option<&wgpu::TextureView> {
         self.baked.then_some(&self.view)
     }
-    /// The ground as small as another world's is kept (today's NEIGHBOUR_SIDE, 128 points a face): its faces halved twice, each point the mean of
-    /// the four under it, then put on a cube of its own. None till it is baked.
-    pub fn shrunk(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<wgpu::Texture> {
-        if !self.baked {
+    /// The ground as another world's is kept, `side` points a face (today's NEIGHBOUR_SIDE, 128, or as fine as the gate's world's, 512), with its
+    /// smaller copies down to `LEAST` (today's surfaceTexture.ts mipsOf): its faces halved, each point the mean of the four under it, put on a cube
+    /// of its own. None till it is baked.
+    pub fn kept(&self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32) -> Option<wgpu::Texture> {
+        if !self.baked || side > SIDE || !side.is_power_of_two() || side < LEAST {
             return None;
         }
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("the ground halved"), source: wgpu::ShaderSource::Wgsl(HALVE.into()) });
@@ -97,25 +105,46 @@ impl Globed {
             cache: None,
         });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
-        let made = |side: u32, layers: u32, usage| {
-            device.create_texture(&wgpu::TextureDescriptor {
+        use wgpu::TextureUsages as U;
+        let levels = levels(side);
+        let cube = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("a world's ground kept"),
+            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 },
+            mip_level_count: levels,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: FORMAT,
+            usage: U::TEXTURE_BINDING | U::COPY_DST | U::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let (mut from, mut size) = (None::<wgpu::Texture>, SIDE);
+        loop {
+            // (This size's faces into the cube, once it is as small as it keeps.)
+            if size <= side {
+                let flat = from.as_ref().unwrap_or(&self.flat);
+                for face in 0..6 {
+                    let at = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: face * size, z: 0 }, ..flat.as_image_copy() };
+                    let to = wgpu::TexelCopyTextureInfo { mip_level: (side / size).ilog2(), origin: wgpu::Origin3d { x: 0, y: 0, z: face }, ..cube.as_image_copy() };
+                    encoder.copy_texture_to_texture(at, to, wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 });
+                }
+            }
+            if size <= LEAST {
+                break;
+            }
+            size /= 2;
+            let into = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("the ground halved"),
-                size: wgpu::Extent3d { width: side, height: if layers == 1 { 6 * side } else { side }, depth_or_array_layers: layers },
+                size: wgpu::Extent3d { width: size, height: 6 * size, depth_or_array_layers: 1 },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: FORMAT,
-                usage,
+                usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
-            })
-        };
-        use wgpu::TextureUsages as U;
-        let mut encoder = device.create_command_encoder(&Default::default());
-        let (mut from, mut side) = (None::<wgpu::Texture>, SIDE);
-        while side > SMALL {
-            side /= 2;
-            let into = made(side, 1, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC);
+            });
             let read = from.as_ref().unwrap_or(&self.flat).create_view(&Default::default());
             let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("the ground halved"),
@@ -133,18 +162,66 @@ impl Globed {
             }
             from = Some(into);
         }
-        let flat = from?;
-        let cube = made(SMALL, 6, U::TEXTURE_BINDING | U::COPY_DST | U::COPY_SRC);
-        for face in 0..6 {
-            let from = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: face * SMALL, z: 0 }, ..flat.as_image_copy() };
-            let to = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: face }, ..cube.as_image_copy() };
-            encoder.copy_texture_to_texture(from, to, wgpu::Extent3d { width: SMALL, height: SMALL, depth_or_array_layers: 1 });
-        }
         queue.submit([encoder.finish()]);
         Some(cube)
     }
     /// The faces read back, one under the other, waited for: for tools and tests.
     pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
         crate::pictures::read_layer(device, queue, &self.flat, 0)
+    }
+}
+
+/// The grounds the sky's bodies are drawn with (today's glSky360.ts `planetGrounds`, `nearGround`): their kept cubes copied into one picture of six
+/// layers a place (`u_planetGrounds`, `SMALL` a side, its smaller copies), and the finer one's into another (`u_planetNear`, `SIDE`); which is in each,
+/// each copied once, as it comes.
+pub struct SkyGrounds {
+    pub all: wgpu::Texture,
+    pub near: wgpu::Texture,
+    held: Vec<Option<i32>>,
+    near_held: Option<i32>,
+}
+impl SkyGrounds {
+    pub fn new(device: &wgpu::Device, places: u32) -> SkyGrounds {
+        let made = |label: &str, side: u32, layers: u32| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
+                mip_level_count: levels(side),
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: FORMAT,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            })
+        };
+        SkyGrounds { all: made("the sky's grounds", SMALL, 6 * places), near: made("the near one's ground", SIDE, 6), held: vec![None; places as usize], near_held: None }
+    }
+    /// Each place's kept cube (by the number it is kept by), copied if it is not there yet; the finer one's. Copies only on the card.
+    pub fn put(&mut self, encoder: &mut wgpu::CommandEncoder, places: &[Option<(i32, &wgpu::Texture)>], near: Option<(i32, &wgpu::Texture)>) {
+        for (k, place) in places.iter().enumerate().take(self.held.len()) {
+            let Some((key, cube)) = place else { continue };
+            if self.held[k] != Some(*key) && cube.width() == SMALL && cube.mip_level_count() == levels(SMALL) {
+                copy(encoder, cube, &self.all, 6 * k as u32);
+                self.held[k] = Some(*key);
+            }
+        }
+        if let Some((key, cube)) = near
+            && self.near_held != Some(key)
+            && cube.width() == SIDE
+            && cube.mip_level_count() == levels(SIDE)
+        {
+            copy(encoder, cube, &self.near, 0);
+            self.near_held = Some(key);
+        }
+    }
+}
+/// A kept cube's six faces, every size, into layers of a picture from `layer`.
+fn copy(encoder: &mut wgpu::CommandEncoder, cube: &wgpu::Texture, into: &wgpu::Texture, layer: u32) {
+    for level in 0..cube.mip_level_count() {
+        let side = cube.width() >> level;
+        let from = wgpu::TexelCopyTextureInfo { mip_level: level, ..cube.as_image_copy() };
+        let to = wgpu::TexelCopyTextureInfo { mip_level: level, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..into.as_image_copy() };
+        encoder.copy_texture_to_texture(from, to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
     }
 }

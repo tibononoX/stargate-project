@@ -93,9 +93,8 @@ struct Running {
     caught: crate::caught::Caught,
     pads: crate::pads::Pads,
     paced: Instant,
-    /// The other worlds' grounds kept on the card, and those the map asked for at its last frame.
-    afar: crate::afar::Afar,
-    wanted: Vec<ui::Want>,
+    /// The worlds' grounds kept on the card, for the map and the sky.
+    grounds: crate::skyward::Skyward,
 }
 
 /// What is the card's own, made anew when it is lost.
@@ -172,8 +171,7 @@ impl Running {
             window,
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
-            afar: Default::default(),
-            wanted: Vec::new(),
+            grounds: Default::default(),
             screen,
             scene: Some(scene),
             flown,
@@ -287,19 +285,21 @@ impl Running {
             (self.held.looking, self.held.wide) = (self.fly.looking, (s.config.width, f64::from(f.wide())));
             f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
             o.reports.at(f);
+            self.grounds.tell(f);
             f.beat(&s.card, &o.pool, scene, &mut encoder, since)?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
+        // (The worlds' grounds: the sky's places filled as its moment told them, then what the map and the sky ask for made.)
+        if let Some(f) = &self.flown {
+            self.grounds.beat((&s.card.device, &s.card.queue, &mut encoder), &o.pool, scene, f, s.config.width)?;
+        }
         if there {
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
-        if let Some(f) = &self.flown {
-            self.afar.beat((&s.card.device, &s.card.queue), &o.pool, scene, &self.wanted, f.when.time);
-        }
-        let cubes: Vec<_> = scene.globe().map(|g| (0, g)).into_iter().chain(self.afar.cubes()).collect();
-        let grounds = (self.afar.told(), cubes.as_slice());
+        let cubes: Vec<_> = scene.globe().map(|g| (0, g)).into_iter().chain(self.grounds.afar.cubes()).collect();
+        let grounds = (self.grounds.afar.told(), cubes.as_slice());
         let asked = self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds);
         s.card.queue.submit([encoder.finish()]);
         if let Some(f) = &mut self.flown {
@@ -318,7 +318,7 @@ impl Running {
         if a.quit {
             events.exit();
         }
-        self.wanted.clone_from(&a.grounds);
+        self.grounds.wanted.clone_from(&a.grounds);
         if a.holds && !self.holding {
             self.fly.let_go();
             self.flown.iter_mut().for_each(Flown::let_go);

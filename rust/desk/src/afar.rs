@@ -1,10 +1,12 @@
-//! The other worlds' grounds from afar, kept on the card (today's maps/ground.ts, its neighbours' grounds): what the star map draws their balls with,
-//! and what the sky will (one look of a world from afar to landing on it). Each is that world's own: its map made on the jobs' threads, its sky and
-//! land the same, then its ground baked by the one program that bakes the world one is on's (`Scene::bake_elsewhere`, draw/src/globed.rs), as
-//! small as today's (128 a side). One at a time, the last asked first; so many kept, those wanted longest ago let go first.
+//! The worlds' grounds from afar, kept on the card (today's maps/ground.ts, its neighbours' grounds and its finer ones): what the star map draws their
+//! balls with, and the sky its bodies (skyward.rs): one look of a world from afar to landing on it. Each is that world's own: its map made on the jobs'
+//! threads, its sky and land the same, then its ground baked by the one program that bakes the world one is on's (`Scene::bake_elsewhere`,
+//! draw/src/globed.rs), as today's: 128 a side, or 512 for one drawn big. One at a time, the last asked first; so many kept, those wanted longest ago
+//! let go first; a finer one let go as soon as it is not wanted.
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
+pub use draw::globed::{SIDE as FINE, SMALL};
 use draw::scene::Scene;
 use world::other_world::Body;
 use world::moment::{At, Moment, Over, View, When};
@@ -12,14 +14,20 @@ use world::pieces::{Detail, Land};
 use world::other_world::Which;
 use world::worlds::{Placed, Worlds};
 
-/// So many kept at most (some 400 kB of the card's each).
-pub const MOST: usize = 16;
+/// So many kept at most (some 500 kB of the card's each), so many finer (some 8 MB each).
+pub const MOST: usize = 24;
+pub const MOST_FINE: usize = 2;
+/// A world's ground asked for, so many points a face (`draw::globed::SMALL` or `SIDE`).
+pub type Ask = (Which, u32);
 /// Room for the squares round a world's gate, all a bake reads them for (where its sky's seasons stand).
 const ROOM: usize = 32;
 
-/// One kept: which, the number the map's draws name it by, how it lies on its ball, the card's cube; when it was last wanted.
+/// One kept: which, so many points a face, the number the draws name it by, how it lies on its ball (`Placed::ground_frame`), the card's cube; when it was
+/// last wanted.
 pub struct Kept {
-    pub told: ui::Kept,
+    pub ask: Ask,
+    pub key: i32,
+    pub frame: [f64; 9],
     pub view: wgpu::TextureView,
     pub cube: wgpu::Texture,
     wanted: u64,
@@ -27,10 +35,10 @@ pub struct Kept {
 /// The one being made.
 enum Making {
     /// (Its world the one its `Worlds` holds.)
-    Mapped(ui::Want),
-    Over(ui::Want, Arc<Placed>, Asked<Option<Over>>),
+    Mapped(Ask),
+    Over(Ask, Arc<Placed>, Asked<Option<Over>>),
     /// Its sky and land there, waiting for the program that bakes.
-    Made(ui::Want, Arc<Placed>, Box<Over>),
+    Made(Ask, Arc<Placed>, Box<Over>),
 }
 
 pub struct Afar {
@@ -47,7 +55,7 @@ impl Default for Afar {
     }
 }
 
-/// The world a map's ask names: a system's gate's, or one of its planets.
+/// The world a map's ask names: a system's gate's, or one of its planets; and back.
 pub fn which_of(w: ui::Want) -> Option<Which> {
     let body = match w.planet {
         None => Body::Gate,
@@ -55,18 +63,27 @@ pub fn which_of(w: ui::Want) -> Option<Which> {
     };
     Some(Which { seed: w.seed, body })
 }
+pub fn want_of(w: Which) -> Option<ui::Want> {
+    match w.body {
+        Body::Gate => Some(ui::Want { seed: w.seed, planet: None }),
+        Body::Planet(k) => Some(ui::Want { seed: w.seed, planet: Some(usize::from(k)) }),
+        Body::Moon(_) => None,
+    }
+}
 
 impl Afar {
-    /// A frame: those the map asks for marked wanted, the last of those not kept made (`time`: the game's, its seasons'), baked by `scene` once made.
-    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &Scene, wanted: &[ui::Want], time: f64) {
+    /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
+    /// seasons'), baked by `scene` once made.
+    pub fn beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {
         self.beats += 1;
         for k in &mut self.kept {
-            if wanted.contains(&k.told.want) {
+            if wanted.contains(&k.ask) {
                 k.wanted = self.beats;
             }
         }
+        self.kept.retain(|k| k.ask.1 <= SMALL || k.wanted == self.beats);
         if self.making.is_none()
-            && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.told.want == **w))
+            && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.ask == **w))
         {
             self.ask(*w, pool);
         }
@@ -99,13 +116,12 @@ impl Afar {
         }
     }
     /// Its world asked for, unless there is no such world.
-    fn ask(&mut self, w: ui::Want, pool: &Pool) {
-        let Some(which) = which_of(w) else { return };
+    fn ask(&mut self, w: Ask, pool: &Pool) {
         let worlds = self.worlds.get_or_insert_with(|| Worlds::new(1, ROOM, pool.threads()));
-        self.making = worlds.ask(which, Need::Ahead, pool).map(|_| Making::Mapped(w));
+        self.making = worlds.ask(w.0, Need::Ahead, pool).map(|_| Making::Mapped(w));
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
-    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over): (ui::Want, &Arc<Placed>, &mut Over), time: f64) -> bool {
+    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over): (Ask, &Arc<Placed>, &mut Over), time: f64) -> bool {
         let Some(worlds) = &self.worlds else { return false };
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();
@@ -113,27 +129,27 @@ impl Afar {
         over.at(&at, &View { walks: false, wide: 1.0, tall: 1.0, across: 128 }, squares, &When { time, since: 0.0, forced: None }, &mut moment);
         let maps = draw::ground::map_cubes(device, queue, place);
         let maps: Vec<(&str, &wgpu::TextureView)> = draw::ground::MAPS.into_iter().zip(&maps).collect();
-        let Some(cube) = scene.bake_elsewhere(device, queue, (&place.numbers, &maps), &moment) else { return false };
-        if self.kept.len() >= MOST
-            && let Some(old) = self.kept.iter().enumerate().min_by_key(|(_, k)| k.wanted).map(|(i, _)| i)
+        let Some(cube) = scene.bake_elsewhere(device, queue, (&place.numbers, &maps), &moment, w.1) else { return false };
+        let (fine, most) = if w.1 > SMALL { (true, MOST_FINE) } else { (false, MOST) };
+        if self.kept.iter().filter(|k| (k.ask.1 > SMALL) == fine).count() >= most
+            && let Some(old) = self.kept.iter().enumerate().filter(|(_, k)| (k.ask.1 > SMALL) == fine).min_by_key(|(_, k)| k.wanted).map(|(i, _)| i)
         {
             self.kept.swap_remove(old);
         }
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        let told = ui::Kept { want: w, key: self.key, frame: place.ground_frame() };
+        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), view, cube, wanted: self.beats });
         self.key += 1;
-        self.kept.push(Kept { told, view, cube, wanted: self.beats });
         true
     }
-    /// What the map is told it has, and the cubes it draws them with.
+    /// What the map is told it has (the worlds it can name, as small as it draws them), and the cubes it draws them with.
     pub fn told(&self) -> Vec<ui::Kept> {
-        self.kept.iter().map(|k| k.told).collect()
+        self.kept.iter().filter(|k| k.ask.1 == SMALL).filter_map(|k| Some(ui::Kept { want: want_of(k.ask.0)?, key: k.key, frame: k.frame })).collect()
     }
     pub fn cubes(&self) -> impl Iterator<Item = (i32, &wgpu::TextureView)> {
-        self.kept.iter().map(|k| (k.told.key, &k.view))
+        self.kept.iter().filter(|k| k.ask.1 == SMALL).map(|k| (k.key, &k.view))
     }
-    /// One world's, for the sky: its cube and how it lies on its ball.
-    pub fn of(&self, w: ui::Want) -> Option<(&wgpu::TextureView, [f64; 9])> {
-        self.kept.iter().find(|k| k.told.want == w).map(|k| (&k.view, k.told.frame))
+    /// One world's, so fine, if it is kept.
+    pub fn of(&self, ask: Ask) -> Option<&Kept> {
+        self.kept.iter().find(|k| k.ask == ask)
     }
 }

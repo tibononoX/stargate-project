@@ -9,7 +9,7 @@ use world::sky::given::AIR_TEXELS;
 use crate::aurora::Aurora;
 use crate::bound::{What, made};
 use crate::data::Data;
-use crate::globed::Globed;
+use crate::globed::{Globed, SkyGrounds};
 use crate::groups::Source;
 use crate::paint::Paint;
 use crate::rings::{self, Rings};
@@ -27,6 +27,8 @@ pub(crate) struct Whole {
     shade: Shade,
     aurora: Aurora,
     globed: Globed,
+    /// The sky's bodies' grounds, made the first time one comes.
+    grounds: Option<SkyGrounds>,
 }
 impl Whole {
     pub(crate) fn sized(&mut self, device: &wgpu::Device, data: &mut Data, window: [u32; 2]) {
@@ -55,7 +57,7 @@ impl Scene {
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         let rings = Rings::new(device, &self.programs, &mut self.data, &self.pictures)?;
         self.live(device, queue, o.place())?;
-        self.whole = Some(Whole { tables, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device) });
+        self.whole = Some(Whole { tables, airs, sky, paint, rings, shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
     }
     /// The near ground as it is kept, a ring's colours (the root of half of each), once all are painted: for tools and tests.
@@ -139,16 +141,34 @@ impl Scene {
     pub fn globe(&self) -> Option<&wgpu::TextureView> {
         self.whole.as_ref().and_then(|w| w.globed.cube())
     }
-    /// Its ground as small as another world's is kept, on a cube of its own (`Globed::shrunk`), once what baked it was sent: what the star map
-    /// and the sky keep of a world once its scene is gone.
-    pub fn globe_shrunk(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<wgpu::Texture> {
-        self.whole.as_ref()?.globed.shrunk(device, queue)
+    /// Its ground as another world's is kept, `side` points a face, on a cube of its own (`Globed::kept`), once what baked it was sent: what the
+    /// star map and the sky keep of a world once its scene is gone.
+    pub fn globe_kept(&self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32) -> Option<wgpu::Texture> {
+        self.whole.as_ref()?.globed.kept(device, queue, side)
+    }
+    /// The sky's bodies' grounds (`u_planetGrounds`, `u_planetNear`): each of its places' kept cube, by the number it is kept by (`places`, the sky's
+    /// places, `world::sky::PLANETS`), and the finer one's, copied as they come. Its pictures are made the first time one comes.
+    pub fn sky_grounds(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, places: &[Option<(i32, &wgpu::Texture)>], near: Option<(i32, &wgpu::Texture)>) -> Result<(), String> {
+        let Some(w) = &mut self.whole else { return Ok(()) };
+        let made = w.grounds.is_none();
+        if made && places.iter().all(Option::is_none) && near.is_none() {
+            return Ok(());
+        }
+        let g = w.grounds.get_or_insert_with(|| SkyGrounds::new(device, PLANETS as u32));
+        g.put(encoder, places, near);
+        if made {
+            let array = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
+            self.data.pictures.insert("u_planetGrounds".into(), g.all.create_view(&array));
+            self.data.pictures.insert("u_planetNear".into(), g.near.create_view(&array));
+            return self.group(device);
+        }
+        Ok(())
     }
     /// Another world's ground from afar, baked by this scene's own program from that world's map (`maps`, `ground::map_cubes`), its numbers
-    /// (`world`, its `world_`) and its frame (its moment as it would be told there: `m`), as small as another world's is kept (`Globed::shrunk`):
+    /// (`world`, its `world_`) and its frame (its moment as it would be told there: `m`), kept `side` points a face (`Globed::kept`):
     /// the very colours it would have on its ball were one on it. None till the program is there. None of this world's finer tiles are read (its
     /// frame's `u_levelReach` none): they are not that world's.
-    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment) -> Option<wgpu::Texture> {
+    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, side: u32) -> Option<wgpu::Texture> {
         let (Some(_), Some(layout), Some(binds)) = (&self.whole, self.programs.own.get("globed"), self.programs.binds.get("globed")) else { return None };
         let numbers = |label: &str, bytes: &[u8]| {
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: bytes.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -166,7 +186,7 @@ impl Scene {
         let mut encoder = device.create_command_encoder(&Default::default());
         g.bake(&mut encoder, &self.programs, &[a, b, c], Some(&own));
         queue.submit([encoder.finish()]);
-        g.shrunk(device, queue)
+        g.kept(device, queue, side)
     }
     /// Its ground's faces, one under the other, once baked: for tools and tests.
     pub fn globe_read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {

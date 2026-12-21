@@ -1,0 +1,129 @@
+//! The sky's bodies' grounds (today's world.ts `askShownGrounds`, and `ground` and `near` of its planetsFrom): the sky told which of its system's bodies
+//! the card keeps a ground of, before its moment; what it asks for after: those in view drawn 4 px across or more, and one drawn 250 px across finer,
+//! kept till it is under 150 (nothing baked for what cannot be seen); the cubes in its places, for the scene. The very cubes the star map draws
+//! (afar.rs): a world in the sky is the one on the map and the one landed on. And what the map asks for, beside the sky's, made the same way.
+use std::sync::Arc;
+
+use crate::afar::{FINE as SIDE, SMALL};
+use rules::bodies::SystemBodies;
+use world::other_world::Which;
+use world::sky::{Grounds, PLANETS, SkyPlanet};
+
+use crate::afar::{Afar, Ask, which_of};
+use crate::flown::Flown;
+
+/// So many px across a body is drawn, or more, its ground asked for; its finer one from, and let go under (world.ts GROUND_FROM, FINE_FROM, FINE_TO).
+const GROUND_FROM: f64 = 4.0;
+const FINE_FROM: f64 = 250.0;
+const FINE_TO: f64 = 150.0;
+
+/// Each sky place's cube, by the number it is kept by; the finer one's.
+pub type Places<'a> = ([Option<(i32, &'a wgpu::Texture)>; PLANETS], Option<(i32, &'a wgpu::Texture)>);
+
+#[derive(Default)]
+pub struct Skyward {
+    /// The grounds kept; those the map asked for at its last frame.
+    pub afar: Afar,
+    pub wanted: Vec<ui::Want>,
+    /// Its system's map, made once a system.
+    bodies: Option<(u32, Arc<SystemBodies>)>,
+}
+impl Skyward {
+    /// A frame, its moment told: the sky's places filled as it told them, then what the map and the sky ask for made (`across`: the view's px).
+    pub fn beat(&mut self, (device, queue, encoder): (&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder), pool: &base::jobs::Pool, scene: &mut draw::scene::Scene, f: &Flown, across: u32) -> Result<(), String> {
+        let afar = std::mem::take(&mut self.afar);
+        let (places, near) = self.places(&afar, f);
+        scene.sky_grounds(device, encoder, &places, near)?;
+        let focal = f64::from(across) / (2.0 * f64::from(f.wide()));
+        let mut asks: Vec<Ask> = self.wanted.iter().filter_map(|w| which_of(*w)).map(|w| (w, SMALL)).collect();
+        asks.extend(self.asked(&afar, f, focal));
+        self.afar = afar;
+        self.afar.beat((device, queue), pool, scene, &asks, f.when.time);
+        Ok(())
+    }
+    /// The world a body of the sky is: a planet or a moon of its system, or the world itself from far out.
+    fn which(&mut self, f: &Flown, p: &SkyPlanet) -> Option<Which> {
+        let facts = &f.over.place().mapped.facts;
+        let Some(body) = p.body else { return p.home.then_some(facts.which) };
+        let seed = facts.which.seed;
+        if self.bodies.as_ref().is_none_or(|b| b.0 != seed) {
+            self.bodies = Some((seed, Arc::new(rules::bodies::system_bodies(&facts.system, &facts.home, seed))));
+        }
+        Which::of_map(seed, &self.bodies.as_ref()?.1, body)
+    }
+    fn whiches(&mut self, f: &Flown) -> Vec<Option<Which>> {
+        f.over.light.hour.planets.iter().map(|p| self.which(f, p)).collect()
+    }
+    /// The sky told the grounds the card keeps of its bodies (as they were last drawn), before its moment.
+    pub fn tell(&mut self, f: &mut Flown) {
+        let whiches = self.whiches(f);
+        let afar = &self.afar;
+        let mut g = Grounds::default();
+        for (p, w) in f.over.light.hour.planets.iter().zip(&whiches) {
+            let Some(w) = *w else { continue };
+            let body = if p.home { None } else { p.body };
+            if let Some(k) = afar.of((w, SMALL)) {
+                g.kept.push((body, k.frame));
+            }
+            if let Some(k) = afar.of((w, SIDE)) {
+                g.fine = Some((body, k.frame));
+            }
+        }
+        f.over.light.sky.grounds = g;
+    }
+    /// What the sky asks for, the biggest drawn last (`focal`: px a radian across, at the middle of the view).
+    pub fn asked(&mut self, afar: &Afar, f: &Flown, focal: f64) -> Vec<Ask> {
+        let whiches = self.whiches(f);
+        let mut asks: Vec<(f64, Ask)> = Vec::new();
+        for (p, w) in f.over.light.hour.planets.iter().zip(whiches) {
+            let px = 2.0 * p.wide * focal;
+            let Some(w) = w.filter(|_| px >= GROUND_FROM && in_view(f, p)) else { continue };
+            asks.push((px, (w, SMALL)));
+            if px >= FINE_FROM || (px >= FINE_TO && afar.of((w, SIDE)).is_some()) {
+                asks.push((px, (w, SIDE)));
+            }
+        }
+        asks.sort_by(|a, b| a.0.total_cmp(&b.0));
+        asks.into_iter().map(|(_, a)| a).collect()
+    }
+    /// Each sky place's kept cube, and the finer one's, as the moment told them.
+    pub fn places<'a>(&mut self, afar: &'a Afar, f: &Flown) -> Places<'a> {
+        let whiches = self.whiches(f);
+        let mut out: Places<'a> = ([None; PLANETS], None);
+        for (p, w) in f.over.light.hour.planets.iter().zip(whiches) {
+            let Some(w) = w else { continue };
+            if let Some((slot, _)) = p.ground
+                && let Some(k) = afar.of((w, SMALL))
+                && slot < PLANETS
+            {
+                out.0[slot] = Some((k.key, &k.cube));
+            }
+            if p.near.is_some() {
+                out.1 = afar.of((w, SIDE)).map(|k| (k.key, &k.cube));
+            }
+        }
+        out
+    }
+}
+
+/// Whether any of a body's disc is in the view: its way through the view's window (the sky's `u_way`: its right, its up, as wide as half the window,
+/// and its middle), widened by its own radius.
+fn in_view(f: &Flown, p: &SkyPlanet) -> bool {
+    let w = f.moment.sky.u_way;
+    let col = |k: usize| [f64::from(w[k].v.x), f64::from(w[k].v.y), f64::from(w[k].v.z)];
+    let len = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    let (right, up, ahead) = (col(0), col(1), col(2));
+    let (wide, tall, far) = (len(right), len(up), len(ahead));
+    let along = |v: [f64; 3], n: f64| (0..3).map(|i| p.at[i] * v[i]).sum::<f64>() / n.max(1e-12);
+    let (x, y, z) = (along(right, wide), along(up, tall), along(ahead, far));
+    // (A body as wide as a radian or so, or behind: in view where its edge comes round.)
+    if p.wide > 0.5 {
+        return z > -p.wide.sin();
+    }
+    if z <= 0.0 {
+        return false;
+    }
+    let (sx, sy) = (x / z, y / z);
+    let r = p.wide.tan();
+    sx.abs() - r * (1.0 + sx * sx) <= wide / far && sy.abs() - r * (1.0 + sy * sy) <= tall / far
+}

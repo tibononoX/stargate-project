@@ -320,7 +320,8 @@ fn give_planets(planets: &[SkyPlanet], f: &mut Frame) {
         f.u_planetSun[k] = four(p.sun, if p.before { 1.0 } else { 0.0 });
         f.u_planetLight[k] = four(p.light, p.reach);
         // (Its ground's turn, once one is drawn on it.)
-        f.u_planetTurn[k] = V4::new(0.0, 0.0, 0.0, 1.0);
+        let [x, y, z, w] = p.ground.map(|g| g.1).or(p.near).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+        f.u_planetTurn[k] = V4::new(x as f32, y as f32, z as f32, w as f32);
     }
     if let Some(c) = planets.iter().take(PLANETS).find_map(|p| p.close.as_ref()) {
         f.u_nearClose = three([0.0, c.sun, c.many as f64]);
@@ -341,8 +342,8 @@ pub fn planet_airs(planets: &[SkyPlanet]) -> [[V4<f32>; AIR_TEXELS]; PLANETS] {
             four(a.map_or(none, |a| a.mie), a.map_or(0.0, |a| a.g)),
             four(a.map_or(none, |a| a.takes), a.map_or(0.0, |a| a.clouds)),
             four(p.mean, a.map_or(0.0, |a| a.deck)),
-            four(p.spread, -1.0),
-            four(p.shine, 0.0),
+            four(p.spread, p.ground.map_or(-1.0, |g| g.0 as f64)),
+            four(p.shine, if p.near.is_some() { 1.0 } else { 0.0 }),
         ];
     }
     out

@@ -9,7 +9,7 @@ pub mod light;
 pub mod neighbours;
 pub mod seasons;
 
-pub use bodies::{Close, CloseMoon, PLANETS, SkyPlanet};
+pub use bodies::{Close, CloseMoon, Grounds, PLANET_SLOTS, PLANETS, SkyPlanet, Turn, ground_turn, moon_face, turned};
 pub use colors::Colors;
 pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
 
@@ -102,6 +102,8 @@ pub struct Sky {
     /// What it reflects on the whole.
     pub reflects: V3,
     pub neighbours: Vec<Neighbour>,
+    /// The grounds the card keeps of its bodies, as the game tells them each frame.
+    pub grounds: Grounds,
     home: Drawn,
     /// Every moon's, by its ground (`MoonSurface`'s order).
     moons: [Drawn; 5],
@@ -169,6 +171,7 @@ impl Sky {
             reflects: reflected(&p.mapped.map, env, &colors, air),
             home: home_drawn(&home_bodies, index, surface),
             neighbours,
+            grounds: Grounds::default(),
             moons: SURFACES.map(|s| Drawn::moon(rules::heavens::albedo_of(s), law_of(s))),
             dust: surface.map(law_of),
             winds: SpaceWeather::of(&around, seed),
