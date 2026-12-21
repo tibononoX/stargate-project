@@ -2,7 +2,7 @@
 //! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
 //! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
 use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE, VIEW};
-use sim::binds::{self, Binds, Feet, Key, Now, Throttle, flight_of, held_of, recentred, stick_moved};
+use sim::binds::{self, Binds, Feet, Key, Now, Pad, Throttle, flight_of, held_of, recentred, stick_moved};
 use sim::foot::{Pace, STILL};
 use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
 use world::moment::{At, LOOKS};
@@ -22,6 +22,8 @@ pub struct Held {
     pub looking: bool,
     pub right: bool,
     pub wide: (u32, f64),
+    /// The pads, as they are held.
+    pub pads: Vec<crate::pads::Held>,
 }
 /// What play is in as the hands are read: on foot; sat in the jumper; its power on; in flight mode.
 #[derive(Clone, Copy, Debug, Default)]
@@ -75,7 +77,10 @@ impl Controls {
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
-        let now = Now { keys: &held.keys, mouse: self.stick, pads: &[] };
+        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| {
+            held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, buttons: &h.buttons })
+        });
+        let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
         let (pilots, piloting) = (seen.seated, seen.seated && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;

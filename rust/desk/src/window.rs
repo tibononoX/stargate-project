@@ -85,6 +85,7 @@ struct Running {
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
+    pads: crate::pads::Pads,
     paced: Instant,
 }
 
@@ -165,6 +166,7 @@ impl Running {
             frames: 0,
             screened,
             holding: false,
+            pads: Default::default(),
             paced: Instant::now(),
         })
     }
@@ -194,7 +196,7 @@ impl Running {
         Ok(())
     }
 
-    fn beat(&mut self, o: &Opened) -> Result<ui::Asked, String> {
+    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
             println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
@@ -218,7 +220,7 @@ impl Running {
         self.draw(o)
     }
 
-    fn draw(&mut self, o: &Opened) -> Result<ui::Asked, String> {
+    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
         let Some(surface) = &s.surface else { return Ok(Default::default()) };
@@ -241,6 +243,14 @@ impl Running {
         let _open = self.profiler.span(Lane::Frame, &"drawn");
         let into = frame.texture.create_view(&Default::default());
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
+        // (The pads: their presses to the screens; to play, unless a screen holds them.)
+        self.pads.read(&mut self.screened.input.pad);
+        self.screened.input.sticks = self.pads.sticks();
+        if self.holding {
+            self.held.pads.clear();
+        } else {
+            self.held.pads.clone_from(&self.pads.list);
+        }
         let there = if let Some(f) = &mut self.flown {
             let since = f.since();
             // (The keys down as play names them; the mouse as far as it moved.)
@@ -272,7 +282,7 @@ impl Running {
     }
 
     /// What the screens asked put to work.
-    fn answered(&mut self, events: &ActiveEventLoop, a: ui::Asked) {
+    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
         if a.quit {
             events.exit();
         }
@@ -288,15 +298,7 @@ impl Running {
             self.screened.hour(f, h);
         }
         for d in a.dev {
-            let key = match d {
-                ui::Do::Walk => KeyCode::F6,
-                ui::Do::Later => KeyCode::PageUp,
-                ui::Do::Sooner => KeyCode::PageDown,
-                ui::Do::Edges => KeyCode::F7,
-                ui::Do::Waits => KeyCode::F10,
-                ui::Do::Times => KeyCode::F8,
-                ui::Do::Lose => KeyCode::F9,
-            };
+            let key = crate::screened::key_of(d);
             self.pressed(key);
         }
     }

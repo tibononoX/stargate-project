@@ -15,18 +15,21 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
 - `desk/src/files.rs`
+- `desk/src/screened.rs`
+- `desk/src/whereabouts.rs`
+- `desk/src/pads.rs`
 - `desk/tests/common/mod.rs`
 - `desk/tests/common/told.rs`
 - `desk/tests/card.rs`
 - `desk/tests/memory.rs`
 
-**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`.
+**Door**: `Told`, `By`, `HELP`; `Card` (`new`, `for_window`, `lost`, `lose`; its `name`, its `driver`); `open::opened`, `open::waited`, `open::trust`; `window::open`; `Fly`; `Folder`; `Screened` (the [screens](screens.md) given what they need, their settings applied: `apply`, `plays`, `vulkan`), `whereabouts::here_of`; `Pads`.
 
-Door sum: `675eeb06`
+Door sum: `2095c255`
 
 ## In and out
 
-`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window: the keys are said as it starts.
+`cargo run --release -p desk -- --help` tells what it may be told. Without `--shot`, `--time`, `--tour` or `--weigh` it opens its window, plays with the settings of `settings.json` and Esc opens its menu: the keys are said as it starts.
 
 ## How it is built
 
@@ -34,7 +37,7 @@ Each beat of the window: the profiler's clock, a lost card, the keys, the files 
 
 ## What is modular
 
-An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`. Another device (pads, sound): a file of its own here.
+An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; a key the player sets: a slot of the [screens](screens.md). Another device (sound): a file of its own here, as the pads (`pads.rs`).
 
 ## What must hold
 
@@ -43,7 +46,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 
 ## Why so
 
-winit (Apache) for the window; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
+winit (Apache) for the window; gilrs (MIT or Apache) for the pads, read the same way through XInput and the others, laid out as the browsers' standard pad; pollster (MIT or Apache) to wait for what wgpu answers at once outside a page. Direct3D 12 unless told, Vulkan by `--vulkan`: both are checked each time. DirectX's new compiler is taken from the Windows SDK:
 the old one takes a minute where it takes six seconds.
 
 ## Cost

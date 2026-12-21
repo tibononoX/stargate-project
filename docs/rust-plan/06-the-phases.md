@@ -99,6 +99,12 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 **Put off, with its reason**: squares packed to half their room (45 MB in all: not worth their reading slower); one budget for squares, pieces and trees (with the trees, phase 4).
 
+## Phase 8, screens (its own session, branch `rust-phase8-screens`, 2026-12-21)
+
+- **Done**: a crate `ui` lays out with egui (its core alone; its renderer wants wgpu 30, so `draw/src/screens.rs` draws the lists, 150 lines) the pause menu, the options' four pages (Game, Graphics, Sound, Controls), the star map (planet, star system, galaxy), where one is at the top right (the world large, its hour, the coordinates or "In space"), the key hints bottom right, flat, and the developer's panel (F3, development builds). Menus open as the gate room's screens: a line, then up and down, their words after, a page's rows sliding in; at once when "Motion of the view" is 0. Their glass 95 % see-through (the owner, 2026-12-21). Esc opens the menu, never quits.
+- **The settings** kept in `rust/settings.json`, read only by a run that plays, applied at once: the worlds' clock (Held, 1x real life, 10x, 60x, 300x), the hour here, the view's width and motion; a quality (Low, Medium, High, Ultra, today's presets) or land, ground up close, trees, grass each alone; window or full screen, frame limit, edge smoothing (Off, Simple, Several frames; DLSS with phase 9), the graphics API at the next start; the sound's (kept, heard once phase 7 is merged). Every key, button and stick in one list, searched, set by pressing, found by pressing, cleared by Delete; pads read by gilrs. What is kept, joined, moved or dropped: the status page's log, "Phase 8: the settings kept and dropped", for the owner.
+- **Left**: the sound's settings wired to `sound` (phase 7's, at the merge); the drawn size (with the upscaler); shadows' and sun shafts' quality (no knob in Rust yet); the map's ground level and its speeds from real life (2c6074d2); worlds' names; each setting's cost and the presets' figures from phase 9's benches.
+
 ## Where it stands: at work again since Sunday 20 December 2026, 05:04
 
 Phase 3 is done; phase 4 began on 2026-12-20. Done since, in order:
@@ -187,7 +193,7 @@ To see where things are: `rust/docs/MAP.md`; `desk --world=3000`; `node tools/to
 | 4 | The one budget shared by squares, pieces and trees; the woods' colour from afar, read off their trees' pictures (a first guess till then); trees' shadows; a species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |
 | 5 | Two worlds drawn at once, near a moon (today's `otherWorld.ts`); other planets' grounds in the sky, seen from space (`u_planetGrounds`, `u_planetNear`): plain balls till then |
 | 6 | Today's answers dial by modes its engine does not know (`dial.ts`): to be written again by the true ones; the show's tables of addresses |
-| 8 | The graphics options' own numbers (`world/src/moment/under.rs`); the glyphs' labels; the map's numbers set by hand |
+| 8 | The glyphs' labels; the map's numbers set by hand (the graphics options' own numbers: done, `Reach`) |
 | 9 | Which is right, to choose when today's need no longer be matched: the land near passes no mountains to its covers (`coverWeights`' `belts`), the map's covers and the gate's biome do, as today's. What today's game changes after 0f9e809b: the table "What today's game has gained", below. What looks like a fault of today's, kept as it is, for the owner to say: other galaxies a quarter turn away from the stars; three of the ground's cracks fainter than written, by the browser's compiler; a moon seen from 12 km has its ground in two tones with hard edges |
 
 ## What today's game has gained since 0f9e809b

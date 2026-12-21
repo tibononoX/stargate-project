@@ -29,6 +29,7 @@ pub mod kawooshed;
 pub mod meadowed;
 pub mod made;
 pub mod open;
+pub mod pads;
 pub mod piloting;
 pub mod personed;
 pub mod pool;
@@ -49,6 +50,7 @@ pub mod tunnelled;
 pub mod turfed;
 pub mod underfoot;
 pub mod walking;
+pub mod whereabouts;
 pub mod tour;
 #[cfg(feature = "watch")]
 pub mod watch;
