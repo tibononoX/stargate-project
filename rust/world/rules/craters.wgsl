@@ -86,6 +86,12 @@ fn wornOf_(u: f32) -> f32 {
   return 0.3 + 0.7 * (1.0 - u) * (1.0 - u);
 }
 
+// A small moon's craters from so wide on (km) are its map's (world/src/map/rock.rs CRATERS_FROM: 0.07 of its sphere's radius), none of its lattices'; a
+// world's, none so wide.
+fn widest_() -> f32 {
+  return select(1.0e9, 0.07 * world_.R_ / 1000.0, world_.R_ < 300000.0);
+}
+
 fn levelWhole_(cellKm: f32, px: f32) -> bool {
   return px <= 11.0000 * cellKm;
 }
@@ -109,6 +115,9 @@ fn levelMean_(cellKm: f32, hold: vec2f, age: f32) -> f32 {
   var v: f32 = 0.0;
   for (var i: i32 = 0; i < 5; i++) {
     let width: f32 = widthOf_(cellKm, hold.y, 0.1 + 0.2 * f32(i));
+    if (width >= widest_()) {
+      continue;
+    }
     let young: f32 = seenYoung_(width, age);
     let d: vec3f = depthsOf_(width, young + (1.0 - young) * 0.53333333);
     let vol: vec2f = select(vec2f(-1.5707965, 2.9904889), vec2f(-1.9051561, 3.4279560), d.z > 0.5);
@@ -129,6 +138,9 @@ fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, di
   for (var l: i32 = 0; l < levels + lattices.zero; l++) {
     let i: i32 = 16 + l;
     let cellKm: f32 = SIZE_ALL_[i] / 1000.0;
+    if (0.20 * cellKm >= widest_()) {
+      continue;
+    }
     let goneA: bool = levelGone_(cellKm, px);
     let goneB: bool = levelGone_(cellKm, px2);
     if (differ && ((goneA && goneB) || (levelWhole_(cellKm, px) && levelWhole_(cellKm, px2)))) {
@@ -168,6 +180,9 @@ fn cratersOf2(q: vec3f, up: vec3f, over: f32, px: f32, px2: f32, levels: i32, di
         continue;
       }
       let width: f32 = widthOf_(cellKm, hold.y, one3(at, 75 + world_.craterSalt_));
+      if (width >= widest_()) {
+        continue;
+      }
       let s: f32 = length(off - v * u) / (width / cellKm / 2.0);
       if (s >= 2.0) {
         continue;
@@ -211,6 +226,9 @@ fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: 
   for (var l: i32 = 0; l < 7 + lattices.zero; l++) {
     let i: i32 = 16 + l;
     let cellKm: f32 = SIZE_ALL_[i] / 1000.0;
+    if (0.20 * cellKm >= widest_()) {
+      continue;
+    }
     let goneA: bool = levelGone_(cellKm, px);
     let goneB: bool = levelGone_(cellKm, px2);
     if ((goneA && goneB) || (levelWhole_(cellKm, px) && levelWhole_(cellKm, px2))) {
@@ -252,6 +270,9 @@ fn cratersOf6(q: vec3f, ex: vec3f, ez: vec3f, e: f32, up: vec3f, over: f32, px: 
           continue;
         }
         let width: f32 = widthOf_(cellKm, hold.y, one3(at, 75 + world_.craterSalt_));
+        if (width >= widest_()) {
+          continue;
+        }
         var t2_: f32;
         if (one3(at, 76 + world_.craterSalt_) < seenYoung_(width, age)) {
           t2_ = 1.0;
@@ -305,6 +326,9 @@ fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
   for (var l: i32 = 0; l < 4 + lattices.zero; l++) {
     let i: i32 = 16 + l;
     let cellKm: f32 = SIZE_ALL_[i] / 1000.0;
+    if (0.20 * cellKm >= widest_()) {
+      continue;
+    }
     if (px >= 1000.0 * 0.8 * cellKm) {
       break;
     }
@@ -337,6 +361,9 @@ fn craterFresh(q: vec3f, up: vec3f, over: f32, px: f32) -> f32 {
         continue;
       }
       let wide_: f32 = widthOf_(cellKm, hold.y, one3(at, 75 + world_.craterSalt_));
+      if (wide_ >= widest_()) {
+        continue;
+      }
       let share: f32 = min(0.30, seenYoung_(wide_, age));
       if (young_ >= share) {
         continue;

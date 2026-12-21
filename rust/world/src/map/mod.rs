@@ -16,6 +16,7 @@ pub mod marks;
 pub mod own;
 pub mod place;
 pub mod plates;
+pub mod rock;
 pub mod rolling;
 mod sea;
 pub mod shapes;

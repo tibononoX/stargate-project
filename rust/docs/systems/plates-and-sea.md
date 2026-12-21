@@ -18,10 +18,12 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/src/map/lava.rs`
 - `world/src/map/craters.rs`
 - `world/src/map/map_craters.rs`
+- `world/src/map/rock.rs`
+- `world/tests/rock.rs`
 
-**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`.
+**Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
 
-Door sum: `2eeee78d`
+Door sum: `d0ccef08`
 
 ## In and out
 
@@ -32,6 +34,7 @@ In: a world's regime, size, heat, age, its share of sea. Out: each cell's height
 - Plates: some seven big and as many small (the Earth's size), each turning about its own pole. A place is on the nearest, read a little aside so that no edge is straight. How two push at their edge says what is there (`Meet`): a range, a cordillera, an arc, a trench, a ridge, a rift.
 - A continent's crust is its plate's, a noise over all, thinned towards an ocean's plate; they spread until its water fills what is left. An ocean's floor sinks with its age from its ridge.
 - A world without plates: one crust, broad swells, its volcanoes by its regime.
+- A small moon (under `ROCK_UNDER`, 300 km of radius): its shape alone (`RockShape`, today's `rock.ts`), three axes and eight broad lumps, the rounder the bigger, where a world has its swells; no volcanoes. Its craters on its map are its own (`RockShape::craters`, today's list: from 0.07 of its sphere's radius at its lowest to nine tenths of its own, 260 at most), drawn by its stream on after its lumps and laid by its world's crater rule (`CraterWorld`: its rate, its age, how deep as worn, ice); finer, its land's lattices'. Told as its heights over its sphere, so that its map, its tiles and its land read it as any world's; its heights over its lowest place, as a dry world's, and its map's sphere there (`GlobeMap::radius_km`, its own less that), so that its ground stands where its shape has it.
 - Volcanoes: the big ones by one run of draws, in order; the small ones on lattices, each place its own (`SmallFacts::at`), so that a tile asks only for those near it.
 - Its sea: the lowest land filled to its share. Its continents' insides worn down towards it (`lowered`), its coasts filled by what its land sends down (`shelves_of`), its sea then as its history left it, higher or lower; its ranges cut near their snow line.
 - A crater as a cell too wide for it sees it: a smooth dip that holds as much (`crater_seen`).
@@ -45,6 +48,9 @@ A regime: its volcanoes in `big_volcanoes`, its lattices in `Lattice::of`, its a
 - All of it is today's, through the map: `the_maps_are_today_s`.
 - Land is worn, never raised nor drowned by it, and higher land stays higher: `land_is_worn_never_raised_nor_drowned`.
 - What a crater holds, written as a number, is its shape summed: `the_craters_hold_what_is_written`.
+- A small moon's shape is today's (five moons of three systems, its axes and seven ways, written down from `rock.ts` as today's answers keep none): `a_small_moon_s_shape_is_today_s`.
+- Its craters as its stream draws them are today's, given today's surface (three moons, how many, ways, widths, depths, to 1e-9): `a_small_moon_s_craters_are_today_s`.
+- Its map and its squares stand where its shape and its craters have it (under a metre): `a_small_moon_s_land_stands_where_its_shape_has_it`.
 
 ## Why so
 

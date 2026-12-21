@@ -98,8 +98,8 @@ pub struct OwnWorld {
 
 /// Under so much air, bar, a world has none.
 pub const NO_AIR: f64 = 0.003;
-/// Under so wide, km, a moon is a rock in the scene and no world.
-pub const ROCK_UNDER: f64 = 300.0;
+/// Under so wide, km, a moon is a rock: its land its shape alone (`map::rock`).
+pub const ROCK_UNDER: f64 = crate::map::rock::ROCK_UNDER / 1000.0;
 /// Oxygen enough to say that life made it.
 const LIFE_O2: f64 = 0.1;
 const AIRLESS: Atmosphere = Atmosphere { pressure: 0.0, gases: Gases { n2: 1.0, o2: 0.0, ar: 0.0, co2: 0.0, ch4: 0.0, h2o: 0.0, so2: 0.0 }, dust: 0.0, haze: 0.0, clouds: 0.0 };

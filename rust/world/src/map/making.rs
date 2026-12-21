@@ -289,7 +289,9 @@ struct Told<'a> {
 impl Told<'_> {
     fn told(self) -> (GlobeMap, MapPlan) {
         let Told { w, grid, crust, raw, warmths, sea, top, heat, craters } = self;
-        let (n, radius_km, sunward) = (grid.len(), w.body.radius_km, warmths.sunward);
+        let (n, sunward) = (grid.len(), warmths.sunward);
+        // (A small moon's heights are over its lowest place, as a dry world's are: its sphere there, so that its land stands where its shape has it.)
+        let radius_km = w.body.radius_km + if crust.ground.rock.is_some() { sea.level / 1000.0 } else { 0.0 };
         let land: GlobeLand = crust.ground.land;
         let wet = wet_of(&top.water, &top.cells, &top.marks, &grid, radius_km);
         let kit = kit_numbers(w.kit, &top.cells, &top.climate.cells, w.env, w.seed);

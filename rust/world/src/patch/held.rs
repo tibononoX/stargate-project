@@ -15,10 +15,12 @@ const ACROSS: usize = level_size(LEVELS) as usize / TILE;
 /// How many a reader holds: a place by a corner of the cube reads six at most.
 pub const SLOTS: usize = 8;
 
-/// Which squares of the finest level hold these ways (as the map is read: aside) and a cell round them.
-pub fn under(ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {
+/// Which squares of a world's finest level hold these ways (as the map is read: aside) and a cell round them; none if it has no finer levels.
+pub fn under(finest: u32, ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {
     out.clear();
-    under_at(LEVELS, ways, out);
+    if finest > 0 {
+        under_at(finest, ways, out);
+    }
 }
 /// The same of a level, added to the list.
 pub fn under_at(level: u32, ways: impl Iterator<Item = V3>, out: &mut Vec<TileKey>) {

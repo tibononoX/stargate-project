@@ -37,6 +37,17 @@ pub const fn level_size(level: u32) -> u32 {
 pub fn cell_km(level: u32, radius_km: f64) -> f64 {
     (1.5 * radius_km) / f64::from(level_size(level))
 }
+/// So wide, km, is what a tile of what lies reads round it (`patch::trees::Lattice::reads`), and a little.
+const READ_KM: f64 = 3.3;
+/// The finest level a world has: all of them for a planet or a big moon. A small moon's map holds its shape (`map::rock`), which its finer levels would
+/// only tell again: it has only those whose squares are wider than what a tile of what lies reads, so that it reads four of them at most; none, if not the first.
+pub fn finest(radius_km: f64) -> u32 {
+    if radius_km * 1000.0 >= crate::map::rock::ROCK_UNDER {
+        return LEVELS;
+    }
+    let square_km = |l: u32| PI / 2.0 * radius_km / f64::from(level_size(l)) * f64::from(TILE);
+    (1..=LEVELS).rev().find(|l| square_km(*l) >= READ_KM).unwrap_or(0)
+}
 /// A piece of a finer level: its level (1 to `LEVELS`), its face, which along it and down it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TileKey {

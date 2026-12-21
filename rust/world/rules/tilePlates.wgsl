@@ -70,8 +70,27 @@ fn brings(plate: i32, grain: f32) -> f32 {
   return smooth_(0.3, 0.7, select(0.1, 0.64, tile_.plateSpin[plate].w > 0.5) + grain);
 }
 
+// A small moon's ground over its sphere along a way of its map, m: its ellipsoid and its broad lumps (world/src/map/rock.rs).
+fn rockAt(way: vec3f) -> f32 {
+  let m: vec4f = tile_.rockMeridian;
+  let d: vec3f = vec3f(way.x * m.x + way.z * m.y, way.x * m.y - way.z * m.x, way.y);
+  let e: vec3f = d / tile_.rock.xyz;
+  var k: f32 = 0.0;
+  for (var n: i32 = 0; n < 8; n++) {
+    let l: vec4f = tile_.lumps[n];
+    k += tile_.lumpsHigh[n / 4][n % 4] * exp_((dot(d, l.xyz) - 1.0) * l.w);
+  }
+  return tile_.rock.w * ((1.0 + k) / sqrt(dot(e, e)) - 1.0);
+}
+
 // A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt); deep: its ocean floor's depth for its age there (m).
 fn landAt(d: vec3f, N: array<f32, NOISE_COUNT>, who: vec4i, off: vec4f, deep: f32, raw: ptr<function, f32>, mount: ptr<function, f32>) {
+  // (A small moon's land is its shape alone: no swells, no ranges.)
+  if (tile_.rock.w > 0.0) {
+    *raw = rockAt(d);
+    *mount = 0.0;
+    return;
+  }
   if (tile_.plates == 0) {
     *raw = tile_.peak * 0.7 * (N[8] - 0.5);
     *mount = smooth_(0.55, 0.75, N[9]);

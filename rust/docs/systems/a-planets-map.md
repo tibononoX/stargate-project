@@ -17,7 +17,7 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 
 **Door**: `globe_plan`, `gate_orbit`, `MapOrbit`; `GlobeMap`, `MapPlan`, `small_facts`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `dca313e3`
+Door sum: `0649d965`
 
 ## In and out
 
@@ -26,7 +26,7 @@ A way is from the planet's middle, its axis up, 64 bits. Any thread; nothing is 
 
 ## How it is built
 
-In this order, each step reading only those before (`globe_plan`):
+In this order, each step reading only those before (`globe_plan`). A small moon's map is the same, its land its shape alone ([its plates and its sea](plates-and-sea.md)), its sphere (`GlobeMap::radius_km`) at its lowest place:
 
 1. Its cells, their neighbours (`Grid`); its plates and continents (`Crust`); its land as they, its volcanoes and its craters make it (`Raw`); the level that covers its share of sea.
 2. Its warmth by latitude (`Warmths`); its land worn to its sea, its history, its shelves, its glaciers' work (`Sea`).

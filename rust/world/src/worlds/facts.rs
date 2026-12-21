@@ -5,7 +5,7 @@ use rules::system::{PlanetBody, StarSystem, star_system};
 
 use crate::map::place::dangers_of;
 use crate::map::{MapOrbit, gate_orbit};
-use crate::other_world::{Body, OwnWorld, ROCK_UNDER, Which, system_of_planet, world_of};
+use crate::other_world::{Body, OwnWorld, Which, system_of_planet, world_of};
 
 /// What a world is, before it has a map.
 pub struct Facts {
@@ -21,7 +21,7 @@ pub struct Facts {
     pub system: StarSystem,
 }
 impl Facts {
-    /// None where there is no world to stand on: a giant, a moon so small that it is a rock, a body its system has not.
+    /// None where there is no world to stand on: a giant, a body its system has not.
     pub fn new(which: Which) -> Option<Facts> {
         let home = seeded_planet(which.seed);
         let system = star_system(&home, which.seed);
@@ -30,8 +30,7 @@ impl Facts {
             return Some(Facts { which, seed: which.seed, env, body, orbit, home, system });
         }
         let OwnWorld { seed, env, body, orbit } = world_of(which.body, &home, &system, which.seed)?;
-        let rock = matches!(which.body, Body::Moon(_)) && body.radius_km < ROCK_UNDER;
-        (!rock).then_some(Facts { which, seed, env, body, orbit, home, system })
+        Some(Facts { which, seed, env, body, orbit, home, system })
     }
     /// Its sky's dangers wherever one stands.
     pub(super) fn dangers(&self) -> Vec<SurvivalProblem> {

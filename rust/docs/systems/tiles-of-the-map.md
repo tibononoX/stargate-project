@@ -2,7 +2,7 @@
 
 ## Job
 
-The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to some half a kilometre a cell: what each tile is worked out from, then its land and its water.
+The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to some half a kilometre a cell (a small moon fewer: `finest`): what each tile is worked out from, then its land and its water.
 **Not its job**: the map itself ([a planet's map](a-planets-map.md)); the hills between these cells ([relief](relief.md)); which tiles are wanted, and keeping them (who asks).
 
 ## Owns
@@ -19,9 +19,9 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/tile_lists.rs`
 - `world/tests/common/tile.rs`
 
-**Door**: `Planes::new` once a world; `make` a tile, or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it.
+**Door**: `Planes::new` once a world; `make` a tile, or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
 
-Door sum: `0bf3b79c`
+Door sum: `7eb74a91`
 
 ## In and out
 
@@ -33,7 +33,8 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
 1. `Planes`: the map's six planes as the rule reads them, where each cell's river wanders, all its small volcanoes: worked out once, changed by nobody, read by any number of threads.
 2. `set_up`: which of the map's cells, and of its streams' cells, the tile's own may fall in once led aside; for each of those the pieces of river round it; the volcanoes, fans and mouths that reach the tile. All in one list, four numbers at a time, its beginnings in `Tile_`.
 3. Streams (`Twigs`): two levels under the map's rivers. A cell's sixteen children each send their water to the one beside it nearer their parent's rivers; none crosses another river; one that meets a river's source goes on as it.
-4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside.
+4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`), its heights over its lowest place.
+5. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
 
 ## What is modular
 
