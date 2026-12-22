@@ -337,6 +337,8 @@ fn main() {
     if let Err(e) = events.run_app(&mut program) {
         eprintln!("{e}");
     }
+    // (The tiles made, kept on disk while it was open, removed before the program ends: a thread would end with it.)
+    program.tiles.close();
     if let Some(e) = program.failed {
         eprintln!("The window couldn't open: {e}");
     }

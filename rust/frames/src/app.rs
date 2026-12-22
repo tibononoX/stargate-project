@@ -63,6 +63,10 @@ pub struct FrameTiles {
     /// The decoder's number: what an earlier one still sends is left.
     decoders: u32,
     asked: Vec<Run>,
+    /// The tiles given to the decoder to make in the background, by their count, first and last frames and size: given again when they change.
+    planned: Option<(u64, u64, u64, [u32; 2])>,
+    /// The tiles' size in pixels, as last laid out.
+    size: [u32; 2],
     scan: Option<Scan>,
     /// The scan's number: what an earlier one still sends is left.
     scans: u32,
@@ -128,6 +132,8 @@ impl FrameTiles {
             decoder: None,
             decoders: 0,
             asked: Vec::new(),
+            planned: None,
+            size: [0, 0],
             scan: None,
             scans: 0,
             scanned: None,
@@ -297,6 +303,7 @@ impl FrameTiles {
         self.decoder = None;
         self.kept.clear();
         self.asked.clear();
+        self.planned = None;
         if let Some(v) = self.read() {
             self.decoders += 1;
             self.decoder = Some(Decoder::new(&self.tools, &v, &self.sent, self.decoders));
@@ -432,6 +439,8 @@ impl FrameTiles {
                 Msg::Probed(Err(e)) => self.problem = Some(e),
                 Msg::Probed(Ok(_)) => {}
                 Msg::Picture(id, _) | Msg::Missing(id, ..) if id != self.decoders => {}
+                // (Only the frame drawn again: the figure of the tiles made.)
+                Msg::Made(_) => {}
                 Msg::Picture(_, p) if p.view => {
                     if let Some(v) = &mut self.view {
                         v.take(ctx, p);
@@ -601,8 +610,22 @@ impl FrameTiles {
             }
         } else {
             let r = viewer::tile_hints(ui, r);
-            let (clicked, wanted) = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
-            runs.extend(wanted);
+            let asked = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
+            runs.extend(asked.runs);
+            self.size = asked.size;
+            // (What is asked first, then the background: else its processes take the tiles in view.)
+            self.ask(&runs);
+            if let Some(d) = &self.decoder {
+                d.focus(asked.first);
+                // (Every tile, made in the background: given again when they change, as the shots' scan goes or the size does.)
+                let n = tiles.count();
+                let key = (n, if n > 0 { tiles.frame_of(0) } else { 0 }, if n > 0 { tiles.frame_of(n - 1) } else { 0 }, asked.size);
+                if self.planned != Some(key) {
+                    d.plan(Arc::new((0..n).map(|i| tiles.frame_of(i)).collect()), asked.size);
+                    self.planned = Some(key);
+                }
+            }
+            let clicked = asked.clicked;
             if keyed && escaped(ui) {
                 self.chosen.clear();
             }
@@ -617,12 +640,31 @@ impl FrameTiles {
                 None => {}
             }
         }
-        if runs != self.asked
+        self.ask(&runs);
+    }
+
+    /// The runs asked of the decoder, when they changed.
+    fn ask(&mut self, runs: &[Run]) {
+        if runs != self.asked.as_slice()
             && let Some(d) = &self.decoder
         {
-            d.want(runs.clone());
-            self.asked = runs;
+            d.want(runs.to_vec());
+            self.asked = runs.to_vec();
         }
+    }
+
+    /// The tiles made, on disk, of the tiles of the video at their size now.
+    pub fn made(&self) -> (usize, u64) {
+        let made = self.decoder.as_ref().map_or(0, |d| d.store().count(self.size));
+        (made, self.tiles().map_or(0, |t| t.count()))
+    }
+
+    /// Shut, as the window does: its tiles on disk removed now (waited for), those of the decoders before too.
+    pub fn close(&mut self) {
+        if let Some(d) = &self.decoder {
+            d.close();
+        }
+        crate::store::close_all(&crate::store::folder());
     }
 
     /// The pictures it holds on the card: the tiles', the large view's, the resources', in pixels and in pictures.
