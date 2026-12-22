@@ -131,3 +131,28 @@ fn ae_meets_a_lost_card() {
     assert!(!layout.dock.has(Which::Helpbook), "not in the dock");
     assert_eq!(layout.made, 2 * made, "each made again once");
 }
+
+/// The editor's own window: where it stood and how large, and whether maximised, written in its state file and read again on the next run;
+/// its corner dropped where no screen has its title bar now (one unplugged since), its size kept (the owner, 2026-12-22: "have the editor
+/// remember its window size and position").
+#[test]
+fn the_editor_s_window_is_where_it_was_left() {
+    use ascended::state::{self, Placed};
+    let file = std::env::temp_dir().join(format!("ascended-placed-{}.json", std::process::id()));
+    let placed = Placed { at: Some([-1700, 120]), size: [1500, 900], whole: true };
+    let mut s = state::read(&file);
+    assert_eq!(s.window, None, "none at first");
+    s.window = Some(placed);
+    state::write(&file, &s);
+    let again = state::read(&file);
+    std::fs::remove_file(&file).ok();
+    assert_eq!(again.window, Some(placed), "read again");
+    // (Two screens, the left one at -1920; then the left one unplugged.)
+    let two = [([-1920, 0], [1920, 1080]), ([0, 0], [2560, 1440])];
+    assert_eq!(placed.on(&two), placed, "on the left screen");
+    assert_eq!(placed.on(&two[1..]), Placed { at: None, ..placed }, "its screen gone: Windows places it, its size kept");
+    // (Less than its least is brought up to it; a file that says nothing of it, none.)
+    let small = Placed::read(&serde_json::json!({ "size": [10, 10] })).expect("a size");
+    assert!(small.size[0] >= 640 && small.size[1] >= 400 && small.at.is_none() && !small.whole, "{small:?}");
+    assert_eq!(Placed::read(&serde_json::json!({ "at": [0, 0] })), None);
+}

@@ -70,6 +70,10 @@ pub struct Program {
     screen: Option<Screen>,
     views: Option<Views>,
     layout: Layout,
+    /// Where its window stands, kept between runs (`state::Placed`).
+    placed: Option<crate::state::Placed>,
+    /// Moved or sized since: read at the next frame, once Windows has said whether it is maximised (it moves it first).
+    placing: bool,
     /// The tabs' windows out, and whether the editor's own window has the focus (the world runs while one of them has it).
     outs: crate::outs::Outs,
     main_focused: bool,
@@ -114,6 +118,8 @@ impl Program {
             screen: None,
             views: None,
             layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)).set(state.settings),
+            placed: state.window,
+            placing: false,
             outs: Default::default(),
             main_focused: true,
             ctx,
@@ -132,13 +138,41 @@ impl Program {
         }
     }
 
-    /// The editor's window: our own frame, its first size `--size`'s or 1600 x 960 points, never under 1024 x 640.
-    fn attributes(&self, title: String) -> winit::window::WindowAttributes {
+    /// The editor's window: our own frame, its size `--size`'s, else where it stood last (`state::Placed`, on the screens there are now), else
+    /// 1600 x 960 points; never under 1024 x 640.
+    fn attributes(&self, title: String, screens: &[([i32; 2], [u32; 2])]) -> winit::window::WindowAttributes {
         let a = Window::default_attributes().with_title(title).with_decorations(false).with_min_inner_size(winit::dpi::LogicalSize::new(1024.0, 640.0));
-        match self.o.size {
-            Some([w, h]) => a.with_inner_size(winit::dpi::PhysicalSize::new(w, h)),
-            None => a.with_inner_size(winit::dpi::LogicalSize::new(1600.0, 960.0)),
+        match (self.o.size, self.placed.map(|p| p.on(screens))) {
+            (Some([w, h]), _) => a.with_inner_size(winit::dpi::PhysicalSize::new(w, h)),
+            (None, Some(p)) => {
+                let a = a.with_inner_size(winit::dpi::PhysicalSize::new(p.size[0], p.size[1]));
+                p.at.map_or(a.clone(), |[x, y]| a.with_position(winit::dpi::PhysicalPosition::new(x, y)))
+            }
+            (None, None) => a.with_inner_size(winit::dpi::LogicalSize::new(1600.0, 960.0)),
         }
+    }
+    /// Its window sized again: its pictures so large, where it stands read at the next frame.
+    fn resized(&mut self, size: winit::dpi::PhysicalSize<u32>) {
+        if let Some(s) = &mut self.screen {
+            (s.config.width, s.config.height) = (size.width.max(1), size.height.max(1));
+            s.surface.configure(&s.card.device, &s.config);
+        }
+        self.placing = true;
+    }
+    /// Where its window stands now, kept: its corner and its size as it is neither maximised nor minimised; whether it is maximised.
+    fn place(&mut self) {
+        let Some(w) = &self.window else { return };
+        if w.is_minimized() == Some(true) || self.o.size.is_some() {
+            return;
+        }
+        let whole = w.is_maximized();
+        let (size, at) = (w.inner_size(), w.outer_position().ok());
+        let mut p = self.placed.unwrap_or(crate::state::Placed { at: None, size: [size.width, size.height], whole });
+        if !whole && size.width > 0 && size.height > 0 {
+            (p.size, p.at) = ([size.width, size.height], at.map(|a| [a.x, a.y]).or(p.at));
+        }
+        p.whole = whole;
+        self.placed = Some(p);
     }
 
     fn ppp(&self) -> f32 {
@@ -169,6 +203,9 @@ impl Program {
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        if std::mem::take(&mut self.placing) {
+            self.place();
+        }
         if self.screen.as_ref().is_some_and(|s| s.card.lost()) {
             self.lost()?;
         }
@@ -348,7 +385,9 @@ impl Program {
             return;
         }
         let (front, kept, dock) = (self.layout.front, self.layout.kept(), Some(self.layout.dock.kept().written()));
-        crate::state::write(&self.o.state, &crate::state::State { front, kept, dock, out: self.layout.out.clone(), settings: self.layout.settings });
+        self.place();
+        let (out, settings, window) = (self.layout.out.clone(), self.layout.settings, self.placed);
+        crate::state::write(&self.o.state, &crate::state::State { front, kept, dock, out, settings, window });
     }
 }
 
@@ -520,17 +559,23 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             return;
         }
         let title = self.o.told.who.as_ref().map_or_else(|| "Ascended Editor".into(), |w| format!("Ascended Editor ({w})"));
-        let made = events.create_window(self.attributes(title)).map_err(|e| e.to_string()).map(Arc::new).and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s))).and_then(
-            |(w, s)| {
-                let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
-                let mut v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
-                v.flown.settle_anew();
-                self.o.reports.card(&s.card);
-                Ok((w, s, v))
-            },
-        );
+        let screens: Vec<_> = events.available_monitors().map(|m| ([m.position().x, m.position().y], [m.size().width, m.size().height])).collect();
+        let made =
+            events.create_window(self.attributes(title, &screens)).map_err(|e| e.to_string()).map(Arc::new).and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s))).and_then(
+                |(w, s)| {
+                    let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
+                    let mut v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
+                    v.flown.settle_anew();
+                    self.o.reports.card(&s.card);
+                    Ok((w, s, v))
+                },
+            );
         match made {
-            Ok((w, s, v)) => (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v))),
+            Ok((w, s, v)) => {
+                // (Maximised once it stands where it stood: so made, Windows would leave it small, winit taking it for maximised.)
+                w.set_maximized(self.o.size.is_none() && self.placed.is_some_and(|p| p.whole));
+                (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v)));
+            }
             Err(e) => {
                 self.failed = Some(e);
                 events.exit();
@@ -580,12 +625,8 @@ impl ApplicationHandler<egui::ViewportId> for Program {
         }
         let view = views.shown();
         match event {
-            WindowEvent::Resized(size) => {
-                if let Some(s) = &mut self.screen {
-                    (s.config.width, s.config.height) = (size.width.max(1), size.height.max(1));
-                    s.surface.configure(&s.card.device, &s.config);
-                }
-            }
+            WindowEvent::Resized(size) => self.resized(size),
+            WindowEvent::Moved(_) => self.placing = true,
             WindowEvent::Focused(_) => {}
             WindowEvent::CursorMoved { position, .. } => {
                 self.at = Some([position.x, position.y]);
