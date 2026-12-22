@@ -4,6 +4,9 @@
 use egui::RichText;
 use ui::look;
 
+/// How every menu of the editor closes: by a click outside it, never one in it (`menu`).
+pub const KEPT: egui::PopupCloseBehavior = egui::PopupCloseBehavior::CloseOnClickOutside;
+
 /// The smallest and the largest interface, times Windows' own size; a step of the bar.
 pub const SIZES: [f32; 2] = [0.6, 2.0];
 const STEP: f32 = 0.05;
@@ -47,20 +50,24 @@ impl Settings {
 
     /// The Weather menu, in the menus' row (the owner, 2026-12-22: "Add an weather menu placeholder, and a single "show haze/fog" option"):
     /// what the views show of the world's weather; more to come.
-    pub fn weather_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button(RichText::new("Weather").font(look::strong(0.9)).color(look::TEXT), |ui| {
+    /// Gives its button and, while it is open, its box.
+    pub fn weather_menu(&mut self, ui: &mut egui::Ui) -> (egui::Response, Option<egui::Response>) {
+        let (button, inner) = menu(ui, "Weather", |ui| {
             ui.set_min_width(20.0 * look::UNIT);
             look::heading(ui, "In the views");
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.haze, RichText::new("Show haze/fog").font(look::read(0.95)).color(look::TEXT));
+                let ticked = ui.checkbox(&mut self.haze, RichText::new("Show haze/fog").font(look::read(0.95)).color(look::TEXT));
                 look::help(ui, "The world's fog and dust near the ground, as its weather has them now; unticked, left out of both views, its clouds and rain kept. Kept in the state file. The rest of the weather comes to this menu later.");
-            });
+                ticked
+            })
+            .inner
         });
+        (button, inner.map(|i| i.inner))
     }
 
     /// The Settings menu, in the menus' row.
     pub fn menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button(RichText::new("Settings").font(look::strong(0.9)).color(look::TEXT), |ui| {
+        menu(ui, "Settings", |ui| {
             ui.set_min_width(20.0 * look::UNIT);
             look::heading(ui, "Interface size");
             let shown = self.dragged.unwrap_or(self.interface);
@@ -79,4 +86,14 @@ impl Settings {
             }
         });
     }
+}
+
+/// A menu of the editor's: open till a click outside it or its button again, never closed by what is ticked, dragged or clicked in it, only by
+/// what it does closing it itself (`Ui::close`; the owner, 2026-12-22: "Weather fog box tick or untick shouldn't close the weather menu",
+/// "should apply to all menus, ticking a box inside of them shouldnt close it"; egui's menus close on any click by default). Every menu of the
+/// editor is one of these, or a right button's menu kept the same way (`KEPT`).
+pub fn menu<R>(ui: &mut egui::Ui, name: &str, content: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, Option<egui::InnerResponse<R>>) {
+    use egui::containers::menu::{MenuButton, MenuConfig};
+    let config = MenuConfig::new().close_behavior(KEPT);
+    MenuButton::new(RichText::new(name).font(look::strong(0.9)).color(look::TEXT)).config(config).ui(ui, content)
 }

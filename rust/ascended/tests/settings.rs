@@ -62,3 +62,70 @@ fn the_haze_s_box_is_kept() {
     s.haze = false;
     assert!(!Settings::read(Some(&s.written())).haze, "unticked, kept so");
 }
+
+/// The Weather menu stays open as its box is ticked and unticked, and closes on a click outside it (the owner, 2026-12-22: "Weather fog box tick
+/// or untick shouldn't close the weather menu").
+#[test]
+fn the_weather_menu_stays_open_as_its_box_is_ticked() {
+    use egui::{Event, PointerButton, Pos2, RawInput};
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut s = ascended::settings::Settings::default();
+    // (A pass of a window 800 by 600, with these events; gives the menu's button and its box, as drawn.)
+    let mut pass = |events: Vec<Event>| {
+        let raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0))), events, ..Default::default() };
+        let mut drawn = None;
+        ctx.run_ui(raw, |ui| drawn = Some(s.weather_menu(ui))).textures_delta.clear();
+        let (button, ticked) = drawn.expect("drawn in its pass");
+        (button.rect, ticked.map(|t| t.rect), s.haze)
+    };
+    let click = |at: Pos2| {
+        let down = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+        [vec![Event::PointerMoved(at), down(true)], vec![down(false)], Vec::new()]
+    };
+    let (button, open, _) = pass(Vec::new());
+    assert!(open.is_none(), "closed at first");
+    let mut last = None;
+    for events in click(button.center()) {
+        last = Some(pass(events));
+    }
+    let (_, open, haze) = last.expect("a pass run");
+    let the_box = open.expect("opened by its button");
+    assert!(haze);
+    for (k, ticked) in [false, true].into_iter().enumerate() {
+        for events in click(the_box.left_center() + egui::vec2(6.0, 0.0)) {
+            last = Some(pass(events));
+        }
+        let (_, open, haze) = last.expect("a pass run");
+        assert_eq!(haze, ticked, "click {k} ticks or unticks it");
+        assert!(open.is_some(), "still open after click {k}");
+    }
+    for events in click(Pos2::new(700.0, 500.0)) {
+        last = Some(pass(events));
+    }
+    assert!(last.expect("a pass run").1.is_none(), "closed by a click outside it");
+}
+
+/// Every menu of the editor is kept open by a click in it (`settings::menu`, or a right button's menu told `settings::KEPT`): none of egui's own
+/// menus, which a tick closes (the owner, 2026-12-22: "should apply to all menus, ticking a box inside of them shouldnt close it").
+#[test]
+fn every_menu_stays_open_as_it_is_used() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![src];
+    let mut own = Vec::new();
+    while let Some(p) = files.pop() {
+        if p.is_dir() {
+            files.extend(std::fs::read_dir(&p).expect("its folder").map(|e| e.expect("an entry").path()));
+        } else if p.extension().is_some_and(|e| e == "rs") {
+            let text = std::fs::read_to_string(&p).expect("its text");
+            for l in text.lines().filter(|l| !l.trim_start().starts_with("//")) {
+                let egui_s = [".menu_button(", ".context_menu(", "MenuBar::new(", "menu::bar("].iter().any(|m| l.contains(m));
+                let bare = l.contains("Popup::context_menu(") && !l.contains("close_behavior(crate::settings::KEPT)");
+                if egui_s || bare {
+                    own.push(format!("{}: {}", p.display(), l.trim()));
+                }
+            }
+        }
+    }
+    assert!(own.is_empty(), "menus a tick closes:\n{}", own.join("\n"));
+}

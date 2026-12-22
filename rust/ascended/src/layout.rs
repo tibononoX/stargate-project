@@ -186,7 +186,7 @@ impl Layout {
                 if tabs.is_empty() {
                     continue;
                 }
-                ui.menu_button(egui::RichText::new(g.name()).font(look::strong(0.9)).color(look::TEXT), |ui| {
+                crate::settings::menu(ui, g.name(), |ui| {
                     for w in tabs {
                         let out = self.out.iter().any(|o| o.which == w);
                         let r = ui.selectable_label(self.dock.has(w) || out, egui::RichText::new(w.name()).font(look::read(0.95)));
@@ -212,7 +212,7 @@ impl Layout {
                     }
                 });
             }
-            self.settings.weather_menu(ui);
+            drop(self.settings.weather_menu(ui));
             self.settings.menu(ui);
         });
     }

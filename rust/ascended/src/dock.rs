@@ -259,7 +259,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         }
         // (Its menu, the right button: any tab but the View taken out into a window of its own.)
         if let Some(w) = which.filter(|w| *w != Which::View) {
-            r.context_menu(|ui| {
+            egui::Popup::context_menu(&r).close_behavior(crate::settings::KEPT).show(|ui| {
                 if ui.button(egui::RichText::new("Take out into a window").font(look::read(0.95))).clicked() {
                     self.done.taken = Some(w);
                     ui.close();
