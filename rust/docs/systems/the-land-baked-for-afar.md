@@ -4,19 +4,21 @@
 
 The land seen from far enough drawn as the land drawn nearer shows it, its mean: each square of the map's coarser levels baked once into a page, read from afar at
 the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against 754: "The 754km one should be what the 2800km displays", "Build the bake").
-**Not its job**: the far land's own rules ([relief](relief.md) `fromHigh.wgsl`, globe's `groundAt`, which it bakes and stands in for); the star map's ball (`globed.rs`).
+**Not its job**: the far land's own rules ([relief](relief.md) `fromHigh.wgsl`, globe's `groundAt`, which it bakes: on land nothing else draws by them, since rust-plan/13's step 2); what no page holds, drawn by the near land's rules from the ground to orbit; the star map's ball (`globed.rs`).
 
 ## Owns
 
 - `world/src/pieces/afar.rs`
 - `draw/src/afar.rs`
 - `draw/shaders/pass/baked.wgsl`
+- `world/rules/farPages.wgsl`
 
-Its reader is the far land's: `fromHigh.wgsl` `bakedGround`, `farGround` (`litGround` asks for it in the place of `groundAt`: `tools/today/lean.mjs`).
+Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
+asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`.
 
 **Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `52e806b6`
+Door sum: `fd3bcea8`
 
 ## In and out
 
@@ -27,29 +29,33 @@ table the shaders read the pages by (each place's page, how far each page has co
 
 ## How it is built
 
-- Four levels of pages, each 128 points a side with its half sizes: a square of the map's first level (6 along a face), one of its second (24), a
-  quarter of one of those (48), a sixteenth (96). The first baked from its own level's map, the others from the second's.
-- A page is wanted where some of it is seen at from 1 to 2 times its points' size (the second level's to 4; the finest's from 0.5, the coarsest's past
-  0.7), the pixel as the reader has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
+- Six levels of pages, each 128 points a side with its half sizes: 6, 24, 48, 96, 192 and 384 along a face (`ACROSS`), a point of the finest some 0.24 km wide on
+  world 3000. Baked from the map's first level, its second, its third for the next three, its finest for the last (`FROM`), or the finest that world has.
+- A page is one of the land's own pieces (`Leaf::node`: as many along a face as its depth's pieces) and is given what a piece is (`pieces::round::give`), the map read
+  as its own level has it over the whole planet: so each place is worked out by the pieces' own rule (`landAt`), its coasts, its lakes, its salt, its banks and
+  its rivers as wide as they are, and coloured as the far land is (`groundAt`). Its rock or soil goes by the land's slope over one square of its piece's mesh
+  (four of its points), as the near land's does; its covers by its climate moved by valley, ridge and sunny side, as theirs do (`shiftedBy`). Under its sea
+  the depths are the far rules' (`reliefAt`, `overAt`), which the near land's own pixels show.
+- A page is wanted where some of it is seen at from 1 to 2 times its points' size (the finest's from 0.5, the coarsest's past 0.7), the pixel as the reader
+  has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
   longest ago given to another. So a place has one level's page, but where a page reaches past the next level's.
-- Baked once its square and the eight round it are held (the map is read aside into them, `asideOf`: up to some 100 km on world 3000), a band of its
-  rows at a time, as many reads a beat as one page of the third level's or four of the finest (`A_BEAT`): a page of the second level's over four beats,
-  shown and come in once whole. Each point the mean of reads some 0.6 km apart on world 3000 (8 by 8 on
-  the second level's, 4 by 4 on the third's, 2 by 2 on the finest; 4 by 4 of some 4.9 km on the first's), each read as the far land reads it as a pixel
-  as wide as they are apart (its map, its relief, its coasts finer than its mesh, `groundAt`), its slope towards the next read each way, seen from
-  straight above. So the three finer levels read the same places the same way, and one's point is the mean of the finer's: no step between them.
+- Baked once the squares its map is read in are held (read aside by up to some 114 km on world 3000, `asideOf`: found by following it at 5 by 5 places of the page,
+  `Leaf::from`; 24 squares at the most), in a room of their own (`Squares::baked`, 128 of them, `draw::squares::OnCard`), so that the land's own squares are never
+  pushed out by them; a band of its rows at a time, as much a beat as one page of the three finest levels' (`A_BEAT`, `Leaf::reads`), shown and come in once
+  whole. Each point the mean of 2 by 2 places on the three finest levels', 4 by 4 on the others'.
   What it reflects is averaged (`reflects`), and undone when it is read.
-- A point keeps three colours of four bytes (`Page_`, fromHigh.wgsl; rust-plan/13, step 2): what lies there, its ground, its snow, its water, what of it is
+- A point keeps three colours of four bytes (`Page_`, farPages.wgsl; rust-plan/13, step 2): what lies there, its ground, its snow, its water, what of it is
   seen (`u_baked`; how much is water); what stands there, its woods' crowns, in their own trees' colours as the near land has them (`farCrowns`: worked out by
   the bake alone), and how much they hide (`u_bakedMore`); its woods' numbers: how thick, how much of them firs, how much of the floor is the woods'
   (`u_bakedWoods`). Read, the ground is lit as ground and the crowns as crowns (`pageLit`, crowns.wgsl `crownLight`), so its woods look the same from any height
   and at any hour; before, a page lit its woods by the pixel's own near land, and drew them browner than they are.
 - Its heights' spread is not kept, though the plan has it: a page is baked again from the rules at each small turn of the season, so its snow line, its woods' line,
   its sea's share and its shelf come out as exact means, which a spread only comes near; what would read it better than the bake is a tide, and nothing has one yet.
-- On the card: baked into a page of its own, copied into its place, halved down to one point; a page of the second level then laid into its first level's
-  (its quarter of a quarter, 32 points), so the coarsest holds the finer map where that has been baked.
-- Read: the finest page there whose points are at most some 1.7 times the pixel, as it comes in (0.6 s) over the coarser, the land drawn live for what is
-  left; none under 0.75 of the finest page's point (some 0.6 to 0.9 km on world 3000): there the land is drawn live as before. The pixel's size its own:
+- On the card: baked into a page of its own, copied into its place, halved down to one point; each finer page then laid into the one a level coarser (its half size
+  as wide as its part of it), all along the chain, four a beat at the most, so the coarsest holds the finest map where that has been baked.
+- Read: the finest page there whose points are at most some 1.7 times the pixel, as it comes in (0.6 s) over the coarser, the near land's rules for what is
+  left. The finest pages come in where a pixel is from 1 to 1.4 times as wide as their points (some 0.24 km on world 3000), none nearer: stretched over
+  smaller pixels they drew the land soft from 250 to 400 km up, its small woods gone. The pixel's size its own:
   how far the eye is, how wide a pixel is in the middle of the view, how slant the sphere is seen there, as the far land's `px` is on smooth ground;
   never the mesh's, which steps as the mesh's detail does, and stepped the pages read with it (snow on far islands changing at set heights).
 - Its pages kept with the land's own on the card (`Ground`): made the first time one is baked, anew with each world's land; a point each in their
@@ -61,13 +67,13 @@ table the shaders read the pages by (each place's page, how far each page has co
 ## What is modular
 
 Its levels, sizes and reads: the constants of `world/src/pieces/afar.rs` (`ACROSS`, `READS`, `SIDE`, `PAGES`), read by `bakedGround` as numbers of its own
-(96 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a format
+(384 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a format
 more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take), its name in `draw/src/afar.rs` (`NAMES`), `Page_` and `pass/baked.wgsl`.
 
 ## What must hold
 
-- Each place has a row of its own; a square's eight round it are found past its face's edges; the shader reads the table where it is:
-  `each_place_has_its_own_row`, `a_square_and_the_eight_round_it_past_its_face`, `the_far_land_reads_the_table_as_it_is`.
+- Each place has a row of its own; a page is a piece of the land's; the squares it asks for hold every place its map is read in; the shader reads the table where it is:
+  `each_place_has_its_own_row`, `a_page_is_a_piece`, `a_page_s_squares_hold_all_its_map_is_read_in`, `the_far_land_reads_the_table_as_it_is`.
 
 ## Why so
 
@@ -78,14 +84,14 @@ shrunk matched the 754 km view. Drawing finely and averaging is what holds, and 
 ## Cost
 
 Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2). On the owner's card (RTX 4060 Ti,
-2026-12-22) its bakes take some 1.6 to 2.5 ms a beat on average while pages come in (1,158 and 1,728 ms over 703 beats on the pop flight at 2560
-by 1440, 489 pages wanted at most; 480 ms over 297 beats at 960 by 540), 4 ms a beat at most on a quiet card, some 9 ns a read; nothing once they are
-baked. A beat's took 92 ms once, when the land's own work before it took 60: the card busy with all else. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of
+2026-12-22) a beat's bakes take some 1 to 2.5 ms while pages come in, 4.7 to 5.3 at most on world 3000 (717 ms over 386 beats on the pop flight at 1280 by 720,
+195 pages wanted at most), 10.9 at most on world 66 with other work on the card; nothing once they are baked. Reading 8 by 8 places a point took three times longer
+than as many readings of other pages: too few points at once. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of
 a pop flight; a beat's over 8 ms told in the log, with what it baked.
 
 ## State
 
-Works on world 3000. The owner, shown its bay from 2,800 km baked against the same from 754 km shrunk to its pixels: "that baked version is already
+Works on world 3000 and 66: no pop from 3,000 km to standing and back over world 3000's shelf nor on world 66 (rust-plan/13, step 3). The owner, shown its bay from 2,800 km baked against the same from 754 km shrunk to its pixels: "that baked version is already
 much more convincing"; of its reefs' turquoise, which the 754 km view shows paler: "turquoise is expected and good as it actually appears at finer
 levels". The pop flight down to the bay and back, against the same without the pages (2560 by 1440): under 300 km the same pops, none of the
 pages'; over 300 km 14 frames where there were none: the land's light at its mesh's steps on its now sharp snow (by 5 to 14 of 255; 3 to 8 at 960 by

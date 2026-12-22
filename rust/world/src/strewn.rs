@@ -19,7 +19,7 @@ const WARMTH: (f64, f64) = (-64.0, 8.0);
 /// How many tiles are kept: those round the eye, and a few it has just left.
 /// How many tiles are kept: those within reach are a dozen at the most (a big thing's model is seen 420 m off, a tile of them is 358 m wide; a
 /// small one's 60 m off, its tile 90 m wide).
-const KEPT: usize = 16;
+pub const KEPT: usize = 16;
 /// How many things a tile's list has room for from the first: one a cell, the most there can be, so that none ever grows.
 const ROOM: usize = (TILE * TILE) as usize;
 /// One's own room at the gate: nothing small in its ring, at its DHD or where the kawoosh comes out.

@@ -30,6 +30,7 @@ pub mod sunseen;
 pub mod pictures;
 pub mod programs;
 pub mod specks;
+pub mod squares;
 pub mod rings;
 pub mod scene;
 pub mod screens;

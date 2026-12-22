@@ -142,7 +142,7 @@ impl Tab for Planet {
         match planet.pages.as_ref().filter(|_| planet.step.paged()) {
             Some(pages) => {
                 let each = pages.many().iter().zip(world::pieces::afar::ACROSS).map(|(n, across)| format!("{n} of {}", 6 * across * across)).collect::<Vec<_>>();
-                fact(ui, "Pages made", &each.join(" · "), if pages.many() == [0; 4] { look::AMBER } else { look::TEXT });
+                fact(ui, "Pages made", &each.join(" · "), if pages.many().iter().all(|n| *n == 0) { look::AMBER } else { look::TEXT });
             }
             None => fact(ui, "Shown at", &finer, if level == 0 { look::TEXT } else { look::CYAN }),
         }

@@ -337,7 +337,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let rain: f32 = m.z;
   // Its climate there (climate.ts, its first level's): half its year's swing, what its rain's season adds to its dry edge, its driest moment. Its
   // summer's warmth (what trees, snow and sea ice go by), its coldest season's; its rain over Köppen's dry edge.
-  let k: vec4f = look_u_climate(fr.u_toMap * d, 0.0);
+  let k: vec4f = look_u_climate(asideOf(fr.u_toMap * d), 0.0);
   let summer: f32 = warm + k.x;
   let winter: f32 = warm - k.x;
   let wets: f32 = rain / max(0.02, 0.02 * warm + k.y);

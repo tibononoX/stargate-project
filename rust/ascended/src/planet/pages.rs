@@ -7,7 +7,7 @@ use std::sync::Arc;
 use desk::card::Card;
 use draw::scene::Scene;
 use world::map::ways::V3;
-use world::pieces::afar::{ACROSS, Afar, SIDE, there};
+use world::pieces::afar::{ACROSS, Afar, LEVELS, SIDE, there};
 
 use super::near::{Asked, Made, ways_of};
 use super::{HIGH, Step, WIDE, mix, scaled, way_at};
@@ -15,18 +15,22 @@ use super::{HIGH, Step, WIDE, mix, scaled, way_at};
 /// The half size its pages are read back at, 32 points a side: some 6 MB, a pixel of the whole planet's picture still wider than a finest page's.
 const SIZE: u32 = 2;
 const SHORT: usize = (SIDE >> SIZE) as usize;
+/// Where no page is made.
+pub(crate) const NONE: [u8; 3] = [45, 48, 55];
 /// How fine a place's page is, from the coarsest; none made.
-pub(crate) const FINE: [([u8; 3], &str); 5] = [
+pub(crate) const FINE: [([u8; 3], &str); LEVELS + 1] = [
     ([95, 70, 120], "6 along a face, the coarsest"),
     ([60, 110, 170], "24 along a face"),
     ([80, 170, 120], "48 along a face"),
-    ([240, 200, 80], "96 along a face, the finest"),
-    ([45, 48, 55], "none made: not seen from afar yet"),
+    ([240, 200, 80], "96 along a face"),
+    ([235, 130, 60], "192 along a face"),
+    ([225, 90, 120], "384 along a face, the finest"),
+    (NONE, "none made: not seen from afar yet"),
 ];
 /// How much of the ground its woods' crowns hide.
 pub(crate) const HIDDEN: [(f64, [u8; 3]); 3] = [(0.0, [225, 215, 185]), (0.5, [110, 160, 80]), (1.0, [20, 75, 35])];
 
-/// A world's pages read back: its table (each place's page), then what lies there, what stands there, its woods' numbers (fromHigh.wgsl `Page_`).
+/// A world's pages read back: its table (each place's page), then what lies there, what stands there, its woods' numbers (farPages.wgsl `Page_`).
 pub struct Pages {
     table: Vec<u32>,
     pictures: [Vec<u8>; 3],
@@ -82,7 +86,7 @@ impl Pages {
         })
     }
     /// How many of its places have a page, by level from the coarsest.
-    pub fn many(&self) -> [usize; 4] {
+    pub fn many(&self) -> [usize; LEVELS] {
         let mut from = 0;
         ACROSS.map(|n| {
             let to = from + 6 * (n * n) as usize;
@@ -116,10 +120,10 @@ impl Paged {
 
 /// A step's colour there.
 pub fn coloured(step: Step, pages: &Pages, d: V3) -> [u8; 3] {
-    let none = FINE[4].0;
+    let none = NONE;
     let Some(t) = pages.at(d) else { return none };
     match step {
-        Step::Fine => FINE[usize::from(t.level).min(3)].0,
+        Step::Fine => FINE[usize::from(t.level).min(LEVELS - 1)].0,
         Step::Lies if t.hidden > 0.98 => mix(none, t.stands, 0.25),
         Step::Lies => t.lies,
         Step::Stands if t.hidden < 0.02 => none,
@@ -147,7 +151,7 @@ pub fn told(pages: &Pages, d: V3, radius_km: f64) -> Vec<(String, String)> {
     let km = radius_km * 2.0 / f64::from(ACROSS[usize::from(t.level)] * SIDE);
     let hex = |c: [u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
     let mut lines = vec![
-        ("Its page".to_string(), format!("{}, its points {km:.1} km", FINE[usize::from(t.level).min(3)].1)),
+        ("Its page".to_string(), format!("{}, its points {km:.1} km", FINE[usize::from(t.level).min(LEVELS - 1)].1)),
         ("What lies there".into(), format!("{} · {:.0} % of it water", hex(t.lies), 100.0 * t.water)),
     ];
     if t.hidden > 0.01 {
@@ -185,8 +189,8 @@ mod tests {
         assert!(t.level == 0 && close(t.lies, ground) && close(t.stands, crowns), "{t:?}");
         assert!((t.hidden - 0.6).abs() < 0.01 && (t.thick - 0.5).abs() < 0.02 && (t.firs - 0.25).abs() < 0.02 && (t.water - 0.2).abs() < 0.01, "{t:?}");
         assert!(pages.at(face_way(0, 0.5, 0.5)).is_none() && pages.at(face_way(3, 0.05, 0.05)).is_none());
-        assert_eq!(pages.many(), [1, 0, 0, 0]);
+        assert_eq!(pages.many(), [1, 0, 0, 0, 0, 0]);
         assert_eq!(coloured(Step::Fine, &pages, face_way(0, 0.05, 0.05)), FINE[0].0);
-        assert_eq!(coloured(Step::Lies, &pages, face_way(3, 0.5, 0.5)), FINE[4].0);
+        assert_eq!(coloured(Step::Lies, &pages, face_way(3, 0.5, 0.5)), NONE);
     }
 }

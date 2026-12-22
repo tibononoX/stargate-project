@@ -25,11 +25,15 @@ const REACH: [f64; 2] = [420.0, 60.0];
 /// tile, on the jobs' threads, for the chart it was asked on. Worked out each beat for each thing, for the view and again for the sun's maps, it took
 /// some 7 ms of each frame (17,000 things held round the eye, the owner's flight, 2026-12-21).
 type Onto = Vec<([f64; 2], [f64; 2])>;
-/// Each held tile's places, and lists of them let go, for the next ones.
-#[derive(Default)]
+/// Each held tile's places, and lists of them let go, for the next ones: as many as there are tiles kept, so that neither grows as tiles come and go.
 struct Places {
     tiles: Vec<(Tile, Chart, Onto)>,
     spare: Vec<Onto>,
+}
+impl Default for Places {
+    fn default() -> Places {
+        Places { tiles: Vec::with_capacity(world::strewn::KEPT + 1), spare: Vec::with_capacity(world::strewn::KEPT + 1) }
+    }
 }
 /// Its things, each where it lies on the chart: from what was made with its tile, or worked out here where that was made for another chart.
 fn laid<'a>(placed: &'a Places, strewn: &'a Strewn, p: &'a Placed, chart: &'a Chart) -> impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))> + 'a {

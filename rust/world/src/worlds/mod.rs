@@ -14,7 +14,7 @@ pub use facts::Facts;
 pub use ground::{Covered, Ground, Here};
 pub use mapped::{Gate, Mapped, Stand};
 pub use placed::Placed;
-pub use squares::{Eye, Makers, NONE, Squares, Worth, reach_of};
+pub use squares::{BAKED, Eye, Makers, NONE, Squares, Worth, reach_of};
 
 use crate::map::crew::Crew;
 pub use crate::other_world::{Body, MoonId, Which};
