@@ -118,6 +118,30 @@ same truth.
    frame). The flight from 3,000 km to standing compared with it at each height: colour within 3 ΔE, the land's share within a hundredth, coasts within a
    pixel; and at every level's border and every hand-over of pages. The pop flight and F4's colours for the eye; the owner's eyes last.
 
+**The ground underfoot** (the owner, 2026-12-22: "Include the finer ground (the one you walk on from up close) in the plan too, how can you make that
+one better? Or will it automatically be better with those new changes?"). What is there: six rings round the walker, 4 m each way at 3.9 mm a point to
+128 m at 12.5 cm, painted once from above (colour, the bumps' tilt, height and depth, wet, the wood over it; [a world on the card](../../rust/docs/systems/a-world-on-the-card.md)),
+read with parallax; past 130 m the near program works each pixel out live, past some 1 km a pixel the bake; the sun's map 40 km round. Below the map's
+finest level (435 m) its shapes are 23 lattices of noise, held by the slope of the larger ones ([relief](../../rust/docs/systems/relief.md)).
+- **Better by the design alone**: the ground and the far land one truth (no colour, coast or snow line that changes as one climbs off it); the band from
+  130 m to a kilometre read from pages rather than worked out each pixel (300 m up the land costs 7.1 ms at 2560 x 1440, 4.05 standing in the rings: likely
+  under the second); a mountain's shade on the valley at evening past the sun's 40 km (the horizons); the woods' and the shallows' colour the same up close.
+- **Not better by it**: what the ground is. Noise at the metre is rolling and even, not land that water, frost and rock made. That is the generator's, and
+  the hierarchy makes room for it:
+  - **N1. The rings the finest pages**: one virtual texture from the planet's whole to 3.9 mm, the rings its last levels, painted by the same program; each
+    ring's point the mean of the finer.
+  - **N2. Shapes water and rock make**, as rules of the place alone, so they hold at any size, on the card and the processor alike: gullies down every
+    slope, branching as they go, deeper where more water gathers; ledges where hard layers of rock crop out (the world's geology); scree under cliffs;
+    stream beds with banks and bars; fans where a stream leaves its valley. (Erosion by a rule at one point, following the slope, has been shown by shader
+    authors: from memory, to research before N2.) The map's own erosion, which needs the whole planet, is part 08's 9, at the map's sizes.
+  - **N3. The ground by what made it**: rock where soil cannot hold, sand and silt where water lays them, wet by the water near it and how much flows over it;
+    materials met by their heights (sand in the hollows between stones, not mixed half and half), each one's mean the page's.
+  - **N4. Its relief lit truly**: parallax as now (displacement stays out: the owner, 2026-12-13); in the crevices the rings' heights' own shade from the sky;
+    past the sun's map the horizons, past the rings the light's basis (2).
+  - **N5. What lies on it from the same truth**: stones on screes, pebbles in beds, dead wood under trees, grass by wet and soil; their means in the pages.
+  - **N6. Wet ground** darker and glossier by the truth's wet; the weather's rain on it later.
+  Part 08's 8 to 10 (finer shapes, richer erosion, new kinds of ground; after phase 9 there) are these: moved here if the owner agrees.
+
 **Not kept by it**: the clouds and the weather (their own plan), the outline of what is smaller than the mesh's error against the sky.
 
 **Cost, estimated**: some 32 bytes a point (heights' spread 10, colours and covers 8, light 8 to 12, horizons 4), packed where it can be; 15 to 30 million
@@ -141,3 +165,4 @@ part); the numbers of anyone's morphing. The two research reports in full: kept 
 | 3 | Pages to a few metres, the coarse made once a world, reads added while seen; the near detail of mean nought on top | the pop flight finds nothing from 3,000 km to standing |
 | 4 | Light: the basis, the horizons, the slopes' spread | relief from orbit at a low star with its shade, as the reference has it |
 | 5 | The woods in the pages; the sea's waves to glint; the mesh by screen error | the reference's aims met at every height over five worlds |
+| 6 | The ground underfoot: N1 with step 3, then N2 to N6, a family at a time | the reference's aims held down to standing; the owner walks it |
