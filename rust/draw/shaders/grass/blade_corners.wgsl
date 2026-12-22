@@ -1,5 +1,6 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/flora, made/grassy, made/inputs, made/lamps
+//! uses: bound, grass/grasses, made/blocks, made/flora, made/inputs, made/lamps
+
+// A blade's corners: today's things-blades, as it was made into made/pass_blades_corners. Run by pass/blades_corners.wgsl.
 
 var<private> v_at: vec3f;
 

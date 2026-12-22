@@ -1,5 +1,7 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/grassy, made/groundPaint, made/inputs, made/look, made/turf, tufts
+//! uses: grass/grasses, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, tufts
+
+// A tuft's numbers worked out, near on its patch or far on its card (`tf.u_far`): today's `TUFT_VS`, as it was made into made/pass_tufts_corners.
+// Run by pass/tufts.wgsl.
 
 fn main_() {
   var p: vec2f;
@@ -80,14 +82,7 @@ fn main_() {
     there = clamp(20.0 / off, 0.1, 1.0);
     fade = smoothstep(0.0, 0.12, there * 1.12 - order) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
   }
-  // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
-  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);
-  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
-  shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * fr.u_here.z, 14.0 * fr.u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
-  // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
-  shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - fr.u_drop));
-  // (Nor by the sea's edge. Well under its level, its squares are bare already where that stands, land.ts coversAt; else a hollow lower than it.)
-  shown *= select(smoothstep(0.2, 1.0, y - fr.u_sea), 1.0, y < fr.u_sea - 0.6);
+  shown = shownOnGround(shown, q_, y, n);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
   var own: vec3f = mix(tone_ * vec3f(0.8, 0.9, 0.78), grassAt(tone_, lookAt_(14, LOOK14_, q_, 44)), 0.5) * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // (As wide as it stands for: a card's whole patch, metres of it farther off.)
@@ -104,6 +99,21 @@ fn main_() {
   t_form = vec4f((0.09 + 0.25 * turf.z) * G_TALL[type_] / 0.32 * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
   t_lie = vec4f(n.xz, fade, f32(type_));
+}
+
+// What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's
+// snow, nor by the sea's edge. (Out of main_, as it was, to keep it under 100 lines.)
+fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
+  var shown: f32 = shown_;
+  // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
+  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);
+  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
+  shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * fr.u_here.z, 14.0 * fr.u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
+  // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
+  shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - fr.u_drop));
+  // (Nor by the sea's edge. Well under its level, its squares are bare already where that stands, land.ts coversAt; else a hollow lower than it.)
+  shown *= select(smoothstep(0.2, 1.0, y - fr.u_sea), 1.0, y < fr.u_sea - 0.6);
+  return shown;
 }
 
 var<private> a_tuft: vec4f;

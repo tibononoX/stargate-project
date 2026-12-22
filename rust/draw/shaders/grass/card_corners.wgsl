@@ -1,5 +1,6 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/flora, made/grassy, made/inputs, made/lamps, tufts
+//! uses: bound, grass/grasses, made/blocks, made/flora, made/inputs, made/lamps, tufts
+
+// A far card's corners: today's things-cards, as it was made into made/pass_cards_corners. Run by pass/cards_corners.wgsl.
 
 var<private> v_at: vec3f;
 

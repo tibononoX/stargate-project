@@ -1,4 +1,4 @@
-//! uses: bound, piece, tufts, made/pass_blades_corners
+//! uses: bound, piece, tufts, grass/blade_corners
 
 // A blade's corner: its tuft's numbers one an instance, as the card worked them out.
 @vertex
