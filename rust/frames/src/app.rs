@@ -19,6 +19,7 @@ use crate::resources::{self, Shelf};
 use crate::scan::Scan;
 use crate::settings::{self, Keeping, Settings, Started};
 use crate::spacing::{Rate, Score, Spacing, THRESHOLD, Tiles, cuts_of, run_of, times_text};
+use crate::transfer;
 use crate::viewer::{self, Asked, View};
 use crate::{Msg, Sent, outside, side};
 
@@ -79,6 +80,8 @@ pub struct FrameTiles {
     pub(crate) chosen: BTreeSet<u64>,
     /// The tile last chosen or opened: Shift+click chooses from it.
     anchor: Option<u64>,
+    /// The tile a click last chose or let go: a double click there undoes it.
+    toggled: Option<u64>,
     pub(crate) folder: Option<PathBuf>,
     /// The show's resources: their tags, those picked, what is typed.
     pub(crate) shelf: Shelf,
@@ -140,6 +143,7 @@ impl FrameTiles {
             view: None,
             chosen: BTreeSet::new(),
             anchor: None,
+            toggled: None,
             folder: None,
             shelf: Shelf::new(PathBuf::new()),
             seen: Seen::Video,
@@ -259,6 +263,11 @@ impl FrameTiles {
         }
     }
 
+    /// The frames chosen, in order.
+    pub fn chosen(&self) -> Vec<u64> {
+        self.chosen.iter().copied().collect()
+    }
+
     /// Its settings as they are now, as they are kept.
     pub fn settings(&self) -> Settings {
         let was = self.keeping.written.as_ref();
@@ -342,13 +351,17 @@ impl FrameTiles {
         }
         let folder = self.folder.clone().unwrap_or_else(|| outside::first_folder(&v));
         self.note = format!("Saving {} frame{}", frames.len(), if frames.len() == 1 { "" } else { "s" });
-        outside::save(&self.tools, &v, frames, folder, &self.sent);
+        outside::save(&self.tools, &v, frames, folder, self.shelf.picked(), &self.sent);
     }
 
     /// Whether the resources can be tagged now; else why not, said.
     fn shelf_ok(&mut self) -> bool {
         if !self.shelf.ready() {
             self.note = "Reading the resources…".into();
+            return false;
+        }
+        if self.shelf.moving {
+            self.note = "Moving the resources…".into();
             return false;
         }
         if let Some(p) = &self.shelf.problem {
@@ -463,10 +476,21 @@ impl FrameTiles {
                     self.note = format!("Frames go to {}", p.display());
                     self.folder = Some(p);
                 }
-                Msg::Resources(Some(p)) => {
-                    self.keeping.chose(&p);
-                    self.note = format!("Resources in {}", p.display());
-                    self.set_resources(p);
+                // (Those already kept go with them: `transfer`.)
+                Msg::Resources(Some(p)) if self.shelf.ready() && !self.shelf.moving => {
+                    self.shelf.moving = true;
+                    self.note = format!("Moving the resources to {}…", p.display());
+                    transfer::start(self.shelf.files.clone(), p, &self.sent);
+                }
+                Msg::Resources(Some(p)) => self.note = format!("Not moved to {}: the resources are being read or moved", p.display()),
+                Msg::Moved(to, Ok(said)) => {
+                    self.keeping.chose(&to);
+                    self.set_resources(to);
+                    self.note = said;
+                }
+                Msg::Moved(_, Err(e)) => {
+                    self.shelf.moving = false;
+                    self.note = e;
                 }
                 Msg::Opened(None) | Msg::Folder(None) | Msg::Resources(None) => {}
                 Msg::Copied(ok) => self.note = if ok { "Copied".into() } else { "Not copied".into() },
@@ -538,6 +562,9 @@ impl FrameTiles {
         ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, look::faded(look::LINE, 0.25)), egui::StrokeKind::Inside);
         if self.seen == Seen::Resources {
             let Some(g) = &mut self.gallery else { return };
+            if keyed && escaped(ui) {
+                g.chosen.clear();
+            }
             match g.ui(ui, r, self.tile, &self.shelf) {
                 Some(gallery::Clicked::Choose(f)) => {
                     if !g.chosen.remove(&f) {
@@ -588,19 +615,26 @@ impl FrameTiles {
         } else {
             let (clicked, wanted) = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
             runs.extend(wanted);
+            if keyed && escaped(ui) {
+                self.chosen.clear();
+            }
             match clicked {
                 Some(Clicked::Open(i)) => {
+                    // (Its first click chose it, or let it go: undone.)
+                    if self.toggled == Some(i) {
+                        toggle(&mut self.chosen, tiles.frame_of(i));
+                    }
                     self.view = Some(View::new(tiles.frame_of(i), shares(self.budget).1));
-                    self.anchor = Some(i);
+                    (self.anchor, self.toggled, self.last_frame) = (Some(i), None, Some(tiles.frame_of(i)));
                 }
                 Some(Clicked::Choose(i, f)) => {
                     toggle(&mut self.chosen, f);
-                    self.anchor = Some(i);
+                    (self.anchor, self.toggled) = (Some(i), Some(i));
                 }
                 Some(Clicked::Range(i)) => {
                     let from = self.anchor.unwrap_or(i);
                     self.chosen.extend(run_of(from, i).map(|k| tiles.frame_of(k)));
-                    self.anchor = Some(i);
+                    (self.anchor, self.toggled) = (Some(i), None);
                 }
                 None => {}
             }
@@ -622,6 +656,11 @@ impl FrameTiles {
         let pixels = self.kept.pixels() + view as u64 * vw * vh + pictures as u64 * u64::from(tw) * u64::from(th);
         (pixels, self.kept.count() + view + pictures)
     }
+}
+
+/// Esc pressed, and not to a text being typed: what is chosen let go.
+fn escaped(ui: &Ui) -> bool {
+    !ui.ctx().text_edit_focused() && ui.input(|i| i.key_pressed(egui::Key::Escape))
 }
 
 fn toggle(set: &mut BTreeSet<u64>, f: u64) {

@@ -5,13 +5,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use crate::names::frame_name;
 use crate::page::VIDEOS;
 use crate::probe::{Tools, Video};
-use crate::spacing::file_name;
 use crate::{Msg, Sent};
 
-/// Saves frames into a folder (made if it isn't there), one after the other.
-pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, sent: &Sent) {
+/// Saves frames into a folder (made if it isn't there), one after the other, named short (`names::frame_name`, with the tags picked).
+pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, tags: Vec<String>, sent: &Sent) {
     let (tools, video, sent) = (tools.clone(), video.clone(), sent.clone());
     std::thread::spawn(move || {
         if let Err(e) = std::fs::create_dir_all(&folder) {
@@ -19,7 +19,7 @@ pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, sen
         }
         let mut done = 0;
         for f in &frames {
-            let out = folder.join(file_name(&video.name(), video.rate.time_of(*f), *f));
+            let out = folder.join(frame_name(&video.name(), &video.path.to_string_lossy(), video.rate.time_of(*f), &tags));
             let made = tools.command("ffmpeg").args(png_arguments(&video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
             if made.is_ok_and(|s| s.success()) {
                 done += 1;

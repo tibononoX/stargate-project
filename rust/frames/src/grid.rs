@@ -97,12 +97,14 @@ impl Kept {
     }
 }
 
+/// What a click on a tile asked (the owner, 2026-12-22: "selecting a frame can be done by clicking anywhere on its tile [...], and double
+/// clicking should open the frame instead of single click").
 pub enum Clicked {
-    /// A tile to see large, by its index.
+    /// A tile to see large, by its index (a double click: its first click chose it).
     Open(u64),
-    /// A frame chosen or left, by its tile's index and its frame.
+    /// A frame chosen, or let go if it was, by its tile's index and its frame (a click anywhere on it, Ctrl held or not).
     Choose(u64, u64),
-    /// The tiles from the one last chosen or opened to this one chosen (Shift+click).
+    /// The tiles from the one last clicked to this one chosen (Shift+click).
     Range(u64),
 }
 
@@ -200,10 +202,12 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
     let y = r.bottom() + LABEL / 2.0 + 1.0;
     p.text(pos2(r.left(), y), Align2::LEFT_CENTER, time_written(video.rate.time_of(frame), ':'), look::read(0.8), look::LIME);
     p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, frame.to_string(), look::read(0.75), look::SECOND);
+    if response.double_clicked() {
+        return Some(Clicked::Open(i));
+    }
     if !response.clicked() {
         return None;
     }
-    let on_mark = response.interact_pointer_pos().is_some_and(|at| mark.contains(at));
     // (The keys held at the click itself: egui keeps those at the frame's end, gone if let go within it.)
     let held = ui.input(|i| {
         i.events
@@ -212,12 +216,5 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
             .find_map(|e| if let egui::Event::PointerButton { button: egui::PointerButton::Primary, modifiers, .. } = e { Some(*modifiers) } else { None })
             .unwrap_or(i.modifiers)
     });
-    let (ctrl, shift) = (held.ctrl || held.command, held.shift);
-    Some(if shift {
-        Clicked::Range(i)
-    } else if ctrl || on_mark {
-        Clicked::Choose(i, frame)
-    } else {
-        Clicked::Open(i)
-    })
+    Some(if held.shift { Clicked::Range(i) } else { Clicked::Choose(i, frame) })
 }

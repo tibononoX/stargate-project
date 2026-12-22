@@ -14,7 +14,7 @@ use frames::resources::{
 };
 use frames::scan::{Line, Scan, read_line};
 use frames::settings::{self, Settings};
-use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, file_name, run_of, runs, time_written, times_text};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
 use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, VIDEOS, is_video};
 use ui::help::Verb;
 
@@ -64,14 +64,11 @@ fn each_spacing_gives_its_tiles_in_order() {
 }
 
 #[test]
-fn a_time_is_written_to_the_millisecond_and_a_saved_frame_named_by_it() {
+fn a_time_is_written_to_the_millisecond() {
     assert_eq!(time_written(0.0, ':'), "00:00.000");
     assert_eq!(time_written(83.4567, ':'), "01:23.457");
     assert_eq!(time_written(3723.5, ':'), "1:02:03.500");
     assert_eq!(time_written(3723.5, '-'), "1-02-03.500");
-    assert_eq!(file_name("Some video.mkv", 83.457, 2001), "Some video 01-23.457 f2001.png");
-    assert_eq!(file_name("a:b?c*.mp4", 0.0, 0), "a b c 00-00.000 f0.png");
-    assert_eq!(file_name(".mkv", 1.0, 24), "video 00-01.000 f24.png");
     assert_eq!(times_text("v.mkv", &[48, 0], Rate { num: 24, den: 1 }), "v.mkv  00:00.000  frame 0\nv.mkv  00:02.000  frame 48");
 }
 
@@ -420,7 +417,8 @@ fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     assert_eq!(first.as_deref(), Ok("Tagged 2 frames: colours"));
     assert_eq!(again.as_deref(), Ok("Tagged 2 frames: Colours, a cut near"));
     assert_eq!(readme, README);
-    assert_eq!(files, [format!("{PICTURES}/coded 00-00.125 f3.png"), format!("{PICTURES}/coded 00-03.754 f90.png"), format!("{PICTURES}/coded 00-04.171 f100.png")]);
+    let named = ["coded_00-00.125_colours.png", "coded_00-03.754_colours.png", "coded_00-04.171_colours-a-cut-near.png"];
+    assert_eq!(files, named.map(|n| format!("{PICTURES}/{n}")), "named short, each frame once (90 kept again is the same picture)");
     let got: Vec<(u64, Vec<String>)> = index.iter().map(|p| (p["frame"].as_u64().unwrap_or(0), tags_of(p))).collect();
     let s = |a: &[&str]| a.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     assert_eq!(got, [(3, s(&["colours"])), (90, s(&["colours", "a cut near"])), (100, s(&["colours", "a cut near"]))]);
@@ -506,6 +504,8 @@ fn drawn(ctx: &egui::Context, t: &mut FrameTiles, r: egui::Rect, events: Vec<egu
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(2000.0, 1200.0))),
             events: std::mem::take(&mut events),
+            // (The time, so two clicks close together are a double click.)
+            time: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs_f64()),
             ..Default::default()
         };
         let mut out = ctx.run_ui(raw, |ui| drop(ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| t.ui(ui, true))));
@@ -587,12 +587,10 @@ fn it_draws_only_inside_the_rect_it_is_given_however_small() {
     drawn(&ctx, &mut t, wide, Vec::new(), |t| t.held().1 > 0);
     let shapes = drawn(&ctx, &mut t, wide, Vec::new(), |_| true);
     assert_eq!(outside(&shapes, wide), Vec::<String>::new());
-    // (The first tile clicked, seen large: the tiles 220 points wide, five in a row, from the left of what is beside the settings.)
-    let at = egui::pos2(wide.left() + 18.5 * ui::look::UNIT + 2.0 + 80.0 + 110.0, wide.top() + 3.6 * ui::look::UNIT + 2.0 + 10.0 + 60.0);
-    let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
-    drawn(&ctx, &mut t, wide, vec![egui::Event::PointerMoved(at), press(true)], |_| true);
-    drawn(&ctx, &mut t, wide, vec![press(false)], |_| true);
-    drawn(&ctx, &mut t, wide, vec![egui::Event::PointerGone], |_| true);
+    // (The first tile double-clicked, seen large.)
+    for e in clicks(tile_at(wide, 0), egui::Modifiers::NONE, 2) {
+        drawn(&ctx, &mut t, wide, e, |_| true);
+    }
     let large = drawn(&ctx, &mut t, wide, Vec::new(), |t| t.held().1 > 8);
     let small = drawn(&ctx, &mut t, narrow, Vec::new(), |_| true);
     drop(t);
@@ -671,4 +669,62 @@ fn the_runners_keys_reach_egui_by_their_names() {
     ] {
         assert_eq!(ui::input::key_of(&format!("{code:?}")), Some(key), "{code:?}");
     }
+}
+
+/// Where the tile `i` of the first row lies, in `r` at 1600 by 900 points, tiles 220 points wide, five in a row, beside the settings.
+fn tile_at(r: egui::Rect, i: u32) -> egui::Pos2 {
+    egui::pos2(r.left() + 18.5 * ui::look::UNIT + 2.0 + 80.0 + 110.0 + i as f32 * 230.0, r.top() + 3.6 * ui::look::UNIT + 2.0 + 10.0 + 60.0)
+}
+
+/// `n` clicks at a place, keys held, a frame's events each, then the pointer gone.
+fn clicks(at: egui::Pos2, modifiers: egui::Modifiers, n: usize) -> Vec<Vec<egui::Event>> {
+    let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers };
+    let mut frames = vec![vec![egui::Event::PointerMoved(at)]];
+    for _ in 0..n {
+        frames.push(vec![press(true)]);
+        frames.push(vec![press(false)]);
+    }
+    frames.push(vec![egui::Event::PointerGone]);
+    frames
+}
+
+#[test]
+fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_opens_it() {
+    let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let clip = coded(&tools, "clicks");
+    let dir = shelf_folder("clicks-shelf");
+    let mut t = FrameTiles::kept_in(&ctx, tools, Some(clip.clone()), None);
+    t.set_resources(dir.clone());
+    let r = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
+    drawn(&ctx, &mut t, r, Vec::new(), |t| t.held().1 > 0);
+    let click = |t: &mut FrameTiles, i: u32, modifiers: egui::Modifiers, n: usize| {
+        let mut shapes = Vec::new();
+        for e in clicks(tile_at(r, i), modifiers, n) {
+            shapes = drawn(&ctx, t, r, e, |_| true);
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        shapes
+    };
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    let one = t.chosen();
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    let none = t.chosen();
+    click(&mut t, 0, egui::Modifiers::NONE, 1);
+    click(&mut t, 2, egui::Modifiers::SHIFT, 1);
+    let run = t.chosen();
+    let esc = vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }];
+    drawn(&ctx, &mut t, r, esc.clone(), |_| true);
+    let cleared = t.chosen();
+    let opened = click(&mut t, 2, egui::Modifiers::NONE, 2);
+    let after_double = t.chosen();
+    drop(t);
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::remove_dir_all(clip.with_file_name("")).ok();
+    // (Every 2 s of a clip at 23.976 frames a second: the tiles are frames 0, 48, 95…)
+    assert_eq!((one, none), (vec![0], vec![]), "a click chooses, a click again lets go");
+    assert_eq!(run, [0, 48, 95], "Shift+click: from the one last clicked");
+    assert_eq!(cleared, Vec::<u64>::new(), "Esc lets all go");
+    assert!(words(&opened).contains("frame 95") && after_double.is_empty(), "a double click opens it, choosing nothing: {after_double:?}");
 }

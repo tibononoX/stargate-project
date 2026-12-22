@@ -186,7 +186,7 @@ fn chosen(ui: &mut Ui, app: &mut FrameTiles) {
         if app.folder.is_some() && look::button(ui, "Beside the video", true, false).clicked() {
             app.folder = None;
         }
-        if look::button(ui, "Clear", true, false).clicked() {
+        if look::button(ui, "Deselect all", true, false).clicked() {
             app.chosen.clear();
         }
     });
@@ -237,7 +237,7 @@ fn tags(ui: &mut Ui, app: &mut FrameTiles) {
             let n = app.chosen.len();
             if look::button(ui, &format!("Tag {n} chosen"), false, false).clicked() {
                 if n == 0 {
-                    app.note = "Choose frames first: Ctrl+click, Shift+click".into();
+                    app.note = "Choose frames first: click them, Shift+click a run".into();
                 } else {
                     app.tag_frames(app.chosen.iter().copied().collect());
                 }
@@ -278,7 +278,7 @@ fn pictures(ui: &mut Ui, app: &mut FrameTiles) {
         if look::button(ui, "No tag only", true, g.bare).clicked() {
             (g.bare, g.only_picked) = (!g.bare, false);
         }
-        if look::button(ui, "Clear", true, false).clicked() {
+        if look::button(ui, "Deselect all", true, false).clicked() {
             g.chosen.clear();
         }
         again = look::button(ui, "Read the folder again", true, false).clicked();

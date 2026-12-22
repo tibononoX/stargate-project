@@ -13,9 +13,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
+use crate::names::{frame_name, free};
 use crate::outside::png_arguments;
 use crate::probe::{Tools, Video};
-use crate::spacing::{file_name, time_written};
+use crate::spacing::time_written;
 use crate::{Msg, Sent};
 
 /// The owner's database of them, where its drive is.
@@ -40,9 +41,12 @@ a light), for the sessions to come to work from. Kept with the frame tiles (`rus
 
 **Never copy any of it into the repository: it is public.** Look, measure, describe; draw our own.
 
-- `pictures/`: what the frame tiles kept: frames of the show's videos, as PNG at the video's full size as shown, named
-  `<video> <mm-ss.mmm> f<frame>.png`; pictures pasted from the clipboard (`pasted <YYYY-MM-DD hh-mm-ss>.png`, UTC) or picture files
-  copied (their own names).
+- `pictures/`: what the frame tiles kept: frames of the show's videos, as PNG at the video's full size as shown, named short with no
+  space, `<show>-<episode>_<mm-ss.mmm>_<tags>.png` (`sg1-s01e02_12-34.000_gate-dhd.png`: Stargate SG-1, season 1 episode 2,
+  12 min 34 s from its start, kept with the tags Gate and DHD; `sga`, `sgu` the others; a video with no episode in its name by its
+  name's first words; the tags as many as fit in 40 letters), each once; pictures pasted from the clipboard
+  (`pasted <YYYY-MM-DD hh-mm-ss>.png`, UTC) or picture files copied (their own names). Frames kept before these names were made are
+  given them when the folder is chosen again (the same one, or another, where they all move).
 - **Pictures the owner put in by hand**, of anything (other sources than the show's videos): anywhere in this folder, in folders of
   the owner's own. Look at every picture here, not only those of the index. Tagged in the frame tiles' resources, they join the index.
 - `tags.json`: the tags, a JSON array: `{"tag": "DHD", "about": "what it is for, or what to look for", "by": "owner" or "claude",
@@ -75,7 +79,7 @@ impl Files {
         Files { root, one: Arc::new(Mutex::new(())) }
     }
 
-    fn hold(&self) -> Result<MutexGuard<'_, ()>, String> {
+    pub(crate) fn hold(&self) -> Result<MutexGuard<'_, ()>, String> {
         self.one.lock().map_err(|_| "The files are held".to_string())
     }
 }
@@ -109,6 +113,8 @@ pub struct Shelf {
     pub tagged: Vec<(String, Vec<String>)>,
     /// Why the tags or the index can't be read (then nothing is written over them).
     pub problem: Option<String>,
+    /// Being moved to another folder (`transfer`): nothing tagged meanwhile.
+    pub moving: bool,
 }
 
 impl Shelf {
@@ -123,6 +129,7 @@ impl Shelf {
             note: String::new(),
             tagged: Vec::new(),
             problem: None,
+            moving: false,
         }
     }
 
@@ -242,7 +249,7 @@ fn read_array(path: &Path) -> Result<Vec<Value>, String> {
 }
 
 /// Written whole, by a file beside it put in its place.
-fn write_array(path: &Path, a: &[Value]) -> Result<(), String> {
+pub(crate) fn write_array(path: &Path, a: &[Value]) -> Result<(), String> {
     let text = serde_json::to_string_pretty(a).map_err(|e| e.to_string())? + "\n";
     let near = path.with_extension("json.new");
     std::fs::write(&near, text).map_err(|e| e.to_string())?;
@@ -438,14 +445,21 @@ pub fn tag_frames(tools: &Tools, video: &Video, frames: Vec<u64>, with: Vec<Stri
 fn framed(tools: &Tools, video: &Video, frames: &[u64], with: &[String], note: &str, files: &Files) -> Result<String, String> {
     let folder = files.root.join(PICTURES);
     std::fs::create_dir_all(&folder).map_err(|e| format!("Not kept: {e}"))?;
+    let (_, index) = load(&files.root)?;
+    let source = video.path.to_string_lossy().into_owned();
     let day = today();
     let mut made = Vec::new();
     for f in frames {
-        let file = file_name(&video.name(), video.rate.time_of(*f), *f);
+        // (A frame kept before is that picture, whatever it is named: it is given the tags.)
+        let kept = index.iter().find(|p| p["source"].as_str() == Some(source.as_str()) && p["frame"].as_u64() == Some(*f)).and_then(|p| p["file"].as_str());
+        if let Some(file) = kept.filter(|k| files.root.join(k).is_file()) {
+            made.push(frame_line(file, video, *f, &day));
+            continue;
+        }
+        let file = free(&frame_name(&video.name(), &source, video.rate.time_of(*f), with), |n| folder.join(n).exists());
         let out = folder.join(&file);
-        let there = out.exists()
-            || tools.command("ffmpeg").args(png_arguments(video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
-        if there {
+        let made_now = tools.command("ffmpeg").args(png_arguments(video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if made_now.is_ok_and(|s| s.success()) {
             made.push(frame_line(&format!("{PICTURES}/{file}"), video, *f, &day));
         }
     }

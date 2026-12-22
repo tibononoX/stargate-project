@@ -274,6 +274,7 @@ pub fn hinted(tags: &[String]) -> Vec<(&'static str, &'static str, String)> {
             let does = match k.key {
                 "F" if tags.is_empty() => "keep, no tag".to_string(),
                 "F" => format!("tag {}", tags.join(", ")),
+                "Esc" => "the tiles".to_string(),
                 _ => k.does.to_string(),
             };
             (k.verb.word(), k.key, does)

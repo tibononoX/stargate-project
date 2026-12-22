@@ -14,9 +14,10 @@ pub const HELP: Page = Page {
         Part { name: "Tiles", does: "Their width on the screen. The frame rate: the video's own, as ffprobe reads it; pick another if frame numbers seem off." },
         Part {
             name: "Chosen",
-            does: "Ctrl+click a tile, or its corner, or K in the large view; Shift+click: every tile from the one last chosen. Saved as PNG at the \
-                   video's full size, named by the video, the time and the frame, in a folder beside the video, or the one picked (kept for the \
-                   next videos).",
+            does: "Click a tile anywhere to choose it, again to let it go; Shift+click: every tile from the one last clicked; K in the large view. \
+                   Deselect all, or Esc. Saved as PNG at the video's full size, named short with no space (the show and episode, the time, the \
+                   tags picked: sg1-s01e02_12-34.000_gate-dhd.png), in a folder beside the video, or the one picked (kept for the next \
+                   videos).",
         },
         Part {
             name: "Tags",
@@ -24,17 +25,19 @@ pub const HELP: Page = Page {
                    D:\\Stargate\\ShowRefs, or the folder chosen, out of the repository (it is public). Pick tags, then tag what is chosen: the \
                    frames of the video (F in the large view, the frame shown), or pictures of the resources; a picture pasted (a screen taken, \
                    Win+Shift+S, or picture files copied) gets them too. Pictures put in the folder by hand are tagged from the resources. Amber: \
-                   a tag a session asked for, no picture yet; its words on hover say what to find.",
+                   a tag a session asked for, no picture yet; its words on hover say what to find. Choose the folder: the pictures kept and \
+                   tagged move there with their tags (none written over), the frames given their short names; the same folder again: its \
+                   frames renamed.",
         },
         Part {
             name: "Pictures",
             does: "Every picture in the show's resources, those put in by hand too; or those with every tag picked, or those with none. Click: \
-                   chosen; double click: opened.",
+                   chosen, again: let go; double click: opened. Deselect all, or Esc.",
         },
         Part {
             name: "Large view",
-            does: "A tile clicked, seen large: stepped a frame or a second at a time, or to the tile before or after; chosen, tagged, saved, its \
-                   time copied.",
+            does: "A tile double-clicked, seen large: stepped a frame or a second at a time, or to the tile before or after; chosen, tagged, \
+                   saved, its time copied.",
         },
     ],
     keys: &[
@@ -45,7 +48,7 @@ pub const HELP: Page = Page {
         Key { key: "F", verb: Verb::Press, does: "tag with the tags picked" },
         Key { key: "S", verb: Verb::Press, does: "save" },
         Key { key: "C", verb: Verb::Press, does: "copy the time" },
-        Key { key: "Esc", verb: Verb::Press, does: "the tiles" },
+        Key { key: "Esc", verb: Verb::Press, does: "the tiles; on the tiles, deselect all" },
     ],
 };
 

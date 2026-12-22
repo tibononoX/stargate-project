@@ -5,6 +5,7 @@ mod app;
 pub mod decode;
 pub mod gallery;
 mod grid;
+pub mod names;
 pub mod outside;
 mod page;
 pub mod probe;
@@ -13,6 +14,7 @@ pub mod scan;
 pub mod settings;
 mod side;
 pub mod spacing;
+pub mod transfer;
 mod viewer;
 
 use std::path::PathBuf;
@@ -51,6 +53,8 @@ pub enum Msg {
     Folder(Option<PathBuf>),
     /// The folder the show's resources are kept in, chosen.
     Resources(Option<PathBuf>),
+    /// The resources moved to this folder (or renamed in it), what was done said; or why not.
+    Moved(PathBuf, Result<String, String>),
     Copied(bool),
 }
 
