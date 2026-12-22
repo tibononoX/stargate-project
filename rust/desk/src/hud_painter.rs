@@ -6,16 +6,17 @@ use core::fmt::Write;
 use draw::hud::{MOST, Mark};
 use ui::letters::Letters;
 
-/// The second round's colours (docs/jumper-plan/14-hud/edge.html), as shown: the jumper's own and its destinations, words that are not names, the land and
-/// what displays show, the frame, the frame's second line, danger.
-pub const GOLD: [f32; 3] = rgb(0xff, 0xe2, 0xa0);
-pub const PALE: [f32; 3] = rgb(0xd6, 0xef, 0xff);
-pub const CYAN: [f32; 3] = rgb(0x5f, 0xe8, 0xf0);
-pub const BLUE: [f32; 3] = rgb(0x3f, 0x9b, 0xff);
-pub const LIGHT: [f32; 3] = rgb(0xa8, 0xd8, 0xff);
-pub const AMBER: [f32; 3] = rgb(0xff, 0xb0, 0x2e);
-/// Names, white (the second round's `WHITE`).
-pub const WHITE: [f32; 3] = rgb(0xee, 0xf6, 0xfb);
+/// Its colours, saturated so that each holds against a bright sky as it glows at night (the owner, 2026-12-22, of a mockup beside the second round's
+/// paler ones: "Use saturated"): the jumper's own and its destinations, words that are not names, the land and what displays show, the frame, the
+/// frame's second line, danger (red-orange, apart from the gold).
+pub const GOLD: [f32; 3] = rgb(0xff, 0xbe, 0x2e);
+pub const PALE: [f32; 3] = rgb(0x9f, 0xe0, 0xff);
+pub const CYAN: [f32; 3] = rgb(0x16, 0xd8, 0xff);
+pub const BLUE: [f32; 3] = rgb(0x2a, 0x7d, 0xff);
+pub const LIGHT: [f32; 3] = rgb(0x7c, 0xc4, 0xff);
+pub const AMBER: [f32; 3] = rgb(0xff, 0x5a, 0x36);
+/// Names, white.
+pub const WHITE: [f32; 3] = rgb(0xff, 0xff, 0xff);
 const fn rgb(r: u8, g: u8, b: u8) -> [f32; 3] {
     [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0]
 }

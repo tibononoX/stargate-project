@@ -24,7 +24,7 @@ it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had sa
    once (again when the window or the view's width changes) from the game's faces by `ui`; figures written a digit at a time. No egui each frame.
 5. **Sizes by angle.** The second round's pictures are 1,584 px wide at 91.5° (771 px a radian): a point there is 1/771 of a radian here. Letters 20′ at least.
 6. **Readable**: lit in its own colour, no dark edge, as Elite Dangerous's (the owner, 2026-12-22; 14-hud's research had a dark edge); a colour a meaning (gold the jumper and destinations, white names, cyan the land and what
-   displays show, blue the frame, amber danger only); its brightness eased in and out.
+   displays show, blue the frame, red-orange danger only), saturated so each holds against a bright sky (the owner, 2026-12-22: "Use saturated"); its brightness eased in and out.
 
 ## The phases
 

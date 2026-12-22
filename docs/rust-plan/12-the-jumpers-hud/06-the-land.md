@@ -19,8 +19,9 @@ rows, before its places, as the second round's `landDisplay`, every figure the w
 **Also in this step** (the owner, 2026-12-22, of a picture of Elite Dangerous's HUD: "Notice how the lines, texts etc don't have a black outline, yet
 it's still readable because the colors are luminescent at all times. Inspire yourself from that"): no dark edge round any mark. Each is lit in its own
 colour, its core laid over what is behind, the light round it (a line's glow, a letter's 2 px edge) its colour too, added (`draw/shaders/pass/hud.wgsl`).
-The rule of how it is drawn, 6, says so now. Over a white sky the palest colours (gold, white) stand out less than they did; at night and in space
-they glow as the owner's picture does.
+The rule of how it is drawn, 6, says so now. Over a white sky the palest colours (gold, white) stood out less than they did; shown a mockup of them
+beside a saturated set, the owner chose it ("Use saturated"): gold #ffbe2e, cyan #16d8ff, blue #2a7dff, pale #9fe0ff, white #ffffff, and danger
+red-orange #ff5a36, apart from the gold (`desk/src/hud_painter.rs`). Over cloud the gold figures now hold; at night and in space they glow.
 
 **Checked by itself**: which way a river flows, of eight (`a_river_s_way_is_said_by_the_compass`). From the seat (`it_shows_from_the_pilot_s_seat_in_each_mode`,
 `out/hud-flight-land.rgba`): flying at 1,185 m over world 3000, "Jungle", "958 hPa · 1.14 g · light haze", "limestone · 2.1 m rain a year · 31 °C summers",
