@@ -160,3 +160,18 @@ impl Stored {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Keys kept before his flashlight had one (four of the game's own) are read with its own, T; one kept since, as it was kept.
+    #[test]
+    fn the_flashlight_s_key_is_t_till_the_player_binds_another() {
+        let mut kept = Stored::default();
+        kept.own.truncate(4);
+        assert_eq!(kept.controls().own[4], Key::of("KeyT"));
+        kept.own = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyL"].map(String::from).into();
+        assert_eq!(kept.controls().own[4], Key::of("KeyL"));
+    }
+}

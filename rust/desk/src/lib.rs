@@ -82,6 +82,7 @@ pub mod shot;
 pub mod sight;
 pub mod start;
 pub mod told;
+pub mod torch;
 pub mod tripping;
 pub mod tunnelled;
 pub mod turfed;

@@ -1,5 +1,6 @@
 //! The Ascended Editor's lamp and switches over a world's moment (docs/ascended-editor-plan/02-the-program.md §6, phase A4): what the frame is told
-//! of a lamp over the world's light, of its shadows switched off and on, of the hills' shadow and the northern lights left out.
+//! of a lamp over the world's light, of its shadows switched off and on, of the hills' shadow and the northern lights left out; and how much the
+//! lamps one carries close the eye.
 #![allow(clippy::unwrap_used)]
 
 use std::time::{Duration, Instant};
@@ -85,6 +86,36 @@ fn a_lamp_lights_as_told() {
     let at_night = f64::from(m.frame.u_direct.x);
     println!("its direct light, red: {by_day:.4} by day, {at_night:.4} at night");
     assert!(at_night > 0.5 * by_day && at_night < 2.0 * by_day, "at night as by day: {at_night} against {by_day}");
+}
+
+/// The lamps one carries close the eye only some of the way at night, never to less than half how open it is without them: their light outside
+/// the beam stays seen (`Light::carried`, `CARRIED`; the owner, 2026-12-22). A headlight's pool, a hundredth of the Sun's, closed it four
+/// hundred times all the way.
+#[test]
+fn the_lamps_one_carries_close_the_eye_a_little() {
+    use world::moment::CARRIED;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, night) = at_the_gate(&pool, 1.0);
+    let mut m = Moment::default();
+    // (Its sky's picture read as a card reads it at night: without, the eye goes by the sun's height alone.)
+    over.back.read = Some(world::sky::eye::Read { sky: 1e-6, below: 1e-6 });
+    let mut settled = |over: &mut Over, m: &mut Moment| {
+        for _ in 0..400 {
+            beat(&mut worlds, over, (&at, &v, night), m);
+        }
+        m.opened
+    };
+    let dark = settled(&mut over, &mut m);
+    over.light.carried = [0.01; 3];
+    let lit = settled(&mut over, &mut m);
+    over.light.carried = [1e-7; 3];
+    let faint = settled(&mut over, &mut m);
+    over.light.carried = [1.0; 3];
+    let sunlit = settled(&mut over, &mut m);
+    println!("the eye at night {dark:.4e}, with a headlight's pool {lit:.4e}, a faint lamp {faint:.4e}, one as bright as the Sun {sunlit:.4e}");
+    assert!(lit < dark && lit > dark / CARRIED.1, "some of the way: {lit} against {dark}");
+    assert!(faint <= dark && faint > lit, "a faint lamp less: {faint}");
+    assert!((sunlit * CARRIED.1 / dark - 1.0).abs() < 1e-3, "at most by half: {sunlit} against {dark}");
 }
 
 /// A lamp with shadows has the hills' shadow and the sun's maps drawn from its way, not the sun's.

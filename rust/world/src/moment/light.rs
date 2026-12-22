@@ -17,6 +17,11 @@ use crate::sky::seasons::Now;
 use crate::sky::{Eye, Hour, Sky};
 use crate::worlds::{Here, Placed};
 
+/// How much the lamps one carries close the eye (his flashlight, the jumper's headlight; `carried`): a share of the way they would (in its log), and
+/// at most by so much. All the way, as today's, the land outside the beam went black at night (the owner, 2026-12-22: "much less prominent
+/// (still needs to adapt but not make anything outside the beam dark)").
+pub const CARRIED: (f64, f64) = (0.25, 2.0);
+
 pub struct Light {
     pub sky: Sky,
     pub hour: Hour,
@@ -29,6 +34,9 @@ pub struct Light {
     /// A room the eye is in, the jumper's cabin (none: out of doors): the eye metered by its light as much as it sees of it, as today's
     /// glSky360.ts `room`, told by whoever has it each frame.
     pub room: Option<Room>,
+    /// The lamps one carries, his flashlight or the jumper's headlight: their pool on the land before the eye as its meter takes it, a share of the
+    /// Sun's light by colour (desk `torch.rs`, `sim::torch`), told by whoever has them each frame.
+    pub carried: V3,
     /// The ground's fog and dust left out, the rest of the weather as it is (the Ascended Editor's Weather menu); never in the game.
     pub clear_air: bool,
     /// The Ascended Editor's Light and layers, never in the game: its lamp over the world's light; the northern lights, the hills' shadow left out.
@@ -117,6 +125,7 @@ impl Light {
             through: air_mass_table(sky.air_now()),
             still: None,
             room: None,
+            carried: [0.0; 3],
             clear_air: false,
             lamp: None,
             no_northern: false,
@@ -156,7 +165,12 @@ impl Light {
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
             let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
-            let want = self.sky.wanted(&self.hour, e, t, back.read, &round);
+            let mut want = self.sky.wanted(&self.hour, e, t, back.read, &round);
+            // (The lamps one carries close it a little: some of the way, `CARRIED`, never to less than a share of how open it is without them.)
+            if self.carried != [0.0; 3] {
+                let lit = self.sky.wanted(&self.hour, e, t, back.read, &Round { lamps: core::array::from_fn(|k| lamps[k] + self.carried[k]), ..round });
+                want.open *= (lit.open / want.open).min(1.0).powf(CARRIED.0).max(1.0 / CARRIED.1);
+            }
             // (Under a lamp, no wider than to a land lit by it alone: at night as by day, not opened by the dark sky.)
             let open = self.lamp.map_or(want.open, |l| want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high)));
             self.opened = self.opened.settled(open, self.room, when.since);

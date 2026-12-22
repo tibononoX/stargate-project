@@ -1,0 +1,67 @@
+//! His flashlight and the jumper's headlight, a frame (`sim::torch`, today's `CameraTrial.tsx` `torchLit`, `headOn`): on or off, where the lamp
+//! is and which way its beam goes, told to every program of the scene (the block `Torch_`, `Scene::torch_light`) and to the eye's meter
+//! (`Light::carried`). The headlight's in its stead while it is lit: one lamp at a time, as today's.
+use forms::jumper::told::{Parked, out_of_ship};
+use sim::aboard::lamps::HEADLAMP;
+use sim::ship::{STANDS, matrix_of};
+use sim::torch::{AIM, BeamMeter, Lit, ON_BODY, TORCH, beam_of, eased_beam, numbers, torch_pool};
+
+/// His flashlight on or off (its key: the player's fifth own, T), its beam as it eases; the jumper's headlight switched on (lit while its power
+/// is: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
+#[derive(Default)]
+pub struct Torch {
+    pub lit: bool,
+    pub head: bool,
+    beam: Option<[f64; 3]>,
+    meter: BeamMeter,
+    told: [f32; 20],
+}
+impl Torch {
+    /// The block's numbers as the last frame told them (`sim::torch::numbers`): all nought, none lit.
+    pub fn told(&self) -> &[f32; 20] {
+        &self.told
+    }
+}
+
+impl crate::flown::Flown {
+    /// Whether the jumper's headlight is lit: switched on, its power on.
+    pub fn head_lit(&self) -> bool {
+        self.torch.head && self.ship.as_ref().is_some_and(|s| s.flying.ship.on)
+    }
+    /// The lamp this frame, `dt` s after the last, from the eye where the frame is drawn from: the block told, the eye's meter told its pool.
+    pub(crate) fn torch_beat(&mut self, scene: &draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {
+        let (chart, r) = (self.over.under.chart, self.over.radius());
+        let [ex, ez] = chart.flat(self.at.up, r);
+        let eye = [ex, self.at.y, ez];
+        let head = self.ship.as_ref().filter(|_| self.head_lit()).map(|s| {
+            let b = &s.flying.ship;
+            let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
+            let h = forms::jumper::hull::measures::headlight();
+            Lit { at: out_of_ship(&parked, [h.at[0], h.at[1] + STANDS, h.at[2]]), to: out_of_ship(&Parked { at: [0.0; 3], ..parked }, h.way), seen: 1.0, lamp: HEADLAMP }
+        });
+        let his = (self.torch.lit && head.is_none()).then(|| {
+            // (On his vest where he is; flying free, at the eye, its beam where it looks.)
+            let body = (self.walks || self.seated).then(|| self.walking.person.as_ref().and_then(|p| p.chest(ON_BODY))).flatten();
+            let at = body.unwrap_or(eye);
+            let eyes = body.is_none() || self.seated || !self.walking.behind();
+            let to = beam_of(at, (eye, self.at.yaw, self.at.pitch), self.walking.facing().unwrap_or(0.0), eyes);
+            let to = eased_beam(self.torch.beam, to, dt);
+            self.torch.beam = Some(to);
+            Lit { at, to, seen: 1.0, lamp: TORCH }
+        });
+        if his.is_none() {
+            self.torch.beam = None;
+        }
+        let lit = head.or(his);
+        self.torch.told = numbers(lit.as_ref(), eye, self.over.light.open()[1]);
+        scene.torch_light(queue, &self.torch.told);
+        // (Its pool on the land before the eye: the headlight's read ray by ray where its beam meets the land, his where it meets the view's middle.)
+        let (under, squares) = (&mut self.over.under, self.made.squares());
+        let ground = |x: f64, z: f64| {
+            let way = chart.way([x, z], r);
+            squares.and_then(|s| under.floor(way, s)).unwrap_or_else(|| under.coarse(way))
+        };
+        let pool = self.torch.meter.pool(head.is_some(), &HEADLAMP, head.map_or(([0.0; 3], [0.0, 0.0, 1.0]), |h| (h.at, h.to)), ground, dt);
+        self.over.light.carried = if head.is_some() { pool } else { torch_pool(his.is_some(), &TORCH, AIM) };
+    }
+}
