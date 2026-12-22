@@ -4,7 +4,7 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `packet`, `rules`, `sim`, `ui`, `world` |  | 45 | 6151 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `packet`, `rules`, `sim`, `ui`, `world` |  | 45 | 6171 |
 | `base` |  |  | 16 | 2737 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 94 | 15635 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 201 | 12672 |

@@ -27,8 +27,7 @@ pub const PLACES: usize = 8;
 /// The hour set where it grows once the eye is there, a moment after it went (the light from the side, as the game's look rules have it).
 const HOUR: f64 = 15.0;
 const SETTLED: Duration = Duration::from_millis(600);
-/// A picture's grass, as the sheet of the painter's test shows it: a meadow's green by its tint, over a brown ground.
-const GREEN: [f64; 3] = [0.30, 0.45, 0.16];
+/// The brown ground a kind's pictures are shown over.
 const GROUND: [f64; 3] = [0.24, 0.19, 0.14];
 
 /// A number of a kind tried by a bar: its name, read and set, its range (the genes' own, widened to hold the kind's own number).
@@ -62,21 +61,25 @@ fn painted(kinds: Vec<Grass>, kind: usize, all: bool) -> Painted {
 }
 
 /// The 32 pictures of a kind as the page shows them: a ring's sort a row (its 8 side by side), coloured as its cards are; each upright, its
-/// rows read from the bottom up as forms keeps them (the card's order).
+/// rows read from the bottom up as forms keeps them (the card's order). A texel's colour as `card_pixels.wgsl` gives it (and the plant maker's
+/// world/tests/grass_sheet.rs): its kind's own green under its star (`Grass::green`), its straw and its heads by their shares (the picture's
+/// third channel and its second), all by its brightness (its first), over the brown ground by how much it covers (its fourth).
 pub fn sheet(g: &Grass, own: &[u8]) -> egui::ColorImage {
     let (w, h) = (WIDE * forms::grass::EACH, HIGH * KINDS.len());
     let mut rgba = vec![0u8; w * h * 4];
-    let green = [0, 1, 2].map(|c| GREEN[c] * g.tint[c]);
     for layer in 0..PER_KIND {
         let (col, row) = (layer % forms::grass::EACH, layer / forms::grass::EACH);
         for y in 0..HIGH {
             for x in 0..WIDE {
                 let p = &own[((layer * HIGH + (HIGH - 1 - y)) * WIDE + x) * 4..][..4];
-                let [b, _, s, c] = [p[0], p[1], p[2], p[3]].map(|v| f64::from(v) / 255.0);
+                let c = f64::from(p[3]) / 255.0;
+                let of = |v: u8| f64::from(v) / f64::from(p[3].max(1));
+                let (b, heads) = (of(p[0]), of(p[1]));
+                let straw = of(p[2]).min(1.0 - heads);
                 let o = (((row * HIGH + y) * w) + col * WIDE + x) * 4;
                 for k in 0..3 {
-                    let leaf = if c > 0.0 { (green[k] + (g.straw[k] - green[k]) * (s / c)) * 2.0 * b / c } else { 0.0 };
-                    rgba[o + k] = ((GROUND[k] + (leaf - GROUND[k]) * c).clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0) as u8;
+                    let leaf = if p[3] > 0 { (g.green[k] * (1.0 - heads - straw) + g.straw[k] * straw + g.head_tone[k] * heads) * 2.0 * b } else { 0.0 };
+                    rgba[o + k] = ((GROUND[k] + (leaf.min(1.0) - GROUND[k]) * c).clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0) as u8;
                 }
                 rgba[o + 3] = 255;
             }

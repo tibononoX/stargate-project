@@ -71,3 +71,20 @@ fn the_grass_page_s_pictures_stand_upright() {
         assert!(foot > top, "ring {ring}: {foot} pixels grown at its foot, {top} at its top");
     }
 }
+
+/// The grass page's pictures are coloured as the cards are: by the kind's own green under its star (`Grass::green`), its tint (how far that is
+/// from its cover's green) no longer (the plant maker's 2218ea2c, 2026-12-22).
+#[test]
+fn the_grass_page_s_pictures_take_the_kind_s_own_green() {
+    use forms::grass::{PER_KIND, card_pictures};
+    let kinds = forms::grass::todays();
+    let own = card_pictures(&kinds, 0, PER_KIND);
+    let sheet = |g: &forms::grass::genes::Grass| ascended::families::grass::sheet(g, &own).pixels().to_vec();
+    let was = sheet(&kinds[0]);
+    let tinted = forms::grass::genes::Grass { tint: [3.0, 0.2, 0.2], ..kinds[0] };
+    assert_eq!(sheet(&tinted), was, "its tint changes nothing on the page");
+    let red = forms::grass::genes::Grass { green: [0.8, 0.05, 0.05], ..kinds[0] };
+    let reds = sheet(&red);
+    let redder = was.iter().zip(&reds).filter(|(a, b)| b.r() > a.r() && b.g() < a.g()).count();
+    assert!(redder > was.len() / 20, "its own green coloured them: {redder} of {} redder", was.len());
+}
