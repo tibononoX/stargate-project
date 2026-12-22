@@ -53,3 +53,21 @@ fn every_grass_number_tried_is_its_own() {
         }
     }
 }
+
+/// The grass page's pictures stand upright: each tuft's blades thickest at its foot, at the bottom of its picture (forms keeps them bottom row
+/// first, as the card reads them; read from the top, the tufts hung from the top: the plant maker, 2026-12-22).
+#[test]
+fn the_grass_page_s_pictures_stand_upright() {
+    use forms::grass::{HIGH, KINDS, PER_KIND, WIDE, card_pictures};
+    let kinds = forms::grass::todays();
+    let own = card_pictures(&kinds, 0, PER_KIND);
+    let sheet = ascended::families::grass::sheet(&kinds[0], &own);
+    let (pixels, wide) = (sheet.pixels(), sheet.resolution()[0]);
+    let ground = pixels[0];
+    for ring in 0..KINDS.len() {
+        // (A band of the picture: how many of its pixels are not the bare ground.)
+        let grown = |rows: std::ops::Range<usize>| rows.flat_map(|y| (0..WIDE).map(move |x| (ring * HIGH + y) * wide + x)).filter(|&k| pixels[k] != ground).count();
+        let (top, foot) = (grown(0..HIGH / 4), grown(HIGH - HIGH / 4..HIGH));
+        assert!(foot > top, "ring {ring}: {foot} pixels grown at its foot, {top} at its top");
+    }
+}

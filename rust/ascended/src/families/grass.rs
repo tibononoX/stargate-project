@@ -61,8 +61,9 @@ fn painted(kinds: Vec<Grass>, kind: usize, all: bool) -> Painted {
     Painted { kind, own, all: all.then(|| card_sizes(&kinds)), seen }
 }
 
-/// The 32 pictures of a kind as the page shows them: a ring's sort a row (its 8 side by side), coloured as its cards are.
-fn sheet(g: &Grass, own: &[u8]) -> egui::ColorImage {
+/// The 32 pictures of a kind as the page shows them: a ring's sort a row (its 8 side by side), coloured as its cards are; each upright, its
+/// rows read from the bottom up as forms keeps them (the card's order).
+pub fn sheet(g: &Grass, own: &[u8]) -> egui::ColorImage {
     let (w, h) = (WIDE * forms::grass::EACH, HIGH * KINDS.len());
     let mut rgba = vec![0u8; w * h * 4];
     let green = [0, 1, 2].map(|c| GREEN[c] * g.tint[c]);
@@ -70,7 +71,7 @@ fn sheet(g: &Grass, own: &[u8]) -> egui::ColorImage {
         let (col, row) = (layer % forms::grass::EACH, layer / forms::grass::EACH);
         for y in 0..HIGH {
             for x in 0..WIDE {
-                let p = &own[((layer * HIGH + y) * WIDE + x) * 4..][..4];
+                let p = &own[((layer * HIGH + (HIGH - 1 - y)) * WIDE + x) * 4..][..4];
                 let [b, _, s, c] = [p[0], p[1], p[2], p[3]].map(|v| f64::from(v) / 255.0);
                 let o = (((row * HIGH + y) * w) + col * WIDE + x) * 4;
                 for k in 0..3 {
