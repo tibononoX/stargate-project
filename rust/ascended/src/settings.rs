@@ -7,6 +7,13 @@ use ui::look;
 /// How every menu of the editor closes: by a click outside it, never one in it (`menu`).
 pub const KEPT: egui::PopupCloseBehavior = egui::PopupCloseBehavior::CloseOnClickOutside;
 
+/// What the haze's box does: while the game's look has no haze over the land (`world::sky::HAZE_ON_LAND` off, the owner, 2026-12-22: "no haze
+/// until weather is being worked on"), and once it has it again.
+pub const HAZE_HELP: [&str; 2] = [
+    "The world's fog and dust near the ground, as its weather has them now; unticked, left out of both views, its clouds and rain kept. None in the game's look for now (no haze until the weather is worked on): the box changes the views only with --old-look. Kept in the state file. The rest of the weather comes to this menu later.",
+    "The world's fog and dust near the ground, as its weather has them now; unticked, left out of both views, its clouds and rain kept. Kept in the state file. The rest of the weather comes to this menu later.",
+];
+
 /// The smallest and the largest interface, times Windows' own size; a step of the bar.
 pub const SIZES: [f32; 2] = [0.6, 2.0];
 const STEP: f32 = 0.05;
@@ -57,7 +64,7 @@ impl Settings {
             look::heading(ui, "In the views");
             ui.horizontal(|ui| {
                 let ticked = ui.checkbox(&mut self.haze, RichText::new("Show haze/fog").font(look::read(0.95)).color(look::TEXT));
-                look::help(ui, "The world's fog and dust near the ground, as its weather has them now; unticked, left out of both views, its clouds and rain kept. Kept in the state file. The rest of the weather comes to this menu later.");
+                look::help(ui, HAZE_HELP[usize::from(world::sky::HAZE_ON_LAND)]);
                 ticked
             })
             .inner
