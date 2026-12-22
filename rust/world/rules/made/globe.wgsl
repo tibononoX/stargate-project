@@ -622,7 +622,7 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
     return behind;
   }
   air.x = max(air.x, 0.0);
-  let land: vec2f = meets(up, d, world_.globeUnder_);
+  let land: vec2f = meets(up, d, world_.globeUnder_ + min(fr.u_globe.y, 0.0));
   let hits: bool = land.x <= land.y && land.x > 0.0;
   var through: vec3f;
   var light: vec3f;

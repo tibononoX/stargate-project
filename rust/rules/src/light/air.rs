@@ -160,10 +160,12 @@ pub fn mist_of(w: &Weather) -> [f64; 4] {
     let ([f, fh], [d, dh]) = (takes(w.fog, FOG), takes(w.dust, DUST));
     [f, fh, d, dh]
 }
-/// The same where an eye is, `y` m over the gate's ground.
+/// The same where an eye is, `y` m over the gate's ground. None where there is none, whatever its height: nothing as high as nothing, under the
+/// gate's ground, was no number, and all the land's light with it (the view black there, world 66 at -48.40, -8.22).
 pub fn mist_at_eye(mist: [f64; 4], y: f64) -> [f64; 4] {
     let h = y.max(-300.0);
-    [mist[0] * exp(-h / mist[1]), mist[1], mist[2] * exp(-h / mist[3]), mist[3]]
+    let there = |thick: f64, high: f64| if thick > 0.0 { thick * exp(-h / high) } else { 0.0 };
+    [there(mist[0], mist[1]), mist[1], there(mist[2], mist[3]), mist[3]]
 }
 /// What is left of a light straight down its way (`sine` of its height), and of the sky's, once through them: what they take goes on down into the sky's.
 pub fn mist_veil(mist: [f64; 4], sine: f64, direct: V3, ambient: V3) -> (V3, V3) {

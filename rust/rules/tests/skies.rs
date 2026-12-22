@@ -205,3 +205,16 @@ fn a_system_s_night_is_today_s() {
     }
     apart.none();
 }
+
+/// Where there is no mist there is none at any height, under the gate's ground too (no number at all there once, and the land's light with it);
+/// where there is some, the thicker the lower.
+#[test]
+fn no_mist_is_none_at_any_height() {
+    for y in [-1802.0, -52.0, 0.0, 98.0, 5000.0] {
+        assert_eq!(rules::light::air::mist_at_eye([0.0; 4], y), [0.0; 4], "{y} m over the gate's ground");
+        let light = rules::light::air::mist_veil(rules::light::air::mist_at_eye([0.0; 4], y), 0.7, [3.0, 0.6, 0.1], [0.2, 0.1, 0.0]);
+        assert_eq!(light, ([3.0, 0.6, 0.1], [0.2, 0.1, 0.0]));
+    }
+    let [low, high] = [-100.0, 100.0].map(|y| rules::light::air::mist_at_eye([1e-4, 200.0, 0.0, 0.0], y));
+    assert!(low[0] > 1e-4 && high[0] < 1e-4 && low[2] == 0.0 && high[2] == 0.0, "{low:?} {high:?}");
+}

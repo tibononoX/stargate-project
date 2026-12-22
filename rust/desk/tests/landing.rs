@@ -1,0 +1,130 @@
+//! An eye put somewhere by `--at` stands so high over its own ground, thousands of km from the gate (the owner, 2026-12-22: "You're almost 2km
+//! above the ground, prevent that from happening"): its height as it is told, and as the land is drawn under it, read off the frame's depth
+//! straight down.
+mod common;
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use base::jobs::Pool;
+use desk::card::Card;
+use desk::flown::{Flown, Hands};
+use desk::start::From;
+use desk::told::By;
+use desk::{bench, open};
+use draw::scene::Scene;
+use world::worlds::Which;
+
+const SIZE: [u32; 2] = [320, 180];
+
+/// How far ahead what is drawn at each pixel of the frame is, m, row by row: its depth there (0.05 over how far ahead: piece.wgsl `placed`), read by
+/// a pass of its own; endless where nothing is drawn.
+fn ahead(card: &Card, scene: &Scene) -> Vec<f64> {
+    let (deep, _) = scene.seen_deep().expect("a frame drawn");
+    let d = &card.device;
+    let module = d.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("a frame's depth"),
+        source: wgpu::ShaderSource::Wgsl(
+            "@group(0) @binding(0) var deep: texture_depth_2d;
+             @group(0) @binding(1) var<storage, read_write> out: array<f32>;
+             @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) at: vec3u) {
+               out[at.y * textureDimensions(deep).x + at.x] = textureLoad(deep, vec2i(at.xy), 0);
+             }"
+            .into(),
+        ),
+    });
+    let pipeline = d.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("main"), compilation_options: Default::default(), cache: None });
+    let size = u64::from(SIZE[0] * SIZE[1] * 4);
+    let made = |usage| d.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
+    let (out, back) = (made(wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC), made(wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST));
+    let entries = [wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(deep) }, wgpu::BindGroupEntry { binding: 1, resource: out.as_entire_binding() }];
+    let group = d.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pipeline.get_bind_group_layout(0), entries: &entries });
+    let mut encoder = d.create_command_encoder(&Default::default());
+    {
+        let mut p = encoder.begin_compute_pass(&Default::default());
+        p.set_pipeline(&pipeline);
+        p.set_bind_group(0, &group, &[]);
+        p.dispatch_workgroups(SIZE[0], SIZE[1], 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &back, 0, size);
+    card.queue.submit([encoder.finish()]);
+    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    d.poll(wgpu::PollType::wait_indefinitely()).expect("read");
+    let data = back.slice(..).get_mapped_range().expect("there");
+    data.chunks_exact(4).map(|b| 0.05 / f64::from(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))).collect()
+}
+fn middle(seen: &[f64]) -> f64 {
+    seen[((SIZE[1] / 2) * SIZE[0] + SIZE[0] / 2) as usize]
+}
+
+fn put(card: &Card, pool: &Pool, seed: u32, on: [f64; 2], high: f64) -> (Flown, Scene) {
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, high, 0.0, 90.0], on: Some(on), hour: Some(14.0), now: Some(1.766332504044e12), clear: true, ..From::default() };
+    let (mut flown, scene) = Flown::new(card, pool, Which::gate(seed), &from, (SIZE, common::PLAIN), trust).expect("a world");
+    // (Its land alone: a plant under the eye would be read for it.)
+    flown.bare = true;
+    (flown, scene)
+}
+/// A frame drawn, onto no screen: its depths are the last one drawn's.
+fn drawn(card: &Card, scene: &mut Scene) {
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    assert!(scene.draw(&card.queue, &mut encoder, None, None), "a program is not there");
+    card.queue.submit([encoder.finish()]);
+}
+
+/// World 66's desert (its ground 1,785 m under the gate's) and world 6's sand (865 m over it), looked at straight down from the height asked, then a
+/// little down from there: the eye so high over the land, as it is told and as the land is drawn; and the land near the eye as light as what lies
+/// farther. (Black before, both by sums that held near the gate's level alone: the mist's, where there is none, and which tiles are near.)
+#[test]
+fn an_eye_put_far_off_stands_over_its_own_ground_and_sees_it() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    for (seed, on, high, level) in [(66, [-50.67755, 4.68224], 1.7, -1785.0), (6, [27.0619, -91.58568], 5.0, 865.0)] {
+        let (mut flown, mut scene) = put(&card, &pool, seed, on, high);
+        flown.settled(&card, &pool, &mut scene).expect("settled");
+        drawn(&card, &mut scene);
+        let (told, seen, ground) = (flown.high(), middle(&ahead(&card, &scene)), flown.over.under.high);
+        println!("world {seed}: asked {high} m up, told {told:.2}, drawn {seen:.2}, its ground {ground:.0} m over the gate's");
+        assert!((ground - level).abs() < 30.0, "world {seed}: another place, its ground {ground:.0} m over the gate's");
+        assert!((told - high).abs() < 0.1 && (seen - high).abs() < 0.1, "world {seed}: asked {high} m up, told {told}, drawn {seen}");
+
+        flown.at.pitch = 0.14;
+        flown.settled(&card, &pool, &mut scene).expect("settled");
+        drawn(&card, &mut scene);
+        let far = ahead(&card, &scene);
+        // (The picture's first row is its lowest: `Scene::picture`.)
+        let p = bench::picture(&card, &mut scene).expect("a picture");
+        let light = |from: f64, to: f64| {
+            let of: Vec<f64> = far.iter().zip(p.chunks_exact(4)).filter(|(d, _)| (from..to).contains(*d)).map(|(_, c)| (2.0 * f64::from(c[0]) + 5.0 * f64::from(c[1]) + f64::from(c[2])) / 8.0).collect();
+            assert!(of.len() > 200, "world {seed}: {} pixels of its land {from} to {to} m off", of.len());
+            of.iter().sum::<f64>() / of.len() as f64
+        };
+        let (near, farther) = (light(0.0, 60.0), light(130.0, 1000.0));
+        println!("world {seed}: its land {near:.0} of 255 within 60 m, {farther:.0} past 130 m");
+        assert!(near > 0.6 * farther && farther > 40.0, "world {seed}: its land {near:.0} of 255 near, {farther:.0} farther");
+    }
+}
+
+/// As its window runs, a beat a frame, the land coming in meanwhile: no height it is not at is told, then it stands over its ground, and stays.
+#[test]
+fn an_eye_put_far_off_lands_as_its_window_runs() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let (mut flown, mut scene) = put(&card, &pool, 66, [-48.39553, -8.22035], 1.7);
+    let (from, mut landed) = (Instant::now(), None);
+    while landed.is_none_or(|l: Duration| from.elapsed() < l + Duration::from_secs(4)) {
+        assert!(from.elapsed() < Duration::from_secs(60), "not landed in a minute");
+        flown.go(&Hands::default(), 0.5, 1.0 / 60.0);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        flown.beat(&card, &pool, &mut scene, &mut encoder, 1.0 / 60.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        flown.sent(&mut scene);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        if landed.is_none() && flown.landed() {
+            landed = Some(from.elapsed());
+        }
+        std::thread::sleep(Duration::from_millis(8));
+    }
+    drawn(&card, &mut scene);
+    let (told, seen) = (flown.high(), middle(&ahead(&card, &scene)));
+    println!("landed after {:.1} s; 4 s later told {told:.2} m up, drawn {seen:.2}", landed.expect("landed").as_secs_f64());
+    assert!((told - 1.7).abs() < 0.1 && (seen - 1.7).abs() < 0.1, "told {told}, drawn {seen}");
+}
