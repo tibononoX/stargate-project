@@ -41,7 +41,7 @@ Its gate marked over every step (where it stands: `Placed::gate`).
 |---|---|---|
 | AV1 | The view and its tab; the eleven steps above from the world's own map; flat and globe; what is under the pointer; the step's key and numbers | each step shows the world opened, as the game made it, flat or turned. **Done** (2026-12-22): [its system page](../../rust/docs/systems/the-planet-viewer.md) |
 | AV2 | Its rivers as lines, its valleys, its rivers' shapes, its past climates' marks, its ice ages, its shelves; its finer levels as it is drawn nearer (the map's tiles); a season bar for warmth and rain at a moment | each shown, finer where near. **Done** (2026-12-22): five steps more (sixteen), its rivers' lines, a moment of its year, its map's finer tiles near |
-| AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched |
+| AV3 | Its numbers set by hand and the map made again on the pool (a seed typed, any body of its system); the steps' own states (its land before it was worn), by doors in `world::map` to ask of their owners first | a map made by hand is shown step by step, the game's untouched. **First half done** (2026-12-22): its seed, star's age, size, turn, orbit's eccentricity and crust's regime by hand, its map made again; a seed typed, any body of its system: the view's seed corner and the Worlds tab. Its second half, the stages' own states, waits for the door asked of rust-conversion |
 
 AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor changes the game.
 

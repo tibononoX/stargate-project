@@ -6,22 +6,26 @@ use egui::{Color32, RichText, Sense, vec2};
 use ui::help::{Key as HelpKey, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, number, pick, ticks, words};
+use crate::families::rows::{buttons, fact, number, pick, stepped, ticks, words};
+use crate::planet::tried::{AGE, DAY, ECCENTRICITY, RADIUS, REGIMES, Tried};
+use crate::planet::viewed::Viewed;
 use crate::planet::{Key, Step};
 use crate::tab::{Group, Host, Tab};
 
 pub struct Planet {
     open: [bool; 2],
+    /// The numbers set by hand, of which world (`tried`).
+    hand: Option<(world::worlds::Which, Tried)>,
     /// How it was last shown (`shown_of`): kept for next time.
     shown: serde_json::Value,
 }
 
 /// How the planet is shown, as kept: its step, flat or a globe, how near, its rivers' lines, its moment of the year.
-pub fn shown_of(p: &crate::planet::viewed::Viewed) -> serde_json::Value {
+pub fn shown_of(p: &Viewed) -> serde_json::Value {
     serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when })
 }
 /// And shown so again, within its bounds.
-pub fn shown_as(p: &mut crate::planet::viewed::Viewed, k: &serde_json::Value) {
+pub fn shown_as(p: &mut Viewed, k: &serde_json::Value) {
     p.step = Step::ALL.into_iter().find(|s| k.get("step").and_then(|v| v.as_str()) == Some(s.name())).unwrap_or(p.step);
     p.look.globe = k.get("globe").and_then(serde_json::Value::as_bool).unwrap_or(true);
     p.look.near = k.get("near").and_then(serde_json::Value::as_f64).unwrap_or(1.0).clamp(crate::planet::drawn::NEAR[0], crate::planet::drawn::NEAR[1]);
@@ -51,6 +55,10 @@ impl Tab for Planet {
             },
             Part { name: "Its key", does: "What the step's colours mean." },
             Part {
+                name: "Its numbers by hand",
+                does: "Its seed, its star's age, its size (at its density: its gravity with it), its turn, its orbit's eccentricity and its crust's regime set by hand: its map made again from them, as the game makes a world's, shown in place of its own till The world's own. Nothing of the game changes.",
+            },
+            Part {
                 name: "Under the pointer",
                 does: "The place under the pointer, its latitude and longitude as --at reads them, its cell, and what each step left there: the step's own first.",
             },
@@ -71,7 +79,7 @@ impl Tab for Planet {
             shown_as(p, k);
         }
         let shown = host.views.planet.as_ref().map_or(serde_json::Value::Null, shown_of);
-        Planet { open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]), shown }
+        Planet { open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]), shown, hand: None }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
@@ -95,7 +103,10 @@ impl Tab for Planet {
         planet.beat(ui.ctx(), host.pool, world);
         let Some(mapped) = planet.mapped.clone() else { return };
         look::heading(ui, "The planet");
-        fact(ui, "World", &world_named(mapped.facts.which), look::TEXT);
+        match planet.tried {
+            Some(_) => fact(ui, "World", &format!("{} · its map made by hand", world_named(mapped.facts.which)), look::AMBER),
+            None => fact(ui, "World", &world_named(mapped.facts.which), look::TEXT),
+        }
         let names: Vec<String> = Step::ALL.iter().enumerate().map(|(k, s)| format!("{} · {}", k + 1, s.name())).collect();
         let at = Step::ALL.iter().position(|s| *s == planet.step).unwrap_or(0);
         if let Some(k) = pick(ui, ("planet step", "Step"), &names, at, planet.step.how()) {
@@ -133,12 +144,73 @@ impl Tab for Planet {
         if look::section(ui, "Its numbers", &mut self.open[1]) {
             numbers(ui, &mapped);
         }
+        if look::section(ui, "Its numbers by hand", &mut self.open[0]) {
+            self.by_hand(ui, planet, host.pool);
+        }
         self.shown = shown_of(planet);
     }
 }
 
+impl Planet {
+    /// Its numbers set by hand: its map made again from them on the pool (`planet::tried`), shown in place of the world's own till "The world's
+    /// own"; amber where they are not the world's.
+    fn by_hand(&mut self, ui: &mut egui::Ui, planet: &mut Viewed, pool: &base::jobs::Pool) {
+        let Some(own) = planet.own_facts() else { return };
+        let (which, world) = (own.which, Tried::of(own));
+        let mut t = self.hand.filter(|(w, _)| *w == which).map_or_else(|| planet.tried.unwrap_or(world), |(_, t)| t);
+        let colour = |differs: bool| if differs { look::AMBER } else { look::TEXT };
+        let help = |name: &str| Planet::HELP.part(name).to_string();
+        if let Some(by) = stepped(ui, "Its seed", &t.seed.to_string(), &help("Its numbers by hand")) {
+            t.seed = t.seed.wrapping_add_signed(by as i32);
+        }
+        let share = |v: f64, [lo, hi]: [f64; 2]| (v - lo) / (hi - lo);
+        let from = |s: f64, [lo, hi]: [f64; 2]| lo + s * (hi - lo);
+        if let Some(s) = number(ui, "Its star's age", (&format!("{:.1} Gyr", t.age), "its world's own", colour(t.age != world.age)), share(t.age, AGE)) {
+            t.age = from(s, AGE);
+        }
+        let km = own.body.radius_km / own.body.radius.max(1e-6) * t.radius;
+        if let Some(s) =
+            number(ui, "Its size", (&format!("{:.2}", t.radius), &format!("{km:.0} km; the Earth's radius 1"), colour(t.radius != world.radius)), share(t.radius, RADIUS))
+        {
+            t.radius = from(s, RADIUS);
+        }
+        let log = |v: f64| (v / DAY[0]).ln() / (DAY[1] / DAY[0]).ln();
+        if let Some(s) = number(ui, "Its turn", (&format!("{:.0} h", t.day_hours), "its own turn, not the game's day", colour(t.day_hours != world.day_hours)), log(t.day_hours)) {
+            t.day_hours = DAY[0] * (DAY[1] / DAY[0]).powf(s);
+        }
+        let figure = format!("{:.2}", t.eccentricity);
+        let e = (figure.as_str(), "how oval its orbit is", colour(t.eccentricity != world.eccentricity));
+        if let Some(s) = number(ui, "Its orbit", e, share(t.eccentricity, ECCENTRICITY)) {
+            t.eccentricity = from(s, ECCENTRICITY);
+        }
+        let names: Vec<String> = REGIMES.iter().map(|(_, n)| n.to_string()).collect();
+        let at = REGIMES.iter().position(|(r, _)| *r == t.regime).unwrap_or(0);
+        if let Some(k) = pick(ui, ("planet regime", "Its crust"), &names, at, "How its crust moves: in plates, as one lid, by heat pipes; an icy shell; none, its heat gone.") {
+            t.regime = REGIMES[k].0;
+        }
+        let making = planet.making();
+        buttons(ui, |ui| {
+            if look::button(ui, "Make its map", making.is_none() && Some(t) != planet.tried, false).clicked() {
+                planet.try_numbers(pool, t);
+            }
+            if look::button(ui, "Another seed", making.is_none(), false).clicked() {
+                t.seed = crate::editor::seed::rolled(u64::from(t.seed), 1);
+                planet.try_numbers(pool, t);
+            }
+            if look::button(ui, "The world's own", planet.tried.is_some() || making.is_some(), false).clicked() {
+                (t, self.hand) = (world, None);
+                planet.own_map();
+            }
+        });
+        if making.is_some() {
+            ui.label(RichText::new("making its map…").font(look::read(0.85)).color(look::AMBER));
+        }
+        self.hand = Some((which, t.bounded()));
+    }
+}
+
 /// Its time of year, for warmth and rain: its year's, or a moment of it by a bar, the north's season and the south's then.
-fn moment(ui: &mut egui::Ui, planet: &mut crate::planet::viewed::Viewed) {
+fn moment(ui: &mut egui::Ui, planet: &mut Viewed) {
     let kinds = ["Its year's".to_string(), "A moment of it".to_string()];
     if let Some(k) = pick(ui, ("planet moment", "Time of year"), &kinds, usize::from(planet.when.is_some()), Planet::HELP.part("Time of year")) {
         planet.when = (k == 1).then_some(planet.when.unwrap_or(0.25));

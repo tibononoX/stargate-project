@@ -172,3 +172,27 @@ fn how_the_planet_is_shown_is_kept() {
     shown_as(&mut q, &serde_json::json!({ "step": "no such step", "near": 400.0, "when": 7.0 }));
     assert_eq!((q.step, q.look.near, q.when, q.rivers), (Step::Valleys, ascended::planet::drawn::NEAR[1], Some(0.999), false));
 }
+
+/// A map made by hand from the world's own numbers is the world's to the bit; its size sets its radius and its gravity at its density, another seed
+/// another land, a dead crust no plates; every number held within its bounds.
+#[test]
+fn a_map_made_by_hand_is_the_game_s_with_its_numbers() {
+    use ascended::planet::tried::{RADIUS, Tried};
+    use rules::geology::Regime;
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let own = Tried::of(&m.facts);
+    let made = |t: Tried| world::worlds::Mapped::new(std::sync::Arc::new(t.facts(&m.facts)), world::map::crew::Crew(Some(&pool)));
+    let again = made(own);
+    assert!(again.map.cells == m.map.cells && again.map.water == m.map.water, "the world's own numbers: its own map");
+    let big = made(Tried { radius: own.radius * 1.5, ..own });
+    assert!((big.map.radius_km / m.map.radius_km - 1.5).abs() < 1e-6, "its radius");
+    assert!((big.facts.body.gravity / m.facts.body.gravity - 1.5).abs() < 1e-6, "its gravity at its density");
+    assert!(made(Tried { seed: own.seed + 1, ..own }).map.cells != m.map.cells, "another seed, another land");
+    let plated = !m.plan.ground.plates.is_empty();
+    assert_eq!(plated, own.regime == Regime::Plates);
+    assert!(made(Tried { regime: Regime::Dead, ..own }).plan.ground.plates.is_empty(), "a dead crust: one crust");
+    let wild = Tried { radius: 40.0, age: -3.0, day_hours: 0.0, eccentricity: 2.0, ..own }.bounded();
+    assert_eq!((wild.radius, wild.eccentricity), (RADIUS[1], ascended::planet::tried::ECCENTRICITY[1]));
+    assert!(wild.age > 0.0 && wild.day_hours > 0.0);
+}

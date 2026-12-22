@@ -15,6 +15,7 @@ use world::worlds::Mapped;
 use super::drawn::{Look, NEAR, drawn_at, mesh, turned, under};
 use super::near::{self, Made};
 use super::painted::rivers;
+use super::tried::Tried;
 use super::{HIGH, Step, WIDE, When, painted};
 
 /// A picture's own: its step, and its moment of the year (a 96th of it) for warmth and rain.
@@ -34,6 +35,10 @@ pub struct Viewed {
     /// The world its map is of, the world's view's (the Worlds tab opens another), and its map.
     of: Option<world::worlds::Which>,
     pub mapped: Option<Arc<Mapped>>,
+    /// The world's own map, while one made by hand is shown; the numbers that one was made by, and those being made.
+    own: Option<Arc<Mapped>>,
+    pub tried: Option<Tried>,
+    trying: Option<(Tried, Asked<Mapped>)>,
     /// Where its gate stands on its map.
     gate: V3,
     pictures: HashMap<Of, TextureHandle>,
@@ -63,6 +68,9 @@ impl Default for Viewed {
             rivers: false,
             of: None,
             mapped: None,
+            own: None,
+            tried: None,
+            trying: None,
             gate: [0.0, 1.0, 0.0],
             pictures: HashMap::new(),
             painting: None,
@@ -89,13 +97,12 @@ impl Viewed {
             let place = world.flown.over.place();
             let (mapped, gate) = (place.mapped.clone(), place.gate.place.up);
             self.look.middle = super::drawn::degrees(mapped.facts.seed, gate);
-            (self.of, self.mapped, self.gate, self.covers, self.lines, self.pointed) = (Some(which), Some(mapped), gate, None, None, None);
-            (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
-            self.tiles.clear();
+            (self.of, self.mapped, self.own, self.gate, self.tried, self.trying) = (Some(which), Some(mapped.clone()), Some(mapped), gate, None, None);
+            self.fresh();
         }
         self.later = world.flown.over.light.sky.tones.later();
-        let Some(mapped) = self.mapped.clone() else { return };
         self.took(ctx);
+        let Some(mapped) = self.mapped.clone() else { return };
         let of = self.of_now();
         if self.painting.is_none() && !self.pictures.contains_key(&of) {
             let (step, when, m) = (self.step, self.moment(), mapped.clone());
@@ -111,8 +118,40 @@ impl Viewed {
         }
         self.ask_near(pool, &mapped);
     }
-    /// What the pool made, taken: pictures, covers, lines, the near picture.
+    /// All it made of its map let go of: another map is shown.
+    fn fresh(&mut self) {
+        (self.covers, self.lines, self.pointed) = (None, None, None);
+        (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
+        self.tiles.clear();
+    }
+    /// A map made by hand asked for: the world's facts with these numbers (`Tried`), made on the pool, shown once made.
+    pub fn try_numbers(&mut self, pool: &Pool, t: Tried) {
+        let Some(own) = self.own.clone() else { return };
+        self.trying = Some((t, pool.ask(Need::Ahead, move |_| t.made(&own.facts))));
+    }
+    /// The world's own map shown again.
+    pub fn own_map(&mut self) {
+        if self.tried.is_some() || self.trying.is_some() {
+            (self.mapped, self.tried, self.trying) = (self.own.clone(), None, None);
+            self.fresh();
+        }
+    }
+    /// The numbers of a map being made by hand.
+    pub fn making(&self) -> Option<Tried> {
+        self.trying.as_ref().map(|(t, _)| *t)
+    }
+    /// The world's own facts.
+    pub fn own_facts(&self) -> Option<&world::worlds::Facts> {
+        self.own.as_ref().map(|m| m.facts.as_ref())
+    }
+    /// What the pool made, taken: pictures, covers, lines, the near picture, a map made by hand.
     fn took(&mut self, ctx: &egui::Context) {
+        if let Some((t, asked)) = &mut self.trying
+            && let State::Done(made) = asked.take()
+        {
+            (self.mapped, self.tried, self.trying) = (Some(Arc::new(made)), Some(*t), None);
+            self.fresh();
+        }
         if let Some((of, asked)) = &mut self.painting
             && let State::Done(rgba) = asked.take()
         {
@@ -230,8 +269,8 @@ impl Viewed {
             let (c, radius) = super::drawn::globe(r, self.look.near);
             p.circle_stroke(c, radius, Stroke::new(1.0, look::SECOND.gamma_multiply(0.5)));
         }
-        // (Its gate.)
-        if let Some(at) = drawn_at(seed, self.look, r, self.gate) {
+        // (Its gate, on the world's own map.)
+        if let Some(at) = drawn_at(seed, self.look, r, self.gate).filter(|_| self.tried.is_none()) {
             p.circle_stroke(at, 7.0, Stroke::new(2.0, look::AMBER));
             p.text(at + egui::vec2(10.0, -10.0), Align2::LEFT_BOTTOM, "GATE", look::strong(0.75), look::AMBER);
         }

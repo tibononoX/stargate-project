@@ -9,6 +9,7 @@ use world::map::ways::V3;
 pub mod drawn;
 pub mod near;
 pub mod painted;
+pub mod tried;
 pub mod viewed;
 
 pub use painted::{When, painted, told};
