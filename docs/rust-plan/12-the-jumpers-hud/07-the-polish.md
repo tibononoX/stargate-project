@@ -39,6 +39,9 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   see through a bit)"**: the jumper is drawn into the hologram's picture with the solids, before the trees, so the depth puts a tree before it before
   it; every tree's card covers 80 % of what is behind it, blended (`holo_cards.wgsl` `SEEN`), the jumper and the ground's grid seen a little through.
 
+- **"Make the automatic zoom levels change smoothly instead of instant"**: the radius the hologram shows eases to the one the radio height asks (25 to
+  400 m), in proportion, two thirds of the way in a quarter of a second (`hud_holo::Kept::zoomed`, `ZOOM`); the grid it reads switches as before.
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

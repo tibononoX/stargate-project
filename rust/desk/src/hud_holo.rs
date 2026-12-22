@@ -44,6 +44,8 @@ const SAID: usize = 3;
 /// Every thing standing within so far of it is shown (m); out to `KEPT`, the trees so high or higher over their foot; none farther (`hud_relief::KEPT`).
 const ALL: f64 = 35.0;
 const HIGH: f64 = 15.0;
+/// How long its radius takes to go two thirds of the way to a new one (s).
+const ZOOM: f64 = 0.25;
 
 /// What the plate shows this frame: the place under the jumper on the chart (m) and its heading there (a level unit way, on the chart's x and z); its
 /// height over the ground (m) (its feet's); the gate's place on the chart; whether it may set down where it is (none: not known yet).
@@ -57,13 +59,29 @@ pub struct Shown {
 }
 
 /// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once); what its
-/// picture is told.
+/// picture is told; the radius it shows (m) and when it was last laid.
 #[derive(Default)]
 pub struct Kept {
     depths: Vec<f32>,
     order: Vec<(f32, u32)>,
     again: Vec<Mark>,
     pub picture: Pictured,
+    zoom: Option<(f64, std::time::Instant)>,
+}
+impl Kept {
+    /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
+    /// since it was last laid (the owner, 2026-12-22: "Make the automatic zoom levels change smoothly instead of instant"); at once the first time.
+    pub fn zoomed(&mut self, to: f64, now: std::time::Instant) -> f64 {
+        let r = match self.zoom {
+            Some((r, then)) => {
+                let t = now.saturating_duration_since(then).as_secs_f64();
+                (r.ln() + (to.ln() - r.ln()) * (1.0 - (-t / ZOOM).exp())).exp()
+            }
+            None => to,
+        };
+        self.zoom = Some((r, now));
+        r
+    }
 }
 
 /// The block as the eye sees it: where its middle falls on the window (px), its ways right and up there (units), how many px a point is; how many points
@@ -231,7 +249,8 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
-    let view = View::of(RADII[of.2], (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let radius = kept.zoomed(RADII[of.2], std::time::Instant::now());
+    let view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
     beam(p, (foot, right, up));
     if kept.depths.capacity() < MOST {
         kept.depths.reserve(MOST);
@@ -495,6 +514,19 @@ pub(crate) mod tests {
     pub(crate) fn view(radius: f64) -> View {
         let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: [88.0, 52.0], landing: None };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
+    }
+
+    /// Its radius eases to a new one, in proportion: two thirds of the way in `ZOOM`, nearly all in four times that; the first is at once.
+    #[test]
+    fn its_zoom_eases_to_the_new_radius() {
+        let mut k = Kept::default();
+        let t0 = std::time::Instant::now();
+        assert_eq!(k.zoomed(25.0, t0), 25.0);
+        let at = |s: f64| t0 + std::time::Duration::from_secs_f64(s);
+        let r = k.zoomed(100.0, at(ZOOM));
+        assert!((r / 25.0).ln() / (4.0f64).ln() > 0.6 && r < 70.0, "{r}");
+        let r = k.zoomed(100.0, at(5.0 * ZOOM));
+        assert!(r > 95.0 && r <= 100.0, "{r}");
     }
 
     /// A cell is landable where the jumper, set down on it as it faces, would find nothing standing in it: not by a tree, yes farther off; past what
