@@ -124,14 +124,14 @@ fn every_species_has_its_names() {
         let Some(trees) = mapped.trees() else { continue };
         worlds += 1;
         let wholes: Vec<&forms::species::Whole> = trees.wholes.iter().collect();
-        let names = forms::names::names_of(&wholes, seed);
+        let names = forms::names::trees::names_of(&wholes, seed);
         assert_eq!(names.len(), wholes.len());
         let latin: std::collections::HashSet<&String> = names.iter().map(|n| &n.latin).collect();
         assert_eq!(latin.len(), names.len(), "World {seed}: each Latin name its own: {names:?}");
         for (n, w) in names.iter().zip(&wholes) {
             let (genus, noticed) = n.latin.split_once(' ').unwrap();
-            assert!(genus.starts_with(|c: char| c.is_uppercase()) && genus.ends_with(forms::names::ENDINGS[w.form as usize]), "{n:?}");
-            let traits = forms::names::traits_of(w);
+            assert!(genus.starts_with(|c: char| c.is_uppercase()) && genus.ends_with(forms::names::trees::ENDINGS[w.form as usize]), "{n:?}");
+            let traits = forms::names::trees::traits_of(w);
             assert!(traits.iter().any(|t| t.0 == noticed && n.plain.starts_with(t.1)), "World {seed}: {n:?} is of its traits {traits:?}");
         }
     }

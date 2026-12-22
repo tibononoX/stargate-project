@@ -1,9 +1,6 @@
-//! A species' names (docs/seeded-trees-plan/03-colours-glow-and-names.md, "Names"): a scientific one, an invented genus and what sets it most apart from
-//! its world's others in Latin, and a plain one, the same in English; both true of it, from its seed alone. Kin share a genus: one form, one make of
-//! leaf. The web's tree maker's lists (web/src/tuner/trees/names.ts), whose genera were each looked up in the index of the world's real ones (GBIF,
-//! 2026-12-16) and read for rude words in some twelve languages; drawn here by the Rust game's own stream. Pure.
-use base::stream::Stream;
-
+//! The trees' names (docs/seeded-trees-plan/03-colours-glow-and-names.md, "Names"): what a species tells the namer (`super::named`): its kin,
+//! for its genus (one form, one make of leaf), its genus' ending by its form, its plain noun, and what one would notice of it, from its `Whole`
+//! alone. The web's tree maker's (web/src/tuner/trees/names.ts). Pure.
 use crate::bark::BarkSort;
 use crate::builds::FrondMake;
 use crate::leaf::NeedleMake;
@@ -11,24 +8,12 @@ use crate::pigment::{Autumn, Guise};
 use crate::species::{Build, Form, Whole};
 use crate::year::Habit;
 
-/// The genera's stems; their endings by form (`Form`'s order), all feminine, as Latin's trees are.
-pub const STEMS: [&str; 88] = [
-    "avel", "brem", "hask", "selv", "lorm", "tarn", "zeph", "gorv", "morv", "vorn", "fenn", "kelv", "orsk", "tolv", "dorv", "jorl", "thalv", "quer", "ister", "velk", "narv",
-    "saev", "drav", "ekhel", "fyrl", "galv", "hest", "ilv", "jask", "korv", "lysk", "maern", "nolv", "ostr", "pyrl", "quel", "ravv", "sorn", "tesk", "umbr", "valk", "yelv",
-    "zarn", "belv", "corm", "dask", "elv", "farn", "grev", "imr", "jarv", "kesk", "mirv", "neld", "oldr", "pelv", "skarv", "torv", "ulv", "verd", "wisk", "yst", "zorl", "cresk",
-    "esk", "gresk", "harl", "ingr", "jeld", "kald", "lisk", "norv", "orl", "silv", "tarv", "undr", "vesk", "ysm", "zeld", "askel", "bolv", "thern", "tilv", "oskel", "dralv",
-    "vask", "lorv", "stelv",
-];
+use super::{Family, Name, Told, Trait, named};
+
+/// The genera's endings by form (`Form`'s order), all feminine, as Latin's trees are.
 pub const ENDINGS: [&str; 9] = ["ora", "essa", "ara", "anda", "ella", "issa", "una", "ossa", "ica"];
 /// What each form is called plainly.
 const NOUN: [&str; 9] = ["broadwood", "column", "umbrella", "giant", "dwarfwood", "spire", "palm", "treefern", "spearwood"];
-
-/// A species' two names.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Name {
-    pub latin: String,
-    pub plain: String,
-}
 
 fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
     x.clamp(lo, hi)
@@ -38,7 +23,7 @@ fn share(x: f64) -> f64 {
 }
 
 /// What one would notice of it, the strongest first: its Latin and its plain word, how far it is from the usual, 0 to some 1.
-pub fn traits_of(s: &Whole) -> Vec<(&'static str, &'static str, f64)> {
+pub fn traits_of(s: &Whole) -> Vec<Trait> {
     let (g, m, c, l) = (&s.genes, &s.matter, &s.colours, &s.matter.leaf);
     let needles = l.needles.map(|n| n.make);
     let slim = g.foot / (0.0105 * g.tall.powf(1.25));
@@ -129,31 +114,15 @@ fn kin(s: &Whole) -> u32 {
     }
 }
 
-/// The names of a world's species, in their order: the first comer takes a name; the next of its kin, its next trait; its traits all taken,
-/// another genus. Each Latin name is one species' alone, and so is each plain one, but where every trait of a genus is taken.
+/// The names of a world's species, in their order (`super::named`).
 pub fn names_of(species: &[&Whole], world: u32) -> Vec<Name> {
-    let mut taken = std::collections::HashSet::new();
-    species
-        .iter()
-        .map(|s| {
-            let form = s.form as usize;
-            let traits = traits_of(s);
-            let noun = if s.form == Form::Broad && s.matter.leaf.needles.is_some() { "needlewood" } else { NOUN[form] };
-            for again in 0u32.. {
-                let mut r = Stream::new(world.wrapping_add(1).wrapping_mul(7919).wrapping_add(again.wrapping_mul(31)), 17 + 8 * kin(s) + form as u32);
-                let stem = STEMS[((r.share() * STEMS.len() as f64) as usize).min(STEMS.len() - 1)];
-                let genus = format!("{}{}{}", stem[..1].to_uppercase(), &stem[1..], ENDINGS[form]);
-                for (latin, plain, _) in &traits {
-                    let name = Name { latin: format!("{genus} {latin}"), plain: format!("{plain} {noun}") };
-                    if taken.contains(&name.latin) || (again == 0 && taken.contains(&name.plain)) {
-                        continue;
-                    }
-                    taken.insert(name.latin.clone());
-                    taken.insert(name.plain.clone());
-                    return name;
-                }
-            }
-            unreachable!("a genus is found: the stems are many")
-        })
-        .collect()
+    named(Family::Trees, &species.iter().map(|s| told(s)).collect::<Vec<_>>(), world)
+}
+
+/// What a species tells the namer: its genus by its kin and its form, its genus' ending, its plain noun (a broad crown of needles, a
+/// needlewood), its traits.
+fn told(s: &Whole) -> Told {
+    let form = s.form as usize;
+    let noun = if s.form == Form::Broad && s.matter.leaf.needles.is_some() { "needlewood" } else { NOUN[form] };
+    Told { genus: 8 * kin(s) + form as u32, ending: ENDINGS[form], noun, traits: traits_of(s) }
 }

@@ -31,7 +31,7 @@ fn read(mapped: &world::worlds::Mapped) -> Option<Read> {
     let roles = world::numbers::trees::roles_of(&mapped.map, world::numbers::own_forms::forms_of(seed));
     let mean = TreePlace { warmth: [15.0; 4], rain: [1.0; 4], drying: 1.0, wind: 3.0, open: 0.3 };
     let places = trees.species.iter().map(|(kind, _)| roles.iter().find(|(k, _)| k == kind).map_or(mean, |(_, r)| r.place)).collect();
-    let names = forms::names::names_of(&trees.wholes.iter().collect::<Vec<_>>(), seed);
+    let names = forms::names::trees::names_of(&trees.wholes.iter().collect::<Vec<_>>(), seed);
     Some((trees, names, places))
 }
 
