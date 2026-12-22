@@ -8,7 +8,6 @@ use sim::near::{LAND_PX, RELIEF};
 use sim::space::Kind;
 use sim::views::eye_turn;
 use world::moment::{At, Chart, View};
-use world::sky::ORBIT_FROM;
 use world::worlds::Eye;
 
 use crate::ahead::WorldId;
@@ -52,8 +51,15 @@ pub fn seen_there(at: &At, (chart, r, axes): (&Chart, f64, &[V3; 3]), (middle, c
     At { up, y: far - r_there, yaw, pitch, roll }
 }
 
+/// Whether a world's ball (its place on the system's map; so many of its radii off; `per_radian`: the view's px a radian) has its ground kept
+/// as the sky asks for it: the coarse one, and the finer if it is drawn as wide as that is asked from (skyward.rs).
+fn ball_kept(balls: &[(u32, bool, bool)], id: u32, radii: f64, per_radian: f64) -> bool {
+    let across = 2.0 * (1.0 / radii.max(1.0)).asin() * per_radian;
+    balls.iter().any(|&(b, small, fine)| b == id && small && (fine || across < crate::skyward::FINE_FROM))
+}
+
 /// The way the eye looks, in its land's frame.
-fn ahead_of(at: &At, chart: &Chart) -> V3 {
+pub(crate) fn ahead_of(at: &At, chart: &Chart) -> V3 {
     let frame = chart.frame(at.up);
     let back = packet::eye::axes(&packet::Eye { yaw: at.yaw as f32, pitch: at.pitch as f32, roll: at.roll as f32, at: [0.0; 3], wide: 1.0 })[2];
     core::array::from_fn(|i| -(0..3).map(|k| f64::from(back[k]) * frame[k][i]).sum::<f64>())
@@ -76,17 +82,25 @@ pub fn in_view(at: &At, (chart, r): (&Chart, f64), (middle, reach): (V3, f64), w
 impl Flown {
     /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon or planet the
     /// ship nears whose scene is ready, its relief seen, or the world left at the switch, which its scene drew till then (no pop to its ball); its
-    /// air round it as its own scene draws it (`pass/others.wgsl`); only from over one's own world's air, where every body is drawn where it is
-    /// from the eye (`ORBIT_FROM`). Out of the view (`in_view`) it is not drawn, its squares kept round its eye all the same, so that it is
-    /// drawn the beat it comes in.
+    /// air round it as its own scene draws it (`pass/others.wgsl`); at any height (the owner, 2026-12-22: "Remove that limit completely"; under
+    /// 100 km the sky's bodies are where they are from the ground under the eye: its land is laid in from the eye, the ring of its air told the
+    /// sky from there, as far off as 100 km is from that world, 0.015° from 384,000 km, 0.3° from 20,000). Out of
+    /// the view (`in_view`) it is not drawn, its squares kept round its eye all the same, so that it is
+    /// drawn the beat it comes in. The world left is let go of to its ball once its relief is under half a pixel and the ball's ground is
+    /// kept as the sky asks for it (`ball_kept`; the owner, 2026-12-22: "Full scene only when its relief can be seen"), while it is out of
+    /// the view: a ball and its world's own scene are not lit alike yet (a crescent with air, BUGS.md), so that it changes where none sees it.
     pub(crate) fn beside_at(&mut self) -> Option<(WorldId, Eye)> {
-        (self.others.beside, self.others.unseen) = (None, false);
-        if self.high() < ORBIT_FROM {
-            return None;
-        }
+        let unseen = self.others.aside.filter(|_| self.others.unseen);
+        (self.others.beside, self.others.unseen, self.others.aside) = (None, false, None);
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
         let wide = f64::from(self.wide());
         let o = &mut self.others;
+        if let Some(l) = o.left
+            && unseen == Some(l)
+            && o.near.iter().any(|n| n.id == l && n.px < LAND_PX && ball_kept(&o.balls, l, n.near, o.per_radian))
+        {
+            o.left = None;
+        }
         // (Of those, the one whose scene is made: one at a time.)
         let n = o.near.iter().find(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.left == Some(n.id)) && o.ahead.has(n.id))?;
         let (id, middle) = (n.id, n.b.at);
@@ -96,7 +110,7 @@ impl Flown {
         let high = (at.y - a.over.under.high).max(0.0) / self.finer;
         let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
         let shown = in_view(&self.at, (&chart, r), (middle, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);
-        (o.beside, o.unseen) = (shown.then_some(Beside { id, world: a.world, at }), !shown);
+        (o.beside, o.unseen, o.aside) = (shown.then_some(Beside { id, world: a.world, at }), !shown, Some(id));
         Some((a.world, on))
     }
     /// That world's land drawn by its own scene this beat (its pieces chosen, its moment told), seen as far aside as this one's next frame, and
