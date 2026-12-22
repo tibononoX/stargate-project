@@ -25,7 +25,7 @@ impl Tab for Light {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        let here = host.view.here();
+        let here = host.views.shown().here();
         look::heading(ui, "Hour");
         let hour = here.hour;
         ui.horizontal(|ui| {
@@ -33,7 +33,7 @@ impl Tab for Light {
             look::help(ui, Light::HELP.part("Hour"));
         });
         if let Some(to) = bar(ui, hour.map(|h| h / 24.0)) {
-            host.view.set_hour(to * 24.0);
+            host.views.shown().set_hour(to * 24.0);
         }
         let told = hour.map_or_else(|| "–".to_string(), |h| format!("{:02}:{:02}", h.floor() as u32 % 24, ((h.fract() * 60.0).floor() as u32).min(59)));
         ui.label(egui::RichText::new(told).font(look::strong(1.2)).color(look::CYAN));
@@ -41,10 +41,10 @@ impl Tab for Light {
         look::heading(ui, "Day");
         ui.horizontal(|ui| {
             if look::button(ui, "‹ A day sooner", true, false).clicked() {
-                host.view.flown.later(-24.0);
+                host.views.shown().flown.later(-24.0);
             }
             if look::button(ui, "A day later ›", true, false).clicked() {
-                host.view.flown.later(24.0);
+                host.views.shown().flown.later(24.0);
             }
             look::help(ui, Light::HELP.part("Day"));
         });

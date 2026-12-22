@@ -191,6 +191,14 @@ impl Flown {
     pub fn detail(&self) -> Detail {
         self.detail
     }
+    /// Trees stood from outside (the Ascended Editor's), and a clearing among the world's own, on the gate's chart: drawn from the next beat.
+    pub fn show(&mut self, shown: &[crate::forest::Shown], cleared: Option<([f64; 2], f64)>) {
+        self.forest.show(shown, cleared);
+    }
+    /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
+    pub fn squares(&self) -> Option<&world::worlds::Squares> {
+        self.made.squares()
+    }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
         self.wide

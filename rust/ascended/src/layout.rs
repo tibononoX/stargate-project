@@ -1,5 +1,6 @@
-//! The layout, fixed in A1 and A2 (docs/ascended-editor-plan/02-the-program.md §7): the View, and a column at its right holding the Windows
-//! menu by group, the tab chosen, and the Helpbook under it; the status strip along the bottom. Docked from A3 (egui_tiles).
+//! The layout, fixed in A1 and A2 (docs/ascended-editor-plan/02-the-program.md §7): the View, its views' tabs over it once there are two (the
+//! world's, the Tree viewer's), and a column at its right holding the Windows menu by group, the tab chosen, and the Helpbook under it; the
+//! status strip along the bottom. Docked from A3 (egui_tiles).
 use egui::{Align2, Rect, Stroke, pos2, vec2};
 use ui::look;
 
@@ -9,6 +10,8 @@ use crate::tabs::{Open, Which};
 /// The column's width and the strip's height, units.
 const COLUMN: f32 = 24.0;
 const STRIP: f32 = 2.2;
+/// The views' tabs' height over the view, units.
+const VIEWS: f32 = 2.6;
 
 pub struct Layout {
     /// The tab chosen in the column.
@@ -40,8 +43,13 @@ impl Layout {
         let column = (COLUMN * u).min(all.width() * 0.45);
         let strip = Rect::from_min_max(pos2(all.left(), all.bottom() - STRIP * u), all.max);
         let side = Rect::from_min_max(pos2(all.right() - column, all.top()), pos2(all.right(), strip.top()));
-        let seen = Rect::from_min_max(all.min, pos2(side.left(), strip.top()));
+        let mut seen = Rect::from_min_max(all.min, pos2(side.left(), strip.top()));
         host.front = self.front;
+        if host.views.choices().count() > 1 {
+            let bar = Rect::from_min_max(seen.min, pos2(seen.right(), seen.top() + VIEWS * u));
+            child(ui, bar.shrink2(vec2(0.6 * u, 0.3 * u)), "views", |ui| views_tabs(ui, host));
+            seen.min.y = bar.bottom();
+        }
         let v = self.opened(Which::View, host);
         child(ui, seen, "view", |ui| self.open[v].ui(ui, host));
         ui.painter().rect_filled(side, 0.0, look::GLASS[0]);
@@ -50,7 +58,7 @@ impl Layout {
         // (A tab 2.9 units and its spacing; a group's heading.)
         let groups = Group::ALL.iter().filter(|g| self.listed().any(|w| w.group() == **g)).count();
         let menu = Rect::from_min_size(inner.min, vec2(inner.width(), 3.3 * u * self.listed().count() as f32 + 1.4 * u * groups as f32));
-        child(ui, menu, "windows", |ui| self.menu(ui));
+        child(ui, menu, "windows", |ui| self.menu(ui, host));
         let body_h = (inner.bottom() - menu.bottom()) * 0.55;
         let body = Rect::from_min_max(pos2(inner.left(), menu.bottom() + 0.6 * u), pos2(inner.right(), menu.bottom() + body_h));
         let front = self.opened(self.front, host);
@@ -59,7 +67,7 @@ impl Layout {
         ui.painter().line_segment([pos2(inner.left(), book.top() - 0.3 * u), pos2(inner.right(), book.top() - 0.3 * u)], Stroke::new(1.0, look::FRAME));
         let h = self.opened(Which::Helpbook, host);
         child(ui, book, "helpbook", |ui| self.open[h].ui(ui, host));
-        crate::strip::ui(ui, strip, host.view);
+        crate::strip::ui(ui, strip, host.views.seen());
     }
 
     /// The tabs the Windows menu lists: all but the View and the Helpbook, which are always shown.
@@ -68,7 +76,7 @@ impl Layout {
     }
 
     /// The Windows menu, by group; a group with no tab yet is not listed.
-    fn menu(&mut self, ui: &mut egui::Ui) {
+    fn menu(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         for g in Group::ALL {
             let tabs: Vec<Which> = self.listed().filter(|w| w.group() == g).collect();
             if tabs.is_empty() {
@@ -84,6 +92,10 @@ impl Layout {
                 }
                 if r.clicked() {
                     self.front = w;
+                    // (The Tree viewer's own view comes with it.)
+                    if w == Which::Trees {
+                        host.views.want_trees();
+                    }
                 }
             }
         }
@@ -112,6 +124,17 @@ impl Layout {
         self.kept = self.kept();
         self.open.clear();
     }
+}
+
+/// The views' tabs, side by side: the one shown lit.
+fn views_tabs(ui: &mut egui::Ui, host: &mut Host<'_>) {
+    ui.horizontal(|ui| {
+        for s in host.views.choices().collect::<Vec<_>>() {
+            if look::button(ui, s.name(), true, host.views.shown == s).clicked() {
+                host.views.shown = s;
+            }
+        }
+    });
 }
 
 /// A child `ui` over `r`, clipped to it.

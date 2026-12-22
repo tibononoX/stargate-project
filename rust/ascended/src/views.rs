@@ -1,0 +1,62 @@
+//! The editor's views (docs/ascended-editor-plan/02-the-program.md §4): the world's, flown over, and the Tree viewer's own, a second copy of the
+//! same world turned round a patch of its woods (the owner, 2026-12-22: "The tree viewer should be in its own render window, showing a patch of
+//! forest with options to view trees, like the current webgl does"). One is shown at a time, chosen by the tabs over the view; only the one
+//! shown is beaten and drawn, the other waits where it was.
+use crate::view::View;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shown {
+    World,
+    Trees,
+}
+impl Shown {
+    pub const ALL: [Shown; 2] = [Shown::World, Shown::Trees];
+    pub fn name(self) -> &'static str {
+        match self {
+            Shown::World => "World",
+            Shown::Trees => "Tree viewer",
+        }
+    }
+}
+
+pub struct Views {
+    pub world: View,
+    /// The Tree viewer's, once it is asked for (made before the next frame).
+    pub trees: Option<View>,
+    pub shown: Shown,
+    /// The Tree viewer's asked for and not yet made.
+    pub wanted: bool,
+}
+
+impl Views {
+    pub fn new(world: View) -> Views {
+        Views { world, trees: None, shown: Shown::World, wanted: false }
+    }
+    /// The view shown: the Tree viewer's while it is chosen and made, else the world's.
+    pub fn shown(&mut self) -> &mut View {
+        match (&mut self.trees, self.shown) {
+            (Some(t), Shown::Trees) => t,
+            _ => &mut self.world,
+        }
+    }
+    pub fn seen(&self) -> &View {
+        match (&self.trees, self.shown) {
+            (Some(t), Shown::Trees) => t,
+            _ => &self.world,
+        }
+    }
+    /// The views there are, the one shown and the others.
+    pub fn each(&mut self) -> impl Iterator<Item = &mut View> {
+        std::iter::once(&mut self.world).chain(self.trees.as_mut())
+    }
+    /// Which can be chosen: the world's, and the Tree viewer's once asked for.
+    pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
+        let trees = self.trees.is_some() || self.wanted;
+        Shown::ALL.into_iter().filter(move |s| *s == Shown::World || trees)
+    }
+    /// The Tree viewer's view asked for, and shown.
+    pub fn want_trees(&mut self) {
+        self.wanted |= self.trees.is_none();
+        self.shown = Shown::Trees;
+    }
+}

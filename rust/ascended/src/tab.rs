@@ -3,7 +3,7 @@
 //! (MAP's law 9): a tab added is one line of `tabs!` in `tabs.rs`.
 use std::path::Path;
 
-use crate::view::View;
+use crate::views::Views;
 
 /// The three groups of the Windows menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -23,9 +23,9 @@ impl Group {
     }
 }
 
-/// What a tab is given: the one view of the world, the pool, the toast, whether the keys are its own, egui's context, `rust/`.
+/// What a tab is given: the views (the one shown by `views.shown()`), the pool, the toast, whether the keys are its own, egui's context, `rust/`.
 pub struct Host<'a> {
-    pub view: &'a mut View,
+    pub views: &'a mut Views,
     pub pool: &'a base::jobs::Pool,
     pub toast: &'a mut Option<ui::Toast>,
     /// It is in front: the keys are its own.

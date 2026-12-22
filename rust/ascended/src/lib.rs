@@ -6,12 +6,15 @@ pub mod families;
 pub mod helpbook;
 pub mod host;
 pub mod layout;
+pub mod orbit;
 pub mod overlaid;
 pub mod state;
+pub mod stood;
 pub mod strip;
 pub mod tab;
 pub mod tabs;
 pub mod view;
+pub mod views;
 
 pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world in a view, flying first (F6 on foot)
   --world=3000      the world opened (3000 if none, and no --resume)

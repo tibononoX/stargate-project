@@ -17,6 +17,16 @@ impl View {
 
     /// A key, down or up, while the view has the keys.
     pub fn key(&mut self, key: KeyCode, down: bool, text: Option<&str>) {
+        if let Some(o) = &mut self.orbit {
+            if !o.key(key, down) && down {
+                match key {
+                    KeyCode::PageUp => self.flown.later(1.0),
+                    KeyCode::PageDown => self.flown.later(-1.0),
+                    _ => {}
+                }
+            }
+            return;
+        }
         if self.booked() {
             if let Some(k) = desk::controls::named(key) {
                 self.screened.input.keys.push((k, down));
@@ -62,6 +72,11 @@ impl View {
 
     /// A mouse button over the view (`left`, else the right), pressed or let go.
     pub fn clicked(&mut self, left: bool, down: bool) {
+        if let Some(o) = &mut self.orbit {
+            o.turning = down;
+            self.keyed |= down;
+            return;
+        }
         self.screened.input.clicks.push((usize::from(!left), down));
         if !left {
             self.looking = down;
@@ -82,7 +97,9 @@ impl View {
 
     /// The wheel turned over the view, lines.
     pub fn wheel(&mut self, lines: f32) {
-        if self.booked() {
+        if let Some(o) = &mut self.orbit {
+            o.wheel(lines);
+        } else if self.booked() {
             self.screened.input.wheel += lines;
         } else {
             self.fly.faster(lines);
@@ -91,6 +108,10 @@ impl View {
 
     /// The mouse moved, px, as the device tells it.
     pub fn moved(&mut self, x: f64, y: f64) {
+        if let Some(o) = self.orbit.as_mut().filter(|o| o.turning) {
+            o.turn([x, y]);
+            return;
+        }
         self.screened.input.moved = [self.screened.input.moved[0] + x, self.screened.input.moved[1] + y];
         if self.flown.seated || self.fly.looking {
             self.held.mouse = [self.held.mouse[0] + x, self.held.mouse[1] + y];
@@ -99,6 +120,9 @@ impl View {
 
     /// Whether the mouse is to be caught (hidden and held) now: the right button held, or caught on foot, and not while the DHD or the book has it.
     pub fn catches(&mut self) -> bool {
+        if let Some(o) = &self.orbit {
+            return o.turning;
+        }
         let on = (self.looking || self.caught) && !self.handed() && !self.booked() && self.keyed;
         self.fly.looking = on;
         self.screened.aim = on;
@@ -107,6 +131,9 @@ impl View {
 
     /// Every key and button let go: the view left, or the window's focus lost.
     pub fn let_go(&mut self) {
+        if let Some(o) = &mut self.orbit {
+            o.let_go();
+        }
         self.fly.let_go();
         self.flown.let_go();
         (self.looking, self.caught) = (false, false);

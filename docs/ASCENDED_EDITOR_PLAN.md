@@ -8,7 +8,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | Part | What it holds | Lines |
 |---|---|---|
 | This page | What the owner chose, where we stand, the design and the phases in short, what is still open, what comes with it | |
-| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Tree viewer**: the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its trees in AE's view, stood among the world's by the forest, the person by them while one flies, Orbit, their shadows and year; growing on the pool; before and now; day one, later, never; its tests | 129 |
+| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Tree viewer**: the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests | 132 |
 | [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
 | [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
 | [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Tree viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 177 |
@@ -54,6 +54,10 @@ The first draft's questions, answered in the session's chat, word for word; unde
     one is, asked again after A1 (the owner, 2026-12-22): "Keep the bottom strip": the world, the hour, the height, how one moves, in the status strip.
 - **W14** (CLAUDE.md): "Yes, we'll need to review our Claude.MD for the rust game specifically"
   - A task of its own; what this plan changes there is under "What comes with it".
+- **W15** (2026-12-22, A2's trees first stood in the world's view): "The tree viewer should be in its own render winder, showing a patch of forest with options to
+  view trees, like the current webgl does"
+  - The Tree viewer has a view of its own (part 01 §4): a second copy of the world AE runs, its eye turned round a patch of the world's own woods near its gate (the
+    Rust game stands its woods on the world's map, so the patch is the game's own); the web's five ways to show trees; tabs over the view choose the world's or its.
 
 Relayed the same day: the frame tiles tool is to be part of AE, its place left in it, each session in its own files; the plant families come into AE each in the
 slice that builds it in the game, the trees first.
