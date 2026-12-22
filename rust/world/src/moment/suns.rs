@@ -50,6 +50,8 @@ pub struct Suns {
     pub stood: u64,
     /// How far round its middle the near one reaches, if it is not the eye's own: as a view of today's had it.
     pub reach: Option<f64>,
+    /// Timed (`--suns-timed`): both drawn at every beat, as at their worst in play, so their times on the card can be read.
+    pub every: bool,
     from: Option<V3>,
     keys: [Option<Key>; 2],
     see: [[f32; 16]; 2],
@@ -93,7 +95,7 @@ impl Suns {
         let (spare, ahead) = (0.1 * reach, if walks { AHEAD } else { 0.0 });
         let near = [eye[0] - ahead * yaw.sin(), eye[1], eye[2] - ahead * yaw.cos()];
         let old = |key: &Option<Key>, at: V3, by: f64, reach: f64| key.is_none_or(|k| off(k.at, at) > by || k.from != from || k.shines != shines || k.stood != self.stood || k.reach != reach);
-        let drawn = old(&self.keys[0], near, spare, reach);
+        let drawn = self.every || old(&self.keys[0], near, spare, reach);
         if drawn {
             self.keys[0] = Some(Key { at: near, from, shines, stood: self.stood, reach });
             self.see[0] = seen_by(from, near, reach + spare, NEAR_POINTS, NEAR_DEEP);
@@ -103,7 +105,7 @@ impl Suns {
         let far = FAR_REACH.max(1.5 * reach);
         let stale = old(&self.keys[1], eye, FAR_STEP, far);
         self.stale = if stale && drawn { self.stale + 1 } else { 0 };
-        if self.keys[1].is_none() || (stale && (!drawn || self.stale >= FAR_WAITS)) {
+        if self.every || self.keys[1].is_none() || (stale && (!drawn || self.stale >= FAR_WAITS)) {
             self.stale = 0;
             self.keys[1] = Some(Key { at: eye, from, shines, stood: self.stood, reach: far });
             self.see[1] = seen_by(from, eye, far, FAR_POINTS, FAR_DEEP);
@@ -170,5 +172,15 @@ mod tests {
         assert!(s.draws[0].is_some() && s.draws[1].is_none(), "not both at once");
         s.beat(back, 1.0, [10.5, 0.0, 0.0], 0.0, true);
         assert!(s.draws[0].is_none() && s.draws[1].is_some());
+    }
+
+    /// Timed, both are drawn at every beat, the eye still.
+    #[test]
+    fn timed_both_maps_are_drawn_every_beat() {
+        let mut s = Suns { on: true, every: true, ..Suns::default() };
+        for _ in 0..3 {
+            s.beat([0.0, 1.0, 0.0], 1.0, [0.0; 3], 0.0, true);
+            assert!(s.draws[0].is_some() && s.draws[1].is_some());
+        }
     }
 }

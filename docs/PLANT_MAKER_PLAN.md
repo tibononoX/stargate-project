@@ -18,6 +18,7 @@ game's own copy, alone (`--who="Plant generator, timing"`), its frame cost told.
 | 2026-12-22 | "And same applies for rocks, don't limit to the few types we have already" | a world's own rocks and stones, big rocks included (parts 06, 13) |
 | 2026-12-22 | "It's a full rework" | every family made anew from the world's seed, climate and ground, and replacing today's for it whole: bushes and small plants too (part 01) |
 | 2026-12-22 | "Why so much mending?" | the plan kept lean: no step that only keeps today's answers unchanged, one check a doc, the questions the rework answers closed |
+| 2026-12-22 | the plan's questions, as the coordinating session relayed them: O1 "As proposed"; O10 "As proposed"; O15 "Tree grower"; O20 "In the trees' models"; O13 not put to the owner apart, the proposal standing for the owner to object to, each slice reporting its real figures | the order grass, cacti, bamboo, mushrooms, rocks and stones, bushes, small plants, vines and lianas; stones as things from 0.3 m, at most 4,000 small and 250 big a hectare; tall bushes grown by the trees' grower; lianas over 5 cm in the trees' models; part 08's budgets |
 
 **The session's reading of the rework**, not the owner's words: today's fixed lists (nine grass rows, six bedrocks of ten rock forms, 32 plants
 held to the web game's) are neither the target nor the limit; each family's kinds come from a maker of its own, a cap and a cost said; the
@@ -90,15 +91,12 @@ family of things; stones change every world's look; bushes bring the run small p
   then, through a gate, what grows is made as one steps out, as the trees are), are asked of the main Rust session; phase 9 is changing some
   of the same files (`pool.rs`, `forest.rs`, `lean.mjs`).
 
-## For the owner to choose
+## The owner's choices, and what is left
 
-| | Question | Proposed |
-|---|---|---|
-| O1 | The order (O12 in it: bushes, small plants, vines and lianas after stones) | **Grass, cacti, bamboo, mushrooms, stones; then bushes, small plants, vines and lianas.** Or cacti and bamboo first, to fill phase 4's hole sooner; every family of things after the cacti, small plants after grass and bushes |
-| O10 | Stones: the floor and the caps | **Stones as things from 0.3 m** (today's from 0.1 m), under it the ground's paint and parallax; **at most 4,000 a hectare small and 250 big** (from 0.6 m), both floors rising where the law asks more (0.38 m and 0.97 m at k = 0.3: part 13); small stones over 0.5 m stop the walker and cast near |
-| O13 | Budgets | **As part 08's tables**: kinds a world at most (grass 16, low cacti 4, mushrooms 4, stones 16, bushes 8, small plants 24: 56 thing numbers; with today's four kept, 60 of 64); ~91 MB of the card a world at every cap, ~180 MB once made ahead and two held; ~2 s of one thread a world; each slice's frame, beat and sun's maps |
-| O15 | How bushes are made | **Tall ones grown** by a shrub build of the trees' grower (stems from the foot, renewed, a dead share): ~2,000 triangles, ~76 ms each. Or the flora's makers alone: ~1 ms, less real |
-| O20 | Thick lianas | **In the trees' models** (over 5 cm ~: every tree of a kind's laden age carries the same, by its role's place); or girths capped at 5 cm ~ and every rope apart; or only kinds whose every cover takes climbers laden |
+**Decided** (2026-12-22, above): O1 the order as proposed; O10 stones from 0.3 m, at most 4,000 small and 250 big a hectare; O15 tall bushes
+grown by the trees' grower; O20 lianas over 5 cm in the trees' models. **O13, the budgets**: part 08's tables stand (~91 MB of the card a
+world at every cap, ~180 MB with two held, ~2 s of one thread a world), each slice reporting its real figures for the owner to object to.
+Nothing is left open for the owner before slice 1; each slice's pictures and figures come to the owner for an OK before the next.
 
 **Closed**: O2, cacti a world (the rework: one column form a world, up to four low kinds); O3, a 32nd tree slot (a fact: none, a family's forms
 vary within its slot); O4, O11 and O19, later work the owner may ask for, named in their parts' "Not done here": bamboo outside the monsoon

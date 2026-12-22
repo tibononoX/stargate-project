@@ -164,8 +164,24 @@ Its tab comes right after its slice, built by the Ascended Editor's own session 
 That plan's part 03 §3 still names today's lists for grass (the nine rows, 288 layers), stones (ten kinds, six bedrocks) and bushes (one model
 each): to be aligned with the rework by its session.
 
+## Where every slice is timed
+
+Written in slice 0 (2026-12-22), the same flags before and after each slice, with part 08's `-Fresh ... --clear --full
+--who="Plant generator, timing"`; the eye where `--walk` puts it, turned as it starts. The places: the middle of a stretch of the cover where the
+map's cells round it are all of it (5 × 5), found on the Rust's own map; the hilly one its roughest such cell of woods.
+
+| Place | Flags |
+|---|---|
+| World 3000 by the gate: a meadow | `--world=3000 --walk --now=1765000000000 --hour=14` |
+| World 3000, hilly woods (448 m up, 797 m between the cells round it) | `--world=3000 --at=-42.404,61.805 --walk --now=1765000000000 --hour=14` |
+| A savanna, world 12 (314 m up) | `--world=12 --at=37.961,33.730 --walk --now=1765000000000 --hour=14` |
+| A steppe, world 66 (1,298 m up) | `--world=66 --at=-44.047,72.469 --walk --now=1765000000000 --hour=14` |
+
+With `--suns-timed` the sun's maps are drawn every beat and F8 tells their last drawing's card times beside the frame's.
+
 ## State
 
 Nothing built. Written 2026-12-21; bushes, small plants and climbers added on 2026-12-22 (parts 09 to 11), mended against the code, then
 rewritten the same day for the owner's full rework: each family made anew and replacing today's whole, by modules of our own; slice 0 down to the
-sun's maps' flag and the places; the questions the rework answers closed. Slice 0 waits for the owner's OK.
+sun's maps' flag and the places; the questions the rework answers closed. The owner's OK and answers the same day; slice 0 built (the flag,
+its card times, the places above).

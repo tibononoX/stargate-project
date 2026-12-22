@@ -125,9 +125,9 @@ can (fewer cards' layers on most worlds, middle levels). The owner may set other
    never resumed, `tools/dev.ps1` l.64).
 3. **A place is whole flags**, written in slice 0 and kept for every slice after: `--world=<seed>`; `--at=<lat>,<lon>` or
    `--from=<e>,<s>,<up>,<left>,<down>` (m from the gate; turns, degrees); `--walk` or not; `--now=<ms>` (held: the same day, season and snow)
-   and `--hour=<h>`. World 3000 by the gate: `--world=3000 --walk --now=1765000000000 --hour=15` ~; its hilly view (b9d73259's, never written
-   as flags) found in slice 0. A slice's own places are written in its commit.
-4. At each place, still, once the land has come: **P** tells the last 20 ms and the card's times of the frame it answered for
+   and `--hour=<h>`. The four places, written in slice 0: part 12, "Where every slice is timed" (b9d73259's hilly view was never
+   written as flags: another in its place). A slice's own places are written in its commit.
+4. At each place, still, once the land has come: **F8** tells the last 20 ms and the card's times of the frame it answered for
    (rust/docs/systems/profiler.md): the frame, the family's passes, the beat by its parts (`the woods: what lies among them`, `the woods: near
    trees listed`, `the shade: near things listed`...). Three readings, the middle one kept.
 5. **The sun's maps** with `--suns-timed` ~: both drawn every beat, their worst in play (the near map each 3 m on foot or 0.03° of the light;

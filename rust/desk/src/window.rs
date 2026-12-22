@@ -139,6 +139,7 @@ impl Running {
         let (flown, mut scene) = if let Some(which) = o.told.world {
             let (mut f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
             f.look_from_high(!o.told.old_look, &screen.card, &s);
+            f.over.suns.every = o.told.suns_timed;
             if o.told.keep.is_some() {
                 f.keep();
             }
@@ -431,6 +432,9 @@ impl Running {
                 let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
+                }
+                for (map, ms) in ["near", "far"].iter().zip(self.scene.as_ref().map_or([None; 2], Scene::suns_took)) {
+                    each += &ms.map(|ms| format!("{ms:>8.3} ms Card, the sun's {map} map (its last drawing)\n")).unwrap_or_default();
                 }
                 println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
             }
