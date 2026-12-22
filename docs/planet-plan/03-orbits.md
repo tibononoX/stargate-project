@@ -47,6 +47,10 @@ sun's height and the sky's tones follow the sky to a millionth of a radian, wher
 summer is short where it comes near its sun. Another world's year too, by its own orbit. A world that keeps one face to its sun goes round on a circle: the
 tides that held it have made its way round.
 
+The gate's sky as a card tells it (`GateSky`: heights, bearings, magnitudes, rise times) reads the same: its sun, its planets and its other suns from their
+bodies' places, in the frame the scene's sky turns them by (the gate's world's pole and meridian; a giant's moon's toward its giant), a planet's light by
+where it is now; 642 planets as the scene shows them, to 1e-11°. Bodies laid as today's keep today's card.
+
 The climate's nearest season is where the world's sun stands over its northern tropic (the axis's lean along the orbit's plane), walked round to the orbit's
 nearest point; the Earth's comes out 193°, its perihelion of 3 January after its June solstice.
 

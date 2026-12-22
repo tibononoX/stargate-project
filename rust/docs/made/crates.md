@@ -10,7 +10,7 @@ Made from the code by `tools docs`, never by hand.
 | `forms` | `base`, `rules` | `today` | 158 | 26669 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 72 | 14461 |
+| `rules` | `base` | `today` | 72 | 14547 |
 | `sim` | `base`, `rules`, `forms` | `today` | 95 | 17299 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 1 | 162 |

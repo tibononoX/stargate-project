@@ -227,3 +227,34 @@ fn the_calendar_s_sun_is_the_sky_s() {
     println!("{told} calendars held to their sun");
     assert!(told > 30);
 }
+
+/// The gate's sky as its card tells it (`GateSky`: heights, from the sun) is the scene's (`heavens`): its sun and planets where their orbits have them.
+#[test]
+fn the_gate_s_card_is_the_scene_s_sky() {
+    use rules::bodies::sky_of;
+    use rules::heavens::{Heavens, Seat, SkySystem};
+    let (mut told, mut worst) = (0, 0f64);
+    for seed in (0..SEEDS).step_by(97) {
+        let env = seeded_planet(seed);
+        let map = system_bodies(&star_system(&env, seed), &env, seed);
+        let Some(scene) = SkySystem::of(map.clone(), Seat::Gate) else { continue };
+        for now in [1.765e12, 1.7651e12 + 3.3e8, 1.77e12] {
+            let mut out = Heavens::default();
+            scene.at(now, env.day.latitude, 0.0, 0.0, &mut out);
+            let height = |v: [f64; 3]| (v[1] / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()).asin().to_degrees();
+            let apart = |a: [f64; 3], b: [f64; 3]| (dot3(unit3(a), unit3(b))).clamp(-1.0, 1.0).acos().to_degrees();
+            let sun = sky_of(&map, &map.system.star.id, now).unwrap();
+            assert!((sun.altitude - height(out.sun)).abs() < 1e-6, "seed {seed}: its sun at {} on its card, {} in its sky", sun.altitude, height(out.sun));
+            for p in &out.planets {
+                let id = &map.bodies[p.body].id;
+                let card = sky_of(&map, id, now).unwrap();
+                let off = (card.altitude - height(p.way)).abs().max((card.from_sun - apart(p.way, out.sun)).abs());
+                worst = worst.max(off);
+                assert!(off < 1e-6, "seed {seed}: {id} on its card {} high, {} from the sun; in its sky {}, {}", card.altitude, card.from_sun, height(p.way), apart(p.way, out.sun));
+                told += 1;
+            }
+        }
+    }
+    println!("{told} planets told as the sky shows them, at most {worst:.1e}° apart");
+    assert!(told > 100);
+}

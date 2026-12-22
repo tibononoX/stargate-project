@@ -322,6 +322,8 @@ pub struct SystemBodies {
     pub seed: u32,
     pub bodies: Vec<SystemBody>,
     gate: usize,
+    /// Laid as today's were, round and flat (`system_bodies_as_today`): its gate's sky told as today's told it (`GateSky`).
+    pub today_s: bool,
 }
 impl SystemBodies {
     pub fn by_id(&self, id: &str) -> Option<&SystemBody> {
@@ -386,7 +388,7 @@ pub fn system_bodies(system: &StarSystem, env: &Environment, seed: u32) -> Syste
 }
 /// Laid as today's were, every orbit round and in one plane (`orbits::flat_orbits`): only to hold what reads them to today's answers.
 pub fn system_bodies_as_today(system: &StarSystem, env: &Environment, seed: u32) -> SystemBodies {
-    bodies_by(system, env, seed, |s, _, _| flat_orbits(s))
+    SystemBodies { today_s: true, ..bodies_by(system, env, seed, |s, _, _| flat_orbits(s)) }
 }
 fn bodies_by(system: &StarSystem, env: &Environment, seed: u32, ways: impl Fn(&StarSystem, &SystemMotion, u32) -> Orbits) -> SystemBodies {
     if system.id == SOLAR_ID {
@@ -676,7 +678,7 @@ fn assemble(system: &StarSystem, env: &Environment, seed: u32, mut bodies: Vec<S
         }
     }
     let gate = bodies.iter().position(|b| b.gate).unwrap_or(0);
-    SystemBodies { system: system.clone(), env: env.clone(), seed, bodies, gate }
+    SystemBodies { system: system.clone(), env: env.clone(), seed, bodies, gate, today_s: false }
 }
 
 /// The angle between two ways, degrees.

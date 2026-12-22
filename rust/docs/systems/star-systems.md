@@ -22,9 +22,9 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/tests/more.rs`
 - `rules/tests/orbits.rs`
 
-**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`. The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.
+**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate; `today_s`: laid as today's), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`. The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.
 
-Door sum: `7905c7c8`
+Door sum: `f63c7229`
 
 ## In and out
 
@@ -36,7 +36,7 @@ In: an environment and its seed; the server's ms. Out: AU from the system's midd
 - `system_motion` is the one clock of the sky and of the map: both read it, so they agree.
 - `orbits_of` draws every seeded orbit's shape and lie by one rule (stream 2014; docs/planet-plan/03-orbits.md), in the gate's world's plane; a body's angle round from the clock, less where its nearest point lies, is its even pace round its ellipse; Kepler's equation (`ahead_of_even`) puts it where it is, quicker near its sun, the gate's world's sun too (`Sunward`). One locked to its sun goes round on a circle. A neighbour's pole leans from its own orbit's plane.
 - A body's way round (`Way`) and how it turns (`Facing`) hold all they need: no body looks another up. The gate's world round a giant is put where that giant stands in its sky.
-- `GateSky` works a moment's sky out once for all the bodies asked of it.
+- `GateSky` works a moment's sky out once for all the bodies asked of it: its sun, planets and other suns from their bodies' places in the frame the scene's sky has (`heavens`), so the card and the scene agree; for bodies laid as today's (`today_s`), today's flat sky (`system_sky`).
 
 ## What is modular
 
@@ -48,7 +48,7 @@ In: an environment and its seed; the server's ms. Out: AU from the system's midd
 - Systems and bodies of a thousand seeds are today's, and their sky: `a_seeds_facts_are_today_s`, `its_sky_is_today_s`.
 - Where every body is, how it faces, what it does next, 300 seeds; systems set by hand: `the_rest_of_a_seed_is_today_s`.
 - Earth's, its planets and their 25 moons: `earth_is_today_s`.
-- The orbits follow their rule, neighbours never cross, a close pair keeps its planets: `their_shapes_follow_the_rule`; each body on its ellipse, the gate's world where its clock has it: `bodies_go_round_on_their_orbits`; a world's nearest season the one its sky walks round to: `the_climate_reads_the_sky_s_year`; the Earth's: `the_earth_is_nearest_the_sun_in_its_northern_winter`; Kepler's equation, its pace: `kepler_s_equation_holds`; the gate's world's calendar's sun its sky's, a world locked to its sun on a circle: `the_calendar_s_sun_is_the_sky_s`.
+- The orbits follow their rule, neighbours never cross, a close pair keeps its planets: `their_shapes_follow_the_rule`; each body on its ellipse, the gate's world where its clock has it: `bodies_go_round_on_their_orbits`; a world's nearest season the one its sky walks round to: `the_climate_reads_the_sky_s_year`; the Earth's: `the_earth_is_nearest_the_sun_in_its_northern_winter`; Kepler's equation, its pace: `kepler_s_equation_holds`; the gate's world's calendar's sun its sky's, a world locked to its sun on a circle: `the_calendar_s_sun_is_the_sky_s`; the card's sky the scene's: `the_gate_s_card_is_the_scene_s_sky`.
 
 ## Why so
 
