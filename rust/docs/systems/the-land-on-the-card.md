@@ -18,7 +18,7 @@ Its maker's rule is today's: `made/pass_maker`.
 
 **Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages, its grass's lists and room for all its pieces made, once they may be wanted), `Scene::room_for` (its pieces' lists made longer, what they held kept, in the beat its land's room grew: `Land::room`); `Ground` (`new`: its pages all, or one alone, room for so many pieces; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
-Door sum: `1be35768`
+Door sum: `89180679`
 
 ## In and out
 

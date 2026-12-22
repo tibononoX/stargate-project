@@ -110,7 +110,8 @@ impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down, not from the chase view.
     pub(crate) fn hud_beat(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let started = std::time::Instant::now();
-        let shown = self.seated && self.chased.is_none() && self.pilots();
+        // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
+        let shown = !self.bare && self.seated && self.chased.is_none() && self.pilots();
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
             self.hud.track.marks = Default::default();

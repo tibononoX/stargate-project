@@ -151,7 +151,7 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)
-        let _ = std::mem::replace(scene, next);
+        let was_drawn = std::mem::replace(scene, next);
         self.look_from_high(old.light.sky.from_high, card, scene);
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
@@ -171,7 +171,7 @@ impl Flown {
             self.others.held.push(Held { id: was, world: left });
             self.others.lands.clear();
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
-            self.others.ahead.keep(card, pool, (was, left, old), (scene.size(), self.screen), &self.trust)?;
+            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &was_drawn)?;
             crate::beside::stays(&mut self.others.stays, was);
         } else {
             // (Through a gate: another system, none of this one's worlds near it.)
@@ -181,6 +181,8 @@ impl Flown {
             self.made.let_go(left);
             self.others = Others { gone: self.others.gone, ..Default::default() };
         }
+        // (The scene that drew the world left, its pieces' lists copied to the one that draws it beside now: let go of.)
+        drop(was_drawn);
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());

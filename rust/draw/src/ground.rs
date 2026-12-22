@@ -224,6 +224,22 @@ impl Scene {
         g.grow(device, encoder, &mut self.data, room);
         self.regroup(device)
     }
+    /// Its pieces' lists as another scene's of the same world hold them (`from`): the world left at a switch, its scene opened anew (desk's
+    /// `Making::keep`) while its land still tells its pieces made there; its room grown to that one's first. What it draws from its first frame is
+    /// what that one drew, none of it made again.
+    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+        let (Some(was), Some(g)) = (from.ground.as_ref(), self.ground.as_mut()) else { return Ok(()) };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let grew = g.room < was.room;
+        if grew {
+            g.grow(device, &mut encoder, &mut self.data, was.room);
+        }
+        for (there, here) in [(&was.atlas, &g.atlas), (&was.slopes, &g.slopes)] {
+            encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
+        }
+        queue.submit([encoder.finish()]);
+        if grew { self.regroup(device) } else { Ok(()) }
+    }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
     pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {
         let Some(g) = &mut self.ground else { return true };

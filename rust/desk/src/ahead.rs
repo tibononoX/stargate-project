@@ -113,13 +113,18 @@ impl Making {
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
     /// first frame (the seamless-travel rule), none of it made again. Its scene is opened anew, as one made ahead is (`window`: its size and the
     /// screen's colours): the one that drew it till then holds what was near its eye, the jumper, its woods, which a scene beside never is told
-    /// (drawn from the moon, a long streak where its land is). Those made for the others stay, and the one being made: the one taken left room.
-    pub fn keep(&mut self, card: &Card, pool: &Pool, (id, world, over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
+    /// (drawn from the moon, a long streak where its land is). Its pieces' lists are that one's (`was`), as its land tells them made there.
+    /// Those made for the others stay, and the one being made: the one taken left room.
+    pub fn keep(&mut self, card: &Card, pool: &Pool, (id, world, over): (u32, WorldId, Over), (window, trust): (([u32; 2], wgpu::TextureFormat), &Trust), was: &Scene) -> Result<(), String> {
         self.let_go(id);
         if self.made.len() >= SCENES {
             self.made.swap_remove(0);
         }
-        self.opened(card, pool, (id, world, over), window, trust)
+        self.opened(card, pool, (id, world, over), window, trust)?;
+        match self.made.last_mut() {
+            Some(a) => a.scene.pieces_from(&card.device, &card.queue, was),
+            None => Ok(()),
+        }
     }
     /// Which worlds have their scenes there.
     pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
