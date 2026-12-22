@@ -31,11 +31,19 @@ Play (or its number, 1 to 9; Enter the one chosen; a double click) starts that w
   them). A build older than `--who` (before f70074db) would refuse it: it is left out there, and its title does not say.
 - the options typed at the top right, `--world=3000` at first (a first or fresh start needs a world, else the game stops: "no view 1km"), and `-Fresh` if ticked; otherwise the game resumes
   where that worktree's last run was (`resume.txt` is the worktree's own).
+- Browse, beside the options (or F1; the owner, 2026-12-22: "Add a way to browse the current available options"): those the chosen row's build knows, its `--help` read from its
+  `desk/src/told.rs` (a worktree's file, a branch's by git), so they are that build's own and none needs building. Find narrows them by name or words; a click on a row puts one in the
+  options with the value its help gives, or takes it out (Del). Its value is changed in place (the owner, 2026-12-22: "add a way to modify the values directly and true/false thing too"):
+  a click on it (Enter for the one chosen) opens it, Enter keeps it, Esc leaves it, emptied it takes the option out; the help's value is shown faint while the option is not in. One with
+  no value has a switch, false or true. `--who` and `--resume` are listed, not pickable: they are given at each start already.
 - no `CARGO_TARGET_DIR`: the build goes to that worktree's own `rust/target`, which is where `dev.ps1` runs it from.
 
 A worktree whose game is open is brought to the front instead; one whose runner is building is left to it. With "Close the one I left" ticked, playing another closes the one this window started
 before: the game asked to close (it writes where it is), then its runner. Close (Del) does the same for a row; a copy someone else opened (a session's, by its `--who`) is asked about first.
-Closing a game by its own cross leaves the others alone, and its runner keeps watching.
+The game closed by the player (the owner, 2026-12-22: "When clicking Quit on the main menu of the game, it should close the game and its related command shell window, and focus back on
+the launcher"): its menu's Quit or its window's cross ends its runner, whose window goes with it, and the launcher comes to the front; the others are left alone. A runner given `-WithGame`
+(a `dev.ps1` since this one) ends itself as its game closes; an older one is ended by the launcher, once its game is gone and is not being opened again rebuilt (5 s at most). A game that
+failed (its exit code not nought) leaves its runner open, showing why. Windows gives the launcher the front when the game had it; if the owner was in another program by then, it stays there.
 
 It never writes in another worktree, nor switches a branch: it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
 builds into that worktree's `target` and `out/`.
