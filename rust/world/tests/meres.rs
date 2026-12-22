@@ -1,0 +1,89 @@
+//! A lake district's smallest lakes near (9b, q; the owner: the same lakes from orbit and on the ground): the ground one stands on has them, each flat.
+#![allow(clippy::unwrap_used)]
+use std::time::{Duration, Instant};
+
+use base::jobs::{Need, Pool};
+use base::table::Id;
+use world::map::crew::Crew;
+use world::worlds::{Eye, Ground, Here, Placed, Stand, Which, World, Worlds};
+
+/// Beats, till it is so; a minute at most.
+fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
+    let from = Instant::now();
+    while !so(worlds) {
+        assert!(from.elapsed() < Duration::from_secs(60), "it never came");
+        worlds.beat(eyes, pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Points of land `step` m apart, `side` of them a side, round a place, as a world of the game's has them and as the same without its smallest lakes near
+/// (its `meres_` none: its land otherwise the same).
+fn grounds(at: [f64; 2], side: i32, step: f64, pool: &Pool) -> Vec<(Here, Here)> {
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing(at), Need::Ahead, pool).unwrap();
+    until(&mut worlds, &[], pool, |w| w.get(id).unwrap().ready());
+    let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), Stand::Landing(at), Crew(Some(pool)));
+    none.numbers.meres_ = 0.0;
+    let mut ground = Ground::new(96);
+    let mut all = Vec::new();
+    let radius = f64::from(none.numbers.R_);
+    for j in 0..side {
+        for i in 0..side {
+            let (x, z) = (f64::from(i - side / 2) * step / radius, f64::from(j - side / 2) * step / radius);
+            let l = (1.0 + x * x + z * z).sqrt();
+            let d = [x / l, 1.0 / l, z / l];
+            let eye = Eye { at: none.globe.to_map(d), high: 0.0, reach: 0.4 };
+            until(&mut worlds, &[(id, eye)], pool, |w| {
+                let world = w.get(id).unwrap();
+                ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+            });
+            let world = worlds.get(id).unwrap();
+            let now = ground.here(world.placed().unwrap(), d);
+            assert!(ground.hold(&none, d, |k| world.squares.get(k)));
+            all.push((now, ground.here(&none, d)));
+        }
+    }
+    all
+}
+
+/// In world 3000's lake district at 53 N, 38 W (the ice's, its share of lake 0.12: its smallest lakes 150 to 300 m from their middle to their shore, which
+/// no level of its map draws), points 50 m apart over 3 km: some lie in water where the same world without them has none, as much of them as its share
+/// gives on the mean, and each lake's water is flat: its points that touch one another have its surface within a few centimetres.
+#[test]
+fn a_lake_district_s_smallest_lakes_are_flat_water_near() {
+    const SIDE: i32 = 61;
+    let pool = Pool::for_this_computer();
+    let all = grounds([53.0, -38.0], SIDE, 50.0, &pool);
+    let wet: Vec<bool> = all.iter().map(|(a, b)| a.water > 0.05 && b.water <= 0.0).collect();
+    let count = wet.iter().filter(|w| **w).count();
+    // (Each lake: its points that touch, one after another.)
+    let mut seen = vec![false; wet.len()];
+    let (mut lakes, mut worst) = (0, 0f64);
+    for start in 0..wet.len() {
+        if !wet[start] || seen[start] {
+            continue;
+        }
+        lakes += 1;
+        let (mut low, mut high) = (f64::MAX, f64::MIN);
+        let mut todo = vec![start];
+        seen[start] = true;
+        while let Some(k) = todo.pop() {
+            let top = all[k].0.bed + all[k].0.water;
+            (low, high) = (low.min(top), high.max(top));
+            let (i, j) = (k as i32 % SIDE, k as i32 / SIDE);
+            for (a, b) in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)] {
+                let n = (b * SIDE + a) as usize;
+                if a >= 0 && b >= 0 && a < SIDE && b < SIDE && wet[n] && !seen[n] {
+                    seen[n] = true;
+                    todo.push(n);
+                }
+            }
+        }
+        worst = worst.max(high - low);
+    }
+    let share = count as f64 / all.len() as f64;
+    println!("of {} points, {count} in its smallest lakes ({:.1} %), {lakes} lakes, their surfaces within {:.3} m", all.len(), 100.0 * share, worst);
+    assert!(lakes >= 2 && share > 0.005 && share < 0.15, "not its share of lake");
+    assert!(worst < 0.05, "a lake not flat");
+}

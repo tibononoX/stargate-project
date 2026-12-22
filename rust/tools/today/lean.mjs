@@ -132,6 +132,25 @@ const HIGH = [
   // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
   ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
   ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
+  // (9b, q: a lake district's smallest lakes drawn near, the land's own (world/rules/meres.wgsl): their district's share and kind read with the map's
+  // water, each found by its lattice in landAt, its hills calmed round it, its ground and its water laid in; where a piece is too coarse to hold them,
+  // their share of the near land's paint, as the far land's (world/rules/meresPaint.wgsl). Without world_.meres_, today's land and paint.)
+  ['//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world\n'],
+  ['//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, sums, world\n',
+   '//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world\n'],
+  ['  var w: Water_ = noWater();\n  met_ = false;\n', '  var w: Water_ = noWater();\n  met_ = false;\n  meresCleared(rivers);\n'],
+  ['      calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;\n    }\n', '      calm += by * (v.z - 64.0 * floor(v.z / 64.0)) / 63.0;\n    }\n    meresRead(rivers, b, o, by, v.z);\n'],
+  ['  shallowsLow_ = low;\n', '  shallowsLow_ = low;\n  mereAt(d, own, water, px, level, gate);\n'],
+  ['  let hills: vec2f = hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks);\n', '  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));\n'],
+  ['  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);\n',
+   '  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);\n  h = mereGround(h);\n  let mereBy_: f32 = mereShore(h);\n'],
+  ['  h += bumped(over) * banks.w * even_', '  h += bumped(over) * mereBy_ * banks.w * even_'],
+  ['* clamp(over / 2.0, 0.0, 1.0) * banks.w * smoothstep(20.0, 50.0, gate);\n', '* clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);\n'],
+  ['  let wet: vec4f = waterOn(water, h, lies, px, fr.u_high);\n', '  let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));\n'],
+  ['//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround\n',
+   '//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint\n'],
+  ['    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n', '    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n  if (waterKept()) {\n    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));\n    lit = mix(lit, dryLit_, meresK_);\n  }\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

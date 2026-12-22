@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world
+//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, relief, shallows, sums, world
 
 fn climateKept(k: vec2u) -> vec2f {
   return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
@@ -263,6 +263,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastShape = shapeFrom(sum / 6.0, low);
   glacierDeep_ = sum / 6.0;
   shallowsLow_ = low;
+  mereAt(d, own, water, px, level, gate);
   lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
   let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));
   // (Each noise kept whole down to some two of the piece's spacings, gone by about a half: GEOMETRY. Faded as a pixel is, from four and a half and
@@ -282,23 +283,25 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
   let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
-  let hills: vec2f = hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks);
+  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));
   var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
+  h = mereGround(h);
+  let mereBy_: f32 = mereShore(h);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   let fine: f32 = fineOf(own, g);
   h += (fireThick_ + pooled(px)) * off_;
-  h += bumped(over) * banks.w * even_ * (fr.u_fine + (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
+  h += bumped(over) * mereBy_ * banks.w * even_ * (fr.u_fine + (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
-  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * banks.w * smoothstep(20.0, 50.0, gate);
+  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
   h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);
-  let wet: vec4f = waterOn(water, h, lies, px, fr.u_high);
+  let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));
   // (A river's, told from a lake's by the least of its share: RIVER_TOLD.)
   lastWater = vec4f(wet.z, 0.023622047244094488 * wet.w, water.a.z, max(water.a.w, bedGravel(water)));
   mapGravel_ = water.a.w;
