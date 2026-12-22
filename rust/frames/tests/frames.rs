@@ -322,7 +322,7 @@ fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tile
     assert_eq!(keys(TILE_KEYS), ["Click, Ctrl + Click", "Shift + Click", "Ctrl + Shift + Click", "Double click", "Esc"]);
     assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
     assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
-    assert!(HELP.about.len() < 300, "two lines at most");
+    assert!(HELP.about.len() < 200, "two lines at most, as the Ascended Editor's Helpbook holds them");
     assert!(HELP.part("Folder").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
 }
 

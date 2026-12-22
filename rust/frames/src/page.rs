@@ -4,8 +4,8 @@
 use ui::help::{Key, Page, Part, Verb};
 
 pub const HELP: Page = Page {
-    about: "A video's frames as tiles, to find a shot of the show quickly; the show's resources, pictures tagged by subject for the work to \
-            come. ffmpeg reads the video where it lies (any codec); nothing leaves this computer.",
+    about: "A video's frames as tiles, to find a shot of the show quickly, and the show's resources: pictures tagged by subject. ffmpeg \
+            reads any codec; nothing leaves this computer.",
     parts: &[
         Part { name: "Spacing", does: "Which frames become tiles. Each shot: the first frame after each cut, by ffmpeg's scene score of every frame." },
         Part {
