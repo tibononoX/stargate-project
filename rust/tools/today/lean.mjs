@@ -80,6 +80,14 @@ const HIGH = [
   ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
+  // (9b, k's rest: the far land's borders graded over a pixel or two, as the near land's: what its covers' field, its height and its roughness change
+  // across a pixel, told where the near land works them out at every pixel, before the far land's branch (fromHigh.wgsl farCoverWide, farRoughWide, farSteepWide).)
+  ['  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n', '  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n  farCoverWide(field);\n'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n}', '  lines_ = linesAt(q, v_at.y, n);\n  farRoughWide(q);\n}'],
+  ['+ farRough(d, px);\n  // (Its lines', '+ farRough(d, px);\n  farLinesBy(px);\n  // (Its lines'],
+  ['  n = g_n;\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_', '  n = g_n;\n  farSteepWide(n);\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_'],
+  ['max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(', 'max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep('],
+  ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

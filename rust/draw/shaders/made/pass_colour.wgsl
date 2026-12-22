@@ -16,6 +16,7 @@ fn main_() {
   let mesh: vec3f = n;
   // (Its slopes' normal, G's.)
   n = g_n;
+  farSteepWide(n);
   let mapRead: bool = false;
   var d_: vec3f = vec3f(0.0, 1.0, 0.0);
   var m_: vec4f = vec4f(0.0);

@@ -372,10 +372,92 @@ fn linesRise(today: f32, px: f32, mountains: f32) -> f32 {
   return min(today, riseWithin(px, mountains) / max(0.5 * px, 1.0));
 }
 
-// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel.
+// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel; drawn live, across a pixel (`farLinesBy`).
 fn linesWide(today: f32) -> f32 {
-  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+  if (fr.u_globe.w < 1.5) {
     return today;
   }
+  if (bakeWide_ < 0.5) {
+    // (The far land drawn live: as wide again as their warmth changes across a pixel, k's rest.)
+    return select(length(vec2f(today, farLineW_)), today, farLineW_ <= 0.0);
+  }
   return length(vec2f(today, texelSummer_));
+}
+
+// The far land's borders graded over a pixel or two, as the near land's are (9b, k's rest; the owner's picture from 400 km, 2026-12-21: "stair-stepped
+// borders between snow, woods and grass"), behind the same switch. The far land (globe.wgsl groundAt) widened its covers' borders and its snow, ice and
+// bare rock lines by a guess of how much a pixel so wide holds (0.6 of a margin per 1,500 m of a pixel; half a pixel's rise along its slope, 0.004 degC
+// a m): what makes them changes three to five times as much across a pixel (from 400 km, some 320 m: its height along its slope, 0.0065 degC a m, its
+// covers' field of 3 km and 900 m cells, its roughness of 900 m), and they were drawn a pixel hard, broken into specks and islands, the field's cells'
+// edges showing as square notches some 3 km wide. The near land takes how much they change across a pixel itself (`fwidth`: ground.wgsl coversHere,
+// linesAt's `tone`). The far land is drawn in a branch, where a pixel's neighbours are not worked out; but the near land's covers and lines are worked
+// out at every pixel first, of the same field and the same roughness (the far's lost as a pixel grows too wide for them): what those change across a
+// pixel is told there, and what its height changes is its slope times the pixel (`farRise`). The far
+// land's borders are as wide again as all that, in quadrature with its own guess. Where no near land is worked out first (the planet's ball in the sky,
+// the bake), none: `farLive_`.
+var<private> farLive_: bool = false;
+var<private> farFieldW_: f32 = 0.0;
+var<private> farRoughW_: vec3f = vec3f(0.0);
+var<private> farLineW_: f32 = 0.0;
+
+// What the covers' field changes across a pixel, in their margins.
+fn farCoverWide(field: f32) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farLive_ = true;
+  farFieldW_ = fwidthFine(field);
+}
+
+// What the roughness's three parts change across a pixel.
+fn farRoughWide(q: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farRoughW_ = vec3f(fwidthFine(lookAt_(15, LOOK15_, q, 45)), fwidthFine(lookAt_(16, LOOK16_, q, 46)), fwidthFine(farRough(nearWay_, 0.0)));
+}
+
+// What its slopes' steepness (the up of the slopes' normal, as the far land is given it) changes across a pixel: its bare rock on what is too steep for soil
+// was a line 0.04 of it wide, where it changes by some 0.1 across a pixel in mountains from 400 km.
+var<private> farSteepW_: f32 = 0.0;
+
+fn farSteepWide(n: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farSteepW_ = fwidthFine(n.y);
+}
+
+// So much of the far land too steep for soil, by how far past bare rock's slope it is (today: 0.02 either way).
+fn farSteep(over: f32) -> f32 {
+  let e: f32 = select(0.02, length(vec2f(0.02, farSteepW_)), farLive_);
+  return smoothstep(-e, e, over);
+}
+
+// A cover's border in the far land (s: farBorders'), as wide again as what its covers go by changes across a pixel: the field, as far as it is not lost,
+// and its warmth, by its summer (1.5 degC a margin) or by how wet it is, which goes by its warmth too (cover.ts: the log of its rain over its dry edge, 0.18 a
+// margin: as much as 5.5 margins a degC where that edge is low, in the cold), whichever goes faster, at most 3 margins a degC.
+fn farBordersBy(s: f32, px: f32, warm: f32, term: f32) -> f32 {
+  if (!farLive_) {
+    return s;
+  }
+  let edge: f32 = 0.02 * warm + term;
+  let wet: f32 = select(0.0, 0.02 / max(edge, 0.02) / 0.1823, edge > 0.02);
+  let w: f32 = (1.0 - smoothstep(600.0, 2000.0, px)) * farFieldW_ + farRise(px) * min(3.0, max(1.0 / 1.5, wet));
+  return sqrt(s * s + w * w);
+}
+
+// What the far land's warmth changes across a pixel so wide by its height, degC: its slope (wetTan_, as groundAt tells it) times the pixel, 1.8 times
+// (fwidth of the warmth itself over that, measured at the owner's place from 400 km: 2.0 on the median straight down in the far corners, 1.3 looking 30
+// degrees down; its relief finer than its slopes' normal, and fwidth's sum of the two ways).
+fn farRise(px: f32) -> f32 {
+  return 1.8 * fr.u_land.z * min(wetTan_, 3.0) * px;
+}
+
+// The far land's lines' width for a pixel so wide, degC: their warmth's change across it, by its height and its roughness as far as it is seen.
+fn farLinesBy(px: f32) {
+  if (!farLive_) {
+    return;
+  }
+  farLineW_ = farRise(px) + 0.006 * (260.0 * (1.0 - lost(px, 900.0)) * farRoughW_.x + 120.0 * (1.0 - lost(px, 230.0)) * farRoughW_.y + (1.0 - lost(px, 6500.0)) * farRoughW_.z);
 }

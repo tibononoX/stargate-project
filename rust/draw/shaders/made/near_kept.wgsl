@@ -18,6 +18,7 @@ fn main_() {
   // (What the land is, rock or soil by how steep: by its mesh's slopes, as it was; the finer ones light it only.)
   let mesh: vec3f = n;
   n = g_n;
+  farSteepWide(n);
   let mapRead: bool = false;
   var d_: vec3f = vec3f(0.0, 1.0, 0.0);
   var m_: vec4f = vec4f(0.0);
