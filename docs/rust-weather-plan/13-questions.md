@@ -17,9 +17,10 @@ Each has the plan's advice first.
    game's pace, 60 times life, until it takes up the clock the owner asked for on 2026-12-17; the weather follows whichever.) **Advice: true to life.** Or a
    weather that runs faster than the day? And at the fastest paces, clouds racing as in a time-lapse, or forming and melting in place? **Advice: racing as far as
    the smoothing keeps up (some 10 to 30 times life, to be found), then forming and melting in place.**
-4. **When, against the Rust plan.** Weather 1 to 3 (the door, the model, the map; some 12 to 21 h guessed, 3 to 6 at the pace so far) draw nothing new but the
-   sky's fog, dust and overcast, now from the model, the grass's wind and the sea's glint, and can go now, beside phase 9, in a worktree of their own, merged with
-   the owner's OK as phases 7 and 8 were. The drawing (weather 4 on) wants linear light (phase 10): in the present 8-bit picture a sky of soft clouds
+4. **When, against the Rust plan.** Weather 1 to 3 with 1b and 2b (the door, the climate under the weather, the model, the Earth check, the map; some 25 to 41 h
+   guessed, 7 to 11 at the pace so far) draw nothing new but the sky's fog, dust and overcast, now from the model, the grass's wind and the sea's glint, 1b moving
+   every world's covers a little through the evaporation. They can go now, beside phase 9, in a worktree of their own, merged with the owner's OK as phases 7 and 8
+   were; 1b and 2b once the climate's Earth check is merged and their records have the owner's leave. The drawing (weather 4 on) wants linear light (phase 10): in the present 8-bit picture a sky of soft clouds
    shows bands. **Advice: the model now; the drawing after phase 10**, or before it with the clouds in 16-bit pictures laid in with a dither, if the owner wants
    clouds sooner.
 5. **How crisp near clouds may be.** The rules settle the rest (the Witness-like look; LOOK_RULES' "flat, crisp, one coherent art style"; no light from
@@ -50,6 +51,20 @@ Each has the plan's advice first.
     at the shore, though its waves would stand up to 9 m. **Advice: keep the rule**; a parallax for the near swell later, within it, if the owner wants one.
 14. **Some phases side by side.** CLAUDE.md asks one phase at a time. Once weather 3 is done, the wind (9) and the fog (11) touch other files than the clouds (4 to
     6) and could go in sessions of their own beside them. **Advice: in order**, unless the owner wants the weather sooner.
+15. **The weather checked against the Earth** ([part 16](16-the-weather-against-the-earth.md)), as weather 2b after the model: three runs (on the Earth's own climate,
+    on our map of the Earth, against its own map), scored on storm tracks, blocks, cloud by month and kind, monsoons, how often and how hard it rains, the day's
+    rain, tropical cyclones and the spread from year to year; the later phases adding lightning, snow, wind and fog. Starship Simulator's "within 10 %" was not
+    found in its makers' writing, and no game publishes such a check of its weather. **Advice: yes; each statistic held to what its record can say** (its own
+    spread from year to year, widened where records disagree), **and at least to what climate models reach** where the record says less; never a flat 10 %.
+16. **The records**, each needing the owner's leave by name, source, size and licence (part 16's table). **Advice**: NCEP R1, GPCP, IBTrACS, ISCCP-H, LIS/OTD,
+    Rutgers' snow and SCOW, fetched by a script, their small derived copies (some 0.5 MB in all) in the repository with their credits; Warren and Hahn's maps,
+    CRU TS, HadISD, GHCN-Daily beyond the United States and the WMO normals kept outside it until their licences are clear; ERA5 only if the owner wants a
+    Copernicus account of their own.
+17. **The climate map's new fields** (weather 1b, [part 15](15-the-weather-on-the-climate-map.md)): wind speed, cloud by layer in place of the map's one cloud, the
+    storm belts' strength by season, each sea cell's cyclone potential, thunderstorm potential, the day's swing and damp, made in the map so the climate's check
+    scores them. The new cloud moves every world's evaporation, water and covers a little. **Advice: yes** (CLAUDE.md lets the worlds' land move).
+18. **A slow mode from year to year** (an El Niño of each world's own). Without one, a world's years differ by its weather alone: on the Earth the North Atlantic's
+    spread passes and the North Pacific's and the tropics' fall short. **Advice: not now**; those tests marked as expected failures, a slow mode later if wanted.
 
 ## Decided here (the owner may say otherwise)
 
@@ -72,3 +87,11 @@ Each has the plan's advice first.
 - **Drops only on real glass** (the jumper's canopy, a visor), never on a lens: the game is never photographic.
 - **Bows, halos, glories and coronas from the world's own matter**, by the angle from each bright body, never placed by hand.
 - **Nothing copied from the 2D game**: its weather looked at for the idea only.
+- **The weather's means are the climate map's**: it has no climate of its own, and a field it lacks is made in the map ([part 15](15-the-weather-on-the-climate-map.md)).
+- **Each of the map's moments read as its three-month season**, as the climate's Earth check reads it; the weather adds no lag of its own (agreed with that check,
+  2026-12-22), and two harmonics carry the year between them.
+- **The rings follow the map's storm belt** through the year, their count fixed once a world.
+- **Lows carry a depth**, and the model a sea-level pressure: one tracker, one blocking index and one front finder, written in Rust, run on the game and the
+  records alike ([part 16](16-the-weather-against-the-earth.md)).
+- **The table of quantiles pooled by place in the circulation**, its error measured before any score is read.
+- **Tuned on the Earth's own climate only** (run A), with held-out halves and a log of each constant and what fitted it; no constant keyed to a place.
