@@ -1,4 +1,4 @@
-//! Patches of the world's own woods near its gate, for the Tree viewer's view (as the web's tree maker shows "a patch of forest"; the Rust game
+//! Patches of the world's own woods near its gate, for the Nature Viewer's view (as the web's tree maker shows "a patch of forest"; the Rust game
 //! stands its woods on the world's map, so a patch is one of its own, stood by the game's rule): its trees counted on its tiles round the gate,
 //! the thickest places first, each far enough from the others. Pure, for the pool.
 use world::moment::Chart;

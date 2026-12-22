@@ -1,7 +1,7 @@
 # The Ascended Editor, part 04: the phases
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). One phase at a time, each shown to the owner and agreed before the next (CLAUDE.md); a phase marked done
-here when it is. The program is part 02, its tabs part 03, the Tree viewer part 01. Built on `rust-conversion`: the world left at a switch kept and drawn beside
+here when it is. The program is part 02, its tabs part 03, the Nature Viewer (the Tree viewer) part 01. Built on `rust-conversion`: the world left at a switch kept and drawn beside
 (`c3138be6`: `Others.left`, `Making::keep`, which a world opened in place builds on), its culling test passing (`5e65aea6`), its runner quoting a `--who` with
 spaces (`bbed9989`). ~: unsure.
 
@@ -67,7 +67,9 @@ game reads the controllers whatever has the focus (both move while both are open
 **Cost** ~: the game's crates some 620 lines, half moved; AE some 1,100 (the host 300, the view and its overlays 350, the tabs and their fixed layout 150, the
 Helpbook 150, the status strip 100, the rest 50); the tests some 300. Two to three sessions.
 
-## A2. The Tree viewer (part 01)
+## A2. The Tree viewer (part 01), the Nature Viewer since 2026-12-22
+
+Its grass's page (part 01 §10) built on 2026-12-22 on the plant maker's branch, after the grass's slice 1: a viewer's page, not A5's family tab.
 
 Right after A1 (W11: "right now"): it needs A1's view, its `Tab` door and its Helpbook; its world is the one AE runs (`--world`, where it was, or through the gate).
 

@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
+use rules::vec3::{cross3, dot3, sub3, unit3};
 use winit::keyboard::KeyCode;
 use world::moment::gate_foot::GateFoot;
 use world::moment::{At, Chart};
@@ -23,7 +24,8 @@ const ARROWS: f64 = 1.2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aim {
-    /// The spot looked at on the gate's chart, m; how high over its ground; round it (0: from its south), radians; how far down one looks; how far off.
+    /// The spot looked at on the orbit's chart (the gate's, or one laid where it was sent: `Orbit::sent`), m; how high over its ground; round it
+    /// (0: from its south), radians; how far down one looks; how far off.
     pub at: [f64; 2],
     pub high: f64,
     pub round: f64,
@@ -38,6 +40,9 @@ pub struct Orbit {
     /// A button held over the view: the mouse turns it.
     pub turning: bool,
     held: HashSet<KeyCode>,
+    /// The chart its spot is on: the gate's, or one laid at a place far off (the Nature Viewer's grass, where a kind grows), on which a few
+    /// metres are as they are on the ground; never the gate's chart stretched thousands of km away.
+    chart: Chart,
     reader: Option<GateFoot>,
     /// The ground under the spot, m over the gate's ground, as last read.
     ground: f64,
@@ -46,11 +51,29 @@ pub struct Orbit {
 
 impl Orbit {
     pub fn new(asked: Aim) -> Orbit {
-        Orbit { asked, now: asked, turning: false, held: HashSet::new(), reader: None, ground: 0.0, last: Instant::now() }
+        Orbit { asked, now: asked, turning: false, held: HashSet::new(), chart: Chart::default(), reader: None, ground: 0.0, last: Instant::now() }
     }
     /// Gone to at once, not followed: a new spot.
     pub fn jump(&mut self, to: Aim) {
         (self.asked, self.now) = (to, to);
+    }
+    /// Sent to a place of the planet (`way`, its unit way from its middle) at once, its spot there: on a chart laid there, its axes the gate's
+    /// carried there.
+    pub fn sent(&mut self, way: [f64; 3], to: Aim) {
+        let way = unit3(way);
+        let right = Chart::default().frame(way)[0];
+        let back = unit3(cross3(right, way));
+        self.chart = Chart { turn: [cross3(way, back), way, back], at_gate: false };
+        self.jump(to);
+    }
+    /// Back on the gate's chart, for a spot given on it (the trees' patches): at once if it was far off.
+    pub fn home(&mut self, to: Aim) {
+        if self.chart == Chart::default() {
+            self.asked = to;
+        } else {
+            self.chart = Chart::default();
+            self.jump(to);
+        }
     }
     pub fn turn(&mut self, [x, y]: [f64; 2]) {
         self.asked.round -= x * TURN;
@@ -99,8 +122,11 @@ impl Orbit {
         (n.high, n.round, n.lift) = (ease(n.high, a.high), ease(n.round, a.round), ease(n.lift, a.lift));
         n.far = (n.far.ln() + (a.far.ln() - n.far.ln()) * k).exp();
         let n = *n;
+        let (chart, radius) = (self.chart, flown.over.place().globe.radius);
+        // (The ground read on the gate's chart, where its reader has it.)
+        let gate = |p: [f64; 2]| if chart == Chart::default() { p } else { Chart::default().flat(chart.way(p, radius), radius) };
         let reader = self.reader.get_or_insert_with(|| GateFoot::new(flown.over.place()));
-        if let Some(g) = crate::stood::land_at(flown, reader, n.at) {
+        if let Some(g) = crate::stood::land_at(flown, reader, gate(n.at)) {
             self.ground = g;
         }
         let middle = [n.at[0], self.ground + n.high, n.at[1]];
@@ -109,14 +135,23 @@ impl Orbit {
         let [x, z] = [middle[0] + s * lc * n.far, middle[2] + c * lc * n.far];
         let mut y = middle[1] + ls * n.far;
         let mut pitch = n.lift;
-        if let Some(under) = crate::stood::land_at(flown, reader, [x, z])
+        if let Some(under) = crate::stood::land_at(flown, reader, gate([x, z]))
             && y < under + EYE
         {
             y = under + EYE;
             pitch = (y - middle[1]).atan2(lc * n.far);
         }
-        flown.at = At::on_chart(&Chart::default(), [x, z], y, n.round, pitch, flown.over.place().globe.radius);
+        let eye = chart.way([x, z], radius);
+        flown.at = At::on_chart(&chart, [x, z], y, toward(&flown.over.under.chart, eye, chart.way(n.at, radius)), pitch, radius);
     }
+}
+
+/// The turn that looks from `eye` to `spot` (unit ways from the planet's middle), as `At::yaw` is read: on `chart`'s frame there (the world's,
+/// which the eye's turn is told on). On the chart the orbit's spot is on, the turn round it.
+fn toward(chart: &Chart, eye: [f64; 3], spot: [f64; 3]) -> f64 {
+    let [right, _, back] = chart.frame(eye);
+    let to = sub3(spot, eye);
+    (-dot3(to, right)).atan2(-dot3(to, back))
 }
 
 impl View {

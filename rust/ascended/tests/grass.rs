@@ -1,0 +1,55 @@
+//! The Nature Viewer's grass page shows the world's own kinds as the game makes them, tries their numbers and saves nothing (the owner,
+//! 2026-12-22: "I want a tool to explore grass variation, make it part of the tree viewer, that we can rename "Nature Viewer" from now on").
+#![allow(clippy::unwrap_used)]
+use ascended::families::grass::GENES;
+use ascended::families::sown::block;
+use base::bytemuck::{Zeroable, bytes_of};
+use forms::grass::genes::ROWS;
+use world::given::World_;
+
+/// In the view, one kind alone: every cover's first slot it at every summer, the others empty, it under every wood; a kind's rows as tried
+/// written over its own, the other kinds' kept; nothing asked, the world's own block whole.
+#[test]
+fn the_view_shows_a_kind_alone_or_as_tried() {
+    let mut own = World_::zeroed();
+    for (i, v) in own.grassKinds_.iter_mut().enumerate() {
+        v.x = i as f32;
+    }
+    for v in &mut own.grassSlots_ {
+        (v.x, v.y, v.z, v.w) = (2.0, 0.5, 10.0, 20.0);
+    }
+    let w = block(own, &[(3, [[9.0; 4]; ROWS])], Some(3));
+    for (i, v) in w.grassKinds_.iter().enumerate() {
+        let tried = (3 * ROWS..4 * ROWS).contains(&i);
+        assert_eq!(v.x, if tried { 9.0 } else { i as f32 }, "row {i}");
+    }
+    for (s, v) in w.grassSlots_.iter().enumerate() {
+        let want = if s % 4 == 0 { [4.0, 1.0, -100.0, 100.0] } else { [0.0; 4] };
+        assert_eq!([v.x, v.y, v.z, v.w], want, "slot {s}");
+    }
+    assert!(w.grassShade_.iter().all(|v| [v.x, v.y, v.z, v.w] == [4.0; 4]), "it under every wood");
+    assert_eq!(bytes_of(&block(own, &[], None)), bytes_of(&own), "nothing asked: its own whole");
+}
+
+/// Every number the page tries is one of the kind's own, once, and moving it moves that number alone; each of a world's kinds has it within
+/// the range its bar spans.
+#[test]
+fn every_grass_number_tried_is_its_own() {
+    let pool = base::jobs::Pool::for_this_computer();
+    let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(3000)).unwrap());
+    let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
+    let kinds = mapped.grass().expect("World 3000 grows grass").kinds;
+    assert!(!kinds.is_empty());
+    for g in &kinds {
+        for (name, of, range) in GENES {
+            let mut moved = *g;
+            let [lo, hi] = range(g);
+            let own = *of(&mut moved);
+            assert!(own >= lo - 1e-9 && own <= hi + 1e-9, "{name}: {own} out of {lo} to {hi}");
+            *of(&mut moved) += 1.0;
+            let others = GENES.iter().filter(|(n, _, _)| *n != name).all(|(_, o, _)| *o(&mut moved) == *o(&mut { *g }));
+            assert!(moved != *g && others, "{name}: it alone moved");
+            assert_eq!(GENES.iter().filter(|(n, _, _)| *n == name).count(), 1, "{name} once");
+        }
+    }
+}

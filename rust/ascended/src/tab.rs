@@ -39,6 +39,8 @@ pub struct Host<'a> {
 pub trait Tab: Sized {
     /// Its tab's title, its line in the Windows menu, its Helpbook page's title.
     const NAME: &'static str;
+    /// The names it had before, by which a layout or a state kept then still finds it (the Nature Viewer's "Tree viewer").
+    const WAS: &'static [&'static str] = &[];
     const GROUP: Group;
     /// Its Helpbook page: what it is for in two lines, its parts, its keys.
     const HELP: ui::help::Page;
@@ -72,8 +74,9 @@ macro_rules! tabs {
             pub fn name(self) -> &'static str { match self { $(Which::$name => <$ty as $crate::tab::Tab>::NAME),* } }
             pub fn group(self) -> $crate::tab::Group { match self { $(Which::$name => <$ty as $crate::tab::Tab>::GROUP),* } }
             pub fn help(self) -> ui::help::Page { match self { $(Which::$name => <$ty as $crate::tab::Tab>::HELP),* } }
-            /// The tab named so (as `name` writes it), if there is one.
-            pub fn named(name: &str) -> Option<Which> { Which::ALL.iter().copied().find(|w| w.name() == name) }
+            /// The tab named so (as `name` writes it, or as it was named before: `Tab::WAS`), if there is one.
+            pub fn named(name: &str) -> Option<Which> { Which::ALL.iter().copied().find(|w| w.name() == name || w.was().contains(&name)) }
+            pub fn was(self) -> &'static [&'static str] { match self { $(Which::$name => <$ty as $crate::tab::Tab>::WAS),* } }
             pub fn open(self, host: &mut $crate::tab::Host<'_>, kept: Option<&serde_json::Value>) -> Open {
                 match self { $(Which::$name => Open::$name(<$ty as $crate::tab::Tab>::opened(host, kept))),* }
             }

@@ -18,7 +18,7 @@ rust/ascended/
   src/dock.rs               the layout: fixed in A1 and A2, docked from A3; the only file that names the docking library
   src/editor/, helpbook.rs  the Editor's tabs: View, Worlds, Light and layers; the Helpbook (W5), made from each tab's page
   src/saved.rs, family.rs   Saved, a thing at a time; the families' shared frame (both with grass, A5)
-  src/families/trees/       the Tree viewer (A2)
+  src/families/trees/       the Nature Viewer (A2); its grass's page families/grass.rs
   src/families/<family>.rs  grass, cacti, bamboo, mushrooms, stones, bushes, small, vines: each with its slice
   src/tools/                frames.rs, the frame tiles' adapter, some 30 lines (their code stays in rust/frames/); <tool>/, a tool that lives only in AE
   tests/tabs.rs             what every tab keeps (§2), over `Which::ALL`; tests/<family>.rs, each family's own

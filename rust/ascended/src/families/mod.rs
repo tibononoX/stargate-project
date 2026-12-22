@@ -1,3 +1,5 @@
-//! The families' tabs, each with the plant maker's slice that builds it in the game; the trees first.
+//! The families' tabs, each with the plant maker's slice that builds it in the game: the Nature Viewer, its trees and its grass.
+pub mod grass;
 pub mod patch;
+pub mod sown;
 pub mod trees;

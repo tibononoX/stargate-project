@@ -161,7 +161,7 @@ impl Program {
         }
         self.synced(events)?;
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
-        // (The Tree viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
+        // (The Nature Viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
         if views.wanted {
             views.wanted = false;
             let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
@@ -170,7 +170,7 @@ impl Program {
             match View::open(&s.card, &self.o.pool, (&told, &self.o.root), (size, s.config.format), Some(at)) {
                 Ok(v) => views.trees = Some(v),
                 Err(e) => {
-                    self.o.reports.failed(&format!("the Tree viewer's view: {e}"));
+                    self.o.reports.failed(&format!("the Nature Viewer's view: {e}"));
                     views.shown = Shown::World;
                 }
             }

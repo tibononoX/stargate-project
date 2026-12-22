@@ -32,8 +32,10 @@ pub struct View {
     pub held: Held,
     pub(crate) grounds: Skyward,
     pub screened: Screened,
-    /// A tab's trees stood in it (the Tree viewer's).
+    /// A tab's trees stood in it (the Nature Viewer's).
     pub stood: crate::stood::Stood,
+    /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
+    pub sown: crate::families::sown::Sown,
     /// A viewer's: its eye turned round a spot.
     pub orbit: Option<crate::orbit::Orbit>,
     /// egui's ids of its two pictures.
@@ -102,6 +104,7 @@ impl View {
             grounds: Skyward::default(),
             screened,
             stood: Default::default(),
+            sown: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
             heard,
@@ -128,6 +131,7 @@ impl View {
         self.scene = self.flown.again(card, pool, (size, format), desk::open::trust(card, by, &root.join("cache")))?;
         self.screened.lost();
         self.stood.again();
+        self.sown.again();
         (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
         Ok(())
     }
@@ -170,9 +174,10 @@ impl View {
             self.held.pads.clear();
         }
         self.stood.beat(card, &mut self.scene, &mut self.flown);
+        self.sown.beat(card, &mut self.scene);
         if let Some(o) = &mut self.orbit {
             if let Some(framed) = self.stood.framing.take() {
-                o.asked = framed;
+                o.home(framed);
             }
             o.place(&mut self.flown);
         }

@@ -8,7 +8,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | Part | What it holds | Lines |
 |---|---|---|
 | This page | What the owner chose, where we stand, the design and the phases in short, what is still open, what comes with it | |
-| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Tree viewer**: the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests | 132 |
+| [01](ascended-editor-plan/01-the-tree-viewer.md) | **The Nature Viewer** (the Tree viewer till 2026-12-22): the web's Tree maker as a list only, control by control; what Rust has and `forms` lacks; its own view of the world (W15), a patch of its woods, its trees stood in a glade by the forest, the person by them, the view turned round them, their shadows and year; growing on the pool; before and now; day one, later, never; its tests; its grass's page (§10) | 152 |
 | [02](ascended-editor-plan/02-the-program.md) | **The program**: a crate of its own running the game through `desk`; the doors to add, each with its phase; a planet opened like a cell; flying first, F6 on foot; the view by the game's passes, the game's overlays on it (the address book, the aim, the compass, the seated hints), the controllers; what is heard; its light, the layers, the lamp; a fixed layout, then windows docked, snapped and taken out; its look, the Helpbook, the "?", the hints; the laws | 199 |
 | [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
 | [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Tree viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 179 |
@@ -83,7 +83,7 @@ lent to the painter and shown in a tab, lit and heard as in the game, the game's
 layers (sets of the frame's programs) go off and on; a lamp takes the sun's place by the frame's numbers alone, never in a shader's text. A planet is opened in place
 from a list of worlds, as the gate's trip opens one: no frame waits. **Windows**: a fixed layout first (the View and a column), then tabs docked, snapped and taken
 out into windows of their own; one egui context and one painter for all, in the gate room's look. **Tabs** are one `enum`, a line a tab: the Editor's (View, Worlds,
-Light and layers, Helpbook), the families' (the Tree viewer, then each plant family with its slice), the Tools' (the frame tiles first). **Help**: the Helpbook, a
+Light and layers, Helpbook), the families' (the Nature Viewer, then each plant family with its slice), the Tools' (the frame tiles first). **Help**: the Helpbook, a
 window like the others, and a "?" shown while hovered. **Saved** writes one thing alone (`rust/saved/<family>/<thing>.json`); the Tree viewer saves nothing.
 
 ## The phases in short
@@ -91,7 +91,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | | What | Done when |
 |---|---|---|
 | A1 | The program: the doors its view needs; AE's window and its view, the game's picture with its overlays, heard as the game, flying first, F6 on foot, the controllers; tabs in a fixed layout, the Helpbook and the "?" | AE's view is the game's picture; on foot the DHD is dialled and the gate crossed in it |
-| A2 | The Tree viewer (part 01), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
+| A2 | The Tree viewer (part 01; the Nature Viewer since 2026-12-22, its grass's page built the same day), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
 | A3 | Worlds opened in place; tabs docked by the library chosen (Q1); our frame; windows taken out | any world opens in place; tabs snap, are kept, taken out and put back |
 | A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way |
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |

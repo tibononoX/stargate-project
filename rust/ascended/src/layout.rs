@@ -152,12 +152,14 @@ impl Layout {
         crate::strip::ui(ui, strip, host.views.seen());
     }
 
-    /// A tab shut: what it keeps kept, all it made let go of; the Tree viewer's own view with it.
+    /// A tab shut: what it keeps kept, all it made let go of; the Nature Viewer's own view with it.
     fn shut(&mut self, which: Which, host: &mut Host<'_>) {
         if let Some(k) = self.open.iter().position(|o| o.which() == which) {
             let o = self.open.swap_remove(k);
             if let Some(kept) = o.kept() {
                 self.kept.insert(which.name().to_string(), kept);
+                // (Under its name alone from now on: not again under one it had before.)
+                which.was().iter().for_each(|w| _ = self.kept.remove(*w));
             }
         }
         if which == Which::Trees {
@@ -194,7 +196,7 @@ impl Layout {
                             if w != Which::Helpbook {
                                 self.front = w;
                             }
-                            // (The Tree viewer's own view comes with it.)
+                            // (The Nature Viewer's own view comes with it.)
                             if w == Which::Trees {
                                 host.views.want_trees();
                             }
@@ -212,6 +214,7 @@ impl Layout {
         for o in &self.open {
             if let Some(k) = o.kept() {
                 all.insert(o.which().name().to_string(), k);
+                o.which().was().iter().for_each(|w| _ = all.remove(*w));
             }
         }
         all
@@ -238,7 +241,9 @@ fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &s
         Some(k) => k,
         None => {
             *made += 1;
-            open.push(which.open(host, kept.get(which.name())));
+            // (Kept under its name, or under one it had before: `Tab::WAS`.)
+            let had = std::iter::once(which.name()).chain(which.was().iter().copied()).find_map(|n| kept.get(n));
+            open.push(which.open(host, had));
             open.len() - 1
         }
     };
