@@ -330,7 +330,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
   let surface: f32 = w.x + fr.u_land.x;
   let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
-  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
+  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);

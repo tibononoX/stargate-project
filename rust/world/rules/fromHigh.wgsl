@@ -348,11 +348,19 @@ fn riseWithin(px: f32, mountains: f32) -> f32 {
 }
 
 // A coast's width, m (today: by the pixel's width), by its land's rise there and how hilly it is so high over its sea (surface.ts `shore`).
-fn shoreWide(today: f32, px: f32, mountains: f32, hilledHere: f32) -> f32 {
-  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+// Drawn live (9b, y; the owner, 2026-12-22, of a bay from 2,800 km down to 378: "the closer LODs are fine but furthest ones are too off"): today's
+// width grew with the pixel, 0.5 % of it on a plain (8 m from 1,500 km, 16 m from 3,000), and a bay or a shelf a few metres deep was drawn half
+// land from afar, sea from nearer. As wide as its land rises across half a pixel, by its slope (up: its normal's), never wider than today's.
+fn shoreWide(today: f32, px: f32, mountains: f32, hilledHere: f32, up: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
     return today;
   }
-  return length(vec2f(0.2 + 0.5 * riseWithin(px, mountains) * max(0.04, hilledHere), texelSea_));
+  let flat: f32 = 0.2 + 0.5 * riseWithin(px, mountains) * max(0.04, hilledHere);
+  if (bakeWide_ < 0.5) {
+    let tan_: f32 = sqrt(max(0.0, 1.0 - up * up)) / max(up, 0.05);
+    return min(today, length(vec2f(flat, 0.5 * tan_ * px)));
+  }
+  return length(vec2f(flat, texelSea_));
 }
 
 // A lake's shore, m.

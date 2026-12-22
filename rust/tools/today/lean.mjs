@@ -132,6 +132,13 @@ const HIGH = [
   // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
   ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
   ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
+  // (9b, y: the far air's picture summed down to each of its heights. Its distances begin at the eye's height over its highest layer, so that a low
+  // layer's nearest are nearer than straight down to it: their sums ended so far over it, without its lowest and haziest kilometres, and the land
+  // under the eye was read from them: the sea there a dark disc as wide as the eye was high, which went over the coasts as one came down.)
+  ['\n  airPlaced_ = true;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(),',
+   '\n  airPlaced_ = true;\n  let reach_: f32 = select(off, max(off, y - high), fr.u_globe.w >= 1.5) / world_.R_;\n  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, reach_), reach_, tableSteps(),'],
+  // (9b, y: the far land's coast drawn live as wide as its land rises across half a pixel, by its slope: fromHigh.wgsl shoreWide.)
+  ['m.w * fr.u_land.y, hilled(m.x))), 1.0 - smoothstep(', 'm.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep('],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
