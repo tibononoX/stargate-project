@@ -147,7 +147,16 @@ pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
 /// trunk's 1.4 m, 11 cm of it).
 pub fn round_post(x: f64, z: f64, r: f64, foot: f64) -> Solid {
     let top = foot.max(0.0) + 99.0;
-    Solid { top0: top, top1: top, ..round_solid(x, z, r / cos(core::f64::consts::PI / 8.0)) }
+    Solid { top0: top, top1: top, ..round_solid(x, z, round_out(r)) }
+}
+/// The box round the post `round_post` makes of a circle of `r` m at `x`, `z` (x0, x1, z0, z1): what a post kept is known again by.
+pub fn post_around(x: f64, z: f64, r: f64) -> [f64; 4] {
+    let r = round_out(r);
+    [x - r, x + r, z - r, z + r]
+}
+/// How far its eight sides' corners are from its middle, for them to go round a circle of `r` m.
+fn round_out(r: f64) -> f64 {
+    r / cos(core::f64::consts::PI / 8.0)
 }
 /// What of a gate stops whoever walks, on its own chart (x to its right, z towards who faces it; today's `CameraTrial.tsx` `BUILT`, `SHUT`): the
 /// ring's two feet where it goes into the ground, its DHD (where Play in 3D has it: `forms::dhd::told::SPOT`) a post as wide as its base, and, while
