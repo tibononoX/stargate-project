@@ -1,6 +1,6 @@
 //! uses: hud
 
-// A mark's four corners on the window, then put back where their way from the eye meets the pane's plane: their depth that of the glass there, their
+// A mark's four corners on the window (a triangle's third twice), then put back where their way from the eye meets the pane's plane: their depth that of the glass there, their
 // place on the glass's reckoning (the even-odd test of `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
 @vertex
 fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> HudSeen {
@@ -23,9 +23,12 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     let base = select(m0.xy - t * past, m0.zw + t * past, end);
     px = base + way / max(dot(way, n), 0.5) * mix(-reach, reach, s.y);
     local = vec2f(dot(px - m0.xy, n), dot(px - m0.xy, t));
-  } else {
+  } else if (m3.x < 1.5) {
     px = m0.xy + s * m0.zw;
     local = m1.xy + s * m0.zw;
+  } else {
+    px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
+    local = vec2f(0.0);
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);
   let n = cross(hud.across.xyz, hud.up.xyz);

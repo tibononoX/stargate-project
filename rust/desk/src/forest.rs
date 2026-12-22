@@ -202,6 +202,14 @@ impl Forest {
     pub fn things(&self) -> &crate::lying::Lying {
         &self.things
     }
+    /// The trees standing near, by their tile (its woods' near tiles); the model of one of its pool once grown, and how thick its trunk is at its
+    /// foot (its radius, m at its size 1): for the jumper's HUD.
+    pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
+        self.woods.tiles()
+    }
+    pub fn model(&self, tree: usize) -> Option<(&crate::pool::Model, f64)> {
+        self.grown.model(tree).map(|(_, m)| (m, world::woods::trunk_of(self.grown.feet(), tree)))
+    }
     /// The trunks of its trees standing within `reach` m of a place of the chart, for whoever walks (today's `glTrial.ts` `near`, its woods'
     /// part): each told `put` as a round post, where it stands, as thick as it is at its foot, and its foot's height; as its model is drawn,
     /// once it is grown; till then as today's has it (`trunk_of`). Today's numbers have an ancient tree's or a relic's half as thick as its model

@@ -1,5 +1,5 @@
-//! The jumper's HUD on the card (rust/docs/systems/the-jumpers-hud.md): the marks desk laid out this frame, each a line or a letter off the letters'
-//! picture, drawn by a pass of its own onto the view once all else is (`pass/hud.wgsl`): on the pane's plane at its depth, so that what is nearer than the
+//! The jumper's HUD on the card (rust/docs/systems/the-jumpers-hud.md): the marks desk laid out this frame, each a line, a letter off the letters'
+//! picture or a filled triangle, drawn by a pass of its own onto the view once all else is (`pass/hud.wgsl`): on the pane's plane at its depth, so that what is nearer than the
 //! glass hides it, and cut where the glass ends.
 use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
@@ -10,7 +10,7 @@ pub const MARKS: &str = "hudMarks";
 pub const GLASS: &str = "hudGlass";
 pub const LETTERS: &str = "u_hudLetters";
 /// So many marks at the most; so many corners of the glass's outline.
-pub const MOST: usize = 4096;
+pub const MOST: usize = 8192;
 pub const CORNERS: usize = 128;
 
 /// What its pass is told each frame (`hud.wgsl`): the window, px; a pixel's way from the eye a pixel off the middle (one over the focal length); how
@@ -32,9 +32,9 @@ pub struct Block {
 }
 
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,
-/// and whether its ends are soft (1) or meet the next line's (0); a letter: its box (corner and size, px), then its corner in the letters' picture. Then
-/// its colour, premultiplied; then its kind (0 a line, 1 a letter), how dark its edge is, and a line's way square to it at each end (radians: its corners'
-/// mitre, where it meets the next).
+/// and whether its ends are soft (1) or meet the next line's (0); a letter: its box (corner and size, px), then its corner in the letters' picture; a
+/// triangle: two corners, then the third. Then its colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle), how dark its edge is, and a
+/// line's way square to it at each end (radians: its corners' mitre, where it meets the next).
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]

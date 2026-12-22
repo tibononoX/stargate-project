@@ -1,0 +1,299 @@
+//! The HUD's relief in hover (rust/docs/systems/the-jumpers-hud.md, phase 3): what it knows of the land under the jumper, kept from frame to frame on a
+//! grid fixed to the land. Its ground's heights, a few points a frame, nearest first; what stands there (`hud_stands.rs`), a share a frame, the tallest
+//! of each cell; whether the jumper may set down where it is. Drawn by `hud_holo.rs`.
+use world::moment::Chart;
+use world::worlds::Which;
+
+use crate::hud_stands::{Room, SHARES, Stands};
+
+/// The plate's radii (m): the least that is so many times the jumper's radio height.
+pub const RADII: [f64; 5] = [25.0, 50.0, 100.0, 200.0, 400.0];
+const PER_HEIGHT: f64 = 5.0;
+/// The grid's cells across the block's half side; how many it reads round the spot, as far as the block's corners.
+pub const CELLS: i64 = 8;
+const REACH: i64 = 13;
+/// Its slots along a side: a cell's slot is its place on the land modulo so many, more than the cells it reads across.
+const SIDE: usize = 28;
+/// How many of the grid's points are read a frame.
+pub const READS: usize = 32;
+/// Too steep to set down: a slope over 15°, rise over run (a guess: the jumper has no rule for it yet).
+pub const STEEP: f64 = 0.267_949_192;
+
+/// Whether the jumper may set down where it is: clear, or refused by what (the word its form was told with, or the land's own: too steep, the sea).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Landing {
+    Clear,
+    Refused(&'static str),
+}
+
+/// What is kept from frame to frame: each slot the cell it holds (its place over the cell's size, on the chart), its ground's height there (m over the
+/// gate's ground, raised to the sea) and whether it is the sea; the tallest thing standing in each slot's cell, and in which cell; what the grid is of
+/// (its world, its chart, its radius's place in `RADII`); what of the things' last shares stood in the jumper's room, and how many shares were told.
+pub struct Relief {
+    slots: [Option<([i64; 2], f64, bool)>; SIDE * SIDE],
+    stands: [Option<([i64; 2], Stands)>; SIDE * SIDE],
+    pub(crate) of: Option<(Which, Chart, usize)>,
+    in_room: [Option<&'static str>; SHARES],
+    told: usize,
+}
+impl Default for Relief {
+    fn default() -> Relief {
+        Relief { slots: [None; SIDE * SIDE], stands: [None; SIDE * SIDE], of: None, in_room: [None; SHARES], told: 0 }
+    }
+}
+impl Relief {
+    /// The radius's place in `RADII` for a height over the ground (m).
+    pub fn radius_for(high: f64) -> usize {
+        RADII.iter().position(|r| *r >= PER_HEIGHT * high).unwrap_or(RADII.len() - 1)
+    }
+    /// The size of its cells, m.
+    fn size(&self) -> Option<f64> {
+        Some(RADII[self.of?.2] / CELLS as f64)
+    }
+    /// This frame's reads, for the grid of a world, a chart and a radius about a place of the chart (m): at most `READS` of the points it lacks round
+    /// the place read (`read`: its ground's height there and whether it is the sea; none, not there yet), nearest first. How many were tried.
+    pub fn beat(&mut self, of: (Which, Chart, usize), at: [f64; 2], read: &mut dyn FnMut([f64; 2]) -> Option<(f64, bool)>) -> usize {
+        if self.of != Some(of) {
+            self.slots.fill(None);
+            self.stands.fill(None);
+            (self.of, self.in_room, self.told) = (Some(of), [None; SHARES], 0);
+        }
+        let size = RADII[of.2] / CELLS as f64;
+        let middle = [(at[0] / size).round() as i64, (at[1] / size).round() as i64];
+        let mut tried = 0;
+        for ring in 0..=REACH {
+            for k in 0..ring_cells(ring) {
+                let [dx, dz] = ring_cell(ring, k);
+                if dx * dx + dz * dz > REACH * REACH {
+                    continue;
+                }
+                let key = [middle[0] + dx, middle[1] + dz];
+                let slot = slot_of(key);
+                if self.slots[slot].is_some_and(|(k, _, _)| k == key) {
+                    continue;
+                }
+                if tried == READS {
+                    return tried;
+                }
+                tried += 1;
+                if let Some((g, sea)) = read([key[0] as f64 * size, key[1] as f64 * size]) {
+                    self.slots[slot] = Some((key, g, sea));
+                }
+            }
+        }
+        tried
+    }
+    /// How many of its points are read.
+    pub fn held(&self) -> usize {
+        self.slots.iter().flatten().count()
+    }
+    /// The four points round a place of the chart, each's height and whether it is the sea, and how far the place is between them; none, one not read.
+    fn round(&self, p: [f64; 2]) -> Option<([(f64, bool); 4], [f64; 2])> {
+        let size = self.size()?;
+        let (fx, fz) = (p[0] / size, p[1] / size);
+        let (i, j) = (fx.floor() as i64, fz.floor() as i64);
+        let g = |key: [i64; 2]| self.slots[slot_of(key)].filter(|(k, _, _)| *k == key).map(|(_, g, s)| (g, s));
+        Some(([g([i, j])?, g([i + 1, j])?, g([i, j + 1])?, g([i + 1, j + 1])?], [fx - i as f64, fz - j as f64]))
+    }
+    /// The ground's height at a place of the chart (m), from the four points round it; none, one of them not read.
+    pub fn height(&self, p: [f64; 2]) -> Option<f64> {
+        self.ground(p).map(|g| g.0)
+    }
+    /// The same, and whether it is the sea (one of the four is).
+    pub fn ground(&self, p: [f64; 2]) -> Option<(f64, bool)> {
+        let ([(a, x), (b, y), (c, z), (d, w)], [tx, tz]) = self.round(p)?;
+        Some(((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x || y || z || w))
+    }
+    /// Whether a place of the chart is the sea, by the four points round it; none, not read.
+    pub fn wet(&self, p: [f64; 2]) -> Option<bool> {
+        Some(self.round(p)?.0.iter().any(|(_, sea)| *sea))
+    }
+    /// How steep the ground is there, rise over run, over a cell either way; none, not read.
+    pub fn slope(&self, p: [f64; 2]) -> Option<f64> {
+        let e = self.size()?;
+        let dx = self.height([p[0] + e, p[1]])? - self.height([p[0] - e, p[1]])?;
+        let dz = self.height([p[0], p[1] + e])? - self.height([p[0], p[1] - e])?;
+        Some(dx.hypot(dz) / (2.0 * e))
+    }
+    /// Which share of what stands is told this frame.
+    pub fn share(&self) -> usize {
+        self.told % SHARES
+    }
+    /// This frame's share of what stands round (`around` tells each of it): each drawn kept as the tallest of its cell, those standing in the jumper's
+    /// room noted.
+    pub fn stood(&mut self, room: &Room, around: &mut dyn FnMut(&mut dyn FnMut(Stands))) {
+        // (On a grid half as fine as its heights': so many cells across its radius at most, whatever it is.)
+        let Some(size) = self.size().map(|s| 2.0 * s) else { return };
+        let (stands, mut word) = (&mut self.stands, None);
+        around(&mut |s: Stands| {
+            if word.is_none() && room.holds(&s) {
+                word = Some(s.what);
+            }
+            if !s.drawn {
+                return;
+            }
+            let key = [(s.at[0] / size).round() as i64, (s.at[1] / size).round() as i64];
+            let slot = &mut stands[slot_of(key)];
+            if slot.is_none_or(|(k, t)| k != key || t.foot + t.form.top() < s.foot + s.form.top()) {
+                *slot = Some((key, s));
+            }
+        });
+        self.in_room[self.told % SHARES] = word;
+        self.told += 1;
+    }
+    /// How many it keeps, each the tallest of its cell.
+    pub fn kept(&self) -> usize {
+        self.stands.iter().flatten().count()
+    }
+    /// What stands within so far of a place of the chart (m): the tallest of each cell.
+    pub fn stands_near(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
+        self.stands.iter().flatten().map(|(_, s)| s).filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
+    }
+    /// Whether the jumper may set down in its room: refused by what stands in it, the sea under it or its ground too steep; none, not all of it known
+    /// yet (every share told, its ground read).
+    pub fn landing(&self, room: &Room) -> Option<Landing> {
+        if self.told < SHARES {
+            return None;
+        }
+        if let Some(what) = self.in_room.iter().flatten().next() {
+            return Some(Landing::Refused(what));
+        }
+        let (mut wet, mut steep) = (false, false);
+        for q in room.points() {
+            wet |= self.wet(q)?;
+            steep |= self.slope(q)? > STEEP;
+        }
+        Some(if wet {
+            Landing::Refused("WATER")
+        } else if steep {
+            Landing::Refused("TOO STEEP")
+        } else {
+            Landing::Clear
+        })
+    }
+}
+/// How many cells a ring about the middle has, so far out (in cells).
+fn ring_cells(ring: i64) -> i64 {
+    if ring == 0 { 1 } else { 8 * ring }
+}
+/// A ring's cell, by its place round it.
+fn ring_cell(ring: i64, k: i64) -> [i64; 2] {
+    if ring == 0 {
+        return [0, 0];
+    }
+    let side = 2 * ring;
+    let (edge, at) = (k / side, k % side);
+    match edge {
+        0 => [-ring + at, -ring],
+        1 => [ring, -ring + at],
+        2 => [ring - at, ring],
+        _ => [-ring, ring - at],
+    }
+}
+fn slot_of([x, z]: [i64; 2]) -> usize {
+    x.rem_euclid(SIDE as i64) as usize * SIDE + z.rem_euclid(SIDE as i64) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hud_stands::Form;
+
+    fn of(k: usize) -> (Which, Chart, usize) {
+        (Which::gate(3000), Chart::default(), k)
+    }
+    fn tree(at: [f64; 2], middle: f64) -> Stands {
+        Stands { at, foot: 0.0, form: Form::Crown { low: middle - 2.0, high: middle + 2.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true }
+    }
+
+    /// The grid is read so many points a frame, nearest the jumper first, each once while its cell is the same; moved by a cell, only the new points
+    /// are read; another radius reads it again.
+    #[test]
+    fn a_point_is_read_once_nearest_first() {
+        let mut r = Relief::default();
+        let mut asked = Vec::new();
+        let mut read = |c: [f64; 2]| {
+            asked.push(c);
+            Some((0.0, false))
+        };
+        assert_eq!(r.beat(of(0), [0.0, 0.0], &mut read), READS);
+        assert_eq!(asked[0], [0.0, 0.0], "the spot under it first");
+        let far = |c: &[f64; 2]| c[0].abs().max(c[1].abs());
+        assert!(asked.windows(2).all(|w| far(&w[0]) <= far(&w[1])), "nearest first");
+        let mut frames = 1;
+        while r.beat(of(0), [0.0, 0.0], &mut |_| Some((0.0, false))) > 0 {
+            frames += 1;
+        }
+        let whole = r.held();
+        println!("{whole} points in {frames} frames");
+        assert!(whole > 500 && frames < 20, "{whole} points, {frames} frames");
+        // (Moved by a cell: the new edge alone.)
+        let size = RADII[0] / CELLS as f64;
+        let mut more = 0;
+        r.beat(of(0), [size, 0.0], &mut |_| {
+            more += 1;
+            Some((0.0, false))
+        });
+        assert!(more > 0 && more < 30, "{more} read anew after a cell");
+        assert_eq!(r.beat(of(1), [size, 0.0], &mut |_| Some((0.0, false))), READS, "another radius: read again");
+    }
+
+    /// A slope over 15° is too steep to set down, one under it is not; the height between points is theirs, mixed.
+    #[test]
+    fn a_slope_over_fifteen_degrees_is_too_steep() {
+        for (rise, steep) in [(0.2, false), (0.35, true)] {
+            let mut r = Relief::default();
+            while r.beat(of(1), [0.0, 0.0], &mut |c| Some((rise * c[0] + 0.5 * rise * c[1], false))) > 0 {}
+            let s = r.slope([3.0, -2.0]).expect("read");
+            let slope = rise * 1.25f64.sqrt();
+            assert!((s - slope).abs() < 1e-9, "{s} for {slope}");
+            assert_eq!(s > STEEP, steep, "rise {rise}");
+            let h = r.height([3.3, -2.7]).expect("read");
+            assert!((h - rise * (3.3 - 0.5 * 2.7)).abs() < 1e-9, "{h}");
+        }
+    }
+
+    /// What stands is told a share a frame: the tallest of a cell kept; the landing is said only once every share is told and the ground read, refused
+    /// by what stands in the room, by the sea, by a slope; clear else.
+    #[test]
+    fn it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit() {
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let read = |r: &mut Relief, ground: &dyn Fn([f64; 2]) -> (f64, bool)| while r.beat(of(0), [0.0, 0.0], &mut |c| Some(ground(c))) > 0 {};
+        let mut r = Relief::default();
+        read(&mut r, &|_| (0.0, false));
+        // (Two in one cell to its right, one 6 m ahead: ahead is -z.)
+        let things = [tree([12.0, 1.0], 6.0), tree([12.4, 0.6], 9.0), tree([0.5, -6.0], 5.0)];
+        let mut told = 0;
+        for k in 0..SHARES {
+            assert_eq!(r.landing(&room), None, "not all told yet");
+            r.stood(&room, &mut |out| {
+                for (_, t) in things.iter().enumerate().filter(|(i, _)| i % SHARES == k) {
+                    told += 1;
+                    out(*t);
+                }
+            });
+        }
+        assert_eq!(told, 3);
+        let kept: Vec<f64> = r.stands_near([0.0, 0.0], 25.0).map(|s| s.form.top()).collect();
+        assert!(kept.contains(&11.0) && !kept.contains(&8.0) && kept.contains(&7.0), "the tallest of a cell: {kept:?}");
+        assert_eq!(r.landing(&room), Some(Landing::Refused("TREES")), "a tree 6 m ahead, its crown 2 m round and low, its outline 4.6 m ahead");
+        let mut clear = Relief::default();
+        read(&mut clear, &|_| (0.0, false));
+        for _ in 0..SHARES {
+            clear.stood(&room, &mut |out| out(tree([12.0, 1.0], 6.0)));
+        }
+        assert_eq!(clear.landing(&room), Some(Landing::Clear));
+        let mut wet = Relief::default();
+        read(&mut wet, &|c| (0.0, c[0] > 2.0));
+        for _ in 0..SHARES {
+            wet.stood(&room, &mut |_| {});
+        }
+        assert_eq!(wet.landing(&room), Some(Landing::Refused("WATER")));
+        let mut steep = Relief::default();
+        read(&mut steep, &|c| (0.4 * c[1], false));
+        for _ in 0..SHARES {
+            steep.stood(&room, &mut |_| {});
+        }
+        assert_eq!(steep.landing(&room), Some(Landing::Refused("TOO STEEP")));
+    }
+}

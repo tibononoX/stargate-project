@@ -240,6 +240,14 @@ impl Lying {
             }
         }
     }
+    /// Its big things near, by their tile, as they are held: for the jumper's HUD.
+    pub fn big_tiles(&self) -> impl Iterator<Item = (Tile, &[world::strewn::Lying])> {
+        self.big.tiles()
+    }
+    /// A kind's ball at its size 1 (where its middle is over its foot, how far it reaches): for the jumper's HUD.
+    pub fn ball(&self, kind: usize) -> Option<&Ball> {
+        self.balls.get(kind)
+    }
     /// Its big things near, each where it lies on the chart, and its rocks' shapes by form: what whoever walks may meet (`underfoot.rs`).
     pub fn big<'a>(&'a self, p: &'a Placed, chart: &'a Chart) -> (impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))>, &'a crate::quarry::Quarry) {
         (laid(&self.placed[0], &self.big, p, chart), &self.quarry)
