@@ -26,12 +26,12 @@ pub struct Pages {
 }
 impl Pages {
     /// `layers`: as many as are to be held; `fresh`: whether its world has craters to be kept (one without air): its pages are finer, 256 points a side, not 128.
-    /// With them, where there are none yet, a point each in the place of its land's pages baked for afar (`Scene::afar`; made anew with each
-    /// world's land, `Ground::new`).
+    /// With them, where there is no table of them yet, a point each in the place of its land's pages baked for afar (`Scene::afar`; made anew
+    /// with each world's land, `Ground::new`). By the table: a view given empty has a point for every picture bound, those pages' too (`Given::empty`).
     pub fn new(device: &wgpu::Device, data: &mut Data, layers: usize, fresh: bool) -> Pages {
         let (pages, whole) = Pages::made(device, layers, fresh);
         Pages::put(data, whole);
-        if !data.pictures.contains_key(crate::afar::NAMES[0]) {
+        if !data.buffers.contains_key(crate::afar::TABLE) {
             crate::afar::stand_ins(device, data);
         }
         pages

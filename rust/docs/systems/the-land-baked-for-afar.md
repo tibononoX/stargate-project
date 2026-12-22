@@ -71,17 +71,17 @@ shrunk matched the 754 km view. Drawing finely and averaging is what holds, and 
 ## Cost
 
 Some 67 MB of the card's once a page is baked (512 pages, four bytes a point and two, with their half sizes). On the owner's card (RTX 4060 Ti,
-2026-12-22) its bakes take some 2.5 ms a beat on average while pages come in (1,728 ms over 703 beats on the pop flight at 2560 by 1440, 489
-pages wanted at most; 480 ms over 297 beats at 960 by 540), some 9 ns a read; nothing once they are baked. A beat's took 92 ms once, when the land's
-own work before it took 60: the card busy with all else. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of
+2026-12-22) its bakes take some 1.6 to 2.5 ms a beat on average while pages come in (1,158 and 1,728 ms over 703 beats on the pop flight at 2560
+by 1440, 489 pages wanted at most; 480 ms over 297 beats at 960 by 540), 4 ms a beat at most on a quiet card, some 9 ns a read; nothing once they are
+baked. A beat's took 92 ms once, when the land's own work before it took 60: the card busy with all else. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of
 a pop flight; a beat's over 8 ms told in the log, with what it baked.
 
 ## State
 
 Works on world 3000. The owner, shown its bay from 2,800 km baked against the same from 754 km shrunk to its pixels: "that baked version is already
 much more convincing"; of its reefs' turquoise, which the 754 km view shows paler: "turquoise is expected and good as it actually appears at finer
-levels". The pop flight down to the bay and back: nothing pops from the pages; over 300 km 15 frames by 3 to 8 of 255 at 960 by 540 where none did,
-13 by 5 to 14 at 2560 by 1440 (not flown there without the pages), the land's light at its mesh's steps on its now sharp snow (BUGS.md); those by the
-old hand-over to the land drawn live (656 and 521 km) gone with the fourth level. At 2560 by 1440, while its first pages came in, four frames by 11 to
-13 in one place at 2,580 to 2,500 km: not yet looked into. Not yet: the land's light, the relief's slopes, baked too; a season's pages shown at once,
-not come in.
+levels". The pop flight down to the bay and back, against the same without the pages (2560 by 1440): under 300 km the same pops, none of the
+pages'; over 300 km 14 frames where there were none: the land's light at its mesh's steps on its now sharp snow (by 5 to 14 of 255; 3 to 8 at 960 by
+540; BUGS.md), and at 2,580 km a far island's tip, never drawn from there before, coming in with its page (its 0.6 s on the clock, over the flight's
+first frames, slow while it loads, so four frames); those by the old hand-over to the land drawn live (656 and 521 km) gone with the fourth level.
+Not yet: the land's light, the relief's slopes, baked too; a season's pages shown at once, not come in.
