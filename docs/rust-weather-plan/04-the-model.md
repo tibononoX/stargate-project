@@ -23,13 +23,14 @@ storm is the same seen from under it, from 300 km or from orbit. The tiles shape
 - **The weather lives in the world's own time**, physical. **The shared moment is the live clock's** (`sim::clock::DayClock::live`): at 1x the real date, as the
   owner asked on 2026-12-17 (rust-plan [04](../rust-plan/04-the-living-parts.md)); a front then takes a day to pass, as it does. Desk still runs the 2D game's pace
   (its "1x" 60 times life, its 300x 18,000 times: a world-hour in 0.2 s); **weather 1 moves desk onto `DayClock`** if the Rust plan has not by then.
-- **A player who holds the clock, speeds it or picks an hour** is at a moment of their own and sees its weather, theirs alone. Back at 1x they rejoin the live
-  moment without a hop: at the fastest pace while behind it, held while ahead ([part 13](13-questions.md), 12).
+- **No player changes the clock** (the owner, 2026-12-22, [part 13](13-questions.md), 12): 1x is true real time, the baseline, the game's Earth at the Earth's
+  own and every other world following; holding or speeding it is for debugging only ([the backlog](../backlog/03-the-3d-game.md)); the star system map's own time speed is a
+  preview that never moves the world (which moment's weather its worlds show, if any, weather 4 settles). So every player sees the same weather at the same moment, together or apart.
 - **What one sees fall, flicker or gust goes by real seconds** (rust-plan 04: "what flies and falls always goes by real lengths"): drops at their real speed, a
-  gust's rise and fall, a flash's light. Their slots are keyed by the wall clock's milliseconds since 1970, which at 1x is the shared moment: every player at 1x
-  sees the same gust; a player at another pace sees them at their real lengths, alone. The grass's gust phase (`u_wind.w`, the rules' clock today) moves to it.
-- **Cloud shapes drift with the wind in the world's time** as far as the smoothing over frames keeps up (some 10 to 30 times life, to be found); past that the
-  owner chooses ([part 13](13-questions.md), 3): racing as in a time-lapse, or forming and melting in place.
+  gust's rise and fall, a flash's light. Their slots are keyed by the wall clock's milliseconds since 1970, which at 1x is the shared moment: every player
+  sees the same gust; at a debug pace they keep their real lengths. The grass's gust phase (`u_wind.w`, the rules' clock today) moves to it.
+- **Cloud shapes drift with the wind in the world's time** as far as the smoothing over frames keeps up (some 10 to 30 times life, to be found); past that, at
+  the debug clock's fastest paces, they form and melt in place (the owner, 2026-12-22).
 
 ## What scales by the world
 
@@ -186,7 +187,7 @@ front coming", "cumulonimbus to the west"). For the whole world, the map on the 
 
 Any moment costs the same: the systems alive are a bounded set, cells and flashes are hashes, blocks look back at most their longest. At 300 times life a
 world-hour passes in 12 s: the map keeps up (part 05). The ground's memory is the same carried forward or worked anew (part 05). **A forecast comes free**: the
-same function at a later moment.
+same function at a later moment; none for players for now (the owner, 2026-12-22), at most a view of it for development.
 
 ## What it costs (to be measured)
 

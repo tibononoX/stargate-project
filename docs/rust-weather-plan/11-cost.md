@@ -36,9 +36,10 @@ not, unless it pays its way and the frame grows lighter.
   depth picture only when the eye has moved.
 - **The frame grows lighter**: the Rust plan's 9c brings DLSS (every pixel's cost, the clouds' among them, at a smaller size made sharp again) and the quality
   levels the benches set; the weather's own levels follow them.
-- **The cut list** when a view is still over: parts 07, 08 and 09 say what goes first, the look kept longest; never what changes nothing seen (stopping when
-  full, culling by depth and horizon).
-- **A quality setting**, Low to Ultra: the far clouds' rays, their sizes, the light volume, the second octave, the drops' count, the fog cells, the trees' small
+- **The cut list** when a view is still over, a last resort (the owner, 2026-12-22: within the aim, "but don't hold back too much as we'll optimize the rest of
+  the game too to gain frametime"): parts 07, 08 and 09 say what goes first, the look kept longest; never what changes nothing seen (stopping when full, culling
+  by depth and horizon).
+- **A quality setting**, Low to Ultra: the far clouds' rays, their sizes, the light volume, the second octave, the drops' and the debris' count, the fog cells, the trees' small
   sway. **A "fewer flashes" setting**, and the weather's effects on the screen (canopy drops, shimmer, shake) under the comfort slider (rust-plan 09).
 
 ## Memory on the card
@@ -64,4 +65,4 @@ worker before they show; the sound 1 to 5 % of a core (part 10). **Nothing of it
 Each phase times its passes in the game's window, one game at a time (CLAUDE.md): other copies looked for first (their `--who`), timing only once they are
 closed, its own named "…, timing" and closed at once after; the card free (`nvidia-smi`). In the views it touches, and writes them on the status page: the standing,
 1 km, 37 km and orbit views as now, and **new weather views**: under a storm, in fog at dawn, in heavy rain, in a blizzard, flying through a deck at 300 m, a
-descent from orbit through a front, **the woods at night in rain** (the worst). A view over its budget is cut by the list, or said, before the phase ends.
+descent from orbit through a front, **the woods at night in rain** (the worst). A view over its budget is said before the phase ends, and cut by the list only as a last resort.

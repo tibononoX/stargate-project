@@ -39,7 +39,7 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
 - **The wind at a place** is the model's (part 04): its mean and way at 10 m and aloft from the systems and the land, its turbulence by the ground's roughness.
   **Its gusts** are a function of the place and real time (the moment's scale): patches across the wind carried downwind, waves over a field some eight times
   the shear's depth apart, moving at some 1.8 times the wind at the plants' tops [W127]; **each front rising fast and letting go slowly** (LOOK_RULES); the same
-  for every player at 1x.
+  for every player.
 - **Shaped by the land** [M]: faster over ridges and hilltops (some 1.6 times the height over the length for a long ridge), sheltered in the lee and for some 5 to
   10 tree heights behind a wood's edge, channelled along valleys.
 - **The five winds become this one** (part 01): the grass's constant, the sound's `seed % 360`, the sea glint's fixed belts (4, 6 and 10 m/s) and the rules'
@@ -51,16 +51,18 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
   frames is told what moved by itself (one more picture read by `smooth`, `smooth-edges.md`:31), or swaying crowns smear. Their shadows stay as the sun's maps
   drew them (made again only when old, the far one some 2 ms a drawing), near ones shifted by the crown's sway where they are read, if it shows. Far trees lean and pale with a gust (their undersides shown); past where a sway is under half a pixel (0.3 m at some 750 m, 1 m at 2.5 km [D])
   nothing moves.
-- **Water**, with normals and roughness alone (the relief rule): the near sea and the lakes rough by the wind, ripples, then whitecaps (their share of the sea
-  `3.84 × 10⁻⁶ U^3.41`: 0.5 % at 8 m/s, 4 % at 15 [W128]), darker patches under gusts, streaks of foam, spray and spindrift in a gale; **a mirror only in a dead
-  calm**; rain's rings and splashes on lakes, rivers and the sea near, heavy rain dulling the sea's sheen; the surf rising, and a swell reaching a coast a day or two
-  before its storm (a 15 s swell runs some 1,000 km a day [D]). **A storm sea keeps a flat outline** (the relief rule): no swell on the horizon line or
-  the shore, only its surface's light ([part 13](13-questions.md), 13). From orbit, the glint spread by the wind at the sea and dimmed under cloud, whitecaps brightening
-  a stormy sea.
+- **Water is a work of its own**, later (the owner, 2026-12-22: "Waves and water will be a work of its own later on"): the sea's, the lakes' and the rivers' answer to
+  the wind and the rain is drawn there, from the weather's wind and rain: roughness and ripples, whitecaps (their share of the sea `3.84 × 10⁻⁶ U^3.41`: 0.5 % at
+  8 m/s, 4 % at 15 [W128]), foam, spray, rain's rings, the sheen dulled, the surf, a swell reaching a coast a day or two before its storm (a 15 s swell runs some
+  1,000 km a day [D]), a storm sea's outline. The weather moves no mesh of the land or the sea; only the plants bend. The far glint reads the one wind from weather 1, dimmed under the clouds' shade (weather 5).
 - **Dust, sand and snow lifted** past their thresholds (sand some 5 to 7 m/s at 10 m [M]; dry snow 4 to 11, wet 7 to 14 [W133, M]): drifting below the eye, blowing
   above it [W26]; streaming ankle-high over loose ground in the gusts.
-- **The body**: wind on the jumper and the walker is the sim's to work out (law 5), the same for all, its turbulence from the same field; a question
-  ([part 13](13-questions.md), 6).
+- **Debris** where the look needs it (the owner, 2026-12-22): what the place's own plants shed and its ground holds loose, by its cover and season (none off
+  bare rock, dry leaves in an autumn wood), raised where the wind passes its threshold (dust and loose litter from some 5.5 m/s, twigs broken off from 17.2
+  [W48]), carried and set down by the gusts' own field, thinned with distance; heard where it strikes (part 10). The 2D game's storm debris gave the idea; none
+  of its kinds, numbers or lists are carried over.
+- **The body**: wind on the jumper and the walker is the sim's to work out (law 5), the same for all, its turbulence from the same field; later, as weather 15, a phase
+  of its own ([part 13](13-questions.md), 6).
 
 ### 2. What falls
 
@@ -82,7 +84,7 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
 - **None under cover**: a picture of the rain's depth, 512² seen along the rain's way over some 64 m, drawn again when the eye has moved 8 m or the rain's way
   has turned some 5° (as the suns' maps are kept). It starts and stops drops, places splashes, **keeps the ground under trees and roofs dry**, and none falls in
   the jumper's cabin, the gate room or a cave but down its shaft of light; crowns let a share through, and drip big drops after the rain.
-- **Splashes** where drops meet the depth: a small burst on what was hit, rings on water. **Drops on glass only**, never on a lens (never photographic): on the
+- **Splashes** where drops meet the depth: a small burst on what was hit, rings on puddles (on lakes, rivers and the sea, the water's own work). **Drops on glass only**, never on a lens (never photographic): on the
   jumper's canopy, held, merging, running back with the air's speed; none in a vacuum or under cover.
 - **In our frame**: seven programs already blend (the jumper's panes, the gate's lines, the kawoosh's sheet laid in, the shafts); the drops go into a picture of
   their own laid in as the kawoosh's is, and their pixels are marked so the smoothing counts the new frame for more (`smooth-edges.md`:31), or the thin streaks
@@ -103,8 +105,9 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
   cover [W156]. **At every distance**: the far cards, pictures and crowns' colour take it too, or they pop.
 - **Snow on the ground**: the snow season's own, from the weather's falls and melts since it began (part 05), whitening gradually as it falls, drifted in the
   lee. **Hail** lying minutes to an hour, white pellets by parallax.
-- **Rivers and lakes**: after heavy rain the near river rises, browns and runs louder for days (its basin's rain, from the ground's memory); a desert's dry bed
-  runs in a flash flood; lake ice forms from the shores on calm cold nights and thickens with the cold's sum.
+- **Rivers and lakes** are the water's own work too (the owner, 2026-12-22), drawn from the ground's memory (part 05), which the weather keeps: after heavy rain
+  the near river rises, browns and runs louder for days (its basin's rain); a desert's dry bed runs in a flash flood; lake ice forms from the shores on calm cold
+  nights and thickens with the cold's sum.
 - **From orbit**: swaths of fresh snow, the land darker behind a front's rain, from the map.
 
 ## What it costs
@@ -114,12 +117,12 @@ contrast) [D]; at 10 mm/h some 4,200 drops strike a m² a second, 1,300 of them 
 | The wind, read by passes already there; grass and trees bending | 0.1 to 0.2 | 0.1 to 0.2 | 0.1 to 0.2 |
 | Wet ground, puddles, ripples, in the land's passes | 0 | 0.1 to 0.3 | 0.1 to 0.3 |
 | The rain's depth picture, when drawn again | 0 | 0.1 to 0.2 | 0.1 to 0.2 |
-| Near drops and flakes, layers, splashes | 0 | 0.2 to 0.6 | 0.4 to 1 |
+| Near drops and flakes, layers, splashes, debris | 0 | 0.2 to 0.6 | 0.4 to 1 |
 | **In all, on the card** | **0.1 to 0.2 ms** | **0.5 to 1.3** | **0.7 to 1.7** |
 
 From the figures others measured, scaled to the owner's card and its 2.8 times as many pixels [D]; a cloudburst of 270 mm/h would be 1.4 million drops within
 10 m. Some comes back: what rain and snow hide is not drawn (part 09), and under a deck the clouds hide the land (part 07). **What goes first** when over budget:
-drops near (the layers take more), the rain's depth picture at half rate, ripples beyond puddles near, trees' small sway past 50 m.
+drops near (the layers take more), the rain's depth picture at half rate, trees' small sway past 50 m.
 
 ## How it is held
 

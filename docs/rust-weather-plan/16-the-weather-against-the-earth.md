@@ -131,13 +131,13 @@ The first score comes with **weather 2b** ([part 12](12-phases.md)); later phase
 The model has no slow mode: its years differ by its regimes and systems alone, its slowest wave 30 to 60 days; nothing like El Niño. The North Atlantic's and the
 North Pacific's patterns behave as red noise of some 7 to 10 days [W228]; from their shares of forced and of noise, noise alone keeps some 92 % of the North
 Atlantic's year-to-year variance and 47 % of the North Pacific's [D]: the first passes, the second and the tropics fall short. Those are marked as expected
-failures unless the owner wants a slow mode (part 13, 18); the regimes' persistence is held instead (an e-folding of 7 to 10 days), and part 05's "a world's year
+failures, the owner wanting no slow mode for now (part 13, 18); the regimes' persistence is held instead (an e-folding of 7 to 10 days), and part 05's "a world's year
 never the same twice" gets its size.
 
 ## The records, each with the owner's leave
 
 Each asked for first, by name, source, size and licence; small, coarse derived copies kept in the repository where the licence allows, credited in
-`docs/terrain/sources.md` (and on /legal if the game ever ships any), the raw files outside it and fetched by a script, as the climate's check does. None has an OK yet.
+`docs/terrain/sources.md` (and on /legal if the game ever ships any), the raw files outside it and fetched by a script, as the climate's check does. None has an OK yet: none for now, the owner said on 2026-12-22, each to be asked for again when weather 1b or 2b first needs it.
 
 | Record | For | Raw | Licence | A derived copy in the repository |
 |---|---|---|---|---|

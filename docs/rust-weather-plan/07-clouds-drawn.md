@@ -55,7 +55,7 @@ whole; shadowed through a Beer shadow map; far away and from orbit, the same clo
   ray's start jittered by pixel and frame (the reprojection resolves it), steps growing smoothly, a step back when a cloud is first met, every branch of the march
   shading the same surface.
 - **They move only with the wind**: the map's states moved along the wind, never switched or crossfaded (part 05); the shapes slide with the wind at their height.
-  At the fastest paces the owner chooses ([part 13](13-questions.md), 3).
+  At the debug clock's fastest paces they race as far as the smoothing keeps up, then form and melt in place (the owner, 2026-12-22).
 - **Middle clouds** as sheets (altostratus, the sun watery behind it) or heaped in rows and waves (altocumulus); **high clouds** (cirrus, cirrostratus): layers
   without depth, streaked along the wind aloft, with the same light at every distance.
 - **Of the world's own matter**: water droplets and ice, or what its air and cold condense instead ([part 09](09-fog-storms-heat-and-the-gate.md)); each its
@@ -65,7 +65,7 @@ whole; shadowed through a Beer shadow map; far away and from orbit, the same clo
 
 - **Masses lit as a whole**: light, shade and ambient from the smooth profile; the edge noise only carves where the cloud ends (Nubis 2017, 2022). **Soft shading
   inside, crisp silhouettes** ("flat, crisp, one coherent art style", LOOK_RULES): The Witness's uniform masses and soft gradient, its far cut-outs crisp; Sea of
-  Thieves' crisp far edges [W111]; textured by one or two edge octaves, never photographic.
+  Thieves' crisp far edges [W111]; textured by one or two edge octaves out to some 5 km, never photographic (the owner's choice, 2026-12-22).
 - **Warm light, cool shade, from real lights**: the direct light is the star's colour through our air at that height (warm at a low sun); the ambient is the sky's
   own light there (cool, brighter on the tops); a forward lobe gives the silver lining against the sun; the dark-edge term kept low. One or two octaves of the
   light scattered many times (Wrenninge) [W112].
@@ -83,7 +83,7 @@ once.
 | Where | How | Detail | Size, update |
 |---|---|---|---|
 | Inside a cloud and its first 200 m | the march, near part | shape + one or two edge octaves | 640 × 360, every frame (nothing to smear in fast flight) |
-| From 200 m to where a pixel is a quarter of a cumulus (some 350 km at 1440p) | the march, far part, longer steps further (`3 m + 60 m per 16 km`) | edges fading with the pixel's size; shape only past some 50 km | 1280 × 720, one ray in four a frame, rebuilt |
+| From 200 m to where a pixel is a quarter of a cumulus (some 350 km at 1440p) | the march, far part, longer steps further (`3 m + 60 m per 16 km`) | one or two edge octaves out to some 5 km (the owner's choice), fading with the pixel's size; shape only past it | 1280 × 720, one ray in four a frame, rebuilt |
 | Beyond, and all of it from high up | the column as a layer in the air's sum: its light let through `e^(−τ/μ)`, its brightness from a table the near march fills | cover, kind, τ, top | each pixel; also beyond the planet's edge, where tops stand out |
 | High clouds | flat layers, the same light | streaked, wispy | each pixel |
 | A world as a dot, or drawn beside | the clouds' mean in its colour (`PlanetAir.clouds`, `deck`; `Veil`) from its own map | the map's mean | none |
@@ -150,8 +150,8 @@ pixel over a band, through the smoothing, never in one frame.
   clouds' past is traced in full over the last hidden frames (the tunnel hides the loading, LOOK_RULES), so they never settle from noise in view. **No flicker
   flying through**: puffs crossed at 300 m/s would whiten and clear the whole view six times a second; the near cloud's veil is eased by the speed, so the whole
   view never swings faster than the flash rule allows.
-- **Seams with our renderer**: **8-bit toned colour until phase 10**: a sky of soft gradients shows bands; either the clouds wait for linear light, or their own
-  pictures are 16-bit and laid into the 8-bit picture with a dither ([part 13](13-questions.md), 4). **No motion vectors**: the clouds rebuild their own history; the
+- **Seams with our renderer**: **8-bit toned colour until phase 10**: a sky of soft gradients shows bands, so the clouds wait for linear light, as all of the
+  weather does (the owner, 2026-12-22, [part 13](13-questions.md), 4). **No motion vectors**: the clouds rebuild their own history; the
   general smoothing is told which pixels are cloud. **wgpu**: one queue, so no work beside the frame's own as Red Dead did; noise in `rgba8unorm`, buffers in
   `rgba16float` (`rg11b10ufloat` cannot be written everywhere); mip levels made by compute [W116]; the game asks wgpu's default limits but three
   (`draw/src/lib.rs`): four storage pictures a stage, so the clouds' passes are split or the limit raised there; timing inside a pass needs
@@ -172,7 +172,7 @@ pixel over a band, through the smoothing, never in one frame.
 
 Under a deck the march's rays fill and stop soon; a storm's towers and anvils fill much of the sky. The map itself is counted once, in part 05. Some of it comes
 back: above a deck the land under it is not coloured. **What goes first when over budget**, the look kept longest: the second scattering octave and light
-bounced off the ground; shade in the air per pixel (kept in the air's picture); edge noise past 5 km; the light cone (the light volume alone); the far march from
+bounced off the ground; shade in the air per pixel (kept in the air's picture); the light cone (the light volume alone); the far march from
 one ray in 4 to one in 8 a frame; the near march's size inside thick cloud; the most steps. **Never cut**: stopping when the ray is full, the depth's and the
 horizon's culling, light only where there is cloud: they change nothing seen.
 
