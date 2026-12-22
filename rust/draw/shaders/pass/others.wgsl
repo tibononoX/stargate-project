@@ -1,4 +1,4 @@
-//! uses: made/blocks
+//! uses: bound, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
 
 // Another world beside this one's (desk/src/beside.rs): its own scene drew it from the same eye, into its colour and its depth; laid in here
 // where it is nearer than all this one has drawn, before the sky, which is drawn only where nothing is. Its depth is told as this one's is (piece.wgsl
@@ -13,19 +13,80 @@ struct Beside {
   @builtin(frag_depth) deep: f32,
 }
 
+/// The depth's "so near", m (piece.wgsl `NEAREST_`).
+const SO_NEAR: f32 = 0.05;
 /// Its sky's depth, round its land: nearer than nothing, farther than all.
 const AIR_DEEP: f32 = 1e-30;
+
+// This world's own air between the eye and what is drawn beside, `far` away (in this world's radii), laid over it as this world's sky lays it over
+// what shines beyond its air (pass_sky.wgsl, its end: `behind` there its `beyond` as seen): from in the air, the air that way as the sky has it, which
+// ends before any other world; from space, round its ball as `globeOver` lays it, as far as what is beside only (one before its ball none). Far out,
+// where its ball is among the sky's bodies, none (the owner, 2026-12-22: a nearer world's air over a farther body, phase 9a).
+fn airOver(behind: vec3f, d: vec3f, way: vec3f, far: f32) -> vec3f {
+  if (fr.u_globe.y >= 199.0) {
+    return behind;
+  }
+  let up = vec3f(d.x, max(d.y, 0.0), d.z);
+  let through = sunThrough(max(0.0, fr.u_globe.y), d.y);
+  let mist = mistAlong(1.0, 0.0) * vec2f(fr.u_mist.y, fr.u_mist.w) / max(d.y, 0.004);
+  let veiled = exp(-mist.x - mist.y);
+  let mistLight = (fr.u_mistFog * mist.x + fr.u_mistDust * mist.y) / max(mist.x + mist.y, 1e-7) * (1.0 - veiled);
+  var c: vec3f;
+  if (fr.u_skyHdr.x > 0.5) {
+    c = throughAir(behind, through * veiled, asSeen(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz * veiled + mistLight));
+  } else {
+    c = throughAir(behind, mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
+    c = mix(c, asSeen(mistLight / max(1.0 - veiled, 1e-4)), 1.0 - veiled);
+  }
+  if (fr.u_globe.x > 0.0) {
+    c = mix(c, airUpTo(behind, way, far), fr.u_globe.x);
+  }
+  return c;
+}
+
+// As `globeOver` (made/globe) where the way misses its land, its air ending `far` off.
+fn airUpTo(behind: vec3f, d: vec3f, far: f32) -> vec3f {
+  let up = fr.u_frame[1];
+  let o = up * (1.0 + fr.u_globe.y);
+  var air = meets(up, d, fr.u_airs.z);
+  air = vec2f(max(air.x, 0.0), min(air.y, far));
+  let land = meets(up, d, world_.globeUnder_);
+  if (land.x <= land.y && land.x > 0.0) {
+    air.y = min(air.y, land.x);
+  }
+  if (air.x >= air.y) {
+    return behind;
+  }
+  var through: vec3f;
+  var light: vec3f;
+  let mid = clamp(-dot(o, d), air.x, air.y);
+  if (mid - air.x < 1e-7) {
+    airLight(o, d, air.x, air.y, 16, 1.7, &through, &light);
+  } else {
+    var farther: vec3f;
+    var more: vec3f;
+    airLight(o, d, air.x, mid, 12, -1.7, &through, &light);
+    airLight(o, d, mid, air.y, 12, 1.7, &farther, &more);
+    light += through * more;
+    through *= farther;
+  }
+  through = mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
+  return throughAir(behind, through, asSeen(fr.u_globe.z * light));
+}
 
 @fragment
 fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
   let p = vec2i(at.xy);
   let deep = textureLoad(u_otherDeep, p, 0);
-  if (deep > 0.0) {
-    return Beside(textureLoad(u_other, p, 0), deep);
-  }
-  // (Where it drew nothing but its sky: its air, if the way passes through that of one drawn beside; else this one's own sky.)
   let d = normalize(fr.u_way * vec3f(window, 1.0));
   let way = fr.u_frame * vec3f(d.x, d.y, -d.z);
+  if (deep > 0.0) {
+    // (How far along the way: its depth is so near over how far ahead, the way's length so many times that.)
+    let far = SO_NEAR / deep * length(fr.u_way * vec3f(window, 1.0)) / world_.R_;
+    let o = textureLoad(u_other, p, 0);
+    return Beside(vec4f(airOver(o.xyz, d, way, far), o.w), deep);
+  }
+  // (Where it drew nothing but its sky: its air, if the way passes through that of one drawn beside; else this one's own sky.)
   var through = false;
   for (var i: i32 = 0; i < 17; i++) {
     if (i >= fr.u_planetCount) {
@@ -42,5 +103,6 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
   if (!through) {
     discard;
   }
-  return Beside(textureLoad(u_other, p, 0), AIR_DEEP);
+  let o = textureLoad(u_other, p, 0);
+  return Beside(vec4f(airOver(o.xyz, d, way, 1e30), o.w), AIR_DEEP);
 }

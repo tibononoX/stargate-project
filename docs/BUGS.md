@@ -50,6 +50,10 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [x] The Rust game: the Graphics setting "trees (how far)" reaches only the painted crowns (`u_treesTo`); the trees themselves are drawn to 6.5 km at every quality (`desk/src/forest.rs` `REACH`, against `screened.rs`) · *found by reading in the phase 9 mapping, 2026-12-22; the owner: they follow it, Low 3 km, Medium 5, Ultra 8 (plan 06, 9b r); mended the same day*
 - [x] The Rust game's culling guard test (`desk/src/sight.rs` `every_renderer_asks_the_sight`) failing: five of the lines it looks for had moved (the far tiles kept through a re-centre, `by` and `now`), and four passes new in the frame were never named (`sunseen`, `others`, `rays`, `shafts`) · *found by reading by the plant generator's session, 2026-12-22, mended the same day*
 - [x] A planet's night side lit past its day's edge from far off: a wide grey band from its moon, lit patches from 200,000 km (the far air's picture too coarse for a small planet) · *the owner, 2026-12-21, mended the same day*
+- [ ] Seed 107's smallest moon's flight (desk jumper `a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged`) drew the moon beside in 0 beats before the switch while three other sessions' builds and flights ran: its scene not made in time, the switch then a pop; alone, 711 beats. Seen twice (2026-12-21, 2026-12-22) · *2026-12-22*
+- [ ] The Rust game, world 3000 at -45.952,-43.094 by night: at some 1,480 km the whole night side's glow changes at once from brown to purple (`--pops=30 --at=...`, 144 parts by up to 400 of 255 going up) · *found by a helper's pop flight, 2026-12-22, not looked into*
+- [ ] The Rust game, over the gate's clearing at 9 to 32 m: 259 frames of pops, 2,598 parts (`--pops=30`), no pictures kept · *found by a helper's pop flight, 2026-12-22, not looked into*
+- [ ] The Rust game, world 3000 at -45.952,-43.094 from 75 km: one lake frozen on one side of a straight diagonal line and open on the other (lake ice by each piece's depth?) · *found by a helper's pop flight, 2026-12-22*
 
 ## To confirm
 
