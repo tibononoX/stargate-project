@@ -53,6 +53,8 @@ fn grounds(at: [f64; 2], side: i32, step: f64, pool: &Pool) -> Vec<(Here, Here)>
 #[test]
 fn a_lake_district_s_smallest_lakes_are_flat_water_near() {
     const SIDE: i32 = 61;
+    // (Their lattice the map's tiles' own.)
+    assert_eq!(world::numbers::MERES, world::tiles::lists::DISTRICT_SCALES[2]);
     let pool = Pool::for_this_computer();
     let all = grounds([53.0, -38.0], SIDE, 50.0, &pool);
     let wet: Vec<bool> = all.iter().map(|(a, b)| a.water > 0.05 && b.water <= 0.0).collect();

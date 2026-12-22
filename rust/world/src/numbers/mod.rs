@@ -46,9 +46,11 @@ pub const RANGES: f64 = 1500.0;
 pub const GLACIERS: f64 = 300.0;
 /// How deep its warm seas' banks' tops lie at the most under their surface, m (9b, p: world/rules/shallows.wgsl): the Bahamas' banks some 3 to 10 m.
 pub const SHALLOWS: f64 = 9.0;
-/// How many cells of its lake districts' smallest lattice a face's side has (9b, q: world/rules/meres.wgsl), as its map's tiles count them (some 1 km each).
+/// How far apart its lake districts' smallest lakes are, m: the last of the map's tiles' `DISTRICT_SCALES` (held to it: world/tests/meres.rs).
+pub const MERES: f64 = 1000.0;
+/// How many cells of its lake districts' smallest lattice a face's side has (9b, q: world/rules/meres.wgsl), as its map's tiles count them.
 pub fn meres_of(radius: f64) -> f64 {
-    base::sums::round((PI / 2.0) * radius / crate::tiles::lists::DISTRICT_SCALES[2]).max(1.0)
+    base::sums::round((PI / 2.0) * radius / MERES).max(1.0)
 }
 /// How far past its edge a piece's points go by its bend, of a step.
 const BENT: f64 = 1.0 / 1024.0;
