@@ -10,6 +10,8 @@ use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 /// The most other worlds held beside its own, made ahead as a ship nears them: as many as the ship's choice holds (`sim::near`). With two, a
 /// third world near was never made: its choice kept asking, the table full.
 pub const OTHERS: usize = sim::near::HELD_MOST;
+/// The most of them with a scene of their own, drawn beside one's own at once (`ahead.rs`).
+pub const SCENES: usize = sim::near::SCENES_MOST;
 /// A world not there in so long never will be.
 pub const LONG: Duration = Duration::from_secs(60);
 
@@ -35,17 +37,16 @@ impl Made {
         let place = worlds.get(id).and_then(World::placed).ok_or("no world")?.clone();
         Ok((Made { worlds, id, stars }, place))
     }
-    /// Its squares round an eye, and those its pieces wait for; another world's held beside it the same, its land drawn from the same eye
-    /// (`beside.rs`). Both in one: a world whose eye is not told this beat keeps none of its squares round one.
-    pub fn beat(&mut self, on: Eye, waited: &[world::tiles::TileKey], beside: Option<(Id<World>, Eye, &[world::tiles::TileKey])>, pool: &Pool) {
+    /// Its squares round an eye, and those its pieces wait for; other worlds' held beside it the same, their lands drawn from the same eye
+    /// (`beside.rs`), up to `SCENES`. All in one: a world whose eye is not told this beat keeps none of its squares round one.
+    pub fn beat<'a>(&mut self, on: Eye, waited: &[world::tiles::TileKey], beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>, pool: &Pool) {
         self.worlds.also(self.id, waited);
-        match beside {
-            Some((id, there, its)) => {
-                self.worlds.also(id, its);
-                self.worlds.beat(&[(self.id, on), (id, there)], pool);
-            }
-            None => self.worlds.beat(&[(self.id, on)], pool),
+        let (mut eyes, mut n) = ([(self.id, on); 1 + SCENES], 1);
+        for (id, there, its) in beside.take(SCENES) {
+            self.worlds.also(id, its);
+            (eyes[n], n) = ((id, there), n + 1);
         }
+        self.worlds.beat(&eyes[..n], pool);
     }
     /// Another world of its system made ahead, unseen: none where there is no room for one more, or no such world to stand on.
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {

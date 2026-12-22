@@ -1,10 +1,11 @@
-//! Another world's land beside one's own (the plan's phase 9a, step 4; today's heldWorlds.ts `others`): a moon made ahead, airless, near
+//! Other worlds' lands beside one's own (the plan's phase 9a, step 4; today's heldWorlds.ts `others`): a moon or a planet made ahead, near
 //! enough that its relief shows (`sim::near::LAND_PX`), is drawn by its own scene from the same eye, seen from its middle in its land's frame,
-//! and laid into this one's view where it is nearer than all of this one's land (`pass/others.wgsl`), its ball left out of the sky. When its
-//! frame takes the ship (`switching.rs`), that scene, which drew it so the frame before, is the one drawn: the moon does not change at the switch.
+//! and laid into this one's view where it is nearer than all of this one's land (`pass/others.wgsl`), its ball left out of the sky; up to three
+//! at once, each by its own scene. When its frame takes the ship (`switching.rs`), that scene, which drew it so the frame before, is the one
+//! drawn: the moon does not change at the switch.
 use draw::ground::MOST;
 use draw::scene::Scene;
-use sim::near::{LAND_PX, RELIEF};
+use sim::near::{LAND_PX, RELIEF, SCENES_MOST};
 use sim::space::Kind;
 use sim::views::eye_turn;
 use world::moment::{At, Chart, View};
@@ -17,12 +18,27 @@ use crate::flown::{Flown, REACH};
 /// A way or a place, m.
 type V3 = [f64; 3];
 
-/// The world drawn beside: its place on the system's map, its world, the eye over it this beat.
+/// A world drawn beside: its place on the system's map, its world, the eye over it this beat, and over its map for its squares; whether it is
+/// in view (`in_view`), else not drawn.
 #[derive(Clone, Copy, Debug)]
 pub struct Beside {
     pub id: u32,
     pub world: WorldId,
     pub at: At,
+    pub on: Eye,
+    pub shown: bool,
+}
+/// One laid into this world's frame: its place on the system's map, which of those made it is, the size it was drawn at.
+pub type Laid = (u32, u64, [u32; 2]);
+
+/// One more drawn beside by its own scene till out of the view (`Others.stays`): as many as may be drawn beside, and the world left.
+pub(crate) fn stays(stays: &mut Vec<u32>, id: u32) {
+    if stays.capacity() == 0 {
+        stays.reserve(SCENES_MOST + 1);
+    }
+    if !stays.contains(&id) && stays.len() < stays.capacity() {
+        stays.push(id);
+    }
 }
 
 fn dot(a: V3, b: V3) -> f64 {
@@ -52,10 +68,11 @@ pub fn seen_there(at: &At, (chart, r, axes): (&Chart, f64, &[V3; 3]), (middle, c
 }
 
 /// Whether a world's ball (its place on the system's map; so many of its radii off; `per_radian`: the view's px a radian) has its ground kept
-/// as the sky asks for it: the coarse one, and the finer if it is drawn as wide as that is asked from (skyward.rs).
+/// as the sky asks for it: the coarse one, and the finer if it is drawn as wide as that is asked from (skyward.rs); none, if it is drawn too
+/// small to be asked any: a world left far behind, out of the view, is not drawn beside for good.
 fn ball_kept(balls: &[(u32, bool, bool)], id: u32, radii: f64, per_radian: f64) -> bool {
     let across = 2.0 * (1.0 / radii.max(1.0)).asin() * per_radian;
-    balls.iter().any(|&(b, small, fine)| b == id && small && (fine || across < crate::skyward::FINE_FROM))
+    across < crate::skyward::GROUND_FROM || balls.iter().any(|&(b, small, fine)| b == id && small && (fine || across < crate::skyward::FINE_FROM))
 }
 
 /// The way the eye looks, in its land's frame.
@@ -80,55 +97,71 @@ pub fn in_view(at: &At, (chart, r): (&Chart, f64), (middle, reach): (V3, f64), w
 }
 
 impl Flown {
-    /// The world whose land is drawn beside one's own this beat, if any, and the eye over it, for its squares: the nearest moon or planet the
-    /// ship nears whose scene is ready, its relief seen, or the world left at the switch, which its scene drew till then (no pop to its ball); its
-    /// air round it as its own scene draws it (`pass/others.wgsl`); at any height (the owner, 2026-12-22: "Remove that limit completely"; under
-    /// 100 km the sky's bodies are where they are from the ground under the eye: its land is laid in from the eye, the ring of its air told the
-    /// sky from there, as far off as 100 km is from that world, 0.015° from 384,000 km, 0.3° from 20,000). Out of
-    /// the view (`in_view`) it is not drawn, its squares kept round its eye all the same, so that it is
-    /// drawn the beat it comes in. The world left is let go of to its ball once its relief is under half a pixel and the ball's ground is
-    /// kept as the sky asks for it (`ball_kept`; the owner, 2026-12-22: "Full scene only when its relief can be seen"), while it is out of
-    /// the view: a ball and its world's own scene are not lit alike yet (a crescent with air, BUGS.md), so that it changes where none sees it.
-    pub(crate) fn beside_at(&mut self) -> Option<(WorldId, Eye)> {
-        let unseen = self.others.aside.filter(|_| self.others.unseen);
-        (self.others.beside, self.others.unseen, self.others.aside) = (None, false, None);
+    /// The worlds whose lands are drawn beside one's own this beat, up to `SCENES_MOST`, and the eye over each, for its squares: the moons and
+    /// planets the ship nears whose scenes are ready, the nearest first, their relief seen, or drawn beside already, the world left at the switch
+    /// among them (`Others.stays`: no pop to its ball); their air round them as their own scenes draw it (`pass/others.wgsl`); at any height
+    /// (the owner, 2026-12-22: "Remove that limit completely"; under 100 km the sky's bodies are where they are from the ground under the eye:
+    /// its land is laid in from the eye, the ring of its air told the sky from there, as far off as 100 km is from that world, 0.015° from
+    /// 384,000 km, 0.3° from 20,000). Out of the view (`in_view`) one is not drawn, its squares kept round its eye all the same, so that it is
+    /// drawn the beat it comes in. One drawn beside goes back to its ball once its relief is under half a pixel and the ball's ground is kept
+    /// as the sky asks for it (`ball_kept`; the owner, 2026-12-22: "Full scene only when its relief can be seen"), while it is out of the
+    /// view: a ball and its world's own scene are not lit alike yet (a crescent with air, BUGS.md), so that it changes where none sees it.
+    pub(crate) fn beside_at(&mut self) {
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
         let wide = f64::from(self.wide());
         let o = &mut self.others;
-        if let Some(l) = o.left
-            && unseen == Some(l)
-            && o.near.iter().any(|n| n.id == l && n.px < LAND_PX && ball_kept(&o.balls, l, n.near, o.per_radian))
-        {
-            o.left = None;
+        if o.beside.capacity() == 0 {
+            o.beside.reserve(SCENES_MOST);
         }
-        // (Of those, the one whose scene is made: one at a time.)
-        let n = o.near.iter().find(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.left == Some(n.id)) && o.ahead.has(n.id))?;
-        let (id, middle) = (n.id, n.b.at);
-        let a = o.ahead.ready(id)?;
-        let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
-        let at = seen_there(&self.at, (&chart, r, &axes), (middle, &a.over.under.chart, r_there, &axes_there));
-        let high = (at.y - a.over.under.high).max(0.0) / self.finer;
-        let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
-        let shown = in_view(&self.at, (&chart, r), (middle, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);
-        (o.beside, o.unseen, o.aside) = (shown.then_some(Beside { id, world: a.world, at }), !shown, Some(id));
-        Some((a.world, on))
+        let (near, beside, balls, per) = (&o.near, &o.beside, &o.balls, o.per_radian);
+        let unseen = |id: u32| beside.iter().any(|b| b.id == id && !b.shown);
+        o.stays.retain(|&id| !near.iter().any(|n| n.id == id && unseen(id) && n.px < LAND_PX && ball_kept(balls, id, n.near, per)));
+        o.beside.clear();
+        for n in o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
+            let Some(a) = o.ahead.ready(n.id).filter(|_| o.beside.len() < SCENES_MOST) else { continue };
+            let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
+            let at = seen_there(&self.at, (&chart, r, &axes), (n.b.at, &a.over.under.chart, r_there, &axes_there));
+            let high = (at.y - a.over.under.high).max(0.0) / self.finer;
+            let on = Eye { at: a.over.place().globe.to_map(at.up).map(|v| v * (1.0 + at.y / r_there)), high, reach: REACH };
+            let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);
+            o.beside.push(Beside { id: n.id, world: a.world, at, on, shown });
+        }
     }
-    /// That world's land drawn by its own scene this beat (its pieces chosen, its moment told), seen as far aside as this one's next frame, and
-    /// laid into this one's: told to it as that changes.
+    /// Those worlds' lands drawn by their own scenes this beat (their pieces chosen, their moments told), seen as far aside as this one's next
+    /// frame, and laid into this one's: told to it as that changes, the ring of each one's air each beat.
     pub(crate) fn beside_beat(&mut self, card: &Card, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, view: &View) -> Result<(), String> {
-        let drawn = self.others.beside.and_then(|b| self.beside_drawn(card, scene, encoder, view, b));
+        let (mut laid, mut n) = ([None; SCENES_MOST], 0);
+        for k in 0..self.others.beside.len() {
+            let b = self.others.beside[k];
+            if !b.shown {
+                continue;
+            }
+            let drawn = self.beside_drawn(card, scene, encoder, view, b);
+            // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
+            let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.size()).copied());
+            if let Some(l) = drawn {
+                (laid[n], n) = (Some(l), n + 1);
+            }
+        }
         let o = &mut self.others;
-        // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
-        let drawn = drawn.or(o.laid.filter(|l| o.beside.is_some() && l.1 == scene.size()));
-        if drawn != o.laid {
-            let views = drawn.and_then(|_| o.ahead.made()?.scene.as_drawn());
-            scene.beside(&card.device, views)?;
-            o.laid = drawn;
+        for l in laid.iter().flatten() {
+            stays(&mut o.stays, l.0);
+        }
+        if laid != o.laid || !o.bound {
+            let views: Vec<[wgpu::TextureView; 2]> = laid.iter().flatten().filter_map(|l| o.ahead.get(l.0)?.scene.as_drawn()).collect();
+            scene.beside(&card.device, &views)?;
+            (o.laid, o.bound) = (laid, true);
+        }
+        let planets = &self.over.light.hour.planets;
+        let airs = laid.map(|l| l.and_then(|l| planets.iter().position(|p| p.body == Some(l.0 as usize))).map_or(-1, |k| k as i32));
+        if airs != o.airs {
+            scene.beside_airs(&card.queue, airs);
+            o.airs = airs;
         }
         Ok(())
     }
     /// Which of those made was drawn, and at what size; none, if its land or its programs are not there.
-    fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, b: Beside) -> Option<(u64, [u32; 2])> {
+    fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, b: Beside) -> Option<Laid> {
         let a = self.others.ahead.ready(b.id)?;
         let squares = self.made.squares_of(b.world)?;
         let size = scene.size();
@@ -146,30 +179,44 @@ impl Flown {
             return None;
         }
         a.scene.aside_as(scene);
-        a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut self.others.times, card)).then_some((a.count, size))
+        a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut a.times, card)).then_some((b.id, a.count, size))
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
-        self.others.unseen
+        self.others.beside.iter().any(|b| !b.shown)
     }
     /// Whether another world's land was laid into this beat's frame.
     pub fn drawn_beside(&self) -> bool {
-        self.others.laid.is_some()
+        self.others.laid.iter().any(Option::is_some)
     }
-    /// What was sent to the card read back as it comes: its own scene's, and the scene's beside it, which keeps its light and its ground's
+    /// Which worlds' lands were laid into it, by their places on the system's map.
+    pub fn laid_beside(&self) -> impl Iterator<Item = u32> + '_ {
+        self.others.laid.iter().flatten().map(|l| l.0)
+    }
+    /// Which worlds have scenes of their own made, drawn beside or not, by their places on the system's map.
+    pub fn scenes_beside(&self) -> impl Iterator<Item = u32> + '_ {
+        self.others.ahead.held()
+    }
+    /// What was sent to the card read back as it comes: its own scene's, and the scenes' beside it, which keep their light and their grounds'
     /// colours as its own does.
     pub fn sent(&mut self, scene: &mut Scene) {
         scene.sent(&mut self.over.back);
-        if self.others.laid.is_some()
-            && let Some(a) = self.others.ahead.made()
-        {
-            a.scene.sent(&mut a.over.back);
-            crate::window::times_sent(&mut self.others.times);
+        let o = &mut self.others;
+        for l in o.laid.iter().flatten() {
+            if let Some(a) = o.ahead.get_mut(l.0) {
+                a.scene.sent(&mut a.over.back);
+                crate::window::times_sent(&mut a.times);
+            }
         }
     }
-    /// What the scene beside took on the card, ms, the last frame read, while its land is drawn beside.
+    /// What the scenes beside took on the card, ms, each its last frame read, while their lands are drawn beside.
     pub fn beside_took(&self) -> Option<f64> {
-        crate::window::took(&self.others.times).filter(|_| self.drawn_beside())
+        let took = self.others.laid.iter().flatten().filter_map(|l| crate::window::took(&self.others.ahead.get(l.0)?.times));
+        took.reduce(|a, b| a + b)
+    }
+    /// The same, pass by pass, of the scene beside that world (its place on the system's map).
+    pub fn beside_passes(&self, id: u32) -> Option<&[(&'static str, f64)]> {
+        Some(&self.others.ahead.get(id)?.times.as_ref()?.as_ref()?.last)
     }
 }
 
