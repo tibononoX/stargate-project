@@ -107,6 +107,7 @@ In the gate room's look, one column, so it fits a narrow dock column as well as 
 |---|---|
 | The world | the world opened (its name, seed, body) or the Earth, or why it has no trees (no life, no land where trees stand); its 7 numbers (tries under B), under each a line of what it did |
 | Where | its role and that role's climate, or one of the 5 climates, or a place of one's own (6 numbers, tries under B) |
+| By biome | added 2026-12-22 (the owner: "listing you the biomes of the chosen planet and showing the nature of a specific biome when selected"): the world's biomes, the most of its land first; its places, their trees counted, a wood's thickest first; how much a wood, its grass's kinds; the view sent there, done (`families/biomes.rs`) |
 | The trees | species ‹ ›, shown (one, ages, twelve, twelve species), age, which tree ‹ ›, level; the world's trees round the spot kept or cleared |
 | The year | its bar, the season's word, the chart: warmth, rain, leaves |
 | Its numbers | the 23, tries under B, each changed one amber with "Back to its own" |

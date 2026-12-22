@@ -13,7 +13,7 @@ use forms::mesh::packed::Packed;
 use forms::names::Name;
 use forms::place::TreePlace;
 use forms::species::{Genes, Whole};
-use ui::help::{Key, Page, Part, Verb};
+use ui::help::Page;
 use ui::look;
 use world::numbers::trees::WorldTrees;
 
@@ -108,9 +108,10 @@ pub enum Shows {
     Twelve,
     Species,
     Patch,
+    Biome,
 }
 impl Shows {
-    pub const ALL: [Shows; 5] = [Shows::One, Shows::Ages, Shows::Twelve, Shows::Species, Shows::Patch];
+    pub const ALL: [Shows; 6] = [Shows::One, Shows::Ages, Shows::Twelve, Shows::Species, Shows::Patch, Shows::Biome];
     pub fn name(self) -> &'static str {
         match self {
             Shows::One => "One tree",
@@ -118,7 +119,12 @@ impl Shows {
             Shows::Twelve => "Twelve of it",
             Shows::Species => "The world's species",
             Shows::Patch => "A patch of forest",
+            Shows::Biome => "By biome",
         }
+    }
+    /// The world's own, as the game stands them, not rows.
+    pub fn of_the_world(self) -> bool {
+        matches!(self, Shows::Patch | Shows::Biome)
     }
 }
 
@@ -162,6 +168,17 @@ pub struct Trees {
     patches: Vec<([f64; 2], usize)>,
     /// Which of them the view is at.
     patch: usize,
+    /// By biome: the world's biomes (none till they are read), which one, which of its places; when the view was sent there, its hour set
+    /// a moment after.
+    finding: Option<Asked<Vec<crate::families::biomes::Biome>>>,
+    biomes: Option<Vec<crate::families::biomes::Biome>>,
+    biome: usize,
+    place: usize,
+    went: Option<Instant>,
+    /// The biome chosen's places as the view goes to them, each its place in the biome's and its trees (`biomes::standing`), and which
+    /// biome they are of; counted on the pool.
+    standing: Option<(usize, Vec<(usize, usize)>)>,
+    counting_trees: Option<(usize, Asked<Vec<(usize, usize)>>)>,
     species: usize,
     age: usize,
     tree: u32,
@@ -217,7 +234,7 @@ impl Trees {
         let Some(w) = self.want() else { return Vec::new() };
         match self.shows {
             // (A patch's trees are the world's own: the one chosen grown for its facts alone.)
-            Shows::One | Shows::Patch => vec![(0, w)],
+            Shows::One | Shows::Patch | Shows::Biome => vec![(0, w)],
             Shows::Ages => (0..AGES.len()).map(|a| (a, Want { age: a, ..w.clone() })).collect(),
             Shows::Twelve => (0..12u32).map(|k| (k as usize, Want { tree: w.tree.wrapping_add(k), ..w.clone() })).collect(),
             Shows::Species => (0..self.wholes().len().min(crate::stood::SLOTS))
@@ -252,6 +269,7 @@ impl Trees {
             (self.patches, self.counting) = (p, None);
             self.moved();
         }
+        self.biomed(pool, view);
         let chosen = self.chosen();
         let mut k = 0;
         while k < self.asked.len() {
@@ -272,7 +290,7 @@ impl Trees {
         }
         let spot = self.patches.get(self.patch).map_or([0.0, 60.0], |p| p.0);
         view.stood.at(spot);
-        let rows = self.shows != Shows::Patch;
+        let rows = !self.shows.of_the_world();
         view.stood.clear_round(if self.around == 1 && rows { CLEARING } else { 0.0 });
         view.grown = match (rows, self.around) {
             (false, _) => self.grown,
@@ -286,10 +304,17 @@ impl Trees {
         let row = self.row();
         view.stood.stand(&if rows { row.iter().map(|(k, _)| *k).collect() } else { Vec::new() });
         if std::mem::take(&mut self.reframe) {
-            match (rows, &mut view.orbit) {
-                (true, _) => view.stood.reframe(),
-                (false, Some(o)) => o.home(Aim { at: spot, ..IN_PATCH }),
-                (false, None) => {}
+            let gone = self.gone(view);
+            match (rows, self.shows, &mut view.orbit) {
+                (true, ..) => view.stood.reframe(),
+                (false, Shows::Biome, Some(o)) => {
+                    if let Some(way) = gone {
+                        o.sent(way, IN_PATCH);
+                        self.went = Some(Instant::now());
+                    }
+                }
+                (false, _, Some(o)) => o.home(Aim { at: spot, ..IN_PATCH }),
+                (false, _, None) => {}
             }
         }
         // (New asks drop those before: an `Asked` dropped is not begun, or told it is not wanted.)
@@ -311,73 +336,7 @@ impl Tab for Trees {
     const NAME: &'static str = "Nature Viewer";
     const WAS: &'static [&'static str] = &["Tree viewer"];
     const GROUP: Group = Group::Families;
-    const HELP: Page = Page {
-        about: "The world's own trees and grass as the Rust game makes them, in a view of their own, and what a change does to them. A viewer: nothing it does is saved.",
-        parts: &[
-            Part { name: "The world", does: "The world the view runs; its species, one a kind it fills (oak, spruce, palm...), as its numbers choose them." },
-            Part { name: "Species", does: "Which of the world's species: its kind, its seed." },
-            Part { name: "Age", does: "Young, half-grown, grown, old, ancient, dead, ancient dead: the seven ages every tree of the game has." },
-            Part { name: "Tree", does: "Which tree of the species, by its number: each grows its own way from it." },
-            Part {
-                name: "Shown",
-                does: "One tree, its seven ages, twelve of it or each of the world's species, in rows in the middle of the patch (alone, or among the world's trees: Round them); or a patch of the world's woods itself, its trees stood by the game's rule. In the world's light.",
-            },
-            Part {
-                name: "Grown in it",
-                does: "In a patch of forest, which of the world's own grow in the view: its trees, its grass, today's rocks and small plants (to be replaced). Those to come, faint, as each family is made.",
-            },
-            Part {
-                name: "Round them",
-                does: "Round one tree, its ages, twelve of it or the species: nothing but the ground (the rows alone); the world's own trees and things cleared 30 m round them; or standing as the game stands them.",
-            },
-            Part { name: "Patch", does: "Which patch of the world's woods near its gate the view is in: the thickest first, each 160 m from the others at least." },
-            Part {
-                name: "Its year",
-                does: "Where the species chosen grows: its time of year (0 its spring, a quarter its summer), which moves the world's date, the hour kept; its season, its warmth and rain then; its year's warmth, rain and leaves, a line where it is now.",
-            },
-            Part { name: "Its numbers", does: "Its species' numbers, tried from a quarter to four times its own: grown at once, never saved; amber while tried." },
-            Part {
-                name: "Level",
-                does: "How its trees are drawn: each by how far it is, as the game draws them (in full near, at its middle level farther, by its pictures past that, a dot farthest); or all in full, or all at their middle level, however far. The rows' own trees have no pictures: past their middle level they stay at it.",
-            },
-            Part {
-                name: "Its measures",
-                does: "In a patch of forest, how the world's own trees stand in it, as the web's tree maker measured its patch: so many a hectare by their ages; how evenly (Clark and Evans's R: 1 by chance, over 1 apart, under 1 in clumps); so many of 100 under a taller one's crown, or with their crown mostly in another's; their own kind nearest, against chance; each species' count.",
-            },
-            Part {
-                name: "Measured",
-                does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
-            },
-            Part { name: "Page", does: "Its trees or its grass: what the viewer shows and tries, in the same view." },
-            Part {
-                name: "Patch size",
-                does: "How much of the world round the spot its view draws, by how wide it is across: past it, and where its sky would be, a plain backdrop, as the web's tree maker has it; or the whole world, to its horizon.",
-            },
-            Part {
-                name: "Grass: the kind",
-                does: "One of the world's own kinds of grass, made from its places, its seed and its gravity (16 at most): its form, its path, its height, what it was made for and where it grows (each cover by the summers it takes, and under which trees).",
-            },
-            Part {
-                name: "Grass: its pictures",
-                does: "Its 32 far pictures, painted from its numbers and its own seed: a row for each of the four sorts of card, eight of each, coloured as the cards are. Seen far off: how much of its ground's colour and of straw the land shows of it, at three slants, measured on them.",
-            },
-            Part {
-                name: "Grass: where it grows",
-                does: "Places of the world's map where it grows, the middles of its stretches first, some 290 km apart: the view goes there, down in it, at 15:00 there.",
-            },
-            Part { name: "Grass: in the view", does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again." },
-            Part {
-                name: "Grass: its numbers",
-                does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
-            },
-        ],
-        keys: &[
-            Key { key: "Mouse", verb: Verb::Hold, does: "In its view: turn round" },
-            Key { key: "Wheel", verb: Verb::Turn, does: "In its view: nearer, farther" },
-            Key { key: "W A S D", verb: Verb::Press, does: "In its view: move over the ground; the arrows turn" },
-            Key { key: "Back to its own", verb: Verb::Press, does: "Every number tried forgotten" },
-        ],
-    };
+    const HELP: Page = crate::families::nature_help::HELP;
 
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Trees {
         host.views.want_trees();
@@ -394,6 +353,13 @@ impl Tab for Trees {
             counting,
             patches: Vec::new(),
             patch: n("patch") as usize,
+            finding: None,
+            biomes: None,
+            biome: n("biome") as usize,
+            place: n("place") as usize,
+            went: None,
+            standing: None,
+            counting_trees: None,
             species: n("species") as usize,
             age: n("age").min(6) as usize,
             tree: n("tree") as u32,
@@ -418,7 +384,7 @@ impl Tab for Trees {
     fn kept(&self) -> Option<serde_json::Value> {
         let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
         Some(
-            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "page": self.page.name(), "grass": grass, "reach": self.reach, "level": self.level, "open": self.open }),
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "page": self.page.name(), "grass": grass, "reach": self.reach, "level": self.level, "open": self.open }),
         )
     }
 
@@ -432,7 +398,14 @@ impl Tab for Trees {
             view.level = LEVELS[self.level].1;
             self.beat(host.pool, view);
         }
-        if !self.asked.is_empty() || self.changed.is_some() || self.world.is_some() || self.counting.is_some() {
+        if !self.asked.is_empty()
+            || self.changed.is_some()
+            || self.world.is_some()
+            || self.counting.is_some()
+            || self.finding.is_some()
+            || self.counting_trees.is_some()
+            || self.went.is_some()
+        {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
         }
         look::heading(ui, "The world");
@@ -455,7 +428,7 @@ impl Tab for Trees {
         if let Some(view) = &mut host.views.trees {
             self.year_of(ui, view);
         }
-        if let (Shows::Patch, Some(view)) = (self.shows, &host.views.trees) {
+        if let (true, Some(view)) = (self.shows.of_the_world(), &host.views.trees) {
             self.measures(ui, view);
         }
         self.list(ui);
@@ -507,6 +480,7 @@ impl Trees {
         }
         (self.world, self.counting) = Trees::asked(host);
         (self.of, self.trees, self.patches, self.patch, self.species, self.tried, self.year) = (now, None, Vec::new(), 0, 0, None, None);
+        (self.finding, self.biomes, self.biome, self.place, self.standing, self.counting_trees) = (None, None, 0, 0, None, None);
         self.facts.clear();
         self.asked.clear();
         self.reframe = true;
@@ -525,7 +499,7 @@ impl Trees {
             self.shows = Shows::ALL[k];
             self.moved();
         }
-        if self.shows == Shows::Patch {
+        if self.shows.of_the_world() {
             let mut g = self.grown;
             let mut boxes: [(&str, Option<&mut bool>); 10] = [
                 ("Trees", Some(&mut g.trees)),
@@ -543,12 +517,10 @@ impl Trees {
                 self.grown = g;
             }
         }
-        let patches: Vec<String> = self.patches.iter().enumerate().map(|(k, ([x, z], n))| format!("{} · {n} trees, {:.0} m from the gate", k + 1, x.hypot(*z))).collect();
-        if patches.is_empty() {
-            fact(ui, "Patch", if self.counting.is_some() { "counting the woods…" } else { "none near the gate" }, look::SECOND);
-        } else if let Some(k) = pick(ui, ("nature patch", "Patch"), &patches, self.patch.min(patches.len() - 1), Trees::HELP.part("Patch")) {
-            self.patch = k;
-            self.moved();
+        if self.shows == Shows::Biome {
+            self.biome_of(ui);
+        } else {
+            self.patch_of(ui);
         }
         let reaches: Vec<String> = REACHES.iter().map(|r| r.0.to_string()).collect();
         if let Some(k) = pick(ui, ("nature reach", "Patch size"), &reaches, self.reach, Trees::HELP.part("Patch size")) {
@@ -558,13 +530,112 @@ impl Trees {
         if let Some(k) = pick(ui, ("nature level", "Level"), &levels, self.level, Trees::HELP.part("Level")) {
             self.level = k;
         }
-        if self.shows != Shows::Patch {
+        if !self.shows.of_the_world() {
             let around: Vec<String> = AROUND.iter().map(|a| a.to_string()).collect();
             if let Some(k) = pick(ui, ("nature around", "Round them"), &around, self.around, Trees::HELP.part("Round them")) {
                 self.around = k;
                 self.moved();
             }
         }
+    }
+    /// Which patch of the woods near the gate.
+    fn patch_of(&mut self, ui: &mut egui::Ui) {
+        let patches: Vec<String> = self.patches.iter().enumerate().map(|(k, ([x, z], n))| format!("{} · {n} trees, {:.0} m from the gate", k + 1, x.hypot(*z))).collect();
+        if patches.is_empty() {
+            fact(ui, "Patch", if self.counting.is_some() { "counting the woods…" } else { "none near the gate" }, look::SECOND);
+        } else if let Some(k) = pick(ui, ("nature patch", "Patch"), &patches, self.patch.min(patches.len() - 1), Trees::HELP.part("Patch")) {
+            self.patch = k;
+            self.moved();
+        }
+    }
+    /// By biome: which of the world's biomes, which of its places, and what grows in it.
+    fn biome_of(&mut self, ui: &mut egui::Ui) {
+        let Some(biomes) = &self.biomes else {
+            fact(ui, "Biome", "reading the world's map…", look::SECOND);
+            return;
+        };
+        if biomes.is_empty() {
+            fact(ui, "Biome", "none: it has no land", look::SECOND);
+            return;
+        }
+        let names: Vec<String> = biomes.iter().map(|b| format!("{} · {:.1} % of its land", words(&format!("{:?}", b.biome)), 100.0 * b.share)).collect();
+        let b = biomes[self.biome.min(biomes.len() - 1)].clone();
+        if let Some(k) = pick(ui, ("nature biome", "Biome"), &names, self.biome.min(names.len() - 1), Trees::HELP.part("Biome")) {
+            (self.biome, self.place) = (k, 0);
+            self.moved();
+        }
+        match self.standing.as_ref().filter(|s| s.0 == self.biome) {
+            None => fact(ui, "Place", "counting its trees…", look::SECOND),
+            Some((_, standing)) => {
+                let places: Vec<String> = standing
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (at, n))| {
+                        let [lat, lon] = b.places[*at];
+                        format!("{} · {lat:.1}°, {lon:.1}° · {n} trees", k + 1)
+                    })
+                    .collect();
+                if let Some(k) = pick(ui, ("nature biome place", "Place"), &places, self.place.min(places.len().saturating_sub(1)), Trees::HELP.part("Place")) {
+                    self.place = k;
+                    self.moved();
+                }
+            }
+        }
+        let wooded = match b.wooded {
+            w if w >= 1.0 => "a wood".to_string(),
+            w if w > 0.0 => format!("{:.0} % a wood", 100.0 * w),
+            _ => "none stand in it as a wood".to_string(),
+        };
+        fact(ui, "Its trees", &wooded, look::TEXT);
+        let kinds = |k: &[usize]| k.iter().map(|k| (k + 1).to_string()).collect::<Vec<_>>().join(", ");
+        let grass = match (b.grass.is_empty(), b.shade) {
+            (true, None) => "none".to_string(),
+            (false, None) => format!("kinds {}", kinds(&b.grass)),
+            (true, Some(s)) => format!("under its trees {}", s + 1),
+            (false, Some(s)) => format!("kinds {}; under its trees {}", kinds(&b.grass), s + 1),
+        };
+        fact(ui, "Its grass", &grass, look::TEXT);
+    }
+    /// By biome: the world's biomes asked of the pool the first time, taken once read; the view's hour set where it was sent, a moment after.
+    fn biomed(&mut self, pool: &base::jobs::Pool, view: &mut crate::view::View) {
+        if self.shows == Shows::Biome && self.biomes.is_none() && self.finding.is_none() {
+            let p = view.flown.over.place().clone();
+            self.finding = Some(pool.ask(Need::Ahead, move |_| crate::families::biomes::biomes(&p.mapped.map, p.mapped.grass().as_ref(), p.mapped.facts.seed)));
+        }
+        if let Some(a) = &mut self.finding
+            && let State::Done(b) = a.take()
+        {
+            (self.biomes, self.finding) = (Some(b), None);
+        }
+        // (The biome chosen's trees counted round each of its places, once it is read, before the view goes there.)
+        let k = self.biome.min(self.biomes.as_ref().map_or(0, |b| b.len().saturating_sub(1)));
+        if self.shows == Shows::Biome
+            && let Some(b) = self.biomes.as_ref().and_then(|b| b.get(k)).cloned()
+            && self.standing.as_ref().is_none_or(|s| s.0 != k)
+            && self.counting_trees.as_ref().is_none_or(|c| c.0 != k)
+        {
+            let p = view.flown.over.place().clone();
+            self.counting_trees = Some((k, pool.ask(Need::Ahead, move |_| crate::families::biomes::standing(&p, &b))));
+        }
+        if let Some((k, a)) = &mut self.counting_trees
+            && let State::Done(s) = a.take()
+        {
+            (self.standing, self.counting_trees) = (Some((*k, s)), None);
+            self.moved();
+        }
+        if let Some(t) = self.went
+            && t.elapsed() >= crate::families::grass::SETTLED
+        {
+            view.set_hour(crate::families::grass::HOUR);
+            self.went = None;
+        }
+    }
+    /// The place of the biome chosen as a way in the land's frame (as `--at` puts the eye: `families::grass`); none till its biomes are read.
+    fn gone(&self, view: &crate::view::View) -> Option<[f64; 3]> {
+        let (b, (k, standing)) = (self.biomes.as_ref()?, self.standing.as_ref()?);
+        let [lat, lon] = *b.get(*k)?.places.get(standing.get(self.place)?.0)?;
+        let p = view.flown.over.place();
+        Some(p.globe.from_map(world::other_world::way_on_planet(p.mapped.facts.seed, lat, lon)))
     }
 
     /// Which tree: its species, its age, its number.
@@ -649,7 +720,7 @@ impl Trees {
             Shows::Ages => self.age = want.age,
             Shows::Twelve => self.tree = want.tree,
             Shows::Species => (self.species, self.tried) = (want.species, None),
-            Shows::One | Shows::Patch => return,
+            Shows::One | Shows::Patch | Shows::Biome => return,
         }
         self.change();
     }

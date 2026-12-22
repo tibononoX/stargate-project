@@ -1,0 +1,79 @@
+//! The Nature Viewer's Helpbook page and its "?"s (`families::trees`, its tab; `families::grass`, its grass's page): what each of its parts
+//! does, and its keys.
+use ui::help::{Key, Page, Part, Verb};
+
+pub const HELP: Page = Page {
+    about: "The world's own trees and grass as the Rust game makes them, in a view of their own, and what a change does to them. A viewer: nothing it does is saved.",
+    parts: &[
+        Part { name: "The world", does: "The world the view runs; its species, one a kind it fills (oak, spruce, palm...), as its numbers choose them." },
+        Part { name: "Species", does: "Which of the world's species: its kind, its seed." },
+        Part { name: "Age", does: "Young, half-grown, grown, old, ancient, dead, ancient dead: the seven ages every tree of the game has." },
+        Part { name: "Tree", does: "Which tree of the species, by its number: each grows its own way from it." },
+        Part {
+            name: "Shown",
+            does: "One tree, its seven ages, twelve of it or each of the world's species, in rows in the middle of the patch (alone, or among the world's trees: Round them); or a patch of the world's woods itself, its trees stood by the game's rule; or by biome, a patch of one of the world's biomes wherever it is on the world. In the world's light.",
+        },
+        Part {
+            name: "Grown in it",
+            does: "In a patch of forest or of a biome, which of the world's own grow in the view: its trees, its grass, today's rocks and small plants (to be replaced). Those to come, faint, as each family is made.",
+        },
+        Part {
+            name: "Round them",
+            does: "Round one tree, its ages, twelve of it or the species: nothing but the ground (the rows alone); the world's own trees and things cleared 30 m round them; or standing as the game stands them.",
+        },
+        Part { name: "Patch", does: "Which patch of the world's woods near its gate the view is in: the thickest first, each 160 m from the others at least." },
+        Part {
+            name: "Biome",
+            does: "By biome: the world's biomes as its map gives them, the most of its land first. Under it, how much of a wood its trees are and its kinds of grass, numbered as on the grass page; its trees as they stand there in Its measures.",
+        },
+        Part {
+            name: "Place",
+            does: "Where in the biome chosen the view is, each 5° from the others at least, with the trees the game stands within 250 m: a wood's the thickest first (its trees stand in groves, a clearing among them), the others' the deepest in it first. The eye down in it, at 15:00 there.",
+        },
+        Part {
+            name: "Its year",
+            does: "Where the species chosen grows: its time of year (0 its spring, a quarter its summer), which moves the world's date, the hour kept; its season, its warmth and rain then; its year's warmth, rain and leaves, a line where it is now.",
+        },
+        Part { name: "Its numbers", does: "Its species' numbers, tried from a quarter to four times its own: grown at once, never saved; amber while tried." },
+        Part {
+            name: "Level",
+            does: "How its trees are drawn: each by how far it is, as the game draws them (in full near, at its middle level farther, by its pictures past that, a dot farthest); or all in full, or all at their middle level, however far. The rows' own trees have no pictures: past their middle level they stay at it.",
+        },
+        Part {
+            name: "Its measures",
+            does: "In a patch of forest or of a biome, how the world's own trees stand in it, as the web's tree maker measured its patch: so many a hectare by their ages; how evenly (Clark and Evans's R: 1 by chance, over 1 apart, under 1 in clumps); so many of 100 under a taller one's crown, or with their crown mostly in another's; their own kind nearest, against chance; each species' count.",
+        },
+        Part {
+            name: "Measured",
+            does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
+        },
+        Part { name: "Page", does: "Its trees or its grass: what the viewer shows and tries, in the same view." },
+        Part {
+            name: "Patch size",
+            does: "How much of the world round the spot its view draws, by how wide it is across: past it, and where its sky would be, a plain backdrop, as the web's tree maker has it; or the whole world, to its horizon.",
+        },
+        Part {
+            name: "Grass: the kind",
+            does: "One of the world's own kinds of grass, made from its places, its seed and its gravity (16 at most): its form, its path, its height, what it was made for and where it grows (each cover by the summers it takes, and under which trees).",
+        },
+        Part {
+            name: "Grass: its pictures",
+            does: "Its 32 far pictures, painted from its numbers and its own seed: a row for each of the four sorts of card, eight of each, coloured as the cards are. Seen far off: how much of its ground's colour and of straw the land shows of it, at three slants, measured on them.",
+        },
+        Part {
+            name: "Grass: where it grows",
+            does: "Places of the world's map where it grows, the middles of its stretches first, some 290 km apart: the view goes there, down in it, at 15:00 there.",
+        },
+        Part { name: "Grass: in the view", does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again." },
+        Part {
+            name: "Grass: its numbers",
+            does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
+        },
+    ],
+    keys: &[
+        Key { key: "Mouse", verb: Verb::Hold, does: "In its view: turn round" },
+        Key { key: "Wheel", verb: Verb::Turn, does: "In its view: nearer, farther" },
+        Key { key: "W A S D", verb: Verb::Press, does: "In its view: move over the ground; the arrows turn" },
+        Key { key: "Back to its own", verb: Verb::Press, does: "Every number tried forgotten" },
+    ],
+};
