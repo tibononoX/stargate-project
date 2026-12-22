@@ -7,8 +7,9 @@ use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
 
-/// The most other worlds held beside its own, made ahead as a ship nears them.
-pub const OTHERS: usize = 2;
+/// The most other worlds held beside its own, made ahead as a ship nears them: as many as the ship's choice holds (`sim::near`). With two, a
+/// third world near was never made: its choice kept asking, the table full.
+pub const OTHERS: usize = sim::near::HELD_MOST;
 /// A world not there in so long never will be.
 pub const LONG: Duration = Duration::from_secs(60);
 

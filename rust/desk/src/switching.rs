@@ -40,6 +40,8 @@ pub struct Others {
     pub gone: u32,
     /// The world left at the last switch: drawn beside by its own scene while that is held, however small (`beside.rs`).
     pub(crate) left: Option<u32>,
+    /// Whether the world beside was left undrawn this beat, out of the view (`beside::in_view`).
+    pub(crate) unseen: bool,
 }
 impl Flown {
     /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to. Only sat in it, in space.

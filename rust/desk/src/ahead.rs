@@ -31,10 +31,11 @@ pub struct Making {
     count: u64,
 }
 impl Making {
-    /// A world's sky, land and scene asked for, its land as fine as one's own (`detail`), unless they are there or another's are being made.
+    /// A world's sky, land and scene asked for, its land as fine as one's own (`detail`), unless they are there or another's are being made:
+    /// before the worlds made ahead of it (`Need::UnderTheFeet`), or with four held those made after it kept it waiting till its frame took the ship.
     pub fn ask(&mut self, id: u32, world: WorldId, place: Arc<Placed>, detail: Detail, pool: &Pool) {
         if self.job.is_none() && self.made.as_ref().is_none_or(|a| a.id != id) {
-            self.job = Some((id, world, pool.ask(Need::Ahead, move |_| Over::new(place.clone(), Land::new(&place, detail)))));
+            self.job = Some((id, world, pool.ask(Need::UnderTheFeet, move |_| Over::new(place.clone(), Land::new(&place, detail)))));
         }
     }
     /// A frame: what was made taken, its scene opened (`window`: its size and the screen's colours), its programs taken as they come.
