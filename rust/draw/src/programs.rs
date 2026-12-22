@@ -412,12 +412,28 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bound::What;
 
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
             let text = p.pixels.unwrap_or("");
             assert!(salted(text, 1) != text && salted(text, 1) != salted(text, 2), "{}", p.name);
+        }
+    }
+
+    /// No program asks for another thing's numbers: a name in one shader that is another's function's brings in all that one reads, and what draws with it
+    /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
+    #[test]
+    fn a_thing_s_numbers_are_asked_by_its_own_programs() {
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud")];
+        for p in made::PROGRAMS {
+            for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
+                assert!(p.name.starts_with(of), "{} asks for {block}", p.name);
+            }
+            if ["bake", "bake_twigs", "mean4", "mean2", "grouper"].contains(&p.name) {
+                assert!(p.own.iter().all(|b| b.what != What::Numbers), "{}: a tree's pictures are given no numbers", p.name);
+            }
         }
     }
 }
