@@ -159,7 +159,7 @@ fn continent(lat: f64, lon: f64) -> usize {
     }
 }
 /// Places that tell one rule each: (name, latitudes, longitudes).
-const REGIONS: [(&str, [f64; 2], [f64; 2]); 16] = [
+const REGIONS: [(&str, [f64; 2], [f64; 2]); 18] = [
     ("Sahara", [17.0, 30.0], [-10.0, 30.0]),
     ("Sahel", [10.0, 17.0], [-15.0, 35.0]),
     ("Arabia", [16.0, 30.0], [40.0, 55.0]),
@@ -176,6 +176,8 @@ const REGIONS: [(&str, [f64; 2], [f64; 2]); 16] = [
     ("Congo", [-5.0, 5.0], [12.0, 28.0]),
     ("Siberia", [55.0, 70.0], [90.0, 130.0]),
     ("Western Europe", [43.0, 55.0], [-5.0, 15.0]),
+    ("Antarctica east", [-85.0, -65.0], [0.0, 180.0]),
+    ("Antarctica west", [-85.0, -65.0], [-180.0, 0.0]),
 ];
 const CONTINENTS: [&str; 9] = ["N America", "Europe", "Asia", "Africa", "S America", "Oceania", "Greenland", "Antarctica", "islands"];
 
