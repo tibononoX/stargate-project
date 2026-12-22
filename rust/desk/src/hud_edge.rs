@@ -99,10 +99,18 @@ pub struct Laid<'a> {
     pub fades: &'a mut Vec<f32>,
 }
 
+/// What the edge leaves for the rest: which side of the rail the glass is on, on the window (1: the way `inward` takes as into it); the box the
+/// figures beside the nose take on the window (left, top, right, bottom; px), kept clear.
+#[derive(Clone, Copy, Debug)]
+pub struct Edged {
+    pub sign: f64,
+    pub figures: Option<[f64; 4]>,
+}
+
 /// The edge, this frame.
-pub fn edge(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) {
-    rail(p, l, f);
-    nose(p, l.lens, f);
+pub fn edge(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
+    let sign = rail(p, l, f);
+    Edged { sign, figures: nose(p, l.lens, f) }
 }
 
 /// Where the rail's points fall on the window, and the way into the glass at each (mitred at its corners), px; none where a point is behind the eye.
@@ -116,7 +124,7 @@ fn project(l: &mut Laid<'_>) -> Option<[f64; 2]> {
     l.lens.on_window(l.rim.at([0.0, 2.7]))
 }
 /// The way into the glass at a point of the rail, px: square to it, mitred where it turns; none, where it is not on the window.
-fn inward(on: &[Option<[f64; 2]>], k: usize, sign: f64) -> Option<[f64; 2]> {
+pub(crate) fn inward(on: &[Option<[f64; 2]>], k: usize, sign: f64) -> Option<[f64; 2]> {
     let at = on[k]?;
     let square = |a: [f64; 2], b: [f64; 2]| {
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
@@ -193,9 +201,10 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, notches): (f64, f64
 }
 
 /// The rail: its outer line, lit, notched where the nose is, up the pillar, at the tab and past the sill's middle; its inner line, thin, broken round the
-/// tab and the nose's notch; its root, a node at the corner and a short third line up the pillar; the mode in the tab, the throttle at its end.
-fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) {
-    let Some(middle) = project(l) else { return };
+/// tab and the nose's notch; its root, a node at the corner and a short third line up the pillar; the mode in the tab, the throttle at its end. Which
+/// side of it the glass is on.
+fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> f64 {
+    let Some(middle) = project(l) else { return 1.0 };
     let r = l.rail;
     let (corner, end) = (r.along[r.corner], *r.along.last().unwrap_or(&0.0));
     // (Which side of the rail the glass is on, on the window: that of its middle, seen from the corner.)
@@ -231,6 +240,7 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) {
         p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, 1.0, 1.0).glowing(3.0));
     }
     tab_words(p, l, (tab, sign), f);
+    sign
 }
 
 /// The mode in the tab, level, and the throttle at its end.
@@ -259,8 +269,8 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, ([a, b], sign): ([f64; 2], f64), f: 
 }
 
 /// The nose, where it goes, and speed and height beside the nose: speed ending 40 points before it, height beginning 46 after, on a line 9 under it;
-/// the figure under the height 22 under that.
-fn nose(p: &mut Painter, lens: &Lens, f: &Flight) {
+/// the figure under the height 22 under that. The box the figures take.
+fn nose(p: &mut Painter, lens: &Lens, f: &Flight) -> Option<[f64; 4]> {
     let u = p.unit;
     if let Some(g) = f.going.and_then(|w| lens.way(w)) {
         let pen = Pen::of(GOLD, 1.0, 2.2);
@@ -269,7 +279,7 @@ fn nose(p: &mut Painter, lens: &Lens, f: &Flight) {
             p.line([g[0] + a[0] * u, g[1] + a[1] * u], [g[0] + b[0] * u, g[1] + b[1] * u], &pen);
         }
     }
-    let Some(at) = lens.way(f.nose) else { return };
+    let at = lens.way(f.nose)?;
     let w: [[f64; 2]; 7] = [[-20.0, 0.0], [-11.0, 0.0], [-6.0, 6.0], [0.0, 0.0], [6.0, 6.0], [11.0, 0.0], [20.0, 0.0]].map(|q| [at[0] + q[0] * u, at[1] + q[1] * u]);
     p.path(&w, &Pen::of(CYAN, 0.75, 1.6), false);
     let line = at[1] + 9.0 * u;
@@ -278,14 +288,15 @@ fn nose(p: &mut Painter, lens: &Lens, f: &Flight) {
     let said = speed(f.speed, &mut words);
     let mut x = at[0] - 40.0 * u;
     x -= p.word([x, line], said, &unit, Align::End) + p.wide(" ", &unit);
-    p.word([x, line], words.as_str(), &figure, Align::End);
+    let left = x - p.word([x, line], words.as_str(), &figure, Align::End);
     let mut x = at[0] + 46.0 * u;
     if let Some(what) = f.height.0 {
         x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + p.wide(" ", &unit);
     }
     let said = height(f.height.1, &mut words);
     x += p.word([x, line], words.as_str(), &figure, Align::Start) + p.wide(" ", &unit);
-    p.word([x, line], said, &unit, Align::Start);
+    let mut right = x + p.word([x, line], said, &unit, Align::Start);
+    let (top, mut bottom) = (line - p.cap(FIGURE), line);
     if let Some((what, v)) = f.under {
         let small = Ink { size: SAID, colour: CYAN, alpha: 1.0, spacing: 0.0 };
         let mut x = at[0] + 48.0 * u;
@@ -293,8 +304,10 @@ fn nose(p: &mut Painter, lens: &Lens, f: &Flight) {
         x += p.word([x, line], what, &small, Align::Start) + p.wide(" ", &small);
         let said = height(v, &mut words);
         x += p.word([x, line], words.as_str(), &small, Align::Start) + p.wide(" ", &small);
-        p.word([x, line], said, &small, Align::Start);
+        right = right.max(x + p.word([x, line], said, &small, Align::Start));
+        bottom = line;
     }
+    Some([left - 6.0 * u, top - 4.0 * u, right + 6.0 * u, bottom + 6.0 * u])
 }
 
 fn dist(a: [f64; 2], b: [f64; 2]) -> f64 {

@@ -41,8 +41,9 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     f.hud_marks()
 }
 
-/// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead; nose up into space: the HUD is laid in each, more than its
-/// rail alone; its power off, none.
+/// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon and its track
+/// on the land laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its power off, none.
+/// How long the HUD takes to lay in flight is told.
 #[test]
 fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -58,6 +59,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
     }
     let hover = pictured(&card, &pool, (&mut f, &mut s), "hover");
+    let hovered = f.hud_track().2;
     for k in 0..600 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 300 { MODE } else { 0 }, throttle: 0.5, ..sat });
     }
@@ -70,6 +72,39 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let b = f.ship.as_ref().unwrap().flying.ship;
     assert!(b.flies, "in flight mode");
     let flight = pictured(&card, &pool, (&mut f, &mut s), "flight");
+    let fast = f.hud_track();
+    let level = |f: &Flown| (-4.0 * sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1]).clamp(-1.0, 1.0);
+    for _ in 0..1800 {
+        let pitch = level(&f);
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, pitch, 0.0], throttle: 0.02, ..sat });
+    }
+    let slow_speed = f.ship.as_ref().unwrap().flying.ship.v;
+    pictured(&card, &pool, (&mut f, &mut s), "slow");
+    let slow = f.hud_track();
+    // (A gentle turn to its right, banked, its track bent over the two minutes ahead; then its wings levelled and on ahead.)
+    for k in 0..240 {
+        let pitch = level(&f);
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.012, pitch, if k < 40 { -0.5 } else { 0.0 }], throttle: 0.5, ..sat });
+    }
+    let rate = sim::ship::out_of(&sim::ship::matrix_of(f.ship.as_ref().unwrap().flying.ship.q), f.ship.as_ref().unwrap().flying.ship.w)[1].to_degrees();
+    let turn = pictured(&card, &pool, (&mut f, &mut s), "turn");
+    let turning = f.hud_track();
+    for k in 0..900 {
+        let (pitch, b) = (level(&f), f.ship.as_ref().unwrap().flying.ship);
+        let wing = sim::views::ways_in(b.q)[0][1];
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, pitch, if k < 600 { (-4.0 * wing).clamp(-1.0, 1.0) } else { 0.0 }], throttle: 0.5, ..sat });
+    }
+    println!(
+        "the HUD laid in {hovered:?} hovering; in flight, its track's marks found fast {} ({:?} to lay the HUD), slow {} at {:.1} m/s ({:?}), turning {rate:.2}°/s {} ({:?}); {turn} marks laid turning",
+        fast.0,
+        fast.2,
+        slow.0,
+        slow_speed[0].hypot(slow_speed[2]),
+        slow.2,
+        turning.0,
+        turning.2
+    );
+    assert!(fast.0 > 0 && slow.0 > 0 && turning.0 > 0, "its track on the land, fast, slow and turning");
     let mut k = 0;
     while k < 30_000 && f.ship.as_ref().unwrap().flying.space.is_none() {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, if k < 700 { 1.0 } else { 0.0 }, 0.0], throttle: 1.0, ..sat });
@@ -78,6 +113,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     for _ in 0..240 {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, -0.6, 0.0], throttle: 0.2, ..sat });
     }
+    assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
     let space = pictured(&card, &pool, (&mut f, &mut s), "space");
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");

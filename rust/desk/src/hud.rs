@@ -11,12 +11,14 @@ use sim::views::ways_in;
 
 use crate::card::Card;
 use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
+use crate::hud_flight::{Seen, compass};
 use crate::hud_painter::Painter;
+use crate::hud_track::{Land, Track};
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
-/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words.
-pub const SIZES: [f64; 4] = [26.0, 15.0, 14.0, 13.0];
+/// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest.
+pub const SIZES: [f64; 5] = [26.0, 15.0, 14.0, 13.0, 12.0];
 /// How deep in the face the pane is: its plane, m off the face (`forms::jumper::windshield`); where the frame's face round it is, out of which its
 /// opening's wall goes down to the pane (the windshield's `UP` over the face it is sunk in).
 const DEEP: f64 = -SUNK - PANE;
@@ -63,7 +65,7 @@ impl Pane {
 
 /// What it keeps from frame to frame: its painter and its marks; the glass's outline on its own reckoning; the pane's plane in the jumper's own frame
 /// (where that reckoning begins, its ways across and up), and the frame's face's round it; the rail for a seat on either side; what the letters were
-/// made for (the window's width, the view's); the rail's points on the window and a line's, kept.
+/// made for (the window's width, the view's); the rail's points on the window and a line's, kept; its track on the land; how long it took this frame.
 pub struct Hud {
     painter: Painter,
     outline: Vec<[f32; 2]>,
@@ -74,6 +76,8 @@ pub struct Hud {
     on: Vec<Option<[f64; 2]>>,
     line: Vec<[f64; 2]>,
     fades: Vec<f32>,
+    track: Track,
+    took: std::time::Duration,
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -96,6 +100,8 @@ impl Default for Hud {
             on: Vec::with_capacity(most),
             line: Vec::with_capacity(most),
             fades: Vec::with_capacity(most),
+            track: Track::default(),
+            took: std::time::Duration::ZERO,
         }
     }
 }
@@ -103,9 +109,12 @@ impl Default for Hud {
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down, not from the chase view.
     pub(crate) fn hud_beat(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        let started = std::time::Instant::now();
         let shown = self.seated && self.chased.is_none() && self.pilots();
         let Some(p) = self.ship.as_ref().filter(|p| shown && p.flying.ship.drive > 0.002) else {
             self.hud.painter.marks.clear();
+            self.hud.track.marks = Default::default();
+            self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
         };
@@ -139,7 +148,24 @@ impl crate::flown::Flown {
         let rail = &h.rails[usize::from(across < 0.0)];
         h.painter.begin(unit);
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
-        edge(&mut h.painter, &mut laid, &flight);
+        let edged = edge(&mut h.painter, &mut laid, &flight);
+        h.track.marks = Default::default();
+        if flight.mode == Mode::Flight {
+            // (Its track on the land and the level, north on the chart at the eye: the planet's pole, its map's up.)
+            let under = &self.over.under;
+            let (north, east) = compass(under.place.globe.from_map([0.0, 1.0, 0.0]), under.chart.frame(self.at.up), self.at.up);
+            let land = Land {
+                place: &under.place,
+                chart: &under.chart,
+                squares: self.made.squares(),
+                radius: self.over.radius(),
+                sea: under.sea(),
+                sight: (!self.bare).then_some(&self.sight),
+            };
+            h.track.beat(&land, &self.at, (b.at, b.v, out_of(&turn, b.w)[1]));
+            let seen = Seen { north, east, going: flight.going, track: &h.track.marks, figures: edged.figures };
+            crate::hud_flight::flight(&mut h.painter, &laid, edged.sign, &seen);
+        }
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
@@ -153,6 +179,7 @@ impl crate::flown::Flown {
             up: f(pane.up),
         };
         scene.hud_told(&card.queue, &block, &h.painter.marks);
+        h.took = started.elapsed();
         Ok(())
     }
 }
@@ -160,6 +187,11 @@ impl crate::flown::Flown {
     /// How many marks its HUD laid this frame.
     pub fn hud_marks(&self) -> usize {
         self.hud.painter.marks.len()
+    }
+    /// How many marks of its track on the land it found this frame (before they are chosen), at how many places of it the land's height is held, and how
+    /// long its HUD took to lay.
+    pub fn hud_track(&self) -> (usize, usize, std::time::Duration) {
+        (self.hud.track.marks.iter().flatten().count(), self.hud.track.held(), self.hud.took)
     }
 }
 
@@ -289,6 +321,48 @@ mod tests {
             }
         }
         println!("{lines} ends of lines, all on the glass");
+    }
+
+    /// From either pilot's seat looking ahead, the jumper banked any way up to upside down (the seat's eye with it, so the glass stays where it is on the
+    /// window), the horizon is drawn from where it crosses the rail into the glass: the part of it drawn holds the view's middle, and runs on into the
+    /// glass from where it crosses the rail.
+    #[test]
+    fn the_horizon_runs_into_the_glass_at_any_bank() {
+        let mut hud = Hud::default();
+        for side in [1.0, -1.0] {
+            let mut corner: Option<[f64; 2]> = None;
+            for pitch in [0.0, 0.1] {
+                for roll in [0.0, 0.6, -0.6, 1.2, -1.2, 1.7, -1.7, 2.6, -2.6, core::f64::consts::PI] {
+                    // (Banked about its nose, right wing down for a roll to the right; its seat's eye with it.)
+                    let turn = matrix_of([(0.5 * roll).cos(), 0.0, 0.0, (0.5 * roll).sin()]);
+                    let eye = out_of(&turn, [0.56 * side, 1.499, 1.589]);
+                    let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch, roll };
+                    let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
+                    let seen = |[o, a, u]: [[f64; 3]; 3]| Pane {
+                        origin: lens.turned(sub(out_of(&turn, o), eye)),
+                        across: lens.turned(out_of(&turn, a)),
+                        up: lens.turned(out_of(&turn, u)),
+                    };
+                    let rim = seen(hud.rim);
+                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None };
+                    hud.painter.begin(1.0);
+                    let rail = &hud.rails[usize::from(side < 0.0)];
+                    let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };
+                    let edged = edge(&mut hud.painter, &mut laid, &flight);
+                    // (The glass where it is on the window whatever the bank: the eye banks with it.)
+                    let c = laid.on[rail.corner].expect("its corner on the window");
+                    let first = *corner.get_or_insert(c);
+                    assert!(pitch > 0.0 || (c[0] - first[0]).hypot(c[1] - first[1]) < 1e-6, "seat {side}, roll {roll}: the glass's corner moved to {c:?} from {first:?}");
+                    let h = crate::hud_flight::horizon(&lens, rail.side).expect("a horizon");
+                    let (h, cross) = crate::hud_flight::oriented(&laid, edged.sign, h);
+                    let from = cross.map_or(h.from, |(c, _)| h.from.max(h.along_to(c) + 20.0));
+                    assert!(from < 0.0 && h.to > 0.0, "seat {side}, pitch {pitch}, roll {roll}: drawn from {from} to {}, crossing {cross:?}", h.to);
+                    if let Some((c, n)) = cross {
+                        assert!(n[0] * h.along[0] + n[1] * h.along[1] > 0.0 && h.along_to(c) < 0.0, "seat {side}, roll {roll}: it runs out of the glass at {c:?}");
+                    }
+                }
+            }
+        }
     }
 
     fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
