@@ -92,12 +92,25 @@ struct Moved<'a> {
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+        Scene::made(device, queue, pool, given, (screen, trust), false)
+    }
+    /// One drawn only to be laid into another's (`beside`) till it is taken over (`take_over`): its colour and its depth, its land and its air
+    /// round it; none of its smoothing over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the
+    /// owner, 2026-12-22: "make it cheap"). Nor what of its land cannot reach a pixel from so far: no pages of its finer relief, no grass's lists,
+    /// till it is made whole (`whole_land`, the owner, 2026-12-22: "Cut it, with the check").
+    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+        Scene::made(device, queue, pool, given, (screen, trust), true)
+    }
+    fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside_only: bool) -> Result<Scene, String> {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         programs.ask(device, pool, &trust, None);
         let mut data = Data::new(device, queue, &given)?;
+        if !beside_only {
+            data.grass(device);
+        }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, false).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, beside_only).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -124,7 +137,7 @@ impl Scene {
             climbed: false,
             northern: false,
             runs,
-            beside_only: false,
+            beside_only,
             arena: Arena::new(ARENA),
             ground: None,
             whole: None,
@@ -203,19 +216,13 @@ impl Scene {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&all));
         }
     }
-    /// Drawn only to be laid into another's (`beside`), from now on: its colour and its depth, its land and its air round it; none of its smoothing
-    /// over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the owner, 2026-12-22: "make it
-    /// cheap"). Its pictures made again without them.
-    pub fn beside_only(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
-        self.beside_only = true;
-        self.pictures = Pictures::new(device, queue, self.pictures.size, true).ok_or("no pictures")?;
-        self.regroup(device)
-    }
-    /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its pictures made whole, and what that
-    /// one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been, from what was seen.
+    /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its land made whole (`whole_land`), its
+    /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
+    /// from what was seen.
     pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
         if self.beside_only {
             self.beside_only = false;
+            self.made_whole(device);
             self.pictures = Pictures::new(device, queue, from.pictures.size, false).ok_or("no pictures")?;
             self.regroup(device)?;
         }
@@ -242,7 +249,10 @@ impl Scene {
         if given.kind != self.given.kind || given.has_near() != self.given.has_near() {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
-        let data = Data::new(device, queue, &given)?;
+        let mut data = Data::new(device, queue, &given)?;
+        if self.data.has_grass() {
+            data.grass(device);
+        }
         (self.given, self.data) = (given, data);
         // (The trees' pictures are another world's: made again as its own come.)
         self.pictured = None;
@@ -378,6 +388,10 @@ pub(crate) fn grouped(device: &wgpu::Device, p: &Programs, from: &Source<'_>) ->
             }
             let lacks = |r: Res| crate::pictures::NOT_BESIDE.contains(&r) && from.pictures.is_some_and(|p| p.view(r).is_none());
             if binds.iter().any(|b| crate::list::made_by_a_pass(b.name).is_some_and(lacks)) {
+                continue;
+            }
+            // (Nor one that reads the grass's lists, where it has none: `Scene::new_beside`.)
+            if binds.iter().any(|b| crate::data::grass_lists().any(|(n, ..)| n == b.name) && !from.data.buffers.contains_key(b.name)) {
                 continue;
             }
             own.insert(s.base, (from.group(device, s.base, &p.own[s.base], binds)?, binds.iter().any(|b| b.what == What::Draw)));

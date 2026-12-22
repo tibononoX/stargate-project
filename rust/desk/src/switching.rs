@@ -14,6 +14,9 @@ use crate::ahead::{Ahead, Making, WorldId};
 use crate::card::Card;
 use crate::flown::Flown;
 
+/// A world's scene beside is made whole (`Ahead::whole`) within so many times where its frame takes the ship: ahead of the switch.
+const WHOLE_FROM: f64 = 1.25;
+
 /// Another world held: its place in the system's map, the one made.
 struct Held {
     id: u32,
@@ -87,6 +90,12 @@ impl Flown {
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
         o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
+        // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
+        for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
+            if let Some(a) = o.ahead.get_mut(n.id) {
+                a.whole(card)?;
+            }
+        }
         // Its frame takes the jumper: only one that is ready, and only in space.
         let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
         self.over_to(card, pool, scene, ahead, Some(&to))
@@ -134,9 +143,10 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, over, scene: mut next, .. } = ahead;
+        let Ahead { id, world, mut over, scene: mut next, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
+        over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
         // (The look from high up as it was told, today's kept with --old-look.)

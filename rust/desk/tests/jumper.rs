@@ -313,6 +313,8 @@ fn it_flies_to_a_moon_and_lands_on_it() {
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
     assert!(matches!(f.over.place().mapped.facts.which.body, world::other_world::Body::Moon(_)), "on its moon");
     assert!(landed && b.touching, "landed: {b:?}");
+    // (Its scene, drawn beside first without the pages of its relief, had them before any was wanted.)
+    assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
 }
 
 /// Phase 9a, step 4: a small moon's land (seed 107's smallest, 180 km) drawn beside the planet's by its own scene, made ahead, from the same
@@ -334,6 +336,8 @@ fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let switch = switch.expect("drawn beside till the switch");
     let most = steps.iter().rev().take(8).copied().fold(0.0, f64::max);
     assert!(switch <= 1.5 * most + 0.5, "the switch {switch:.2} against the last frames' {most:.2}");
+    // (Its scene and the planet's left, each drawn beside without the pages of its relief, held them before any was wanted.)
+    assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
 }
 
 

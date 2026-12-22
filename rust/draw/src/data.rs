@@ -17,10 +17,31 @@ pub struct Data {
     pub bytes: u64,
 }
 
+/// The grass's lists and blocks, near and far (`Grass`, `Meadow`), as the shaders name them.
+pub(crate) fn grass_lists() -> impl Iterator<Item = (&'static str, usize, wgpu::BufferUsages)> {
+    crate::grass::lists().into_iter().chain(crate::meadow::lists())
+}
+
 /// What another pass draws into besides being read: the air's picture, as the eye climbs.
 const DRAWN: &str = "u_farAirs";
 
 impl Data {
+    /// Its grass's lists, near and far, if it has none: not in a scene drawn only beside another's (`Scene::new_beside`), whose eye is never near
+    /// enough to see its grass, till it is made whole (`Scene::whole_land`). Some 43 MB.
+    pub(crate) fn has_grass(&self) -> bool {
+        grass_lists().all(|(name, ..)| self.buffers.contains_key(name))
+    }
+    pub(crate) fn grass(&mut self, device: &wgpu::Device) {
+        for (name, bytes, usage) in grass_lists() {
+            if !self.buffers.contains_key(name) {
+                let size = (bytes as u64).next_multiple_of(16).max(16);
+                // (Nought in every byte, as wgpu makes it.)
+                let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+                self.buffers.insert(name.into(), b);
+                self.bytes += size;
+            }
+        }
+    }
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, g: &Given) -> Result<Data, String> {
         let mut bytes = 0;
         let mut buffer = |label: &str, data: &[u8], usage| {
@@ -59,10 +80,7 @@ impl Data {
         // (A thing's sides as its pictures are made, and what the things seen by them are told: `Specks`.)
         buffers.insert(crate::specks::LIST.into(), buffer(crate::specks::LIST, &vec![0; (crate::specks::FRAMES * crate::specks::FRAMES) as usize * size_of::<made::Painted>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::specks::OWN.into(), buffer(crate::specks::OWN, &vec![0; size_of::<made::Specks>()], wgpu::BufferUsages::UNIFORM));
-        // (The grass, near and far: its lists and blocks, `Grass` and `Meadow`.)
-        for (name, bytes, usage) in crate::grass::lists().into_iter().chain(crate::meadow::lists()) {
-            buffers.insert(name.into(), buffer(name, &vec![0; bytes], usage));
-        }
+        // (The grass's lists: `grass`, where its grass may be drawn.)
         // (The pool's trees' own numbers: none till a world's are grown, `Trees`.)
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));

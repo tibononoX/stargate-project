@@ -39,11 +39,16 @@ pub struct Ground {
     frame: Box<Frame>,
     lattices: Lattices,
     pub pages: Pages,
+    /// Whether its pages are all there (`Pages::all`), else one alone, in a scene drawn beside another's (`Scene::new_beside`); whether its
+    /// world keeps its craters' freshness in them.
+    whole: bool,
+    fresh: bool,
 }
 
 impl Ground {
-    /// Its map put on the card, room made for the rest, in the place of what `data` has by those names.
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data) -> Result<Ground, String> {
+    /// Its map put on the card, room made for the rest, in the place of what `data` has by those names: its pages all (`whole`), or one alone
+    /// till they are wanted (`Scene::whole_land`).
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed, programs: &Programs, data: &mut Data, whole: bool) -> Result<Ground, String> {
         use wgpu::BufferUsages as U;
         for (name, view) in MAPS.into_iter().zip(map_cubes(device, queue, p)) {
             data.pictures.insert(name.into(), view);
@@ -71,7 +76,8 @@ impl Ground {
         }
         data.pieces = buffer("the pieces", 4 * ROOM as u64 * 64, U::VERTEX);
         data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
-        let pages = Pages::all(device, data, p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3);
+        let fresh = p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3;
+        let pages = if whole { Pages::all(device, data, fresh) } else { Pages::new(device, data, 1, false) };
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
         let told = (0..MOST)
             .map(|_| {
@@ -80,7 +86,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages })
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh })
     }
 
     /// Its squares as they are now held: those that came put on the card, those that went forgotten.
@@ -168,12 +174,27 @@ impl Scene {
     /// A world's land in the place of the view's own: its map at once, its squares and its pieces as they come (`land`).
     pub fn live(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Placed) -> Result<(), String> {
         self.given.world = p.numbers;
-        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data)?);
+        self.ground = Some(Ground::new(device, queue, p, &self.programs, &mut self.data, !self.beside_only)?);
         if let Some(b) = self.data.buffers.get("world_") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&p.numbers));
         }
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         Ok(())
+    }
+    /// Its land made whole, if it was drawn only beside another's (`new_beside`): all its pages (some 361 MB on a world with air, 453 without:
+    /// 1,024 layers of 256 x 256 points and their half sizes) and its grass's lists (some 43 MB). Before its relief's pages are wanted (`Land::pages_soon`)
+    /// or its frame takes the jumper, so that none of it is made later than in a scene that had it all from the start.
+    pub fn whole_land(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        if self.made_whole(device) { self.regroup(device) } else { Ok(()) }
+    }
+    /// The same, its groups not made again: whether anything was made.
+    pub(crate) fn made_whole(&mut self, device: &wgpu::Device) -> bool {
+        let grass = !self.data.has_grass();
+        self.data.grass(device);
+        let Some(g) = self.ground.as_mut().filter(|g| !g.whole) else { return grass };
+        g.pages = Pages::all(device, &mut self.data, g.fresh);
+        g.whole = true;
+        true
     }
     /// Its squares as they are, the pieces it lacked made, those seen this beat in their place. False: its programs are not there yet.
     pub fn land(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, p: &Placed, squares: &Squares, land: &Land) -> bool {

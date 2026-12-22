@@ -170,6 +170,10 @@ impl Flown {
         }
         let place = a.over.place().clone();
         let seen = a.over.seen(&b.at, view);
+        // (Its relief's pages, once one may be wanted soon: before, as in a scene that had them from the start.)
+        if a.over.land.pages_soon(&seen) {
+            a.whole(card).ok()?;
+        }
         a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
         if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
             return None;
@@ -180,6 +184,12 @@ impl Flown {
         }
         a.scene.aside_as(scene);
         a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut a.times, card)).then_some((b.id, a.count, size))
+    }
+    /// How many beats a land, its own or one beside, would have wanted a page of its relief its scene did not hold (`Land::pages_missed`):
+    /// none, if they were made whole in time (`Ahead::whole`).
+    pub fn pages_missed(&self) -> u32 {
+        let o = &self.others;
+        self.over.land.pages_missed() + o.ahead.held().filter_map(|id| o.ahead.get(id)).map(|a| a.over.land.pages_missed()).sum::<u32>()
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {

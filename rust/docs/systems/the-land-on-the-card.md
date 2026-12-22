@@ -16,9 +16,9 @@ A world's map and squares put on the card; its pieces made there, each into its 
 
 Its maker's rule is today's: `made/pass_maker`.
 
-**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here); `Ground` (`new`, `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
+**Door**: `Scene::land` (each beat: squares put on the card, pieces and pages made), `Scene::live` (a view's land made here; in a scene drawn beside another's, `Scene::new_beside`, without its pages), `Scene::whole_land` (its pages and its grass's lists made, once they may be wanted); `Ground` (`new`: its pages all, or one alone; `squares`, `make`, `pages`), `Makes`, `MOST`, `SQUARES`, `map_cubes` and `MAPS` (a world's map on the card's cubes: another world's too, its ground baked from afar); `Pages` (`new`, `all`, `make`), `WHICH`; in a shader `finer_`, and `slopesKept_`, `freshKept_` of `bound.wgsl`.
 
-Door sum: `1f0eaae2`
+Door sum: `2dd4c756`
 
 ## In and out
 
@@ -47,7 +47,7 @@ What a page keeps: a number more in `Finer`, a texture in `pages.rs`, its reader
 
 ## Cost
 
-2026-12-17, RTX 4060 Ti, 2560 x 1440, ms for the land, before pages and with them: 37 km up 13.2 and 8.3; a moon from 12 km 17.2 and 4.6; 1 km 7.9 and 7.2. Pages: 90 MB on a world with air (128 points a side), 450 without (256). A world there with all it needs, its programs kept: 1 to 1.5 s.
+2026-12-17, RTX 4060 Ti, 2560 x 1440, ms for the land, before pages and with them: 37 km up 13.2 and 8.3; a moon from 12 km 17.2 and 4.6; 1 km 7.9 and 7.2. Pages: 361 MB on a world with air, 453 without (2026-12-22: 256 points a side, the freshness of its craters 92 MB more); none in a scene drawn beside another's till they may be wanted (`Land::pages_soon`; seed 107's moons wanted none from 300 km over their ground). A world there with all it needs, its programs kept: 1 to 1.5 s.
 
 ## State
 

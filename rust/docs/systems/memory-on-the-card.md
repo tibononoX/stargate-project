@@ -12,9 +12,9 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
 
-**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things` and its `far_things`: [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, [a world on the card](a-world-on-the-card.md); `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things` and its `far_things`: [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
 
-Door sum: `3f099d26`
+Door sum: `9092871f`
 
 ## In and out
 
