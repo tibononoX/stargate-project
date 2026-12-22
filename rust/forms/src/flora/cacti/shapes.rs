@@ -350,7 +350,8 @@ pub(super) struct Joint {
     tip: bool,
     lying: bool,
 }
-/// A cholla's joints: a short trunk of thicker joints, then whorls of two to four joints at each tip, rising, each growing whorls of its own,
+/// A cholla's joints: a short trunk of thicker joints, branched from its middle up (a jumping cholla's branches low, F176: bare to its top, laid out to
+/// its height, it read as a small tree), then whorls of two to four joints at each tip, rising, each growing whorls of its own,
 /// breadth first, till its height is reached or its joints are all grown; a few dropped round its foot; laid out to its height; each as thick as
 /// what it carries asks, and its coat of spines, worn off the old ones.
 pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
@@ -359,7 +360,7 @@ pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
     let up = [0.0, 1.0, 0.0];
     let dropped = 2 + (s.share() * 5.0) as usize;
     let most = (g.parts as usize).saturating_sub(dropped).max(8);
-    let trunk = ((g.long * s.between(0.25, 0.45) / long).ceil() as usize).max(1);
+    let trunk = ((g.long * s.between(0.2, 0.36) / long).ceil() as usize).max(1);
     let mut out: Vec<Joint> = Vec::new();
     // (Which each grows from; how many each carries, itself with them.)
     let mut from_: Vec<Option<usize>> = Vec::new();
@@ -371,7 +372,9 @@ pub(super) fn joints_of(g: &LowCactus) -> Vec<Joint> {
         at = b;
         way = unit(add(way, [0.15 * (s.share() - 0.5), 0.0, 0.15 * (s.share() - 0.5)]));
     }
+    // (Its tip first; then its joints from its middle up, each a branch or two at its side.)
     let mut grow = VecDeque::from([(out.len() - 1, way, 0u32)]);
+    grow.extend((0..trunk - 1).rev().filter(|i| out[*i].b[1] >= 0.45 * at[1]).map(|i| (i, up, 5)));
     while let Some((from, way, born)) = grow.pop_front() {
         let at = out[from].b;
         let k = if born == 0 { 3 + usize::from(s.share() < 0.5) } else { 1 + (s.share() * 2.6) as usize };

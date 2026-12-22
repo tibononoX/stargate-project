@@ -92,6 +92,10 @@ fn joints_hold(k: &LowCactus, what: &str) {
     let stout: Vec<f64> = joints.iter().map(|j| 2.0 * j.2 / long(j)).collect();
     let mean = stout.iter().sum::<f64>() / stout.len() as f64;
     assert!(stout.iter().all(|s| *s > 1.0 / 7.0) && mean > 0.2, "{what}: joints {mean:.2} as thick as long, the thinnest {:.2}", stout.iter().fold(9.0f64, |a, b| a.min(*b)));
+    // (Its first branches, where two joints or more leave the same place: low, or it reads as a small tree.)
+    let starts = |y: [f64; 3]| joints.iter().filter(|j| j.0 == y).count();
+    let first = joints.iter().filter(|j| starts(j.0) > 1).fold(9.0f64, |low, j| low.min(j.0[1])) / k.tall;
+    assert!(first < 0.55, "{what}: bare to {first:.2} of its {:.1} m", k.tall);
     let (trunk, tip) = (joints[0].2, joints.iter().fold(9.0f64, |a, j| a.min(j.2)));
     assert!(trunk > 1.08 * tip && trunk < 0.125 && tip < 0.075, "{what}: a trunk {:.0} cm thick, its thinnest joint {:.0}", 200.0 * trunk, 200.0 * tip);
 }
