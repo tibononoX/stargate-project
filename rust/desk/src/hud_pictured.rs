@@ -60,8 +60,8 @@ impl Pictured {
             eye: [f(eye[0]), f(eye[1]), f(eye[2]), 1.0],
         };
     }
-    /// A tree on it by its pictures: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
-    pub fn tree(&mut self, v: &View, (st, tree): (&Stands, &Tree), ground: f64, in_room: bool) {
+    /// A tree on it by its pictures, so much of it seen: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
+    pub fn tree(&mut self, v: &View, (st, tree): (&Stands, &Tree), ground: f64, (in_room, seen): (bool, f32)) {
         let at = v.own(st.at);
         if at[0].abs() > v.radius || at[1].abs() > v.radius || self.stood.len() >= TREES {
             return;
@@ -73,7 +73,7 @@ impl Pictured {
         let f = |v: f64| v as f32;
         self.stood.push(Stood {
             place: [f(foot[0]), f(foot[1]), f(foot[2]), tree.size],
-            how: [tree.turn, f(lift), if in_room { 1.0 } else { 0.0 }, 0.0],
+            how: [tree.turn, f(lift), if in_room { 1.0 } else { 0.0 }, seen],
             how2: [if tree.lies { 1.0 } else { 0.0 }, if tree.south { 1.0 } else { 0.0 }, 0.0, 0.0],
             which: tree.which,
             bend: draw::trees::BEND,
@@ -141,9 +141,9 @@ mod tests {
         let st = |at: [f64; 2]| Stands { at, foot: 0.0, form: crate::hud_stands::Form::Round { wide: 1.0, high: 1.0 }, what: "TREES", drawn: true, tree: None };
         let (shown, ahead) = (v.shown.at, v.shown.ahead);
         let at = |a: f64, b: f64| [shown[0] - a * ahead[1] + b * ahead[0], shown[1] + a * ahead[0] + b * ahead[1]];
-        p.tree(&v, (&st(at(5.0, 10.0)), &tree(3, 4.0)), 0.0, false);
-        p.tree(&v, (&st(at(-8.0, 2.0)), &tree(1, 40.0)), 2.0, true);
-        p.tree(&v, (&st(at(40.0, 0.0)), &tree(2, 4.0)), 0.0, false);
+        p.tree(&v, (&st(at(5.0, 10.0)), &tree(3, 4.0)), 0.0, (false, 1.0));
+        p.tree(&v, (&st(at(-8.0, 2.0)), &tree(1, 40.0)), 2.0, (true, 1.0));
+        p.tree(&v, (&st(at(40.0, 0.0)), &tree(2, 4.0)), 0.0, (false, 1.0));
         p.told();
         assert_eq!(p.stood.len(), 2, "none past its sides");
         let (low, tall) = (&p.stood[0], &p.stood[1]);

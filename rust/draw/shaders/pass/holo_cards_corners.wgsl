@@ -2,7 +2,7 @@
 
 // A tree of the hologram by its pictures, as the trees past their middle level are (`afar`): a square as wide as its ball, turned as the picture of it
 // nearest the eye's way was taken, its middle the ball's; its foot where the hologram puts it (points, in the block's frame), as many points a metre as
-// the block, its height eased (`a_how.y`); whether it stands in the jumper's room (`a_how.z`). One of the pool with no pictures yet is not drawn.
+// the block, its height eased (`a_how.y`); whether it stands in the jumper's room (`a_how.z`), how much of it is seen (`a_how.w`). One of the pool with no pictures yet is not drawn.
 struct CardIn {
   @location(4) a_place: vec4f,
   @location(5) a_how: vec4f,
@@ -42,5 +42,5 @@ fn corners(c: CardIn) -> HoloCard {
   }
   let r_n = normalize(holoTurned_(holoSpin_(right, turn), 1.0));
   let u_n = normalize(holoTurned_(holoSpin_(up, turn), 1.0));
-  return HoloCard(at, f, cell, layer, place, c.a_how.z, r_n, u_n, normalize(holoTurned_(holoSpin_(d, turn), 1.0)));
+  return HoloCard(at, f, cell, layer, place, c.a_how.zw, r_n, u_n, normalize(holoTurned_(holoSpin_(d, turn), 1.0)));
 }
