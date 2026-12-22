@@ -571,7 +571,7 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   // (Its grass and its crowns by how steeply one looks down on them there.)
   crownUp_ = clamp(look.y, 0.0, 1.0);
   grazes_ = clamp(dot(n, look), 0.0, 1.0);
-  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);
+  let g: vec4f = farGround(d, q, high, n, px, home, m, w);
   if (fr.u_albedo > 0.5) {
     return g.xyz;
   }

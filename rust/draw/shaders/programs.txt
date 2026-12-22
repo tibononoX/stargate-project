@@ -30,6 +30,8 @@ draw paint pass/window pass/paint
 draw halve pass/window pass/halve
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
 draw globed pass/window pass/globed world
+# The land baked for afar, a page at a time: draw/src/afar.rs.
+draw baked pass/window pass/baked world
 # The near ground painted from above, kept in rings: draw/src/rings.rs.
 draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world

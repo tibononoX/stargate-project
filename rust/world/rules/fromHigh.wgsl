@@ -557,3 +557,109 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   byShore_ = was;
   finerN_ = normalize(mix(mesh, n, fade));
 }
+
+// The land baked for afar (9b, y; the owner, 2026-12-22, of the land from 2,800 km against 754: "The 754km one should be what the 2800km displays", then
+// "Build the bake"). From afar the far land's rules guessed what a pixel some kilometres wide holds, from a map too coarse for it: its bays a notch, its
+// reefs a pale band, its snow's patches soft. Each square of the map's coarser levels seen from far enough is baked once into a page, each point the
+// mean of those rules read some 0.6 km apart (pass/baked.wgsl; which, world/src/pieces/afar.rs), and read here at the pixel's size: the finest page
+// there that is no more than some 1.7 times as coarse as the pixel, each coming in over the coarser as it is baked, the land drawn live for what is
+// left (none where the pixel is under some 0.9 km on a world of 7,600 km: there the land is drawn as before). The pixel's size its own here: how far
+// the eye is and how slant the sphere is seen there, as `px` is on smooth ground, but never the mesh's (whose slopes step as its detail does, and
+// would step the page read with them). Its colour as `groundAt` tells it, how much of it is water; how much of it is the crowns of woods and how
+// wooded, in `woods`. How much of the pixel it is, 0 to 1.
+const BAKED_SIDE_: f32 = 128.0;
+// (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's begins: in bakedGround.)
+const BAKED_FADES_: i32 = 72792;
+const BAKED_PIXEL_: i32 = 73304;
+
+fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return 0.0;
+  }
+  let to: vec3f = (fr.u_up - d) * world_.R_ + fr.u_lift;
+  let far: f32 = max(length(to), 1.0);
+  let slant: f32 = max(dot(to / far, d), 0.05);
+  let px: f32 = 0.7 * far * bitcast<f32>(fetch_u_bakedOf(BAKED_PIXEL_)) * sqrt(1.0 + 1.0 / (slant * slant));
+  let q: vec3f = fr.u_toMap * d;
+  let a: vec3f = abs(q);
+  var face: i32;
+  var st: vec2f;
+  if (a.x >= a.y && a.x >= a.z) {
+    face = select(1, 0, q.x > 0.0);
+    st = vec2f(select(q.z, -q.z, q.x > 0.0), -q.y) / a.x;
+  } else if (a.y >= a.z) {
+    face = select(3, 2, q.y > 0.0);
+    st = vec2f(q.x, select(-q.z, q.z, q.y > 0.0)) / a.y;
+  } else {
+    face = select(5, 4, q.z > 0.0);
+    st = vec2f(select(-q.x, q.x, q.z > 0.0), -q.y) / a.z;
+  }
+  // (How wide a point of the finest pages is here, m: less towards the face's edges and corners, as the cube's are; how many times as wide the pixel is, log 2.)
+  let finest: f32 = world_.R_ * 2.0 / (96.0 * BAKED_SIDE_) * pow(1.0 + dot(st, st), -0.75);
+  let size: f32 = log2(max(px, 1e-3) / finest);
+  if (size < -0.75) {
+    return 0.0;
+  }
+  st = st * 0.5 + 0.5;
+  var sum: vec4f = vec4f(0.0);
+  var more: vec2f = vec2f(0.0);
+  var left: f32 = 1.0;
+  // (The sixteenths of the second level's squares, their quarters, those squares, then the first level's: 96, 48, 24 and 6 pages along a face.)
+  for (var level: i32 = 0; level < 4; level++) {
+    // (How many times as coarse as the finest, log 2; its pages along a face; where its rows begin.)
+    let finer: f32 = select(f32(level), 4.0, level == 3);
+    let n: f32 = 96.0 * exp2(-finer);
+    let begins: i32 = select(select(select(0, 216, level == 2), 3672, level == 1), 17496, level == 0);
+    let lod: f32 = size - finer;
+    if (lod < -0.75) {
+      continue;
+    }
+    let ij: vec2i = min(vec2i(st * n), vec2i(i32(n) - 1));
+    let e: u32 = fetch_u_bakedOf(begins + (face * i32(n) + ij.y) * i32(n) + ij.x);
+    if (e == 0u) {
+      continue;
+    }
+    let p: vec3f = vec3f(st * n - vec2f(ij), f32(e - 1u));
+    let k: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * smoothstep(-0.75, -0.25, lod);
+    sum += k * look_u_baked(p, max(lod, 0.0));
+    more += k * look_u_bakedMore(p, max(lod, 0.0)).xy;
+    left -= k;
+    if (left < 1e-3) {
+      break;
+    }
+  }
+  let k: f32 = 1.0 - left;
+  if (k <= 0.0) {
+    return 0.0;
+  }
+  *out_ = vec4f(unreflected(sum.xyz / k), sum.w / k);
+  *woods = more / k;
+  return k;
+}
+
+// The colour as told whose `reflects` is so much: as shown on a screen, then a step of Newton's on reflects' cubic.
+fn unreflected(l: vec3f) -> vec3f {
+  let c: vec3f = select(1.055 * pow(max(l, vec3f(0.0)), vec3f(1.0 / 2.4)) - 0.055, 12.92 * l, l <= vec3f(0.0031308));
+  let off: vec3f = c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878) - l;
+  let slope: vec3f = c * (c * 0.915918033 + 1.364342222) + 0.012522878;
+  return clamp(c - off / max(slope, vec3f(1e-3)), vec3f(0.0), vec3f(1.0));
+}
+
+// The far land's ground (globe's `groundAt`), from its pages where they hold it: worked out live only where they do not, or not all of it.
+fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f) -> vec4f {
+  var baked: vec4f;
+  var woods: vec2f;
+  let k: f32 = bakedGround(d, &baked, &woods);
+  if (k >= 0.999) {
+    canopyFar_ = woods.x;
+    woodsFar_ = woods.y;
+    return baked;
+  }
+  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);
+  if (k <= 0.0) {
+    return g;
+  }
+  canopyFar_ = mix(canopyFar_, woods.x, k);
+  woodsFar_ = mix(woodsFar_, woods.y, k);
+  return mix(g, baked, k);
+}

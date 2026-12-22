@@ -158,6 +158,9 @@ const HIGH = [
   ['//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround\n',
    '//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint\n'],
   ['    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n', '    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n  if (waterKept()) {\n    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));\n    lit = mix(lit, dryLit_, meresK_);\n  }\n'],
+  // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: fromHigh.wgsl farGround.)
+  ['  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);\n',
+   '  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

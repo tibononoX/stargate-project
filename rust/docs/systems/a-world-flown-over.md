@@ -49,7 +49,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Trees stood from outside** (2026-12-22, for the Ascended Editor's Tree viewer): `Flown::show` gives the forest trees not of the world (`forest::Shown`: a slot of the card's, where it stands and its foot, its ball), listed each beat with the world's own, culled by the same sight, in the sun's near map, kept at their middle level past it (they have no pictures); and a glade among the world's own (`cleared`, near the gate only), left out of the forest's lists, its sun's near map and the far trees' pictures (`Afield::cleared`; with none the game's own path, unchanged). `Flown::squares` gives its world's squares, which the land's height is read from; `pool::numbers_of` a model's numbers for the card. The game never calls them.
 
-Door sum: `e0b87b87`
+Door sum: `c049d377`
 
 ## In and out
 

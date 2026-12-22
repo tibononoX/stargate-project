@@ -128,6 +128,12 @@ impl Worlds {
             w.squares.also(keys);
         }
     }
+    /// Squares of a world wanted for its land baked for afar, till told again, the most first (`pieces::afar::Afar::asks`).
+    pub fn afar(&mut self, id: Id<World>, keys: &[TileKey]) {
+        if let Some(w) = self.table.get_mut(id) {
+            w.squares.afar(keys);
+        }
+    }
     pub fn get(&self, id: Id<World>) -> Option<&World> {
         self.table.get(id)
     }

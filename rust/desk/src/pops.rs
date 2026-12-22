@@ -146,6 +146,9 @@ pub fn flown(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut S
         pops.push(pop);
     }
     let said = format!("{frames} frames, {} by {}: {} with a pop, {} parts in all; {unsettled} drawn before all was there", size[0], size[1], pops.len(), pops.iter().map(|p| p.parts).sum::<usize>());
+    let afar = &f.over.land.afar;
+    let took = scene.afar_took().map_or(String::new(), |t| format!(", its bakes {:.2} ms at most a beat on the card, {:.0} ms in all over {} beats timed (the land's own work before them in those beats {:.2} ms at most, {:.0} in all)", t.most, t.all, t.beats, t.land_most, t.land_all));
+    let said = format!("{said}; the land baked for afar: at most {} pages wanted at once, {} held at the end{took}", afar.most, afar.pages());
     Ok((pops, said))
 }
 /// Beats drawn, the first `beat` s on and the others none, till all it waits for has been there for `calm` of them, or `most` are drawn: whether it was.
@@ -160,7 +163,7 @@ pub(crate) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, 
         card.queue.submit([encoder.finish()]);
         f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-        let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || (!f.bare && f.forest.waits_afield());
+        let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || f.over.land.afar.waits() || (!f.bare && f.forest.waits_afield());
         still = if waits { 0 } else { still + 1 };
         if still >= calm {
             return Ok(true);

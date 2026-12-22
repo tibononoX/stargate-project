@@ -52,7 +52,7 @@ fn the_pieces_seen_are_today_s() {
         let row = |r: usize| [see[r], see[4 + r], see[8 + r], see[12 + r]];
         let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| core::array::from_fn(|k| row(3)[k] + sign * row(axis)[k]));
         let high = lift[1] / up[1];
-        let eye = Seen { up: three(&up), high, ground: terrain[0], axes: [0, 1, 2].map(|k| three(&axes[3 * k..3 * k + 3])), sides };
+        let eye = Seen { up: three(&up), high, ground: terrain[0], axes: [0, 1, 2].map(|k| three(&axes[3 * k..3 * k + 3])), sides, pixel: 2.0 * 1.0264 / 2560.0 };
         let p = worlds.get(id).unwrap().placed().unwrap().clone();
         println!("{name}: sea {} and {}", terrain[1], p.globe.land[0]);
         let mut land = Land::new(&p, Detail::default());

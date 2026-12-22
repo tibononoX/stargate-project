@@ -29,6 +29,17 @@ fn season_turned(was: Option<f64>, now: f64) -> bool {
         d.min(1.0 - d) > SEASON_STEP
     })
 }
+/// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
+/// seasons), needs to be done"). Whether it turned: what else is made again with it.
+fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
+    let turned = season_turned(*kept, season);
+    if turned {
+        scene.ground_anew();
+        *kept = Some(season);
+    }
+    kept.get_or_insert(season);
+    turned
+}
 /// What hands ask in a beat: to the right, up, ahead, each from -1 to 1; by how much faster.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -270,14 +281,16 @@ impl Flown {
         self.beside_at();
         let ahead = &self.others.ahead;
         let its = self.others.beside.iter().filter_map(|b| Some((b.world, b.on, &ahead.get(b.id)?.over.land.wanted[..])));
-        self.made.beat(on, &self.over.land.wanted, its, pool);
+        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), its, pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
         let seen = self.over.seen(&self.at, &view);
+        self.over.land.afar.able = scene.afar_able();
         self.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
+        scene.afar_before(encoder);
         if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
             return Ok(false);
         }
@@ -296,13 +309,11 @@ impl Flown {
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
-        // (The near ground kept painted again as the season turns: the owner, 2026-12-21, "Phase 4 leftover (repainted as seasons), needs to be done".)
-        let season = self.over.light.hour.season;
-        if season_turned(self.kept_season, season) {
-            scene.ground_anew();
-            self.kept_season = Some(season);
+        // (The land baked for afar: this beat's pages, its table.)
+        scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, &self.over.land.afar)?;
+        if season(&mut self.kept_season, self.over.light.hour.season, scene) {
+            self.over.land.afar.anew();
         }
-        self.kept_season.get_or_insert(season);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
@@ -400,6 +411,7 @@ impl Flown {
                 (!there, "its frame, not drawn"),
                 (self.made.waits(), "the worlds being made"),
                 (self.over.land.waiting() > 0, "its land's pieces"),
+                (self.over.land.afar.waits(), "its land baked for afar"),
                 (back.light.is_none(), "its light, read back"),
                 (back.read.is_none(), "what is seen, read back"),
                 (back.ground.is_none(), "its ground, read back"),

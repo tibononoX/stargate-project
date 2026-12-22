@@ -39,8 +39,16 @@ impl Made {
     }
     /// Its squares round an eye, and those its pieces wait for; other worlds' held beside it the same, their lands drawn from the same eye
     /// (`beside.rs`), up to `SCENES`. All in one: a world whose eye is not told this beat keeps none of its squares round one.
-    pub fn beat<'a>(&mut self, on: Eye, waited: &[world::tiles::TileKey], beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>, pool: &Pool) {
+    /// `afar`: the squares its land baked for afar asks for (`Afar::asks`).
+    pub fn beat<'a>(
+        &mut self,
+        on: Eye,
+        (waited, afar): (&[world::tiles::TileKey], &[world::tiles::TileKey]),
+        beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>,
+        pool: &Pool,
+    ) {
         self.worlds.also(self.id, waited);
+        self.worlds.afar(self.id, afar);
         let (mut eyes, mut n) = ([(self.id, on); 1 + SCENES], 1);
         for (id, there, its) in beside.take(SCENES) {
             self.worlds.also(id, its);

@@ -247,6 +247,7 @@ impl Order {
             "shafts" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::shafts::SCREEN), ..t })).collect(),
             "sunseen" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
+            "baked" => crate::afar::targets(),
             // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
             "bake" | "mean4" | "mean2" | "grouper" | "painter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "bake_twigs" => {

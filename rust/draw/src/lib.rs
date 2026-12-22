@@ -1,3 +1,4 @@
+pub mod afar;
 pub mod aurora;
 pub mod bound;
 pub mod data;

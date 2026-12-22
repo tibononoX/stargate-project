@@ -45,6 +45,8 @@ pub struct Ground {
     fresh: bool,
     /// How many pieces its lists have room for (`Land::room`).
     room: usize,
+    /// Its land baked for afar, made the first time a page of it is (`Scene::afar`).
+    pub(crate) afar: Option<crate::afar::Afar>,
 }
 
 impl Ground {
@@ -80,6 +82,8 @@ impl Ground {
         data.buffers.insert(WHICH.into(), buffer(WHICH, 4 * (ROOM * size_of::<Which>()) as u64, U::STORAGE));
         let fresh = p.numbers.craterRule_.x > 0.0 && p.numbers.craterRule_.y < 1e-3;
         let pages = if whole { Pages::all(device, data, fresh) } else { Pages::new(device, data, 1, false) };
+        // (None of another world's land baked for afar: its own made as it is baked, `Scene::afar`.)
+        crate::afar::stand_ins(device, data);
         let (frame, lattices) = (Box::new(Frame::zeroed()), Lattices::zeroed());
         let told = (0..MOST)
             .map(|_| {
@@ -88,7 +92,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room })
+        Ok(Ground { shown: vec![None; SQUARES], places, tiles, places_there, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room, afar: None })
     }
     /// Its lists for the pieces made longer, for `room` of them, what they held copied in: the pieces' heights and their slopes.
     fn grow(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, room: usize) {
