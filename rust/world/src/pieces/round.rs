@@ -18,6 +18,8 @@ use crate::worlds::{Placed, Squares};
 
 /// How many pieces are held, at most as many as the card's lists have room for.
 pub const ROOM: usize = 1024;
+/// How many a world drawn beside another's holds room for at first (`Land::beside`): seed 107's moons, seen from 28 to 3,000 km, used 50 to 227.
+pub const BESIDE_ROOM: usize = 256;
 /// How long a new piece takes to come from its parent's shape to its own, s.
 const FADE: f64 = 0.6;
 /// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
@@ -34,6 +36,8 @@ pub const PAGES: usize = 1024;
 const PAGED: f64 = 79.0;
 /// So coarse pieces are as wide as the screen's third from space: a page of theirs would be coarser than its pixels.
 const COARSE: usize = 2;
+/// Pages are made whole for an eye within so many times the reach of the coarsest depth that has them (`Land::pages_soon`): ahead.
+const SOON: f64 = 1.25;
 /// How far from under the eye a volcano's lava is painted, m.
 const FIRES_SEEN: f64 = 600_000.0;
 
@@ -109,6 +113,11 @@ pub struct Land {
     pages: Cache<Node, ()>,
     /// The finest piece whose quarters have any: past it, its own slopes hold all that can be seen.
     paged: usize,
+    /// Whether its scene holds its pages (`hold_pages`); how high over the ground under it an eye may want one soon, m (`pages_soon`).
+    pages_held: bool,
+    pages_from: f64,
+    /// Beats it would have wanted a page it did not hold: none, if `pages_soon` is told in time.
+    pages_missed: u32,
     detail: Detail,
     share: f64,
     ranges: (f64, Ranges),
@@ -161,15 +170,29 @@ impl Held for Asked<'_> {
 
 impl Land {
     pub fn new(p: &Placed, detail: Detail) -> Land {
+        Land::made(p, detail, ROOM)
+    }
+    /// One drawn only beside another world's (desk's `beside.rs`): room for `BESIDE_ROOM` pieces, all its room once one more is wanted (the
+    /// card's lists for them grown with it: `room`), or once it is made whole (`whole_room`); no pages held (`hold_pages`).
+    pub fn beside(p: &Placed, detail: Detail) -> Land {
+        let mut land = Land::made(p, detail, BESIDE_ROOM);
+        land.pages_held = false;
+        land
+    }
+    fn made(p: &Placed, detail: Detail, room: usize) -> Land {
         let radius = p.globe.radius + p.globe.land[0];
+        let ranges = Ranges::new(radius, detail);
         Land {
             bounds: Bounds::new(&p.mapped.map),
-            held: Cache::new("pieces of land", ROOM),
+            held: Cache::growing("pieces of land", room, ROOM),
             pages: Cache::new("pages", PAGES),
             paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
+            pages_held: true,
+            pages_from: SOON * ranges.range[COARSE + 1],
+            pages_missed: 0,
             detail,
             share: 1.0,
-            ranges: (1.0, Ranges::new(radius, detail)),
+            ranges: (1.0, ranges),
             drawn: Vec::with_capacity(ROOM),
             missing: Vec::with_capacity(4 * ROOM),
             boxed: Vec::with_capacity(ROOM),
@@ -227,6 +250,34 @@ impl Land {
     /// How its pages are.
     pub fn paged(&self) -> Told {
         self.pages.told()
+    }
+    /// Whether its scene holds its pages: none, while it is drawn only beside another's (draw's `Scene::new_beside`), from so far that no
+    /// quarter that has one is drawn (`pages_soon`). Not held, it wants none, and those it had are forgotten: made in another scene's, they
+    /// are not in this one's.
+    pub fn hold_pages(&mut self, held: bool) {
+        let had = self.pages.told();
+        if !held && had.ready + had.waiting > 0 {
+            self.pages = Cache::new("pages", PAGES);
+        }
+        self.pages_held = held;
+    }
+    /// How many pieces it has room for now: `ROOM`, or fewer drawn beside (`beside`), the card's lists for them as long.
+    pub fn room(&self) -> usize {
+        self.held.room()
+    }
+    /// All its room, now (`beside`).
+    pub fn whole_room(&mut self) {
+        self.held.grow();
+    }
+    /// How many beats it would have wanted a page it did not hold (`hold_pages`): none, if `pages_soon` was asked before each.
+    pub fn pages_missed(&self) -> u32 {
+        self.pages_missed
+    }
+    /// Whether an eye (`eye`) is near enough that a quarter with a page may be drawn soon: within `SOON` times the reach of the coarsest
+    /// depth that has them, as high over the ground under it as `Choice` measures the pieces' nearness from (each one's on the ball through
+    /// that ground: none nearer than that). Any finer detail of the land, nearer. An eye that is no place (its way unknown) wants none.
+    pub fn pages_soon(&self, eye: &Seen) -> bool {
+        eye.up.iter().all(|c| c.is_finite()) && eye.high - eye.ground < self.pages_from
     }
 
     /// A beat: the pieces an eye sees chosen, those it lacks to be made, `budget` at most, the coarsest first, then the nearest, each once its squares are there.
@@ -323,7 +374,11 @@ impl Land {
     /// The pages of what is drawn: each quarter's own and, as it turns into its parent, the one that holds it there; the nearest of the coarsest made first.
     fn page(&mut self, p: &Placed, eye: V3) {
         self.pages.beat();
-        for (_, near, _, part) in &self.sorted[..self.fine] {
+        let wanted = if self.pages_held { self.fine } else { 0 };
+        if !self.pages_held && self.sorted[..self.fine].iter().any(|q| usize::from(q.3.depth) <= self.paged + 1) {
+            self.pages_missed += 1;
+        }
+        for (_, near, _, part) in &self.sorted[..wanted] {
             let depth = usize::from(part.depth) - 1;
             let worth = 1e3 - 10.0 * depth as f32 - (near / side_of(depth, p.globe.radius)).max(0.0) as f32;
             if depth < self.paged {

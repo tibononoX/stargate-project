@@ -16,9 +16,14 @@ use world::worlds::Placed;
 use crate::card::Card;
 use crate::sight::Sight;
 
-/// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go.
+/// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go: 1,600 to the 6.5 km
+/// trees were drawn to at every quality, as many as the square of the reach the Graphics setting gives (`kept`), to Ultra's 8 km.
 const AT_ONCE: usize = 12;
-const KEPT: usize = 1600;
+const KEPT: usize = 2424;
+
+fn kept(reach: f64) -> usize {
+    ((1600.0 * (reach / 6500.0).powi(2)).ceil() as usize).min(KEPT)
+}
 
 /// How far a far tree fades out past its own chance's reach, in octaves of how many it stands for: as the dots' `FADES_` (tools/today/modules.mjs).
 pub const FADES: f64 = 0.5;
@@ -117,11 +122,21 @@ pub struct Afield {
     shown: Vec<(u64, u32)>,
     /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
     afar: Vec<Stood>,
+    /// A clearing among them, on the gate's chart (`Forest::show`): its middle and its reach, m; none drawn there by their pictures.
+    pub cleared: Option<([f64; 2], f64)>,
 }
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15) }
+        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None }
+    }
+}
+
+/// Trees drawn by their pictures this beat, but those in a clearing (the Ascended Editor's); with none, the game's own path, asking for no memory.
+fn stand_afar(afar: &mut Vec<Stood>, cleared: Option<([f64; 2], f64)>, trees: impl Iterator<Item = Stood>) {
+    match cleared {
+        None => afar.extend(trees),
+        Some(([cx, cz], r)) => afar.extend(trees.filter(|s| (f64::from(s.place[0]) - cx).hypot(f64::from(s.place[2]) - cz) >= r)),
     }
 }
 
@@ -304,7 +319,7 @@ impl Afield {
                 busy += 1;
             }
         }
-        while self.there.len() > KEPT {
+        while self.there.len() > kept(reach) {
             let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
             scene.trees.tile_gone(key(self.there.swap_remove(old).tile));
         }
@@ -323,7 +338,7 @@ impl Afield {
             for k in 0..PATCHES {
                 let [x, y, z, round, top] = p.balls[k];
                 if p.ends[k + 1] > p.ends[k] && sight.shows_under(h.now([x, y, z]), round, top) {
-                    self.afar.extend(p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
+                    stand_afar(&mut self.afar, self.cleared.filter(|_| chart.at_gate), p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
                 }
             }
             if self.afar.len() == before {

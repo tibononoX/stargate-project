@@ -93,8 +93,15 @@ impl Controls {
         }
         self.was = (down, uses);
         // (The mouse: the jumper's stick while it is powered; one's head in free view; out of the seat, the eye's way while its button is held.)
-        self.look = self.look.step(seen.seated && held_of(&b[binds::LOOK], &now), dt, false);
-        let looking = seen.seated && self.look.free();
+        // (In a seat it is not flown from, free view always, its key not needed: one's head eases ahead from how one sat down till the mouse
+        // first moves, then stays where it is turned. The owner, 2026-12-22: "seating on seats that can't fly the jumper ... should let you free
+        // look at all time and by default (not having to hold Lalt for it)". Its key is the pilot's and the co-pilot's alone, as today's.)
+        let aside = seen.seated && !pilots;
+        self.look = self.look.step(seen.seated && !aside && held_of(&b[binds::LOOK], &now), dt, false);
+        if aside && mouse != [0.0; 2] {
+            self.look.back = false;
+        }
+        let looking = aside || seen.seated && self.look.free();
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
         let up = if self.looks.invert { -1.0 } else { 1.0 };
@@ -126,6 +133,10 @@ impl Controls {
         let [fx, fz] = walk_curved([foot.x, foot.z], self.looks.curve_walk);
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
         Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [fx, fz], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, map: held.map }
+    }
+    /// The throttle's setting, 0 to 1 (none out of flight mode).
+    pub(crate) fn throttle(&self) -> f64 {
+        self.throttle.set
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
@@ -202,5 +213,35 @@ mod tests {
         assert!((a.pitch + 0.02).abs() < 1e-12 && a.yaw == 0.0, "{} {}", a.yaw, a.pitch);
         let a = c.read(&held, [0.0; 2], walks, &at, (&hands, 1.0), 0.1);
         assert!((a.yaw - 200f64.to_radians() * 0.1).abs() < 1e-12);
+    }
+    /// In a seat the jumper is not flown from, the mouse turns one's head always, no key held (the owner, 2026-12-22: "should let you free look
+    /// at all time and by default (not having to hold Lalt for it)"): sat down, one's head eases ahead till the mouse moves, then stays where it
+    /// is turned. In the pilot's seat, powered, the mouse is its stick, one's head ahead; its look key turns it.
+    #[test]
+    fn a_seat_it_is_not_flown_from_looks_round_freely() {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let hands = Hands { go: [0.0; 3], fast: 1.0 };
+        let held = Held { wide: (1000, 1.0), ..Held::default() };
+        let aside = Seen { walks: true, seated: true, pilots: false, on: true, flies: false };
+        // (Sat down looking aside: eased ahead.)
+        let mut c = Controls { look: Look::from([0.5, 0.0, 0.75f64.sqrt()]), ..Controls::default() };
+        let turned = c.look.yaw.abs();
+        let a = c.read(&held, [0.0; 2], aside, &at, (&hands, 1.0), 0.1);
+        assert!(a.head[0].abs() < turned * 0.6, "eased ahead as one sat: {:?} from {turned}", a.head);
+        // (The mouse moved, no key held: one's head turned, and so it stays.)
+        let a = c.read(&held, [100.0, -40.0], aside, &at, (&hands, 1.0), 0.1);
+        let head = a.head;
+        assert!((head[0] - (c.look.yaw)).abs() < 1e-12 && head[0] > 0.2 && head[1] < -0.1, "turned by the mouse: {head:?}");
+        for _ in 0..30 {
+            let a = c.read(&held, [0.0; 2], aside, &at, (&hands, 1.0), 0.1);
+            assert_eq!(a.head, head, "it stays where it is turned");
+        }
+        assert!(a.fly == [0.0; 6], "not flying it");
+        // (In the pilot's seat, powered: the mouse its stick, one's head ahead.)
+        let pilot = Seen { pilots: true, ..aside };
+        let mut c = Controls::default();
+        let a = c.read(&held, [100.0, -40.0], pilot, &at, (&hands, 1.0), 0.1);
+        assert_eq!(a.head, [0.0; 2], "the pilot's head ahead without its key");
+        assert!(c.stick != [0.0; 2], "the mouse its stick");
     }
 }

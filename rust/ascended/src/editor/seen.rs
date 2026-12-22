@@ -1,0 +1,108 @@
+//! The View tab: the world's picture as the game draws it, the game's overlays over it, its key hints in its bottom right corner.
+use egui::{Align2, Color32, Rect, Sense, pos2, vec2};
+use ui::help::{Key, Page, Part, Verb};
+use ui::look;
+
+use crate::tab::{Group, Host, Tab};
+
+pub struct Seen;
+
+/// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
+pub const HINTED: [&[Key]; 3] = [FLYING, ON_FOOT, ROUND];
+
+const FLYING: &[Key] = &[
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+    Key { key: "F6", verb: Verb::Press, does: "On foot" },
+];
+/// A viewer's view, its eye turned round a spot.
+pub const ROUND: &[Key] = &[
+    Key { key: "Mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
+];
+const ON_FOOT: &[Key] = &[
+    Key { key: "Click", verb: Verb::Press, does: "Catch the mouse" },
+    Key { key: "Esc", verb: Verb::Press, does: "Free it" },
+    Key { key: "F", verb: Verb::Press, does: "Use what is looked at" },
+    Key { key: "F6", verb: Verb::Press, does: "Fly again" },
+];
+
+impl Tab for Seen {
+    const NAME: &'static str = "View";
+    const GROUP: Group = Group::Editor;
+    const HELP: Page = Page {
+        about: "The world as the game draws, lights and hears it, its overlays on it. Flying first; F6 puts the character down.",
+        parts: &[
+            Part {
+                name: "Its views",
+                does: "The world's, and the Tree viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
+            },
+            Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
+            Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
+        ],
+        keys: &[
+            Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
+            Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
+            Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+            Key { key: "F6", verb: Verb::Press, does: "On foot, or flying again" },
+            Key { key: "Click", verb: Verb::Press, does: "On foot: catch the mouse" },
+            Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },
+            Key { key: "F", verb: Verb::Press, does: "On foot: use what is looked at (the DHD, the jumper's door, its seat)" },
+            Key { key: "PageUp", verb: Verb::Press, does: "An hour later; PageDown sooner" },
+            Key { key: "Mouse", verb: Verb::Hold, does: "The Tree viewer's view: a button held, the mouse turns round its trees; the wheel nearer, W A S D move" },
+        ],
+    };
+
+    fn opened(_: &mut Host<'_>, _: Option<&serde_json::Value>) -> Seen {
+        Seen
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
+        let r = ui.max_rect();
+        let ppp = ui.ctx().pixels_per_point();
+        ui.allocate_rect(r, Sense::hover());
+        let px = |v: f32| (v * ppp).round().max(0.0) as u32;
+        for v in host.views.each() {
+            v.rect = None;
+        }
+        let making = host.views.shown == crate::views::Shown::Trees && host.views.trees.is_none();
+        let view = host.views.shown();
+        view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
+        let p = ui.painter_at(r);
+        p.rect_filled(r, 0.0, look::GROUND);
+        match view.lent.filter(|_| !making) {
+            // (Its first row the lowest: drawn upside down.)
+            Some(_) => {
+                let flipped = Rect::from_min_max(pos2(0.0, 1.0), pos2(1.0, 0.0));
+                p.image(egui::TextureId::User(view.ids[0]), r, flipped, Color32::WHITE);
+                p.image(egui::TextureId::User(view.ids[1]), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            }
+            None => {
+                let words = if making { "OPENING THE TREE VIEWER'S VIEW…" } else { "MAKING THE WORLD…" };
+                p.text(r.center(), Align2::CENTER_CENTER, words, look::titled(0.9), look::SECOND);
+            }
+        }
+        let keys = if view.orbits() {
+            ROUND
+        } else if view.flown.walks || view.flown.seated {
+            ON_FOOT
+        } else {
+            FLYING
+        };
+        // (Seated, the game's own hints are drawn by its overlays.)
+        if !view.flown.seated {
+            hints(&p, r, keys);
+        }
+    }
+}
+
+/// Keys hinted in a rectangle's bottom right corner, flat, one above the other.
+pub fn hints(p: &egui::Painter, r: Rect, keys: &[Key]) {
+    let mut at = pos2(r.right() - 1.2 * look::UNIT, r.bottom() - 1.4 * look::UNIT);
+    for k in keys.iter().rev() {
+        look::hinted(p, at, k.verb.word(), k.key, k.does, 0.85);
+        at -= vec2(0.0, 1.7 * look::UNIT);
+    }
+}

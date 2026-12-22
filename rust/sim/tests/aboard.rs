@@ -198,3 +198,25 @@ fn he_walks_aboard_as_today() {
     held.told(&format!("{} moments walked aboard", rows.len() / 32));
     assert!(first_wrong.is_none(), "the first moment not today's: {first_wrong:?}");
 }
+
+/// Its lamps as they are drawn, dimmed by the light outside as today's glTrial.ts `dimmed` has them: full by day, a few hundredths at night,
+/// its cockpit's out at night once flown, its panels as low as `LAMPS_DIM.panels`; the light outside in lux from the land's light as an eye
+/// open so is told it (the owner, 2026-12-22: "jumper light is overly bright").
+#[test]
+fn its_lamps_are_dimmed_by_the_dark_outside() {
+    use sim::aboard::lamps::{LAMPS_DIM, lamps_dimmed, outside_lux};
+    // (A sun straight overhead giving 1 on a face turned to it and a sky of 0.1, for an eye where a cd/m² is a hundredth: 1.1 / 0.01 x pi lux.)
+    let lux = outside_lux([1.0; 3], [0.1; 3], 1.0, 0.01);
+    assert!((lux - 110.0 * core::f64::consts::PI).abs() < 1e-9, "{lux}");
+    assert!((outside_lux([1.0; 3], [0.1; 3], -0.5, 0.01) - 10.0 * core::f64::consts::PI).abs() < 1e-9, "the sun down: the sky's alone");
+    assert_eq!(outside_lux([1.0; 3], [0.1; 3], 1.0, 0.0), f64::INFINITY, "an eye not open yet: none known");
+    let full = ([1.0, 1.0], Some([1.0, 1.0]));
+    assert_eq!(lamps_dimmed(full.0, full.1, None, 50_000.0, 0.0), ([1.0, 1.0], [1.0, 1.0]), "by day, full");
+    assert_eq!(lamps_dimmed(full.0, full.1, None, f64::INFINITY, 0.0), ([1.0, 1.0], [1.0, 1.0]), "the light outside not known: full");
+    let (night, panels) = lamps_dimmed(full.0, full.1, None, 0.01, 0.0);
+    assert!((night[0] - LAMPS_DIM.least).abs() < 1e-12 && (night[1] - LAMPS_DIM.least).abs() < 1e-12 && (panels[0] - LAMPS_DIM.least).abs() < 1e-12, "at night, its least: {night:?} {panels:?}");
+    let (flown, panels) = lamps_dimmed(full.0, full.1, None, 0.01, 1.0);
+    assert!(flown[0] < 1e-4 && (flown[1] - LAMPS_DIM.least).abs() < 1e-12 && (panels[0] - LAMPS_DIM.panels).abs() < 1e-9, "flown at night, its cockpit dark: {flown:?} {panels:?}");
+    let (dialled, panels) = lamps_dimmed(full.0, None, Some([0.5, 0.0, 1.0]), 50_000.0, 0.0);
+    assert!((dialled[0] - 0.25).abs() < 1e-12 && (panels[0] - 0.05).abs() < 1e-12, "its dimmers: the square of where they are, its panels never under 0.05: {dialled:?} {panels:?}");
+}

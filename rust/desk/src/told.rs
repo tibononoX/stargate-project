@@ -36,6 +36,11 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --pops-finer=24   the second measure: down the same flight, at so many heights, the view drawn as it is and again with its land twice as fine (its
                     pieces, and its map's levels from twice as high), part by part: what the land lacks there, where the first measure sees nothing come
                     at once; with --shot=out/finer, the pictures of each height where it lacks much
+                    (both flown over the place --at names, its heights over its ground there, in the place of by the gate)
+  --scales=150,400,1000   the ground's detail by its size, 1 to 32 km, an octave apart, on the land's colour before the air: straight down
+                    at so many heights (km), over the place --at names or by the gate, a line a height (9b, l: the owner's even rule); with
+                    --shot=out/scales, each height's picture
+  --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
@@ -86,6 +91,9 @@ pub struct Told {
     pub pops: Option<(f64, Option<f64>)>,
     pub pops_see: Vec<usize>,
     pub pops_finer: Option<usize>,
+    /// The heights (km) the ground's detail is measured from, by its size (`scales.rs`).
+    pub scales: Option<Vec<f64>>,
+    pub before_air: bool,
     /// The look from high up as today's game had it, not part 11's (the game's own since 2026-12-21).
     pub old_look: bool,
     pub from: From,
@@ -176,6 +184,8 @@ impl Told {
                 "--crowns" => t.crowns = Some(value.into()),
                 "--tour" => t.tour = Some(value.parse().map_err(|_| wrong())?),
                 "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
+                "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {
                     let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
@@ -190,10 +200,7 @@ impl Told {
                 }
                 "--clear" => t.from.clear = true,
                 "--bare" => t.bare = true,
-                "--old-look" => {
-                    t.old_look = true;
-                    t.from.today_s_land = true;
-                }
+                "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),
                 "--now" => t.from.now = Some(value.parse().map_err(|_| wrong())?),
@@ -223,7 +230,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.weigh.is_none()
+        self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.weigh.is_none()
     }
 }
 
@@ -236,5 +243,14 @@ mod tests {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
+    }
+    /// The flights that tell pops over a place told by `--at` (shot.rs flies them over it): its latitude and longitude kept, no window.
+    #[test]
+    fn the_pops_are_flown_over_a_place() {
+        let of = |a: &str| Told::of(a.split(' ').map(String::from));
+        assert!(of("--world=3000 --at=-45.952,-43.094 --pops=30").is_ok_and(|t| t.pops == Some((30.0, None)) && t.from.on == Some([-45.952, -43.094]) && !t.window()));
+        assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
+        assert!(of("--pops=30 --at=-75").is_err());
+        assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
     }
 }

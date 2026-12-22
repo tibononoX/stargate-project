@@ -10,9 +10,9 @@ Several worlds at once, each from what it is alone (a gate's seed, or another bo
 - `world/src/worlds/*`
 - `world/tests/worlds.rs`
 
-**Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts`, `Mapped` (its `trees`: its species by kind), `Placed` (its `ground_frame`: its ground laid on its ball in the star map, today's groundFrame.ts), `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`, `covers` (a place's covers as the grass on it reads them: `Covered`).
+**Door**: `Worlds` (`ask`, `ask_at`, `beat`, `get`, `let_go`), `World` (`stage`, `placed`, `ready`, `squares`), the stages `Facts` (`orbits`, `with_today_s_orbits`, `bodies_of`), `Mapped` (its `trees`: its species by kind), `Placed` (its `ground_frame`: its ground laid on its ball in the star map, today's groundFrame.ts), `Eye`, `Squares` (`get`, `best`), and `Ground`: the ground under a way, `hold` (or `hold_for` a tile of things), then `bed`, `here`, `read`, `covers` (a place's covers as the grass on it reads them: `Covered`).
 
-Door sum: `68dacfb4`
+Door sum: `ac5c71f5`
 
 ## In and out
 
@@ -42,6 +42,8 @@ More kept of a world by place: a `Cache` beside `squares`, filled by hands in th
 ## Why so
 
 Today's game has one world, the page's: another is another process or a swap of it all. Here a trip's other end, a moon ahead and the ground below are the same thing, three times.
+
+A world's `Facts` say whether its land has its mountains' ranges (`ranges`) and its system its oval, tilted orbits (`orbits`, 2026-12-22, docs/planet-plan/03-orbits.md; its sky's bodies by `Facts::bodies_of`): both the game's own, both off for what is held to today's game (`Worlds::as_today`, `--old-look`, `with_today_s_orbits`).
 
 ## Cost
 

@@ -28,7 +28,9 @@ pub fn made(r: Res) -> Option<Made> {
         Res::OneOverW => one(F::R32Uint, 4),
         Res::Depth => one(DEEP, 8),
         Res::Colour => one(COLOUR, 4),
-        Res::Smoothed | Res::History => one(F::Rgba16Float, 8),
+        Res::Smoothed => one(F::Rgba16Float, 8),
+        // (Handed from one scene to the next at a switch: `Scene::take_over`.)
+        Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
@@ -36,6 +38,9 @@ pub fn made(r: Res) -> Option<Made> {
 }
 
 const PICTURES: [Res; 9] = [Res::Packed, Res::OneOverW, Res::Normal, Res::Depth, Res::Colour, Res::View, Res::Smoothed, Res::History, Res::Shafts];
+/// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
+/// sun's rays.
+pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
 
 /// Which memory each thing lies in: two that are never in use at once, and alike, share one.
 pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
@@ -71,19 +76,23 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Option<Pictures> {
+    /// `lean`: none of `NOT_BESIDE`.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], lean: bool) -> Option<Pictures> {
         let [width, height] = size;
-        let mut all: Vec<wgpu::Texture> = Vec::new();
+        let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
         let mut bytes = 0;
-        let placed = places(FRAME);
+        let mut placed = places(FRAME);
+        if lean {
+            placed.retain(|(r, _)| !NOT_BESIDE.contains(r));
+        }
         for (r, k) in &placed {
-            if *k < all.len() {
+            if all.iter().any(|(j, _)| j == k) {
                 continue;
             }
             let m = made(*r)?;
             let [width, height] = [width, height].map(|s| s.div_ceil(1 << m.halved));
             bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
-            all.push(device.create_texture(&wgpu::TextureDescriptor {
+            all.push((*k, device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("{r:?}")),
                 size: wgpu::Extent3d { width, height, depth_or_array_layers: m.layers },
                 mip_level_count: 1,
@@ -93,9 +102,9 @@ impl Pictures {
                 usage: m.usage,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
-            }));
+            })));
         }
-        let of = |r: Res| placed.iter().find(|(o, _)| *o == r).map(|(_, k)| &all[*k]);
+        let of = |r: Res| placed.iter().find(|(o, _)| *o == r).and_then(|(_, k)| all.iter().find(|(j, _)| j == k)).map(|(_, t)| t);
         let layer = |g: &wgpu::Texture, k: u32| {
             g.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: k, array_layer_count: Some(1), ..Default::default() })
         };

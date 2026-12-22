@@ -28,6 +28,17 @@ const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [
 const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
 const CROWN_OF: f64 = 0.87;
 const WIDEST: f64 = 11.0;
+/// How thick a trunk is at its foot at each age, against the grown's (today's `treePlaces.ts` `FOOT_AT`).
+const FOOT_AT: [f64; AGES] = [0.31, 0.6, 1.0, 1.6, 2.8, 1.0, 2.8];
+
+/// How thick the trunk of one of the pool is at its foot, m in its model's own size (its radius: today's `footOfTree`): its world's own species' of its
+/// kind (`feet`, by kind: `numbers::trees::WorldTrees::foot`), else the kind's by hand, at its age.
+pub fn trunk_of(feet: &[f32], tree: usize) -> f64 {
+    let kind = tree / AGES;
+    let own = feet.get(kind).map_or(0.0, |f| f64::from(*f));
+    let by_hand = crate::numbers::kinds::TRUNK.get(kind).copied().unwrap_or(0.0);
+    (if own > 0.0 { own } else { by_hand }) * FOOT_AT[tree % AGES]
+}
 /// A tile's patches, so many cells a side (today's `PATCH`), and how many of them a tile has.
 pub const PATCH: i32 = 16;
 pub const PATCHES: usize = ((TILE / PATCH) * (TILE / PATCH)) as usize;

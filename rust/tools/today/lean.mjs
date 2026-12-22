@@ -36,12 +36,26 @@ const HIGH = [
   ['  let field: f32 = choiceAt(q, 0.0);\n  wetLow_ = select(-water0.x', '  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);\n  wetLow_ = select(-water0.x'],
   ['\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
    '\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(d, 0.0);'],
+  // (The season's snow and what lies by it take that raggedness as the far land's snow does, colder where it is high: the covers' field is warmer
+  // there, so it goes the other way round in them, 2026-12-22. And the grass's tufts end where the ground's lines do.)
+  ['  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;\n  fieldC_ = field;',
+   '  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);\n  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;\n  fieldC_ = snowField_;'],
+  ['(warm + 1.5 * field - -64.0)', '(warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0)'],
+  ['  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5);',
+   '  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);'],
   ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
   ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
    '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],
   // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
   ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],
+  // (Its ground baked from afar, h: today's surface.ts's coasts, lakes and lines, mixed by the land's rise within a texel and a texel wide.)
+  ['(high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))', '(high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))'],
+  ['(m.x - w.x) / (1.0 + 0.01 * px)', '(m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)'],
+  ['0.03 + 0.12 * m.w)', 'linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y))'],
+  ['0.006 * rough) / (0.1 + 0.004 * soft)', '0.006 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['0.005 * rough) / (0.1 + 0.004 * soft)', '0.005 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['let edge: f32 = 0.3 + 0.004 * soft;', 'let edge: f32 = linesWide(0.3 + 0.004 * soft);'],
   // (Its map's finer levels read smoothly from afar, k.)
   ['    m = mix(m, look_u_tiles(st3, 0.0), k);', '    m = mix(m, tileRead(st3), k);'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);', '    *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);'],
@@ -62,8 +76,44 @@ const HIGH = [
    '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);'],
   ['  return vec4f(own * (1.0 - (*through)) + glareAt(',
    '  var own_: vec3f = own * (1.0 - (*through));\n  airWhole(at, way, off, weather, lowMist_, behind, through, &own_);\n  return vec4f(own_ + glareAt('],
+  // (And from outside the air, each pixel of the land its own way through it: the picture is too coarse once the planet is small.)
+  ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
+  // (Real glaciers, 9b o, world/rules/glaciers.wgsl: the land's valleys worn into troughs under its glaciers and their ice over them, near and far
+  // the same land, the ground one walks on; the far land's tongues by the same rule. Without world_.glaciers_, today's land and A4's tongues.)
+  ['//! uses: bound, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n'],
+  ['  lastShape = shapeFrom(sum / 6.0, low);\n', '  lastShape = shapeFrom(sum / 6.0, low);\n  glacierDeep_ = sum / 6.0;\n'],
+  ['  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n',
+   '  h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);\n  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n'],
+  ['  seaHere_ = water.a.x > -0.5;\n  h = wet.x;\n', '  seaHere_ = water.a.x > -0.5;\n  h = glacierOn(wet.x);\n'],
+  ['  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n',
+   '  ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());\n  ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);\n'],
+  // (Banks, reefs and tidal flats, 9b p, world/rules/shallows.wgsl: new sea floor in warm shallow seas, near and far the same; the far reefs, narrower
+  // than a pixel, by their share of it. Without world_.shallows_, today's sea floor.)
+  ['//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, sums, world\n',
+   '//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, relief, shallows, sums, world\n'],
+  ['  glacierDeep_ = sum / 6.0;\n', '  glacierDeep_ = sum / 6.0;\n  shallowsLow_ = low;\n'],
+  ['  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n',
+   '  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);\n  h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);\n'],
+  ['  let under: f32 = mix(high - surface, m.x - w.x, lakes);\n',
+   '  let under: f32 = shallowsUnder(mix(high - surface, m.x - w.x, lakes), m, k, w, d, lakes);\n'],
+  ['  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n',
+   '  var water: vec3f = seaBy(under, px, m.w * fr.u_land.y, lakes, d);\n  water = shallowsFar(water, m, k, w, d, px, lakes);\n'],
+  // (9b, k's rest: the far land's borders graded over a pixel or two, as the near land's: what its covers' field, its height and its roughness change
+  // across a pixel, told where the near land works them out at every pixel, before the far land's branch (fromHigh.wgsl farCoverWide, farRoughWide, farSteepWide).)
+  ['  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n', '  let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;\n  farCoverWide(field);\n'],
+  ['  lines_ = linesAt(q, v_at.y, n);\n}', '  lines_ = linesAt(q, v_at.y, n);\n  farRoughWide(q);\n}'],
+  ['+ farRough(d, px);\n  // (Its lines', '+ farRough(d, px);\n  farLinesBy(px);\n  // (Its lines'],
+  ['  n = g_n;\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_', '  n = g_n;\n  farSteepWide(n);\n  let mapRead: bool = false;\n  var d_: vec3f = vec3f(0.0, 1.0, 0.0);\n  var m_'],
+  ['max(smoothstep(-0.02, 0.02, steepOver(n.y, landHigh_)), hiddenSteep(', 'max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep('],
+  ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
+  // (9b, l: the land's colour before the air, as it is lit, for the measure of its detail by size: desk --before-air, --scales; the frame's u_albedo -1.)
+  ['  let lin_: vec3f = c;\n', '  let lin_: vec3f = c;\n  if (fr.u_albedo < -0.5) {\n    o = vec4f(asSeen(c), 1.0);\n    return;\n  }\n'],
+  // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
+  ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
+  ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

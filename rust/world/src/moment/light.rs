@@ -10,7 +10,7 @@ use rules::weather::WeatherKind;
 use super::{Back, Crowns};
 use crate::given::Frame;
 use crate::numbers::covers::COVERS;
-use crate::sky::eye::{Opened, Round};
+use crate::sky::eye::{Opened, Room, Round};
 use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around};
 use crate::sky::seasons::Now;
@@ -26,6 +26,9 @@ pub struct Light {
     pub through: Vec<V4<f32>>,
     /// The northern lights held where they are told, their time and their flow, s.
     pub still: Option<[f64; 2]>,
+    /// A room the eye is in, the jumper's cabin (none: out of doors): the eye metered by its light as much as it sees of it, as today's
+    /// glSky360.ts `room`, told by whoever has it each frame.
+    pub room: Option<Room>,
     northern: [f64; 2],
     opened: Opened,
     stars: f64,
@@ -50,6 +53,7 @@ impl Light {
             crowns: None,
             through: air_mass_table(sky.air_now()),
             still: None,
+            room: None,
             northern: [0.0; 2],
             opened: Opened::default(),
             stars: 1.0,
@@ -79,9 +83,9 @@ impl Light {
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(here);
         if let Some(t) = &back.light {
-            let round = Round { reflects: lum(self.around), lamps: [0.0; 3], sun_seen: back.sun_seen.unwrap_or(1.0), look, room: None };
+            let round = Round { reflects: lum(self.around), lamps: [0.0; 3], sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
             let want = self.sky.wanted(&self.hour, e, t, back.read, &round);
-            self.opened = self.opened.settled(want.open, None, when.since);
+            self.opened = self.opened.settled(want.open, self.room, when.since);
             self.stars = want.stars;
         }
         let [adapt, open] = self.open();

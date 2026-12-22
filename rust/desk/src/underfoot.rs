@@ -1,9 +1,10 @@
-//! What whoever walks meets near him: the rocks there as they lie, and its stumps, round posts (today's `glThings.ts` `near`).
+//! What whoever walks meets near him: the rocks there as they lie, and its stumps, round posts as tall over their ground wherever it is (today's
+//! `glThings.ts` `near`; the trees' trunks: `forest.rs`).
 use std::sync::Arc;
 
 use forms::things::{self, Model};
 use sim::foot::Solid;
-use sim::met::{Lies, RockHere, laid, round_solid};
+use sim::met::{Lies, RockHere, laid, post_around, round_post};
 use world::moment::Chart;
 use world::worlds::Placed;
 
@@ -44,6 +45,20 @@ impl Met {
         }
     }
 }
+impl Met {
+    /// A round post met (a tree's trunk: `Forest::trunks`), taken from those kept if it is there, else made and kept as the stumps' are: its
+    /// outline asks for memory only the first time.
+    pub fn post(&mut self, x: f64, z: f64, r: f64, foot: f64) {
+        let around = post_around(x, z, r);
+        let kept = self.kept.1.iter().find(|k| [k.x0, k.x1, k.z0, k.z1] == around).cloned();
+        let post = kept.unwrap_or_else(|| {
+            let made = round_post(x, z, r, foot);
+            self.kept.1.push(made.clone());
+            made
+        });
+        self.blocks.push(post);
+    }
+}
 /// Those within `reach` m of a place of the chart, of what lies among the trees: each taken from those near before (`was`) if it is there.
 #[allow(clippy::too_many_arguments)]
 fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, rocks: &mut Vec<Arc<RockHere>>, posts: &mut Vec<Solid>, was: (&[(Arc<RockHere>, Vec<Solid>)], &[Solid])) {
@@ -69,9 +84,9 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
             }
             _ => {
                 let r = 0.4 * t.size;
-                match was.1.iter().find(|w| [w.x0, w.x1, w.z0, w.z1] == [x - r, x + r, z - r, z + r]) {
+                match was.1.iter().find(|w| [w.x0, w.x1, w.z0, w.z1] == post_around(x, z, r)) {
                     Some(w) => posts.push(w.clone()),
-                    None => posts.push(round_solid(x, z, r)),
+                    None => posts.push(round_post(x, z, r, t.foot)),
                 }
             }
         }

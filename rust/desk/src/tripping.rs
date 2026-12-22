@@ -77,7 +77,7 @@ impl Flown {
         let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
             let detail = self.detail();
-            self.trip.ahead.ask(ID, world, place, detail, pool);
+            self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
         self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
         // Stepped in: on foot, into a wormhole that takes one.

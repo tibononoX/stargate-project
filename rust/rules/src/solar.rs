@@ -24,7 +24,7 @@ pub fn earth_environment() -> Environment {
         mount: Mount::Buried,
         world: Some(Made::Earth),
         giant: Some(OrNone::No(No::None)),
-        year: Some(Year { hours: 8766.0 / EARTH_PACE, tilt: 23.44, offset: 0.82515 }),
+        year: Some(Year { hours: 8766.0 / EARTH_PACE, tilt: 23.44, offset: 0.82515, round: (0.0, 0.0) }),
         body: None,
         stars: None,
     }

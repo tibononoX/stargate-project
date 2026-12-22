@@ -1,0 +1,49 @@
+//! `ascended [told]`: the Ascended Editor's window (docs/ASCENDED_EDITOR_PLAN.md). Its options are the game's own where they are the same
+//! (`desk::told`), read by the game's own reader.
+use std::path::PathBuf;
+
+use ascended::host::{Opened, Program};
+use base::jobs::Pool;
+use desk::reports::Reports;
+use winit::event_loop::{ControlFlow, EventLoop};
+
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), String> {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("{}", ascended::HELP);
+        return Ok(());
+    }
+    let shot = args.iter().find_map(|a| a.strip_prefix("--shot=")).map(PathBuf::from);
+    args.retain(|a| !a.starts_with("--shot="));
+    if !args.iter().any(|a| a.starts_with("--world=") || a.starts_with("--resume")) {
+        args.push("--world=3000".into());
+    }
+    let root = desk::files::root()?;
+    let mut told = desk::told::Told::of(args.into_iter())?;
+    desk::resume::started(&mut told, &root);
+    // (Never the game's keeper of where it is: the editor reads it, never writes it.)
+    told.resume = None;
+    let reports = Reports::start(&told.logs.as_ref().map_or_else(|| root.join("logs").join("ascended"), PathBuf::from), &told);
+    let events = EventLoop::with_user_event().build().map_err(|e| e.to_string())?;
+    events.set_control_flow(ControlFlow::Poll);
+    let proxy = events.create_proxy();
+    let mut program = Program::new(Opened { told, root, pool: Pool::for_this_computer(), reports: reports.clone(), shot, proxy });
+    events.run_app(&mut program).map_err(|e| e.to_string())?;
+    match program.failed {
+        Some(e) => {
+            reports.failed(&e);
+            Err(e)
+        }
+        None => {
+            reports.ended();
+            Ok(())
+        }
+    }
+}

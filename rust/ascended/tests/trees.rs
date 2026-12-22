@@ -1,0 +1,92 @@
+//! The Tree viewer grows what the game grows and saves nothing (docs/ascended-editor-plan/01-the-tree-viewer.md §9).
+#![allow(clippy::unwrap_used)]
+use ascended::families::trees::{GENES, grown};
+
+/// A world's own species, grown by the viewer, is the tree the game's pool grows: the same mesh from the same species, tree and age.
+#[test]
+fn the_tree_viewer_grows_what_the_game_grows() {
+    let pool = base::jobs::Pool::for_this_computer();
+    let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(3000)).unwrap());
+    let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
+    let trees = mapped.trees().expect("World 3000 grows trees");
+    let whole = &trees.wholes[0];
+    let (f, packed) = grown(whole, 0, 2);
+    let game = forms::mesh::tree::made(whole, 0, forms::age::AGES[2]);
+    assert_eq!(f.tall, game.tall);
+    assert_eq!(f.triangles[0], game.tree.full.len() / (forms::mesh::STRIDE * 3));
+    assert_eq!(packed.full.index.len(), game.packed().full.index.len(), "the same mesh");
+    assert!(f.tall > 1.0 && f.triangles[0] > 100, "{f:?}");
+}
+
+/// Every number the viewer tries is one of its species', and moving it moves that number alone.
+#[test]
+fn every_number_tried_is_its_own() {
+    let mut g = forms::species::Genes { tall: 1.0, wide: 2.0, ..bare() };
+    for (name, of) in GENES.iter() {
+        let before = g;
+        *of(&mut g) += 1.0;
+        assert_ne!(g, before, "{name}");
+        assert_eq!(GENES.iter().filter(|(n, _)| n == name).count(), 1, "{name} once");
+    }
+}
+
+/// The patches the Tree viewer's view goes to are the world's own woods near its gate: the thickest first, each apart from the others.
+#[test]
+fn the_tree_viewer_s_patches_are_the_world_s_thickest_woods() {
+    use world::worlds::{Facts, Mapped, Placed, Stand, Which};
+    let pool = base::jobs::Pool::for_this_computer();
+    let crew = || world::map::crew::Crew(Some(&pool));
+    let p = Placed::new(std::sync::Arc::new(Mapped::new(std::sync::Arc::new(Facts::new(Which::gate(3000)).unwrap()), crew())), Stand::Drawn, crew());
+    let patches = ascended::families::patch::patches(&p);
+    assert!(patches.len() >= 3, "World 3000 has woods near its gate: {patches:?}");
+    for (k, (at, n)) in patches.iter().enumerate() {
+        assert!(at[0].hypot(at[1]) < 1250.0, "near the gate: {at:?}");
+        assert!(patches[..k].iter().all(|(b, m)| m >= n && (b[0] - at[0]).hypot(b[1] - at[1]) >= 160.0), "the thickest first, apart: {at:?}");
+    }
+}
+
+/// A viewer's view turns round its spot: its eye as far off as asked, looking at it, never under the ground; the mouse held turns it round.
+#[test]
+fn a_viewer_s_view_turns_round_its_spot() {
+    use desk::told::{By, Told};
+    let (Ok(card), pool) = (desk::card::Card::new(By::default()), base::jobs::Pool::for_this_computer()) else { return };
+    let root = desk::files::root().unwrap();
+    let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+    let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0"].into_iter().map(String::from)).unwrap();
+    let aim = ascended::orbit::Aim { at: [20.0, 40.0], high: 5.0, round: 0.5, lift: 0.3, far: 30.0 };
+    let mut v = ascended::view::View::open(&card, &pool, (&told, &root), ([320, 184], wgpu::TextureFormat::Rgba8Unorm), Some(aim)).expect("a world");
+    assert_ne!(v.ids, [ascended::view::WORLD, ascended::view::OVER], "its pictures are its own");
+    v.rect = Some([0, 0, 320, 184]);
+    let frames = |v: &mut ascended::view::View, n: usize| {
+        for _ in 0..n {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            v.frame((&card, &pool, &reports), &mut encoder).unwrap();
+            card.queue.submit([encoder.finish()]);
+            v.sent();
+        }
+    };
+    frames(&mut v, 120);
+    let radius = v.flown.over.place().globe.radius;
+    let at = |v: &ascended::view::View| world::moment::Chart::default().flat(v.flown.at.up, radius);
+    let [x, z] = at(&v);
+    let off = (x - aim.at[0]).hypot(z - aim.at[1]);
+    assert!((off - aim.far * aim.lift.cos()).abs() < 1.0, "as far off as asked: {off}");
+    assert!((v.flown.at.yaw - aim.round).abs() < 1e-6, "looking at it");
+    assert!(v.flown.high() >= 1.5, "over the ground: {}", v.flown.high());
+    v.clicked(true, true);
+    assert!(v.catches(), "a button held catches the mouse");
+    v.moved(200.0, 0.0);
+    v.clicked(true, false);
+    assert!(!v.catches(), "let go, freed");
+    frames(&mut v, 60);
+    assert!((v.flown.at.yaw - (aim.round - 1.0)).abs() < 0.05, "turned round: {}", v.flown.at.yaw);
+}
+
+fn bare() -> forms::species::Genes {
+    serde_json::from_value(serde_json::json!({
+        "tall": 0.0, "wide": 0.0, "base": 0.0, "foot": 0.0, "widest": 0.0, "under": 0.0, "over": 0.0, "flat": 0.0, "lead": 0.0, "angle": 0.0,
+        "space": 0.0, "rise": 0.0, "riseSide": 0.0, "shed": 0.0, "stems": 1, "bottle": 0.0, "stilts": 0.0, "planks": 0.0, "wander": 0.0,
+        "crook": 0.0, "lop": 0.0, "years": 0.0, "vigour": 0.0
+    }))
+    .unwrap()
+}

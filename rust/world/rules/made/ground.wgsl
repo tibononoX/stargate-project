@@ -92,6 +92,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   let field: f32 = choiceAt(q, px) + farField(nearWay_, 0.0);
   // (Its borders a pixel wide: how much its margins change across one.)
   let s: f32 = 0.6 * (fwidth(field) + fwidth(summer) / 1.5) + 0.002;
+  farCoverWide(field);
   let growing: f32 = growingWarmth(warm, half_);
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
@@ -271,8 +272,9 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
-  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;
-  fieldC_ = field;
+  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);
+  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
+  fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
   snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_, 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
@@ -317,6 +319,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0)));
   soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));
   lines_ = linesAt(q, v_at.y, n);
+  farRoughWide(q);
 }
 
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.

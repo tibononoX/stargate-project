@@ -134,6 +134,30 @@ fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: v
   *own = fr.u_globe.z * l * s * veil + restLight;
 }
 
+// The land's air from outside the air, behind the same switch (the owner, 2026-12-21, of the planet's night side seen from its moon: "That shadow
+// doesn't look right"). The far air's picture has 96 ways round and 64 distances; from far off the whole planet lies within a few of them, and the
+// lit air's light was spread past the day's edge over the night side: over world 3000 (6,800 km round) from 40,000 km a wide grey band, from
+// 200,000 km lit patches; from 3,000 km none, from 6,800 km hardly. From as high as the planet's radius each pixel sums its own way as the picture
+// does (its steps, its lean, the haze by place), all of them from twice that, where the planet is small enough for that to cost little: 0.35 ms
+// more from 40,000 km at 2560 x 1440, where it would be 7 ms more with the land filling the window (from 120 or 400 km).
+fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
+  airTo(way, off, high, through, light);
+  let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(1.0, 2.0, fr.u_globe.y);
+  if (k <= 0.0) {
+    return;
+  }
+  let to: vec3f = fr.u_frame * way;
+  let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
+  var t: vec3f;
+  var l: vec3f;
+  let was: bool = airPlaced_;
+  airPlaced_ = true;
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
+  airPlaced_ = was;
+  *through = mix(*through, t, k);
+  *light = mix(*light, l, k);
+}
+
 // Borders as they are (part 11, A4), behind the same switch. A smooth noise the planet's own, at p (in its cells), number n: what the far land's
 // patches are made of.
 fn farNoise(p: vec3f, n: i32) -> f32 {
@@ -186,9 +210,9 @@ fn farField(d: vec3f, px: f32) -> f32 {
 var<private> nearWay_: vec3f = vec3f(0.0, 1.0, 0.0);
 
 // Ice ends in tongues down valleys: a glacier fills its valley, some 25 times as wide as the river it gives (so much of a pixel), down to where the
-// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains.
+// summer is some 6 °C warmer than where ice lies (900 m lower), in mountains. A world with real glaciers has its own (glaciers.wgsl, 9b o).
 fn iceTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32) -> f32 {
-  if (fr.u_globe.w < 1.5) {
+  if (fr.u_globe.w < 1.5 || world_.glaciers_ > 0.0) {
     return ice;
   }
   let tongue: f32 = clamp(25.0 * river, 0.0, 1.0) * (1.0 - smoothstep(-1.0, 5.0, summer)) * smoothstep(0.15, 0.45, mountains) * (1.0 - sea);
@@ -303,4 +327,174 @@ fn tileRead(st3: vec3f) -> vec4f {
     return smooth_;
   }
   return mix(look_u_tiles(st3, 0.0), smooth_, k);
+}
+
+// Today's surface.ts's two gains in the ground baked from afar (9b, h), behind the same switch, and for the bake alone (pass/globed.wgsl sets
+// `bakeWide_`): the far land drawn live keeps its edges as they were, since it has nothing a pixel to widen its lakes and lines by again. 1. Its
+// coasts, lakes and snow, ice and bare rock lines mixed by how much its ground rises and falls within a texel, at most (surface.ts RELIEF: 40 m on a
+// plain or a sea's floor, 1,540 m where it is all mountains), not by the texel's width: crisp over a plain, mottled over ranges. 2. And as wide again
+// as what makes them changes from one texel to the next (surfaceTexture.ts: half the change across a texel, `texelSea_`, `texelLake_`,
+// `texelSummer_`): a texel wide where they cross, never stairs. The one without the other made them stairs. Each returns today's with `--old-look`.
+var<private> bakeWide_: f32 = 0.0;
+var<private> texelSea_: f32 = 0.0;
+var<private> texelLake_: f32 = 0.0;
+var<private> texelSummer_: f32 = 0.0;
+const RISE_FLAT_: f32 = 40.0;
+const RISE_RANGES_: f32 = 1500.0;
+
+// How much the ground rises and falls within a pixel so wide, m, at most: so mountainous (the map's, as high as its ranges stand).
+fn riseWithin(px: f32, mountains: f32) -> f32 {
+  return min(0.5 * px, RISE_FLAT_ + RISE_RANGES_ * clamp(mountains, 0.0, 1.0));
+}
+
+// A coast's width, m (today: by the pixel's width), by its land's rise there and how hilly it is so high over its sea (surface.ts `shore`).
+fn shoreWide(today: f32, px: f32, mountains: f32, hilledHere: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(0.2 + 0.5 * riseWithin(px, mountains) * max(0.04, hilledHere), texelSea_));
+}
+
+// A lake's shore, m.
+fn lakeWide(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(1.0 + 0.5 * riseWithin(px, mountains), texelLake_));
+}
+
+// The share of half a pixel its snow, ice and bare rock lines are spread over by its land's heights (today: 0.03 + 0.12 of its map's mountains),
+// no more than the ground rises within it.
+fn linesRise(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return min(today, riseWithin(px, mountains) / max(0.5 * px, 1.0));
+}
+
+// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel; drawn live, across a pixel (`farLinesBy`).
+fn linesWide(today: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return today;
+  }
+  if (bakeWide_ < 0.5) {
+    // (The far land drawn live: as wide again as their warmth changes across a pixel, k's rest.)
+    return select(length(vec2f(today, farLineW_)), today, farLineW_ <= 0.0);
+  }
+  return length(vec2f(today, texelSummer_));
+}
+
+// The far land's borders graded over a pixel or two, as the near land's are (9b, k's rest; the owner's picture from 400 km, 2026-12-21: "stair-stepped
+// borders between snow, woods and grass"), behind the same switch. The far land (globe.wgsl groundAt) widened its covers' borders and its snow, ice and
+// bare rock lines by a guess of how much a pixel so wide holds (0.6 of a margin per 1,500 m of a pixel; half a pixel's rise along its slope, 0.004 degC
+// a m): what makes them changes three to five times as much across a pixel (from 400 km, some 320 m: its height along its slope, 0.0065 degC a m, its
+// covers' field of 3 km and 900 m cells, its roughness of 900 m), and they were drawn a pixel hard, broken into specks and islands, the field's cells'
+// edges showing as square notches some 3 km wide. The near land takes how much they change across a pixel itself (`fwidth`: ground.wgsl coversHere,
+// linesAt's `tone`). The far land is drawn in a branch, where a pixel's neighbours are not worked out; but the near land's covers and lines are worked
+// out at every pixel first, of the same field and the same roughness (the far's lost as a pixel grows too wide for them): what those change across a
+// pixel is told there, and what its height changes is its slope times the pixel (`farRise`). The far
+// land's borders are as wide again as all that, in quadrature with its own guess. Where no near land is worked out first (the planet's ball in the sky,
+// the bake), none: `farLive_`.
+var<private> farLive_: bool = false;
+var<private> farFieldW_: f32 = 0.0;
+var<private> farRoughW_: vec3f = vec3f(0.0);
+var<private> farLineW_: f32 = 0.0;
+
+// What the covers' field changes across a pixel, in their margins.
+fn farCoverWide(field: f32) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farLive_ = true;
+  farFieldW_ = fwidthFine(field);
+}
+
+// What the roughness's three parts change across a pixel.
+fn farRoughWide(q: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farRoughW_ = vec3f(fwidthFine(lookAt_(15, LOOK15_, q, 45)), fwidthFine(lookAt_(16, LOOK16_, q, 46)), fwidthFine(farRough(nearWay_, 0.0)));
+}
+
+// What its slopes' steepness (the up of the slopes' normal, as the far land is given it) changes across a pixel: its bare rock on what is too steep for soil
+// was a line 0.04 of it wide, where it changes by some 0.1 across a pixel in mountains from 400 km.
+var<private> farSteepW_: f32 = 0.0;
+
+fn farSteepWide(n: vec3f) {
+  if (fr.u_globe.w < 1.5) {
+    return;
+  }
+  farSteepW_ = fwidthFine(n.y);
+}
+
+// So much of the far land too steep for soil, by how far past bare rock's slope it is (today: 0.02 either way).
+fn farSteep(over: f32) -> f32 {
+  let e: f32 = select(0.02, length(vec2f(0.02, farSteepW_)), farLive_);
+  return smoothstep(-e, e, over);
+}
+
+// A cover's border in the far land (s: farBorders'), as wide again as what its covers go by changes across a pixel: the field, as far as it is not lost,
+// and its warmth, by its summer (1.5 degC a margin) or by how wet it is, which goes by its warmth too (cover.ts: the log of its rain over its dry edge, 0.18 a
+// margin: as much as 5.5 margins a degC where that edge is low, in the cold), whichever goes faster, at most 3 margins a degC.
+fn farBordersBy(s: f32, px: f32, warm: f32, term: f32) -> f32 {
+  if (!farLive_) {
+    return s;
+  }
+  let edge: f32 = 0.02 * warm + term;
+  let wet: f32 = select(0.0, 0.02 / max(edge, 0.02) / 0.1823, edge > 0.02);
+  let w: f32 = (1.0 - smoothstep(600.0, 2000.0, px)) * farFieldW_ + farRise(px) * min(3.0, max(1.0 / 1.5, wet));
+  return sqrt(s * s + w * w);
+}
+
+// What the far land's warmth changes across a pixel so wide by its height, degC: its slope (wetTan_, as groundAt tells it) times the pixel, 1.8 times
+// (fwidth of the warmth itself over that, measured at the owner's place from 400 km: 2.0 on the median straight down in the far corners, 1.3 looking 30
+// degrees down; its relief finer than its slopes' normal, and fwidth's sum of the two ways).
+fn farRise(px: f32) -> f32 {
+  return 1.8 * fr.u_land.z * min(wetTan_, 3.0) * px;
+}
+
+// The far land's lines' width for a pixel so wide, degC: their warmth's change across it, by its height and its roughness as far as it is seen.
+fn farLinesBy(px: f32) {
+  if (!farLive_) {
+    return;
+  }
+  farLineW_ = farRise(px) + 0.006 * (260.0 * (1.0 - lost(px, 900.0)) * farRoughW_.x + 120.0 * (1.0 - lost(px, 230.0)) * farRoughW_.y + (1.0 - lost(px, 6500.0)) * farRoughW_.z);
+}
+
+// The ground's middle sizes (9b, l; the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing
+// out, judged on the land's colour before the air). Seen from afar the land's colour was its covers' big patches (snow, rock, desert, woods) and
+// little between: its power doubled with each octave up, 1 to 32 km (desk --scales). What varies a ground's tone within a cover, its soil's
+// wetness and depth, its grass's vigour, its rock's kind and weathering, its snow's age and dust, is laid over its open ground, its rock and its
+// snow as a mosaic of 1, 2, 4, 8, 16 and 32 km, as much of each size (its power the same at each octave), each lost into its mean as a pixel grows too
+// wide for it, on the near land and the far alike (the same way from the planet's middle, the same pixel), and none under woods (their trees are
+// drawn near; their colour from afar is theirs) nor on water. Its tone a share up or down: so much on open ground and rock, less on snow.
+const MOSAIC_: f32 = 0.45;
+const MOSAIC_SNOW_: f32 = 0.15;
+
+// The mosaic at d (the way from the planet's middle), -1 to 1 at most, for a pixel so wide, m: six noises of cells 0.5 to 16 km, each most at twice
+// its cell (1 to 32 km), lost as a pixel grows as wide as that.
+fn mosaicAt(d: vec3f, px: f32) -> f32 {
+  let p: vec3f = fr.u_toMap * d * (world_.R_ / 500.0);
+  var sum: f32 = 0.0;
+  var size: f32 = 1000.0;
+  var k: f32 = 1.0;
+  for (var i: i32 = 0; i < 6; i++) {
+    // (The finest and the widest a little more: what each noise lays on its neighbours' sizes is missing from theirs below and above.)
+    let more: f32 = select(1.0, select(1.25, 1.35, i == 0), i == 0 || i == 5);
+    sum += more * (farNoise(p / k + vec3f(0.37, 0.61, 0.13) * f32(i), 7120 + i) - 0.5) * (1.0 - lost(px, size));
+    size *= 2.0;
+    k *= 2.03;
+  }
+  return clamp(sum, -1.0, 1.0);
+}
+
+// A ground's colour c (what it reflects) with the mosaic over it: wooded, so much of it under woods.
+fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return c;
+  }
+  let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
+  let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
+  return c * (1.0 + a * mosaicAt(d, px));
 }

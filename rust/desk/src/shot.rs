@@ -26,6 +26,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         flown.crowns_told = true;
     }
     flown.bare = t.bare;
+    flown.before_air = t.before_air;
     flown.look_from_high(!t.old_look, &card, &scene);
     flown.over.suns.reach = t.sunmap;
     flown.over.light.still = t.lights;
@@ -59,12 +60,21 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
         return Ok(());
     }
+    // (The flights over the place `--at` names, its ground as it was read standing there; else by the gate.)
+    let over = if t.from.on.is_some() { crate::pops::Over::there(flown.at.up, flown.over.under.high, flown.over.radius()) } else { crate::pops::Over::GATE };
+    if t.from.on.is_some() && (t.pops.is_some() || t.pops_finer.is_some() || t.scales.is_some()) {
+        println!("flown over {:?}, its ground {:.0} m over the gate's", t.from.on.unwrap_or_default(), over.ground);
+    }
+    if let Some(heights) = &t.scales {
+        println!("{}", crate::scales::measured(&card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
+        return Ok(());
+    }
     if let Some(n) = t.pops_finer {
-        println!("{}", crate::pops::finer(&card, &pool, &mut flown, &mut scene, n, t.shot.as_deref())?);
+        println!("{}", crate::pops::finer(&card, &pool, (&mut flown, over), &mut scene, n, t.shot.as_deref())?);
         return Ok(());
     }
     if let Some(s) = t.pops {
-        let (pops, said) = crate::pops::flown(&card, &pool, &mut flown, &mut scene, s, (t.shot.as_deref(), &t.pops_see))?;
+        let (pops, said) = crate::pops::flown(&card, &pool, (&mut flown, over), &mut scene, s, (t.shot.as_deref(), &t.pops_see))?;
         println!("{}{said}", crate::pops::told(&pops));
         return Ok(());
     }

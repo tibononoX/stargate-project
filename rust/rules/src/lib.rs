@@ -18,6 +18,7 @@ pub mod light;
 pub mod lightning;
 pub mod limits;
 pub mod moons;
+pub mod orbits;
 pub mod origin;
 pub mod palette;
 pub mod ring;

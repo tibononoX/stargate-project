@@ -16,6 +16,7 @@ fn main_() {
   let mesh: vec3f = n;
   // (Its slopes' normal, G's.)
   n = g_n;
+  farSteepWide(n);
   let mapRead: bool = false;
   var d_: vec3f = vec3f(0.0, 1.0, 0.0);
   var m_: vec4f = vec4f(0.0);
@@ -111,6 +112,7 @@ fn main_() {
     sky *= 1.0 - 0.28 * wood;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
+    c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
   // (Its water over it, level: nearWaterPaint.ts.)
@@ -194,6 +196,10 @@ fn main_() {
   let v_air: vec4f = airAt(v_at, way, off, home, &through_);
   let v_shine: vec4f = vec4f(through_, 1.0);
   let lin_: vec3f = c;
+  if (fr.u_albedo < -0.5) {
+    o = vec4f(asSeen(c), 1.0);
+    return;
+  }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine.xyz + v_air.xyz);
   if (fr.u_globe.x > 0.0) {
@@ -203,7 +209,7 @@ fn main_() {
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
     if (fr.u_farAir.w > 0.5) {
-      airTo(way, off, v_at.y, &through, &inAir);
+      airToSeen(way, off, v_at.y, &through, &inAir);
     } else {
       airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &inAir);
     }

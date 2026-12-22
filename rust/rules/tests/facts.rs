@@ -1,11 +1,12 @@
 //! What a seed is, against today's (tools/today/answers/facts.ts).
+//! Its bodies laid as today's were, every orbit round and flat (`system_bodies_as_today`): the orbits' shapes are our own since 2026-12-22 (tests/orbits.rs).
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 mod common;
 
 use common::{Apart, Tell, answers};
 use rules::address::seeded_address;
-use rules::bodies::{GateSky, SystemBodies, SystemBody, next_eclipse, system_bodies};
+use rules::bodies::{GateSky, SystemBodies, SystemBody, next_eclipse, system_bodies_as_today};
 use rules::calendar::{season_at, seasonal_temperature, sun_declination, tidal_heat, year_of, year_phase};
 use rules::environment::{Environment, seeded_planet, sky_clock, surface_temperature};
 use rules::geology::globe_land;
@@ -44,10 +45,10 @@ fn seed_of(line: &Value) -> u32 {
 fn a_seeds_facts_are_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let bodies = system_bodies(&system, &env, seed);
+        let bodies = system_bodies_as_today(&system, &env, seed);
         let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &line[name]);
         look("env", &env);
         look("system", &system);
@@ -69,10 +70,10 @@ const NEAR_THE_SUN: Within = Within { share: 1e-11, much: 1e-10 };
 fn its_sky_is_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let bodies = system_bodies(&system, &env, seed);
+        let bodies = system_bodies_as_today(&system, &env, seed);
         for moment in line["moments"].as_array().unwrap() {
             let now = moment["now"].as_f64().unwrap();
             let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &moment[name]);
@@ -96,7 +97,7 @@ fn its_sky_is_today_s() {
 fn its_weather_is_today_s() {
     let mut apart = Apart::default();
     for line in answers("facts") {
-        let seed = seed_of(&line);
+        let seed = seed_of(line);
         let env = seeded_planet(seed);
         climate(&env, Some(seed), None).tell(&mut apart, seed, "climate", &line["climate"]);
         storm_power(&env, seed).tell(&mut apart, seed, "storms", &line["storms"]);
@@ -119,7 +120,7 @@ fn its_weather_is_today_s() {
 fn its_address_is_today_s() {
     // (None of these seeds is a world of the show's: those have addresses of their own, told by tables that stay in today's game.)
     for line in answers("facts") {
-        let (address, poo) = seeded_address(seed_of(&line), |_| false).unwrap();
+        let (address, poo) = seeded_address(seed_of(line), |_| false).unwrap();
         assert!(line["gate"]["address"] == *address && line["gate"]["poo"] == poo, "{}", line["seed"]);
     }
 }

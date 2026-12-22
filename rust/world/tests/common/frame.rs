@@ -19,13 +19,21 @@ pub fn world(which: Which, pool: &Pool) -> (Placed, Sky) {
 #[allow(dead_code)]
 pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Placed, Sky) {
     let p = Placed::new(
-        Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))),
+        Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), Crew(Some(pool)))),
         if which.body == Body::Gate { Stand::said(gate) } else { Stand::Drawn },
         Crew(Some(pool)),
     );
     let mut sky = Sky::new(&p).unwrap();
     // (Today's look from high up, against which these hold, not the game's own since 2026-12-21.)
     sky.from_high = false;
+    (p, sky)
+}
+
+/// A world of these facts with its gate placed as drawn, and its sky.
+#[allow(dead_code)]
+pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
+    let sky = Sky::new(&p).unwrap();
     (p, sky)
 }
 

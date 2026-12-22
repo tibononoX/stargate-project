@@ -41,6 +41,11 @@ pub const CUT: f64 = 350_000.0;
 /// How high its mountains' ranges stand over the valleys between them where its map says all mountains, m (9b, i: world/rules/relief.wgsl
 /// `rangesRead_`): about the relief of the Alps' or the Rockies' ridges over their valleys some 10 to 30 km apart, 1 to 2 km.
 pub const RANGES: f64 = 1500.0;
+/// How thick its glaciers' ice stands at most over their valley's floor, m (9b, o: world/rules/glaciers.wgsl): the Alps' valley glaciers some 100 to 400 m
+/// over their troughs' floors where they flow from their snow line, Aletsch some 900 at its thickest.
+pub const GLACIERS: f64 = 300.0;
+/// How deep its warm seas' banks' tops lie at the most under their surface, m (9b, p: world/rules/shallows.wgsl): the Bahamas' banks some 3 to 10 m.
+pub const SHALLOWS: f64 = 9.0;
 /// How far past its edge a piece's points go by its bend, of a step.
 const BENT: f64 = 1.0 / 1024.0;
 
@@ -137,7 +142,9 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>) -> World_
         treeOwn_: own.map(four),
         treeElders_: elders.map(four),
         ranges_: RANGES as f32,
-        pad2: [0; 3],
+        glaciers_: GLACIERS as f32,
+        shallows_: SHALLOWS as f32,
+        pad2: [0; 1],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

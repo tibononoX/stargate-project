@@ -6,6 +6,8 @@ The game rebuilt as its Rust is saved, and opened again where one was. Shaders (
 2. Save a file. Once nothing more is saved for 0.4 s, it builds; the game says "Rebuilding…" in a toast at its top right. Built: the game is closed, the new one opened with `--resume`, where the last one was. Not built: the game runs on, says "Build failed", the errors are in the script's window.
 3. Ctrl+C stops the watching; the game stays open.
 
+Each session's worktree, played this way from one window: [every build tried](every-build-tried.md) (`tools/launcher.ps1`, Stargate Galaxy Launcher (dev)).
+
 Kept in `resume.txt` (out of git), every 2 s and as the game closes: its world, its clock, the eye, on foot or flying, the camera on foot, the jumper where it is and whether one sits in it, the screen open, the developer's panel. Not kept: the gate's state (dialled, open), the jumper's speed, one being in space (not tried). `-Fresh`: each start as the options say, not where the last one was; `-Slow`: the debug build.
 
 To open the game in given conditions, without the loop: `--world`, `--hour`, `--now`, `--pace`, `--clear`, `--from`, `--at` (a latitude and longitude, as the developer's panel tells them), `--gate`, `--walk`, `--camera=eyes`, `--open=options:sound`, `--from-report` (all in `--help`).

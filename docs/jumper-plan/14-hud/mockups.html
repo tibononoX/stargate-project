@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The jumper's HUD: the windscreen as its display</title>
+<!-- The jumper's new HUD, a brainstorm (docs/jumper-plan/14-hud.md): the owner's pick drawn over pictures of Play in 3D (today's WebGL game, 2026-12-21,
+     world 3000, the pilot's seat, the HUD off), after the owner's two clips of the show's HUD and their words: a futuristic HUD as Elite Dangerous's, not a
+     fighter's; the windscreen the display, what is on it collimated, seen out in front of the jumper. Drawn here in the show's manner, none of its art copied.
+     The figures are today's HUD's at the same moments. -->
+<style>
+  :root { --ground:#01070d; --glass:#041421; --line:#2aa9cf; --cyan:#7fe9ff; --text:#d3f4ff; --second:#7fb6cb; --lime:#cbe83a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 15px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  header, section { max-width: 1640px; margin: 0 auto; padding: 22px 28px; }
+  h1, h2 { font-family: 'Michroma', 'Segoe UI', sans-serif; font-weight: 400; letter-spacing: .04em; margin: 0 0 6px; }
+  h1 { font-size: 22px; color: var(--cyan); }
+  h2 { font-size: 17px; color: #6fa8ff; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ''; width: 9px; height: 9px; background: var(--lime); display: inline-block; }
+  h2 .tag { font-family: 'Chakra Petch', sans-serif; font-size: 13px; color: var(--second); letter-spacing: 0; }
+  .lead { color: var(--second); max-width: 1100px; margin: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 10px; }
+  @media (max-width: 1100px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 0; border: 1px solid rgba(42,169,207,.35); background: var(--glass); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  figure svg { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  figure.big { position: fixed; inset: 0; z-index: 9; background: #000; display: grid; place-items: center; clip-path: none; border: 0; }
+  figure.big svg { width: min(100%, 184vh); cursor: zoom-out; }
+  figure.big figcaption { display: none; }
+  figcaption { padding: 6px 12px 8px; font-size: 13px; color: var(--second); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td { border-top: 1px solid rgba(42,169,207,.2); padding: 5px 10px 5px 0; vertical-align: top; }
+  td:first-child { color: var(--cyan); white-space: nowrap; width: 150px; }
+  .shared li { margin: 3px 0; }
+  /* The HUD's own drawing: every mark carries its dark edge (the research's rule 3). */
+  .hud { filter: drop-shadow(0 0 1px rgba(0,6,12,.9)) drop-shadow(0 0 3px rgba(0,6,12,.45)); }
+  .hud text { font-family: 'Chakra Petch', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Michroma&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1>The puddle jumper's HUD: the windscreen as its display</h1>
+  <p class="lead">The owner's pick (2026-12-21): the show's displays, called one at a time, over a world drawn on; the whole windscreen the display and all of it collimated, seen
+  out in front of the jumper, not printed on the glass; the show's tone and shapes, not its screen. Drawn over Play in 3D (world 3000, from the pilot's seat), in the air at 2.4 km and in space at 390 km; the figures are today's HUD's at
+  those moments. Click a picture to see it whole.</p>
+</header>
+
+<section id="today"></section>
+<section id="pick"></section>
+<section id="shared">
+  <h2>What it keeps</h2>
+  <ul class="shared">
+    <li><b>The windscreen is the display, collimated</b>: what it shows is drawn at infinity, out in front of the jumper, by the jumper's turning alone. Looking round (Left Alt) or the head's bob leaves it where it is over the nose, as the world; it is cut where the glass ends, so a panel slides behind the frame as one turns one's head. Marks on things (a target, the gate, an orbit, the path) stay on them.</li>
+        <li><b>Readable over anything</b>: a dark edge on every mark and letter; its brightness follows what is ahead, eased over some 2 s; the HUD dimmer kept; nothing to read within some 8° of where it goes.</li>
+    <li><b>Less when less is needed</b>: by what one does (parked, hover, flight, space) and by a key; what needs the pilot comes up by itself (its orbit into the ground, a ground's spin to match).</li>
+    <li><b>The owner's rules</b>: key hints at the bottom right; help behind a "?"; F held brings the cursor to use a panel, the camera never moved; from outside the jumper, the same HUD flat on the view.</li>
+  </ul>
+</section>
+
+<script>
+const W = 1584, H = 861;
+const GOLD = '#ffe2a0', AMBER_FILL = 'rgba(255,170,60,0.24)', AMBER_EDGE = 'rgba(255,214,150,0.55)', CYAN = '#5fe8f0', BLUE = '#3f9bff', PALE = '#cfeeff', WARN = '#ffb02e', KEY = '#7fe9ff';
+const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" fill="${o.fill || GOLD}" font-size="${o.size || 17}" font-weight="${o.weight || 600}" text-anchor="${o.anchor || 'start'}" ${o.ls ? `letter-spacing="${o.ls}"` : ''} ${o.op ? `opacity="${o.op}"` : ''}>${s}</text>`;
+const ln = (x1, y1, x2, y2, c = CYAN, w = 2, o = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${o}/>`;
+const poly = (pts, o) => `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" ${o}/>`;
+const cut = (x, y, w, h, k) => [[x + k, y], [x + w - k, y], [x + w, y + k], [x + w, y + h - k], [x + w - k, y + h], [x + k, y + h], [x, y + h - k], [x, y + k]];
+// The glass: what is drawn at infinity shows only through it (the pictures' windscreen, by eye).
+const GLASS = [[75, 0], [120, 100], [165, 200], [215, 300], [270, 400], [330, 500], [395, 580], [450, 652], [555, 682], [962, 682], [1008, 703], [1140, 703], [1282, 672], [1584, 672], [1584, 0]];
+const defs = `<defs><clipPath id="glass"><polygon points="${GLASS.map((p) => p.join(',')).join(' ')}"/></clipPath>
+  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+// Where it goes (drawn at infinity), and where its nose points.
+const going = (x, y, c = GOLD) => `<g stroke="${c}" stroke-width="2.2" fill="none"><circle cx="${x}" cy="${y}" r="8"/>${ln(x - 22, y, x - 8, y, c, 2.2)}${ln(x + 8, y, x + 22, y, c, 2.2)}${ln(x, y - 8, x, y - 17, c, 2.2)}</g>`;
+const nose = (x, y, c = CYAN) => `<path d="M${x - 26},${y} h12 l7,8 l7,-8 l7,8 l7,-8 h12" stroke="${c}" stroke-width="2" fill="none"/>`;
+// A target's brackets, its name and distance beside.
+const brackets = (x, y, r, c = CYAN) => `<g stroke="${c}" stroke-width="2" fill="none">${[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => `<path d="M${x + a * r},${y + b * (r - 7)} V${y + b * r} H${x + a * (r - 7)}"/>`).join('')}</g>`;
+// The show's manner: a double blue edge, notched above and below, glowing.
+const frameShape = (x, y, w, h, i = 0) => {
+  const k = 16 - i * 0.5, tab = 12, l = x + w * 0.3, r = x + w * 0.7;
+  return [[x + i + k, y + i], [l, y + i], [l + tab, y + i - tab], [r - tab, y + i - tab], [r, y + i], [x + w - i - k, y + i], [x + w - i, y + i + k], [x + w - i, y + h - i - k], [x + w - i - k, y + h - i],
+    [x + w * 0.58, y + h - i], [x + w * 0.58 - 8, y + h - i + 8], [x + w * 0.42 + 8, y + h - i + 8], [x + w * 0.42, y + h - i], [x + i + k, y + h - i], [x + i, y + h - i - k], [x + i, y + i + k]];
+};
+const showFrame = (x, y, w, h) => `${poly(frameShape(x, y, w, h), `fill="rgba(70,140,255,0.05)" stroke="${BLUE}" stroke-width="3" filter="url(#glow)"`)}${poly(frameShape(x, y, w, h, 7), `fill="none" stroke="#9fd2ff" stroke-width="1.2" opacity=".8"`)}`;
+const amber = (x, y, w, h) => poly(cut(x, y, w, h, 8), `fill="${AMBER_FILL}" stroke="${AMBER_EDGE}" stroke-width="1.2"`);
+const tab = (x, y, s) => t(x, y, s, { size: 11, fill: '#9fd2ff', ls: 1.6 });
+// A row as the show's: a glowing node, a line ending in an arrow, its words over it.
+const row = (x, y, w, name, far, lit = false) => `<circle cx="${x}" cy="${y}" r="5" fill="${lit ? WARN : 'rgba(95,232,240,.55)'}" stroke="${lit ? WARN : CYAN}" stroke-width="1.5" filter="url(#glow)"/>${ln(x + 9, y, x + w, y, lit ? WARN : CYAN, 1.3, 'opacity=".8"')}<path d="M${x + w},${y} l-7,-4 v8 z" fill="${lit ? WARN : CYAN}"/>${t(x + 14, y - 6, name, { size: 14, fill: lit ? WARN : GOLD })}${t(x + w, y - 6, far, { size: 13, fill: PALE, anchor: 'end' })}`;
+const bars = (x, y, w, h, vals, c = CYAN) => vals.map((v, i) => `<rect x="${x + i * (w / vals.length) + 1}" y="${y + h - v * h}" width="${w / vals.length - 2.5}" height="${v * h}" fill="${c}" opacity=".85"/>`).join('');
+// The game's own hint for the pictures' moment is hidden, and the direction's hints drawn as the game draws them: bottom right.
+const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (s, size, weight = 500) => { c.font = `${weight} ${size}px 'Chakra Petch', 'Segoe UI', sans-serif`; return c.measureText(s).width; }; })();
+const hints = (rows, base = 'rgb(9,12,18)') => {
+  let s = `<defs><linearGradient id="hp" x1="0" x2="1"><stop offset="0" stop-color="${base}" stop-opacity="0"/><stop offset=".4" stop-color="${base}"/></linearGradient><linearGradient id="hq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/></linearGradient><mask id="hm"><rect x="1150" y="760" width="434" height="101" fill="url(#hq)"/></mask></defs><rect x="1150" y="760" width="434" height="101" fill="url(#hp)" mask="url(#hm)"/>`;
+  rows.forEach(([verb, key, what], i) => {
+    const y = H - 18 - (rows.length - 1 - i) * 26;
+    const kw = Math.max(20, measure(key, 13, 600) + 12);
+    const kx = W - 16 - measure(what, 15) - 7 - kw;
+    s += t(W - 16, y, what, { fill: '#eef6fb', size: 15, anchor: 'end', weight: 500 }) + `<rect x="${kx}" y="${y - 15}" width="${kw}" height="20" rx="2" fill="${KEY}"/>` + t(kx + kw / 2, y, key, { fill: '#02131c', size: 13, anchor: 'middle' }) + t(kx - 6, y, verb, { fill: '#eef6fb', size: 15, anchor: 'end', weight: 500 });
+  });
+  return s;
+};
+const svg = (pic, body, hintRows) => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs}<image href="pictures/${pic}.jpg" width="${W}" height="${H}"/><g class="hud" clip-path="url(#glass)">${body}</g>${hintRows ? hints(hintRows) : ''}</svg>`;
+const section = (id, title, tag, figs, rows) => {
+  document.getElementById(id).innerHTML = `<h2>${title} <span class="tag">${tag}</span></h2><div class="pair">${figs.map(([s, c]) => `<figure>${s}<figcaption>${c}</figcaption></figure>`).join('')}</div>` +
+    (rows ? `<table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : '');
+};
+const SPEEDS = [0.05, 0.08, 0.12, 0.2, 0.3, 0.42, 0.5, 0.58, 0.62, 0.64, 0.65, 0.66, 0.66, 0.66, 0.66, 0.66, 0.66, 0.66];
+const FALLING = [0.95, 0.95, 0.94, 0.93, 0.9, 0.86, 0.82, 0.8, 0.78, 0.76, 0.75, 0.74, 0.74, 0.74, 0.74, 0.74, 0.74, 0.74];
+// The path in space: going forward and level at 6.69 km/s 390 km up, it falls round the planet in the plane of its nose and the planet's middle, a line
+// straight up the view from under it to where it meets the ground near the planet's edge.
+const pathInSpace = `<path d="M792,40 L792,126" stroke="${GOLD}" stroke-width="2.4"/><path d="M792,40 L792,126" stroke="${GOLD}" stroke-width="10" stroke-opacity=".14"/>
+  <path d="M792,20 l9,13 h-18 z" fill="none" stroke="${GOLD}" stroke-width="2"/>
+  <g stroke="${WARN}" stroke-width="2.6">${ln(782, 118, 802, 138, WARN, 2.6)}${ln(802, 118, 782, 138, WARN, 2.6)}</g>
+  <path d="M792,680 L792,140" stroke="${CYAN}" stroke-width="1.6" stroke-dasharray="4 9" opacity=".75"/>`;
+
+// ---------- Today ----------
+section('today', 'Today', 'the WebGL game (the Rust game has no HUD yet: phase 8)', [
+  [`<svg viewBox="0 0 ${W} ${H}"><image href="pictures/today-flight.jpg" width="${W}" height="${H}"/></svg>`, 'In the air: five panels on the dashboard, the nav and its card to the right.'],
+  [`<svg viewBox="0 0 ${W} ${H}"><image href="pictures/today-space.jpg" width="${W}" height="${H}"/></svg>`, 'In space: the same panels, SPACE MODE, its orbit in a row of figures.'],
+], [
+  ['What works', 'The show\'s style, on the dashboard, coming on as the show\'s; true figures; the nav a real list of the system; the target collimated on the glass.'],
+  ['What does not', 'Flat on panels low in the view, over where one looks to land; words of 7 to 9 px; all of it all the time, the same parked or in space; nothing but the target on the world.'],
+]);
+
+// ---------- The pick: the show's displays, called (A), over a world drawn on (E) ----------
+const groundTrack = (() => {
+  // The ground under its path, 200 m wide, seen from 2,394 m with the horizon at y 300 (11 px a degree).
+  const at = (d) => 300 + (Math.atan(2394 / d) * 180 / Math.PI) * 11;
+  const half = (d) => (Math.atan(100 / d) * 180 / Math.PI) * 11 * 1.6;
+  const ds = [4200, 5000, 7000, 10000, 15000, 20000, 30000, 45000];
+  const l = ds.map((d) => [792 - half(d), at(d)]), r = ds.map((d) => [792 + half(d), at(d)]).reverse();
+  let s = poly([...l, ...r], `fill="rgba(255,170,60,.14)" stroke="${GOLD}" stroke-opacity=".75" stroke-width="1.4"`);
+  for (const [d, label] of [[5000, '5 km · 2 min 44'], [10000, '10 km · 5 min 29'], [20000, '20 km']]) {
+    const y = at(d);
+    s += ln(792 - half(d) - 6, y, 792 + half(d) + 6, y, GOLD, 1.6) + t(792 + half(d) + 12, y + 5, label, { size: 13, fill: PALE });
+  }
+  return s;
+})();
+// The compass laid on the horizon itself, 11 px a degree, its middle 130° (SE).
+const horizonScale = (y) => [...Array(29)].map((_, i) => { const x = 242 + i * 55; const deg = 80 + i * 5; if (x > 752 && x < 832) return ''; return ln(x, y, x, y - (deg % 15 === 0 ? 10 : 5), CYAN, 1.4) + (deg % 15 === 0 ? t(x, y - 14, deg === 90 ? 'E' : deg === 135 ? 'SE' : deg === 180 ? 'S' : String(deg), { size: 11, fill: PALE, anchor: 'middle' }) : ''); }).join('') + ln(230, y, 770, y, CYAN, 1, 'opacity=".55"') + ln(814, y, 1584, y, CYAN, 1, 'opacity=".55"');
+// A small card hung beside a mark: a warm pane, its blue edge glowing along its top and its left, a corner cut.
+const pane = (x, y, w, h) => `${poly(cut(x, y, w, h, 8), `fill="${AMBER_FILL}" stroke="${AMBER_EDGE}" stroke-width="1"`)}<path d="M${x},${y + h - 10} V${y + 8} L${x + 8},${y} H${x + w * 0.4} l6,-6 H${x + w * 0.62}" fill="none" stroke="${BLUE}" stroke-width="2.6" filter="url(#glow)"/>`;
+const card = (x, y, w, lines) => `${pane(x, y, w, 22 + lines.length * 20)}${lines.map(([s, o], i) => t(x + 12, y + 26 + i * 20, s, o)).join('')}`;
+// A called display: no frame round it, its panes loose, a glowing blue line along its top with the show's notch, its name on it.
+const display = (x, y, w, name, right) => `<path d="M${x},${y + 14} V${y + 6} L${x + 6},${y} H${x + w * 0.34} l9,-9 H${x + w * 0.66} l9,9 H${x + w - 6} L${x + w},${y + 6} V${y + 14}" fill="none" stroke="${BLUE}" stroke-width="3" filter="url(#glow)"/>${t(x + w * 0.34 + 14, y - 1, name, { size: 11, fill: '#cfe6ff', ls: 1.6 })}${right ? t(x + w - 4, y + 28, right, { size: 12, fill: PALE, anchor: 'end' }) : ''}`;
+// A place of the land marked where it is: a ring on the ground, a stalk up to its name (what the planet's making knows of it).
+const place = (x, y, up, name, more) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="${CYAN}" stroke-width="1.8"/>${ln(x, y - 4, x, y - up, CYAN, 1.2, 'opacity=".8"')}${t(x + 6, y - up - 2, name, { size: 14 })}${t(x + 6, y - up + 15, more, { size: 12, fill: PALE })}`;
+// A row of a display that leads out to its mark on the world.
+const leader = (x1, y1, x2, y2) => `<path d="M${x1},${y1} L${x1 + 20},${y1} L${x2},${y2}" fill="none" stroke="${CYAN}" stroke-width="1.1" stroke-dasharray="3 4" opacity=".75"/>`;
+const always = (dy, speed, unit, high, sub) => `${t(682, 296 + dy, speed, { size: 22, anchor: 'end' })}${t(682, 314 + dy, unit, { size: 12, fill: PALE, anchor: 'end' })}${t(902, 296 + dy, high, { size: 22 })}${t(902, 314 + dy, sub, { size: 13, fill: CYAN })}`;
+const LAND = `${place(1352, 384, 64, 'Ridge', '1,620 m · granite')}${place(1006, 402, 46, 'River', 'flows NE')}${place(470, 372, 52, 'Temperate forest', 'under it for 30 km')}`;
+
+// Hover: a hologram of the ground's relief under it, hung low in front (as Elite's with its gear down): the land under it as a mesh, the jumper over it,
+// how high and how fast it comes down. Sample relief; its figures samples too.
+const relief = (() => {
+  const h = (x, z) => 0.5 * Math.sin(x * 3.1 + 1) * Math.cos(z * 2.3) + 0.35 * Math.sin(z * 5 + x);
+  const at = (x, z) => [792 + x * 250 * (1 - 0.38 * z), 636 - z * 120 - h(x, z) * 14];
+  let s = `<ellipse cx="792" cy="580" rx="285" ry="86" fill="rgba(70,140,255,0.07)" stroke="${BLUE}" stroke-width="2.2" filter="url(#glow)"/>`;
+  for (let j = 0; j <= 8; j++) s += `<polyline points="${[...Array(13)].map((_, i) => at(-1 + i / 6, j / 8).join(',')).join(' ')}" fill="none" stroke="${CYAN}" stroke-width="1" opacity="${0.35 + 0.05 * (8 - j)}"/>`;
+  for (let i = 0; i <= 12; i++) s += `<polyline points="${[...Array(9)].map((_, j) => at(-1 + i / 6, j / 8).join(',')).join(' ')}" fill="none" stroke="${CYAN}" stroke-width="1" opacity=".45"/>`;
+  const [gx, gy] = at(0, 0.42);
+  s += `${ln(gx, gy, gx, gy - 54, GOLD, 1.4, 'stroke-dasharray="3 3"')}<ellipse cx="${gx}" cy="${gy}" rx="22" ry="7" fill="rgba(255,226,160,.18)" stroke="${GOLD}" stroke-width="1.4"/>`;
+  s += `<path d="M${gx - 12},${gy - 50} h24 l6,-14 h-36 z" fill="rgba(255,226,160,.35)" stroke="${GOLD}" stroke-width="1.6"/>`;
+  s += t(gx + 34, gy - 50, '4.2 m', { size: 16 }) + t(gx + 34, gy - 32, '↓ 0.3 m/s', { size: 13, fill: PALE });
+  s += t(560, 548, 'GROUND UNDER IT', { size: 11, fill: '#cfe6ff', ls: 1.4 }) + t(560, 566, 'slope 3° · level enough', { size: 13, fill: PALE });
+  return s;
+})();
+const pickHover = svg('ground', `
+  ${relief}
+  ${nose(792, 432)}
+  ${t(682, 476, '0.4', { size: 22, anchor: 'end' })}${t(682, 494, 'm/s', { size: 12, fill: PALE, anchor: 'end' })}${t(902, 476, 'R 4.2 m', { size: 22 })}${t(902, 494, 'alt 1,726 m', { size: 13, fill: CYAN })}
+  ${t(250, 210, '◀ Stargate', { size: 15, fill: WARN })}${t(250, 228, '11 m', { size: 13, fill: PALE })}
+  ${card(470, 120, 196, [['Hover · pods in', { size: 14 }], ['thr 0 % · 1.0 g', { size: 13, fill: PALE }]])}
+`, [['Press', 'X', 'Flight mode'], ['Press', 'H', 'Call a display']]);
+const pickFlight = svg('flight', `
+  ${horizonScale(300)}${groundTrack}${LAND}
+  ${going(792, 300)}${nose(792, 432)}${always(44, '30.4', 'm/s', '2,394 m', 'R 616 m')}
+  ${card(470, 580, 196, [['Flight · pods out', { size: 14 }], ['thr 0 % · 1.1 g', { size: 13, fill: PALE }]])}
+  ${card(890, 606, 176, [['▼ Stargate', { size: 14, fill: WARN }], ['2.6 km · 1 min 25', { size: 13, fill: PALE }]])}
+`, [['Press', 'H', 'Call a display'], ['Hold', 'F', 'Cursor']]);
+const pickLand = svg('flight', `
+  ${horizonScale(300)}${groundTrack}${LAND}
+  ${going(792, 300)}${nose(792, 432)}${always(44, '30.4', 'm/s', '2,394 m', 'R 616 m')}
+  ${display(1010, 70, 500, 'THE LAND', '14:00 · World 3000')}
+  ${pane(1010, 96, 210, 112)}${t(1022, 120, 'Under it', { size: 12, fill: PALE })}${t(1022, 142, 'Temperate forest', { size: 16 })}${t(1022, 164, 'ground 616 m under', { size: 13, fill: PALE })}${t(1022, 183, 'air 741 hPa · 1.1 g', { size: 13, fill: PALE })}${t(1022, 201, 'rocky world, 3 moons', { size: 12, fill: PALE })}
+  ${pane(1232, 96, 278, 112)}${t(1244, 116, 'THE GROUND AHEAD · 20 km', { size: 11, fill: '#cfe6ff', ls: 1.4 })}${bars(1244, 124, 254, 72, [0.2, 0.22, 0.3, 0.28, 0.35, 0.42, 0.5, 0.46, 0.4, 0.38, 0.45, 0.58, 0.66, 0.62, 0.5, 0.4, 0.34, 0.3, 0.28, 0.26])}${ln(1244, 134, 1498, 134, GOLD, 1.4, 'stroke-dasharray="6 4"')}${t(1498, 150, 'it, 2,394 m', { size: 11, fill: GOLD, anchor: 'end' })}
+  ${row(1014, 240, 196, 'Ridge', '1,620 m')}${leader(1210, 240, 1352, 318)}
+  ${row(1262, 240, 210, 'River', '5 km')}
+  ${card(890, 606, 176, [['▼ Stargate', { size: 14, fill: WARN }], ['2.6 km · 1 min 25', { size: 13, fill: PALE }]])}
+`, [['Press', 'H', 'Next display'], ['Hold', 'F', 'Cursor']]);
+const SEA = `${place(1180, 540, 40, 'Sea', '2,100 km across')}<path d="M800,300 C 830,276 905,285 940,320 C 955,338 920,352 880,350 C 840,350 810,336 800,300 Z" fill="none" stroke="${CYAN}" stroke-width="1.3" stroke-dasharray="4 5" opacity=".8"/>${t(780, 286, 'Island · forest', { size: 14, anchor: 'end' })}${t(780, 303, 'highest 1,200 m', { size: 12, fill: PALE, anchor: 'end' })}`;
+const spaceAlways = `${pathInSpace}${SEA}${nose(792, 432)}${always(132, '6.69', 'km/s', '390.0 km', 'AP 1,804 km')}${card(820, 100, 230, [['Its path meets the ground', { size: 14, fill: WARN }], ['PE −5,941 km', { size: 13, fill: PALE }]])}${brackets(372, 70, 14)}`;
+const pickSpace = svg('space', `
+  ${spaceAlways}${card(394, 54, 168, [['Moon a', { size: 14, fill: WARN }], ['113,812 km', { size: 13, fill: PALE }]])}
+  ${pane(470, 530, 250, 132)}${t(482, 550, 'SPACE · THR 0 %', { size: 11, fill: '#cfe6ff', ls: 1.4 })}<circle cx="540" cy="606" r="30" fill="rgba(95,232,240,.12)" stroke="${CYAN}" stroke-opacity=".7"/><ellipse cx="553" cy="603" rx="52" ry="38" fill="none" stroke="${GOLD}" stroke-width="1.5"/><path d="M540,576 a30,30 0 0 0 -21,9" stroke="${WARN}" stroke-width="2.6" fill="none"/><circle cx="553" cy="565" r="4" fill="${GOLD}"/>${t(614, 590, 'AP 1,804 km', { size: 13 })}${t(614, 610, '△ PE −5,941', { size: 13, fill: WARN })}${t(614, 630, 'max 90.4 km/s', { size: 12, fill: PALE })}
+`, [['Press', 'H', 'Call a display'], ['Hold', 'F', 'Cursor']]);
+const pickOrbit = svg('space', `
+  ${spaceAlways}${t(394, 66, 'Moon a', { size: 14, fill: WARN })}${t(394, 84, '113,812 km', { size: 12, fill: PALE })}
+  ${display(1020, 200, 480, 'ORBIT', 'World 3000')}
+  ${pane(1020, 228, 214, 160)}<circle cx="1120" cy="312" r="46" fill="rgba(95,232,240,.12)" stroke="${CYAN}" stroke-opacity=".7"/><ellipse cx="1140" cy="308" rx="80" ry="56" fill="none" stroke="${GOLD}" stroke-width="1.6"/><path d="M1120,266 a46,46 0 0 0 -33,14" stroke="${WARN}" stroke-width="3" fill="none"/><circle cx="1140" cy="252" r="4.5" fill="${GOLD}"/>
+  ${pane(1246, 228, 254, 160)}${t(1258, 254, 'AP', { size: 12, fill: PALE })}${t(1258, 276, '1,804 km', { size: 18 })}${t(1258, 304, 'PE', { size: 12, fill: PALE })}${t(1258, 326, '△ −5,941 km', { size: 18, fill: WARN })}${t(1258, 350, 'under the ground: it falls', { size: 13, fill: WARN })}
+  ${row(1024, 424, 196, 'Moon a', '113,812 km', true)}${row(1262, 424, 214, 'Moon b', '192,948 km')}${row(1024, 458, 196, 'World 3000', '390 km')}${row(1262, 458, 214, 'Yellow star', '546 ls')}
+`, [['Press', 'H', 'Next display'], ['Hold', 'F', 'Cursor']]);
+section('pick', 'The owner\'s pick: the show\'s displays over a world drawn on', 'A and E of the first round, collimated, in the show\'s tone and shapes (the owner, 2026-12-21)', [
+  [pickHover, 'Hover, near the ground: a hologram of the ground\'s relief under it, the jumper over it, how high and how fast it comes down (relief and figures sampled); the gate, its destination, at the edge.'],
+  [pickFlight, 'Flight mode, nothing called: the horizon drawn on the land with the compass on it, the ground under its path by distance and time, the land\'s places marked where they are, speed and height either side of where it goes.'],
+  [pickLand, 'H: the land\'s display comes up beside the way ahead: what is under it, the ground ahead against its height, its rows leading out to their marks on the land.'],
+  [pickSpace, 'Space mode, nothing called: its trajectory till it meets the ground, its orbit small at the low left, the ground under it, the sea and an island named on the planet, the moon bracketed.'],
+  [pickOrbit, 'H again: the orbit\'s display (it would have come up by itself: the periapsis is under the ground).'],
+], [
+  ['By its mode', 'Hover: the ground\'s relief under it as a hologram hung low in front, its height over it and how fast it comes down, how level it is. Flight: the horizon drawn on the land, the compass on it, the path ahead and the ground under it. Space: its orbit and trajectory, where it meets the ground, its apses. As the mode changes, one gives way to the next.'],
+  ['Destinations', 'Always in sight, in every mode: each a mark on what it is, with its name, how far and, closing on it, how long; out of the view, an arrow at the glass\'s edge.'],
+  ['Always there', 'Where it goes, its nose; speed and height either side of it; the horizon with the compass on it; the path ahead and the ground under it (in space, its orbit and where it meets the ground); the target bracketed; the gate; the land\'s places that matter here; a small card low left: mode, throttle, g.'],
+  ['Called (H)', 'One display at a time, beside the way ahead: the land (from the planet\'s making: what is under it, the air, the ground ahead), the orbit, the target, the system (today\'s nav). It fades some 10 s after it is no longer looked at; one comes up by itself for what needs the pilot.'],
+  ['The land\'s information', 'Straight from the planet\'s making: biomes and what grows, ranges and their heights, rivers, seas, the rock, the air and the weather where it is; laid on the land where it is, hidden behind hills as the world is, fewer as one climbs (only seas and ranges from orbit). The names and figures of the places drawn here are samples.'],
+  ['Collimated', 'All at infinity, out in front of the jumper: marks on what they mark, the displays fixed to the jumper\'s nose; looking round, they stay and slide behind the frame; cut where the glass ends. From outside the jumper, the same, flat on the view.'],
+  ['The show\'s tone', 'Not its screen: its shapes. A glowing blue edge with a notch, corners cut, warm panes one sees through, pale gold figures, cyan plots, rows with a node and an arrow; it comes on with a blue streak, its panes filled in one by one, and fades going.'],
+  ['Cost', 'Frame: the marks and the path laid on the land with its depth, a pane or two: 0.1 to 0.3 ms. Work: high (the path from sim\'s flight, the land\'s places from the planet\'s making, the marks hidden as the world hides them, the displays\' pictures).'],
+]);
+document.querySelectorAll('figure').forEach((f) => f.addEventListener('click', () => f.classList.toggle('big')));
+// `#only=3`: that picture alone, at its own size (for making the pictures).
+const only = /only=(\d+)/.exec(location.hash);
+if (only) {
+  const pic = document.querySelectorAll('figure svg')[Number(only[1])];
+  document.body.innerHTML = '';
+  document.body.style.overflow = 'hidden';
+  pic.setAttribute('width', W); pic.setAttribute('height', H);
+  document.body.appendChild(pic);
+}
+</script>
+</body>
+</html>
