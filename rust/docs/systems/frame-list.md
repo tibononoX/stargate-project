@@ -10,12 +10,13 @@ The passes of a frame, in their order, each saying what it reads and writes: fro
 - `draw/src/lib.rs`
 - `draw/src/list.rs`
 - `draw/src/frame.rs`
+- `draw/src/layers.rs`
 - `draw/src/pictures.rs`
 - `draw/src/times.rs`
 
-**Door**: `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`, `Scene::shaken`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md), and the things' with those far off by the tile, [things drawn](things-drawn.md); before the things' pass it has the card work out the grass's tufts, [grass](grass.md)), `screens::Screens` (what the [screens](screens.md) laid out, drawn over the frame before it is sent), `map::Mapper` (the star map under them, [screens](screens.md), told the world's ground on a cube: `globed`, [a world on the card](a-world-on-the-card.md)); `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`; `hud`, the jumper's HUD, drawn by a pass of its own after `shafts`, onto the view, and `holo`, its hologram's own picture, drawn first in a frame it is told in ([the jumper's HUD](the-jumpers-hud.md)).
+**Door**: `layers` (`Layer`, `LAYERS`, `NONE`, `Layers`, `of`, `programs`: the Ascended Editor's layers, below), `FRAME`, `Pass`, `Res`, `needed`, `life`; `Scene::draw` (told the queue too: each frame is seen a hair aside, `Aside`, `Scene::smoothing`, `Scene::shaken`: [smooth edges](smooth-edges.md); it holds the trees' pictures too, [trees drawn](trees-drawn.md), and the things' with those far off by the tile, [things drawn](things-drawn.md); before the things' pass it has the card work out the grass's tufts, [grass](grass.md)), `screens::Screens` (what the [screens](screens.md) laid out, drawn over the frame before it is sent), `map::Mapper` (the star map under them, [screens](screens.md), told the world's ground on a cube: `globed`, [a world on the card](a-world-on-the-card.md)); `Marks` (who is told which pass is being drawn: [crash reports](crash-reports.md)); `Times`; `pictures::read` (`read_layer`, `read_layer_at`: a layer of several, one of its smaller sizes); `NEEDS`, `USES`, `limits`; `hud`, the jumper's HUD, drawn by a pass of its own after `shafts`, onto the view, and `holo`, its hologram's own picture, drawn first in a frame it is told in ([the jumper's HUD](the-jumpers-hud.md)).
 
-Door sum: `072d06e0`
+Door sum: `7761b18f`
 
 ## In and out
 
@@ -27,6 +28,7 @@ Door sum: `072d06e0`
 - `FRAME` is a constant. `needed` goes through it from its end: a pass whose results nobody wants does not run.
 - `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
 - `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.
+- `layers.rs`: the frame's programs by family, 16 layers (land, gate, DHD, person, jumper, rocks, plants, far things, grass near and far, trees near, with their depth first, and far, the world beside, the sky, the wormhole, the sun in the eye), each hidden by a bit (`Scene::hide`; the Ascended Editor's Light and layers, A4; the game hides none): a hidden one's programs draw nothing, their passes begun and ended all the same, no memory asked, no program made again. The air, the land's lists, the sun's disc seen, the northern lights from above, smoothing, the HUD, the last frame kept and the screen belong to none (`NONE`).
 - `Times`: two marks a pass (the jumper's hologram's too), read some frames later, never waited for.
 
 ## What is modular
@@ -40,6 +42,7 @@ A pass: [its recipe](../recipes/a-pass.md). What a pass makes: a line in `Res`, 
 - A pass nobody reads does not run: `a_pass_nobody_reads_does_not_run`.
 - What shares memory is never in use at once: `what_is_never_in_use_at_once_shares_its_memory`.
 - A frame, once loaded, asks for no memory of its own: `a_frame_asks_for_no_memory`.
+- Every program of the frame is in one layer or among those of none: `every_program_of_the_frame_has_its_layer_or_none`; a layer hidden changes only what it drew, the land hidden leaving the sky: the editor's `a_layer_hidden_changes_only_what_it_drew`.
 
 ## Why so
 

@@ -94,7 +94,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | A1 | The program: the doors its view needs; AE's window and its view, the game's picture with its overlays, heard as the game, flying first, F6 on foot, the controllers; tabs in a fixed layout, the Helpbook and the "?" | AE's view is the game's picture; on foot the DHD is dialled and the gate crossed in it |
 | A2 | The Tree viewer (part 01; the Nature Viewer since 2026-12-22, its grass's page built the same day), right after A1 (W11: "right now") | a world's trees in AE are the game's, and nothing it does is saved |
 | A3 | Worlds opened in place; tabs docked by the library chosen (Q1); our frame; windows taken out | any world opens in place; tabs snap, are kept, taken out and put back |
-| A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way |
+| A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way (**done** 2026-12-22) |
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |
 | AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1 | opened, used and shut in AE as alone |
 | AV1 to AV3 | The Planet Viewer (part 05): its view and its steps from the world's own map (AV1, done 2026-12-22); its rivers, marks and finer levels (AV2, done 2026-12-22); its numbers by hand | each step shows the world as the game made it |

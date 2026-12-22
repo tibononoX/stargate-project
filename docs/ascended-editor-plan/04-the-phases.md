@@ -122,6 +122,9 @@ not measured; our frameless windows snapped by Windows, to try; `frames` not mer
 
 ## A4. Layers and the lamp
 
+**Done** 2026-12-22: `draw/src/layers.rs` (16 layers, a bit each, `Scene::hide`); the northern lights, the hills' shadow and the lamp in `world::moment` (`Lamp`, the eye opened to it alone: `Sky::opened_by_lamp`), the shadows a flag of `Flown` and `Suns::give` writing 0, the weather held clear (`When::hold_clear`); AE's `editor/lit.rs` and its tab. Its lamp's `from_eye` is AE's (`Lamped`), the way told each frame; its world tests in `world/tests/lamp.rs`, not `moment.rs` (a file's systems). The rows of part 02 §6 left: the air's light and haze, the woods painted from afar and the grass under the cards not yet hidden (a number each in a block).
+
+
 `draw/src/layers.rs`, the frame's switches (northern lights, the weather held clear, shadows, the hills' shadow), the shadows' switch a flag of `Flown` and writing
 0, the lamp and its shadows (part 02 §6), in the Light and layers tab. **Done when** each layer goes and comes, and the lamp lights from any way, with or without its
 shadows. **Tests**: in `desk`, `the_shadows_stay_off_across_beats`; in `draw`, `every_program_of_the_frame_has_its_layer_or_none`, against the card a layer hidden

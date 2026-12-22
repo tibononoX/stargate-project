@@ -101,6 +101,8 @@ pub struct Flown {
     pub(crate) whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
     pub bare: bool,
+    /// The shadows of what stands on its land, the sun's maps drawn and read; the Ascended Editor's switch (on in the game).
+    pub shadows: bool,
     /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
     pub crowns_told: bool,
     /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
@@ -162,7 +164,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -218,6 +220,14 @@ impl Flown {
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
         self.forest.grass_shown(on);
+    }
+    /// Its weather held clear, or as its world has it (the Ascended Editor's Light and layers): from the next beat.
+    pub fn hold_clear(&mut self, clear: bool) {
+        self.when.hold_clear(clear);
+    }
+    /// Whether its weather is held clear.
+    pub fn held_clear(&self) -> bool {
+        self.when.held_clear()
     }
     /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
     pub fn trees_at(&mut self, level: Option<bool>) {
@@ -322,7 +332,7 @@ impl Flown {
         }
         self.when.since = s;
         // (The sun's maps of its trees: drawn again as they come.)
-        (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
+        (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });

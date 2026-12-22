@@ -30,11 +30,13 @@ pub struct Views {
     pub wanted: bool,
     /// The Planet Viewer's planet, its world's map step by step (`planet::viewed`), once it is asked for: drawn in place of a view, no world's.
     pub planet: Option<crate::planet::viewed::Viewed>,
+    /// How they are lit, which of their layers drawn (the Light and layers tab): told to each every frame.
+    pub lit: crate::editor::lit::Lit,
 }
 
 impl Views {
     pub fn new(world: View) -> Views {
-        Views { world, trees: None, shown: Shown::World, wanted: false, planet: None }
+        Views { world, trees: None, shown: Shown::World, wanted: false, planet: None, lit: Default::default() }
     }
     /// The view shown: the Nature Viewer's while it is chosen and made, else the world's.
     pub fn shown(&mut self) -> &mut View {

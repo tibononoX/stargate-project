@@ -89,6 +89,10 @@ impl Tab for Seen {
             (v.rect, v.corner) = (None, None);
         }
         host.views.follow();
+        let lit = host.views.lit;
+        for v in host.views.each() {
+            lit.told(v);
+        }
         // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
         if host.views.shown == crate::views::Shown::Planet {
             let crate::views::Views { planet, world, .. } = &mut *host.views;

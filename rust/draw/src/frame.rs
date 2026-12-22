@@ -183,7 +183,8 @@ impl Scene {
         if let Some(sky) = self.groups.sky.as_ref().filter(|_| pass.name == "sky") {
             p.set_bind_group(0, sky, &[]);
         }
-        for base in pass.programs {
+        // (A layer hidden draws nothing: its pass is begun and ended all the same.)
+        for base in pass.programs.iter().filter(|b| !self.hidden.hides(b)) {
             self.drawn(&mut p, base);
         }
     }

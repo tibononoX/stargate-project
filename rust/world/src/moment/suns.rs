@@ -84,6 +84,8 @@ impl Suns {
     pub fn beat(&mut self, back: V3, bright: f64, eye: V3, yaw: f64, walks: bool) {
         self.draws = [None; 2];
         if !self.on {
+            // (Drawn anew once they are on again.)
+            self.keys = [None; 2];
             return;
         }
         let turned = |a: V3, b: V3| dot3(a, b).clamp(-1.0, 1.0).acos();
@@ -123,9 +125,11 @@ impl Suns {
             }
         }
     }
-    /// What the shaders are told: how each map sees; none of one's own shadow yet (its map sees nothing).
+    /// What the shaders are told: how each map sees; none of one's own shadow yet (its map sees nothing). Off, none read: turned off in a run
+    /// (the Ascended Editor's), they are gone, not frozen.
     pub fn give(&self, f: &mut Frame) {
         if !self.on || self.keys[0].is_none() {
+            f.u_shaded = 0.0;
             return;
         }
         // (One's own: every place seen at its map's middle, nearer the light than anything in it: none is in its shadow.)

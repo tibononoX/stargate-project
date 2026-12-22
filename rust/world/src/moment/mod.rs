@@ -24,7 +24,7 @@ use crate::sky::light::SkyLight;
 use crate::sky::{Eye, ORBIT_FROM, PLANETS};
 use crate::worlds::{Placed, Squares};
 
-pub use light::{Light, When};
+pub use light::{LAMP_LOWEST, LAMP_SKY, Lamp, Light, When};
 /// A room the eye is in, as its `Light` is told it.
 pub use crate::sky::eye::Room;
 pub use place::{At, Chart, LOOKS, moved_by};
@@ -166,7 +166,9 @@ impl Over {
             let bright = l.direct.into_iter().fold(0.0, f64::max);
             let by = By { sun: l.from, bright, eye: [x, at.y, z], ground: self.under.high, pixel, now: self.clock };
             let (see, shows) = self.shade.beat(&mut self.land, &self.under.place, &of_eye, &by);
-            (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), shows);
+            // (The hills' shadow left out, or a lamp's without shadows: none read.)
+            let hills = !self.light.no_hills && self.light.casts();
+            (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
             self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
             self.suns.give(f);
         }
