@@ -51,7 +51,7 @@ The first draft's questions, answered in the session's chat, word for word; unde
     names: never the viewer. Whether the viewer may try a tree's numbers: Q3.
 - **W13** (asked: "where one is" over the editor): "starts in freecam, character mode optional in it to debug stuff"
   - Answered for the camera: AE opens flying, the game's free camera, even when it resumes; F6 puts the character down to try walking, the jumper, the gate. Where
-    one is was not answered: the plan's own choice is the view's top right, the toast under it, as UI_STYLE has them while a menu is open (AE's windows always are).
+    one is, asked again after A1 (the owner, 2026-12-22): "Keep the bottom strip": the world, the hour, the height, how one moves, in the status strip.
 - **W14** (CLAUDE.md): "Yes, we'll need to review our Claude.MD for the rust game specifically"
   - A task of its own; what this plan changes there is under "What comes with it".
 

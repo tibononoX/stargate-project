@@ -164,7 +164,7 @@ is the spot and the near one as wide as what is shown (`Suns` given a middle, wi
   (`context.rs:2147-2149`), so a tool's tab taken out would not redraw as its threads ask.
 - **One scale for all**: the unit from the main window's screen ~, not each window's size (`look::pixels_per_point` takes a window's own: a small one's unit falls
   to its floor, 6 px). A tab narrower than its least size becomes one column that scrolls, as UI_STYLE's narrow window.
-- **Their frame**: Windows' own in A1 and A2; from A3 ours from edge to edge, the frame tiles' code (`chrome.rs`, moved into `ui`; the owner, of that window,
+- **Their frame**: Windows' own in A1 and A2 (the owner, 2026-12-22: "Windows' frame until A3"); from A3 ours from edge to edge, the frame tiles' code (`chrome.rs`, moved into `ui`; the owner, of that window,
   2026-12-22: "the same style as" the launcher, "without default windows window", `b36d4adc`). Its cut corners are see-through on frames' own card
   (`Dx12SwapchainKind::DxgiFromVisual`, premultiplied alpha); desk's card has neither (`card.rs:28-35`), so on it AE's corners are the ground's colour, unless a door
   of `card.rs` gives them, timed first against the game's frame ~.
@@ -178,9 +178,8 @@ is the spot and the near one as wide as what is shown (`Suns` given a middle, wi
   Slider, Checkbox, ComboBox or CollapsingHeader. A status strip of tiles along the main window's bottom: the world, the hour, the eye's height, the card's time a frame,
   memory on the card; real figures, "–" when one is not known, those that change of one width (the fonts have no tabular figures: each digit set in a cell 0.636 em
   wide, Chakra Petch 500's widest digit, 0.644 at 600); its tiles and rows with a state as the example page (`docs/ui-style/terminal.html`).
-- **Where one is** (the world, its hour, the place: `menu::where_one_is`) in the view's top right, the toast (`ui::Toast`, `toast::drawn`) under it ("Opening World
-  3000…", then gone), at the main window's top right while no view is shown: the plan's own choice, W13 having answered for the camera: UI_STYLE has them top right
-  while a menu is open, and AE's windows always are. No red alert planned: it is for what needs the owner.
+- **Where one is** (the world, its hour, the height, how one moves) in the status strip along the bottom (the owner, 2026-12-22, after A1: "Keep the bottom
+  strip"); the toast ("Opening World 3000…", then gone) at the strip's right ~. No red alert planned: it is for what needs the owner.
 - **Opened and shut as a screen is switched on** (UI_STYLE, "What moves"): a window or a tab opened draws a line across, opens up and down (0.3 s), then its words; shut
   the other way (0.17 s); at once where less motion is asked (the game's own setting).
 - **The Helpbook** (W5), a window like the others, docked or taken out: "Pointed at", what the pointer is on in any window (the game's told box, `look::tell`); a page a
