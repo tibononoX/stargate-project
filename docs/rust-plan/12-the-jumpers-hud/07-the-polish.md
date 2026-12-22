@@ -47,6 +47,11 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   40 m over the ground to gone at 80 (`hud_holo::TREES_FADE`, smoothly), and above it none are laid at all. Hovering 31.6 m up in the jungle: 1,813 trees,
   their pass on the card 0.01 ms, the HUD laid in 0.9 ms (0.6 with the trees to 100 m).
 
+- **"Drop the small far trees to keep the CPU lower and fade them out gradually too"**: past 35 m a tree must be the taller the farther it is, 30 m at
+  200 m, one up to 6 m short fading (`hud_holo::tall_enough`, `TALLER`, `FADING`; how much of each is seen goes to its card, `a_how.w`); the others are
+  not laid. And the CPU's own share cut where it was spent: the landable ground's check asks each thing only of the cells within its reach (0.23 ms to
+  0.10), the trees are read no farther than they are kept. Hovering 31.6 m up: 1,171 trees (1,813 before), the HUD laid in 0.67 ms (1.0).
+
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.2 to 0.4 ms.
 **By the owner**: from the seat.

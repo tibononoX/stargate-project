@@ -11,7 +11,7 @@ use crate::hud_edge::{Laid, inward};
 use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
 use crate::hud_pictured::Pictured;
 use crate::hud_relief::{KEPT, Landing, RADII, Relief, STEEP};
-use crate::hud_stands::{LONG, ROOM, Room, WIDE};
+use crate::hud_stands::{LONG, LOW, ROOM, Room, WIDE};
 
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
@@ -46,6 +46,9 @@ const ALL: f64 = 35.0;
 /// The trees fade from so high over the ground (m) to gone at so high (the owner, 2026-12-22: "make them fade out gently when high enough until they
 /// disappear (as they're irrelevant)").
 const TREES_FADE: [f64; 2] = [40.0, 80.0];
+/// How tall a tree must be at `KEPT` to be shown (m), from nothing at `ALL`; how much shorter it fades away over (m).
+const TALLER: f64 = 30.0;
+const FADING: f64 = 6.0;
 /// How long its radius takes to go two thirds of the way to a new one (s).
 const ZOOM: f64 = 0.25;
 
@@ -274,9 +277,13 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         // (Every thing within `ALL` of it; every tree out to `KEPT` by its pictures, as much as its height lets them be seen (the owner,
         // 2026-12-22: "Can we extend impostors to larger radius now?"); none farther.)
         for s in r.stands_near(shown.at, if seen > 0.0 { KEPT } else { ALL }) {
-            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= ALL;
-            match s.tree.filter(|_| seen > 0.0) {
-                Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, room.holds(s)),
+            let far = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]);
+            let near = far <= ALL;
+            // (Farther, the small ones fade and are left out (the owner, 2026-12-22: "Drop the small far trees to keep the CPU lower and fade them
+            // out gradually too").)
+            let tall = tall_enough(far, s.form.top());
+            match s.tree.filter(|_| seen > 0.0 && tall > 0.0) {
+                Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, (room.holds(s), tall as f32)),
                 None if near => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
                 None => {}
             }
@@ -384,6 +391,13 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
     walls(s, (&top, floor));
 }
 
+/// How much of a tree so far from the jumper (m) and so tall (m) is shown: past `ALL`, one must be taller the farther it is, `TALLER` more at `KEPT`;
+/// one that is not by up to `FADING` fades; shorter, none.
+fn tall_enough(far: f64, tall: f64) -> f64 {
+    let need = TALLER * ((far - ALL) / (KEPT - ALL)).clamp(0.0, 1.0);
+    ((tall - need) / FADING + 1.0).clamp(0.0, 1.0)
+}
+
 /// How much its trees are seen at a height over the ground (m): whole, fading, none (`TREES_FADE`).
 fn trees_seen(high: f64) -> f64 {
     let t = ((high - TREES_FADE[0]) / (TREES_FADE[1] - TREES_FADE[0])).clamp(0.0, 1.0);
@@ -397,14 +411,19 @@ fn held(r: &Relief, v: &View) -> [[bool; GRID]; GRID] {
     let middle = |i: usize| -v.radius + (i as f64 + 0.5) * cell;
     let room = 0.5 * LONG.hypot(WIDE) + ROOM;
     let mut held: [[bool; GRID]; GRID] = core::array::from_fn(|i| core::array::from_fn(|j| middle(i).hypot(middle(j)) + room > KEPT));
-    for s in r.stands_round(v.shown.at, KEPT) {
+    for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
         let o = v.own(s.at);
-        let k = ((room + s.form.reach()) / cell).ceil() as i64;
-        let (ci, cj) = (((o[0] + v.radius) / cell).floor() as i64, ((o[1] + v.radius) / cell).floor() as i64);
-        for i in (ci - k).max(0)..=(ci + k).min(GRID as i64 - 1) {
-            for j in (cj - k).max(0)..=(cj + k).min(GRID as i64 - 1) {
-                let (i, j) = (i as usize, j as usize);
-                if !held[i][j] && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead }).holds(s) {
+        // (Only the cells whose middle is near enough to bring it within the jumper's room there, whichever way it faces.)
+        let reach = room + s.form.reach();
+        let span = |c: f64| {
+            let lo = ((c - reach + v.radius) / cell - 0.5).ceil().clamp(0.0, GRID as f64) as usize;
+            let hi = ((c + reach + v.radius) / cell - 0.5).floor().clamp(-1.0, GRID as f64 - 1.0) + 1.0;
+            lo..(hi as usize).max(lo)
+        };
+        for i in span(o[0]) {
+            for j in span(o[1]) {
+                let (di, dj) = (middle(i) - o[0], middle(j) - o[1]);
+                if !held[i][j] && di * di + dj * dj <= reach * reach && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead }).holds(s) {
                     held[i][j] = true;
                 }
             }
@@ -537,6 +556,16 @@ pub(crate) mod tests {
         assert!((r / 25.0).ln() / (4.0f64).ln() > 0.6 && r < 70.0, "{r}");
         let r = k.zoomed(100.0, at(5.0 * ZOOM));
         assert!(r > 95.0 && r <= 100.0, "{r}");
+    }
+
+    /// Near, every tree is shown; at the edge of what is kept, only one 30 m tall, one 3 m shorter half seen, one 6 m shorter none.
+    #[test]
+    fn small_far_trees_fade_and_are_left_out() {
+        assert_eq!(tall_enough(20.0, 1.0), 1.0);
+        assert_eq!(tall_enough(KEPT, 30.0), 1.0);
+        assert!((tall_enough(KEPT, 27.0) - 0.5).abs() < 1e-9);
+        assert_eq!(tall_enough(KEPT, 24.0), 0.0);
+        assert!(tall_enough(0.5 * (ALL + KEPT), 12.0) > 0.0 && tall_enough(0.5 * (ALL + KEPT), 8.0) == 0.0);
     }
 
     /// Its trees are whole low, fade from 40 m over the ground, and are gone at 80.

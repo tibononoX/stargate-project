@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `650391d2`
+Door sum: `2e350037`
 
 ## In and out
 
@@ -61,8 +61,8 @@ word a landing is refused by), its sources listed in `around` alone, a quarter a
 drawn as a block of the land seen in perspective from behind and over the jumper (the owner's reference: a terrain hologram): its top the ground on a
 16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue, where it fits green; its front wall gridded to its floor, its corners lit; its room on
 the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
-picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): all trees within 200 m by their pictures
-(cards), fading from 40 m up to gone at 80, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
+picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): trees within 200 m by their pictures
+(cards; past 35 m the taller the farther, up to 30 m, the small fading), fading from 40 m up to gone at 80, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
 it is, a lit solid among them; each tree 80 % over what is behind it.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
@@ -110,7 +110,7 @@ models are on the card already, and thousands of corners each.
 Some 400 to 500 marks a frame, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
 px wide, as high as its five sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
 hovers or flies; the relief's slots, 100 KB; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
-frames: 0.2 to 0.3 ms in flight; hovering 0.4 low, 0.9 at 31 m (46 and 1,813 trees by their pictures, 2,708 things kept); its pass on the card 0.01 ms.
+frames: 0.2 to 0.3 ms in flight; hovering 0.35 low, 0.67 at 31 m (46 and 1,171 trees by their pictures, 2,708 things kept); its pass on the card 0.01 ms.
 
 ## State
 
