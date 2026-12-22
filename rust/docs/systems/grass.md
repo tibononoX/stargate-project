@@ -4,7 +4,7 @@
 
 The grass a world's ground grows: near, blades round the eye, patch by patch, in its ground's colour, bending in the wind and under whoever walks there; farther, as far as 750 m, cards of painted tufts in rings each twice as far out.
 
-**Not its job**: the ground's own colour and relief ([ground](ground.md)); the tuft among the things, a model ([things drawn](things-drawn.md)); where trees and things stand ([where things stand](where-things-stand.md)).
+**Not its job**: the ground's own colour and relief ([ground](ground.md)); the tuft among the things, a model ([things drawn](things-drawn.md)); where trees and things stand ([where things stand](where-things-stand.md)); which kinds a world grows and where, made with its block ([a world's numbers](a-worlds-numbers.md), `numbers::grass`).
 
 ## Owns
 

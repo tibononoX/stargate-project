@@ -2,28 +2,30 @@
 
 ## Job
 
-The one block that every rule of land reads of a world, on the card and by the processor, filled from its seed, its body and its planet's map; and its own trees, as far as those numbers need them: which species fills each kind's place, how big, how it stands among others, how many grow ancient or stand dead.
-**Not its job**: where a tree stands ([where things stand](where-things-stand.md)); what it looks like.
+The one block that every rule of land reads of a world, on the card and by the processor, filled from its seed, its body and its planet's map; and its own trees, as far as those numbers need them: which species fills each kind's place, how big, how it stands among others, how many grow ancient or stand dead; and its own kinds of grass (the plant maker's slice 1, docs/plant-maker-plan/02-grasses.md): which kinds its places call for, their genes, which grows on each cover.
+**Not its job**: where a tree stands ([where things stand](where-things-stand.md)); what it looks like; a kind of grass's genes and how it is drawn ([grass](grass.md)).
 
 ## Owns
 
 - `world/src/numbers/*`
 - `world/tests/numbers.rs`
+- `world/tests/grass.rs`
 
-**Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with`, `trees`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`; `own_forms::forms_of`, `bulges_of`; `kinds::TRUNK` (each kind's grown trunk at its foot, by hand, where a world has none of its own: today's `TRUNK`). A species itself: [a world's species](a-worlds-species.md).
+**Door**: `own_forms::blooms_of` (a world's flowers' colours); `of`, `with` (its trees and its grass known), `trees`, `grass`, `Whose`; `WorldTrees` (its `species` as told, its `wholes` beside them), `roles_of`, `roles_by`, `trees_by`; `covers_of`, `cell_areas`, `covers::beside` (the map's covers a narrow one lies by); a world's grass (`grass`): `grass_of`, `WorldGrass` (`rows`, the block's), `rows_of`, `Lines` (`of`, `c4_at`), `Niche`, `Place`, `Slot`, `Group` (`group_of`), `Home`, `wooded`, what may grow where (`may_take`, `fits`, `dry_form`, `tall_bunch`, `one_level`), how unlike two kinds are (`unlike`, `TWINS`), `GRASSY`, `OWN`, `RINGS`, `TALL_RAIN`, `TALL_BUNCH`, `C4_LINE`; `own_forms::forms_of`, `bulges_of`; `kinds::TRUNK` (each kind's grown trunk at its foot, by hand, where a world has none of its own: today's `TRUNK`). A species itself: [a world's species](a-worlds-species.md).
 
-Door sum: `f7ac954b`
+Door sum: `358fa26f`
 
 ## In and out
 
-In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMap`, made. Out: `given::World_`, 976 bytes, as `world/rules/world.wgsl` has it. Any thread; made once a world.
+In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMap`, made. Out: `given::World_`, as `world/rules/world.wgsl` has it (today's 976 bytes, then the Rust's own: its ranges, glaciers, shallows and grass). Any thread; made once a world.
 
 ## How it is built
 
 1. `covers_of`: the cover that has most of each cell of the map, by the land's own rule ([the gate's place](the-gates-place.md), `MapCovers`).
 2. `roles_of`: in some nine thousand cells, which kinds the trees' own rule grows there; so each kind's share of the world's trees and the climate it has.
 3. `species_of`: for each kind some are drawn for that climate and that world, the one that fills its place best is kept (the most shade, the first on open ground, the most unlike the others). Over twenty, the rarest take the species of the likest.
-4. `tree_rows`, then the rest of the block from the body, the map's kit and its craters.
+4. `grass_of` (none where nothing grows): its grassy places read as the trees' are, every so many cells by their areas (each cover by how much grass it takes, the land's `grassOf_`; thin where dry, none without a summer), on a mountainous cell's ridges and in its valleys too (the land's own rule there), the narrow covers by the map's they lie beside, salt marsh on its coasts, old lava by its live volcanoes. A niche is a cover's places on one side of the world's lines: its cold line (a summer of 8 to 11 °C), its warm path's (a mean year of 12.5 ± 3 °C, lower where it rains in summer), under its trees on a wood. Each niche of over 1 % of the grassy land gets a kind (as one that no kind made yet may take), four drawn by their own seeds (`seed_in`, salts 6000 to 6005) and the most unlike those taken kept: its form by its places (a hay meadow, a grazed sod, alpine turf, mats, tall bunches, the shade's, the steppe's bunches, warm mats, a dry savanna's, sedges, fine bunches, cushions, a wet meadow's soft sod, rushes, a salt sod), then its genes within the form's ranges, its height by the rain and as g^(-1/3). A smaller niche takes its likest that may grow there (`may_take`); past 16, the rarest is folded into its likest. Each cover's slots from its niches, from the coldest summers to the warmest; a grassy cover met nowhere takes an akin one's.
+5. `tree_rows`, the grass's rows (`WorldGrass::rows`: its kinds' seen shares [1, 0] till their pictures are measured), then the rest of the block from the body, the map's kit and its craters.
 
 ## What is modular
 
@@ -31,6 +33,15 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 - A kind of tree: in `Kind`, at its end, what it asks in `ASKS`, where it grows in `Spot::kind`; the card's own rule with it.
 
 ## What must hold
+
+- A world's kinds of grass are its places' (600 worlds of 24 cells a face's side): the warm path only where the mean year is over 8.9 °C, sedges and rushes only on wet or cold covers, rolled leaves and bunches in rings only where dry or cold, tall bunches only where the rain is over 0.6 m a year, a salt marsh's of one level, the shade's thin and headless: `a_world_s_kinds_are_plausible_by_place`.
+- Grass only where life can be, and on covers that take some; a shade kind on woods alone: `grass_grows_only_where_life_can`.
+- Every kind within its ranges, none over the thigh, its tint near 1: `every_kind_is_within_its_ranges_under_the_thigh`.
+- 16 kinds at most, a slot for each grassy cover a world has: `a_world_has_a_slot_for_each_grassy_cover_and_sixteen_kinds_at_most`.
+- No two kinds of a world twins: `no_two_kinds_of_a_world_are_twins`; two seeds of the same places, their kinds apart: `two_seeds_of_the_same_places_grow_kinds_apart`; the same seed, the same kinds to the bit: `the_same_seed_grows_the_same_kinds`.
+- Under more gravity, shorter or stiffer: `shorter_or_stiffer_under_more_gravity`.
+- The block holds the grass as made: `the_block_holds_the_grass_as_made`; the covers' share of grass is the land's `grassOf_`: `the_grassy_covers_are_the_land_s`.
+- World 3000 has a believable meadow, alpine turf, wood floor, open woodland, steppe, savanna, tundra, wet meadow and salt marsh, each within today's nine rows' numbers times or over 1.5 (a yardstick only): `world_3000_s_grass_is_believable_place_by_place`; its kinds made in under 10 ms: `a_world_s_kinds_are_made_in_under_10_ms`.
 
 - The blocks of the eight kept worlds are today's, byte by byte, but for their trees' rows, which follow their covers: `the_numbers_of_a_world_are_today_s`.
 - Of 66 worlds (four without plants), every kind's place, every species, every size are today's, from today's covers; and every cell's cover but 126 of 228,096 that stand on a border: `the_plants_of_a_world_are_today_s`.
@@ -42,8 +53,8 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 
 ## Cost
 
-2026-12-17, one core, a map of 96 cells a face: 7 to 9 ms with its trees, 6 µs without plants.
+2026-12-17, one core, a map of 96 cells a face: 7 to 9 ms with its trees, 6 µs without plants. Its grass, 2026-12-22: 2.3 to 2.6 ms for world 3000's, its covers read for its trees.
 
 ## State
 
-Works. Of a species, only what these numbers and the choice need: its size, its ways, its form, its habit, what its leaves and its bark are. Left for the phase of plants: its boughs' numbers (lead, angles, years), its fronds, needles and spires, its colours, its leaves through the year, its ages, and all that grows and meshes a tree. Also left: a world's autumn, its bark's tint and its flowers' colours (`forms.ts`).
+Works. Of a species, only what these numbers and the choice need: its size, its ways, its form, its habit, what its leaves and its bark are. Left for the phase of plants: its boughs' numbers (lead, angles, years), its fronds, needles and spires, its colours, its leaves through the year, its ages, and all that grows and meshes a tree. Also left: a world's autumn, its bark's tint and its flowers' colours (`forms.ts`). Its grass (2026-12-22): its kinds and slots are in its block, read by no rule yet (the plant maker's slice 1 draws them); their seen shares wait for their pictures; some 12 kinds a world on the whole, the cap of 16 reached by one in ten (482 of 600 worlds grow grass): a salt marsh, which no other kind may take, has one of its own however small.
