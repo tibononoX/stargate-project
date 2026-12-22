@@ -189,4 +189,10 @@ Nothing built. Written 2026-12-21; bushes, small plants and climbers added on 20
 rewritten the same day for the owner's full rework: each family made anew and replacing today's whole, by modules of our own; slice 0 down to the
 sun's maps' flag and the places; the questions the rework answers closed. The owner's OK and answers the same day; slice 0 built (the flag,
 its card times, the places above). Slice 1, the grass, built the same day (rust/docs/systems/grass.md): timed at the places above, mended
-that day after slice 0's walked eyes were found under the ground; waiting for the owner's OK before slice 2.
+that day after slice 0's walked eyes were found under the ground. Slice 2, the cacti, built the same day on the owner's OK, by
+their "path B" ("why would we write something only to replace it after?"): the column of five forms through the pool (`flora::ribbed`); a
+world's own low kinds (`flora::cacti`), placed by rules of ours (`treePlaces.wgsl`, `thingSizes.wgsl`, `lies.wgsl`, taken whole from the made
+text) in the place of a share of the desert's grey shrubs and its empty tussock cells, drawn by programs of ours (`sown`, `sownFar`,
+`sownShade`: rust/docs/systems/things-drawn.md), each form askable by name for the Nature Viewer. Seen in the game on worlds 6 and 66 where the
+world's own lists stand them; not timed (the owner: "Skip the timings for these"); the big low cacti no thicker than the grey shrubs they
+replace (some 1 to 4 a hectare, short of part 04's 10), spines on the low globes and pads painted only. Waiting for the owner's OK before slice 3.

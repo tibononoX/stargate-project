@@ -16,9 +16,11 @@ mod wood;
 
 /// Numbers a corner: its place, the way it is lit from, its colour (or the way its wood runs), its material, its two own.
 pub const STRIDE: usize = 12;
-/// Materials, as the trees' shader paints them: a bare twig, a spray of leaves, bark, torn wood, a tuft's frond.
+/// Materials, as the trees' shader paints them: a bare twig, a cactus's skin (its ribs by u, a crest at each whole number; its spines along them by
+/// v, m), a spray of leaves, bark, torn wood, a tuft's frond.
 pub mod mat {
     pub const TWIG: f64 = 20.0;
+    pub const CACTUS: f64 = 35.0;
     pub const SPRAY: f64 = 55.0;
     pub const BARK: f64 = 56.0;
     pub const TORN: f64 = 57.0;

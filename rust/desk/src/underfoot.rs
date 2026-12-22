@@ -1,5 +1,5 @@
-//! What whoever walks meets near him: the rocks there as they lie, and its stumps, round posts as tall over their ground wherever it is (today's
-//! `glThings.ts` `near`; the trees' trunks: `forest.rs`).
+//! What whoever walks meets near him: the rocks there as they lie, and its stumps and its world's barrel cacti (`sown.rs`), round posts as tall
+//! over their ground wherever it is (today's `glThings.ts` `near`; the trees' trunks: `forest.rs`).
 use std::sync::Arc;
 
 use forms::things::{self, Model};
@@ -65,7 +65,9 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
     let (big, quarry) = lying.big(p, chart);
     for (t, ([x, z], lean)) in big {
         let model = things::model_of(t.kind);
-        if !matches!(model, Model::Rock(_)) && things::name(t.kind) != "stump" {
+        // (A world's own kind: a barrel stops one as a stump does, by its foot's width.)
+        let foot = if things::name(t.kind) == "stump" { Some(0.4) } else { quarry.sown.foot(t.kind) };
+        if !matches!(model, Model::Rock(_)) && foot.is_none() {
             continue;
         }
         if (x - at[0]) * (x - at[0]) + (z - at[1]) * (z - at[1]) > reach * reach {
@@ -83,7 +85,7 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
                 }
             }
             _ => {
-                let r = 0.4 * t.size;
+                let r = foot.unwrap_or(0.4) * t.size;
                 match was.1.iter().find(|w| [w.x0, w.x1, w.z0, w.z1] == post_around(x, z, r)) {
                     Some(w) => posts.push(w.clone()),
                     None => posts.push(round_post(x, z, r, t.foot)),

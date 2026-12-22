@@ -405,8 +405,8 @@ const run = new Set();
   }
 }
 const SUMS = /(?<![\w.])(exp2|exp|log|pow|sin|cos|sinh|asinh|tanh|atan2|acos|asin)\(/g;
-/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses; the far land by its own triangles, gone with the edges' pass; the grass's, moved into draw/shaders/grass to be made anew (the plant maker's slice 1): what its passes share and their five bodies. */
-const TAKEN = ['pass/classify', 'pass/copy', 'pass/far', 'pass/far_corners', 'grassy', 'pass/tufts_corners', 'pass/blades_corners', 'pass/blades', 'pass/cards_corners', 'pass/cards'];
+/** Taken over by hand, and no longer written: the edges found without the near land (draw/shaders/pass/classify.wgsl); the four samples' pass, gone, but for its corners, which the land's shadow uses; the far land by its own triangles, gone with the edges' pass; the grass's, moved into draw/shaders/grass to be made anew (the plant maker's slice 1): what its passes share and their five bodies; what lies big kept clear, in world/rules/lies.wgsl since 2026-12-22 (the plant maker's slice 2: each world's own kinds' room). */
+const TAKEN = ['pass/classify', 'pass/copy', 'pass/far', 'pass/far_corners', 'grassy', 'pass/tufts_corners', 'pass/blades_corners', 'pass/blades', 'pass/cards_corners', 'pass/cards', 'pass/lies'];
 for (const [m, list] of modules) {
   if (TAKEN.includes(m)) continue;
   const uses = usesOf.get(m);

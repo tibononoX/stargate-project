@@ -1,10 +1,11 @@
-//! A world's rocks made on the jobs' threads, with the grain every rock is painted by and the plants' models (`sprigs.rs`); put on the card as
-//! they come, with the tuft's model.
+//! A world's rocks made on the jobs' threads, with the grain every rock is painted by, the plants' models (`sprigs.rs`) and those of its own kinds
+//! (`sown.rs`); put on the card as they come, with the tuft's model.
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
-use draw::strewn::Triangles;
+use draw::strewn::{Drawn, Triangles};
 use forms::rocks::grain::{SIDE, grain_blocks, smaller};
 use forms::rocks::whole::{Mesh, rocks_of};
+use forms::flora::cacti::LowCactus;
 use forms::things::{self, Model};
 use world::worlds::Placed;
 
@@ -12,17 +13,21 @@ use crate::card::Card;
 
 /// The number a rock's corners are told by: the world's rock colour.
 const ROCK_TINT: f64 = -3.0;
+/// The things' pictures' layers, one a kind: today's, then room for a world's own kinds (its low cacti, four at the most), the same on every world.
+pub const LAYERS: usize = things::MANY + forms::flora::cacti::MOST;
 
-/// A world's rocks whole, and their grain with its smaller blocks.
+/// A world's rocks whole, and their grain with its smaller blocks; the plants' models; its own kinds and theirs.
 struct Quarried {
     rocks: Vec<Mesh>,
     grain: [Vec<Vec<u8>>; 2],
     plants: Vec<crate::sprigs::Sprig>,
+    sown: (Vec<LowCactus>, Vec<crate::sown::Made>),
 }
 pub struct Quarry {
     asked: Option<Asked<Quarried>>,
-    /// The plants among them: their years.
+    /// The plants among them: their years. The world's own kinds.
     pub sprigs: crate::sprigs::Sprigs,
+    pub sown: crate::sown::Sown,
     /// The kinds whose pictures are still to be painted, once their models are on the card.
     unpainted: Vec<usize>,
     /// Its rocks' shapes as whoever walks meets them, by form, once they are made.
@@ -31,7 +36,7 @@ pub struct Quarry {
 
 impl Quarry {
     pub fn new(p: &Placed, pool: &Pool) -> Quarry {
-        let (rock, seed) = (rules::environment::rock_of(&p.mapped.facts.env, p.mapped.facts.seed), p.mapped.facts.seed);
+        let (rock, seed, mapped) = (rules::environment::rock_of(&p.mapped.facts.env, p.mapped.facts.seed), p.mapped.facts.seed, p.mapped.clone());
         let asked = pool.ask(Need::Ahead, move |_| {
             let grain = grain_blocks().map(|block| {
                 let mut sizes = vec![block];
@@ -42,9 +47,14 @@ impl Quarry {
                 }
                 sizes
             });
-            Quarried { rocks: rocks_of(rock, seed, ROCK_TINT).full, grain, plants: crate::sprigs::made() }
+            // (Its own kinds: its low cacti, where its deserts call for them.)
+            let low = mapped.trees().map(|t| t.low).unwrap_or_default();
+            let sown = crate::sown::made(&low);
+            Quarried { rocks: rocks_of(rock, seed, ROCK_TINT).full, grain, plants: crate::sprigs::made(), sown: (low, sown) }
         });
-        Quarry { asked: Some(asked), sprigs: crate::sprigs::Sprigs::new(seed), unpainted: Vec::new(), shapes: Vec::new() }
+        let sprigs = crate::sprigs::Sprigs::new(seed);
+        let sown = crate::sown::Sown::new(sprigs.blooms());
+        Quarry { asked: Some(asked), sprigs, sown, unpainted: Vec::new(), shapes: Vec::new() }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -58,8 +68,12 @@ impl Quarry {
     pub fn paint(&mut self, card: &Card, scene: &mut Scene, most: usize) -> bool {
         for _ in 0..most {
             let Some(kind) = self.unpainted.last().copied() else { break };
-            let plant = matches!(things::model_of(kind), Model::Plant(_));
-            if !scene.thing_pictured((&card.device, &card.queue), (kind, plant), things::MANY as u32, &self.sprigs.painted(kind), self.sprigs.ball(kind)) {
+            let (plant, of, ball) = if kind < things::MANY {
+                (matches!(things::model_of(kind), Model::Plant(_)), self.sprigs.painted(kind), self.sprigs.ball(kind))
+            } else {
+                (true, self.sown.painted(kind), self.sown.ball(kind))
+            };
+            if !scene.thing_pictured((&card.device, &card.queue), (kind, plant), LAYERS as u32, &of, ball) {
                 break;
             }
             self.unpainted.pop();
@@ -76,14 +90,16 @@ impl Quarry {
                 self.asked = None;
                 for kind in 0..things::MANY {
                     match things::model_of(kind) {
-                        Model::Rock(form) => scene.things.put(&card.device, kind, &q.rocks[form].corners, Triangles::Narrow(&q.rocks[form].triangles), false),
-                        Model::Tuft => scene.things.put(&card.device, kind, &things::tuft(), Triangles::InTurn(9), false),
+                        Model::Rock(form) => scene.things.put(&card.device, kind, &q.rocks[form].corners, Triangles::Narrow(&q.rocks[form].triangles), Drawn::Things),
+                        Model::Tuft => scene.things.put(&card.device, kind, &things::tuft(), Triangles::InTurn(9), Drawn::Things),
                         Model::Plant(_) => {}
                     }
                 }
                 self.shapes = q.rocks.iter().filter_map(|m| m.shape.clone()).map(std::sync::Arc::new).collect();
                 self.sprigs.put(card, scene, &q.plants);
-                self.unpainted = (0..things::MANY).rev().collect();
+                let (low, sown) = q.sown;
+                self.sown.put((&card.device, &card.queue), scene, low, &sown);
+                self.unpainted = (0..things::MANY).chain(self.sown.kinds()).rev().collect();
                 let sizes = |k: usize| -> Vec<&[u8]> { q.grain[k].iter().map(Vec::as_slice).collect() };
                 let _ = scene.grain(&card.device, &card.queue, SIDE as u32, [&sizes(0), &sizes(1)]);
             }

@@ -117,6 +117,9 @@ pub struct Flown {
     pub(crate) hud: crate::hud::Hud,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
+    /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
+    /// thousands of km off may be kilometres over or under); none once it stands there.
+    pub(crate) landing: Option<f64>,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -152,9 +155,9 @@ impl Flown {
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
         let scene = scene_of(card, pool, &over, window, trust.clone())?;
         let start = (from.place, None);
-        let mut at = started((from.place, from.at), over.radius());
+        let (mut at, mut landing) = (started((from.place, from.at), over.radius()), None);
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
-            at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
+            (at, landing) = (At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 }, Some(y));
             // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
             over.follow(&mut at);
         }
@@ -162,7 +165,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -227,6 +230,14 @@ impl Flown {
         self.when.time
     }
     /// How high over the ground, m.
+    /// Whether the eye stands where it was put: an eye put by `--at` waits till its ground is read there, then stands so high over it.
+    pub fn landed(&mut self) -> bool {
+        let (Some(high), Some(squares)) = (self.landing, self.made.squares()) else { return self.landing.is_none() };
+        if let Some(ground) = self.over.under.floor(self.at.up, squares) {
+            (self.at.y, self.landing) = (ground + high, None);
+        }
+        self.landing.is_none()
+    }
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
@@ -236,6 +247,7 @@ impl Flown {
         if self.parts.len() > 512 {
             self.parts.clear();
         }
+        self.landed();
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;

@@ -83,8 +83,11 @@ pub fn sized(kind: usize) -> [f64; 2] {
 }
 /// A thing's size, m, from the seven bits its maker writes: by the byte it is kept in.
 pub fn size_of(kind: usize, written: u32) -> f64 {
+    size_in(sized(kind), written)
+}
+/// The same by its kind's sizes, its least and how much more (a world's own kind's, as its block has them).
+pub fn size_in([least, more]: [f64; 2], written: u32) -> f64 {
     let byte = base::sums::round(f64::from(written & 127) * 255.0 / 127.0);
-    let [least, more] = sized(kind);
     least + more * byte / 255.0
 }
 /// How far round its middle a big one takes room, m (times its size); none: a small one.

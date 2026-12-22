@@ -14,11 +14,11 @@ use crate::age::Age;
 use crate::grow::aged::whole;
 use crate::grow::one::grown_in;
 use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
-use crate::species::{Matter, Whole};
+use crate::species::{Build, Matter, Whole};
 
 /// The most triangles a tree may have, whatever grew: young, half-grown, grown, old, ancient, dead, ancient dead, in full and at its middle level. Held to by
 /// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing.
-const LIMITS: [[f64; 2]; 7] = [[3600.0, 1300.0], [7200.0, 2500.0], [12000.0, 4000.0], [15000.0, 5000.0], [15000.0, 5000.0], [5000.0, 1800.0], [7000.0, 2400.0]];
+pub const LIMITS: [[f64; 2]; 7] = [[3600.0, 1300.0], [7200.0, 2500.0], [12000.0, 4000.0], [15000.0, 5000.0], [15000.0, 5000.0], [5000.0, 1800.0], [7000.0, 2400.0]];
 const WOOD_SHARE: f64 = 0.34;
 
 /// A tree: its corners in full and at its middle level (`STRIDE` numbers each), its crown's middle and half-size (for the shade inside it), the sphere round
@@ -48,8 +48,12 @@ pub struct Made {
 pub fn made(species: &Whole, tree: u32, age: Age) -> Made {
     made_in(species, tree, age, 0.0)
 }
-/// The same on a world of so much gravity (g), as the game makes it: its boughs sag (`grow::sag`); none at 0, as today's.
+/// The same on a world of so much gravity (g), as the game makes it: its boughs sag (`grow::sag`); none at 0, as today's. A column cactus is its own
+/// maker's, nothing grown (`flora::ribbed`).
 pub fn made_in(species: &Whole, tree: u32, age: Age, gravity: f64) -> Made {
+    if let Build::Ribbed { ribbed } = species.build {
+        return crate::flora::ribbed::made(species, &ribbed, tree, age);
+    }
     let g = grown_in(species, tree, age, gravity);
     let salt = f64::from(species.seed) * 31.0 + f64::from(tree);
     let t = &g.tree;

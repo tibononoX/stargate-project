@@ -211,9 +211,9 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
-            "things" | "plant" => {
+            "things" | "plant" | "sown" => {
                 if self.with(p, base, None).is_some() {
-                    self.things.draw(p, base == "plant");
+                    self.things.draw(p, crate::strewn::Drawn::of(base));
                 }
             }
             "afar" => {
@@ -257,9 +257,9 @@ impl Scene {
                     self.grass.draw(p, &self.data);
                 }
             }
-            "specks" => {
+            "specks" | "sownFar" => {
                 if self.with(p, base, None).is_some() {
-                    self.far_things.draw(p);
+                    (if base == "specks" { &self.far_things } else { &self.sown_far }).draw(p);
                 }
             }
             "dots" => {

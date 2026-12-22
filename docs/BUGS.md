@@ -72,6 +72,7 @@ Three games, three lists: a bug goes under the game it was seen in, and under bo
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: an eye put far off by `--at` hung some 1.8 km over its ground (world 66 at -48.40, -8.22): its height was told over the gate's ground, and the window's title said the height asked while that ground was not yet read · *the owner, 2026-12-22*
 - [x] The Rust game: trees on plank roots seemed to stand in a second, spiky trunk (world 3000's gate): their walls stood round the model's middle, not their trunk's, and met beside it, two of them a pointed cone, thin boards up to 7.5 m high; now round the trunk, lower, wedges ("their trunk's base is doubled and spiky, it was already the case before") · *2026-12-22, mended the same day*
 - [x] The Rust game: some standing trees near fallen ones with their roots tilted up off one side, a fallen one's slope put on them (the fallen trees' slopes kept by their cell rounded, which two trees can share: 178 of the 13,911 round world 3000's gate) · *2026-12-22, mended the same day*
 - [x] The Rust game would not open a world to fly over at 025cfd34 ("shared: u_bakedOf is not there", 2 s in): the land baked for afar put its stand-ins in only where it found none of its pictures, and a view given empty has a point for every picture bound, its pages' too, though not its table; now by its table (`Pages::new`). A plain view opened, so the tests run did not see it · *2026-12-22, mended the same day*
