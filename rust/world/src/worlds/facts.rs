@@ -1,9 +1,11 @@
 //! A world's first stage: what it is, before it has a map.
+use rules::bodies::{SystemBodies, system_bodies, system_bodies_as_today};
 use rules::environment::{Environment, seeded_planet};
 use rules::limits::SurvivalProblem;
 use rules::system::{PlanetBody, StarSystem, star_system};
 
 use crate::map::place::dangers_of;
+use crate::map::climate::today_s_round;
 use crate::map::{MapOrbit, gate_orbit};
 use crate::other_world::{Body, OwnWorld, Which, system_of_planet, world_of};
 
@@ -21,6 +23,9 @@ pub struct Facts {
     pub system: StarSystem,
     /// Its mountains' ranges (9b, i), the game's own; none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
     pub ranges: bool,
+    /// Its system's orbits oval and tilted (docs/planet-plan/03-orbits.md), the game's own; none, today's round and flat ones and its year as today's
+    /// climate drew it (`today_s_round`), for what is held to today's game (`Worlds::as_today`, `--old-look`).
+    pub orbits: bool,
 }
 impl Facts {
     /// None where there is no world to stand on: a giant, a body its system has not.
@@ -29,10 +34,20 @@ impl Facts {
         let system = star_system(&home, which.seed);
         if which.body == Body::Gate {
             let (env, body, orbit) = (home.clone(), system.planet.clone(), gate_orbit(&home, which.seed));
-            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system, ranges: true });
+            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system, ranges: true, orbits: true });
         }
         let OwnWorld { seed, env, body, orbit } = world_of(which.body, &home, &system, which.seed)?;
-        Some(Facts { which, seed, env, body, orbit, home, system, ranges: true })
+        Some(Facts { which, seed, env, body, orbit, home, system, ranges: true, orbits: true })
+    }
+    /// The same, its orbits today's (`orbits`).
+    pub fn with_today_s_orbits(self) -> Facts {
+        let orbit = MapOrbit { round: today_s_round(self.seed), ..self.orbit };
+        Facts { orbits: false, orbit, ..self }
+    }
+    /// Its system's bodies as its gate's world `env` makes them, its orbits as it has them (`orbits`).
+    pub fn bodies_of(&self, env: &Environment) -> SystemBodies {
+        let system = star_system(env, self.which.seed);
+        if self.orbits { system_bodies(&system, env, self.which.seed) } else { system_bodies_as_today(&system, env, self.which.seed) }
     }
     /// Its sky's dangers wherever one stands.
     pub(super) fn dangers(&self) -> Vec<SurvivalProblem> {

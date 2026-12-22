@@ -13,6 +13,7 @@ use crate::limits::{RadiationCover, SurvivalProblem, gate_survival, unshielded};
 use crate::moons::{AU_KM, EARTH_KM, EARTH_SUNS, HILL_SHARE, Moon, MoonSky, MoonSurface, Moons, World};
 use crate::moons::{gate_moons, hill_radius, neighbour_moons, neighbour_world, round_days, sibling_moons};
 use crate::sky::{BodyAir, PlanetMotion, SystemMotion, gate_angle, pair_angle, planet_angle, system_motion};
+use crate::orbits::{Lie, Orbits, axis_round, flat_orbits, orbits_of};
 use crate::solar::SOLAR_ID;
 use crate::solar_bodies::{RealWay, solar_bodies};
 use crate::stars::Star;
@@ -76,17 +77,18 @@ impl Pace {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Way {
     Still,
-    /// One of a pair: its second sun's round as the gate sees it.
+    /// One of a pair: its second sun's round as the gate sees it; `nearest`, the way to its orbit's nearest point (`Lie::nearest`).
     Pair {
         pace: Pace,
         period: f64,
         start: f64,
-        first: bool,
+        nearest: f64,
     },
     Planet {
         pace: Pace,
         rounds: f64,
         start: f64,
+        nearest: f64,
     },
     /// One of the gate's sky's moons: its period, the gate's days, and where it and its day were at the epoch.
     SkyMoon {
@@ -121,8 +123,8 @@ impl Way {
     fn at(&self, now: f64) -> f64 {
         match self {
             Way::Still => 0.0,
-            Way::Pair { pace, period, start, first } => wrap(pair_angle(now, pace.day_ms, *period, *start) + pace.gate_at(now) + PI / 2.0 + if *first { PI } else { 0.0 }),
-            Way::Planet { pace, rounds, start } => wrap(planet_angle(now / (pace.year * HOUR), *rounds, *start)),
+            Way::Pair { pace, period, start, nearest } => wrap(pair_angle(now, pace.day_ms, *period, *start) + pace.gate_at(now) + PI / 2.0 - nearest),
+            Way::Planet { pace, rounds, start, nearest } => wrap(planet_angle(now / (pace.year * HOUR), *rounds, *start) - nearest),
             Way::SkyMoon { pace, day, period, offset } => wrap(pace.gate_at(now) + PI + TURN * ((now / pace.day_ms + day) / period + offset)),
             Way::Round { ms, start } => TURN * part(now / ms + start),
             Way::OfGiant { sun, giant, p, q } => {
@@ -321,6 +323,16 @@ impl SystemBodies {
     pub fn parent(&self, body: &SystemBody) -> Option<&SystemBody> {
         self.by_id(body.parent.as_deref()?)
     }
+    /// A world's year as its climate reads it: how oval its way round its sun is (a moon's: its planet's), and when along it it is nearest,
+    /// radians of its year from its northern summer's solstice (`orbits::nearest_season`).
+    pub fn round_of(&self, body: &SystemBody) -> (f64, f64) {
+        let mut round = body;
+        while let Some(p) = self.parent(round).filter(|p| p.role != Role::Star) {
+            round = p;
+        }
+        let Some(o) = &round.orbit else { return (0.0, 0.0) };
+        (o.e, crate::orbits::nearest_season(&Lie { e: o.e, p: o.p, q: o.q }, body.axis))
+    }
     /// From the system's middle, AU.
     pub fn place(&self, body: &SystemBody, now: f64) -> Vec3 {
         let own = body.orbit.as_ref().map_or([0.0; 3], |o| o.place(now));
@@ -351,6 +363,7 @@ struct Making<'a> {
     motion: SystemMotion,
     pace: Pace,
     sun: Sunward,
+    orbits: Orbits,
     /// What the planets go round, suns.
     host: f64,
     bodies: Vec<SystemBody>,
@@ -358,6 +371,13 @@ struct Making<'a> {
 
 /// A gas giant of a hand's: put it in `system.giant`.
 pub fn system_bodies(system: &StarSystem, env: &Environment, seed: u32) -> SystemBodies {
+    bodies_by(system, env, seed, orbits_of)
+}
+/// Laid as today's were, every orbit round and in one plane (`orbits::flat_orbits`): only to hold what reads them to today's answers.
+pub fn system_bodies_as_today(system: &StarSystem, env: &Environment, seed: u32) -> SystemBodies {
+    bodies_by(system, env, seed, |s, _, _| flat_orbits(s))
+}
+fn bodies_by(system: &StarSystem, env: &Environment, seed: u32, ways: impl Fn(&StarSystem, &SystemMotion, u32) -> Orbits) -> SystemBodies {
     if system.id == SOLAR_ID {
         return assemble(system, env, seed, solar_bodies());
     }
@@ -368,7 +388,8 @@ pub fn system_bodies(system: &StarSystem, env: &Environment, seed: u32) -> Syste
     let near = if motion.pair.is_some() { &system.stars[..2] } else { std::slice::from_ref(&system.star) };
     let host = near.iter().fold(0.0, |sum, s| sum + s.mass);
     let sun = Sunward { pace, day: env.day, axis, else_to: equator(axis).0 };
-    let mut making = Making { system, env, seed, motion, pace, sun, host, bodies: Vec::with_capacity(48) };
+    let orbits = ways(system, &motion, seed);
+    let mut making = Making { system, env, seed, motion, pace, sun, orbits, host, bodies: Vec::with_capacity(48) };
     making.stars();
     for (i, planet) in system.planets.iter().enumerate() {
         match &system.giant {
@@ -388,9 +409,16 @@ impl Making<'_> {
             let days = 365.25 * (power(system.separation, 3.0) / 1e-3f64.max(self.host)).sqrt();
             let hours = (pair.period * self.motion.day_ms) / HOUR;
             let suns = [(&system.star, pair.second.mass), (&pair.second, system.star.mass)];
+            let lie = self.orbits.pair.unwrap_or(Lie::FLAT);
             for (i, (one, other)) in suns.into_iter().enumerate() {
-                let way = Way::Pair { pace: self.pace, period: pair.period, start: pair.start, first: i == 0 };
-                let orbit = BodyOrbit { distance: (system.separation * other) / 1e-9f64.max(self.host), e: 0.0, days, hours, p: FLAT.0, q: FLAT.1, way };
+                // (The first on the far side of their middle from the second: on the same way turned round; today's, half a round on.)
+                let (p, q, nearest) = match (i, self.orbits.pair) {
+                    (0, None) => (lie.p, lie.q, -PI),
+                    (0, Some(_)) => (scale3(lie.p, -1.0), scale3(lie.q, -1.0), lie.nearest()),
+                    _ => (lie.p, lie.q, lie.nearest()),
+                };
+                let way = Way::Pair { pace: self.pace, period: pair.period, start: pair.start, nearest };
+                let orbit = BodyOrbit { distance: (system.separation * other) / 1e-9f64.max(self.host), e: lie.e, days, hours, p, q, way };
                 self.bodies.push(SystemBody { orbit: Some(orbit), ..star(one, i + 1, NORTH) });
             }
         } else {
@@ -420,14 +448,16 @@ impl Making<'_> {
         } else {
             (planet.distance, 365.25 * (power(planet.distance, 3.0) / 1e-3f64.max(self.host)).sqrt())
         };
-        BodyOrbit { distance, e: 0.0, days, hours: self.motion.year / rounds, p: FLAT.0, q: FLAT.1, way: Way::Planet { pace: self.pace, rounds, start } }
+        let lie = self.orbits.planets[i];
+        BodyOrbit { distance, e: lie.e, days, hours: self.motion.year / rounds, p: lie.p, q: lie.q, way: Way::Planet { pace: self.pace, rounds, start, nearest: lie.nearest() } }
     }
 
     fn neighbour(&mut self, planet: &SystemPlanet, i: usize) {
         let (seed, day_ms) = (self.seed, self.motion.day_ms);
         let world = neighbour_world(planet, seed, i, &self.system.star, self.host);
         let mut random = Stream::new(seed, 890 + i as u32);
-        let axis = axis_of(world.tilt, random.share() * TURN);
+        // (Its tilt from its own orbit's plane.)
+        let axis = axis_round(&self.orbits.planets[i], axis_of(world.tilt, random.share() * TURN));
         let turn = random.share();
         let moons = neighbour_moons(planet, &world, seed, i, &self.system.star, self.host);
         let body = SystemBody {

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use today::{LAST_PLACES, Within, apart, differs, folder, lines};
 use world::given::World_;
 use world::map::covers::QuickBiome;
-use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
+use world::map::{FACE, GlobeMap, gate_orbit_as_today, globe_plan};
 use world::numbers::trees::{roles_by, trees_by};
 use world::numbers::{Whose, bulges_of, covers::covers_of, of, own_forms};
 
@@ -27,7 +27,8 @@ impl Made {
     fn new(seed: u32, size: usize) -> Made {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit(&env, seed), None).0;
+        // (Its year as today's climate drew it: the orbits are our own since 2026-12-22.)
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, size, &gate_orbit_as_today(&env, seed), None).0;
         Made { seed, env, system, map }
     }
     fn whose(&self) -> Whose<'_> {

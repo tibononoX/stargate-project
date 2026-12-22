@@ -1,12 +1,13 @@
 //! The rest of a seed, against today's (tools/today/answers/more.ts): its rock and colours, its history, where its bodies are and what they do next, its wet
 //! ground, its gusts and its flashes; worlds set by hand; Earth.
+//! Its bodies laid as today's were, every orbit round and flat (`system_bodies_as_today`): the orbits' shapes are our own since 2026-12-22 (tests/orbits.rs).
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 mod common;
 
 use common::{Apart, Tell, answers};
 use rules::address::seeded_address;
-use rules::bodies::{Role, SystemBodies, in_shadow, next_eclipse, next_full, next_horizon, next_nearest, sky_of, system_bodies};
+use rules::bodies::{Role, SystemBodies, in_shadow, next_eclipse, next_full, next_horizon, next_nearest, sky_of, system_bodies, system_bodies_as_today};
 use rules::calendar::{season_temperature, season_turn, with_season};
 use rules::environment::{Environment, resolve_environment, rock_of, season_of, seeded_environment, seeded_planet, sky_clock, variant_of};
 use rules::geology::globe_land;
@@ -69,7 +70,7 @@ fn the_rest_of_a_seed_is_today_s() {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let body = &system.planet;
-        let map = system_bodies(&system, &env, seed);
+        let map = system_bodies_as_today(&system, &env, seed);
         let mut look = |name: &str, ours: &dyn Tell| ours.tell(&mut apart, seed, name, &line[name]);
         #[derive(Serialize)]
         struct Address {
@@ -114,7 +115,7 @@ fn by_hand(line: &Value, seed: u32, now: f64, apart: &mut Apart) {
     look("back", &seeded_environment(&env, seed).day);
     look("rock", &rock_of(&env, seed));
     look("system", &system);
-    look("eclipse", &next_eclipse(&system_bodies(&system, &env, seed), now, 6));
+    look("eclipse", &next_eclipse(&system_bodies_as_today(&system, &env, seed), now, 6));
 }
 
 #[test]

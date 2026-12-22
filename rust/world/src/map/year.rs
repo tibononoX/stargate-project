@@ -105,6 +105,8 @@ pub struct ClimateFacts<'a> {
     pub zonal: &'a [f32],
     pub sunward: Option<V3>,
     pub year: f64,
+    /// Its orbit's eccentricity, and when it is nearest its sun (`MapOrbit::round`).
+    pub orbit: (f64, f64),
     pub tilt: f64,
     pub day_hours: f64,
     pub retrograde: bool,
@@ -200,7 +202,7 @@ impl<'a> Skies<'a> {
         let sea = (0..n).filter(|c| !f.land(*c)).fold(0.0, |s, c| s + grid.area(c));
         let quarter = |k: usize| (k as f64 * PI) / 2.0;
         let declinations: [f64; MOMENTS] = core::array::from_fn(|k| f.tilt * RAD * sums::cos(quarter(k)));
-        let (e, perihelion) = orbit_of(f.seed);
+        let (e, perihelion) = f.orbit;
         let nearer: [f64; MOMENTS] = core::array::from_fn(|k| sums::pow((1.0 + e * sums::cos(quarter(k) - perihelion)) / (1.0 - e * e), 2.0));
         let s = SOLAR * f.insolation;
         let suns: Vec<[f32; MOMENTS]> = crew.fill(n, |c| {

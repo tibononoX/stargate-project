@@ -7,7 +7,7 @@ use base::jobs::Pool;
 use rules::environment::seeded_planet;
 use rules::system::star_system;
 use today::{LAST_PLACES, Value, apart};
-use world::map::{GlobeMap, MapPlan, gate_orbit, globe_plan};
+use world::map::{GlobeMap, MapPlan, gate_orbit_as_today, globe_plan};
 
 const WORLDS: [&str; 9] = ["3000", "114", "41", "6", "86", "161", "107", "66", "3000-96"];
 
@@ -21,7 +21,8 @@ fn made(name: &str, pool: Option<&Pool>) -> (GlobeMap, MapPlan) {
     let seed = seed.parse().unwrap();
     let env = seeded_planet(seed);
     let s = star_system(&env, seed);
-    globe_plan(&env, seed, &s.planet, s.star.age, size.parse().unwrap(), &gate_orbit(&env, seed), pool)
+    // (Its year as today's climate drew it: the orbits are our own since 2026-12-22, rules/tests/orbits.rs.)
+    globe_plan(&env, seed, &s.planet, s.star.age, size.parse().unwrap(), &gate_orbit_as_today(&env, seed), pool)
 }
 fn told(name: &str) -> Value {
     let pool = Pool::new(4);

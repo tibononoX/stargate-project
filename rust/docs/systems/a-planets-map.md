@@ -15,9 +15,9 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/wet.rs`
 - `world/tests/map.rs`
 
-**Door**: `globe_plan`, `gate_orbit`, `MapOrbit`; `GlobeMap`, `MapPlan`, `small_facts`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
+**Door**: `globe_plan`, `gate_orbit` (`gate_orbit_as_today`: its year as today's climate drew it, for what is held to today's), `MapOrbit` (its `round`: the year its climate reads, its system's); `GlobeMap`, `MapPlan`, `small_facts`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `0649d965`
+Door sum: `894d8896`
 
 ## In and out
 

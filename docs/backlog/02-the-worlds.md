@@ -85,3 +85,10 @@ Waits on: the owner.
 
 - **Worlds without a name named as the show's are** (P3X-421; the owner, 2026-12-17: "keep this for later"). Designed and counted in [PLANET_NAMES](../PLANET_NAMES.md); its letters
   are still to be settled. Nothing built.
+
+### Orbits: what the shapes of 2026-12-22 left (docs/planet-plan/03-orbits.md)
+- **Kepler's pace**: a body goes round its ellipse evenly in angle, as the gate's world's calendar counts its year; a real one goes faster near its sun. The
+  calendar (`Year::phase`, the sun's declination, the seasons) would count the year by Kepler's equation, the bodies' ways too (`Way::Planet`, `Way::Pair`).
+  The owner allows the gate's calendar and day to move for it (2026-12-22: all gates will be reseeded).
+- **The gate's sky's card** (`GateSky`, rise times, altitudes) still places the other planets by the old flat sky (`system_sky`, each a few degrees off by its
+  own `PlanetMotion::tilt`), not by their bodies' orbits as the scene draws them: up to some degrees apart. To read them from the bodies.

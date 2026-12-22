@@ -253,7 +253,8 @@ fn map_orbit_of(bodies: &SystemBodies, planet: &SystemPlanet, star_mass: f64, ye
     if !locked {
         raisers.push(TideRaiser { mass: star_mass * SUN_EARTHS, distance_km: planet.distance * AU_KM });
     }
-    MapOrbit { year_days, raisers, steadied }
+    let round = bodies.by_id(&planet.id).map_or((0.0, 0.0), |b| bodies.round_of(b));
+    MapOrbit { year_days, raisers, steadied, round }
 }
 
 /// Its body, its size, its mass and its gravity the map's; `iron`: its draw of it; its star's age (10^9 years) and one round of it (days).
@@ -332,7 +333,7 @@ fn moon_world(among: &Among, moon: &SystemBody) -> Option<OwnWorld> {
     (env.biome, env.variant) = (biome, Some(variant));
     let iron = Stream::new(seed, 4800 + name_hash(&moon.id) % 500).share();
     let body = body_of(&env, own, &moon.id, radius, map, iron, (system.star.age, round));
-    Some(OwnWorld { seed: own, env, body, orbit: MapOrbit { year_days: orbit_days, raisers: Vec::new(), steadied: false } })
+    Some(OwnWorld { seed: own, env, body, orbit: MapOrbit { year_days: orbit_days, raisers: Vec::new(), steadied: false, round: bodies.round_of(moon) } })
 }
 
 /// What its sky does to whoever stands there: its gate's stars, its own body and tilt, no giant.

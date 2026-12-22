@@ -14,7 +14,6 @@ pub use colors::Colors;
 pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
 
 use base::sums::{atan2, length, pow, sqrt};
-use rules::bodies::system_bodies;
 use rules::calendar::year_of;
 use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
@@ -22,7 +21,7 @@ use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
 use rules::light::atmosphere::{EARTH_DAY, optics, sky_exposure, star_color};
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
-use rules::system::{SpaceWeather, planet_body, star_system};
+use rules::system::{SpaceWeather, planet_body};
 use rules::weather::Skies;
 use std::f64::consts::PI;
 
@@ -134,10 +133,9 @@ impl Sky {
         let (facts, place, env) = (&p.mapped.facts, &p.gate.place, &p.gate.env);
         let gated = facts.which.body == Body::Gate;
         let seed = facts.which.seed;
-        let bodies_of = |env: &Environment| system_bodies(&star_system(env, seed), env, seed);
         // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
-        let map = bodies_of(if gated { env } else { &facts.home });
-        let home_bodies = bodies_of(&facts.home);
+        let map = facts.bodies_of(if gated { env } else { &facts.home });
+        let home_bodies = facts.bodies_of(&facts.home);
         let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
         let seat = match facts.which.body {
             Body::Gate => Seat::Gate,

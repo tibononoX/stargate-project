@@ -37,7 +37,7 @@ impl Warmths {
             let mut upright = Box::new(env.clone());
             upright.day.locked = None;
             let apart = by_air(&upright, tilt, 0.0) - by_air(&upright, tilt, 90.0);
-            By::Turning(Zonal::new(mean, apart, body.day_hours, share, w.seed, w.kit.water), upright)
+            By::Turning(Zonal::new(mean, apart, body.day_hours, share, w.orbit.round.0, w.kit.water), upright)
         };
         let seasons = if sunward.is_some() { 0.0 } else { swings_in(2.0 * SWINGS.coast, w.orbit.year_days).0 / (2.0 * SWINGS.coast) };
         let lats = grid.ways.iter().map(|d| latitude_of(*d, sunward)).collect();

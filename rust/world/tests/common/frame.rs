@@ -19,7 +19,7 @@ pub fn world(which: Which, pool: &Pool) -> (Placed, Sky) {
 #[allow(dead_code)]
 pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Placed, Sky) {
     let p = Placed::new(
-        Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap()), Crew(Some(pool)))),
+        Arc::new(Mapped::new(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), Crew(Some(pool)))),
         if which.body == Body::Gate { Stand::said(gate) } else { Stand::Drawn },
         Crew(Some(pool)),
     );
