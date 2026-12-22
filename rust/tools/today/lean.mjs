@@ -90,6 +90,9 @@ const HIGH = [
   ['farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y)', 'farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y)'],
   // (9b, l: the land's colour before the air, as it is lit, for the measure of its detail by size: desk --before-air, --scales; the frame's u_albedo -1.)
   ['  let lin_: vec3f = c;\n', '  let lin_: vec3f = c;\n  if (fr.u_albedo < -0.5) {\n    o = vec4f(asSeen(c), 1.0);\n    return;\n  }\n'],
+  // (9b, l: the ground's middle sizes, a mosaic of 1 to 16 km over its open ground, its rock and its snow, near and far: fromHigh.wgsl farMosaic.)
+  ['    c *= 1.0 + 0.50 * craterFresh_;\n  }\n', '    c *= 1.0 + 0.50 * craterFresh_;\n    c = farMosaic(c, nearWay_, px, max(wood, woods_g));\n  }\n'],
+  ['  let ponds_: f32 = pondsFar(sea + river);\n', '  c = farMosaic(c, d, px, woods);\n  let ponds_: f32 = pondsFar(sea + river);\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

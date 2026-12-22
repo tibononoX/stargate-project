@@ -112,6 +112,7 @@ fn main_() {
     sky *= 1.0 - 0.28 * wood;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
+    c = farMosaic(c, nearWay_, px, max(wood, woods_g));
   }
   let dryLit_: f32 = lit;
   // (Its water over it, level: nearWaterPaint.ts.)

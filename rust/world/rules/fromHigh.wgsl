@@ -461,3 +461,40 @@ fn farLinesBy(px: f32) {
   }
   farLineW_ = farRise(px) + 0.006 * (260.0 * (1.0 - lost(px, 900.0)) * farRoughW_.x + 120.0 * (1.0 - lost(px, 230.0)) * farRoughW_.y + (1.0 - lost(px, 6500.0)) * farRoughW_.z);
 }
+
+// The ground's middle sizes (9b, l; the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing
+// out, judged on the land's colour before the air). Seen from afar the land's colour was its covers' big patches (snow, rock, desert, woods) and
+// little between: its power doubled with each octave up, 1 to 32 km (desk --scales). What varies a ground's tone within a cover, its soil's
+// wetness and depth, its grass's vigour, its rock's kind and weathering, its snow's age and dust, is laid over its open ground, its rock and its
+// snow as a mosaic of 1, 2, 4, 8, 16 and 32 km, as much of each size (its power the same at each octave), each lost into its mean as a pixel grows too
+// wide for it, on the near land and the far alike (the same way from the planet's middle, the same pixel), and none under woods (their trees are
+// drawn near; their colour from afar is theirs) nor on water. Its tone a share up or down: so much on open ground and rock, less on snow.
+const MOSAIC_: f32 = 0.45;
+const MOSAIC_SNOW_: f32 = 0.15;
+
+// The mosaic at d (the way from the planet's middle), -1 to 1 at most, for a pixel so wide, m: six noises of cells 0.5 to 16 km, each most at twice
+// its cell (1 to 32 km), lost as a pixel grows as wide as that.
+fn mosaicAt(d: vec3f, px: f32) -> f32 {
+  let p: vec3f = fr.u_toMap * d * (world_.R_ / 500.0);
+  var sum: f32 = 0.0;
+  var size: f32 = 1000.0;
+  var k: f32 = 1.0;
+  for (var i: i32 = 0; i < 6; i++) {
+    // (The finest and the widest a little more: what each noise lays on its neighbours' sizes is missing from theirs below and above.)
+    let more: f32 = select(1.0, select(1.25, 1.35, i == 0), i == 0 || i == 5);
+    sum += more * (farNoise(p / k + vec3f(0.37, 0.61, 0.13) * f32(i), 7120 + i) - 0.5) * (1.0 - lost(px, size));
+    size *= 2.0;
+    k *= 2.03;
+  }
+  return clamp(sum, -1.0, 1.0);
+}
+
+// A ground's colour c (what it reflects) with the mosaic over it: wooded, so much of it under woods.
+fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
+  if (fr.u_globe.w < 1.5) {
+    return c;
+  }
+  let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
+  let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
+  return c * (1.0 + a * mosaicAt(d, px));
+}
