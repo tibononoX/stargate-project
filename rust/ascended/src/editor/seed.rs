@@ -52,7 +52,8 @@ impl Seed {
         let mut child = ui.new_child(UiBuilder::new().max_rect(at.shrink2(vec2(0.4 * look::UNIT, 0.15 * look::UNIT))).layout(Layout::right_to_left(Align::Center)));
         let ui = &mut child;
         let busy = opening.is_some();
-        let roll = look::button(ui, "Roll new", !busy, false).on_hover_text("A new world, from a seed drawn at random");
+        // (Neither while a world is being opened: another asked would let go of it, and none would come.)
+        let roll = ui.add_enabled_ui(!busy, |ui| look::button(ui, "Roll new", true, false)).inner.on_hover_text("A new world, from a seed drawn at random");
         if roll.clicked() {
             self.rolls += 1;
             let salt = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);

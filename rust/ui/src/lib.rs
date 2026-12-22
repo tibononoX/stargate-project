@@ -9,6 +9,7 @@ mod dev;
 pub mod help;
 pub mod input;
 pub mod letters;
+pub mod loading;
 pub mod look;
 mod map;
 mod menu;

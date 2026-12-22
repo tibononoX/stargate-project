@@ -191,7 +191,8 @@ impl View {
 
     /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
     pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
-        if self.rect.is_none() || !self.focused {
+        // (One not shown beats while a world is opened in it, or it would never come: the seed changed with the Nature Viewer in front.)
+        if (self.rect.is_none() && self.flown.loading().is_none()) || !self.focused {
             return Ok(());
         }
         self.sized(card)?;

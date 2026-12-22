@@ -96,8 +96,9 @@ fn a_seed_rolled_has_a_world() {
     assert!(seeds.windows(2).all(|w| w[0] != w[1]), "another each roll: {seeds:?}");
 }
 
-/// The world's seed in the view's corner: typed over, Enter opens that world in the view; "Roll new", a world drawn; the pointer there is the
-/// corner's, not the view's; the Nature Viewer's view follows the world opened (`Views::follow`).
+/// The world's seed in the view's corner: typed over, Enter opens that world in the view; "Roll new", a world drawn, none while one opens; the
+/// pointer there is the corner's, not the view's; the Nature Viewer's view follows the world opened (`Views::follow`). Its loading screen's
+/// steps told in order, made aside then round the eye, till all of it is in (`Flown::loading`).
 #[test]
 fn the_seed_s_corner_opens_a_world_and_the_views_follow() {
     // (On a thread of the program's main thread's 8 MB, `build.rs`: a test's 2 MB are too few for two views of a world.)
@@ -140,18 +141,42 @@ fn seed_s_corner() {
     typed.extend([Event::Text("3001".into()), key(Key::Enter)]);
     pass(&mut views, typed);
     assert_eq!(views.world.flown.opening(), Some(Which::gate(3001)), "Enter opens the seed typed");
-    let mut frames = 0;
-    while views.world.flown.which() != Which::gate(3001) && frames < 3000 {
+    // (While it is opened, Roll new asks for none: another would let go of it.)
+    let [_, roll] = pass(&mut views, Vec::new());
+    pass(&mut views, click(roll.center()));
+    assert_eq!(views.world.flown.opening(), Some(Which::gate(3001)), "Roll new refused while a world opens");
+    // (Its steps told in order, made aside then round the eye, till all is in: the loading screen's, `editor::loading`.)
+    use desk::opening::{ROUND, STEPS};
+    let frame = |views: &mut ascended::views::Views| {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         views.world.frame((&card, &pool, &reports), &mut encoder).unwrap();
         card.queue.submit([encoder.finish()]);
         views.world.sent();
-        frames += 1;
         std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    let (mut frames, mut steps) = (0, Vec::new());
+    while views.world.flown.which() != Which::gate(3001) && frames < 3000 {
+        let l = views.world.flown.loading().expect("told while it opens");
+        assert!(l.which == Which::gate(3001) && l.step < ROUND && steps.last().is_none_or(|s| *s <= l.step), "{l:?} after {steps:?}");
+        steps.push(l.step);
+        frame(&mut views);
+        frames += 1;
     }
     assert_eq!(views.world.flown.which(), Which::gate(3001), "opened in place");
+    let l = views.world.flown.loading().expect("what is round the eye waited for");
+    assert!(l.step >= ROUND && l.step < STEPS.len(), "{l:?}");
+    let from = std::time::Instant::now();
+    while views.world.flown.loading().is_some() && from.elapsed().as_secs() < 100 {
+        frame(&mut views);
+    }
+    steps.dedup();
+    println!("its steps made aside {steps:?}, then all of it in after {:.1} s", from.elapsed().as_secs_f64());
+    assert!(views.world.flown.loading().is_none(), "all of it in, the loading screen gone, before its longest wait");
     views.follow();
     assert!(views.trees.is_none() && views.wanted, "the Nature Viewer's view made again of the world opened");
+    views.shown = ascended::views::Shown::Nature;
+    assert_eq!(views.loading().map(|l| l.step), Some(0), "its own copy waited for, from its first step");
+    views.shown = ascended::views::Shown::World;
     let [_, roll] = pass(&mut views, Vec::new());
     pass(&mut views, click(roll.center()));
     let rolled = views.world.flown.opening().expect("Roll new opens a world");

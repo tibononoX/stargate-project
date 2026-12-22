@@ -48,7 +48,7 @@ impl Tab for Seen {
             },
             Part {
                 name: "Its seed",
-                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random. Every tab follows it.",
+                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in. Every tab follows it.",
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
@@ -105,6 +105,7 @@ impl Tab for Seen {
             }
         }
         let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
+        let loading = host.views.loading();
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);
@@ -117,9 +118,12 @@ impl Tab for Seen {
                 p.image(egui::TextureId::User(view.ids[1]), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             }
             None => {
-                let words = if making { "OPENING THE TREE VIEWER'S VIEW…" } else { "MAKING THE WORLD…" };
-                p.text(r.center(), Align2::CENTER_CENTER, words, look::titled(0.9), look::SECOND);
+                p.text(r.center(), Align2::CENTER_CENTER, "MAKING THE WORLD…", look::titled(0.9), look::SECOND);
             }
+        }
+        if let Some(l) = loading {
+            let name = format!("World {}", desk::resume::named(l.which));
+            ui::loading::drawn(ui.painter(), &ui::loading::Opening { name: &name, steps: &desk::opening::STEPS, step: l.step, within: l.within }, r);
         }
         let keys = if view.orbits() {
             ROUND
@@ -128,8 +132,8 @@ impl Tab for Seen {
         } else {
             FLYING
         };
-        // (Seated, the game's own hints are drawn by its overlays.)
-        if !view.flown.seated {
+        // (Seated, the game's own hints are drawn by its overlays; none over a world being opened.)
+        if !view.flown.seated && loading.is_none() {
             hints(&p, r, keys);
         }
         let c = crate::editor::seed::corner(r);

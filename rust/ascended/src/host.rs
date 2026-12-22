@@ -179,20 +179,7 @@ impl Program {
         }
         let interface = self.layout.settings.interface;
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
-        // (The Nature Viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
-        if views.wanted {
-            views.wanted = false;
-            let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
-            // (Of the world the view runs now, which the Worlds tab may have opened in place.)
-            let told = desk::told::Told { world: Some(views.world.flown.which()), resumed: None, ..self.o.told.clone() };
-            match View::open(&s.card, &self.o.pool, (&told, &self.o.root), (size, s.config.format), Some(at)) {
-                Ok(v) => views.trees = Some(v),
-                Err(e) => {
-                    self.o.reports.failed(&format!("the Nature Viewer's view: {e}"));
-                    views.shown = Shown::World;
-                }
-            }
-        }
+        trees_view(views, s, &self.o);
         use wgpu::CurrentSurfaceTexture as T;
         let frame = match s.surface.get_current_texture() {
             T::Success(t) | T::Suboptimal(t) => t,
@@ -430,6 +417,27 @@ fn keyed(view: &mut View, (events, modifiers): (&mut Vec<Event>, Modifiers), wan
     }
 }
 
+/// The Nature Viewer's view, asked for: a second copy of the world, opened before the frame; a while, once. Of the world the view runs now,
+/// which the seed's corner or the Worlds tab may have opened in place; its land, its trees and its light waited for behind the loading
+/// screen, as a world opened in place's.
+fn trees_view(views: &mut Views, s: &Screen, o: &Opened) {
+    if !std::mem::take(&mut views.wanted) {
+        return;
+    }
+    let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
+    let told = desk::told::Told { world: Some(views.world.flown.which()), resumed: None, ..o.told.clone() };
+    match View::open(&s.card, &o.pool, (&told, &o.root), (size, s.config.format), Some(at)) {
+        Ok(mut v) => {
+            v.flown.settle_anew();
+            views.trees = Some(v);
+        }
+        Err(e) => {
+            o.reports.failed(&format!("the Nature Viewer's view: {e}"));
+            views.shown = Shown::World;
+        }
+    }
+}
+
 /// The frames drawn since the view shown was, for `--shot`: counted while it is drawn, or while no view is laid out (its tab behind
 /// another's). `--open`: once the first world has been shown a while, the one asked opened in place; the shot waits for it.
 fn counted(shown: &mut (u32, Shown), views: &mut Views, (open, pool): (&mut Option<world::worlds::Which>, &base::jobs::Pool)) {
@@ -444,7 +452,8 @@ fn counted(shown: &mut (u32, Shown), views: &mut Views, (open, pool): (&mut Opti
     {
         views.world.flown.open(which, None, pool);
     }
-    if views.world.flown.opening().is_some() {
+    // (Nor while the view shown waits for a world: its loading screen would be pictured.)
+    if views.world.flown.opening().is_some() || views.loading().is_some() {
         shown.0 = shown.0.min(SHOT_AFTER / 2);
     }
 }
@@ -514,7 +523,8 @@ impl ApplicationHandler<egui::ViewportId> for Program {
         let made = events.create_window(self.attributes(title)).map_err(|e| e.to_string()).map(Arc::new).and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s))).and_then(
             |(w, s)| {
                 let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
-                let v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
+                let mut v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
+                v.flown.settle_anew();
                 self.o.reports.card(&s.card);
                 Ok((w, s, v))
             },

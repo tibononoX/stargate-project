@@ -62,6 +62,10 @@ impl Made {
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
         self.worlds.ask(which, Need::Ahead, pool)
     }
+    /// Whether one of them has its map yet.
+    pub(crate) fn mapped(&self, id: Id<World>) -> bool {
+        self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
+    }
     /// One of them, once it is placed.
     pub fn placed(&self, id: Id<World>) -> Option<Arc<Placed>> {
         self.worlds.get(id).filter(|w| w.ready()).and_then(World::placed).cloned()
