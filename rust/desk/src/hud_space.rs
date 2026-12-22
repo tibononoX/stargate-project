@@ -27,13 +27,13 @@ pub struct From<'a> {
 impl From<'_> {
     /// A place (m from the planet's middle, the land's frame) as the eye sees it (on the chart's axes at the eye: a way as `Lens::turned` takes it);
     /// none behind the planet.
-    fn seen(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+    pub(crate) fn seen(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         let e = scale(self.at.up, self.radius + self.at.y);
         let low = self.radius + self.sea.unwrap_or(0.0).min(self.at.y) - 1.0;
         (!crate::hud_track::beyond(e, p, low)).then(|| self.way(p))
     }
     /// The same, behind the planet or not.
-    fn way(&self, p: [f64; 3]) -> [f64; 3] {
+    pub(crate) fn way(&self, p: [f64; 3]) -> [f64; 3] {
         let f = self.chart.frame(self.at.up);
         let d = sub(p, scale(self.at.up, self.radius + self.at.y));
         [dot(f[0], d), dot(f[1], d), dot(f[2], d)]

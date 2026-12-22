@@ -13,9 +13,9 @@ through the glass (where it goes; destinations, phase 5). As the second round's 
 - `desk/src/hud_orbit.rs`, `desk/src/hud_space.rs`, `desk/src/hud_dock.rs`
 
 **Door**: `desk::hud_orbit`: `Path` (`points`), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `space`, `going`, `time`. `desk::hud_dock`: `Glass`
-(`through`, `docked`), `dock`.
+(`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart), `dock`, `TAKEN`.
 
-Door sum: `0646dada`
+Door sum: `64966f05`
 
 ## In and out
 

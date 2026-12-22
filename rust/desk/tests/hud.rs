@@ -73,6 +73,8 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
     println!("hovering {:.1} m up, its relief read at {relief} points, {kept} standing on it; landing {landing:?}", f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN));
     assert!(!b.flies && relief > 200, "in hover, its relief read: {relief} points");
     assert!(landing.is_some(), "whether it may set down is known");
+    println!("its world's places for the HUD: {}", f.hud_places());
+    assert!(f.hud_places() > 0, "world 3000's places found");
     // (Higher, still hovering: the plate wider, more of the land on it.)
     let mut k = 0;
     while k < 3000 && f.ship.as_ref().unwrap().high.is_none_or(|h| h < 30.0) {

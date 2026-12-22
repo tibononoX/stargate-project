@@ -16,6 +16,9 @@ use crate::hud_relief::{RADII, Relief};
 use crate::hud_stands::{Near, Room, around};
 use crate::hud_track::{Land, Track};
 
+/// How high the gate's middle stands over its ground, m: where it is marked.
+const GATE_HIGH: f64 = 3.3;
+
 /// What the modes keep from frame to frame: the track on the land, the relief under it, and one reader of the land for both (made the first time
 /// either reads it, some 6 MB).
 #[derive(Default)]
@@ -31,6 +34,8 @@ pub struct ByMode {
     /// Its path in space this frame (`hud_orbit.rs`), and the way to where it last met the ground (its height there read for the next).
     pub path: Option<Path>,
     meet: Option<[f64; 3]>,
+    /// The land's places and the destinations (`hud_places.rs`).
+    pub places: crate::hud_places::Places,
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
@@ -43,18 +48,35 @@ impl ByMode {
         (laid, edged, flight): (&Laid<'_>, &Edged, &Flight),
         (land, forest): (&Land<'_>, &crate::forest::Forest),
         (at, b, high): (&At, &Body, Option<f64>),
-        (outline, pilot, under): (&[[f32; 2]], &crate::piloting::Piloting, &world::moment::Under),
+        (outline, pilot, over): (&[[f32; 2]], &crate::piloting::Piloting, &world::moment::Over),
     ) {
+        let under = &over.under;
         self.holo.picture.laid = false;
         if self.line.capacity() < POINTS {
             self.line.reserve(POINTS);
         }
-        let glass = &Glass { lens: laid.lens, rim: laid.rim, outline };
-        crate::hud_space::going(painter, glass, flight.going);
+        let glass = &Glass { lens: laid.lens, rim: laid.rim, outline, taken: Default::default() };
+        // (Where it goes, out of sight: in flight and in space, not while it hovers.)
+        if flight.mode != Mode::Hover {
+            crate::hud_space::going(painter, glass, flight.going);
+        }
         self.path = (flight.mode == Mode::Space).then(|| self.path_of(pilot, under, land.radius)).flatten();
+        let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
+        // (Its places and destinations, in every mode.)
+        self.places.of(land.place, under, &over.light.sky.system.map);
+        let gate = land.place.globe.from_map(land.place.gate.place.up);
+        let here = crate::hud_places::Here {
+            from: &from,
+            glass,
+            figures: edged.figures,
+            space: flight.mode == Mode::Space,
+            gate: [0, 1, 2].map(|k| gate[k] * (land.radius + GATE_HIGH)),
+            bodies: pilot.bodies(),
+            going: flight.going,
+        };
+        self.places.lay(painter, &here);
         if flight.mode == Mode::Space {
             if let Some(path) = self.path.as_ref() {
-                let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
                 crate::hud_space::space(painter, glass, &from, path, &mut self.line);
             }
             return;

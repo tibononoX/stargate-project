@@ -14,7 +14,12 @@ pub struct Glass<'a> {
     pub lens: &'a Lens,
     pub rim: &'a Pane,
     pub outline: &'a [[f32; 2]],
+    /// The docks laid this frame, and how many: one is never laid on another.
+    pub taken: core::cell::RefCell<([[f64; 2]; TAKEN], usize)>,
 }
+/// So many docks a frame are kept apart; so far apart (points).
+pub const TAKEN: usize = 16;
+const APART: f64 = 130.0;
 impl Glass<'_> {
     /// Whether a place of the window (px) is seen through the glass: its way from the eye meets the face's plane inside the glass's outline.
     pub fn through(&self, w: [f64; 2]) -> bool {
@@ -59,13 +64,42 @@ impl Glass<'_> {
         let n = x.hypot(y);
         let dir = if n < 1e-9 { [0.0, 1.0] } else { [x / n, y / n] };
         let step = STEP * unit;
-        let mut at = c;
-        loop {
-            let next = [at[0] + dir[0] * step, at[1] + dir[1] * step];
-            if !on(next) || !self.through(next) {
+        // (Out from the middle by long steps till it leaves what is seen, then the last step halved five times: to a point.)
+        let out = |dir: [f64; 2]| {
+            let seen = |k: f64| {
+                let w = [c[0] + dir[0] * k, c[1] + dir[1] * k];
+                on(w) && self.through(w)
+            };
+            let long = 8.0 * step;
+            let mut k = 0.0;
+            while seen(k + long) {
+                k += long;
+            }
+            let mut half = long;
+            for _ in 0..5 {
+                half *= 0.5;
+                if seen(k + half) {
+                    k += half;
+                }
+            }
+            [c[0] + dir[0] * k, c[1] + dir[1] * k]
+        };
+        // (Where another dock already is, turned a little either way about the middle till it is clear.)
+        let mut taken = self.taken.borrow_mut();
+        let (laid, count) = &mut *taken;
+        let free = |at: [f64; 2]| laid[..*count].iter().all(|t| (t[0] - at[0]).hypot(t[1] - at[1]) > APART * unit);
+        let mut at = out(dir);
+        for k in 1..24 {
+            if free(at) {
                 break;
             }
-            at = next;
+            let a = 0.06 * f64::from((k + 1) / 2) * if k % 2 == 0 { -1.0 } else { 1.0 };
+            let (s, co) = a.sin_cos();
+            at = out([dir[0] * co - dir[1] * s, dir[0] * s + dir[1] * co]);
+        }
+        if *count < TAKEN {
+            laid[*count] = at;
+            *count += 1;
         }
         Some((at, dir))
     }
@@ -85,7 +119,7 @@ pub fn dock(p: &mut Painter, (at, dir): ([f64; 2], [f64; 2]), colour: [f32; 3], 
     // (Its words inside, away from where it points: beside it toward the middle.)
     let (align, x) = if dx > 0.3 { (Align::End, at[0] - 16.0 * u) } else { (Align::Start, at[0] + 16.0 * u) };
     let y = if dy > 0.5 {
-        at[1] - 14.0 * u
+        at[1] - 30.0 * u
     } else if dy < -0.5 {
         at[1] + 26.0 * u
     } else {
@@ -115,4 +149,27 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// From the pilot's seat looking ahead, a way ahead through the glass is not docked; one behind, or under the sill, is: on the window, seen
+    /// through the glass, toward where it lies.
+    #[test]
+    fn what_is_out_of_sight_is_docked_on_the_glass_s_edge() {
+        let (lens, rim, outline) = crate::hud::seated();
+        let glass = Glass { lens: &lens, rim: &rim, outline: &outline, taken: Default::default() };
+        // (Ahead: along the view's own way ahead.)
+        let ahead = [0.0, 0.0, 1.0];
+        assert!(glass.docked(ahead, 1.0).is_none(), "what is ahead is seen where it is");
+        for (e, toward) in [([0.0, 0.0, -1.0], None), ([0.0, -1.0, 0.3], Some([0.0, 1.0])), ([-1.0, 0.0, 0.1], Some([-1.0, 0.0]))] {
+            let (w, dir) = glass.docked(e, 1.0).expect("docked");
+            assert!(glass.through(w) && w[0] > 0.0 && w[1] > 0.0 && w[0] < 1584.0 && w[1] < 861.0, "{e:?} docked at {w:?}, off the glass");
+            if let Some(t) = toward {
+                assert!(dir[0] * t[0] + dir[1] * t[1] > 0.7, "{e:?} docked pointing {dir:?}");
+            }
+        }
+    }
 }

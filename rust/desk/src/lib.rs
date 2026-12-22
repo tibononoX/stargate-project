@@ -40,6 +40,7 @@ pub mod hud_holo;
 pub mod hud_dock;
 pub mod hud_orbit;
 pub mod hud_pictured;
+pub mod hud_places;
 pub mod hud_space;
 pub mod hud_relief;
 pub mod hud_solids;

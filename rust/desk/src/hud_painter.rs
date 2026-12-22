@@ -14,6 +14,8 @@ pub const CYAN: [f32; 3] = rgb(0x5f, 0xe8, 0xf0);
 pub const BLUE: [f32; 3] = rgb(0x3f, 0x9b, 0xff);
 pub const LIGHT: [f32; 3] = rgb(0xa8, 0xd8, 0xff);
 pub const AMBER: [f32; 3] = rgb(0xff, 0xb0, 0x2e);
+/// Names, white (the second round's `WHITE`).
+pub const WHITE: [f32; 3] = rgb(0xee, 0xf6, 0xfb);
 const fn rgb(r: u8, g: u8, b: u8) -> [f32; 3] {
     [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0]
 }
@@ -264,15 +266,18 @@ impl Words {
         }
     }
 }
-/// A speed, m/s, as the HUD says it (today's `speedWords`): its figure, and its unit.
+/// Light's speed, m/s; a light-second and a light-year, m.
+pub const C: f64 = 299_792_458.0;
+const LIGHT_YEAR: f64 = C * 365.25 * 86_400.0;
+/// A speed, m/s, as the HUD says it: m/s, km/s, and past 1,000 km/s a share of light's (the owner, 2026-12-22: "speed switched to c when above
+/// 1000km/s"); its figure, and its unit.
 pub fn speed(v: f64, w: &mut Words) -> &'static str {
-    const C: f64 = 299_792_458.0;
     w.clear();
     let v = v.abs();
     if v < 999.95 {
         let _ = write!(w, "{v:.1}");
         "m/s"
-    } else if v < 0.01 * C {
+    } else if v < 1_000_000.0 {
         let km = v / 1000.0;
         if km < 99.995 {
             let _ = write!(w, "{km:.2}");
@@ -281,8 +286,29 @@ pub fn speed(v: f64, w: &mut Words) -> &'static str {
         }
         "km/s"
     } else {
-        let _ = write!(w, "{:.3}", v / C);
+        let c = v / C;
+        let _ = if c < 0.1 { write!(w, "{c:.4}") } else { write!(w, "{c:.3}") };
         "c"
+    }
+}
+/// A length past a light-second, as the HUD says it (the owner, 2026-12-22: "The units should be ly, ls, km, m"): light-seconds, then past a tenth
+/// of a light-year, light-years; its figure written, its unit; none nearer.
+pub fn light(m: f64, w: &mut Words) -> Option<&'static str> {
+    let a = m.abs();
+    if a < C {
+        return None;
+    }
+    if a < 0.1 * LIGHT_YEAR {
+        let s = m / C;
+        if s.abs() < 99.95 {
+            let _ = write!(w, "{s:.1}");
+        } else {
+            w.grouped(s);
+        }
+        Some("ls")
+    } else {
+        let _ = write!(w, "{:.2}", m / LIGHT_YEAR);
+        Some("ly")
     }
 }
 /// A height, m, as the HUD says it: its figure and its unit; endless, none.
@@ -302,6 +328,8 @@ pub fn height(m: f64, w: &mut Words) -> &'static str {
     } else if a < 999_950.0 {
         let _ = write!(w, "{:.1}", m / 1000.0);
         "km"
+    } else if let Some(unit) = light(m, w) {
+        unit
     } else {
         w.grouped(m / 1000.0);
         "km"
@@ -323,6 +351,12 @@ mod tests {
         assert_eq!(said(&speed, 30.43), "30.4 m/s");
         assert_eq!(said(&speed, 6_690.0), "6.69 km/s");
         assert_eq!(said(&speed, 123_456.0), "123 km/s");
+        assert_eq!(said(&speed, 999_000.0), "999 km/s");
+        assert_eq!(said(&speed, 1_500_000.0), "0.0050 c");
+        assert_eq!(said(&speed, 0.5 * C), "0.500 c");
+        assert_eq!(said(&height, 4.5e8), "1.5 ls");
+        assert_eq!(said(&height, 3.0 * C * 3600.0), "10,800 ls");
+        assert_eq!(said(&height, 2.0 * LIGHT_YEAR), "2.00 ly");
         assert_eq!(said(&height, 4.21), "4.2 m");
         assert_eq!(said(&height, 2_394.2), "2,394 m");
         assert_eq!(said(&height, 390_020.0), "390.0 km");

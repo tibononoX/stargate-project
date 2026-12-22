@@ -161,7 +161,7 @@ impl crate::flown::Flown {
             sea: under.sea(),
             sight: (!self.bare).then_some(&self.sight),
         };
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, under));
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over));
         // (The hologram's own picture, drawn first in the frame: its pass's.)
         if let Some(pic) = h.modes.pictured() {
             scene.holo_sized(&card.device, pic.size)?;
@@ -207,6 +207,10 @@ impl crate::flown::Flown {
     /// highest and lowest over the ground (m).
     pub fn hud_path(&self) -> Option<(Option<f64>, [f64; 2])> {
         self.hud.modes.path.map(|p| (p.meets.map(|m| m.after), p.apses))
+    }
+    /// How many places of the land its world has for it (`hud_places.rs`).
+    pub fn hud_places(&self) -> usize {
+        self.hud.modes.places.list.len()
     }
     /// What its relief shows standing (the tallest of each of its cells), and whether the jumper may set down where it is.
     pub fn hud_landing(&self) -> (usize, Option<crate::hud_relief::Landing>) {
@@ -266,6 +270,18 @@ fn scale(a: [f64; 3], k: f64) -> [f64; 3] {
 }
 fn length(a: [f64; 3]) -> f64 {
     dot(a, a).sqrt()
+}
+
+/// For tests: the pilot's seat's lens and the glass's rim, looking ahead (pitched down a little), and the glass's outline on the window.
+#[cfg(test)]
+pub(crate) fn seated() -> (Lens, Pane, Vec<[f32; 2]>) {
+    let hud = Hud::default();
+    let turn = matrix_of([1.0, 0.0, 0.0, 0.0]);
+    let eye = [0.56, 1.499, 1.589];
+    let at = world::moment::At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: core::f64::consts::PI, pitch: 0.15, roll: 0.0 };
+    let lens = Lens { eye, axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
+    let rim = Pane { origin: lens.turned(sub(out_of(&turn, hud.rim[0]), eye)), across: lens.turned(out_of(&turn, hud.rim[1])), up: lens.turned(out_of(&turn, hud.rim[2])) };
+    (lens, rim, hud.outline)
 }
 
 #[cfg(test)]
