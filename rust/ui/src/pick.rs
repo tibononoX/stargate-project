@@ -5,8 +5,11 @@ use crate::controls::{self, Bound, Slot};
 use crate::settings::Settings;
 use crate::stored::Stored;
 
-/// How far an axis is moved from where it was when the wait began to be picked, of its whole way (-1 to 1).
-const PUSHED: f32 = 1.0;
+/// How far an axis is moved from where it was when the wait began to be picked: a quarter of its whole way (-1 to 1), wherever it rested (a stick
+/// in its middle, a throttle or a slider at an end). Half its way (1.0) was more than a stick goes from its middle to either end, so none was
+/// ever taken but swept from end to end (the owner, 2026-12-22: "the axis of my virpil, while recognized in the device list, doesn't want to
+/// bind in the control menus").
+const PUSHED: f32 = 0.5;
 /// How far the mouse is moved to be picked, px.
 const MOVED: f64 = 60.0;
 
@@ -110,9 +113,10 @@ impl Pick {
 }
 
 impl Pick {
-    /// The first axis of any device moved well away from where it was when the wait began; with no device, a standard pad's.
+    /// The axis of any device moved furthest from where it was when the wait began, once one is moved `PUSHED` from it (another moved a little
+    /// with it, a stick's twist as it is pushed, is not taken); with no device, a standard pad's.
     fn moved_axis(&mut self) -> Option<Source> {
-        let mut found = None;
+        let mut found: Option<(f32, Source)> = None;
         for p in &self.pads {
             let k = match self.rest.iter().position(|r| r.0 == p.name) {
                 Some(k) => k,
@@ -124,22 +128,25 @@ impl Pick {
             let rest = &mut self.rest[k].1;
             for (i, v) in p.axes.iter().enumerate() {
                 let Some(v) = v else { continue };
-                match rest.get(i).copied().flatten() {
-                    Some(r) if (v - r).abs() > PUSHED && found.is_none() => {
-                        found = Some(Source::Axis(if p.standard { None } else { Some(std::sync::Arc::from(p.name.as_str())) }, i));
-                    }
-                    Some(_) => {}
-                    // (Heard from for the first time: where it is now is where it rests.)
+                // (Heard from for the first time: where it is now is where it rests; but a hat, which rests in its middle and is heard from only
+                // once it is pressed.)
+                let r = match rest.get(i).copied().flatten() {
+                    Some(r) => r,
                     None => {
                         if rest.len() <= i {
                             rest.resize(i + 1, None);
                         }
-                        rest[i] = Some(*v);
+                        let r = if i >= crate::HAT && !p.standard { 0.0 } else { *v };
+                        rest[i] = Some(r);
+                        r
                     }
+                };
+                if (v - r).abs() >= PUSHED && found.as_ref().is_none_or(|f| (v - r).abs() > f.0) {
+                    found = Some(((v - r).abs(), Source::Axis(if p.standard { None } else { Some(std::sync::Arc::from(p.name.as_str())) }, i)));
                 }
             }
         }
-        found
+        found.map(|f| f.1)
     }
 }
 
@@ -175,5 +182,79 @@ mod tests {
         p.find = true;
         assert_eq!(p.take(&mut s, &[Key::of("Escape")], &[], [0.0; 2]), (false, true));
         assert!(!p.find);
+    }
+
+    /// What a wait for an axis takes of the devices as they are shown, frame by frame: none, or the source picked.
+    fn waited(frames: &[Vec<crate::PadShown>]) -> Option<Bound> {
+        let mut s = Settings::default();
+        let mut c = s.controls.controls();
+        let mut p = Pick { slot: Some(controls::new_axis(&c, 3)), ..Pick::default() };
+        for pads in frames {
+            p.pads.clone_from(pads);
+            p.take(&mut s, &[], &[], [0.0; 2]);
+            if p.slot.is_none() {
+                c = s.controls.controls();
+                return controls::get(&c, controls::Slot::Axis { axis: 3, bind: c.binds.axes[3].len() - 1 });
+            }
+        }
+        None
+    }
+    fn stick(axes: &[Option<f32>]) -> crate::PadShown {
+        crate::PadShown { name: "VPC Stick MT-50CM3".into(), standard: false, axes: axes.to_vec(), buttons: vec![false; 40] }
+    }
+    fn its(i: usize) -> Option<Bound> {
+        Some(Bound::Source(Source::Axis(Some("VPC Stick MT-50CM3".into()), i)))
+    }
+
+    /// A stick's axis pushed from its middle to an end binds (it did not: the owner, 2026-12-22, "the axis of my virpil ... doesn't want to bind
+    /// in the control menus"), heard from before the wait or only as it is moved; one nudged does not.
+    #[test]
+    fn a_stick_pushed_from_its_middle_binds() {
+        // (Heard from before: at its middle, then pushed right over.)
+        assert_eq!(waited(&[vec![stick(&[Some(0.0), Some(0.0)])], vec![stick(&[Some(1.0), Some(0.0)])]]), its(0));
+        // (Pushed only most of its way, as a stick whose end is short of 1.)
+        assert_eq!(waited(&[vec![stick(&[Some(0.0), Some(0.0)])], vec![stick(&[Some(0.0), Some(-0.62)])]]), its(1));
+        // (Never heard from till it moves, Windows telling it first a little off its middle.)
+        assert_eq!(waited(&[vec![stick(&[None, None])], vec![stick(&[None, Some(0.04)])], vec![stick(&[None, Some(0.9)])]]), its(1));
+        // (Nudged, and jittering round its middle: nothing.)
+        assert_eq!(waited(&[vec![stick(&[Some(0.0), Some(0.0)])], vec![stick(&[Some(0.3), Some(-0.02)])], vec![stick(&[Some(-0.1), Some(0.03)])]]), None);
+    }
+
+    /// An axis resting at an end (a throttle, a slider) binds as it leaves it, not as the wait begins.
+    #[test]
+    fn an_axis_resting_at_an_end_binds_as_it_leaves_it() {
+        let throttle = |v: f32| stick(&[Some(0.0), Some(0.0), Some(v)]);
+        assert_eq!(waited(&[vec![throttle(-1.0)], vec![throttle(-1.0)], vec![throttle(-1.0)]]), None, "at rest");
+        assert_eq!(waited(&[vec![throttle(1.0)], vec![throttle(0.4)]]), its(2), "pulled back from its top");
+        assert_eq!(waited(&[vec![throttle(-1.0)], vec![throttle(-0.45)]]), its(2), "pushed from its foot");
+    }
+
+    /// An axis Windows names none of the usual (past X Y Z, their turns, a slider and a dial: the 12th of a HOTAS's), and a hat, bind as any.
+    #[test]
+    fn an_unnamed_axis_binds() {
+        let mut rest = vec![None; crate::HAT + 2];
+        rest[11] = Some(0.0);
+        let mut moved = rest.clone();
+        moved[11] = Some(-0.8);
+        assert_eq!(waited(&[vec![stick(&rest)], vec![stick(&moved)]]), its(11));
+        assert_eq!(controls::bound_name(&its(11).expect("bound")), "VPC Stick MT-50CM3: Axis 12");
+        let mut hat = rest.clone();
+        hat[crate::HAT + 1] = Some(1.0);
+        assert_eq!(waited(&[vec![stick(&rest)], vec![stick(&hat)]]), its(crate::HAT + 1));
+    }
+
+    /// Of many axes moved together (a stick pushed twists a little; a second device rests at an end), the one moved furthest binds; the devices'
+    /// own names keep them apart.
+    #[test]
+    fn of_many_axes_the_one_moved_furthest_binds() {
+        let rest: Vec<Option<f32>> = (0..20).map(|i| Some(if i % 3 == 0 { -1.0 } else { 0.0 })).collect();
+        let mut moved = rest.clone();
+        (moved[4], moved[5], moved[17]) = (Some(0.55), Some(0.95), Some(0.01));
+        assert_eq!(waited(&[vec![stick(&rest)], vec![stick(&moved)]]), its(5));
+        let throttle = |v: f32| crate::PadShown { name: "VPC Throttle MT-50CM2".into(), standard: false, axes: vec![Some(v); 8], buttons: vec![] };
+        assert_eq!(
+            waited(&[vec![stick(&rest), throttle(-1.0)], vec![stick(&rest), throttle(-1.0)], vec![stick(&rest), crate::PadShown { axes: vec![Some(-1.0), Some(-1.0), Some(0.2)], ..throttle(-1.0) }]]),
+            Some(Bound::Source(Source::Axis(Some("VPC Throttle MT-50CM2".into()), 2)))
+        );
     }
 }
