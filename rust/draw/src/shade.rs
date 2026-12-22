@@ -9,7 +9,7 @@ use crate::groups::Source;
 use crate::programs::{Made, Programs};
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
-pub const BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState { constant: 3, slope_scale: 1.5, clamp: 0.0 };
+pub const BIAS: wgpu::DepthBiasState = wgpu::DepthBiasState { constant: 3, slope_scale: 0.3, clamp: 0.0 };
 const NAME: &str = "u_landMap";
 
 pub struct Shade {

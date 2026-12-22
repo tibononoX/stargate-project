@@ -247,10 +247,10 @@ impl Screened {
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.detailed(g.land.of([
-                Detail { k: 2.5, finest: 120.0, morph: 0.3 },
-                Detail { k: 3.0, finest: 160.0, morph: 0.3 },
+                Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+                Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
                 Detail::default(),
-                Detail { k: 6.0, finest: 300.0, morph: 0.3 },
+                Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
             ]));
             let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
             f.over.under.reach = Reach {

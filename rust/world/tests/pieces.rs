@@ -55,7 +55,7 @@ fn the_pieces_seen_are_today_s() {
         let eye = Seen { up: three(&up), high, ground: terrain[0], axes: [0, 1, 2].map(|k| three(&axes[3 * k..3 * k + 3])), sides, pixel: 2.0 * 1.0264 / 2560.0 };
         let p = worlds.get(id).unwrap().placed().unwrap().clone();
         println!("{name}: sea {} and {}", terrain[1], p.globe.land[0]);
-        let mut land = Land::new(&p, Detail::default());
+        let mut land = Land::new(&p, Detail { high: 1.0, ..Detail::default() });
         let on = Eye { at: p.globe.to_map(eye.up).map(|v| v * (1.0 + high / p.globe.radius)), high, reach: 4.2353 };
         let (from, mut beats, mut took) = (Instant::now(), 0u32, 0.0);
         loop {

@@ -36,6 +36,13 @@ pub const PAGES: usize = 1024;
 const PAGED: f64 = 79.0;
 /// So coarse pieces are as wide as the screen's third from space: a page of theirs would be coarser than its pixels.
 const COARSE: usize = 2;
+/// From high up its mesh is finer than its detail says, by as many times as the eye is higher than this, m, up to `Detail::high`: from there the land's light and
+/// shade are those of its mesh, whose points were some ten pixels apart; near the ground its pixels have slopes of their own.
+const FINER_FROM: f64 = 500.0;
+/// One drawn beside another's is not, till it has all its room: then a little more each beat, so that no step shows.
+const FINER_BY: f64 = 1.01;
+/// How much what stands in the light's way out of sight is worth holding: less than all that is seen.
+const SHADES: f32 = 1.0;
 /// Pages are made whole for an eye within so many times the reach of the coarsest depth that has them (`Land::pages_soon`): ahead.
 const SOON: f64 = 1.25;
 /// How far from under the eye a volcano's lava is painted, m.
@@ -122,10 +129,15 @@ pub struct Land {
     pages_missed: u32,
     detail: Detail,
     share: f64,
+    /// How many times finer from so high (`FINER_FROM`), and at the most for now.
+    finer: f64,
+    finest: f64,
     ranges: (f64, Ranges),
     drawn: Vec<Drawn>,
     missing: Vec<(Node, f64)>,
     boxed: Vec<Drawn>,
+    /// What its shadow lacks, out of the eye's sight.
+    shading: Vec<(Node, f64)>,
     reads: Vec<TileKey>,
     sorted: Vec<(Part, f64, Quarter, Node)>,
     /// What is drawn this beat, the near part of the land's program first, `near` of them; each part's nearest first.
@@ -196,10 +208,13 @@ impl Land {
             pages_missed: 0,
             detail,
             share: 1.0,
+            finer: 1.0,
+            finest: if room == ROOM { detail.high.max(1.0) } else { 1.0 },
             ranges: (1.0, ranges),
             drawn: Vec::with_capacity(ROOM),
             missing: Vec::with_capacity(4 * ROOM),
             boxed: Vec::with_capacity(ROOM),
+            shading: Vec::with_capacity(ROOM / 4),
             reads: Vec::with_capacity(32),
             sorted: Vec::with_capacity(4 * ROOM),
             quarters: Vec::with_capacity(4 * ROOM),
@@ -214,16 +229,24 @@ impl Land {
             burning: Burning { near: fires::Few::default(), from: [0.0; 3], reach: 0.0, count: 0 },
         }
     }
+    /// How its mesh is, in words: its pieces drawn, their quarters, those in its shadow; how many times finer it is drawn than its detail says, and to what share
+    /// of that for want of room.
+    pub fn told(&self) -> String {
+        let held = self.held.told();
+        format!("its land: {} pieces drawn ({} quarters), {} held of {}, {} in its shadow; {:.2} times finer from so high, {:.2} of it", self.drawn.len(), self.quarters.len(), held.ready, held.room, self.boxed.len(), self.finer, self.share)
+    }
     /// How many pieces wait to be made.
     pub fn waiting(&self) -> usize {
         self.missing.len() + usize::from(self.pages.worth_waiting().is_some())
     }
     /// How many of the pieces its own shadow is drawn from wait to be made.
     pub(super) fn broad_waiting(&self) -> usize {
-        self.missing.iter().filter(|(n, _)| usize::from(n.depth) <= FINEST && !self.held.has(*n)).count()
+        self.missing.iter().chain(&self.shading).filter(|(n, _)| usize::from(n.depth) <= FINEST && !self.held.has(*n)).count()
     }
-    /// Its quarters in a box told from the eye, as `Seen::sides` are, whatever the eye sees of them: those that are made.
-    pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], out: &mut Vec<Quarter>) {
+    /// Its quarters in a box told from the eye, as `Seen::sides` are, whatever the eye sees of them: those that are made; those it lacks out of the eye's sight, as
+    /// fine as they would be near the ground, asked for (`shading`), or a mountain behind one's back would throw a coarse one's shade.
+    /// Each as far come from its parent's shape as in sight; true, if some are still to come.
+    pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], now: f64, out: &mut Vec<Quarter>) -> bool {
         let (g, sea) = (&p.globe, p.globe.land[0]);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let row = |r: usize| [0, 1, 2, 3].map(|c| see[4 * c + r]);
@@ -233,24 +256,34 @@ impl Land {
         });
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
-        let held = &mut self.held;
-        let mut there = |n: Node| {
-            let there = matches!(held.get(n), Found::Own(_));
-            if there {
-                held.want(n, 0.0);
+        let (held, shading) = (&mut self.held, &mut self.shading);
+        shading.clear();
+        let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
+        let mut coming = false;
+        let mut there = |n: Node, near: f64| {
+            // (One made this very beat is on the card from the next: its parent stands in, as in sight.)
+            let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now) } else { None };
+            if let Some(there) = made {
+                held.want(n, SHADES);
+                coming |= !there;
+            } else if near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
+                shading.push((n, near));
             }
-            there
+            made == Some(true)
         };
         chosen((g.to_map(at), g.radius + sea, eye.ground - sea, &self.ranges.1), &hiding, &mut there, &mut self.boxed);
         for d in &self.boxed {
             let (Found::Own(piece), Some(slot)) = (self.held.get(d.node), self.held.slot(d.node)) else { continue };
-            out.extend((0..4).filter(|k| d.quarters & (1 << k) != 0).map(|k| quarter_of(p, piece, d.node, k, [at, [1.0, 0.0, slot as f64]])));
+            let fade = ((now - piece.since) / FADE).min(1.0);
+            coming |= fade < 1.0;
+            out.extend((0..4).filter(|k| d.quarters & (1 << k) != 0).map(|k| quarter_of(p, piece, d.node, k, [at, [fade, 0.0, slot as f64]])));
         }
+        coming
     }
     /// How far apart the points of the land drawn may be, for each metre off the eye (today's quadtree.ts `apartOf`, glTerrain.ts `apart`): a piece gives way to
     /// one half as fine K times its side off.
     pub fn apart(&self) -> f64 {
-        2.0 / (self.detail.nearer(self.share).k * f64::from(GRID))
+        2.0 / (self.detail.nearer(self.share * self.finer).k * f64::from(GRID))
     }
     /// How its pages are.
     pub fn paged(&self) -> Told {
@@ -290,8 +323,13 @@ impl Land {
     pub fn beat(&mut self, p: &Placed, squares: &Squares, eye: &Seen, now: f64, budget: usize) {
         let (g, sea) = (&p.globe, p.globe.land[0]);
         let radius = g.radius + sea;
-        if self.ranges.0 != self.share {
-            self.ranges = (self.share, Ranges::new(radius, self.detail.nearer(self.share)));
+        if self.pages_held && self.held.room() == ROOM {
+            self.finest = (self.finest * FINER_BY).min(self.detail.high);
+        }
+        self.finer = ((eye.high - eye.ground) / FINER_FROM).clamp(1.0, self.finest);
+        let share = self.share * self.finer;
+        if self.ranges.0 != share {
+            self.ranges = (share, Ranges::new(radius, self.detail.nearer(share)));
         }
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         self.burn(p, eye);
@@ -304,6 +342,15 @@ impl Land {
         let mut asked = Asked { held: &mut self.held, missing: &mut self.missing, used: 0 };
         choice.choose(&mut asked, &mut self.drawn);
         let used = asked.used;
+        // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
+        for d in &self.boxed {
+            if matches!(self.held.get(d.node), Found::Own(_)) {
+                self.held.want(d.node, SHADES);
+            }
+        }
+        if self.missing.is_empty() && used + self.boxed.len() + self.shading.len() < ROOM {
+            self.missing.extend(self.shading.iter().filter(|(n, _)| !matches!(self.held.get(*n), Found::Own(_))));
+        }
         self.place(p, at, now);
         self.page(p, at);
         self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);

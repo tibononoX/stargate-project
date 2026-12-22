@@ -18,7 +18,7 @@ use super::painted::rivers;
 use super::tried::Tried;
 use super::{HIGH, Step, WIDE, When, painted};
 
-/// A picture's own: its step, and its moment of the year (a 96th of it) for warmth and rain.
+/// A picture's own: its step, and its moment of the year (a 96th of it) for warmth and rain, or where its star stands (degrees) for its relief lit.
 type Of = (Step, Option<u32>);
 /// So long the view rests before its near picture is asked; so many m³/s and more a river drawn as a line.
 const RESTS: Duration = Duration::from_millis(250);
@@ -34,6 +34,8 @@ pub struct Viewed {
     pub rivers: bool,
     /// The level its near pictures are held at (none: as near as it is).
     pub held: Option<u32>,
+    /// Where its star stands (`Step::Lit`).
+    pub star: super::lit::Star,
     /// How much of its near picture is land, shallows, shelves and deeper, a level each (`Step::Coast`).
     pub shares: Vec<[f64; 4]>,
     /// The world its map is of, the world's view's (the Worlds tab opens another), and its map.
@@ -76,6 +78,7 @@ impl Default for Viewed {
             later: 0.5,
             rivers: false,
             held: None,
+            star: super::lit::STAR,
             shares: Vec::new(),
             of: None,
             mapped: None,
@@ -126,8 +129,9 @@ impl Viewed {
                 self.staging = Some(pool.ask(Need::UnderTheFeet, move |_| super::painted::stages(&m)));
             }
         } else if self.painting.is_none() && !self.pictures.contains_key(&of) {
-            let (step, when, m, s) = (self.step, self.moment(), mapped.clone(), self.stages.clone());
-            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| painted(step, &m, when, s.as_deref()))));
+            let (step, when, m, s, star) = (self.step, self.moment(), mapped.clone(), self.stages.clone(), self.star);
+            let of_it = move || if step == Step::Lit { super::lit::whole(&m, star) } else { painted(step, &m, when, s.as_deref()) };
+            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| of_it())));
         }
         if self.covers.is_none() && self.covering.is_none() {
             let m = mapped.clone();
@@ -236,7 +240,7 @@ impl Viewed {
         let radius = mapped.map.radius_km;
         let level = self.held.map_or_else(|| near::level_for(self.look, r, radius), |l| l.min(world::tiles::finest(radius)));
         let rested = self.rests.is_some_and(|(.., since)| now - since >= RESTS);
-        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, wanted: level, rivers: self.rivers };
+        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, wanted: level, rivers: self.rivers, star: self.star };
         let shown = self.near.as_ref().is_some_and(|(a, _)| *a == near::Asked { level: a.level, ..asked });
         if !rested || level == 0 || !self.step.finer() || shown || self.nearing.is_some() {
             return;
@@ -254,7 +258,8 @@ impl Viewed {
         self.when.filter(|_| self.step.seasonal()).map(|phase| When { phase, later: self.later })
     }
     fn of_now(&self) -> Of {
-        (self.step, self.moment().map(|w| (w.phase.rem_euclid(1.0) * 96.0).round() as u32))
+        let star = (self.step == Step::Lit).then(|| self.star[0].round() as u32 * 1000 + self.star[1].round() as u32);
+        (self.step, star.or_else(|| self.moment().map(|w| (w.phase.rem_euclid(1.0) * 96.0).round() as u32)))
     }
     /// Whether its step's picture, or its near one, is being painted.
     pub fn painting(&self) -> bool {
@@ -273,6 +278,14 @@ impl Viewed {
         }
         if self.step.levelled() {
             lines.splice(2..2, super::levels::told(mapped, &self.tiles, d));
+        }
+        if self.step == Step::Lit {
+            let (level, radius) = (self.level(), mapped.map.radius_km);
+            let light = match super::lit::taken(mapped, &self.tiles, level, d, self.star) {
+                None => "in the shade another throws".to_string(),
+                Some(t) => format!("{:.0} % of it, level ground {:.0} %", 100.0 * t, 100.0 * self.star[0].to_radians().sin()),
+            };
+            lines.splice(2..2, [("Its star's light".to_string(), light), ("Its heights".to_string(), format!("drawn {:.1} times as high", super::lit::raised(level, radius)))]);
         }
         Some(lines)
     }
@@ -307,7 +320,7 @@ impl Viewed {
         let near = self
             .near
             .as_ref()
-            .filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment() && self.held.is_none_or(|l| a.wanted == l));
+            .filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment() && (a.star == self.star || a.step != Step::Lit) && self.held.is_none_or(|l| a.wanted == l));
         if let Some((_, t)) = near {
             p.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
         }

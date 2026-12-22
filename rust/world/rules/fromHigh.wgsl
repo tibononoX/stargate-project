@@ -533,7 +533,8 @@ fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return big;
   }
-  return mix(big, level, smoothstep(10.0, 100.0, px));
+  // (The reference drawing, which alone reads every level of the map wherever the eye is, lit as the pixels it is the reference of: desk's reference.rs TIMES.)
+  return mix(big, level, smoothstep(10.0, 100.0, px * select(1.0, 4.0, fr.u_levelReach.x > 999.0)));
 }
 
 // The near land's covers by the land as the pixel sees it (9b, s). Its covers, its snow, ice and bare rock lines and its rock on what is too steep go by

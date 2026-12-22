@@ -67,6 +67,7 @@ pub fn painted(step: Step, mapped: &Mapped, when: Option<When>, stages: Option<&
             Step::Worn => stages.map_or([90, 90, 90], |s| scaled(&HEIGHTS, f64::from(s.worn[c]))),
             Step::Covers => covers.as_ref().and_then(|v| v.get(c).copied().flatten()).map_or([20, 50, 100], covered),
             Step::Shelves | Step::Valleys | Step::Shapes | Step::Marks | Step::Ice => marked(step, mapped, c),
+            Step::Lit => super::lit::coloured(mapped, &super::near::Kept::new(), 0, d, super::lit::STAR),
             Step::Added | Step::Coast => super::levels::whole(step, mapped, d),
             Step::Volcanoes => super::fiery::ground(&mapped.plan, c, coloured(Step::Sea, &here_of(mapped, c, d, None, most)).unwrap_or([0, 0, 0])),
             _ => coloured(step, &here_of(mapped, c, d, when.filter(|_| step.seasonal()), most)).unwrap_or([0, 0, 0]),

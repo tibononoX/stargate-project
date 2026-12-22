@@ -36,6 +36,8 @@ pub struct Asked {
     pub wanted: u32,
     /// Its tiles' rivers painted over it.
     pub rivers: bool,
+    /// Where its star stands (`Step::Lit`).
+    pub star: super::lit::Star,
 }
 /// A near picture made: its pixels (`size`, four bytes each, none where the planet is not), the tiles made for it.
 pub struct Made {
@@ -127,6 +129,10 @@ pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbe
         None => [0u8; 4],
         Some(d) if !tiled => {
             let [r, g, b] = plated(asked.step, &mapped.plan, d);
+            [r, g, b, 255]
+        }
+        Some(d) if asked.step == Step::Lit => {
+            let [r, g, b] = super::lit::coloured(mapped, &all, level, d, asked.star);
             [r, g, b, 255]
         }
         Some(d) if asked.step.levelled() => super::levels::coloured(asked.step, mapped, &all, level, d).map_or([0; 4], |[r, g, b]| [r, g, b, 255]),

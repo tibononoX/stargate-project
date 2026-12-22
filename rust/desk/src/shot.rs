@@ -55,7 +55,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         _ => {}
     }
     if let Some(n) = t.time {
-        println!("{}", bench::timed(&card, &mut scene, n)?.told());
+        println!("{}\n{}", bench::timed(&card, &mut scene, n)?.told(), flown.over.land.told());
     }
     if let Some(s) = t.tour {
         println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
