@@ -1,4 +1,4 @@
-//! uses: bound, made/globe, made/inputs, relief
+//! uses: bound, fromHigh, made/globe, made/inputs, relief
 
 // The planet's ground as it is from afar, unlit, baked onto the six faces of a cube for the star map (draw/src/globed.rs; today's maps/groundWorker.ts):
 // its land's own colours, its seas, its ice and its woods, by the very function the land is drawn with from high up (globe's `groundAt`). The faces one
@@ -32,6 +32,17 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let px: f32 = world_.R_ * 2.0 / FACE_;
   let high: f32 = m.x + fr.u_land.x + reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px);
   landHigh_ = high;
+  // (Its coasts, lakes and lines as today's surface.ts bakes them, from the high look on (fromHigh.wgsl `bakeWide_`): each as wide again as what
+  // makes it changes from this texel to the next, half the change across one, as surfaceTexture.ts has it: its height, its map's, its summer's
+  // warmth as its lines go by it, their raggedness that a texel still shows with it.)
+  // (Under a branch of its own, the same for every texel: with `--old-look` none of it is worked out, nor mixed into today's by the compiler.)
+  if (fr.u_globe.w >= 1.5) {
+    bakeWide_ = 1.0;
+    let summer_: f32 = m.y - fr.u_land.z * (high - m.x - fr.u_land.x) + look_u_climate(fr.u_toMap * d, 0.0).x - 0.005 * farRough(d, px);
+    texelSea_ = 0.5 * length(vec2f(dpdxFine(high), dpdyFine(high)));
+    texelLake_ = 0.5 * length(vec2f(dpdxFine(m.x), dpdyFine(m.x)));
+    texelSummer_ = 0.5 * length(vec2f(dpdxFine(summer_), dpdyFine(summer_)));
+  }
   crownUp_ = 1.0;
   grazes_ = 1.0;
   let g: vec4f = groundAt(d, v_q, high, vec3f(0.0, 1.0, 0.0), px, 0.0, m, w);
