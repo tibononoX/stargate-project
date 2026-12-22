@@ -77,9 +77,12 @@ impl Under {
     fn or_sea(&self, h: f64) -> f64 {
         if self.dry() { h } else { h.max(self.place.globe.land[0]) }
     }
-    /// The ground under the eye read again, if its squares are there.
+    /// The ground under the eye read again, if its squares are there; the grass's chart laid anew if the eye is far enough from its middle, and its
+    /// climate read there.
     pub fn read(&mut self, way: V3, squares: &Squares) {
-        self.meadow.read(&mut self.reader, &self.place, squares);
+        self.grass_anew(way);
+        let middle = self.grass.way([0.0, 0.0], self.radius());
+        self.meadow.read(&mut self.reader, &self.place, squares, middle);
         if self.reader.hold(&self.place, way, |k| squares.get(k)) {
             self.high = self.or_sea(self.reader.bed(&self.place, way));
         }
@@ -100,6 +103,12 @@ impl Under {
     pub fn coarse(&self, way: V3) -> f64 {
         self.place.high(way) + self.place.globe.land[0]
     }
+    /// The grass's own chart laid anew where the land's is now, once the eye is `GRASS_ANEW` from its middle.
+    fn grass_anew(&mut self, eye: V3) {
+        if base::sums::length(self.grass.flat(eye, self.radius())) > GRASS_ANEW {
+            self.grass = self.chart;
+        }
+    }
     /// The land itself there, under its sea where it has one: what a ship's legs come down on.
     pub fn bed(&mut self, way: V3, squares: &Squares) -> Option<f64> {
         drawn(&mut self.reader, &self.place, way, squares)
@@ -116,6 +125,7 @@ impl Under {
         (f.u_eyeAt, f.u_stands) = (Three { x, y: at.y as f32, z }, Three { x, y: NOWHERE, z });
         self.paint.give(&self.place, &self.chart, at, v, [x, z], f);
         let [x, z] = self.chart.flat(at.up, r);
+        // (As `grass_anew`, which `read` asks first; here too for whoever gives without reading.)
         if base::sums::length(self.grass.flat(at.up, r)) > GRASS_ANEW {
             self.grass = self.chart;
         }
