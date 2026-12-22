@@ -196,3 +196,28 @@ fn a_map_made_by_hand_is_the_game_s_with_its_numbers() {
     assert_eq!((wild.radius, wild.eccentricity), (RADIUS[1], ascended::planet::tried::ECCENTRICITY[1]));
     assert!(wild.age > 0.0 && wild.day_hours > 0.0);
 }
+
+/// Its volcanoes and craters are the map's (the owner, 2026-12-22: "Wait, we don't simulate volcanoes anymore??"): a world of plates has big ones,
+/// each told under the pointer at its middle by its kind and state; the cells that may hold small vents tinted in their step; the step right after its
+/// land before its sea, which they raise.
+#[test]
+fn its_volcanoes_and_craters_are_the_map_s() {
+    use ascended::planet::fiery::{KEY, VENTS, kind_of, under as fiery_under};
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let at = Step::ALL.iter().position(|s| *s == Step::Volcanoes).expect("its step");
+    assert_eq!(Step::ALL[at - 1], Step::Raw, "right after its land before its sea");
+    assert!(!m.plan.volcanoes.is_empty(), "world 3000, of plates, has big volcanoes");
+    println!("{} volcanoes, {} craters, {} alight", m.plan.volcanoes.len(), m.plan.craters.len(), m.map.fires.len());
+    for v in m.plan.volcanoes.iter().chain(&m.plan.craters).take(40) {
+        let told = fiery_under(&m, v.at).expect("one told at its middle");
+        assert!(told.starts_with(kind_of(v.kind)) || told.contains("crater") || told.contains("basin"), "{told}");
+    }
+    let vents = m.plan.volcanic.iter().filter(|v| **v & world::map::VENTS != 0).count();
+    let p = painted(Step::Volcanoes, &m, None);
+    let tinted = p.chunks_exact(4).filter(|px| px[0] > px[2] && px[0] > 150 && px[1] < 140).count();
+    assert!(vents == 0 || tinted > 0, "{vents} cells may hold vents, {tinted} pixels tinted");
+    assert!(KEY.iter().any(|k| k.0 == VENTS));
+    let lines = ascended::planet::told(Step::Volcanoes, &m, &[], m.plan.volcanoes[0].at, None);
+    assert_eq!(lines[2].0, "Volcano", "its own first: {lines:?}");
+}

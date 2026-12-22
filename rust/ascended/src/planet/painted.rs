@@ -57,6 +57,7 @@ pub fn painted(step: Step, mapped: &Mapped, when: Option<When>) -> Vec<u8> {
             Step::Plates | Step::Meet | Step::Continents | Step::Raw => plated(step, &mapped.plan, d),
             Step::Covers => covers.as_ref().and_then(|v| v.get(c).copied().flatten()).map_or([20, 50, 100], covered),
             Step::Shelves | Step::Valleys | Step::Shapes | Step::Marks | Step::Ice => marked(step, mapped, c),
+            Step::Volcanoes => super::fiery::ground(&mapped.plan, c, coloured(Step::Sea, &here_of(mapped, c, d, None, most)).unwrap_or([0, 0, 0])),
             _ => coloured(step, &here_of(mapped, c, d, when.filter(|_| step.seasonal()), most)).unwrap_or([0, 0, 0]),
         };
         px[..3].copy_from_slice(&rgb);
@@ -173,6 +174,16 @@ pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, w
         (Step::Plates, "Plate".into(), plate.map_or_else(|| "one crust".to_string(), |p| format!("{}", p + 1))),
         (Step::Meet, "Its plates there".into(), format!("{} · {:.0} km from their edge", meet_of(facts.meet).map_or("no edge", |k| MEETS[k].1), facts.edge)),
         (Step::Continents, "Crust".into(), format!("{:.2}", facts.crust)),
+        (Step::Volcanoes, "Volcano".into(), super::fiery::under(mapped, d).unwrap_or_else(|| "none".into())),
+        (
+            Step::Volcanoes,
+            "Small volcanoes".into(),
+            match plan.volcanic.get(c).copied().unwrap_or(0) {
+                v if v & world::map::VENTS != 0 => "may hold an arc's or a rift's vents".into(),
+                v if v & world::map::DEEP != 0 => "may hold seamounts".into(),
+                _ => "none".into(),
+            },
+        ),
         (Step::Sea, "Height".into(), format!("{:.0} m over its sea", cell(0))),
         (Step::Shelves, "Its shelf".into(), format!("ends {:.0} m down", plan.shelves[c * 4 + 1])),
         (Step::Mountains, "Mountainous".into(), format!("{:.2}", cell(3))),
@@ -204,8 +215,11 @@ pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, w
         (Step::Marks, "Mark".into(), named(&MARKS, usize::from(plan.marks.kind[c]))),
     ];
     if let Some((warmth, rain)) = then {
-        own.insert(7, (Step::Warmth, "Warmth then".into(), format!("{warmth:.1} °C")));
-        own.insert(9, (Step::Rain, "Rain then".into(), format!("{rain:.2} m a year")));
+        // (Each right after its year's.)
+        for (step, name, v) in [(Step::Warmth, "Warmth then", format!("{warmth:.1} °C")), (Step::Rain, "Rain then", format!("{rain:.2} m a year"))] {
+            let at = own.iter().position(|(s, ..)| *s == step).map_or(own.len(), |k| k + 1);
+            own.insert(at, (step, name.into(), v));
+        }
     }
     if let Some(q) = covers.get(c).copied().flatten() {
         own.push((Step::Covers, "Cover".into(), crate::families::rows::words(&format!("{q:?}"))));

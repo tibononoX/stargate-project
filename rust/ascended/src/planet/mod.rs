@@ -7,6 +7,7 @@ use world::map::covers::QuickBiome;
 use world::map::ways::V3;
 
 pub mod drawn;
+pub mod fiery;
 pub mod near;
 pub mod painted;
 pub mod tried;
@@ -26,6 +27,7 @@ pub enum Step {
     Meet,
     Continents,
     Raw,
+    Volcanoes,
     Sea,
     Shelves,
     Mountains,
@@ -46,12 +48,13 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 16] = [
+    pub const ALL: [Step; 17] = [
         Step::Cells,
         Step::Plates,
         Step::Meet,
         Step::Continents,
         Step::Raw,
+        Step::Volcanoes,
         Step::Sea,
         Step::Shelves,
         Step::Mountains,
@@ -71,6 +74,7 @@ impl Step {
             Step::Meet => "Where they meet",
             Step::Continents => "Its continents",
             Step::Raw => "Its land before its sea",
+            Step::Volcanoes => "Its volcanoes and craters",
             Step::Sea => "Its sea",
             Step::Shelves => "Its shelves",
             Step::Mountains => "Its mountains",
@@ -101,6 +105,9 @@ impl Step {
             }
             Step::Raw => {
                 "Its height before any water wore it, against the level its sea is drawn to: continents up, ocean floors sinking as they cool away from their ridges, ranges where plates push (`Shape::raw`)."
+            }
+            Step::Volcanoes => {
+                "Made with its land before its sea, which they raise: its big volcanoes over its hot spots, chains carried off along its plates' motion, the youngest over the plume; stratovolcanoes and calderas along its arcs and rifts; shields and paterae where one crust lies over its heat; none on a small moon (`big_volcanoes`). Ringed as wide as their foot, by their state: active, dormant, extinct; the live ones, which the game draws alight, filled (`fires`). Its big impact craters and basins, young or old. Tinted: the cells that may hold small volcanoes, an arc's or a rift's vents, seamounts on the deep floor (`volcanic`). They are drawn over its land before its sea too."
             }
             Step::Sea => {
                 "Its sea filled to the share of water its world has; its land worn down towards it, its history and its glaciers' work (`Sea`): each cell's height over its sea, m, and its sea's depth. Nearer, its finer tiles' own."
@@ -138,6 +145,7 @@ impl Step {
             Step::Meet => Key::Kinds(&MEETS),
             Step::Continents => Key::Scale(&CRUST, "crust"),
             Step::Raw | Step::Sea => Key::Scale(&HEIGHTS, "m"),
+            Step::Volcanoes => Key::Kinds(&fiery::KEY),
             Step::Shelves => Key::Kinds(&SHELVES),
             Step::Mountains => Key::Scale(&MOUNTAINS, "mountainous"),
             Step::Warmth => Key::Scale(&WARMTH, "°C"),

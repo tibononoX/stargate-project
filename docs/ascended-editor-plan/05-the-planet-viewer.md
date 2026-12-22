@@ -20,7 +20,8 @@ maker was for the Nature Viewer (W4: nothing held to it): its steps, flat or a g
 | Its plates | each plate its own colour, its crust's kind | `MapPlan::ground` (`Ground::round`) |
 | Where they meet | where plates push together or part, how hard | `Ground::shape` (`meet`, `push`) |
 | Its continents | its continental crust | `Ground::crust` |
-| Its land before its sea | its height from its plates, its volcanoes and craters, before its sea wore it | `Ground::shape` (`raw`) |
+| Its land before its sea | its height from its plates, its volcanoes and craters, before its sea wore it; its volcanoes and craters drawn over it | `Ground::shape` (`raw`) |
+| Its volcanoes and craters (2026-12-22, the owner: "Wait, we don't simulate volcanoes anymore??") | its big volcanoes ringed by their state, hot spots' chains, the live ones filled, its big craters young or old; the cells that may hold small vents or seamounts | `MapPlan::volcanoes`, `craters`, `volcanic`; `GlobeMap::fires` |
 | Its sea | its height over its sea and its sea's depth, once worn to it | `GlobeMap::cells` (0) |
 | Its mountains | how mountainous each cell is | `GlobeMap::cells` (3) |
 | Its warmth | its year's warmth, °C | `GlobeMap::cells` (1) |

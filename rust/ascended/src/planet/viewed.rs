@@ -265,6 +265,10 @@ impl Viewed {
                 }
             }
         }
+        // (Its volcanoes and craters, over its land before its sea and in their own step.)
+        if matches!(self.step, Step::Raw | Step::Volcanoes) {
+            super::fiery::drawn(&p, &mapped, self.look, r);
+        }
         if self.look.globe {
             let (c, radius) = super::drawn::globe(r, self.look.near);
             p.circle_stroke(c, radius, Stroke::new(1.0, look::SECOND.gamma_multiply(0.5)));
