@@ -7,7 +7,7 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown};
+use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, looked_at};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
@@ -127,6 +127,10 @@ impl Boarding {
     pub fn look(&self, b: &Body) -> Look {
         let (power, panels) = lamps_look(lamps_shown(self.lamps));
         Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: down() * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
+    }
+    /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]) (today's `soon`).
+    pub fn soon(&self) -> ([f64; 2], [f64; 2]) {
+        lamps_look(lamps_soon(self.kept.lamps))
     }
     /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
     pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {

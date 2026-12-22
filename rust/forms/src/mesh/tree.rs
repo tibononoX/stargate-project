@@ -34,12 +34,13 @@ pub struct Tree {
     pub leaf: [f64; 12],
     pub barks: [f64; 12],
 }
-/// A tree and what became of it: how many tries it took; how high it stands, m; where a young tree may grow on it, a dead one broken or fallen; the far end
-/// of what lies of it.
+/// A tree and what became of it: how many tries it took; how high it stands, m; how thick its trunk is at its foot (its radius, m: its first joint's,
+/// roots aside); where a young tree may grow on it, a dead one broken or fallen; the far end of what lies of it.
 pub struct Made {
     pub tree: Tree,
     pub tries: u32,
     pub tall: f64,
+    pub foot: f64,
     pub perch: Option<V3>,
     pub end: Option<V3>,
 }
@@ -48,7 +49,7 @@ pub fn made(species: &Whole, tree: u32, age: Age) -> Made {
     let g = grown(species, tree, age);
     let salt = f64::from(species.seed) * 31.0 + f64::from(tree);
     let t = &g.tree;
-    Made { tree: tree_from(t, &species.at(age).matter, salt, age), tries: g.tries, tall: t.top, perch: t.perch, end: t.end }
+    Made { tree: tree_from(t, &species.at(age).matter, salt, age), tries: g.tries, tall: t.top, foot: t.joints[0].r, perch: t.perch, end: t.end }
 }
 
 /// Its roots, flaring into the ground; a fallen one's torn out with it, more of them, broken short, round its upturned foot, never thinner than `least`.

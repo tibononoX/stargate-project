@@ -6,7 +6,7 @@ use draw::given::Given;
 use draw::ground::{MOST, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
-use world::moment::{At, Back, Chart, Moment, Over, View, When};
+use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
 
@@ -274,6 +274,8 @@ impl Flown {
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
+        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         // (A moon whose land is drawn beside, laid in since the beat before: its ball left out of the sky; its land drawn by its own scene.)
         if let Some(b) = self.others.beside.filter(|_| self.others.laid.is_some()) {

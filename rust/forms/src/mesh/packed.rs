@@ -17,8 +17,8 @@ pub struct Level {
     pub index: Vec<u32>,
     pub twigs: usize,
 }
-/// `fit`: what its corners' places are over, its box's middle and half its longest side, m; `top`: how high it goes, m; `squash`: how it is stretched to fill
-/// its pictures; a dead one's: where the far end of what lies of it is, where a young tree may grow on it.
+/// `fit`: what its corners' places are over, its box's middle and half its longest side, m; `top`: how high it goes, m; `foot`: its trunk's radius at its
+/// foot, m; `squash`: how it is stretched to fill its pictures; a dead one's: where the far end of what lies of it is, where a young tree may grow on it.
 pub struct Packed {
     pub full: Level,
     pub mid: Level,
@@ -31,6 +31,7 @@ pub struct Packed {
     pub barks: [f64; 12],
     pub fit: [f64; 4],
     pub top: f64,
+    pub foot: f64,
     pub squash: V3,
     pub end: Option<V3>,
     pub perch: Option<V3>,
@@ -117,6 +118,7 @@ impl Made {
             barks: *barks,
             fit,
             top: hi[1],
+            foot: self.foot,
             squash: squash_of(full, *centre, *radius),
             end: self.end,
             perch: self.perch,

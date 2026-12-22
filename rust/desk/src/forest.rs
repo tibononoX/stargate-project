@@ -167,14 +167,20 @@ impl Forest {
         &self.things
     }
     /// The trunks of its trees standing within `reach` m of a place of the chart, for whoever walks (today's `glTrial.ts` `near`, its woods'
-    /// part): each told `put` as a round post, where it stands, as thick as it is at its foot, and its foot's height.
+    /// part): each told `put` as a round post, where it stands, as thick as it is at its foot, and its foot's height; as its model is drawn,
+    /// once it is grown; till then as today's has it (`trunk_of`). Today's numbers have an ancient tree's or a relic's half as thick as its model
+    /// grows it, which one walked into (the owner, 2026-12-22: "some bigger trees have collision issues").
     pub fn trunks(&self, p: &Placed, chart: &Chart, at: [f64; 2], reach: f64, mut put: impl FnMut(f64, f64, f64, f64)) {
         for t in self.woods.standing() {
             let ([x, z], _) = t.on(p, chart);
             if (x - at[0]).hypot(z - at[1]) <= reach {
-                put(x, z, world::woods::trunk_of(self.grown.feet(), t.tree) * t.size, t.foot);
+                put(x, z, self.trunk(t.tree) * t.size, t.foot);
             }
         }
+    }
+    /// How thick a tree of the pool is at its foot, m in its model's size: its drawn model's trunk, else today's number.
+    pub fn trunk(&self, tree: usize) -> f64 {
+        self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
     }
     /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {

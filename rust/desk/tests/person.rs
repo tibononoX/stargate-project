@@ -89,24 +89,7 @@ fn he_walks_aboard_and_sits_down() {
         f.step(&Asked { walks: true, foot, yaw, pitch, does, pace: 0, ..Asked::default() });
         f.frame(&card, &pool, scene, 1.0 / 60.0).expect("a frame");
     };
-    let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
-    // (To its ramp's end, then the use key on it, looking down at it.)
-    let (mut k, mut lowered, mut pressed) = (0, false, 0);
-    while k < 900 && !lowered {
-        let near = chart_z(&f) < 7.2;
-        // (Pressed again only if a second went by and nothing moved: what is looked at may be missed.)
-        let press = near && k >= pressed;
-        if press {
-            pressed = k + 150;
-        }
-        turned(&mut f, &mut scene, if near { [0.0; 2] } else { [0.0, -1.0] }, (0.0, 0.5), if press { sim::beat::USE } else { 0 });
-        lowered = f.boarding.as_ref().is_some_and(|b| b.look(&f.ship.as_ref().unwrap().flying.ship).turn > 0.1);
-        k += 1;
-    }
-    assert!(lowered, "its ramp lowered, {:.2} m from the gate's plane", chart_z(&f));
-    for _ in 0..400 {
-        turned(&mut f, &mut scene, [0.0; 2], (0.0, 0.0), 0);
-    }
+    to_its_ramp(&mut f, &mut scene, &turned);
     // (Up it and along, then the use key now and then on what is ahead and a little down, till he sits.)
     let (mut k, mut off, mut cabin) = (0, 0.0_f64, 0);
     while k < 1200 && !f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
@@ -159,4 +142,69 @@ fn he_walks_aboard_and_sits_down() {
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
     println!("up from it at {x:.2}, {z:.2}, eyes {:.2} m over its foot", f.at.y - sim::views::foot_of(&ship)[1]);
     assert!(!f.seated && f.walks && (x - 11.0).abs() < 1.5 && (z - 2.0).abs() < 3.0, "standing aboard");
+}
+
+/// How far he is along the chart's z, toward the gate's plane, m.
+fn chart_z(f: &Flown) -> f64 {
+    f.over.under.chart.flat(f.at.up, f.over.radius())[1]
+}
+/// From behind the jumper to its ramp's end, then the use key on it, looking down at it, till it is down.
+fn to_its_ramp(f: &mut Flown, scene: &mut draw::scene::Scene, turned: &dyn Fn(&mut Flown, &mut draw::scene::Scene, [f64; 2], (f64, f64), u8)) {
+    let (mut k, mut lowered, mut pressed) = (0, false, 0);
+    while k < 900 && !lowered {
+        let near = chart_z(f) < 7.2;
+        // (Pressed again only if a second went by and nothing moved: what is looked at may be missed.)
+        let press = near && k >= pressed;
+        if press {
+            pressed = k + 150;
+        }
+        turned(f, scene, if near { [0.0; 2] } else { [0.0, -1.0] }, (0.0, 0.5), if press { sim::beat::USE } else { 0 });
+        lowered = f.boarding.as_ref().is_some_and(|b| b.look(&f.ship.as_ref().unwrap().flying.ship).turn > 0.1);
+        k += 1;
+    }
+    assert!(lowered, "its ramp lowered, {:.2} m from the gate's plane", chart_z(f));
+    for _ in 0..400 {
+        turned(f, scene, [0.0; 2], (0.0, 0.0), 0);
+    }
+}
+
+/// Into the jumper's cabin at night, its lamps lit: seen as a lit room, not white; its lamps dimmed by the dark outside and the eye metered by
+/// them, as today's (the owner, 2026-12-22: "jumper light is overly bright"; video 4, 0:08 to 0:31; the picture for whoever asks:
+/// PERSON_SHOTS).
+#[test]
+fn its_cabin_at_night_is_seen_not_white() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(3.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let turned = |f: &mut Flown, scene: &mut draw::scene::Scene, foot: [f64; 2], (yaw, pitch): (f64, f64), does: u8| {
+        f.step(&Asked { walks: true, foot, yaw, pitch, does, pace: 0, ..Asked::default() });
+        f.frame(&card, &pool, scene, 1.0 / 60.0).expect("a frame");
+    };
+    to_its_ramp(&mut f, &mut scene, &turned);
+    let outside = f.over.light.open()[0];
+    // (Up it and along to the middle of its cabin, then three seconds there looking along it.)
+    let mut k = 0;
+    while k < 900 && chart_z(&f) > 2.5 {
+        turned(&mut f, &mut scene, [0.0, -1.0], (0.0, 0.1), 0);
+        k += 1;
+    }
+    for _ in 0..180 {
+        turned(&mut f, &mut scene, [0.0; 2], (0.0, 0.1), 0);
+    }
+    let room = f.over.light.room;
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    scene.draw(&card.queue, &mut encoder, None, None);
+    card.queue.submit([encoder.finish()]);
+    let picture = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+    if let Ok(to) = std::env::var("PERSON_SHOTS") {
+        std::fs::write(format!("{to}/cabin_night.rgba"), &picture).expect("written");
+    }
+    let pixels = picture.len() / 4;
+    let mean = picture.chunks(4).map(|p| (f64::from(p[0]) + f64::from(p[1]) + f64::from(p[2])) / (3.0 * 255.0)).sum::<f64>() / pixels as f64;
+    let white = picture.chunks(4).filter(|p| p[0] > 245 && p[1] > 245 && p[2] > 235).count() as f64 / pixels as f64;
+    println!("in its cabin at night after {k} beats, {:.2} m along: its room {:.2} of the view, {:.1} lux; the eye open {:.1} (outside {outside:.1}); the picture's mean {mean:.3}, {:.1} % white", chart_z(&f), room.map_or(0.0, |r| r.share), room.map_or(0.0, |r| r.lux), f.over.light.open()[0], 100.0 * white);
+    assert!(white < 0.05 && mean < 0.6, "its cabin seen, not blown white: the picture's mean {mean:.3}, {:.1} % white", 100.0 * white);
+    assert!(room.is_some_and(|r| r.share > 0.5 && r.lux > 0.0), "the eye metered by its cabin, its lamps lit");
 }

@@ -365,7 +365,7 @@ const BUTTON_HELP: [&str; 7] = [
     "In either pilot's seat, powered: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
-    "Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.",
+    "In either pilot's seat, held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {
