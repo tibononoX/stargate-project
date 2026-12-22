@@ -71,11 +71,15 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Cacti: the form",
-            does: "One of the five column cacti (saguaro, cardon, organ pipe, tree cactus, woolly column), grown on the world as it grows its own: on its column's place, its seed and its gravity. The world's own form, where it has one, is its own species.",
+            does: "One of the five column cacti (saguaro, cardon, organ pipe, tree cactus, woolly column), grown on the world as it grows its own: on its column's place, its seed and its gravity; or one of the four low ones (barrel, globes, cholla, prickly pear pads), drawn by the game's own programs. The world's own forms, where it has them, are its own.",
         },
         Part {
             name: "Cacti: shown",
-            does: "One cactus, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them; in the world's light.",
+            does: "A column: one, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them. A low one: one at its own height, twelve at the heights it stands at in the world, or the four forms side by side. In the world's light.",
+        },
+        Part {
+            name: "Cacti: seed",
+            does: "Which of a low form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place.",
         },
         Part {
             name: "Cacti: low ones",

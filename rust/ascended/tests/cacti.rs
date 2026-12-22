@@ -41,3 +41,42 @@ fn the_viewer_s_cacti_are_the_game_s() {
     }
     assert!(seen > 0, "no world of these with a column cactus of its own");
 }
+
+/// The viewer's low cacti: the four forms, the world's own where it has the form (seed 1), another of each at another seed; each its model; one,
+/// twelve of it or the four forms laid out with room between them, twelve at the heights it stands at in the world.
+#[test]
+fn the_viewer_s_low_cacti_are_the_world_s_and_stand_apart() {
+    use ascended::families::cacti_low::{laid_out, lows_of};
+    let pool = base::jobs::Pool::for_this_computer();
+    let facts = std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(66)).expect("its facts"));
+    let mapped = world::worlds::Mapped::new(facts, world::map::crew::Crew(Some(&pool)));
+    let r = read(&mapped).expect("world 66 grows");
+    assert!(!r.low.is_empty(), "world 66 has low cacti of its own");
+    let (own, other) = (lows_of(&r, 0), lows_of(&r, 1));
+    assert_eq!(own.len(), 4);
+    for k in &r.low {
+        assert!(own.contains(k), "its own {:?} shown as the game makes it", k.form);
+        assert!(!other.contains(k), "another seed, another {:?}", k.form);
+    }
+    for (i, k) in own.iter().enumerate() {
+        assert_eq!(k.form, forms::flora::cacti::LOW_FORMS[i].1);
+        assert!(!k.made().full.is_empty() && k.tall > 0.0 && k.wide > 0.0, "{:?}", k.form);
+    }
+    for chosen in 0..4 {
+        for shown in 0..3 {
+            let laid = laid_out(&own, chosen, shown);
+            assert_eq!(laid.len(), [1, 12, 4][shown]);
+            for (a, (ka, pa, sa, _)) in laid.iter().enumerate() {
+                let half = |k: usize, s: f64| 0.5 * own[k].wide * s / own[k].tall;
+                for (kb, pb, sb, _) in &laid[..a] {
+                    let apart = (pa[0] - pb[0]).hypot(pa[1] - pb[1]);
+                    assert!(apart > half(*ka, *sa) + half(*kb, *sb), "{chosen} {shown}: two overlap");
+                }
+                if shown == 1 {
+                    let k = &own[*ka];
+                    assert!(*sa >= k.sized[0] - 1e-9 && *sa <= k.sized[0] + k.sized[1] + 1e-9, "a height it stands at");
+                }
+            }
+        }
+    }
+}

@@ -7,14 +7,15 @@ The tabs of the Ascended Editor where a family of what the game grows is tried a
 
 ## Owns
 
+- `ascended/src/families/cacti_low.rs`
 - `ascended/src/families/family.rs`
 - `ascended/src/families/grass_forms.rs`
 - `ascended/src/saved.rs`
 - `ascended/tests/families.rs`
 
-**Door**: in the editor, Windows › Families › Grass. In the crate: `ascended::families::family` (`Family`, `Of`, `moved`, `things_of`: a family's tab), `ascended::families::grass_forms` (`GrassForms`, `made`, `HELP`), `ascended::saved` (`write`, `on_disk`, `file`, `folder`), `Sown::whole` and `sown::laid`, `sown::Whole` (the world's grass put in the Nature Viewer's view whole). In the game's crates, for them: `world::saved::Row` (`range`, `one`, `snapped`, `holds`), `world::saved::rows_of`, `numbers::grass::FORM_ROWS`, `numbers::grass::form_drawn`, `WorldGrass::form_of_kind`.
+**Door**: in the editor, Windows › Families › Grass. In the crate: `ascended::families::family` (`Family`, `Of`, `moved`, `things_of`: a family's tab), `ascended::families::grass_forms` (`GrassForms`, `made`, `HELP`), `ascended::families::cacti_low` (`Low`, `lows_of`, `laid_out`, `SHOWN`: the Nature Viewer's low cacti), `ascended::saved` (`write`, `on_disk`, `file`, `folder`), `Sown::whole` and `sown::laid`, `sown::Whole` (the world's grass put in the Nature Viewer's view whole). In the game's crates, for them: `world::saved::Row` (`range`, `one`, `snapped`, `holds`), `world::saved::rows_of`, `numbers::grass::FORM_ROWS`, `numbers::grass::form_drawn`, `WorldGrass::form_of_kind`.
 
-Door sum: `41e20722`
+Door sum: `d23ea19b`
 
 ## In and out
 
@@ -28,6 +29,8 @@ In: what is saved under `rust/saved/<family>/` (read from the files when a tab o
 
 **Grass** (`grass_forms.rs`): its things the forms (`numbers::grass::NAMES`), each with its family, habits, blades and heads (the code's, not tried) and its ten numbers (`FORM_ROWS`: eight ranges, a stiffness and a wetness). The world's grass made again from the forms as tried by the game's own maker (`grass_with`), its pictures painted and its kinds seen far off measured on them as the game does (`made`), put in the Nature Viewer's view whole, its kinds, slots and shade (`Sown::whole`). Each kind's form found again by its seed (`WorldGrass::form_of_kind`): the kinds of the form chosen listed, the view sent where the one chosen grows (`where_grows`), down in it at 15:00, the kind alone on every cover or among the others.
 
+**Low cacti in the Nature Viewer** (`cacti_low.rs`, A6): the plant maker's four low forms (`LOW_FORMS`) on the page's list after the five columns, the world's own where it has the form (seed 1), else made on its column's place (`LowCactus::of`, on the pool); sown on the card past the world's own kinds and stood at the page's spot by the game's own door (`Flown::sow_shown`, `Flown::show_things`, the plant generator's, 19e05e65), drawn by its own programs as the world's are, on the ground as read there (`stood::land_at`); one at its own height, twelve at the heights it stands at in the world (two rows of six, turned by the golden angle), or the four side by side; the eye framed on them.
+
 ## What is modular
 
 - **A family**: its things and rows in the game's crates (`world::saved::FAMILIES`, `rows_of`, `Saved::lay`, `Saved::of`), its `Family` in a file of its own, its line in `tabs.rs`.
@@ -38,6 +41,7 @@ In: what is saved under `rust/saved/<family>/` (read from the files when a tab o
 - A bar moved is its row's number on its step, a range the right way up: `the_grass_rows_are_its_maker_s_numbers`.
 - A thing Saved is written whole, on its steps, its keys sorted, and read again as the game reads it: `a_form_saved_is_read_again_as_the_game_reads_it`.
 - A thing saved reaches a running copy's card, and another card once one is lost: `the_saved_reach_the_card` ([a world's numbers](a-worlds-numbers.md)).
+- The Nature Viewer's low cacti are the world's own where it has their form, another seed another; one, twelve or the four stand apart: `the_viewer_s_low_cacti_are_the_world_s_and_stand_apart`.
 - Each family's rows are its things' numbers, the code's within them (`each_family_s_rows_are_its_things_numbers`); every saved number within its row (`every_saved_number_is_within_its_row`); each kind of a world has its form (`a_world_s_grass_is_made_from_its_forms`).
 
 ## Why so
@@ -50,4 +54,4 @@ The world's grass made again and its pictures painted on the pool: 0.11 s on wor
 
 ## State
 
-A5 built (2026-12-22): the frame, Saved, the Grass tab, a Saved read again by a running copy and after a lost card, the rows in the Helpbook; `card_pictures` took its grasses as a value already. Left: the owner seeing a form Saved in its world. A6 begun the same day: the Nature Viewer's column cacti; left, its low cacti stood (a door in `desk`), the Cacti tab with its rows and Saved (the makers' tables by value), both asked of the plant generator.
+A5 built (2026-12-22): the frame, Saved, the Grass tab, a Saved read again by a running copy and after a lost card, the rows in the Helpbook; `card_pictures` took its grasses as a value already. Left: the owner seeing a form Saved in its world. A6 begun the same day: the Nature Viewer's column cacti, then its low ones (the plant generator's door). Left: the Cacti tab with its rows and Saved (the makers' tables by value, in `forms` and `world`: the plant generator's files, handed over for it).

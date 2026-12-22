@@ -2,6 +2,7 @@
 //! family's tab shares (`family`), the Grass family's.
 pub mod biomes;
 pub mod cacti;
+pub mod cacti_low;
 pub mod family;
 pub mod grass;
 pub mod grass_forms;

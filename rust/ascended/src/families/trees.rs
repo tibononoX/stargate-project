@@ -455,6 +455,7 @@ impl Trees {
             if let Some(view) = &mut host.views.trees {
                 view.stood.stand(&[]);
                 view.stood.clear_round(0.0);
+                view.flown.show_things(&[]);
             }
             match (self.page, &mut self.cacti) {
                 (Side::Trees, _) => self.moved(),
