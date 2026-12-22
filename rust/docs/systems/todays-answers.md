@@ -9,10 +9,11 @@ What today's TypeScript answers, at one commit, written down as it is: what the 
 
 - `tools/today/answers/*`
 - `today/src/lib.rs`
+- `today/src/kept.rs`
 
-**Door**: in tests, `today::lines`, `value`, `list`, `differs`, `lists`, `Within`, `gate` (where today's game has a seed's gate); to write them, `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
+**Door**: in tests, `today::lines`, `value`, `list`, `differs`, `lists`, `Within`, `gate` (where today's game has a seed's gate); `Kept`, `keeping` (a file of answers kept in git, the Rust's own where a rule left today's on purpose); to write them, `npx tsx --conditions=development rust/tools/today/answers/main.ts [seeds] [folder]`, from the root.
 
-Door sum: `2112f166`
+Door sum: `db632d0d`
 
 ## In and out
 
@@ -46,12 +47,15 @@ A process a world, since today's world is the page's. Text whose numbers read ba
 ## What must hold
 
 - What differs is told with its way: `what_differs_is_told_with_its_way`.
+- What differs is kept where it was found: `what_differs_is_laid_where_it_was_found`.
 - Streams written down are the Rust's: `a_stream_is_today_s`.
 - The relief written down is the Rust's: `the_relief_is_today_s`.
 
 ## Why so
 
 serde and serde_json (MIT or Apache): ours is told by its names and compared with theirs whole; settings and saved games will need them too. Today's own test keeps sums of the maps: they say that something differs, not where. tsx was in the repository already.
+Where a rule leaves today's game on purpose, the tests hold the Rust's own: a copy of the kept file in `given/ours`, written by `STARGATE_KEEP`
+([the recipe](../recipes/leaving-todays-game.md)); a list of the files read lives in the tests' own code (a changing global is for tests alone).
 
 ## Cost
 

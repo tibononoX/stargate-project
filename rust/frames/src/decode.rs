@@ -1,11 +1,11 @@
 //! The pictures of frames, by ffmpeg: a few of its processes at once, each given a run of frames near each other (`spacing::runs`), seeking
 //! to the first and reading on to the last, each picture sent back as it comes, brought to the size asked. What is no longer wanted when a
-//! process reaches it ends that process. ffmpeg decodes what the browser can't (HEVC, MPEG-2, AVI): every file it reads.
+//! process reaches it ends that process. ffmpeg decodes what the browser can't (HEVC, MPEG-2, AVI): every file it reads. Dropped, it
+//! waits for nothing: its threads end on their own, each at its next frame.
 use std::collections::HashSet;
 use std::io::Read;
 use std::process::Stdio;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
-use std::thread::JoinHandle;
 
 use crate::probe::{Tools, Video};
 use crate::{Msg, Sent};
@@ -47,20 +47,17 @@ type Shared = Arc<(Mutex<Queue>, Condvar)>;
 
 pub struct Decoder {
     shared: Shared,
-    threads: Vec<JoinHandle<()>>,
 }
 
 impl Decoder {
     pub fn new(tools: &Tools, video: &Video, sent: &Sent, id: u32) -> Decoder {
         let shared: Shared = Arc::new((Mutex::new(Queue::default()), Condvar::new()));
         // (Threads of their own, not the jobs' pool: each waits on a process the whole time.)
-        let threads = (0..WORKERS)
-            .map(|_| {
-                let (shared, tools, video, sent) = (shared.clone(), tools.clone(), video.clone(), sent.clone());
-                std::thread::spawn(move || work(&shared, &tools, &video, &sent, id))
-            })
-            .collect();
-        Decoder { shared, threads }
+        for _ in 0..WORKERS {
+            let (shared, tools, video, sent) = (shared.clone(), tools.clone(), video.clone(), sent.clone());
+            std::thread::spawn(move || work(&shared, &tools, &video, &sent, id));
+        }
+        Decoder { shared }
     }
 
     /// What to decode, the most wanted first: in place of what was asked before and not yet begun.
@@ -77,13 +74,10 @@ impl Drop for Decoder {
     fn drop(&mut self) {
         let (lock, ready) = &*self.shared;
         let mut q = lock.lock().unwrap_or_else(PoisonError::into_inner);
-        // (Nothing wanted: a process running stops at its next frame.)
+        // (Nothing wanted: a process running stops at its next frame, and its thread ends; none is waited for.)
         (q.closed, q.runs, q.wanted) = (true, Vec::new(), HashSet::new());
         drop(q);
         ready.notify_all();
-        for t in self.threads.drain(..) {
-            t.join().ok();
-        }
     }
 }
 

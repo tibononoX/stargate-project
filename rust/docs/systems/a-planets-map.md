@@ -15,9 +15,9 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/wet.rs`
 - `world/tests/map.rs`
 
-**Door**: `globe_plan`, `gate_orbit`, `MapOrbit`; `GlobeMap`, `MapPlan`, `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`; for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
+**Door**: `globe_plan`, `gate_orbit` (`gate_orbit_as_today`: its year as today's climate drew it, for what is held to today's), `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan`, `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `e0beed5f`
+Door sum: `8dab2213`
 
 ## In and out
 
@@ -44,7 +44,8 @@ What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, o
 ## What must hold
 
 - On the eight kept worlds at 32 cells, and 3000 at 96, every list is today's to the bit, every other number to its last places: `the_maps_are_today_s`.
-- The same where the answers are not: one world (107) name by name, `a_world_kept_is_today_s`; every list of all nine by its sum, `every_list_is_today_s_by_its_sum`.
+- The same where the answers are not: one world (107) name by name, `a_world_kept_is_today_s`; every list of all nine by its sum, `every_list_is_today_s_by_its_sum`;
+  the Rust's own where it left today's on purpose (`given/map/ours`: since 2026-12-22, the warmth's rule fitted on the solar system, [climate](climate.md)).
 - Those sums are the answers': `the_sums_kept_are_the_answers`.
 - A map is the same whoever makes it, one thread or many: `a_map_is_the_same_whoever_makes_it`, `a_list_is_the_same_whoever_makes_it`.
 - A way is back where it was, every cell has its neighbours: `a_way_is_back_where_it_was`, `every_cell_has_its_neighbours`.

@@ -21,8 +21,23 @@ struct SeaYear {
     holds: f64,
     melts: f64,
     colder: f64,
+    /// How much less a sea swings under its jets, where the westerlies mix its water deep, and how wide that is, degrees (docs/terrain/4.10,
+    /// fix 4: the Southern Ocean at 55° froze in winter).
+    mixed: [f64; 2],
 }
-const SEAS: SeaYear = SeaYear { even: 0.8, chill: [0.6, 8.0, 0.0], ices: [1.0, -6.0], swings: 1.5, half: 0.15, strong: [20.0, 0.8], holds: -5.0, melts: 0.5, colder: 2.0 };
+const SEAS: SeaYear = SeaYear { even: 0.8, chill: [0.6, 8.0, 0.0], ices: [1.0, -6.0], swings: 1.5, half: 0.15, strong: [20.0, 0.8], holds: -5.0, melts: 0.5, colder: 2.0, mixed: [0.5, 10.0] };
+/// How much of its sun's swing a land keeps (docs/terrain/4.10, fix 2, 2026-12-22): of its winter half, where the world has the Earth's sea
+/// and air (the sea's air the winds carry over it holds the rest back: the Earth's land winters were 5.9 °C too cold, its summers right); of
+/// its summer half under ice all year (its white sends the rest back: Antarctica's summers were 18 °C too warm).
+struct Held {
+    winter: f64,
+    ice_summer: f64,
+}
+const HELD: Held = Held { winter: 0.55, ice_summer: 0.35 };
+/// What a land's winter half keeps of its sun's swing, by how much sea and air its world has (a dry world, or one of thin air, keeps all).
+fn winter_kept(sea_share: f64, pressure: f64) -> f64 {
+    1.0 - (1.0 - HELD.winter) * (sea_share / super::climate::EARTH_SEA).min(1.0) * pressure.min(1.0)
+}
 /// How warm the summers of a sea that freezes can get, °C: by its year, and how much its ice swings there.
 fn thawed(year: f64, swing: f64) -> f64 {
     SEAS.melts - SEAS.holds + year + SEAS.half * swing + SEAS.strong[1] * (swing - SEAS.strong[0]).max(0.0)
@@ -60,8 +75,9 @@ struct Sinks {
     spent: f64,
 }
 const SINKS: Sinks = Sinks { dry: 0.95, from: 0.45, whole: 0.85, ends: [0.67, 1.1], lean: 6.0, spent: 250.0 };
-/// Its belts bend along their way: so many degrees, in swirls some km across.
-const BENDS_BY: f64 = 16.0;
+/// Its belts bend along their way: so many degrees, in swirls some km across. As far as the Earth's own wander (its 16 made the Earth's rain
+/// 2 points of class worse: docs/terrain/4.10, fix 3).
+const BENDS_BY: f64 = 5.0;
 const BENDS_SWIRLS: f64 = 4000.0;
 /// The world's mean rain, m a year, at 15 °C; more a degree; each season's by its own warmth.
 pub struct Rain {
@@ -95,6 +111,13 @@ const CYCLONES_FROM: f64 = 5.0;
 /// The dry edge where no plant grows, m a year: over any rain.
 const BARREN: f64 = 20.0;
 
+/// Where a world's air has the pressure it is given, m over its heights' zero: its sea's level, 0, where it has one; else its ground's mean, by area.
+pub fn ground_of(grid: &Grid, above: &[f32], ocean: &[u8]) -> f64 {
+    match ocean.iter().any(|o| *o != 0) {
+        true => 0.0,
+        false => (0..grid.len()).map(|c| grid.area(c) * f64::from(above[c])).sum::<f64>() / grid.total,
+    }
+}
 /// What a climate is worked out from: each cell's height over its sea, m, 1 where it is its ocean's; how fast its air cools with height, °C a km; its year's
 /// mean warmth at its sea by latitude, every tenth of a degree; its year, days; its tilt, degrees; its spin, hours; its size, Earth's radii; its air, bar.
 pub struct ClimateFacts<'a> {
@@ -105,6 +128,8 @@ pub struct ClimateFacts<'a> {
     pub zonal: &'a [f32],
     pub sunward: Option<V3>,
     pub year: f64,
+    /// Its orbit's eccentricity, and when it is nearest its sun (`MapOrbit::round`).
+    pub orbit: (f64, f64),
     pub tilt: f64,
     pub day_hours: f64,
     pub retrograde: bool,
@@ -114,6 +139,9 @@ pub struct ClimateFacts<'a> {
     pub liquid: bool,
     pub plants: bool,
     pub tropics: f64,
+    /// Where its air has the pressure it is given, m over its heights' zero: its sea's level, 0; a dry world's mean ground (`ground_of`, docs/terrain/4.10,
+    /// fix 6: Mars over its lowest place was 23 °C too cold).
+    pub ground: f64,
     pub radius_km: f64,
     pub seed: u32,
 }
@@ -121,8 +149,13 @@ impl ClimateFacts<'_> {
     pub fn land(&self, c: usize) -> bool {
         self.ocean[c] == 0
     }
+    /// How high it lies over where its air has its pressure, m: over its sea, its floor taken as its level; on a dry world, under its mean ground
+    /// less (warmer, its air thicker).
     pub fn high(&self, c: usize) -> f64 {
-        f64::from(self.above[c]).max(0.0)
+        match self.ground {
+            0.0 => f64::from(self.above[c]).max(0.0),
+            g => f64::from(self.above[c]) - g,
+        }
     }
     /// A smooth wandering the way d, -0.5 to 0.5, its swirls some km across, one more for each `other`.
     pub fn wander(&self, d: V3, km: f64, other: f64) -> f64 {
@@ -203,7 +236,7 @@ impl<'a> Skies<'a> {
         let sea = (0..n).filter(|c| !f.land(*c)).fold(0.0, |s, c| s + grid.area(c));
         let quarter = |k: usize| (k as f64 * PI) / 2.0;
         let declinations: [f64; MOMENTS] = core::array::from_fn(|k| f.tilt * RAD * sums::cos(quarter(k)));
-        let (e, perihelion) = orbit_of(f.seed);
+        let (e, perihelion) = f.orbit;
         let nearer: [f64; MOMENTS] = core::array::from_fn(|k| sums::pow((1.0 + e * sums::cos(quarter(k) - perihelion)) / (1.0 - e * e), 2.0));
         let s = SOLAR * f.insolation;
         let suns: Vec<[f32; MOMENTS]> = crew.fill(n, |c| {
@@ -339,6 +372,8 @@ struct Seasons<'a> {
     swings: Vec<Swing>,
     /// How much a sea's ice swings there, over its year: as a coast in so long a year.
     ice: (f64, f64),
+    /// What a land's winter half keeps of its sun's swing (`winter_kept`).
+    winter: f64,
 }
 
 /// The climate map: its passes over every cell, at four moments of its year, nothing iterated to convergence.
@@ -376,7 +411,7 @@ impl<'a> Seasons<'a> {
         let swept = crew.fill(n, |c| core::array::from_fn(|k| s.windward(c, k)));
         let (one, two) = swings_in(SEAS.swings * SWINGS.coast, s.days);
         let ice = (one / s.thick, two / s.thick);
-        let mut all = Seasons { s, seas, coasts, zonal, mean_t, mean_rain, swept, belts: Vec::new(), year_belt: Vec::new(), swings: Vec::new(), ice };
+        let mut all = Seasons { s, seas, coasts, zonal, mean_t, mean_rain, swept, belts: Vec::new(), year_belt: Vec::new(), swings: Vec::new(), ice, winter: winter_kept(s.sea_share, f.pressure) };
         all.belts = crew.fill(n, |c| core::array::from_fn(|k| all.belt(c, k)));
         all.year_belt = all.belts.iter().map(|b| ((b[0] + b[1] + b[2] + b[3]) / MOMENTS as f64) as f32).collect();
         all.swings = crew.fill(n, |c| all.swing(c));
@@ -409,6 +444,11 @@ impl<'a> Seasons<'a> {
             SWINGS.sea + if sea { icy(f64::from(year)) * (SEAS.swings * SWINGS.coast - SWINGS.sea) } else { 0.0 }
         };
         let (one, two) = swings_in(earths, s.days);
+        // (Under its jets the westerlies mix its sea's water deep: it swings less.)
+        let a = s.lat(c).abs();
+        let jets = s.bands.peaks.iter().fold(0.0f64, |m, j| m.max(super::climate::bell(a - j, SEAS.mixed[1])));
+        let mixed = if sea { 1.0 - SEAS.mixed[0] * jets } else { 1.0 };
+        let (one, two) = (one * mixed, two * mixed);
         let sun = s.suns[c].map(f64::from);
         Swing { year, once: (one / s.thick) as f32, twice: (two / s.thick) as f32, wave: ((sun[0] + sun[2] - sun[1] - sun[3]) / 4.0) as f32 }
     }
@@ -423,7 +463,17 @@ impl<'a> Seasons<'a> {
         // (A sea that freezes: its summers no warmer than its ice lets them be.)
         let swing = || (0..MOMENTS).fold(0.0f64, |m, k| m.max(at(k, self.ice.0, self.ice.1)));
         let thaws = if self.water(c) && icy(year) > 0.0 { thawed(year, swing()) } else { f64::INFINITY };
-        let seasons: [f32; MOMENTS] = core::array::from_fn(|k| thaws.min(held(year + at(k, f64::from(w.once), f64::from(w.twice)), year)) as f32);
+        let cold_half = if s.f.land(c) { self.winter } else { 1.0 };
+        let made = |warm_half: f64| -> [f32; MOMENTS] {
+            core::array::from_fn(|k| {
+                let d = at(k, f64::from(w.once), f64::from(w.twice));
+                thaws.min(held(year + if d < 0.0 { cold_half * d } else { warm_half * d }, year)) as f32
+            })
+        };
+        let mut seasons = made(1.0);
+        if s.f.land(c) && s.f.liquid && seasons.iter().all(|t| *t < -1.0) {
+            seasons = made(HELD.ice_summer);
+        }
         let still = 1.0 - f64::from(self.coasts.of[c].stormy);
         let warmer = |t: f32| if s.f.land(c) && s.f.sunward.is_none() { sums::exp(RAIN.season * still * (f64::from(t) - year)) } else { 1.0 };
         (seasons, seasons.map(warmer))
@@ -545,4 +595,33 @@ fn between(table: &[f32], lat: f64) -> f64 {
     let i = k as usize;
     let (a, b) = (f64::from(table[i]), f64::from(table[i + 1]));
     a + (b - a) * (k - i as f64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_land_s_winter_is_held_by_its_sea_s_air() {
+        let earth = winter_kept(super::super::climate::EARTH_SEA, 1.0);
+        assert!((earth - HELD.winter).abs() < 1e-12, "the Earth's: {earth}");
+        assert_eq!(winter_kept(0.0, 1.0), 1.0, "a dry world keeps all its winter");
+        assert!(winter_kept(0.71, 0.006) > 0.99, "nor does a thin air hold it: {}", winter_kept(0.71, 0.006));
+        assert!(winter_kept(0.3, 1.0) > earth && winter_kept(0.3, 1.0) < 1.0);
+    }
+
+    /// A dry world's air has its pressure at its mean ground, whatever its heights' zero; a world with a sea, at its sea.
+    #[test]
+    fn a_dry_world_s_air_stands_on_its_mean_ground() {
+        let grid = Grid::new(8, super::super::crew::Crew(None));
+        let above: Vec<f32> = (0..grid.len()).map(|c| 1000.0 + 3000.0 * grid.ways[c][1] as f32).collect();
+        let dry = vec![0u8; grid.len()];
+        let mean = (0..grid.len()).map(|c| grid.area(c) * f64::from(above[c])).sum::<f64>() / grid.total;
+        assert!((ground_of(&grid, &above, &dry) - mean).abs() < 1e-6);
+        let raised: Vec<f32> = above.iter().map(|h| h + 7500.0).collect();
+        assert!((ground_of(&grid, &raised, &dry) - mean - 7500.0).abs() < 1e-3, "its heights' zero moves its ground with it");
+        let mut sea = dry.clone();
+        sea[0] = 1;
+        assert_eq!(ground_of(&grid, &above, &sea), 0.0, "a world with a sea has its air's pressure at its sea");
+    }
 }

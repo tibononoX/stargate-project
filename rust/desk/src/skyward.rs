@@ -53,7 +53,7 @@ impl Skyward {
         let seed = facts.which.seed;
         match &self.bodies {
             Some((s, b)) if *s == seed => b.clone(),
-            _ => self.bodies.insert((seed, Arc::new(rules::bodies::system_bodies(&facts.system, &facts.home, seed)))).1.clone(),
+            _ => self.bodies.insert((seed, Arc::new(facts.bodies_of(&facts.home)))).1.clone(),
         }
     }
     fn whiches(&mut self, f: &Flown) -> Vec<Option<Which>> {

@@ -93,3 +93,9 @@ rules make of them against the real Earth. Once that score is good, the same cou
 coarse grid like the check's, its finer relief by our own rules, as every world's is), its climate, rivers, biomes and plants all by our rules, no
 city, road, field or person. The Earth stays a blueprint for the rules, never copied cover by cover: only its heights are given.
 Waits on: the owner; and the Earth check's fixes first.
+
+### Orbits: what the shapes of 2026-12-22 left (docs/planet-plan/03-orbits.md)
+- **The gate's sky's card, its giant and its own moons** (seen 2026-12-22, older than the orbits): the card (`GateSky`) tells its sun, its planets and its
+  other suns as the scene's sky has them since then, but a giant's moon's giant by its clock (`giant_now`), where the scene's sky turns its meridian to the
+  giant; and the gate's sky's moons by the clock's elongations. Nothing in Play in 3D shows the card yet. To read them from the bodies too, when a card
+  needs them.

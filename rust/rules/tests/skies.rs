@@ -1,10 +1,11 @@
 //! The light through airs, auroras, and the sky's bodies from any body of a system, against today's (tools/today/answers/skies.ts).
+//! Its bodies laid as today's were, every orbit round and flat (`system_bodies_as_today`): the orbits' shapes are our own since 2026-12-22 (tests/orbits.rs).
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 mod common;
 
 use common::{Apart, Tell, answers};
-use rules::bodies::system_bodies;
+use rules::bodies::system_bodies_as_today;
 use rules::environment::{Environment, seeded_planet};
 use rules::galaxy::{Galaxy, STAR_CELLS, galaxy_sky};
 use rules::heavens::{
@@ -140,7 +141,7 @@ fn the_sky_s_bodies_are_where_today_s_are() {
     for line in answers("heavens") {
         let seed = line["seed"].as_u64().unwrap() as u32;
         let env = seeded_planet(seed);
-        let map = system_bodies(&star_system(&env, seed), &env, seed);
+        let map = system_bodies_as_today(&star_system(&env, seed), &env, seed);
         let from = &line["from"];
         let seat = from["moon"].as_str().map_or_else(|| from["index"].as_u64().map_or(Seat::Gate, |k| Seat::Planet(k as usize)), Seat::Moon);
         let s = SkySystem::of(map, seat).unwrap();

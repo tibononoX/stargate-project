@@ -79,8 +79,9 @@ day's swing, cold coasts and their fog, where tropical cyclones may form, locked
   m/s; wetter and stormier for two to three weeks, then drier, and the cyclones and the monsoon's spells follow it [W19].
 - **Tropical cyclones**:
   - **Where**: sea at 26.5 to 27 °C or more through some 50 m; damp air at 3 to 6 km; at least 5° of latitude (some 556 km) from the equator; wind shear under some 10
-    m/s; a disturbance to start from. Needed, not enough: most disturbances that have them come to nothing [W15, W16, W52]. Our map works such seas out
-    (`storms`, `year.rs`:473-484) but keeps them nowhere: weather 1 keeps a share by cell.
+    m/s; a disturbance to start from. Needed, not enough: most disturbances that have them come to nothing [W15, W16, W52]. Our map's `storms`
+    (`year.rs`:473-484) only raises the solstice rain of warm coasts with sea to their east: no sea basin, no season, nothing kept. Weather 1b makes each sea
+    cell's cyclone potential by season ([part 15](15-the-weather-on-the-climate-map.md)).
   - **How many**: some 85 tropical storms a year on the Earth, 45 of them hurricanes; 72 % in the northern hemisphere [W14]; the western Pacific some 25 [S]; on average one or two at once [D].
   - **When**: late summer and early autumn of each hemisphere, each basin its own season [W14, W16].
   - **How big**: where the wind dies out, a median radius of 423 km, spread log-normally (168 km); gales out to a median 197 km; a size scaling with the

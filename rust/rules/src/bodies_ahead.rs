@@ -1,14 +1,15 @@
-use base::sums::{acos, atan2, log10, pow, sin};
+use base::sums::{acos, asin, atan2, fixed, log10, pow, sin};
 use serde::Serialize;
 
-use crate::bodies::{Role, SystemBodies, between};
-use crate::environment::{Body, SkyClock, sky_clock, west_is_right};
+use crate::bodies::{Role, SystemBodies, SystemBody, between};
+use crate::environment::{Body, SkyClock, body_at, sky_clock, west_is_right};
 use crate::giant::{Eclipses, giant_angular_radius, giant_eclipse, giant_now, giant_phase};
 use crate::moons::{AU_KM, MoonSurface};
-use crate::sky::{SUN_RADIUS_AU, SystemSky, system_sky};
+use crate::sky::{EARTH_RADIUS_AU, SUN_RADIUS_AU, SystemSky, magnitude_of, system_sky};
+use crate::system::SystemPlanet;
 use crate::solar::SOLAR_ID;
 use crate::solar_bodies::{next_full_moon, solar_sky};
-use crate::vec3::{dot3, length3, sub3, unit3};
+use crate::vec3::{Vec3, add3, cross3, dot3, length3, scale3, sub3, unit3};
 use crate::{HOUR, MINUTE, RAD, TURN};
 
 /// Where a body stands in the gate's sky.
@@ -46,7 +47,15 @@ pub struct GateSky<'a> {
 }
 impl GateSky<'_> {
     pub fn of(map: &SystemBodies, now: f64) -> GateSky<'_> {
-        GateSky { map, now, clock: sky_clock(&map.env, map.seed, now), sky: system_sky(&map.system, &map.env, map.seed, now) }
+        let mut clock = sky_clock(&map.env, map.seed, now);
+        // (Its sun where its bodies have it, as the scene's sky does: at Kepler's pace along its year, its true height. Laid as today's, its clock's.)
+        if !map.today_s
+            && map.system.id != SOLAR_ID
+            && let Some(star) = map.by_id(&map.system.star.id)
+        {
+            clock.sun = from_gate(map, map.place(star, now), now);
+        }
+        GateSky { map, now, clock, sky: system_sky(&map.system, &map.env, map.seed, now) }
     }
     /// None: the gate's own world, and its neighbours' moons, which show as their planet does.
     pub fn place(&self, id: &str) -> Option<SkyPlace> {
@@ -77,9 +86,54 @@ impl GateSky<'_> {
         if body.id == system.star.id {
             return Some(SkyPlace { from_sun: 0.0, ..place(&clock.sun, None, None, sky.sun_size * SUN_ACROSS) });
         }
+        if !map.today_s && body.role != Role::Moon {
+            // (Where its orbit has it, as the scene's sky shows it: oval, tilted, at Kepler's pace.)
+            let seen = from_gate(map, map.place(body, now), now);
+            let Some(p) = &body.planet else {
+                let o = sky.others.iter().find(|o| o.id == id)?;
+                return Some(place(&seen, Some(o.magnitude), o.lit, o.size * SUN_ACROSS));
+            };
+            let (magnitude, lit, size) = self.shine(body, p);
+            return Some(place(&seen, Some(magnitude), Some(lit), size * SUN_ACROSS));
+        }
         let o = sky.others.iter().find(|o| o.id == id)?;
         Some(place(&o.body, Some(o.magnitude), o.lit, o.size * SUN_ACROSS))
     }
+    /// A planet's light as the gate sees it where its orbit has it: its magnitude, its lit share, its size (the sun's radius at its distance, 1),
+    /// as today's tells it from where today's had it (`sky::system_sky`).
+    fn shine(&self, body: &SystemBody, p: &SystemPlanet) -> (f64, f64, f64) {
+        let (map, now) = (self.map, self.now);
+        let at = map.place(body, now);
+        let star = map.by_id(&map.system.star.id).map_or([0.0; 3], |s| map.place(s, now));
+        let (to_star, to_gate) = (sub3(star, at), sub3(map.place(map.gate(), now), at));
+        let (from_star, distance) = (length3(to_star), length3(to_gate));
+        let phase = dot3(to_star, to_gate) / 1e-9f64.max(from_star * distance);
+        let albedo = if p.kind.giant() { 0.5 } else { 0.3 };
+        let radius = p.radius * EARTH_RADIUS_AU;
+        // (Its starlight where it is now, nearer or farther than its mean.)
+        let light = p.insolation * pow(p.distance / 1e-9f64.max(from_star), 2.0);
+        let flux = (albedo * light * radius * radius * (1.0 + phase)) / 2.0 / 1e-9f64.max(distance * distance);
+        (magnitude_of(flux), fixed((1.0 + phase) / 2.0, 4), radius / 1e-9f64.max(distance) / SUN_RADIUS_AU)
+    }
+}
+/// Where a point of the system (AU) stands in the gate's sky, in the frame the scene's sky has (`heavens`: the gate's world's pole and meridian, a
+/// giant's moon's its giant's), told
+/// as its clock tells the sun: its hour west of the meridian, its height over the equator.
+fn from_gate(map: &SystemBodies, at: Vec3, now: f64) -> Body {
+    let gate = map.gate();
+    let here = map.place(gate, now);
+    let way = unit3(sub3(at, here));
+    // (A giant's moon's meridian faces its giant, as the scene's sky has it.)
+    let (axis, meridian) = match map.parent(gate).filter(|p| p.role != Role::Star) {
+        Some(host) => {
+            let to = sub3(map.place(host, now), here);
+            (host.axis, unit3(add3(to, scale3(host.axis, -dot3(to, host.axis)))))
+        }
+        None => (gate.axis, gate.facing(now)),
+    };
+    let east = cross3(axis, meridian);
+    let height = asin((-1f64).max(1f64.min(dot3(way, axis))));
+    body_at(-atan2(dot3(way, east), dot3(way, meridian)), height / RAD, map.env.day.latitude)
 }
 pub fn sky_of(map: &SystemBodies, id: &str, now: f64) -> Option<SkyPlace> {
     GateSky::of(map, now).place(id)

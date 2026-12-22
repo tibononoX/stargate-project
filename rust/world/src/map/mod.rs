@@ -37,7 +37,7 @@ use craters::CraterWorld;
 use fire::LiveFire;
 use kit::KitNumbers;
 use lattices::{PlaceFacts, Places, SmallFacts};
-pub use making::{MapOrbit, gate_orbit, globe_plan};
+pub use making::{MapOrbit, gate_orbit, gate_orbit_as_today, globe_plan};
 use marks::Marks;
 use plates::{Finer, Ground};
 use shapes::Shapes;
@@ -48,7 +48,7 @@ pub use warmth::years_by_latitude;
 use water::Water;
 use ways::{V3, cell_of, map_at, noise3};
 pub use wet::{DRY, LOESS_SHOWS, SEA_OVER, WET};
-pub use year::{Climate, ClimateFacts, climate_of};
+pub use year::{Climate, ClimateFacts, climate_of, ground_of};
 
 /// Cells along a face's side (some 120 km apart on the trial's world).
 pub const FACE: usize = 96;

@@ -261,7 +261,7 @@ impl Order {
                 targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(over), ..t })).collect()
             }
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
-            "shipGlass" | "shipGlow" => {
+            "shipGlass" | "shipGlow" | "hud" => {
                 let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
                 targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(wgpu::BlendState { color: over, alpha: over }), ..t })).collect()
             }
@@ -274,7 +274,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -383,7 +383,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         } else if base == "trees" {
             // (Lit where its own depth, drawn first, is the nearest.)
             C::Equal
-        } else if matches!(d, Deep::New | Deep::On) {
+        } else if matches!(d, Deep::New | Deep::On) || base == "hud" {
             C::GreaterEqual
         } else {
             C::Always
