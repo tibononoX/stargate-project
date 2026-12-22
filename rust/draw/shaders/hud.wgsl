@@ -14,14 +14,17 @@ struct Hud {
   up: vec4f,
 }
 @group(3) @binding(110) var<uniform> hud: Hud;
-// A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle) and its dark edge's strength.
+// A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture) and
+// its dark edge's strength.
 @group(3) @binding(111) var<storage, read> hudMarks: array<vec4f>;
 @group(3) @binding(112) var<storage, read> hudGlass: array<vec2f>;
 @group(3) @binding(113) var u_hudLetters: texture_2d<f32>;
+// The hologram's own picture (draw/src/holo.rs), premultiplied.
+@group(3) @binding(115) var u_holo: texture_2d<f32>;
 
 struct HudSeen {
   @builtin(position) at: vec4f,
-  // Across and along a line, px; a letter's pixel in its picture: spread over the window as it is.
+  // Across and along a line, px; a letter's pixel in its picture; the hologram's place in its own: spread over the window as it is.
   @location(0) @interpolate(linear) local: vec2f,
   // On the glass's own reckoning, m: spread as the glass is seen.
   @location(1) plate: vec2f,

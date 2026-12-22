@@ -66,6 +66,8 @@ pub struct Scene {
     pub person: crate::person::Person,
     /// The jumper's HUD.
     pub(crate) hud: crate::hud::Hud,
+    /// Its hologram in hover, the picture the HUD lays on the glass.
+    pub(crate) holo: crate::holo::Holo,
     pub dhd: crate::dhd::Dhd,
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
@@ -135,6 +137,7 @@ impl Scene {
             gate: Default::default(),
             person: Default::default(),
             hud: Default::default(),
+            holo: Default::default(),
             ship: Default::default(),
             dhd: Default::default(),
             horizon: Default::default(),
@@ -310,11 +313,14 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 28] = [
+const WAITED: [&str; 30] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHER, OTHER_DEEP,
     // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`.)
     "hud",
+    // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
+    "holo",
+    "u_holo",
 ];
 /// Another world's land as its scene drew it, its colour and its depth, as `pass/others.wgsl` names them.
 const OTHER: &str = "u_other";

@@ -17,24 +17,40 @@ use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
 
-/// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them, told.
+/// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them and the middle one, told; the
+/// hologram's pass on the card, where it is drawn and the card tells the time.
 fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &str) -> usize {
-    let mut longest = std::time::Duration::ZERO;
+    let mut took = [std::time::Duration::ZERO; 12];
+    let mut times = draw::times::Times::new(&card.device, &card.queue);
+    let mut holo = Vec::new();
     // (From high up some of its land may still be waited for: drawn as it is.)
     if let Err(e) = f.settled(card, pool, s) {
         println!("{name}: {e}");
     }
-    for _ in 0..12 {
+    for t in &mut took {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         if f.beat(card, pool, s, &mut encoder, 1.0 / 60.0).expect("a beat") {
-            s.draw(&card.queue, &mut encoder, None, None);
+            s.draw(&card.queue, &mut encoder, None, times.as_mut());
         }
         card.queue.submit([encoder.finish()]);
         s.sent(&mut f.over.back);
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-        longest = longest.max(f.hud_track().2);
+        *t = f.hud_track().2;
+        if let Some(times) = times.as_mut() {
+            let read = times.read;
+            times.sent();
+            holo.extend(times.last.iter().filter(|(n, _)| times.read > read && *n == "hologram").map(|t| t.1));
+        }
     }
-    println!("{name}: the HUD laid in {longest:?} at the longest of its frames");
+    holo.sort_by(f64::total_cmp);
+    if let Some(ms) = holo.get(holo.len() / 2) {
+        println!("{name}: its hologram's pass {ms:.3} ms on the card in the middle of {} frames", holo.len());
+    }
+    took.sort();
+    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle", took[11], took[6]);
+    if let Some((trees, runs, flat)) = f.hud_picture() {
+        println!("{name}: its hologram's picture: {trees} trees by their models in {runs} draws, {flat} corners of flat faces");
+    }
     let picture = draw::pictures::read(&card.device, &card.queue, s.picture()).expect("read");
     // (Its rows from the top, as shown.)
     let row = SIZE[0] as usize * 4;

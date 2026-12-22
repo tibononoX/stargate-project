@@ -132,6 +132,12 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, alpha), [2.0, 0.0, 0.0, 0.0]]);
     }
+    /// The hologram's picture laid on the window (`draw::holo`): its top left, its top right and its bottom left (px), how far into the picture its
+    /// far corner is (0 to 1 across and down), so much of it.
+    pub fn picture(&mut self, [a, b, c]: [[f64; 2]; 3], far: [f32; 2], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha; 4], [3.0, 0.0, 0.0, 0.0]]);
+    }
     /// A ring about a place, so wide (points).
     pub fn ring(&mut self, at: [f64; 2], r: f64, pen: &Pen) {
         let r = r * self.unit;

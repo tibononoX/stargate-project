@@ -159,18 +159,32 @@ this, but with our own artstyle"). Built:
 **Checked**: a tree, a rock, a block in its room refuse it, one beside it does not, nor a crown over its roof; the sea, a slope; the tallest of a cell kept;
 the block as the jumper heads; a face turned away not drawn, the far first; a solid of each form; the jumper as wide as a dome as wide, a quarter as wide on
 a block four times wider; pictures hovering low by the gate (clear to land at its own spot) and 31 m up; no memory asked hovering among trees; the
-hologram 0.3 ms a frame (its block 0.1, what stands 0.1, its sort 0.07). **Asked next** (the owner): the trees' own models in it, under a hologram's look
-(a pass of its own; see the risks). **By the owner**: in the window.
+hologram 0.3 ms a frame (its block 0.1, what stands 0.1, its sort 0.07). **By the owner**: in the window.
+
+### Phase 3, the trees by their own models
+
+The owner, 2026-12-22, asked whether the trees' middle level could be shown ("They should technically be already in memory since we have them drawn in the
+forest, the hud hologram would just need a "mask" to make it look holographic"), then: "Build the pass, but only for near trees anyway, not far ones". Built:
+
+- **A picture of its own** (`draw/src/holo.rs`, `holoflat` and `holotrees`): drawn before the frame by a pass of its own, as the sun's maps are, from the
+  block's own eye; its colour and a depth of its own, as large as the block is seen (in steps of 64 px). The HUD's pass lays it on the glass as a mark of
+  its own (kind 3), between the block's ground and the jumper, read between its four nearest pixels.
+- **The trees within 150 m of the jumper by their models' middle level** (the corners already on the card, read as the sun's near map reads them, their
+  leaves and twigs cut the same): their foot where the block puts it, their reach turned onto the block's ways at its scale, their height eased as a whole
+  (as much as their top is), so their shape is kept; lit by their turn and turned to the eye, light cyan, amber in the jumper's room. Farther trees, rocks,
+  bushes and the gate's ring: solids of their form, lit, into the same picture (`desk/src/hud_pictured.rs`).
+- **In depth**: the block's ground is drawn into the picture's depth first, so what stands behind a hill is hidden by it; all of it is cut at the block's
+  sides, as the reference's block is cut.
+
+**Checked**: the picture's eye sees as the block's (a place falls at the same place of the window, the nearer nearer); a tree told where it stands, its
+height eased as a whole, none past the sides, by runs of the pool's; pictures hovering low by the gate (34 trees by their models, clear to land) and 31 m
+up (32 near by their models, the farther as cones); the pass 0.08 ms on the card low, 0.03 high; the HUD laid in 0.3 ms in the middle frame hovering low,
+0.43 high (its solids no longer laid as marks: 1,600 marks, not 2,500). **By the owner**: in the window.
 
 ## Risks
 
-- **The trees' own models in the hologram** (the owner, 2026-12-22: "They should technically be already in memory ... the hud hologram would just need a
-  "mask" to make it look holographic ... or maybe each models should have a dedicated simplified model for holo display?"): not by the HUD's marks (a tree
-  at its middle level is thousands of corners; the marks are made one triangle each on the CPU, 8,192 at most). A pass of its own would: the block's camera
-  drawing the trees standing on it at their middle level (already on the card; the sun's near map draws them a second time already) and the block's ground,
-  into a small picture with its own depth (some 600 by 400, 2 MB), in a hologram's colours (lit by their turn, the leaves' cut-out kept), laid on the
-  glass by the HUD's pass. Some 0.3 to 0.6 ms of the card a frame (a guess: 120 trees at their middle level cost 1.34 ms full screen at 2560 by 1440),
-  less of the CPU than now; some 6 to 10 h. On a wide block (200 to 400 m) a tree is a few pixels: their pictures, or the simple solids, there.
+- The hologram's trees are the tallest of each of its cells (some 100), not every tree: on the 25 m block a cell is 6 m; a thick wood shows thinner.
+  Its programs are made as the game opens: till they are, nothing that stands is drawn on it.
 
 - The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
 - Letters stand upright on the screen, not laid slant on the glass: a little off where the glass is seen at a slant.

@@ -51,8 +51,8 @@ impl Form {
         }
     }
 }
-/// Something standing: where its middle is on the chart (m), its foot (m over the gate's ground), its form, the word a landing is refused by, and
-/// whether the relief draws its form (the gate has its own mark).
+/// Something standing: where its middle is on the chart (m), its foot (m over the gate's ground), its form, the word a landing is refused by,
+/// whether the relief draws its form (the gate has its own mark), and a tree's model (the hologram draws a tree near by it: `hud_pictured.rs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stands {
     pub at: [f64; 2],
@@ -60,6 +60,18 @@ pub struct Stands {
     pub form: Form,
     pub what: &'static str,
     pub drawn: bool,
+    pub tree: Option<Tree>,
+}
+/// A tree's model as the forest draws it: which of its pool, its turn on the chart (radians), its size, whether it lies, whether it grows on the
+/// planet's southern half; how tall it stands (m).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tree {
+    pub which: u32,
+    pub turn: f32,
+    pub size: f32,
+    pub lies: bool,
+    pub south: bool,
+    pub tall: f64,
 }
 
 /// What the things are asked round: its world and chart; the place under the jumper on the chart (m) and how far round it (m); which share of them this
@@ -127,7 +139,7 @@ impl Near<'_> {
 /// (its place on the chart; on its own chart, its ring and its DHD where they stand, `sim::met::gate_built`'s). A thing of a new kind is told here.
 pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool), near: &Near<'_>, out: &mut dyn FnMut(Stands)) {
     for t in forest.tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, trees)| trees.iter().skip(near.share).step_by(SHARES)) {
-        let (Some(at), Some((m, trunk))) = (near.on(t.face, t.cell), forest.model(t.tree)) else { continue };
+        let (Some(at), Some((which, m, trunk))) = (near.on(t.face, t.cell), forest.model(t.tree)) else { continue };
         let (k, [x, y, z], [sx, sy, sz]) = (t.size, m.crown, m.crown_size);
         let form = if m.lies {
             // (Fallen: a log as long as it reaches, as high as it is thick.)
@@ -138,7 +150,8 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
             // (No leaves: as high as it goes, its branches half as wide as its ball.)
             Form::Crown { low: 0.4 * m.top * k, high: m.top * k, wide: 0.5 * m.radius * k, trunk: trunk * k }
         };
-        out(Stands { at, foot: t.foot, form, what: "TREES", drawn: true });
+        let tree = Tree { which: which as u32, turn: t.turn as f32, size: t.size as f32, lies: m.lies, south: t.south, tall: m.top * k };
+        out(Stands { at, foot: t.foot, form, what: "TREES", drawn: true, tree: Some(tree) });
     }
     let things = forest.things();
     for l in things.big_tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, lying)| lying.iter().skip(near.share).step_by(SHARES)) {
@@ -149,12 +162,12 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
             Model::Tuft => continue,
         };
         let form = Form::Round { wide: ball.radius * l.size, high: (ball.centre[1] + ball.radius) * l.size };
-        out(Stands { at, foot: l.foot, form, what, drawn: true });
+        out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }
     if near.share != 0 || (gate[0] - near.at[0]).hypot(gate[1] - near.at[1]) > near.reach + GATE.0 {
         return;
     }
-    let gated = |at: [f64; 2], wide: f64, high: f64| Stands { at, foot: f64::NAN, form: Form::Round { wide, high }, what: "THE GATE", drawn: false };
+    let gated = |at: [f64; 2], wide: f64, high: f64| Stands { at, foot: f64::NAN, form: Form::Round { wide, high }, what: "THE GATE", drawn: false, tree: None };
     if at_gate {
         let [x, z, _] = forms::dhd::told::SPOT;
         out(gated(gate, GATE.1, GATE.2));
@@ -206,8 +219,14 @@ mod tests {
     #[test]
     fn what_stands_in_its_room_refuses_it() {
         let room = Room { at: [10.0, 20.0], ahead: [0.0, -1.0] };
-        let crown =
-            |at: [f64; 2], middle: f64| Stands { at, foot: 0.0, form: Form::Crown { low: middle - 2.5, high: middle + 2.5, wide: 2.5, trunk: 0.3 }, what: "TREES", drawn: true };
+        let crown = |at: [f64; 2], middle: f64| Stands {
+            at,
+            foot: 0.0,
+            form: Form::Crown { low: middle - 2.5, high: middle + 2.5, wide: 2.5, trunk: 0.3 },
+            what: "TREES",
+            drawn: true,
+            tree: None,
+        };
         let tree = |at: [f64; 2]| crown(at, 4.5);
         // (Ahead along -z: 4.6 m of it before its middle, 1.8 aside, a crown of 2.5 m; a metre more of room for what is hard.)
         assert!(room.holds(&tree([10.0, 20.0 - 6.8])), "a crown reaching into it ahead");
@@ -217,9 +236,9 @@ mod tests {
         // (A crown high over its roof: its trunk alone.)
         assert!(!room.holds(&crown([10.0 + 5.0, 20.0], 9.0)), "a crown over its roof, 5 m aside");
         assert!(room.holds(&crown([10.0 + 3.0, 20.0], 9.0)), "its trunk 3 m aside");
-        let rock = |high: f64| Stands { at: [11.0, 21.0], foot: 0.0, form: Form::Round { wide: 0.5, high }, what: "ROCKS", drawn: true };
+        let rock = |high: f64| Stands { at: [11.0, 21.0], foot: 0.0, form: Form::Round { wide: 0.5, high }, what: "ROCKS", drawn: true, tree: None };
         assert!(room.holds(&rock(0.8)) && !room.holds(&rock(0.3)), "a rock under 0.4 m is no matter");
-        let built = Stands { at: [10.0, 30.0], foot: 0.0, form: Form::Block { half: [4.0, 4.0], turn: 0.0, high: 3.0 }, what: "BUILT", drawn: true };
+        let built = Stands { at: [10.0, 30.0], foot: 0.0, form: Form::Block { half: [4.0, 4.0], turn: 0.0, high: 3.0 }, what: "BUILT", drawn: true, tree: None };
         assert!(room.holds(&built), "a block reaching it from behind");
         let p = room.points();
         assert_eq!(p[4], [10.0, 20.0]);

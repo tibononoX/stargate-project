@@ -1,7 +1,8 @@
 //! uses: hud
 
-// A mark's four corners on the window (a triangle's third twice), then put back where their way from the eye meets the pane's plane: their depth that of the glass there, their
-// place on the glass's reckoning (the even-odd test of `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
+// A mark's four corners on the window (a triangle's third twice; the hologram's picture's three, the fourth across from its first), then put back
+// where their way from the eye meets the pane's plane: their depth that of the glass there, their place on the glass's reckoning (the even-odd test of
+// `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
 @vertex
 fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> HudSeen {
   let m0 = hudMarks[4u * i];
@@ -26,9 +27,13 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 1.5) {
     px = m0.xy + s * m0.zw;
     local = m1.xy + s * m0.zw;
-  } else {
+  } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else {
+    // (Its top left, its top right, its bottom left; how far into the picture its far corner is.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = s * m1.zw;
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);
   let n = cross(hud.across.xyz, hud.up.xyz);

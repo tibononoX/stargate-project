@@ -37,6 +37,7 @@ impl ByMode {
         (land, forest): (&Land<'_>, &crate::forest::Forest),
         (at, b, high): (&At, &Body, Option<f64>),
     ) {
+        self.holo.picture.laid = false;
         let Some(squares) = land.squares else { return };
         let place = land.place;
         let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
@@ -74,5 +75,9 @@ impl ByMode {
             }
             Mode::Space => {}
         }
+    }
+    /// What the hologram's picture is told this frame, if it was laid.
+    pub fn pictured(&self) -> Option<&crate::hud_pictured::Pictured> {
+        self.holo.picture.laid.then_some(&self.holo.picture)
     }
 }

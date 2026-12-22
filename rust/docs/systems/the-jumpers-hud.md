@@ -10,43 +10,37 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 
 ## Owns
 
-- `draw/src/hud.rs`
-- `draw/shaders/hud.wgsl`
-- `draw/shaders/pass/hud_corners.wgsl`
-- `draw/shaders/pass/hud.wgsl`
-- `desk/src/hud.rs`
-- `desk/src/hud_edge.rs`
-- `desk/src/hud_flight.rs`
-- `desk/src/hud_holo.rs`
-- `desk/src/hud_modes.rs`
-- `desk/src/hud_painter.rs`
-- `desk/src/hud_relief.rs`
-- `desk/src/hud_solids.rs`
-- `desk/src/hud_stands.rs`
-- `desk/src/hud_track.rs`
-- `ui/src/letters.rs`
-- `desk/tests/hud.rs`
+- `draw/src/hud.rs`, `draw/shaders/hud.wgsl`, `draw/shaders/pass/hud_corners.wgsl`, `draw/shaders/pass/hud.wgsl`
+- `draw/src/holo.rs`, `draw/shaders/holo.wgsl`, `draw/shaders/pass/holo_flat_corners.wgsl`, `draw/shaders/pass/holo_flat.wgsl`
+- `draw/shaders/pass/holo_trees_corners.wgsl`, `draw/shaders/pass/holo_trees.wgsl`
+- `desk/src/hud.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`, `desk/src/hud_track.rs`
+- `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`
+- `ui/src/letters.rs`, `desk/tests/hud.rs`
 
-**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter or a triangle), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`, `CORNERS`; `Scene::hud_put`,
-`hud_has`, `hud_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`; `Flown::hud_marks`, `hud_track`,
-`hud_relief`, `hud_landing`. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`, `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`,
-`compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`, `chosen`. `desk::hud_modes`: `ByMode` (`lay`).
-`desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`, `bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`,
-`held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `landing`), `Landing`, `RADII`, `CELLS`, `READS`, `STEEP`.
-`desk::hud_holo`: `Shown`, `Kept`, `View` (`of`, `own`, `chart`, `lift`, `at`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `P3`, `add`, `sub`, `scale`,
-`dot`. `desk::hud_solids`: `stands`, `gate`, `jumper`. `desk::hud_stands`: `Stands`, `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`,
-`points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`. `desk::hud_painter`: `Painter` (`begin`, `line`, `path`, `path_faded`,
-`path_by`, `triangle`, `ring`, `diamond`, `word`, `cap`, `wide`), `Pen` (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words`, `speed`, `height`, its colours
-(`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`). `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
+**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
+`CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
+`Scene::holo_sized`, `holo_size`, `holo_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`;
+`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
+`Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`,
+`chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
+`bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `landing`),
+`Landing`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept`, `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
+`projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
+(`begin`, `tree`, `told`, `mark`), `see`, `NEAR`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
+`Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
+`desk::hud_painter`: `Painter` (`begin`, `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`), `Pen`
+(`of`, `glowing`, `faded`), `Ink`, `Align`, `Words`, `speed`, `height`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`). `ui::letters`:
+`Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `a1c1713e`
+Door sum: `74a56c77`
 
 ## In and out
 
 In: the jumper flown (`sim::flying::Flying`), the radio height (`Piloting::high`), the throttle, the planet's spin, the sea's level; the frame's eye
 and its width; the glass's outline and its face (`forms::jumper::hull`); hovering or flying, the land's heights (a `world::worlds::Ground` of its own), the
 sight (`Sight::in_view`, `shows_under`), the planet's pole, the gate's place; hovering, what stands near (`Forest::tiles`, `model`; `Lying::big_tiles`,
-`ball`). Out: a list of marks on the window, the pane's plane as the eye sees it and the glass's outline, each frame; the letters' picture, once a width.
+`ball`) and the trees' models on the card (`draw::trees`). Out: a list of marks on the window, the pane's plane as the eye sees it and the glass's outline,
+each frame; hovering, the hologram's own picture; the letters' picture, once a width.
 
 ## How it is built
 
@@ -65,14 +59,18 @@ the block's corners: its height, whether it is the sea. What stands is told one 
 word a landing is refused by), its sources listed in `around` alone, a quarter a frame, the tallest of each cell kept. It may set down where nothing over
 0.4 m stands in its room (hard things within a metre of its outline, leaves within it, a crown over its roof not), none of it the sea or over 15°. It is
 drawn as a block of the land seen in perspective from behind and over the jumper (the owner's reference: a terrain hologram): its top the ground on a
-16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue; its front wall gridded to its floor, its corners lit; what stands,
-the gate's ring and the jumper (as big as it is, over all else) as lit solids; its room on the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why.
-Faces and lines are laid far first (`Kept`), a face turned away from the eye not at all; filled triangles are a mark of the pass's own.
+16-cell grid turned with it, each face lit by its turn, too steep amber, the sea blue; its front wall gridded to its floor, its corners lit; its room on
+the ground, cyan or amber; CLEAR TO LAND or NO LANDING and why; faces and lines laid far first (`Kept`), a face turned away not at all. What stands is in a
+picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, not far ones"): the trees within 150 m by their models' middle level, their
+height eased as a whole; all else and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
+it is, a lit solid over all.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
 instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its half width, its dark edge and its glow, mitred where a path's pieces meet; a
 letter its box; a triangle its three. Each corner is put back onto the pane's plane for its depth and its place on the glass; a pixel off the glass's
 outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, 2 px edged.
+The hologram's picture (`holo.rs`, a pass of its own before the frame, as the sun's maps): the ground's depth and the solids (`holoflat`), then the trees
+by their middle level's corners, cut as the sun's near map cuts them (`holotrees`), lit by their turn; laid as a mark, read between four pixels.
 
 ## What is modular
 
@@ -97,24 +95,26 @@ drawn by `hud_solids::stands` as a solid of its form.
   what stands in its room refuses it, `what_stands_in_its_room_refuses_it`, as do the sea and a slope, said once all is told,
   `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`.
 - The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`; a face turned away is not drawn and the far come first,
-  `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`.
+  `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as
+  the block does, `the_picture_sees_as_the_block_does`; a tree by its model where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
 - A frame at the controls, hovering then flying, the land read, asks for no memory: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so
 
 In the frame, not the screens: egui cannot cut to the glass nor be hidden by the cockpit, and asks for memory each frame. Marks laid on the CPU: the frame's
-eye is known there to the bit, a mark keeps its width in pixels; the hologram's faces too, sorted, until its trees are their own models (asked).
+eye is known there to the bit, a mark keeps its width in pixels; the hologram's ground too, sorted. What stands on it in a picture with a depth: the trees'
+models are on the card already, and thousands of corners each.
 
 ## Cost
 
-Some 400 to 500 marks a frame, 2,500 hovering (the block and the solids), of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block;
-the letters' picture 1,024 px wide, as high as its five sizes ask, made again only as the window's or the view's width changes. The reader of the land,
-some 6 MB, made the first time it hovers or flies; the relief's slots, 100 KB. In `desk/tests/hud.rs` beside other work: 0.17 to 0.45 ms a frame in flight;
-hovering 0.35 to 0.9, of it the hologram 0.3 (its block 0.1, what stands 0.1, laying them far first 0.07).
+Some 400 to 500 marks a frame, 1,600 hovering, of room for 8,192 (512 KB, kept), the glass's outline (128 corners) and its block; the letters' picture 1,024
+px wide, as high as its five sizes ask, made again as the window's or the view's width changes. The reader of the land, some 6 MB, made the first time it
+hovers or flies; the relief's slots, 100 KB; the hologram's picture, some 600 by 400 px (2 MB), its flat corners 1 MB. In `desk/tests/hud.rs`, its middle
+frames: 0.2 to 0.3 ms in flight; hovering 0.3 low, 0.43 at 31 m (34 and 32 trees by their models); its pass on the card 0.08 ms low, 0.03 at 31 m.
 
 ## State
 
 Phases 1 to 3 written on 2026-12-22 (the owner: "Alright start building it!", "Start phase 2", "Start phase 3"; then the hologram in 3D, what stands and the
-landing). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up), flight and space; not yet by the
-owner in the window. Not yet: phases 4 to 7 and the polish (part 12); a slope's limit from the jumper's own rule; tall crowns flattened by the easing; the
-trees' own models in the hologram (asked); letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.
+landing; then the trees by their models). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up),
+flight and space; not yet by the owner in the window. Not yet: phases 4 to 7 and the polish (part 12); a slope's limit from the jumper's own rule; far
+trees' crowns flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.

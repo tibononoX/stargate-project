@@ -11,8 +11,8 @@ use crate::hud_stands::{Form, LONG, Stands, TALL, WIDE};
 /// How many sides a round solid has.
 const SIDES: usize = 6;
 /// Their colours, before they are lit, and how much of them: what stands, what stands in the jumper's room, the gate and the jumper.
-const THING: ([f32; 3], f32) = ([0.52, 0.8, 0.88], 0.92);
-const IN_ROOM: ([f32; 3], f32) = (AMBER, 0.95);
+pub const THING: ([f32; 3], f32) = ([0.52, 0.8, 0.88], 0.92);
+pub const IN_ROOM: ([f32; 3], f32) = (AMBER, 0.95);
 const GILT: ([f32; 3], f32) = (GOLD, 0.95);
 /// A crown so much taller than wide is a cone.
 const SPIRE: f64 = 2.2;
@@ -165,7 +165,7 @@ mod tests {
             jumper(&mut Sink::new(&mut p, &mut kept, &v));
             let jumper = across(&p);
             p.begin(1.0);
-            let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * WIDE, high: 2.0 }, what: "ROCKS", drawn: true };
+            let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * WIDE, high: 2.0 }, what: "ROCKS", drawn: true, tree: None };
             stands(&mut Sink::new(&mut p, &mut kept, &v), &Relief::default(), (&dome, false));
             let rock = across(&p);
             assert!(jumper > 0.0 && (jumper / rock - 1.0).abs() < 0.12, "the jumper {jumper} px across, a dome as wide {rock} px at a radius of {radius}");
@@ -181,7 +181,7 @@ mod tests {
         let (mut p, mut kept) = (Painter::default(), Kept::default());
         let mut faces = |form: Form| {
             p.begin(1.0);
-            let st = Stands { at: [3.0, -6.0], foot: 0.0, form, what: "TREES", drawn: true };
+            let st = Stands { at: [3.0, -6.0], foot: 0.0, form, what: "TREES", drawn: true, tree: None };
             stands(&mut Sink::new(&mut p, &mut kept, &v), &Relief::default(), (&st, false));
             p.marks.len()
         };
