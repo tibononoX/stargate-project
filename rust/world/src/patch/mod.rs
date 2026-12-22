@@ -48,6 +48,8 @@ pub struct Globe {
     /// tile is made, and as one goes to it): the rules worked out here (what stands, the ground one is on) go by it as the card's do, their near
     /// land as ragged as the far land's (world/rules/fromHigh.wgsl `nearWay_`). All else of it never changes.
     pub from_high: AtomicBool,
+    /// The far land coloured by its levels (the sky's `tinted`, the same).
+    pub tinted: AtomicBool,
 }
 
 impl Globe {
@@ -64,6 +66,7 @@ impl Globe {
             relief: core::array::from_fn(|i| scaled(RELIEF_TURN + i, if i < SIZES.len() { SIZES[i] } else { CRATER_CELLS[i - SIZES.len()] })),
             looks: core::array::from_fn(|i| scaled(LOOK_TURN + i, LOOKS[i])),
             from_high: AtomicBool::new(true),
+            tinted: AtomicBool::new(false),
         }
     }
     pub fn to_map(&self, d: V3) -> V3 {
@@ -79,7 +82,7 @@ impl Globe {
     }
     /// A frame of the rules worked out here told its look as the card's frames are (`u_globe`'s fourth, 2 more).
     pub fn look(&self, f: &mut Frame) {
-        f.u_globe.w = if self.from_high.load(Ordering::Relaxed) { 2.0 } else { 0.0 };
+        f.u_globe.w = if self.from_high.load(Ordering::Relaxed) { 2.0 + if self.tinted.load(Ordering::Relaxed) { 8.0 } else { 0.0 } } else { 0.0 };
     }
     /// What is the whole world's, whatever the patch.
     pub fn give(&self, f: &mut Frame) {

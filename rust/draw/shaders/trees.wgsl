@@ -18,6 +18,7 @@ struct Corner {
   @location(5) a_how: vec4f,
   @location(6) a_how2: vec4f,
   @location(7) which: u32,
+  @location(9) bend: vec4f,
 }
 struct Leafed {
   @invariant @builtin(position) at: vec4f,
@@ -33,4 +34,27 @@ struct Leafed {
   @location(9) v_air: vec4f,
   @location(10) v_shine: vec4f,
   @location(11) @interpolate(flat) which: u32,
+}
+
+// A point of a tree as it grew bent (docs/seeded-trees-plan/10, the Rust game's own; draw::trees `BEND`): `foot` where it stands, `b` its tip's
+// offset along x and z over its height, the way its wind blows to (whole degrees) and how much its windward side is shorn (under 1) as one number,
+// its height. It leans from its foot, curving more toward its top (its offset as 0.35 u + 0.65 u² of the tip's, u its height's share there), a
+// little lower as it leans; its side to the wind drawn in toward its trunk, the higher the more. Upright where it has none.
+fn bent_(at: vec3f, foot: vec3f, b: vec4f) -> vec3f {
+  if (b.w <= 0.0) {
+    return at;
+  }
+  var p: vec3f = at - foot;
+  let u: f32 = clamp(p.y / b.w, 0.0, 1.3);
+  let shorn: f32 = fract(b.z);
+  if (shorn > 0.0) {
+    let a: f32 = radians(floor(b.z));
+    let lee: vec2f = vec2f(cos(a), sin(a));
+    // (Its windward side, against its wind, drawn in.)
+    let windward: f32 = max(0.0, dot(p.xz, -lee));
+    let k: f32 = windward * shorn * smoothstep(0.15, 0.6, u);
+    p = vec3f(p.x + lee.x * k, p.y, p.z + lee.y * k);
+  }
+  let off: vec2f = b.xy * b.w * (0.35 * u + 0.65 * u * u);
+  return foot + vec3f(p.x + off.x, p.y / sqrt(1.0 + dot(b.xy, b.xy)), p.z + off.y);
 }

@@ -14,9 +14,9 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 
 Its reader is the far land's: `fromHigh.wgsl` `bakedGround`, `farGround` (`litGround` asks for it in the place of `groundAt`: `tools/today/lean.mjs`).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `85757768`
+Door sum: `ab89cb3a`
 
 ## In and out
 

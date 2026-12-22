@@ -103,6 +103,10 @@ pub struct Sky {
     /// The look from high up as the plan's part 11 has it, where it is not today's: the game's own since 2026-12-21 (the owner); off, today's
     /// (`--old-look`, and the tests against today's).
     pub from_high: bool,
+    /// The far land coloured by where each pixel of it comes from, which map level or baked page (the owner, 2026-12-22: "have colored lods to
+    /// differenciate"; the developer's panel, F4, or `--levels`; `fromHigh.wgsl` `levelsTinted`): told the card as `u_globe.w` raised by 8 more, from
+    /// high up alone. The globe's own the same (`patch::Globe::tinted`).
+    pub tinted: bool,
     /// Its star's light there, by colour, the Sun's from Earth 1.
     pub star: V3,
     star_color: V3,
@@ -180,6 +184,7 @@ impl Sky {
             refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
             exposure: sky_exposure(&earthly) * EXPOSED,
             from_high: true,
+            tinted: false,
             star: hue.map(|c| c * env.star.insolation),
             star_color: hue,
             reflects: reflected(&p.mapped.map, env, &colors, air),

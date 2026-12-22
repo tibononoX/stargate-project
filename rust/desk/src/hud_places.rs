@@ -1,0 +1,403 @@
+//! The land's places and the destinations, on the HUD in every mode (rust/docs/systems/the-jumpers-hud-places.md, phase 5; the second round's
+//! `place`, `brackets` and `dock` in docs/jumper-plan/14-hud/edge.html). Places from the planet's making, found once a world on its map (its lakes, its
+//! volcanoes and craters, its mountains, its great rivers' mouths), each with one fact of its own numbers: far from where one looks a bare cyan diamond,
+//! near the view's middle its name and its fact; big ones seen from farther, as one climbs. Destinations, gold, never folded: the gate, and in space its
+//! world's moons and the system's planets, bracketed where they are, how far and how soon; out of sight, docked on the glass's edge.
+use core::fmt::Write;
+
+use rules::bodies::Role;
+use sim::space::{Body, Which as Key};
+use world::map::volcanoes::{Kind, State};
+use world::moment::Under;
+use world::worlds::{Placed, Which};
+
+use crate::hud_dock::{Glass, dock};
+use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
+use crate::hud_space::{From, time};
+
+/// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
+const NEAR: f64 = 400_000.0;
+const SEEN_BY_SIZE: f64 = 40.0;
+/// Within so far of the view's middle (radians), a place opens: its name and its fact; so many at most.
+const OPENS: f64 = 0.21;
+const OPEN: usize = 3;
+/// So many places considered a frame at most, the nearest the view's middle first.
+const MOST: usize = 24;
+/// A river's mouth is a place where so much flows at least, m³/s; mountains, where the map's cell stands so high (m over the sea) and is so mountainous.
+const GREAT_RIVER: f32 = 5_000.0;
+const MOUNTAINS: f32 = 2_500.0;
+const RUGGED: f32 = 0.5;
+/// A volcano is a place from so high (m), or burning; a crater or a caldera from so wide (km).
+const BIG_VOLCANO: f64 = 2_000.0;
+const BIG_CRATER: f64 = 15.0;
+/// A lake is a place from so wide, km².
+const LAKE: f64 = 100.0;
+/// Closing on a destination faster than this, m/s, how soon is said; within this, s.
+const CLOSING: f64 = 1.0;
+const SOON: f64 = 3_600.0;
+
+/// A place of the land: its way from the planet's middle (the land's frame), how high (m over the gate's ground), what it is, its one fact, how big
+/// (km).
+#[derive(Clone, Copy)]
+pub struct Place {
+    pub way: [f64; 3],
+    pub high: f64,
+    pub what: &'static str,
+    pub fact: Words,
+    pub size: f64,
+}
+
+/// What it keeps from frame to frame: the world its places are of, its places, its system's bodies' names, the places seen this frame.
+#[derive(Default)]
+pub struct Places {
+    of: Option<Which>,
+    pub list: Vec<Place>,
+    names: Vec<String>,
+    seen: Vec<(f64, usize, [f64; 2])>,
+}
+
+/// What it is laid on this frame: the eye (`From`), the glass, the box the figures take (kept clear), the mode's being space, where the gate is (its way
+/// from the planet's middle), the sky's bodies, how fast it goes (on the chart's axes at the eye).
+pub struct Here<'a> {
+    pub from: &'a From<'a>,
+    pub glass: &'a Glass<'a>,
+    pub figures: Option<[f64; 4]>,
+    pub space: bool,
+    pub gate: [f64; 3],
+    pub bodies: &'a [Body],
+    pub going: Option<[f64; 3]>,
+    /// The body kept as the target (a display's row picked): marked even where it is not seen.
+    pub kept: Option<u32>,
+}
+
+impl Places {
+    /// Its world's places found anew, where its world has changed: once a world.
+    pub fn of(&mut self, place: &Placed, under: &Under, bodies: &rules::bodies::SystemBodies) {
+        let which = place.mapped.facts.which;
+        if self.of == Some(which) {
+            return;
+        }
+        self.of = Some(which);
+        self.list.clear();
+        found(place, under, &mut self.list);
+        self.names = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
+        self.seen = Vec::with_capacity(MOST);
+    }
+
+    /// The places and the destinations this frame.
+    pub fn lay(&mut self, p: &mut Painter, h: &Here<'_>) {
+        self.places(p, h);
+        // (Those seen through the glass first, so that the docks keep clear of their words.)
+        for docked in [false, true] {
+            if is_docked(h, h.gate) == docked {
+                destination(p, h, h.gate, ("Stargate", 0.0));
+            }
+            if !h.space {
+                continue;
+            }
+            for b in h.bodies.iter().filter(|b| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_))) {
+                let name = b.id.and_then(|i| self.names.get(i as usize)).map_or("", String::as_str);
+                // (A planet of the system marked only where it is seen; its own moons and the giant always.)
+                let always = !matches!(b.key, Key::Planet(_)) || b.id.is_some() && b.id == h.kept;
+                if (always || on_glass(h, b.at)) && is_docked(h, b.at) == docked {
+                    destination(p, h, b.at, (name, b.radius));
+                }
+            }
+        }
+    }
+
+    /// A body's name, as the star map says it.
+    pub fn name_of(&self, id: u32) -> &str {
+        self.names.get(id as usize).map_or("", String::as_str)
+    }
+
+    fn places(&mut self, p: &mut Painter, h: &Here<'_>) {
+        let (lens, u) = (h.glass.lens, p.unit);
+        self.seen.clear();
+        let r = h.from.radius;
+        // (First by the angle round the planet alone, cheap: none past the horizon, nor farther than it is seen from.)
+        let up = h.from.at.up;
+        let horizon = (r / (r + h.from.at.y.max(0.0) + 9_000.0)).acos() + 0.02;
+        for (k, q) in self.list.iter().enumerate() {
+            let reach = (NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) / r).min(horizon);
+            if dot(q.way, up) < reach.cos() {
+                continue;
+            }
+            let at = scale(q.way, r + q.high);
+            let Some(e) = h.from.seen(at) else { continue };
+            let far = length(e);
+            if far > NEAR && far > SEEN_BY_SIZE * q.size * 1000.0 {
+                continue;
+            }
+            let t = lens.turned(e);
+            let Some(w) = lens.on_window(t).filter(|w| h.glass.through(*w)) else { continue };
+            let off = (t[0].hypot(t[1]) / t[2].max(1e-9)).atan();
+            if self.seen.len() < MOST {
+                self.seen.push((off, k, w));
+            } else if let Some(worst) = self.seen.iter_mut().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|s| s.0 > off) {
+                *worst = (off, k, w);
+            }
+        }
+        self.seen.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let mut opened = 0;
+        for &(off, k, w) in &self.seen {
+            let q = &self.list[k];
+            let open = off < OPENS && opened < OPEN && h.figures.is_none_or(|f| !(w[0] > f[0] - 160.0 * u && w[0] < f[2] && w[1] > f[1] && w[1] < f[3] + 50.0 * u));
+            mark(p, w, open.then_some((q.what, q.fact.as_str())));
+            opened += usize::from(open);
+        }
+    }
+}
+
+/// A place's mark: a diamond, cyan; opened, a stalk up from it, its name over its fact.
+fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
+    let u = p.unit;
+    let d = 5.0 * u;
+    let pen = Pen::of(CYAN, if said.is_some() { 1.0 } else { 0.65 }, 1.6);
+    p.path(&[[w[0], w[1] - d], [w[0] + d, w[1]], [w[0], w[1] + d], [w[0] - d, w[1]]], &pen, true);
+    let Some((what, fact)) = said else { return };
+    let top = if fact.is_empty() { 26.0 } else { 44.0 };
+    p.line([w[0], w[1] - 6.0 * u], [w[0], w[1] - top * u], &Pen::of(CYAN, 1.0, 1.1));
+    let name_y = w[1] - (if fact.is_empty() { 18.0 } else { 33.0 }) * u;
+    p.word([w[0] + 7.0 * u, name_y], what, &Ink { size: 2, colour: WHITE, alpha: 1.0, spacing: 0.0 }, Align::Start);
+    if !fact.is_empty() {
+        p.word([w[0] + 7.0 * u, w[1] - 15.0 * u], fact, &Ink { size: 3, colour: CYAN, alpha: 1.0, spacing: 0.0 }, Align::Start);
+    }
+}
+
+/// Whether a destination (its place from the planet's middle) is out of sight through the glass, to be docked.
+fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
+    let lens = h.glass.lens;
+    lens.on_window(lens.turned(h.from.way(at))).filter(|w| h.glass.through(*w)).is_none()
+}
+
+/// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
+/// (to its ground) and, closing on it, how soon; else docked on the glass's edge, the same said.
+pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
+    let (lens, u) = (h.glass.lens, p.unit);
+    let e = h.from.way(at);
+    let far = (length(e) - radius).max(0.0);
+    let mut said = Words::default();
+    distance(far, &mut said);
+    if let Some(v) = h.going {
+        let closing = dot(v, e) / length(e).max(1e-9);
+        if closing > CLOSING && far / closing < SOON {
+            let _ = write!(said, " · ");
+            time(far / closing, &mut said);
+        }
+    }
+    let t = lens.turned(e);
+    match lens.on_window(t).filter(|w| h.glass.through(*w)) {
+        Some(w) => {
+            // (As wide as it is seen, at least so wide.)
+            let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
+            let r = (seen / u + 6.0).max(13.0);
+            h.glass.take([w[0] + 40.0 * u, w[1]]);
+            brackets(p, w, r);
+            let x = w[0] + (r + 9.0) * u;
+            p.word([x, w[1] - 4.0 * u], name, &Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Align::Start);
+            p.word([x, w[1] + 14.0 * u], said.as_str(), &Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 }, Align::Start);
+        }
+        None => {
+            if let Some(d) = h.glass.docked(t, u) {
+                dock(p, d, GOLD, (name, Some(said.as_str())));
+            }
+        }
+    }
+}
+/// Whether a place (from the planet's middle) is seen through the glass.
+fn on_glass(h: &Here<'_>, at: [f64; 3]) -> bool {
+    let lens = h.glass.lens;
+    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.through(w))
+}
+/// Four corners about a place, so far (points), gold.
+fn brackets(p: &mut Painter, w: [f64; 2], r: f64) {
+    let u = p.unit;
+    let pen = Pen::of(GOLD, 1.0, 2.0);
+    for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let corner = [w[0] + a * r * u, w[1] + b * r * u];
+        p.path(&[[corner[0], corner[1] - b * 6.0 * u], corner, [corner[0] - a * 6.0 * u, corner[1]]], &pen, false);
+    }
+}
+
+/// Its world's places, from its map: its lakes, its volcanoes and craters, its mountains, its great rivers' mouths.
+fn found(place: &Placed, under: &Under, list: &mut Vec<Place>) {
+    let (map, plan) = (&place.mapped.map, &place.mapped.plan);
+    let (size, km) = (map.size, map.radius_km);
+    let way_of = |c: usize| {
+        let (face, j, i) = (c / (size * size), (c / size) % size, c % size);
+        world::map::ways::face_way(face, (i as f64 + 0.5) / size as f64, (j as f64 + 0.5) / size as f64)
+    };
+    let mut put = |on_map: [f64; 3], what: &'static str, fact: Words, size: f64, high: Option<f64>| {
+        let way = place.globe.from_map(on_map);
+        list.push(Place { way, high: high.unwrap_or_else(|| under.coarse(way)), what, fact, size });
+    };
+    let sea = under.sea().unwrap_or(0.0);
+    for lake in plan.water.lakes.iter().filter(|l| l.area >= LAKE && !l.plain) {
+        let mut m = [0.0; 3];
+        for &c in &lake.cells {
+            let w = way_of(c as usize);
+            m = [m[0] + w[0], m[1] + w[1], m[2] + w[2]];
+        }
+        let what = if lake.flat {
+            "Salt flat"
+        } else if lake.frozen {
+            "Frozen lake"
+        } else if lake.closed {
+            "Salt lake"
+        } else {
+            "Lake"
+        };
+        let mut fact = Words::default();
+        grouped(&mut fact, lake.area);
+        let _ = write!(fact, " km²");
+        put(scale(m, 1.0 / length(m).max(1e-9)), what, fact, lake.area.sqrt(), Some(sea + lake.level));
+    }
+    for v in plan.volcanoes.iter().chain(&plan.craters) {
+        let (what, crater) = match v.kind {
+            Kind::Seamount => continue,
+            Kind::Impact => ("Crater", true),
+            Kind::Basin => ("Basin", true),
+            Kind::Caldera => ("Caldera", false),
+            Kind::Shield | Kind::Giant | Kind::Swell | Kind::Strato | Kind::Patera => ("Volcano", false),
+        };
+        // (How wide: its crater, where it has one; else its foot.)
+        let wide = if v.crater > 0.0 { v.crater } else { v.wide } * km;
+        // (Only the great ones: a volcano so high, or burning; a crater or a caldera so wide.)
+        if if crater || v.kind == Kind::Caldera { wide < BIG_CRATER } else { v.high < BIG_VOLCANO && v.state != State::Active } {
+            continue;
+        }
+        let mut fact = Words::default();
+        if crater || v.kind == Kind::Caldera {
+            grouped(&mut fact, wide);
+            let _ = write!(fact, " km wide");
+        } else {
+            let state = match v.state {
+                State::Active => "active",
+                State::Dormant => "dormant",
+                State::Extinct => "extinct",
+            };
+            let _ = write!(fact, "{state} · ");
+            grouped(&mut fact, v.high);
+            let _ = write!(fact, " m");
+        }
+        put(v.at, what, fact, wide.max(1.0), None);
+    }
+    let w = &plan.water;
+    for c in 0..map.cells.len() / 4 {
+        let (high, rugged) = (map.cells[c * 4], map.cells[c * 4 + 3]);
+        // (Mountains: a cell higher than those round it on its face, high and rugged.)
+        if high > MOUNTAINS && rugged > RUGGED && highest_round(&map.cells, size, c) {
+            let mut fact = Words::default();
+            grouped(&mut fact, f64::from(high));
+            let _ = write!(fact, " m");
+            put(way_of(c), "Mountains", fact, km * 1.5 / size as f64, None);
+        }
+        // (A great river's mouth: where its water goes to the sea from the land.)
+        if w.down.get(c) == Some(&-1) && !w.is_ocean(c) && w.closed.get(c) == Some(&0) && w.flow.get(c).is_some_and(|f| *f >= GREAT_RIVER) {
+            let mut fact = Words::default();
+            grouped(&mut fact, f64::from(w.flow[c]));
+            let _ = write!(fact, " m³/s");
+            put(way_of(c), "River mouth", fact, f64::from(w.flow[c]).sqrt(), None);
+        }
+    }
+}
+/// Whether a cell stands higher than the eight round it on its face (one on its face's edge is not said).
+fn highest_round(cells: &[f32], size: usize, c: usize) -> bool {
+    let (face, j, i) = (c / (size * size), (c / size) % size, c % size);
+    if i == 0 || j == 0 || i + 1 >= size || j + 1 >= size {
+        return false;
+    }
+    let h = cells[c * 4];
+    (0..3).all(|dj| (0..3).all(|di| (di == 1 && dj == 1) || cells[((face * size + j + dj - 1) * size + i + di - 1) * 4] < h))
+}
+/// A body's name, as the star map says it: a real one's; else by its order, a moon by what it goes round.
+fn name(b: &rules::bodies::SystemBodies, i: usize) -> String {
+    let x = &b.bodies[i];
+    if let Some(n) = x.name {
+        return n.into();
+    }
+    match x.role {
+        Role::Star => "The star".into(),
+        Role::Planet => format!("Planet {}", x.order),
+        Role::Moon => {
+            let up = x.parent.as_ref().and_then(|p| b.bodies.iter().position(|y| y.id == *p));
+            let roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+            let n = roman.get(x.order.wrapping_sub(1)).map_or_else(|| x.order.to_string(), |s| (*s).to_string());
+            match up {
+                Some(u) if !b.bodies[u].gate => format!("{} {n}", name(b, u)),
+                _ => format!("Moon {n}"),
+            }
+        }
+    }
+}
+/// A distance as the HUD says it (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, then km with a tenth, then whole km, then
+/// light-seconds and light-years (`hud_painter::light`).
+pub fn distance(m: f64, w: &mut Words) {
+    let mut lit = Words::default();
+    let _ = if m < 1_000.0 {
+        write!(w, "{m:.0} m")
+    } else if m < 100_000.0 {
+        write!(w, "{:.1} km", m / 1000.0)
+    } else if let Some(unit) = crate::hud_painter::light(m, &mut lit) {
+        write!(w, "{} {unit}", lit.as_str())
+    } else {
+        grouped(w, m / 1000.0);
+        write!(w, " km")
+    };
+}
+/// A whole number with its thousands parted by commas.
+fn grouped(w: &mut Words, v: f64) {
+    let n = v.round().max(0.0) as u64;
+    let (a, b, c) = (n / 1_000_000, (n / 1000) % 1000, n % 1000);
+    let _ = if a > 0 {
+        write!(w, "{a},{b:03},{c:03}")
+    } else if b > 0 {
+        write!(w, "{b},{c:03}")
+    } else {
+        write!(w, "{c}")
+    };
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn scale(a: [f64; 3], k: f64) -> [f64; 3] {
+    [a[0] * k, a[1] * k, a[2] * k]
+}
+fn length(a: [f64; 3]) -> f64 {
+    dot(a, a).sqrt()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_number_is_parted_by_thousands() {
+        let said = |v: f64| {
+            let mut w = Words::default();
+            grouped(&mut w, v);
+            w.as_str().to_string()
+        };
+        assert_eq!([said(7.4), said(2_394.0), said(1_250_400.0)], ["7", "2,394", "1,250,400"]);
+        let far = |m: f64| {
+            let mut w = Words::default();
+            distance(m, &mut w);
+            w.as_str().to_string()
+        };
+        assert_eq!([far(11.2), far(2_640.0), far(113_812_000.0), far(3.97e12)], ["11 m", "2.6 km", "113,812 km", "13,242 ls"]);
+    }
+
+    /// A cell higher than all eight round it is the highest round; one with a higher neighbour, or on its face's edge, is not.
+    #[test]
+    fn mountains_are_the_highest_cell_round() {
+        let size = 4;
+        let mut cells = vec![0.0f32; 6 * size * size * 4];
+        let c = (size + 1) * size + 2;
+        cells[c * 4] = 2_000.0;
+        assert!(highest_round(&cells, size, c));
+        cells[(c + 1) * 4] = 2_500.0;
+        assert!(!highest_round(&cells, size, c) && !highest_round(&cells, size, 0));
+    }
+}

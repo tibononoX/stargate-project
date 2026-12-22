@@ -15,7 +15,7 @@ struct Hud {
 }
 @group(3) @binding(110) var<uniform> hud: Hud;
 // A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture) and
-// its dark edge's strength.
+// how strong the light round it is.
 @group(3) @binding(111) var<storage, read> hudMarks: array<vec4f>;
 @group(3) @binding(112) var<storage, read> hudGlass: array<vec2f>;
 @group(3) @binding(113) var u_hudLetters: texture_2d<f32>;

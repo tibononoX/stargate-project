@@ -12,7 +12,7 @@ use super::wood::Wood;
 use super::{Level, Mesh, STRIDE, limb, mat};
 use crate::age::Age;
 use crate::grow::aged::whole;
-use crate::grow::one::grown;
+use crate::grow::one::grown_in;
 use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
 use crate::species::{Matter, Whole};
 
@@ -46,7 +46,11 @@ pub struct Made {
 }
 /// One tree of a species, by its own number, at an age: grown, then meshed.
 pub fn made(species: &Whole, tree: u32, age: Age) -> Made {
-    let g = grown(species, tree, age);
+    made_in(species, tree, age, 0.0)
+}
+/// The same on a world of so much gravity (g), as the game makes it: its boughs sag (`grow::sag`); none at 0, as today's.
+pub fn made_in(species: &Whole, tree: u32, age: Age, gravity: f64) -> Made {
+    let g = grown_in(species, tree, age, gravity);
     let salt = f64::from(species.seed) * 31.0 + f64::from(tree);
     let t = &g.tree;
     Made { tree: tree_from(t, &species.at(age).matter, salt, age), tries: g.tries, tall: t.top, foot: t.joints[0].r, perch: t.perch, end: t.end }
@@ -110,33 +114,39 @@ fn props(m: &mut Mesh, t: &Skeleton, r: &mut Stream, mid: bool) {
         }
     }
     if p.planks > 0.4 {
-        planks(m, p.planks, foot, a0, r, mid);
+        planks(m, (p.planks, foot, &at), a0, r, mid);
     }
 }
-fn planks(m: &mut Mesh, planks: f64, foot: f64, a0: f64, r: &mut Stream, mid: bool) {
+/// Its plank roots round its trunk, whose middle at a height `at` tells (a trunk stands off its model's middle, or leans: the walls stood round
+/// that middle met beside it, two of them a pointed cone, the owner, 2026-12-22).
+fn planks(m: &mut Mesh, (planks, foot, at): (f64, f64, &dyn Fn(f64) -> V3), a0: f64, r: &mut Stream, mid: bool) {
     let n = 4.0 + (2.0 * r.share()).floor();
     let mut k = 0.0;
     while k < n {
-        // (Deep enough to stand on a slope. A wall: its top edge falls from the trunk in a hollow curve, its two faces as far apart as it is thick.)
+        // (Deep enough to stand on a slope. A wall: its top edge falls from the trunk in a full hollow curve, a wedge, thick where it meets its
+        // trunk, thin at its far end. Not today's, a thin board as high as 7.5 m whose top fell steeply: seen face-on, two of them read as a second
+        // spiky trunk (the owner, 2026-12-22: "their trunk's base is doubled and spiky"; "reshape the plank roots in Rust"). Some 4.5 m high at
+        // the most, as most jungle giants' are.)
         let big = 0.55 + 0.45 * 0f64.max(cos((ROUND * k) / n)) + 0.2 * (r.share() - 0.5);
-        let high = planks * big;
-        let far = (0.62 * high + 2.0 * foot) * (0.65 + 0.7 * r.share());
-        let thick = 0.035 + 0.03 * 2f64.min(foot);
-        let steps = if mid { 3.0 } else { 7.0 };
+        let high = 0.6 * planks * big;
+        let far = (0.8 * high + 2.0 * foot) * (0.65 + 0.7 * r.share());
+        let (root, tip) = (0.16 * foot, 0.025 + 0.01 * 2f64.min(foot));
+        let steps = if mid { 4.0 } else { 8.0 };
         let a = a0 + (ROUND * k) / n + 0.4 * (r.share() - 0.5);
         let wind = 0.9 * (r.share() - 0.5);
         // (top, low, side)
         let edge = |i: f64| -> [V3; 3] {
             let u = i / steps;
             let b = a + wind * u * u;
-            let x = 0.5 * foot + (far - 0.5 * foot) * u;
-            let c = [cos(b) * x, 0.0, sin(b) * x];
-            [[c[0], high * power(1.0 - u, 3.1) + 0.16 * (1.0 - u) + 0.02, c[2]], [c[0], -0.3 - 0.45 * x, c[2]], [-sin(b), 0.0, cos(b)]]
+            let x = 0.6 * foot + (far - 0.6 * foot) * u;
+            let (top, low) = (high * power(1.0 - u, 1.7) + 0.12 * (1.0 - u) + 0.02, -0.3 - 0.45 * x);
+            let (o, f) = (at(top), at(0.0));
+            [[o[0] + cos(b) * x, top, o[2] + sin(b) * x], [f[0] + cos(b) * x, low, f[2] + sin(b) * x], [-sin(b), 0.0, cos(b)]]
         };
         let mut i = 0.0;
         while i < steps {
             let ([p_top, p_low, p_side], [q_top, q_low, q_side]) = (edge(i), edge(i + 1.0));
-            let w = |i1: f64| thick * (1.0 - (0.45 * i1) / steps);
+            let w = |i1: f64| tip + (root - tip) * power(1.0 - i1 / steps, 1.6);
             let put = |v: V3, s: V3, k1: f64| add(v, mul(s, k1));
             let run = unit(sub(q_top, p_top));
             let (run, up, none) = (if run[1] < 0.0 { mul(run, -1.0) } else { run }, [0.0, 1.0, 0.0], [[0.0, 0.0]; 4]);

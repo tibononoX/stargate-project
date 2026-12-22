@@ -27,7 +27,10 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its power, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode from 7 m up (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F11; Escape.";
+F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; F11; Escape.";
+/// What F4's colours tell (fromHigh.wgsl `levelsTinted`).
+const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
+baked, the page that gives most: violet the first level's squares, blue the second's, cyan their quarters, white their sixteenths";
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
@@ -173,6 +176,7 @@ impl Running {
             screened.loading(None);
             f.settle_anew();
             f.look_from_high(!o.told.old_look, &screen.card, &s);
+            f.tint_levels(o.told.levels);
             f.over.suns.every = o.told.suns_timed;
             if o.told.keep.is_some() {
                 f.keep();
@@ -381,7 +385,13 @@ impl Running {
             h.pointer.at = Some(self.caught.at);
             h.frees_mouse()
         });
-        self.caught.keep(&self.window, a.holds || dhd);
+        // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
+        let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
+        self.caught.keep(&self.window, a.holds || dhd || cursor);
+        if let Some(f) = &mut self.flown {
+            let s = self.window.inner_size();
+            f.hud_pointer(cursor.then(|| [self.caught.at[0] * f64::from(s.width), self.caught.at[1] * f64::from(s.height)]));
+        }
         self.fly.looking = self.caught.on;
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
@@ -458,6 +468,13 @@ impl Running {
             KeyCode::PageDown => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::F9 => s.card.lose(),
+            KeyCode::F4 => {
+                if let Some(f) = &mut self.flown {
+                    let on = !f.levels_tinted();
+                    f.tint_levels(on);
+                    println!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" });
+                }
+            }
             KeyCode::F7 => {
                 if let Some(scene) = &mut self.scene {
                     println!("edges smoothed {}", scene.smoothing().turned());

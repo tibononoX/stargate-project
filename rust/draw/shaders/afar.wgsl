@@ -15,6 +15,7 @@ struct Far {
   @location(5) a_how: vec4f,
   @location(6) a_ground: vec4f,
   @location(7) which: u32,
+  @location(9) bend: vec4f,
   @builtin(vertex_index) corner: u32,
 }
 struct Sided {
@@ -53,4 +54,9 @@ fn turnedOn_(ground: vec4f, moved: vec4f) -> vec4f {
 fn fallen_(place: vec4f) -> vec4f {
   let by: vec2f = place.xz - fr.u_eyeAt.xz;
   return vec4f(place.x, place.y - dot(by, by) / world_.twiceR_, place.z, place.w);
+}
+
+// A far tree's foot moved as its bent crown is, its picture leaning as a whole (it can be moved, not bent): `b` its bend (draw::trees `BEND`).
+fn bentFoot_(place: vec4f, b: vec4f) -> vec4f {
+  return vec4f(place.x + 0.45 * b.x * b.w, place.y, place.z + 0.45 * b.y * b.w, place.w);
 }

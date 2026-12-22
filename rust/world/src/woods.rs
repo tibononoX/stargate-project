@@ -134,6 +134,22 @@ impl Standing {
     }
 }
 
+/// The slope a tree that lies is laid by (today's `trees/lay.ts` `leanOn`, its numbers): `g` its foot's, m a metre along x and z; its foot at `at`
+/// on the chart, its wood reaching `end` from it; `high`, the ground's height at a place of the chart. Along its trunk it rests on its two ends, or
+/// on a hump between them (more than 0.1 m over the line between); across it, its foot's slope. None where the ground is not known there.
+pub fn lean_on(mut high: impl FnMut(f64, f64) -> Option<f64>, g: [f64; 2], [x, z]: [f64; 2], end: [f64; 2]) -> Option<[f64; 2]> {
+    let far = end[0].hypot(end[1]);
+    if far < 0.5 {
+        return Some(g);
+    }
+    let d = [end[0] / far, end[1] / far];
+    let foot = high(x, z)?;
+    let up = (high(x + end[0], z + end[1])? - foot) / far;
+    let hump = high(x + end[0] / 2.0, z + end[1] / 2.0)? - foot - up * far / 2.0;
+    let along = up + 2.0 * (hump - 0.1).max(0.0) / far - (g[0] * d[0] + g[1] * d[1]);
+    Some([g[0] + d[0] * along, g[1] + d[1] * along])
+}
+
 /// The trees of the tiles round an eye, kept as the eye goes.
 pub struct Woods {
     ground: Ground,
@@ -297,6 +313,30 @@ impl Woods {
     pub fn held(&self) -> (usize, Option<Tile>) {
         (self.held.len(), self.held.last().map(|h| h.0))
     }
+    /// How a tree that lies is laid, its wood reaching `end` from its foot on the chart: the ground's slope, but along its trunk from end to end, over
+    /// any hump between (`lean_on`); none while the land there is not at hand, or not at its finest yet (its foot 0.3 m off it, as today's
+    /// `forest.ts` `leanAt`): its foot's slope meanwhile. Those `lie` of one tile `t`, whose squares are read once, each with its end.
+    pub fn lying(&mut self, p: &Placed, chart: &Chart, t: Tile, lie: &[(Standing, [f64; 2])]) -> Vec<Option<[f64; 2]>> {
+        let squares = self.squares(p, t);
+        let ground = &mut self.ground;
+        let mut high = |x: f64, z: f64| {
+            let d = chart.way([x, z], p.globe.radius);
+            ground.hold(p, d, |k| squares.iter().find(|q| q.0 == k).map(|q| &q.1)).then(|| ground.bed(p, d))
+        };
+        lie.iter()
+            .map(|(s, end)| {
+                let (at, g) = s.on(p, chart);
+                if high(at[0], at[1]).is_none_or(|h| (h - s.foot).abs() > 0.3) {
+                    return None;
+                }
+                lean_on(&mut high, g, at, *end)
+            })
+            .collect()
+    }
+    /// Every tile kept, asked for last or not.
+    pub fn kept(&self) -> impl Iterator<Item = Tile> + '_ {
+        self.held.iter().map(|h| h.0)
+    }
     /// Those of the tiles asked for last.
     pub fn standing(&self) -> impl Iterator<Item = &Standing> {
         self.held.iter().filter(|h| self.near.contains(&h.0)).flat_map(|h| h.1.iter())
@@ -304,5 +344,30 @@ impl Woods {
     /// The same, by their tile.
     pub fn tiles(&self) -> impl Iterator<Item = (Tile, &[Standing])> {
         self.held.iter().filter(|h| self.near.contains(&h.0)).map(|h| (h.0, &h.1[..]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lean_on;
+
+    /// A log laid as today's `trees/lay.ts` `leanOn` lays it: on a plane, the plane's slope; on a hump between its ends, resting on its top; across
+    /// it, its foot's slope; none where the ground is not known.
+    #[test]
+    fn a_log_rests_on_its_ends_or_a_hump() {
+        let plane = |x: f64, z: f64| Some(0.2 * x - 0.1 * z);
+        let laid = lean_on(plane, [0.2, -0.1], [3.0, 4.0], [10.0, 0.0]).expect("known");
+        assert!((laid[0] - 0.2).abs() < 1e-12 && (laid[1] + 0.1).abs() < 1e-12, "{laid:?}");
+        // (Its foot level, a hump of 1 m halfway along x, its far end level: it rests on the hump, 2 · (1 − 0.1) / 10 up along it.)
+        let hump = |x: f64, _: f64| Some(if (x - 5.0).abs() < 1e-9 { 1.0 } else { 0.0 });
+        let laid = lean_on(hump, [0.0, 0.3], [0.0, 0.0], [10.0, 0.0]).expect("known");
+        assert!((laid[0] - 0.18).abs() < 1e-12 && (laid[1] - 0.3).abs() < 1e-12, "{laid:?}");
+        // (Its far end 2 m lower than its foot, whose own slope is level: down along it, as the land between its ends.)
+        let down = |x: f64, _: f64| Some(-0.2 * x);
+        let laid = lean_on(down, [0.0, 0.0], [0.0, 0.0], [10.0, 0.0]).expect("known");
+        assert!((laid[0] + 0.2).abs() < 1e-12, "{laid:?}");
+        // (A short one, its foot's slope; the ground unknown, none.)
+        assert_eq!(lean_on(plane, [0.5, 0.5], [0.0, 0.0], [0.3, 0.0]), Some([0.5, 0.5]));
+        assert_eq!(lean_on(|_, _| None, [0.5, 0.5], [0.0, 0.0], [10.0, 0.0]), None);
     }
 }

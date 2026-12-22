@@ -88,6 +88,14 @@ impl Made {
     pub fn enter(&mut self, id: Id<World>) -> Id<World> {
         std::mem::replace(&mut self.id, id)
     }
+    /// Its squares held whatever the eye, till told again (empty: none): a still view's, for the reference drawing (`reference.rs`).
+    pub fn pin(&mut self, keys: &[world::tiles::TileKey]) {
+        self.worlds.pin(self.id, keys);
+    }
+    /// How many of its squares may be pinned at once.
+    pub fn pin_room(&self) -> usize {
+        self.worlds.get(self.id).and_then(|w| Some(w.squares.pin_room(w.placed()?))).unwrap_or(0)
+    }
     pub fn squares(&self) -> Option<&Squares> {
         self.worlds.get(self.id).map(|w| &w.squares)
     }

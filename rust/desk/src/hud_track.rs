@@ -130,7 +130,7 @@ pub fn bent([vx, vz]: [f64; 2], w: f64, t: f64) -> ([f64; 2], [f64; 2]) {
 }
 
 /// Whether a place `p` is behind the planet's edge from the eye at `e` (both from the planet's middle, m): the line between them dips under `low`.
-fn beyond(e: [f64; 3], p: [f64; 3], low: f64) -> bool {
+pub(crate) fn beyond(e: [f64; 3], p: [f64; 3], low: f64) -> bool {
     let w = sub(p, e);
     let t = -dot(e, w) / dot(w, w).max(1e-9);
     (0.0..1.0).contains(&t) && dot(add(e, scale(w, t)), add(e, scale(w, t))) < low * low

@@ -133,6 +133,8 @@ pub struct Afar {
     pub coming_in: bool,
     /// Whether the card can bake a page in the beat it is told to (its program is there): none is baked till then, nor shown.
     pub able: bool,
+    /// None shown nor baked, whatever is held (the reference drawing, rust-plan/13 step 0: the land as the map's finest level has it, everywhere).
+    pub off: bool,
     /// How many of the squares it asked for have their room and are being made; the most pages wanted at once, before those past `PAGES` were let go.
     coming: usize,
     pub most: usize,
@@ -154,6 +156,7 @@ impl Default for Afar {
             told: false,
             coming_in: false,
             able: false,
+            off: false,
             coming: 0,
             most: 0,
         }
@@ -185,9 +188,18 @@ impl Afar {
         self.beat += 1;
         if !(p.mapped.facts.ranges && p.globe.from_high.load(Ordering::Relaxed)) {
             if self.held.iter().any(Option::is_some) {
-                *self = Afar { season: self.season, beat: self.beat, able: self.able, ..Afar::default() };
+                *self = Afar { season: self.season, beat: self.beat, able: self.able, off: self.off, ..Afar::default() };
                 self.told = true;
             }
+            return;
+        }
+        // (Off: its pixel's width told as none, so that no pixel is as wide as a page's point; nothing asked for.)
+        if self.off {
+            if self.table[PIXEL] != 0 {
+                self.table[PIXEL] = 0;
+                self.rows.push(PIXEL);
+            }
+            self.coming = 0;
             return;
         }
         let radius = p.globe.radius + p.globe.land[0];

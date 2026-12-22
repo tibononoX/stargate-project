@@ -136,6 +136,12 @@ impl Worlds {
             w.squares.also(keys);
         }
     }
+    /// Squares of a world held whatever its eyes, till told again (empty: none): a still view's, for the reference drawing (`Squares::pin`).
+    pub fn pin(&mut self, id: Id<World>, keys: &[TileKey]) {
+        if let Some(w) = self.table.get_mut(id) {
+            w.squares.pin(keys);
+        }
+    }
     /// Squares of a world wanted for its land baked for afar, till told again, the most first (`pieces::afar::Afar::asks`).
     pub fn afar(&mut self, id: Id<World>, keys: &[TileKey]) {
         if let Some(w) = self.table.get_mut(id) {

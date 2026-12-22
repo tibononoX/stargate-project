@@ -12,7 +12,7 @@ const PIECE: [Attribute; 4] = attributes![1 => Float32x4, 2 => Float32x4, 3 => F
 static PIECES: [Laid; 2] = [laid(8, Vertex, &GRID), laid(64, Instance, &PIECE)];
 // (A tree's corner as it is kept, 20 bytes; a tree standing: trees.rs.)
 const CORNER: [Attribute; 4] = attributes![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
-const STOOD: [Attribute; 4] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32];
+const STOOD: [Attribute; 5] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32, 9 => Float32x4];
 static TREES: [Laid; 2] = [laid(crate::trees::CORNER, Vertex, &CORNER), laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD)];
 // (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: trees.rs `MOVE`.)
 const MOVED: [Attribute; 1] = attributes![8 => Float32x4];
@@ -82,9 +82,9 @@ static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
         "pack" | "pages" | "shade" => &PIECES,
-        "trees" | "trees_early" | "shady" | "holotrees" => &TREES,
+        "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
-        "afar" => &TREES[1..],
+        "afar" | "holocards" => &TREES[1..],
         "dots" | "shadow" => &TILED,
         "things" | "rockshade" => &THINGS,
         "plant" | "plantshade" => &PLANTS,

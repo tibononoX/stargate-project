@@ -6,19 +6,24 @@ use core::fmt::Write;
 use draw::hud::{MOST, Mark};
 use ui::letters::Letters;
 
-/// The second round's colours (docs/jumper-plan/14-hud/edge.html), as shown: the jumper's own and its destinations, words that are not names, the land and
-/// what displays show, the frame, the frame's second line, danger.
-pub const GOLD: [f32; 3] = rgb(0xff, 0xe2, 0xa0);
-pub const PALE: [f32; 3] = rgb(0xd6, 0xef, 0xff);
-pub const CYAN: [f32; 3] = rgb(0x5f, 0xe8, 0xf0);
-pub const BLUE: [f32; 3] = rgb(0x3f, 0x9b, 0xff);
-pub const LIGHT: [f32; 3] = rgb(0xa8, 0xd8, 0xff);
-pub const AMBER: [f32; 3] = rgb(0xff, 0xb0, 0x2e);
+/// Its colours, saturated so that each holds against a bright sky as it glows at night (the owner, 2026-12-22, of a mockup beside the second round's
+/// paler ones: "Use saturated"): the jumper's own and its destinations, words that are not names, the land and what displays show, the frame, the
+/// frame's second line, danger (red-orange, apart from the gold).
+pub const GOLD: [f32; 3] = rgb(0xff, 0xbe, 0x2e);
+pub const PALE: [f32; 3] = rgb(0x9f, 0xe0, 0xff);
+pub const CYAN: [f32; 3] = rgb(0x16, 0xd8, 0xff);
+pub const BLUE: [f32; 3] = rgb(0x2a, 0x7d, 0xff);
+pub const LIGHT: [f32; 3] = rgb(0x7c, 0xc4, 0xff);
+pub const AMBER: [f32; 3] = rgb(0xff, 0x5a, 0x36);
+/// Names, white.
+pub const WHITE: [f32; 3] = rgb(0xff, 0xff, 0xff);
 const fn rgb(r: u8, g: u8, b: u8) -> [f32; 3] {
     [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0]
 }
-/// How dark the edge round every mark is (the research: a dark edge on every mark, against snow as against the night).
-const DARK: f32 = 0.6;
+/// How strong the light round every mark is, its own colour (the owner, 2026-12-22: no dark edge, the colours luminescent, as Elite Dangerous's).
+const HALO: f32 = 1.0;
+/// A display's pane: a deep blue near black, darkening what is behind it.
+const PANE: [f32; 3] = rgb(0x03, 0x0a, 0x16);
 
 /// How a line is drawn, in the second round's points: its colour and how much of it there is, its width, its dark edge's, its glow's.
 #[derive(Clone, Copy, Debug)]
@@ -95,7 +100,7 @@ impl Painter {
             [a[0] as f32, a[1] as f32, b[0] as f32, b[1] as f32],
             [half as f32, (pen.edge * u) as f32, (pen.glow * u) as f32, if soft { 1.0 } else { 0.0 }],
             Self::colour(pen.colour, pen.alpha),
-            [0.0, DARK, na as f32, nb as f32],
+            [0.0, HALO, na as f32, nb as f32],
         ];
         self.push(m);
     }
@@ -179,7 +184,7 @@ impl Painter {
                     [corner[0] as f32, corner[1] as f32, f32::from(g.size[0]), f32::from(g.size[1])],
                     [f32::from(g.at[0]), f32::from(g.at[1]), 0.0, 0.0],
                     colour,
-                    [1.0, DARK, 0.0, 0.0],
+                    [1.0, HALO, 0.0, 0.0],
                 ];
                 n += 1;
             }
@@ -189,6 +194,22 @@ impl Painter {
             self.push(*m);
         }
         wide
+    }
+    /// A see-through dark pane laid under the marks laid since the mark `from`: its top left, its top right and its bottom left (px; the fourth across
+    /// from its first), fading to nothing over so far inside its every edge (points); so dark at its middle. A piece of a taller pane (its pieces one
+    /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px).
+    pub fn pane_piece(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32, (above, below): (f64, f64)) {
+        if self.marks.len() >= MOST {
+            return;
+        }
+        let f = |v: f64| v as f32;
+        let (wide, high) = ((b[0] - a[0]).hypot(b[1] - a[1]), (c[0] - a[0]).hypot(c[1] - a[1]));
+        let m = [[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(wide), f(high)], Self::colour(PANE, alpha), [4.0, f(soft * self.unit), f(above), f(below)]];
+        self.marks.insert(from.min(self.marks.len()), m);
+    }
+    /// A pane of one piece.
+    pub fn pane_under(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32) {
+        self.pane_piece(from, [a, b, c], soft, alpha, (0.0, (c[0] - a[0]).hypot(c[1] - a[1])));
     }
     /// How high a capital of that size stands over its line, px.
     pub fn cap(&self, size: usize) -> f64 {
@@ -213,12 +234,12 @@ fn joined(a: f64, b: f64) -> f64 {
 /// A figure written where nothing asks for memory: so many letters at the most.
 #[derive(Clone, Copy)]
 pub struct Words {
-    bytes: [u8; 40],
+    bytes: [u8; 56],
     len: usize,
 }
 impl Default for Words {
     fn default() -> Words {
-        Words { bytes: [0; 40], len: 0 }
+        Words { bytes: [0; 56], len: 0 }
     }
 }
 impl Write for Words {
@@ -240,7 +261,7 @@ impl Words {
         self.len = 0;
     }
     /// A whole number with its thousands parted by commas.
-    fn grouped(&mut self, v: f64) {
+    pub fn grouped(&mut self, v: f64) {
         let n = v.abs().round() as u64;
         if v < 0.0 && n > 0 {
             let _ = self.write_str("-");
@@ -264,15 +285,18 @@ impl Words {
         }
     }
 }
-/// A speed, m/s, as the HUD says it (today's `speedWords`): its figure, and its unit.
+/// Light's speed, m/s; a light-second and a light-year, m.
+pub const C: f64 = 299_792_458.0;
+const LIGHT_YEAR: f64 = C * 365.25 * 86_400.0;
+/// A speed, m/s, as the HUD says it: m/s, km/s, and past 1,000 km/s a share of light's (the owner, 2026-12-22: "speed switched to c when above
+/// 1000km/s"); its figure, and its unit.
 pub fn speed(v: f64, w: &mut Words) -> &'static str {
-    const C: f64 = 299_792_458.0;
     w.clear();
     let v = v.abs();
     if v < 999.95 {
         let _ = write!(w, "{v:.1}");
         "m/s"
-    } else if v < 0.01 * C {
+    } else if v < 1_000_000.0 {
         let km = v / 1000.0;
         if km < 99.995 {
             let _ = write!(w, "{km:.2}");
@@ -281,8 +305,29 @@ pub fn speed(v: f64, w: &mut Words) -> &'static str {
         }
         "km/s"
     } else {
-        let _ = write!(w, "{:.3}", v / C);
+        let c = v / C;
+        let _ = if c < 0.1 { write!(w, "{c:.4}") } else { write!(w, "{c:.3}") };
         "c"
+    }
+}
+/// A length past a light-second, as the HUD says it (the owner, 2026-12-22: "The units should be ly, ls, km, m"): light-seconds, then past a tenth
+/// of a light-year, light-years; its figure written, its unit; none nearer.
+pub fn light(m: f64, w: &mut Words) -> Option<&'static str> {
+    let a = m.abs();
+    if a < C {
+        return None;
+    }
+    if a < 0.1 * LIGHT_YEAR {
+        let s = m / C;
+        if s.abs() < 99.95 {
+            let _ = write!(w, "{s:.1}");
+        } else {
+            w.grouped(s);
+        }
+        Some("ls")
+    } else {
+        let _ = write!(w, "{:.2}", m / LIGHT_YEAR);
+        Some("ly")
     }
 }
 /// A height, m, as the HUD says it: its figure and its unit; endless, none.
@@ -302,6 +347,8 @@ pub fn height(m: f64, w: &mut Words) -> &'static str {
     } else if a < 999_950.0 {
         let _ = write!(w, "{:.1}", m / 1000.0);
         "km"
+    } else if let Some(unit) = light(m, w) {
+        unit
     } else {
         w.grouped(m / 1000.0);
         "km"
@@ -323,6 +370,12 @@ mod tests {
         assert_eq!(said(&speed, 30.43), "30.4 m/s");
         assert_eq!(said(&speed, 6_690.0), "6.69 km/s");
         assert_eq!(said(&speed, 123_456.0), "123 km/s");
+        assert_eq!(said(&speed, 999_000.0), "999 km/s");
+        assert_eq!(said(&speed, 1_500_000.0), "0.0050 c");
+        assert_eq!(said(&speed, 0.5 * C), "0.500 c");
+        assert_eq!(said(&height, 4.5e8), "1.5 ls");
+        assert_eq!(said(&height, 3.0 * C * 3600.0), "10,800 ls");
+        assert_eq!(said(&height, 2.0 * LIGHT_YEAR), "2.00 ly");
         assert_eq!(said(&height, 4.21), "4.2 m");
         assert_eq!(said(&height, 2_394.2), "2,394 m");
         assert_eq!(said(&height, 390_020.0), "390.0 km");

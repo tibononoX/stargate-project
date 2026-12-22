@@ -1,5 +1,5 @@
 //! The Planet Viewer's planet nearer (docs/ascended-editor-plan/05-the-planet-viewer.md, AV2): once the view rests, a picture of what is in it at
-//! the finest level its pixels show, from the map's own finer tiles (`world::tiles::make`: 64 by 64 cells a tile, four levels down to some half a km
+//! the finest level its pixels show, from the map's own finer tiles (`Mapped::tile`, `world::tiles::make`: 64 by 64 cells a tile, four levels down to some half a km
 //! a cell), the plates' steps worked out again at each pixel; drawn over the step's whole picture while the view stays as it was.
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use egui::{Pos2, Rect};
 use world::map::WET;
 use world::map::ways::{V3, aside, cell_of, way_face};
-use world::tiles::{Lists, SIDE, TILE, TileKey, TileNumbers, cell_km, finest, level_size, make};
+use world::tiles::{Lists, SIDE, TILE, TileKey, TileNumbers, cell_km, finest, level_size};
 use world::worlds::Mapped;
 
 use super::drawn::{Look, flat, globe, under};
@@ -103,7 +103,7 @@ pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbe
     let wanted: Vec<TileKey> = keys.iter().filter(|k| !kept.contains_key(k)).copied().collect();
     let made: Vec<Option<Arc<TileNumbers>>> = crew.fill(wanted.len(), |k| {
         let (mut lists, mut out) = (Lists::default(), TileNumbers::default());
-        make(&mapped.plan, &mapped.map, &mapped.planes, wanted[k], &mut lists, &mut out);
+        mapped.tile(wanted[k], &mut lists, &mut out);
         Some(Arc::new(out))
     });
     let tiles: Vec<(TileKey, Arc<TileNumbers>)> = wanted.into_iter().zip(made).filter_map(|(k, t)| Some((k, t?))).collect();

@@ -17,9 +17,9 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/mesh/packed.rs`
 - `forms/tests/meshed.rs`
 
-**Door**: `mesh::tree`: `made`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
+**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md)), `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
 
-Door sum: `0c440ba9`
+Door sum: `96d3e297`
 
 ## In and out
 
@@ -54,5 +54,7 @@ To the bit, not to a likeness: the same reason as the growing, and here it costs
 Some 76 ms a tree on one thread, growing and both levels together (measured over the test's 888); a grid of up to seven million cells for a moment.
 
 ## State
+
+2026-12-22: the plank roots are the Rust game's own, no longer today's (the owner: "their trunk's base is doubled and spiky", "reshape the plank roots in Rust"): stood round the trunk's own middle (round the model's, they met beside a trunk that stands off it, two of them a pointed cone), some 4.5 m high at the most (7.5), a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`). A tree on plank roots is meshed otherwise than today's since.
 
 Written on 2026-12-20. Not yet called by the game: the trees' shaders, their drawing and their pictures from afar come next (plan, part 06, steps d to g).

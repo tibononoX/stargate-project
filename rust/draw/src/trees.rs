@@ -22,7 +22,7 @@ const TILES: usize = 4096;
 pub const MOVE: u64 = 16;
 
 /// A tree standing: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its share of the dither (from, to); whether it
-/// lies, its half of the planet, its ground's slope along x and z; which of the pool it is.
+/// lies, its half of the planet, its ground's slope along x and z; which of the pool it is; how it grew bent (`BEND`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
@@ -31,7 +31,12 @@ pub struct Stood {
     pub how: [f32; 4],
     pub how2: [f32; 4],
     pub which: u32,
+    pub bend: [f32; 4],
 }
+/// How a tree grew bent, toward the light and by the wind (docs/seeded-trees-plan/10; `world::bend`): its tip's offset along x and z over its height
+/// (its lean's way times its tangent); the way its wind blows to, whole degrees, and how much its windward side is shorn, under 1, as one number; its
+/// height, m (desk `bent.rs`). None: upright, as today's.
+pub const BEND: [f32; 4] = [0.0; 4];
 /// One level of a tree on the card: its corners, which makes each corner of each triangle, how many of those.
 struct Level {
     corners: wgpu::Buffer,

@@ -1,11 +1,11 @@
 //! The jumper's HUD's hologram in hover, its own picture (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "Build the pass, but
-//! only for near trees anyway, not far ones"): its ground's depth and what stands as flat solids laid by desk, then the trees near by their middle
-//! level (the corners the sun's near map draws), lit in the HUD's blues, cut where the block's sides are; drawn by a pass of its own first in the frame
-//! (`frame.rs`), then laid on the glass by the HUD's pass as a mark of its own (`hud.rs`, its kind 3).
+//! only for near trees anyway, not far ones"): its ground's depth and what stands as flat solids laid by desk, then the trees by their pictures, as
+//! those past their middle level are ("draw the impostor cards instead of the middle lod"), lit in the HUD's blues, cut where the block's sides are;
+//! drawn by a pass of its own first in the frame (`frame.rs`), then laid on the glass by the HUD's pass as a mark of its own (`hud.rs`, its kind 3).
 use base::bytemuck::{self, Pod, Zeroable};
 
 use crate::programs::Made;
-use crate::trees::{RUNS, Run, Stood};
+use crate::trees::Stood;
 
 /// Its block and its picture, as the shaders name them.
 pub const BLOCK: &str = "holo";
@@ -33,7 +33,7 @@ pub struct Block {
 }
 
 /// Its picture and its depth, so large; its flat corners and the trees standing on it, kept on the card; what it is to draw this frame (how much of its
-/// picture, how many flat corners, the trees' runs), none once drawn.
+/// picture, how many flat corners, how many trees), none once drawn.
 #[derive(Default)]
 pub struct Holo {
     size: [u32; 2],
@@ -41,8 +41,7 @@ pub struct Holo {
     deep: Option<wgpu::TextureView>,
     flat: Option<wgpu::Buffer>,
     places: Option<wgpu::Buffer>,
-    told: Option<([u32; 2], u32)>,
-    runs: Vec<Run>,
+    told: Option<([u32; 2], u32, u32)>,
 }
 
 /// How its programs meet its depth: the nearest drawn, and kept.
@@ -122,37 +121,34 @@ impl crate::scene::Scene {
     }
 
     /// This frame's, for its picture: its block, its flat faces (corners in threes: its ground's first, its depth alone), and the trees standing on it
-    /// (`stood`, by `runs`: each at its middle level, its foot in the block's frame), all within `used` px of its picture's top left; drawn first in
-    /// the frame, then let go. False: its picture or its programs are not there yet, and nothing will be drawn.
-    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), block: &Block, used: [u32; 2], flat: &[Flat], (stood, runs): (&[Stood], &[Run])) -> bool {
+    /// (`stood`: each drawn by its pictures, its foot in the block's frame), all within `used` px of its picture's top left; drawn first in the frame,
+    /// then let go. False: its picture or its programs are not there yet, and nothing will be drawn. Its trees wait for their pictures.
+    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), block: &Block, used: [u32; 2], flat: &[Flat], stood: &[Stood]) -> bool {
         self.holo.told = None;
         let Some(b) = self.data.buffers.get(BLOCK).filter(|_| self.holo.colour.is_some()) else { return false };
-        if ["holoflat", "holotrees"].iter().any(|n| self.programs.get(n, None).is_none() || !self.groups.own.contains_key(n)) {
+        if self.programs.get("holoflat", None).is_none() || !self.groups.own.contains_key("holoflat") {
             return false;
         }
+        let cards = self.programs.get("holocards", None).is_some() && self.groups.own.contains_key("holocards");
         queue.write_buffer(b, 0, bytemuck::bytes_of(block));
         let flat = &flat[..flat.len().min(FLATS) / 3 * 3];
         let on = room(device, &mut self.holo.flat, "the hologram's faces", size_of_val(flat) as u64);
         if !flat.is_empty() {
             queue.write_buffer(&on, 0, bytemuck::cast_slice(flat));
         }
+        let stood = if cards { stood } else { &[] };
         let places = room(device, &mut self.holo.places, "the hologram's trees", size_of_val(stood) as u64);
         if !stood.is_empty() {
             queue.write_buffer(&places, 0, bytemuck::cast_slice(stood));
         }
         let h = &mut self.holo;
-        if h.runs.capacity() < RUNS {
-            h.runs.reserve(RUNS);
-        }
-        h.runs.clear();
-        h.runs.extend(runs.iter().take(RUNS).filter(|r| self.trees.has(r.tree)));
-        h.told = Some(([used[0].clamp(1, h.size[0]), used[1].clamp(1, h.size[1])], flat.len() as u32));
+        h.told = Some(([used[0].clamp(1, h.size[0]), used[1].clamp(1, h.size[1])], flat.len() as u32, stood.len() as u32));
         true
     }
 
-    /// Its picture drawn, if it was told this frame: first its flat faces, then its trees, as deep as each is; timed as `hologram`.
+    /// Its picture drawn, if it was told this frame: first its flat faces, then its trees' cards, as deep as each is; timed as `hologram`.
     pub(crate) fn holo_drawn(&mut self, encoder: &mut wgpu::CommandEncoder, times: Option<&mut crate::times::Times>) {
-        let Some(([w, h], flats)) = self.holo.told.take() else { return };
+        let Some(([w, h], flats, cards)) = self.holo.told.take() else { return };
         let (Some(colour), Some(deep), Some(on), Some(places)) = (&self.holo.colour, &self.holo.deep, &self.holo.flat, &self.holo.places) else { return };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("the hologram"),
@@ -174,7 +170,7 @@ impl crate::scene::Scene {
         for (g, shared) in self.groups.shared.iter().enumerate() {
             p.set_bind_group(g as u32, shared, &[]);
         }
-        for (name, n) in [("holoflat", flats), ("holotrees", self.holo.runs.len() as u32)] {
+        for (name, n) in [("holoflat", flats), ("holocards", cards)] {
             let (Some(Made::Draws(program)), Some((own, draw))) = (self.programs.get(name, None), self.groups.own.get(name)) else { continue };
             if n == 0 {
                 continue;
@@ -185,7 +181,8 @@ impl crate::scene::Scene {
                 p.set_vertex_buffer(0, on.slice(..));
                 p.draw(0..n, 0..1);
             } else {
-                self.trees.draw_with(&mut p, places, &self.holo.runs);
+                p.set_vertex_buffer(0, places.slice(..));
+                p.draw(0..6, 0..n);
             }
         }
     }
