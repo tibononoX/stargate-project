@@ -13,9 +13,9 @@ through the glass (where it goes; destinations, phase 5). As the second round's 
 - `desk/src/hud_orbit.rs`, `desk/src/hud_space.rs`, `desk/src/hud_dock.rs`
 
 **Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `space`, `going`, `time`. `desk::hud_dock`: `Glass`
-(`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart), `dock`, `TAKEN`.
+(`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart, and what they keep off; `take`), `dock`, `TAKEN`.
 
-Door sum: `b3fa4fa9`
+Door sum: `664dc6c2`
 
 ## In and out
 
@@ -39,7 +39,8 @@ its highest and lowest a diamond and "AP"/"PE" with the height; where it meets t
 
 **Docked** (`hud_dock`): a place of the window is seen through the glass where its way from the eye meets the frame's face inside the glass's outline
 (`Glass::through`). What is not, or off the window, is docked where its way from the view's middle leaves what is seen through the glass, 34 points in
-from the window's edge: an arrow pointing its way, its name and how far beside it, inside. Where it goes (gold, "going") is docked so in every mode.
+from the window's edge: an arrow pointing its way, its name and how far beside it, inside, turned off the sill's tabs and the words of what is seen.
+Where it goes (gold, "going") is docked so in every mode.
 
 ## What is modular
 

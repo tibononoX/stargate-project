@@ -30,7 +30,8 @@ window. Out: marks; the target kept, marked gold as a destination ([places](the-
 **Called** (`Displays::call`): the mode's displays in turn, then put away: hover and flight THE LAND then SYSTEM, space ORBIT then SYSTEM; a display
 the mode does not call is put away. **Coming out**: the rail lit where it leaves (0.25 s), its tab and spine (to 0.5 s), its rows. Its tab is raised
 off the rail 2.8 m up the glass (its reckoning), its name underlined gold, what the key brings next faintly after it; its spine runs along the pillar
-64 points in; its words begin 34 points past the spine where it is farthest in, its rows' arrows 200 points on, short of the figures beside the nose.
+64 points in; each row's words begin 34 points past the spine where it is, following it down, its arrows 200 points past where it is farthest in;
+under them a faint pane, its near side along the spine, its edges soft (`Painter::pane_piece`, in pieces 16 points high).
 
 **Rows** (`hud_rows.rs`): ORBIT its apoapsis and periapsis (amber, "under the ground", where it is), how fast at the lowest it comes (as the stars see
 it), and where it meets the ground and how soon, to pick; SYSTEM the system's bodies nearest first, six at most; THE LAND its places nearest the jumper

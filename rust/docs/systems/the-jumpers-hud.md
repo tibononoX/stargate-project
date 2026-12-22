@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `4f695153`
+Door sum: `a5149fa7`
 
 ## In and out
 
@@ -46,8 +46,8 @@ each frame; hovering, the hologram's own picture; the letters' picture, once a w
 
 **On the CPU, each frame** (`Flown::hud_beat`): from either pilot's seat, its power on (its brightness the power's ramp), from the frame's own eye. The
 rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, notched at the mode's tab, the axis
-and up the pillar (`hud_edge.rs`). The nose and where it goes are ways at infinity (in flight its level part grown by `(R + h)/R`). Figures are written on
-the stack (`Words`); sizes by angle, 771 px a radian.
+and up the pillar (`hud_edge.rs`); speed and height in a second tab past the axis, tabs and displays over faint soft panes. Where it goes (gold, in
+brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
 **In flight** (`hud_flight.rs`, `hud_track.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the
 heading and the figures; ticks every 10° from north. The track, where it will be every 15 s up to 2 min bent by its turn now, its ground read by the HUD's

@@ -420,7 +420,7 @@ fn ground_room(s: &mut Sink<'_>, r: &Relief, room: &Room) {
     }
 }
 
-/// Whether it may set down, beside the beam: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
+/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
 fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>) {
     let (word, why, colour) = match landing {
         Some(Landing::Clear) => ("CLEAR TO LAND", "", CYAN),
@@ -429,7 +429,8 @@ fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), land
     };
     let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: 1.6 };
     let u = p.unit;
-    let at = [foot[0] + (right[0] * 36.0 + up[0] * 14.0) * u, foot[1] + (right[1] * 36.0 + up[1] * 14.0) * u];
+    // (Past the hologram's side and over the sill's tabs, where speed and height are.)
+    let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
     let wide = p.word(at, word, &ink, Align::Start);
     p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
 }

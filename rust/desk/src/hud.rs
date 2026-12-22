@@ -18,7 +18,7 @@ use crate::hud_track::Land;
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
 /// The letters' sizes, points: figures; their units; what is said in the tab and under the height; small words; the smallest; a display's heading.
-pub const SIZES: [f64; 6] = [26.0, 15.0, 14.0, 13.0, 12.0, 20.0];
+pub const SIZES: [f64; 6] = [17.0, 12.0, 11.5, 11.0, 10.5, 15.0];
 /// How deep in the face the pane is: its plane, m off the face (`forms::jumper::windshield`); where the frame's face round it is, out of which its
 /// opening's wall goes down to the pane (the windshield's `UP` over the face it is sunk in).
 const DEEP: f64 = -SUNK - PANE;

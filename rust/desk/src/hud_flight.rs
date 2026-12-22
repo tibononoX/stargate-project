@@ -19,7 +19,7 @@ const APART: f64 = 30.0;
 const MINUTES: [usize; 2] = [3, 7];
 
 /// What flight mode shows of the world, on the chart at the eye: the level ways north and east; where it goes (its level part is its heading); its
-/// track's marks; the box the figures by the nose take on the window (left, top, right, bottom; px), kept clear.
+/// track's marks; the box speed and height take on the window (left, top, right, bottom; px), kept clear.
 pub struct Seen<'a> {
     pub north: [f64; 3],
     pub east: [f64; 3],
@@ -114,7 +114,7 @@ pub fn flight(p: &mut Painter, l: &Laid<'_>, sign: f64, s: &Seen<'_>) {
     let level = s.going.map(|g| [g[0], 0.0, g[2]]).filter(|g| g[0].hypot(g[2]) > 1e-6);
     let heading = level.and_then(|g| l.lens.way(g)).map(|at| (at, h.along_to(at)));
     track(p, l.lens, s, Some((&h, heading.map(|(_, s)| s))));
-    // (Broken round the heading, and across the figures by the nose where it meets them.)
+    // (Broken round the heading, and across speed and height where it meets them.)
     let gap = heading.map(|(_, s)| (s - BREAK * u, s + BREAK * u));
     let figures = s.figures.and_then(|[x0, y0, x1, y1]| clipped(h.at, h.along, [x0, y0], [x1, y1]));
     let gaps = merged([gap, figures]);
@@ -262,7 +262,7 @@ pub fn chosen(middles: &[Option<[f64; 2]>; MARKS], apart: f64) -> [bool; MARKS] 
 }
 
 /// The track's lines on the land: the minutes brighter; the first minute named with how far, or the farthest line before it where it is not drawn; the
-/// second named. None on the figures by the nose, nor under the heading (`horizon`: the horizon and how far along it the heading is).
+/// second named. None on speed and height, nor under the heading (`horizon`: the horizon and how far along it the heading is).
 fn track(p: &mut Painter, lens: &Lens, s: &Seen<'_>, horizon: Option<(&Horizon, Option<f64>)>) {
     let u = p.unit;
     let near = |e: [f64; 2]| e[0].abs() < 4.0 * lens.size[0] && e[1].abs() < 4.0 * lens.size[1];

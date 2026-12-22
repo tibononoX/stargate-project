@@ -89,7 +89,7 @@ impl Glass<'_> {
         let (laid, count) = &mut *taken;
         let free = |at: [f64; 2]| laid[..*count].iter().all(|t| (t[0] - at[0]).hypot(t[1] - at[1]) > APART * unit);
         let mut at = out(dir);
-        for k in 1..24 {
+        for k in 1..48 {
             if free(at) {
                 break;
             }
@@ -102,6 +102,15 @@ impl Glass<'_> {
             *count += 1;
         }
         Some((at, dir))
+    }
+    /// A place on the window no dock is to come near (a bracketed destination's words).
+    pub fn take(&self, at: [f64; 2]) {
+        let mut taken = self.taken.borrow_mut();
+        let (laid, count) = &mut *taken;
+        if *count < TAKEN {
+            laid[*count] = at;
+            *count += 1;
+        }
     }
 }
 

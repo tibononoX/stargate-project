@@ -87,13 +87,19 @@ impl Places {
     /// The places and the destinations this frame.
     pub fn lay(&mut self, p: &mut Painter, h: &Here<'_>) {
         self.places(p, h);
-        destination(p, h, h.gate, ("Stargate", 0.0));
-        if h.space {
+        // (Those seen through the glass first, so that the docks keep clear of their words.)
+        for docked in [false, true] {
+            if is_docked(h, h.gate) == docked {
+                destination(p, h, h.gate, ("Stargate", 0.0));
+            }
+            if !h.space {
+                continue;
+            }
             for b in h.bodies.iter().filter(|b| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_))) {
                 let name = b.id.and_then(|i| self.names.get(i as usize)).map_or("", String::as_str);
                 // (A planet of the system marked only where it is seen; its own moons and the giant always.)
                 let always = !matches!(b.key, Key::Planet(_)) || b.id.is_some() && b.id == h.kept;
-                if always || on_glass(h, b.at) {
+                if (always || on_glass(h, b.at)) && is_docked(h, b.at) == docked {
                     destination(p, h, b.at, (name, b.radius));
                 }
             }
@@ -159,6 +165,12 @@ fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
     }
 }
 
+/// Whether a destination (its place from the planet's middle) is out of sight through the glass, to be docked.
+fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
+    let lens = h.glass.lens;
+    lens.on_window(lens.turned(h.from.way(at))).filter(|w| h.glass.through(*w)).is_none()
+}
+
 /// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
 /// (to its ground) and, closing on it, how soon; else docked on the glass's edge, the same said.
 pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
@@ -180,6 +192,7 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
             // (As wide as it is seen, at least so wide.)
             let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
             let r = (seen / u + 6.0).max(13.0);
+            h.glass.take([w[0] + 40.0 * u, w[1]]);
             brackets(p, w, r);
             let x = w[0] + (r + 9.0) * u;
             p.word([x, w[1] - 4.0 * u], name, &Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Align::Start);

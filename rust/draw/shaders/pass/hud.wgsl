@@ -39,17 +39,23 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     // (Its light round it: as far as its glow where it has one, else as its edge was, fading as the square of the way out.)
     let reach = max(m1.z, 2.0 * m1.y);
     let out = pow(clamp(1.0 - (d - m1.x) / max(reach, 1.0), 0.0, 1.0), 2.0);
-    let strong = select(0.22, 0.5, m1.z > 0.0);
+    let strong = select(0.12, 0.4, m1.z > 0.0);
     cover = core * select(1.0, clamp(0.5 - past, 0.0, 1.0), soft);
     halo = strong * out * select(1.0, clamp(m1.y + 0.5 - past, 0.0, 1.0), soft);
   } else if (m3.x < 1.5) {
     let t = textureLoad(u_hudLetters, vec2i(in.local), 0);
     cover = t.r;
-    halo = 0.18 * t.g;
+    halo = 0.06 * t.g;
   } else if (m3.x < 2.5) {
     cover = 1.0;
-  } else {
+  } else if (m3.x < 3.5) {
     return holoAt_(in.local) * c.a * hud.bright;
+  } else {
+    // (A pane under a display, or a piece of one: its colour, fading smoothly to nothing over its soft width inside its sides and inside the whole
+    // pane's top and bottom.)
+    let across = min(in.local.x, m1.z - in.local.x);
+    let fade = smoothstep(0.0, m3.y, across) * smoothstep(0.0, m3.y, m3.z + in.local.y) * smoothstep(0.0, m3.y, m3.w - in.local.y);
+    return c * fade * hud.bright;
   }
   // (Its light: its core its own colour, laid over what is behind; the light round it its colour too, added to what is behind, dimming it little.)
   let lit = cover * c.a;

@@ -65,7 +65,7 @@ pub fn rows(rows: &mut Vec<Row>, facts: &Facts, n: &Now<'_>) {
     };
     rows.push(air);
     let mut rock = Row::of(Kind::Said, PALE);
-    let _ = write!(rock.name, "{} · {:.1} m rain a year · {:.0} °C summers", facts.rock, here.rain, here.summer);
+    let _ = write!(rock.name, "{} · rain {:.1} m · {:.0} °C", facts.rock, here.rain, here.summer);
     rows.push(rock);
     if let Some(going) = n.going {
         rows.push(ahead(n, going));
