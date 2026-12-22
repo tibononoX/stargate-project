@@ -159,15 +159,18 @@ const HIGH = [
   ['//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround\n',
    '//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint\n'],
   ['    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n', '    lit = mix(lit, dryLit_, max(waterK_, filmK_));\n  }\n  if (waterKept()) {\n    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));\n    lit = mix(lit, dryLit_, meresK_);\n  }\n'],
-  // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: fromHigh.wgsl farGround.)
+  // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: farPages.wgsl farGround.)
   ['  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);\n',
    '  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n'],
   // (rust-plan/13, step 2: its pages keep what lies there and what stands there apart, each lit as itself; its woods in their own trees' colours there
-  // too, worked out by the bake alone: fromHigh.wgsl pageLit, farCrowns.)
+  // too, worked out by the bake alone: farPages.wgsl pageLit, farCrowns.)
   ['  var c: vec3f = among(open, select(leaf, crown_, crownedBy_ > 0.0), woods);\n',
    '  farCrowns(warm, field, north);\n  var c: vec3f = among(open, select(leaf, crown_, crownedBy_ > 0.0), woods);\n'],
   ['    light = mix(light, crownLit_, canopyFar_);\n  }\n  var c: vec3f = reflects(g.xyz) * light;\n',
    '    light = mix(light, crownLit_, canopyFar_);\n  }\n  var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);\n'],
+  // (And the far land's rules no more drawn live on land: the near land's there, or its pages: farPages.wgsl farShare.)
+  ['  let planet: f32 = max(max(1.0 - home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_)), smoothstep(300.0, 3000.0, px));\n',
+   '  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_), px, normalize(v_way));\n'],
   // (Its tracts: the jungle's rule told where it is, bamboo.wgsl.)
   ['jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets)', 'jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q)'],
   // (A bamboo's culms, the plant maker's slice 3: painted by culms.wgsl, near and in their pictures.)

@@ -104,7 +104,7 @@ pub struct Sky {
     /// (`--old-look`, and the tests against today's).
     pub from_high: bool,
     /// The far land coloured by where each pixel of it comes from, which map level or baked page (the owner, 2026-12-22: "have colored lods to
-    /// differenciate"; the developer's panel, F4, or `--levels`; `fromHigh.wgsl` `levelsTinted`): told the card as `u_globe.w` raised by 8 more, from
+    /// differenciate"; the developer's panel, F4, or `--levels`; `farPages.wgsl` `levelsTinted`): told the card as `u_globe.w` raised by 8 more, from
     /// high up alone. The globe's own the same (`patch::Globe::tinted`).
     pub tinted: bool,
     /// Its star's light there, by colour, the Sun's from Earth 1.

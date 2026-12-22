@@ -1,6 +1,6 @@
 //! The land baked for afar (docs/rust-plan/06, 9b y; the owner, 2026-12-22, of the land from 2,800 km against 754: "The 754km one should be what the
 //! 2800km displays", then "Build the bake"): for each square of the map's coarser levels seen from far enough, a page of `SIDE` points a side, each
-//! point the mean of the far land's own rules read some 0.6 km apart there; baked once by the card, read from afar at its size (fromHigh.wgsl
+//! point the mean of the far land's own rules read some 0.6 km apart there; baked once by the card, read from afar at its size (farPages.wgsl
 //! `bakedGround`). Here: which pages are wanted round an eye, which of the map's squares each is baked from, which are baked this beat and into which
 //! page. The card does as told (draw's `afar.rs`).
 use std::sync::atomic::Ordering;
@@ -9,7 +9,7 @@ use crate::map::ways::{V3, dot, face_point, face_way, long, unit, way_face};
 use crate::tiles::{TILE, TileKey, finest, level_size};
 use crate::worlds::{Placed, Squares};
 
-/// Points along a page's side; pages held (some 134 MB on the card with their half sizes: twelve bytes a point, fromHigh.wgsl `Page_`).
+/// Points along a page's side; pages held (some 134 MB on the card with their half sizes: twelve bytes a point, farPages.wgsl `Page_`).
 pub const SIDE: u32 = 128;
 pub const PAGES: usize = 512;
 /// Its levels, each with its pages along a face of the cube: a square of the map's first level; one of its second; a quarter of one of those; a
@@ -22,7 +22,7 @@ const FROM: [u32; 4] = [1, 2, 2, 2];
 /// hold is what the land drawn live shows there); 3.9 km on the first level's, whose map is too coarse for more.
 pub const READS: [u32; 4] = [4, 8, 4, 2];
 /// Where each level's pages begin in the table the card reads them by; then each page's own row, how far it has come in (0 to 255); then how wide a
-/// pixel is in the middle of the view, radians (an f32's bits): `TABLE` of them in all. fromHigh.wgsl reads them by these numbers.
+/// pixel is in the middle of the view, radians (an f32's bits): `TABLE` of them in all. farPages.wgsl reads them by these numbers.
 const BEGINS: [usize; 4] = [0, 6 * 36, 6 * (36 + 576), 6 * (36 + 576 + 2304)];
 const PLACES: usize = 6 * (36 + 576 + 2304 + 9216);
 const PIXEL: usize = PLACES + PAGES;
@@ -33,8 +33,8 @@ const A_BEAT: u32 = SIDE * SIDE * 16;
 /// How many of the map's squares it may ask for at once.
 pub const ASKS: usize = 48;
 /// For which pixels a page of each level is wanted, by how many times as wide as its points they are, log 2: from as wide as its points, where the
-/// finer is wanted (the finest's from half as wide: the far land reads it down to 0.75 of them, fromHigh.wgsl `bakedGround`, then draws the land
-/// live), to twice as wide, where the coarser's points are as wide as the pixel (the second level's to 4 times, the first level's points being 4 times
+/// finer is wanted (the finest's from half as wide, to be there by the time a pixel is as wide as its points, where it is first read: farPages.wgsl
+/// `bakedGround`), to twice as wide, where the coarser's points are as wide as the pixel (the second level's to 4 times, the first level's points being 4 times
 /// as wide; the first level's always, which stands in for all). So a place has one level's page, but where a page reaches past the next level's.
 const WANTED: [(f64, f64); 4] = [(-0.5, f64::INFINITY), (0.0, 2.0), (0.0, 1.0), (-1.0, 1.0)];
 /// Room for the places wanted before the farthest past `PAGES` are let go, and for what a beat bakes, lays in and tells: never more in a beat,
@@ -379,7 +379,7 @@ impl Look<'_> {
         let (s, t) = ((2.0 * f64::from(leaf.i) + 1.0) / n - 1.0, (2.0 * f64::from(leaf.j) + 1.0) / n - 1.0);
         let point = self.radius * 2.0 / (n * f64::from(SIDE)) * (1.0 + s * s + t * t).powf(-0.75);
         let near = (d - r).max(far - self.radius - HIGHEST).max(1.0);
-        // (A pixel as wide as the far land reads its pages by: so far away, its ground seen so slant there, the sphere's; fromHigh.wgsl `bakedGround`.)
+        // (A pixel as wide as the far land reads its pages by: so far away, its ground seen so slant there, the sphere's; farPages.wgsl `bakedGround`.)
         let to = [self.eye[0] - c[0], self.eye[1] - c[1], self.eye[2] - c[2]];
         let slant = (dot(to, c) / (long(to) * long(c)).max(1.0)).max(0.05);
         let wide = 0.7 * (1.0 + 1.0 / (slant * slant)).sqrt();
@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn the_far_land_reads_the_table_as_it_is() {
-        let rules = include_str!("../../rules/fromHigh.wgsl");
+        let rules = include_str!("../../rules/farPages.wgsl");
         // (Read finest first there: its levels' pages along a face each half as many as the one before, the coarsest a sixteenth.)
         assert_eq!([3, 2, 1, 0].map(|l| (ACROSS[3] / ACROSS[l]).ilog2()), [0, 1, 2, 4]);
         assert!(ACROSS.iter().all(|n| ACROSS[3].is_multiple_of(*n)));
@@ -461,7 +461,7 @@ mod tests {
             format!("world_.R_ * 2.0 / ({}.0 * BAKED_SIDE_)", ACROSS[3]),
             format!("const BAKED_SIDE_: f32 = {SIDE}.0;"),
         ] {
-            assert!(rules.contains(&said), "fromHigh.wgsl lacks: {said}");
+            assert!(rules.contains(&said), "farPages.wgsl lacks: {said}");
         }
     }
 

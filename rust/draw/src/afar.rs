@@ -1,5 +1,5 @@
 //! The land baked for afar on the card (world/src/pieces/afar.rs says which): its pages, each with its half sizes; baked as told, a page at a time
-//! (pass/baked.wgsl), the coarsest laid in with the finer's where they are; read by the far land at its size (fromHigh.wgsl `bakedGround`).
+//! (pass/baked.wgsl), the coarsest laid in with the finer's where they are; read by the far land at its size (farPages.wgsl `bakedGround`).
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -14,7 +14,7 @@ use crate::groups::{Groups, Source};
 use crate::pictures::Pictures;
 use crate::programs::{BAKED, Made, Programs};
 
-/// Its pictures: what lies there and how much of it is water; what stands there and how much of it is seen; its woods' numbers (fromHigh.wgsl `Page_`).
+/// Its pictures: what lies there and how much of it is water; what stands there and how much of it is seen; its woods' numbers (farPages.wgsl `Page_`).
 pub const NAMES: [&str; KEPT] = ["u_baked", "u_bakedMore", "u_bakedWoods"];
 const KEPT: usize = BAKED.len();
 pub const TABLE: &str = "u_bakedOf";

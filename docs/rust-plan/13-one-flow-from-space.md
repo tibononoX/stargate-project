@@ -219,3 +219,24 @@ what is left is seen elsewhere in the pictures: at 700 km the star's glint on th
 their truth, and some dry river beds (step 2's to look at, the glint step 5's). Not held: some of the finest level's cells by a river's bed, which stays where its rule puts it (161 parents
 of 6,144 on world 3000, 11.8 m off at most; 21 on world 66, 26.8 m). Checked by `world/tests/levels.rs`. In the Planet Viewer: "What a level adds" and "Its coast by
 level", any level held over the same view.
+
+**Step 2, done 2026-12-22 but for one thing** (the owner: "Start step 2"; [the land baked for afar](../../rust/docs/systems/the-land-baked-for-afar.md)):
+- **The pages keep what lies there and what stands there apart**, each lit as itself: the ground as ground, the woods' crowns as crowns in their own trees' colours
+  (12 bytes a point, 134 MB of the card's, 67 before).
+- **The far live rules are gone from the land**: the near land's rules draw it from the ground to orbit, a page over them once a pixel is as wide as its points; no border
+  at 210 to 400 km from the eye any more, where one set of rules gave way to another. With no page at all the near rules draw the same land from 2,500 km (1.95 ΔE by
+  points), so a page that comes late changes nothing one sees. The far rules are left to the bake, the sea and the star map's ball.
+- **The heights' spread is not kept**: the pages are baked again as the season turns, so their lines come out as exact means without it.
+
+Against the reference, at noon and at the same place and size, coming down from 700 km (a fairer light than step 1's low sun, which hid part of the error; 700 km's reference
+drawn before the far rules went; no trees from 250 km up):
+
+| km | 3 | 10 | 37 | 100 | 250 | 400 | 700 |
+|---|---|---|---|---|---|---|---|
+| the parts' means; their points | 0.06; 0.45 | 0.03; 0.41 | 0.02; 0.40 | 0.13; 0.47 | 0.54; 0.90 | 0.38; 0.98 | 0.29; 1.00 |
+| parts over 3 | 0 | 0 | 0 | 0 | 4 | 2 | 0 |
+
+**What is left**: the shelf's outer edge, some 5 km short of its reference's from about 180 to 700 km up (the four parts at 250 km; step 1's game has them too at noon: its "at every
+height" said too much). The map is read there from its second level, cells of 7.4 km, each a mean: a cell half shelf and half deep sea is drawn deep. The third level (1.9 km)
+only reaches 280 km from the eye, and the card's list of squares has no room for more (a byte a square). Step 3's pages, baked from the finest truth and read from lower, mend it. The other
+part over 3 at 400 km is broad rivers in a corner, told by the finest level alone. The flight down and back finds no pop, before or after. Not measured: 1,100 km with these pages, 3,000 km.

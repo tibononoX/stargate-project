@@ -26,7 +26,7 @@ pub(crate) const FINE: [([u8; 3], &str); 5] = [
 /// How much of the ground its woods' crowns hide.
 pub(crate) const HIDDEN: [(f64, [u8; 3]); 3] = [(0.0, [225, 215, 185]), (0.5, [110, 160, 80]), (1.0, [20, 75, 35])];
 
-/// A world's pages read back: its table (each place's page), then what lies there, what stands there, its woods' numbers (fromHigh.wgsl `Page_`).
+/// A world's pages read back: its table (each place's page), then what lies there, what stands there, its woods' numbers (farPages.wgsl `Page_`).
 pub struct Pages {
     table: Vec<u32>,
     pictures: [Vec<u8>; 3],
