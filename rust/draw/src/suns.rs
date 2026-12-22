@@ -9,12 +9,14 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
-use crate::strewn::{Lain, Lot, Things};
+use crate::strewn::{Drawn, Lain, Lot, Things};
 use crate::trees::{Run, Stood, Trees};
 
 /// The maps as the shaders name them: the near one, the far one, one's own (none drawn into it yet).
 pub const NAMES: [&str; 3] = ["u_sunMap", "u_sunMap2", "u_sunMap3"];
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+/// The programs what lies among the trees is drawn into a map by: the rocks', the plants', those of a world's own kinds (`sown.rs`).
+const STREWN: [&str; 3] = ["rockshade", "plantshade", "sownShade"];
 
 pub struct Suns {
     pub(crate) maps: [wgpu::TextureView; 2],
@@ -24,8 +26,8 @@ pub struct Suns {
     groups: [wgpu::BindGroup; 2],
     /// The near trees standing in the first map, by runs: kept from beat to beat.
     places: Option<wgpu::Buffer>,
-    /// What lies among them in each map: the rocks' program's own group and the plants', and the list of those lying in it.
-    strewn: [[wgpu::BindGroup; 2]; 2],
+    /// What lies among them in each map: each of its programs' own group (`STREWN`), and the list of those lying in it.
+    strewn: [[wgpu::BindGroup; 3]; 2],
     lain: [Option<wgpu::Buffer>; 2],
     /// Their own times on the card, once asked where it tells them (none where it does not).
     clock: Option<Option<Clock>>,
@@ -118,7 +120,7 @@ impl Suns {
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let group = |k: usize, name: &'static str| Source { data, pictures: None, draws: Some(&sees[k]), own: None, numbers: &[], but: &but }.group(device, name, &programs.own[name], own(name)?);
         let groups = [group(0, "shady")?, group(1, "shadow")?];
-        let strewn = [[group(0, "rockshade")?, group(0, "plantshade")?], [group(1, "rockshade")?, group(1, "plantshade")?]];
+        let strewn = [[group(0, STREWN[0])?, group(0, STREWN[1])?, group(0, STREWN[2])?], [group(1, STREWN[0])?, group(1, STREWN[1])?, group(1, STREWN[2])?]];
         for (name, map) in NAMES.iter().zip(&maps) {
             data.pictures.insert((*name).to_string(), map.clone());
         }
@@ -140,17 +142,18 @@ impl Suns {
             queue.write_buffer(b, 0, bytes);
         }
     }
-    /// And drawn into it: the rocks, the stones and the tuft, then the plants; none where their programs are not there yet.
+    /// And drawn into it: the rocks, the stones and the tuft, then the plants, then those of the world's own kinds; none where their programs are
+    /// not there yet.
     fn strew(&self, p: &mut wgpu::RenderPass<'_>, (programs, shared, things): (&Programs, &[wgpu::BindGroup; 3], &Things), k: usize, lots: &[Lot]) {
         let Some(lain) = &self.lain[k] else { return };
-        for (which, name) in ["rockshade", "plantshade"].into_iter().enumerate() {
+        for (which, name) in STREWN.into_iter().enumerate() {
             let Some(Made::Draws(program)) = programs.get(name, None) else { continue };
             p.set_pipeline(program);
             for (g, shared) in shared.iter().enumerate() {
                 p.set_bind_group(g as u32, shared, &[]);
             }
             p.set_bind_group(3, &self.strewn[k][which], &[0]);
-            things.draw_with(p, which == 1, lain, lots);
+            things.draw_with(p, Drawn::of(name), lain, lots);
         }
     }
 

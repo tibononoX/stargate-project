@@ -46,7 +46,7 @@ What the web's Tree maker (`/tools/trees`) offers, and what the Rust viewer make
 |---|---|---|
 | A species from a seed | `forms::species::whole_of(seed, &TreePlace, &TreeWorld, Want)` (`species.rs:254`), a `Whole` (serde) | it always asks a `Want`: **a free draw**, the seed choosing its sort and whether a giant, is new |
 | Its 23 numbers | `species::Genes` (`species.rs:113-137`, `f64`; `stems` a whole number) | a try laid over a `Whole`'s genes, `Whole::at` takes them in; their bars' ranges from a table of `forms` beside `Genes` (new; today's tool's a start) |
-| A tree grown and meshed | `forms::mesh::tree::made(&Whole, tree, Age)`: `Made { tree, tries, tall, perch, end }`, 76 ms of one thread, then `.packed()` | `.packed()` drops `tries` and `tall`: the facts are read before packing |
+| A tree grown and meshed | `forms::mesh::tree::made_in(&Whole, tree, Age, gravity)` (its broad boughs sagging by its world's gravity, as the game's pool since 2026-12-22): `Made { tree, tries, tall, perch, end }`, 76 ms of one thread, then `.packed()` | `.packed()` drops `tries` and `tall`: the facts are read before packing |
 | Its check | `stands()`, a `pub(crate)` yes or no (`grow/mod.rs:290`); no try says it passed | **the reasons, and which try passed**, kept in `Made` (new) |
 | Its triangles' limit | `LIMITS` (`mesh/tree.rs:21`), private | made public |
 | Its ages, their looks | `forms::age`: `AGES`, `Whole::at`, `look(phase, age)` | as they are |

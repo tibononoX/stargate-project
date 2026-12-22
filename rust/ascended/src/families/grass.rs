@@ -1,25 +1,26 @@
-//! The Nature Viewer's grass page (the owner, 2026-12-22: "I want a tool to explore grass variation, make it part of the tree viewer, that we can
-//! rename "Nature Viewer" from now on, and have it in the AE"; docs/plant-maker-plan/02-grasses.md): the world's own kinds of grass as the Rust
-//! game makes them (`world::numbers::grass`), each one's form, what it was made for and where it grows, its 32 far pictures and what it is seen
-//! as far off; its numbers tried live within the genes' ranges, or another seed of it, never saved. In the viewer's view: gone where it grows, it
-//! alone on every cover or among the others. It writes nothing anywhere the game reads.
+//! The Nature Viewer's grass (the owner, 2026-12-22: "I want a tool to explore grass variation, make it part of the tree viewer"; and, on this page
+//! and the Grass tab there was beside it, "Yes, one place"; docs/plant-maker-plan/02-grasses.md, docs/ascended-editor-plan/03-tabs.md §3): the
+//! world's own kinds of grass as the Rust game makes them, each one's form, what it was made for and where it grows, its 32 far pictures and what
+//! it is seen as far off; under them the form's numbers and their Saved (`recipes`). The world's grass is made again whole from the forms as tried
+//! by the game's own maker (`grass_with`) and put in the viewer's view, gone where the kind grows, it alone on every cover or among the others.
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Asked, Need, State};
-use forms::grass::genes::{Grass, RANGES};
-use forms::grass::{HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_pictures, card_sizes, seen_of};
+use forms::grass::genes::Grass;
+use forms::grass::{HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_sizes, seen_of};
+use forms::place::TreeWorld;
 use ui::look;
 use world::numbers::covers::{COVERS, Cover, covers_of};
-use world::numbers::grass::{WorldGrass, where_grows};
+use world::numbers::grass::{FORMS, Forms, NAMES, WorldGrass, grass_with, where_grows};
 use world::worlds::Placed;
 
-use crate::families::rows::{REACHES, buttons, fact, number, pick, words};
+use crate::families::nature_help::HELP;
+use crate::families::recipes::Recipes;
+use crate::families::rows::{REACHES, buttons, fact, pick, words};
 use crate::orbit::Aim;
 use crate::tab::Host;
 
-/// A change is painted once it has rested so long.
-const REST: Duration = Duration::from_millis(180);
 /// Where a kind grows, the eye stands as one does in it: over a spot 0.2 m up, 4.5 m off, 20° down.
 pub const IN_GRASS: Aim = Aim { at: [0.0, 0.0], high: 0.2, round: 0.7, lift: 0.35, far: 4.5 };
 /// How many places it grows in are looked for.
@@ -29,35 +30,18 @@ pub const HOUR: f64 = 15.0;
 pub const SETTLED: Duration = Duration::from_millis(600);
 /// The brown ground a kind's pictures are shown over.
 const GROUND: [f64; 3] = [0.24, 0.19, 0.14];
+/// A kind's pictures at their full size, bytes.
+const EACH: usize = WIDE * HIGH * 4 * PER_KIND;
 
-/// A number of a kind tried by a bar: its name, read and set, its range (the genes' own, widened to hold the kind's own number).
-type Gene = (&'static str, fn(&mut Grass) -> &mut f64, fn(&Grass) -> [f64; 2]);
-pub const GENES: [Gene; 12] = [
-    ("tall, m", |g| &mut g.tall, |g| RANGES.tall[g.habit as usize]),
-    ("thick", |g| &mut g.thick, |_| RANGES.thick),
-    ("blades shown of six", |g| &mut g.shown, |_| RANGES.shown),
-    ("clumps", |g| &mut g.clumps, |_| RANGES.clumps),
-    ("wide", |g| &mut g.wide, |_| RANGES.wide),
-    ("rolled", |g| &mut g.rolls, |_| RANGES.rolls),
-    ("taper", |g| &mut g.taper, |_| RANGES.taper),
-    ("twist", |g| &mut g.twist, |_| RANGES.twist),
-    ("lean", |g| &mut g.lean, |_| RANGES.lean),
-    ("seed heads", |g| &mut g.heads, |_| RANGES.heads),
-    ("awns", |g| &mut g.awns, |_| RANGES.awns),
-    ("dead", |g| &mut g.dead, |_| RANGES.dead),
-];
-
-/// A kind painted: its own 32 pictures for the page; all the world's kinds' sizes for the view, when tried; what it is seen as far off.
-struct Painted {
-    kind: usize,
-    own: Vec<u8>,
-    all: Option<Vec<Vec<u8>>>,
-    seen: [[f32; 2]; 3],
-}
-fn painted(kinds: Vec<Grass>, kind: usize, all: bool) -> Painted {
-    let own = card_pictures(&kinds, kind * PER_KIND, (kind + 1) * PER_KIND);
-    let seen = seen_of(&kinds[kind], &own);
-    Painted { kind, own, all: all.then(|| card_sizes(&kinds)), seen }
+/// A world's grass and its far pictures, each size's (what the card is given).
+type Made = (WorldGrass, Vec<Vec<u8>>);
+/// A world's grass from forms as tried, by the game's own maker: its kinds seen far off as measured on their pictures. None where nothing grows.
+pub fn made(p: &Placed, forms: &Forms) -> Option<Made> {
+    let (f, map) = (&p.mapped.facts, &p.mapped.map);
+    let mut g = grass_with(map, &covers_of(map), f.seed, &TreeWorld::of(&f.env, &f.system, &f.body), forms)?;
+    let sizes = card_sizes(&g.kinds);
+    g.seen = g.kinds.iter().enumerate().map(|(k, kind)| seen_of(kind, &sizes[0][k * EACH..(k + 1) * EACH])).collect();
+    Some((g, sizes))
 }
 
 /// The 32 pictures of a kind as the page shows them: a ring's sort a row (its 8 side by side), coloured as its cards are; each upright, its
@@ -91,15 +75,18 @@ pub fn sheet(g: &Grass, own: &[u8]) -> egui::ColorImage {
 pub struct Grasses {
     /// The world they are of: the world's view's.
     of: world::worlds::Which,
-    world: Option<Asked<Option<WorldGrass>>>,
-    grass: Option<Option<WorldGrass>>,
-    kind: usize,
-    /// Its numbers as tried; none, its own.
-    tried: Option<Grass>,
-    changed: Option<Instant>,
-    painting: Option<Asked<Painted>>,
-    /// The kind's pictures as shown, and what it is seen as: of which kind, as tried or not.
-    shown: Option<(usize, bool, egui::TextureHandle, [[f32; 2]; 3])>,
+    /// The world's grass from the forms as tried, once made (none: nothing grows), its pictures; the forms it was last asked from; each kind's
+    /// form.
+    making: Option<Asked<Option<Made>>>,
+    made: Option<Option<WorldGrass>>,
+    pictures: Vec<Vec<u8>>,
+    from: Option<Forms>,
+    forms: Vec<Option<usize>>,
+    /// The form chosen (none till the world's grass is made: its first kind's), and which of the world's kinds: one of the form, if it has any.
+    form: Option<usize>,
+    kind: Option<usize>,
+    /// The kind's pictures as shown, and of which.
+    shown: Option<(usize, egui::TextureHandle)>,
     /// Where it grows, as they are found; which one the view is at; when it went there (its hour set a moment after).
     finding: Option<Asked<Vec<[f64; 2]>>>,
     places: Vec<[f64; 2]>,
@@ -107,83 +94,90 @@ pub struct Grasses {
     went: Option<Instant>,
     /// It alone on every cover, in the view.
     only: bool,
-    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: its pictures, its numbers.
+    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: about it, its pictures.
     reach: usize,
     open: [bool; 2],
 }
 
 impl Grasses {
     pub fn opened(host: &Host<'_>, kept: Option<&serde_json::Value>) -> Grasses {
-        let n = |k: &str| kept.and_then(|v| v.get(k)?.as_u64()).unwrap_or(0);
+        let of = |k: &str| kept.and_then(|v| v.get(k));
         Grasses {
             of: host.views.world.flown.which(),
-            world: Some(Grasses::asked(host)),
-            grass: None,
-            kind: n("kind") as usize,
-            tried: None,
-            changed: None,
-            painting: None,
+            making: None,
+            made: None,
+            pictures: Vec::new(),
+            from: None,
+            forms: Vec::new(),
+            form: of("form").and_then(|v| v.as_str()).and_then(|n| NAMES.iter().position(|f| *f == n)),
+            kind: None,
             shown: None,
             finding: None,
             places: Vec::new(),
             place: 0,
             went: None,
-            only: kept.and_then(|v| v.get("only")?.as_bool()).unwrap_or(false),
-            reach: kept.and_then(|v| v.get("reach")?.as_u64()).map_or(1, |r| (r as usize).min(REACHES.len() - 1)),
-            open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]),
+            only: of("only").and_then(serde_json::Value::as_bool).unwrap_or(false),
+            reach: of("reach").and_then(serde_json::Value::as_u64).map_or(1, |r| (r as usize).min(REACHES.len() - 1)),
+            open: of("sections").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or([true, false]),
         }
     }
     pub fn kept(&self) -> serde_json::Value {
-        serde_json::json!({ "kind": self.kind, "only": self.only, "reach": self.reach, "open": self.open })
+        serde_json::json!({ "form": self.form.map(|f| NAMES[f]), "only": self.only, "reach": self.reach, "sections": self.open })
     }
     fn place(host: &Host<'_>) -> Arc<Placed> {
         host.views.world.flown.over.place().clone()
     }
-    fn asked(host: &Host<'_>) -> Asked<Option<WorldGrass>> {
-        let p = Grasses::place(host);
-        host.pool.ask(Need::Ahead, move |_| p.mapped.grass())
+    /// The world's kinds of a form.
+    pub fn kinds_of(forms: &[Option<usize>], form: usize) -> Vec<usize> {
+        forms.iter().enumerate().filter(|(_, f)| **f == Some(form)).map(|(k, _)| k).collect()
     }
-    /// Another world opened in the world's view: its grass read again.
-    pub fn followed(&mut self, host: &Host<'_>) {
-        let now = host.views.world.flown.which();
-        if now != self.of {
-            *self = Grasses { of: now, kind: 0, only: self.only, reach: self.reach, open: self.open, ..Grasses::opened(host, None) };
-        }
-    }
-    fn kinds(&self) -> &[Grass] {
-        self.grass.as_ref().and_then(Option::as_ref).map_or(&[], |g| g.kinds.as_slice())
-    }
-    /// The kinds as tried: the world's own, the chosen one's numbers as tried.
-    fn as_tried(&self) -> Vec<Grass> {
-        let mut kinds = self.kinds().to_vec();
-        if let (Some(t), Some(k)) = (self.tried, kinds.get_mut(self.kind)) {
-            *k = t;
-        }
-        kinds
-    }
-    fn change(&mut self) {
-        self.changed = Some(Instant::now());
-    }
-    /// Another kind chosen: its pictures painted, where it grows found, the view sent to the first place.
-    fn chose(&mut self, host: &Host<'_>, kind: usize) {
-        (self.kind, self.tried, self.shown, self.places, self.place) = (kind, None, None, Vec::new(), 0);
-        self.change();
-        let Some(Some(g)) = &self.grass else { return };
+    /// A kind of the world chosen (its form with it), or a form with no kind here: where it grows looked for, the view sent there once found.
+    fn chose(&mut self, host: &mut Host<'_>, form: usize, kind: Option<usize>) {
+        (self.form, self.kind, self.shown, self.places, self.place, self.finding) = (Some(form), kind, None, Vec::new(), 0, None);
+        self.alone(host);
+        let (Some(Some(g)), Some(kind)) = (&self.made, kind) else { return };
         let (p, g) = (Grasses::place(host), g.clone());
         self.finding = Some(host.pool.ask(Need::Ahead, move |_| {
             let map = &p.mapped.map;
             where_grows(map, &covers_of(map), &g, p.mapped.facts.seed, kind, PLACES)
         }));
     }
+    fn alone(&self, host: &mut Host<'_>) {
+        if let Some(v) = &mut host.views.trees {
+            v.sown.alone(self.kind.filter(|_| self.only));
+        }
+    }
+    /// Its page come back to: its kind alone again if it was, the view where it grows.
+    pub fn come(&mut self, host: &mut Host<'_>) {
+        self.alone(host);
+        self.go(host);
+    }
 
-    /// Answers taken, what has rested asked, the view told; never waits.
-    fn beat(&mut self, host: &mut Host<'_>) {
-        if let Some(a) = &mut self.world
-            && let State::Done(g) = a.take()
+    /// Each frame: answers taken, the view told; never waits. `tried`: every form as tried, once it rests.
+    fn beat(&mut self, host: &mut Host<'_>, tried: Option<&world::saved::Saved>) {
+        let now = host.views.world.flown.which();
+        if now != self.of {
+            *self = Grasses { of: now, form: self.form, only: self.only, reach: self.reach, open: self.open, ..Grasses::opened(host, None) };
+        }
+        if let Some(t) = tried.filter(|t| self.from != Some(t.grass)) {
+            self.from = Some(t.grass);
+            let (p, forms) = (Grasses::place(host), t.grass);
+            self.making = Some(host.pool.ask(Need::UnderTheFeet, move |_| made(&p, &forms)));
+        }
+        if let Some(a) = &mut self.making
+            && let State::Done(m) = a.take()
         {
-            (self.grass, self.world) = (Some(g), None);
-            let k = self.kind.min(self.kinds().len().saturating_sub(1));
-            self.chose(host, k);
+            self.making = None;
+            self.made_anew(host, m);
+        }
+        // (A view made again has the world's own grass: this one laid in it again.)
+        if let (Some(Some(g)), Some(v)) = (&self.made, &mut host.views.trees)
+            && !v.sown.given()
+        {
+            let (many, kinds, slots, shade) = g.rows();
+            v.sown.whole(Some((many, kinds.to_vec(), slots.to_vec(), shade.to_vec())));
+            v.sown.pictured(g.kinds.len() as u32, self.pictures.clone());
+            v.sown.alone(self.kind.filter(|_| self.only));
         }
         if let Some(a) = &mut self.finding
             && let State::Done(p) = a.take()
@@ -191,36 +185,34 @@ impl Grasses {
             (self.places, self.finding) = (p, None);
             self.go(host);
         }
-        if let Some(a) = &mut self.painting
-            && let State::Done(p) = a.take()
-        {
-            self.painting = None;
-            self.shown_anew(host, p);
-        }
         if let (Some(t), Some(view)) = (self.went, &mut host.views.trees)
             && t.elapsed() >= SETTLED
         {
             view.set_hour(HOUR);
             self.went = None;
         }
-        if !(self.changed.is_some_and(|t| t.elapsed() >= REST) && !self.kinds().is_empty()) {
-            return;
+        if let Some(v) = &mut host.views.trees {
+            (v.reach, v.grown) = (REACHES[self.reach].1, crate::view::Grown::ALL);
         }
-        self.changed = None;
-        let (kinds, kind, all) = (self.as_tried(), self.kind.min(self.kinds().len() - 1), self.tried.is_some() || self.shown.as_ref().is_some_and(|s| s.1));
-        self.painting = Some(host.pool.ask(Need::UnderTheFeet, move |_| painted(kinds, kind, all)));
+        if self.making.is_some() || self.finding.is_some() || self.went.is_some() {
+            host.ctx.request_repaint_after(Duration::from_millis(60));
+        }
     }
-    /// A kind painted: its sheet shown; tried, the view's kinds and pictures as tried, its own again once it is back to them.
-    fn shown_anew(&mut self, host: &mut Host<'_>, p: Painted) {
-        let kinds = self.as_tried();
-        let Some(g) = kinds.get(p.kind) else { return };
-        let texture = host.ctx.load_texture("grass kind", sheet(g, &p.own), egui::TextureOptions::LINEAR);
-        self.shown = Some((p.kind, self.tried.is_some(), texture, p.seen));
-        let Some(view) = &mut host.views.trees else { return };
-        let tried = self.tried.map(|t| vec![(p.kind, t.rows(p.seen))]).unwrap_or_default();
-        view.sown.ask(tried, self.only.then_some(p.kind));
-        if let Some(all) = p.all {
-            view.sown.pictured(kinds.len() as u32, all);
+    /// The world's grass made anew: its kinds' forms; the kind chosen again, one of the same form; to be laid in the view.
+    fn made_anew(&mut self, host: &mut Host<'_>, made: Option<Made>) {
+        let (first, seed) = (self.made.is_none(), Grasses::place(host).mapped.facts.seed);
+        let (grass, pictures) = made.map_or((None, Vec::new()), |(g, s)| (Some(g), s));
+        self.forms = grass.as_ref().map_or(Vec::new(), |g| (0..g.kinds.len()).map(|k| g.form_of_kind(k, seed)).collect());
+        (self.made, self.pictures, self.shown) = (Some(grass), pictures, None);
+        if let Some(v) = &mut host.views.trees {
+            v.sown.whole(None);
+        }
+        let form = self.form.or_else(|| self.forms.iter().flatten().next().copied()).unwrap_or(0);
+        let kinds = Grasses::kinds_of(&self.forms, form);
+        let kind = self.kind.filter(|k| kinds.contains(k)).or(kinds.first().copied());
+        // (The view left where it is while a bar is moved, unless the form's kinds came or went.)
+        if first || kind != self.kind {
+            self.chose(host, form, kind);
         }
     }
     /// The view sent where it grows (the place chosen), its eye down in it, its hour set there a moment after.
@@ -236,50 +228,73 @@ impl Grasses {
     }
 }
 
-/// The page, under the Nature Viewer's choice of trees or grass.
+/// The page: the world's grass; the kind chosen, its form, its facts, where it grows, its pictures; its form's recipe under them.
 impl Grasses {
-    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, help: &ui::help::Page) {
-        self.followed(host);
-        self.beat(host);
-        if let Some(v) = &mut host.views.trees {
-            (v.reach, v.grown) = (REACHES[self.reach].1, crate::view::Grown::ALL);
-        }
-        if self.world.is_some() || self.changed.is_some() || self.painting.is_some() || self.finding.is_some() || self.went.is_some() {
-            ui.ctx().request_repaint_after(Duration::from_millis(60));
-        }
+    pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &mut Recipes) {
+        self.beat(host, recipes.rested());
         look::heading(ui, "The world");
         let name = host.views.world.here().world;
-        let Some(Some(g)) = &self.grass else {
-            let why = if self.grass.is_some() { "no grass: nothing grows here" } else { "reading its grass…" };
-            fact(ui, "World", &format!("{name}: {why}"), look::SECOND);
-            return;
-        };
-        let count = g.kinds.len();
-        fact(ui, "World", &format!("{name}, {count} kinds of grass"), look::TEXT);
-        fact(ui, "Warm grass (C4)", &format!("where the year's mean is over {:.1} °C", g.lines.c4), look::TEXT);
-        fact(ui, "Cold grass", &format!("where summers are under {:.1} °C", g.lines.cold), look::TEXT);
-        if count == 0 {
+        match &self.made {
+            None => fact(ui, "World", &format!("{name}: making its grass…"), look::SECOND),
+            Some(None) => fact(ui, "World", &format!("{name}: no grass, nothing grows here"), look::SECOND),
+            Some(Some(g)) => fact(ui, "World", &format!("{name}, {} kinds of grass", g.kinds.len()), look::TEXT),
+        }
+        if self.made.is_none() {
             return;
         }
-        let names: Vec<String> = (0..count).map(|k| kind_name(g, k)).collect();
-        look::heading(ui, "The kind");
-        if let Some(k) = pick(ui, ("grass kind", "Kind"), &names, self.kind.min(count - 1), help.part("Grass: the kind")) {
-            self.chose(host, k);
+        self.choice(ui, host, recipes);
+        let form = self.form.unwrap_or(0);
+        if self.kind.is_some() {
+            self.in_view(ui, host);
+            self.facts(ui);
+            self.pictures(ui);
+        } else if look::section(ui, "About it", &mut self.open[0]) {
+            let (f, listed) = (&FORMS[form], |v: Vec<String>| v.join(", ").to_lowercase());
+            fact(ui, "Family", &words(&format!("{:?}", f.family)), look::TEXT);
+            fact(ui, "Habits", &listed(f.habits.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
+            fact(ui, "Blades", &listed(f.sections.iter().map(|s| words(&format!("{s:?}"))).collect()), look::TEXT);
+            fact(ui, "Seed heads", &listed(f.forms.iter().map(|h| words(&format!("{h:?}"))).collect()), look::TEXT);
         }
-        self.facts(ui);
-        self.in_view(ui, host, help);
-        self.pictures(ui, help);
-        self.numbers(ui, help);
+        recipes.ui(ui, host, ("grass", form), &HELP);
     }
 
-    fn facts(&self, ui: &mut egui::Ui) {
-        let Some(Some(g)) = &self.grass else { return };
-        let k = self.kind.min(g.kinds.len() - 1);
-        let colour = if self.tried.is_some() { look::AMBER } else { look::TEXT };
-        let x = self.tried.unwrap_or(g.kinds[k]);
+    /// Which of the world's kinds; or which form, the world's kinds of it counted, one it has none of too: its numbers are every world's.
+    fn choice(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, recipes: &Recipes) {
+        look::heading(ui, "The kind");
+        let form = self.form.unwrap_or(0);
+        if let Some(Some(g)) = self.made.as_ref().filter(|_| !self.forms.is_empty()) {
+            // (A form this world has no kind of: said first in the list, chosen till a kind is.)
+            let none = self.kind.is_none().then(|| format!("none is {}", NAMES[form]));
+            let names: Vec<String> = none.iter().cloned().chain((0..g.kinds.len()).map(|k| kind_name(g, k))).collect();
+            if let Some(k) = pick(ui, ("grass kind", "This world's"), &names, self.kind.unwrap_or(0), HELP.part("Grass: the kind"))
+                && let Some(k) = k.checked_sub(usize::from(none.is_some()))
+                && let Some(f) = self.forms[k]
+            {
+                self.chose(host, f, Some(k));
+            }
+        }
+        let named = |(k, n): (usize, &&str)| {
+            let here = Grasses::kinds_of(&self.forms, k).len();
+            let here = if here > 0 { format!(" · {here} here") } else { String::new() };
+            format!("{n}{here}{}", if recipes.is_tried(("grass", k)) { " · tried" } else { "" })
+        };
+        let forms: Vec<String> = NAMES.iter().enumerate().map(named).collect();
+        if let Some(f) = pick(ui, ("grass form", "Form"), &forms, form, HELP.part("Grass: the form")) {
+            let kind = Grasses::kinds_of(&self.forms, f).first().copied();
+            self.chose(host, f, kind);
+        }
+    }
+
+    fn facts(&mut self, ui: &mut egui::Ui) {
+        if !look::section(ui, "About it", &mut self.open[0]) {
+            return;
+        }
+        let (Some(Some(g)), Some(k)) = (&self.made, self.kind) else { return };
+        let (x, colour) = (g.kinds[k], if self.making.is_some() { look::AMBER } else { look::TEXT });
         let named = |v: String| words(&v).to_lowercase();
-        fact(ui, "Form", &format!("{}, {}", words(&format!("{:?}", x.family)), named(format!("{:?}", x.habit))), colour);
-        fact(ui, "Path", if x.c4 { "warm (C4)" } else { "cool (C3)" }, colour);
+        fact(ui, "Family", &format!("{}, {}", words(&format!("{:?}", x.family)), named(format!("{:?}", x.habit))), colour);
+        let path = if x.c4 { format!("warm (C4): years over {:.1} °C", g.lines.c4) } else { format!("cool (C3): years under {:.1} °C", g.lines.c4) };
+        fact(ui, "Path", &path, colour);
         fact(ui, "Height", &format!("{:.2} m", x.tall), colour);
         fact(ui, "Blades", &format!("{}, {:.1} of six shown", words(&format!("{:?}", x.section)), x.shown), colour);
         fact(ui, "Seed heads", &format!("{}, {:.0} % of the tufts", words(&format!("{:?}", x.head)), x.heads * 100.0), colour);
@@ -300,30 +315,24 @@ impl Grasses {
         }
     }
 
-    fn in_view(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, help: &ui::help::Page) {
+    fn in_view(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         look::heading(ui, "In the view");
         let places: Vec<String> = self.places.iter().enumerate().map(|(k, [lat, lon])| format!("{} · {lat:.2}, {lon:.2}", k + 1)).collect();
         if places.is_empty() {
             let why = if self.finding.is_some() { "looking…" } else { "nowhere among the map's covers (by water, on coasts, by lava)" };
             fact(ui, "Where it grows", why, look::SECOND);
-        } else if let Some(k) = pick(ui, ("grass place", "Where it grows"), &places, self.place.min(places.len() - 1), help.part("Grass: where it grows")) {
+        } else if let Some(k) = pick(ui, ("grass place", "Where it grows"), &places, self.place.min(places.len() - 1), HELP.part("Grass: where it grows")) {
             self.place = k;
             self.go(host);
         }
         let reaches: Vec<String> = REACHES.iter().map(|r| r.0.to_string()).collect();
-        if let Some(k) = pick(ui, ("grass reach", "Patch size"), &reaches, self.reach, help.part("Patch size")) {
+        if let Some(k) = pick(ui, ("grass reach", "Patch size"), &reaches, self.reach, HELP.part("Patch size")) {
             self.reach = k;
         }
         let shown = ["Among the world's other kinds".to_string(), "It alone on every cover".to_string()];
-        if let Some(k) = pick(ui, ("grass alone", "Grass shown"), &shown, usize::from(self.only), help.part("Grass: in the view")) {
+        if let Some(k) = pick(ui, ("grass alone", "Grass shown"), &shown, usize::from(self.only), HELP.part("Grass: in the view")) {
             self.only = k == 1;
-            if let Some(v) = &mut host.views.trees {
-                let tried = match (&self.tried, &self.shown) {
-                    (Some(t), Some((k, true, _, seen))) => vec![(*k, t.rows(*seen))],
-                    _ => Vec::new(),
-                };
-                v.sown.ask(tried, self.only.then_some(self.kind));
-            }
+            self.alone(host);
         }
         let mut again = false;
         buttons(ui, |ui| again = look::button(ui, "Go there again", true, false).clicked());
@@ -332,82 +341,38 @@ impl Grasses {
         }
     }
 
-    fn pictures(&mut self, ui: &mut egui::Ui, help: &ui::help::Page) {
-        if !look::section(ui, "Its pictures", &mut self.open[0]) {
+    fn pictures(&mut self, ui: &mut egui::Ui) {
+        if !look::section(ui, "Its pictures", &mut self.open[1]) {
             return;
         }
         buttons(ui, |ui| {
             ui.label(egui::RichText::new("32 far off, a row for each sort of card").font(look::read(0.9)).color(look::SECOND));
-            look::help(ui, help.part("Grass: its pictures"));
+            look::help(ui, HELP.part("Grass: its pictures"));
         });
-        let Some((kind, tried, texture, seen)) = &self.shown else {
-            fact(ui, "Pictures", "painting…", look::AMBER);
-            return;
-        };
-        let fresh = *kind == self.kind && *tried == self.tried.is_some() && self.painting.is_none() && self.changed.is_none();
+        let (Some(Some(g)), Some(k)) = (&self.made, self.kind) else { return };
+        let Some(own) = self.pictures.first().and_then(|s| s.get(k * EACH..(k + 1) * EACH)) else { return };
+        if self.shown.as_ref().is_none_or(|s| s.0 != k) {
+            self.shown = Some((k, ui.ctx().load_texture("grass kind", sheet(&g.kinds[k], own), egui::TextureOptions::LINEAR)));
+        }
         let w = ui.available_width();
-        ui.add(egui::Image::new(texture).fit_to_exact_size(egui::vec2(w, w * (HIGH * KINDS.len()) as f32 / (WIDE * forms::grass::EACH) as f32)));
-        let colour = if fresh { look::CYAN } else { look::AMBER };
-        for (i, s) in SLANTS.iter().enumerate() {
-            let name = format!("Seen far off, {:.0}° down", s.asin().to_degrees());
-            fact(ui, &name, &format!("{:.2} its ground, {:.2} straw", seen[i][0], seen[i][1]), colour);
+        if let Some((_, texture)) = &self.shown {
+            ui.add(egui::Image::new(texture).fit_to_exact_size(egui::vec2(w, w * (HIGH * KINDS.len()) as f32 / (WIDE * forms::grass::EACH) as f32)));
         }
-        if !fresh {
-            fact(ui, "Pictures", "painting…", look::AMBER);
-        }
-    }
-
-    fn numbers(&mut self, ui: &mut egui::Ui, help: &ui::help::Page) {
-        let Some(own) = self.kinds().get(self.kind).copied() else { return };
-        if !look::section(ui, "Its numbers", &mut self.open[1]) {
-            return;
-        }
-        let (mut seeded, mut back) = (false, false);
-        buttons(ui, |ui| {
-            look::help(ui, help.part("Grass: its numbers"));
-            seeded = look::button(ui, "Another seed", true, false).clicked();
-            back = self.tried.is_some() && look::button(ui, "Back to its own", true, false).clicked();
-        });
-        if seeded {
-            let mut t = self.tried.unwrap_or(own);
-            t.seed = t.seed.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
-            self.tried = Some(t);
-            self.change();
-        }
-        if back {
-            self.tried = None;
-            self.change();
-        }
-        let mut tried = self.tried.unwrap_or(own);
-        let mut moved = false;
-        for (name, of, range) in GENES {
-            let mut base = own;
-            let own_v = *of(&mut base);
-            let [lo, hi] = range(&own);
-            let (lo, hi) = (lo.min(own_v), hi.max(own_v));
-            let v = of(&mut tried);
-            let colour = if (*v - own_v).abs() > 1e-9 { look::AMBER } else { look::TEXT };
-            let share = ((*v - lo) / (hi - lo).max(1e-9)).clamp(0.0, 1.0);
-            if let Some(s) = number(ui, name, (&format!("{:.3}", *v), &format!("its own {own_v:.3}"), colour), share) {
-                *v = lo + s * (hi - lo);
-                moved = true;
-            }
-        }
-        if tried.seed != own.seed {
-            fact(ui, "Its seed", &format!("{}\nits own {}", tried.seed, own.seed), look::AMBER);
-        }
-        if moved {
-            self.tried = Some(tried);
-            self.change();
+        let colour = if self.making.is_some() { look::AMBER } else { look::CYAN };
+        for (s, seen) in SLANTS.iter().zip(g.seen.get(k).into_iter().flatten()) {
+            fact(ui, &format!("Seen far off, {:.0}° down", s.asin().to_degrees()), &format!("{:.2} its ground, {:.2} straw", seen[0], seen[1]), colour);
         }
     }
 }
 
-/// A kind as the list names it: its number, its form, its height, what it was made for.
+/// A kind as the list names it, short enough to be read whole: its number, its habit (its family where it is no grass), its height, what it was
+/// made for.
 fn kind_name(g: &WorldGrass, k: usize) -> String {
     let x = &g.kinds[k];
     let home = g.homes.get(k).map_or(String::new(), |(gr, cold)| format!(" · {}{}", words(&format!("{gr:?}")), if *cold { ", cold" } else { "" }));
-    format!("{} · {}, {}{} · {:.2} m{home}", k + 1, words(&format!("{:?}", x.family)), words(&format!("{:?}", x.habit)).to_lowercase(), if x.c4 { ", C4" } else { "" }, x.tall)
+    let (family, habit) = (format!("{:?}", x.family), words(&format!("{:?}", x.habit)));
+    let named = if family == "Grass" { habit } else { format!("{}, {}", words(&family), habit.to_lowercase()) };
+    format!("{} · {named} · {:.2} m{home}", k + 1, x.tall)
 }
 fn cover_name(c: usize) -> String {
     match COVERS[c] {

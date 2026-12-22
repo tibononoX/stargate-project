@@ -80,7 +80,7 @@ pub struct Dock {
 impl Dock {
     /// Laid out as kept, if that one is whole; else the first.
     pub fn new(kept: Option<&Value>) -> Dock {
-        let kept = kept.and_then(Kept::read).filter(Kept::whole).unwrap_or_else(Kept::first);
+        let kept = kept.and_then(|v| Kept::read(&joined(v))).filter(Kept::whole).unwrap_or_else(Kept::first);
         let mut tiles = Tiles::default();
         let root = laid(&mut tiles, &kept);
         Dock { tree: Tree::new(Id::unique("ascended-dock"), root, tiles), size: None }
@@ -181,6 +181,44 @@ impl Dock {
         self.tree.ui(&mut b, ui);
         b.done
     }
+}
+
+/// An arrangement as the state file has it, its tabs kept under a name they had before (`Tab::WAS`) left out where their tab is there already:
+/// the families' tabs, one with the Nature Viewer since 2026-12-22. A part left with none goes too.
+fn joined(v: &Value) -> Value {
+    fn names<'a>(v: &'a Value, all: &mut Vec<&'a str>) {
+        match v {
+            Value::String(s) => all.push(s),
+            Value::Array(a) => a.iter().for_each(|v| names(v, all)),
+            Value::Object(o) => o.values().for_each(|v| names(v, all)),
+            _ => {}
+        }
+    }
+    let mut all = Vec::new();
+    names(v, &mut all);
+    let mut there: Vec<Which> = all.iter().filter_map(|n| Which::named(n).filter(|w| w.name() == *n)).collect();
+    // (Whether a part stays; its list without those that go, the tab in front still the one that was, if it stays.)
+    fn left(v: &Value, there: &mut Vec<Which>) -> Option<Value> {
+        if let Some(name) = v.as_str() {
+            let Some(w) = Which::named(name).filter(|w| w.name() != name) else { return Some(v.clone()) };
+            let new = !there.contains(&w);
+            there.push(w);
+            return new.then(|| v.clone());
+        }
+        let key = ["tabs", "row", "column", "grid"].into_iter().find(|k| v.get(k).is_some_and(Value::is_array))?;
+        let shares = matches!(key, "row" | "column");
+        let front = v.get("front").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let (mut parts, mut at) = (Vec::new(), 0);
+        for (k, p) in v[key].as_array()?.iter().enumerate() {
+            let stays = if shares { left(p.get(1)?, there).map(|q| json!([p[0], q])) } else { left(p, there) };
+            if let Some(p) = stays {
+                at = if k == front { parts.len() } else { at };
+                parts.push(p);
+            }
+        }
+        (!parts.is_empty()).then(|| if key == "tabs" { json!({ "tabs": parts, "front": at }) } else { json!({ key: parts }) })
+    }
+    left(v, &mut there).unwrap_or(Value::Null)
 }
 
 /// The tiles of an arrangement, the root's id.

@@ -99,9 +99,14 @@ impl Stood {
             self.changed = true;
         }
     }
-    /// The eye framed on them again once they all stand.
+    /// The eye framed on them again once they all stand: once their new models came, the ones there now another page's or form's.
     pub fn reframe(&mut self) {
         (self.reframe, self.changed) = (true, true);
+        self.balls.fill(None);
+    }
+    /// The spot rows wait to be stood at, on the gate's chart; none, nothing waits.
+    pub fn waits(&self) -> Option<[f64; 2]> {
+        self.spot.filter(|_| self.changed && !self.row.is_empty())
     }
     /// A lost card: its models were the old card's; the tabs, made again, put them again.
     pub fn again(&mut self) {

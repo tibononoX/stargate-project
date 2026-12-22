@@ -123,7 +123,7 @@ fn a_spire_a_palm_and_a_tree_fern_are_as_they_were() {
                 Build::Spire { .. } => 0,
                 Build::Plume { .. } if sort == Sort::Palm => 1,
                 Build::Plume { .. } => 2,
-                Build::Crown => continue,
+                Build::Crown | Build::Ribbed { .. } => continue,
             };
             seen[own] = true;
             assert_eq!(own, k, "{sort:?} of {}", w.seed);

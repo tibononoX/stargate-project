@@ -22,12 +22,15 @@ fn every_tab_has_its_helpbook_page() {
     }
 }
 
-/// A tab renamed is found by the names it had: the Nature Viewer, the Tree viewer till 2026-12-22, as a layout or a state kept then names it.
+/// A tab renamed is found by the names it had: the Nature Viewer, the Tree viewer till 2026-12-22, and the families' tabs, one with it since,
+/// as a layout or a state kept then names them.
 #[test]
 fn a_renamed_tab_is_found_by_its_old_name() {
-    assert_eq!(Which::Trees.name(), "Nature Viewer");
-    assert_eq!(Which::named("Tree viewer"), Some(Which::Trees));
-    assert_eq!(Which::Trees.group(), Group::Families);
+    assert_eq!(Which::Nature.name(), "Nature Viewer");
+    for old in ["Tree viewer", "Grass", "Column cacti", "Low cacti"] {
+        assert_eq!(Which::named(old), Some(Which::Nature), "{old}");
+    }
+    assert_eq!(Which::Nature.group(), Group::Families);
 }
 
 #[test]

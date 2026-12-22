@@ -60,7 +60,8 @@ pub fn file(root: &Path) -> std::path::PathBuf {
 pub fn read(file: &Path) -> State {
     let read = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
     let front = read.as_ref().and_then(|v| v.get("front")?.as_str()).and_then(Which::named).filter(|w| *w != Which::Helpbook);
-    let kept = read.as_ref().and_then(|v| v.get("tabs")?.as_object().cloned()).unwrap_or_default();
+    let mut kept = read.as_ref().and_then(|v| v.get("tabs")?.as_object().cloned()).unwrap_or_default();
+    crate::families::nature::taken_in(&mut kept);
     let dock = read.as_ref().and_then(|v| v.get("dock").cloned());
     let out = read.as_ref().and_then(|v| v.get("out")?.as_array().cloned()).unwrap_or_default();
     let settings = crate::settings::Settings::read(read.as_ref().and_then(|v| v.get("settings")));

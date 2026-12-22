@@ -8,6 +8,9 @@ use super::kinds::{KINDS, Kind, Spot};
 use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
+use ::forms::flora::cacti::LowCactus;
+
+use crate::saved::Saved;
 use ::forms::place::{Mark, TreePlace, TreeWorld, within};
 use ::forms::species::{Guise, Sort, Species, Want, Whole, seed_in, unlike, whole_of};
 
@@ -20,7 +23,7 @@ enum Most {
     Any,
 }
 /// What each place asks of the species that fills it, a wood's main trees first.
-const ASKS: [(Kind, Want, Most); 28] = {
+const ASKS: [(Kind, Want, Most); 29] = {
     const BROAD: Want = Want::a(Sort::Broad);
     const SPREAD: Want = Want { flat: Some(false), ..BROAD };
     const PLAIN: Want = Want { column: Some(false), ..SPREAD };
@@ -54,6 +57,8 @@ const ASKS: [(Kind, Want, Most); 28] = {
         (Kind::Poplar, Want { column: Some(true), ..BROAD }, Most::Any),
         (Kind::SwampCypress, Want { planks: Some(true), ..Want::a(Sort::Larch) }, Most::Any),
         (Kind::Mangrove, Want { tall: 0.5, stilts: Some(true), keeps: true, ..PLAIN }, Most::Any),
+        // (The desert's column, ribbed, the plant maker's (docs/plant-maker-plan/04): grown only on a world with the cactus form, `RIBBED_ON`.)
+        (Kind::ColumnCactus, Want::a(Sort::Ribbed), Most::Any),
     ]
 };
 /// How many are drawn where one is picked, and how many more for those that won't do.
@@ -63,8 +68,13 @@ const SPARE: usize = 3;
 const RARE: f64 = 0.01;
 /// The most species a world has.
 const MOST: usize = 20;
-/// Two no species fills yet: how far they reach, how thick they are, m.
+/// Two no species fills yet: how far they reach, how thick they are, m (the column cactus's where its world has no cactus form).
 const BY_HAND: [(Kind, f32, f32); 2] = [(Kind::Bamboo, 3.9, 0.4), (Kind::ColumnCactus, 0.9, 0.3)];
+/// Grown only on a world with this form (`own_forms`): the column cactus, its ribbed maker's; elsewhere left to `BY_HAND`, as it was, or half the
+/// worlds would grow it for nothing (seven ages, some 76 ms each).
+const RIBBED_ON: (Kind, i32) = (Kind::ColumnCactus, super::own_forms::CACTUS);
+/// Those of the pool never folded into another (`fewer`), nor counted among its species: theirs is a maker apart.
+const APART: [Kind; 2] = [Kind::ColumnCactus, Kind::Bamboo];
 
 /// One kind's place in a world: how much of its trees it is, where it grows on the whole.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -168,28 +178,55 @@ pub struct WorldTrees {
     pub foot: [f32; KINDS],
     pub ancient: [f32; KINDS],
     pub dead: [f32; KINDS],
+    /// Its low cacti (the plant maker's slice 2, docs/plant-maker-plan/04): the things of kinds `LOW_AT`, `LOW_AT + 1`... in this order; none
+    /// but on a world with the cacti's form.
+    pub low: Vec<LowCactus>,
 }
+
+/// The things' kind of a world's first low cactus: its others follow (`things::MANY` is today's 43).
+pub const LOW_AT: usize = 43;
 
 /// None where nothing grows.
 pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
-    trees_by(&roles_of(map, forms), map, seed, env, system, body)
+    trees_of_in(map, forms, seed, (env, system, body), &crate::saved::CODE)
 }
-/// The same, by the kinds its covers grow (`roles_of`).
-pub fn trees_by(roles: &[(Kind, Role)], map: &GlobeMap, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
+/// The same, its cacti's forms as the Ascended Editor saved them (`saved`).
+pub fn trees_of_in(map: &GlobeMap, forms: i32, seed: u32, (env, system, body): (&Environment, &StarSystem, &PlanetBody), saved: &Saved) -> Option<WorldTrees> {
+    trees_by_in(&roles_of(map, forms), (map, forms), seed, (env, system, body), saved)
+}
+/// The same, by the kinds its covers grow (`roles_of`) and its own forms (`own_forms`).
+pub fn trees_by(roles: &[(Kind, Role)], (map, forms): (&GlobeMap, i32), seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
+    trees_by_in(roles, (map, forms), seed, (env, system, body), &crate::saved::CODE)
+}
+/// The same, its cacti's forms as the Ascended Editor saved them (`saved`: its column's ranges, its low ones').
+pub fn trees_by_in(
+    roles: &[(Kind, Role)],
+    (map, forms): (&GlobeMap, i32),
+    seed: u32,
+    (env, system, body): (&Environment, &StarSystem, &PlanetBody),
+    saved: &Saved,
+) -> Option<WorldTrees> {
     if map.kit.no_plants > 0.5 {
         return None;
     }
     let world = TreeWorld::of(env, system, body);
     let role = |kind: Kind| roles.iter().find(|(k, _)| *k == kind).map(|(_, role)| role);
     let none = [0f32; KINDS];
-    let mut t = WorldTrees { world, species: Vec::new(), wholes: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none };
+    let mut t = WorldTrees { world, species: Vec::new(), wholes: Vec::new(), shares: Vec::new(), reach: none, foot: none, ancient: none, dead: none, low: Vec::new() };
     for (kind, want, most) in ASKS {
         let Some(role) = role(kind) else { continue };
-        let own = picked(kind, want, most, seed, role, &t);
+        if kind == RIBBED_ON.0 && forms & RIBBED_ON.1 == 0 {
+            continue;
+        }
+        let own = picked((kind, want, most), seed, role, &t, saved);
         t.species.push((kind, own.told()));
         t.wholes.push(own);
         t.shares.push((kind, role.share));
         let mark = Mark::of(&world, &role.place);
+        if APART.contains(&kind) {
+            // (Never old nor dead, as they were by hand: `kinds::NEVER_DEAD`.)
+            continue;
+        }
         let tufted = matches!(want.sort, Sort::Palm | Sort::Fern);
         let old = if tufted {
             0.004
@@ -208,17 +245,24 @@ pub fn trees_by(roles: &[(Kind, Role)], map: &GlobeMap, seed: u32, env: &Environ
         t.foot[*kind as usize] = (s.genes.foot * swollen) as f32;
     }
     for (kind, reach, foot) in BY_HAND {
-        if let Some(role) = role(kind) {
+        if let Some(role) = role(kind).filter(|_| !t.species.iter().any(|s| s.0 == kind)) {
             (t.reach[kind as usize], t.foot[kind as usize]) = (reach, foot);
             t.shares.push((kind, role.share));
         }
     }
+    // (Its low cacti by its desert's place, the column's role: none but with the cacti's form.)
+    t.low = super::cacti::low_of_in(seed, forms, role(Kind::ColumnCactus).map(|r| &r.place), &world, &saved.lows);
     Some(t)
 }
 /// The one of some drawn that fills its place best; never one red all year where it is many.
-fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldTrees) -> Whole {
+fn picked((kind, want, most): (Kind, Want, Most), seed: u32, role: &Role, t: &WorldTrees, saved: &Saved) -> Whole {
     let among = if most == Most::Any { 1 } else { AMONG };
-    let wholes: Vec<Whole> = (0..among + SPARE).map(|k| whole_of(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32), &role.place, &t.world, want)).collect();
+    // (A column cactus by its forms' ranges as saved: the code's where none are.)
+    let made = |s: u32| match want.sort {
+        Sort::Ribbed => super::cacti::column_whole(s, (&role.place, &t.world), want, saved),
+        _ => whole_of(s, &role.place, &t.world, want),
+    };
+    let wholes: Vec<Whole> = (0..among + SPARE).map(|k| made(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32))).collect();
     let drawn: Vec<(usize, Species)> = wholes.iter().map(Whole::told).enumerate().collect();
     let green: Vec<(usize, Species)> = drawn.iter().filter(|(_, s)| role.share < RARE || s.guise != Guise::Red).copied().collect();
     let worth = |(_, s): &(usize, Species)| {
@@ -243,7 +287,7 @@ impl WorldTrees {
     /// Where it has too many, those it has the fewest of take the species of the likest of their own sort.
     fn fewer(&mut self) {
         let sort = |kind: Kind| ASKS.iter().find(|a| a.0 == kind).map(|a| a.1.sort);
-        let mut rarest: Vec<usize> = (0..self.species.len()).collect();
+        let mut rarest: Vec<usize> = (0..self.species.len()).filter(|k| !APART.contains(&self.species[*k].0)).collect();
         rarest.sort_by(|a, b| self.shares[*a].1.total_cmp(&self.shares[*b].1));
         let mut many = rarest.len();
         for &i in &rarest {

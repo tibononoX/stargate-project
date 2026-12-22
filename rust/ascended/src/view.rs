@@ -95,6 +95,13 @@ pub struct View {
 }
 
 impl View {
+    /// No rows nor things stood in it, nothing cleared, no grass alone: a page of the Nature Viewer left.
+    pub fn cleared(&mut self) {
+        self.stood.stand(&[]);
+        self.stood.clear_round(0.0);
+        self.flown.show_things(&[]);
+        self.sown.alone(None);
+    }
     /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
     /// `orbit`: silent, its eye turned round a spot.
     pub fn open(
@@ -213,6 +220,9 @@ impl View {
         if let Some(o) = &mut self.orbit {
             if let Some(framed) = self.stood.framing.take() {
                 o.home(framed);
+            } else if let Some(at) = self.stood.waits().filter(|_| o.away()) {
+                // (Rows to stand by the gate, the eye sent far off before: back first, or their ground is never there to stand them on.)
+                o.home(crate::orbit::Aim { at, ..o.asked });
             }
             o.place(&mut self.flown);
             self.kept_to();

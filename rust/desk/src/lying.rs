@@ -43,6 +43,17 @@ fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut On
     into.extend(lying.iter().map(|l| l.on(p, chart)));
 }
 
+/// A thing shown where it is asked (the Ascended Editor's): its kind, where it lies on the chart, its foot over the gate's ground, m, its size, its
+/// model's times this, its turn, radians.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShownThing {
+    pub kind: usize,
+    pub at: [f64; 2],
+    pub foot: f64,
+    pub size: f64,
+    pub turn: f64,
+}
+
 pub struct Lying {
     /// The patch the world's things are kept to, as its trees are (`Forest::keep_within`): none past it; with no reach, none at all.
     pub kept: Option<([f64; 3], f64)>,
@@ -52,6 +63,7 @@ pub struct Lying {
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
     quarry: crate::quarry::Quarry,
+    /// Each kind's ball: today's, then the world's own kinds' once they are made.
     balls: Vec<Ball>,
     /// Those listed this beat, before they are sorted by kind: kept from beat to beat.
     lists: Vec<(usize, Lain)>,
@@ -67,6 +79,9 @@ pub struct Lying {
     meadow: crate::meadowed::Meadowed,
     /// The big things' tiles' places and the small ones'.
     placed: [Places; 2],
+    /// Kinds to be shown apart, once on the card (`Sown::show`); the things shown where they are asked.
+    sow: Option<Vec<crate::sown::LowCactus>>,
+    shown_things: Vec<ShownThing>,
     /// Its beat's parts, timed (`Forest::parts`).
     pub parts: Vec<(&'static &'static str, std::time::Instant, std::time::Duration)>,
 }
@@ -88,7 +103,7 @@ fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { kept: None, big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), parts: Vec::new() }
+        Lying { kept: None, big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), sow: None, shown_things: Vec::new(), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -109,9 +124,40 @@ impl Lying {
     pub fn waits_far(&self) -> bool {
         self.quarry.unpainted() || self.far.iter().any(Specked::waits) || self.turf.waits() || self.meadow.waits()
     }
-    /// Its rocks, once made, onto the card, with their grain and the tuft.
+    /// Its rocks, once made, onto the card, with their grain and the tuft; its own kinds' balls after today's.
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+        let waited = self.quarry.waits();
         self.quarry.taken(card, scene);
+        let sow = if self.quarry.waits() { None } else { self.sow.take() };
+        if let Some(kinds) = &sow {
+            let made = crate::sown::made(kinds);
+            self.quarry.sown.show((&card.device, &card.queue), scene, kinds.clone(), &made);
+        }
+        if (waited && !self.quarry.waits()) || sow.is_some() {
+            self.balls.truncate(things::MANY);
+            self.balls.extend(self.quarry.sown.balls());
+        }
+    }
+    /// Kinds of low cacti shown apart, past the world's own, any form whatever the world (the Ascended Editor's): made and put on the card with the
+    /// next beat, as kinds `sown::AT + sown::SHOWN` on (`shown_kinds`).
+    pub fn sow_shown(&mut self, kinds: Vec<crate::sown::LowCactus>) {
+        self.sow = Some(kinds);
+    }
+    /// The things' kinds those shown apart are, once on the card.
+    pub fn shown_kinds(&self) -> core::ops::Range<usize> {
+        self.quarry.sown.shown_kinds()
+    }
+    /// Things shown where they are asked, listed with the world's own each beat, culled as they are; those shown before let go.
+    pub fn show_things(&mut self, shown: &[ShownThing]) {
+        self.shown_things.clear();
+        self.shown_things.extend_from_slice(shown);
+    }
+    /// Those shown where asked, as the world's own are listed: each a lain thing.
+    fn shown_lain(&self) -> impl Iterator<Item = (usize, [f64; 3], Lain)> + '_ {
+        self.shown_things.iter().map(|s| {
+            let lain = Lain { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 0.0], own: [s.kind as f32, 0.0, 20.0, 5.0] };
+            (s.kind, [s.at[0], s.foot, s.at[1]], lain)
+        })
     }
 
     /// A beat: `eye`, where it is on the chart; `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `window`,
@@ -130,6 +176,7 @@ impl Lying {
         self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), all));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.sprigs.looks(&card.queue, scene, (phase, later), window);
+        self.quarry.sown.looks(&card.queue, scene, (phase, later));
         self.quarry.paint(card, scene, if all { things::MANY } else { 2 });
         lap(&mut self.parts, &"what lies: rocks, sprigs");
         // (Those far off: none from higher than any of its kind is drawn.)
@@ -142,9 +189,12 @@ impl Lying {
             self.shown.clear();
         }
         scene.far_things.show(&self.shown);
+        scene.sown_far.show(&self.shown);
         lap(&mut self.parts, &"what lies: far off");
-        // (No farther than the widest of each may still be its model.)
-        let widest = |small: bool| (0..things::MANY).filter(|k| things::room(*k).is_none() == small).map(|k| self.far(k, things::sized(k).iter().sum(), focal)).fold(0.0, f64::max);
+        // (No farther than the widest of each may still be its model: the world's own kinds among the big ones.)
+        let sown = self.quarry.sown.kinds().map(|k| (k, false, self.quarry.sown.sized(k)));
+        let kinds = (0..things::MANY).map(|k| (k, things::room(k).is_none(), things::sized(k))).chain(sown);
+        let widest = |small: bool| kinds.clone().filter(|k| k.1 == small).map(|(k, _, sized)| self.far(k, sized.iter().sum(), focal)).fold(0.0, f64::max);
         let reach = [REACH[0].min(widest(false)), REACH[1].min(widest(true))];
         // (Over the ground, so much less of it round: none from higher than it reaches.)
         let round = |reach: f64| if high < reach { (reach * reach - high * high).sqrt() } else { 0.0 };
@@ -167,7 +217,7 @@ impl Lying {
         let laid = laid(&self.placed[0], &self.big, p, chart).chain(laid(&self.placed[1], &self.small, p, chart));
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
         for (t, ([x, z], lean)) in laid.filter(|(t, (at, _))| scene.things.has(t.kind) && !crate::forest::outside(kept, *at)) {
-            let ball = self.balls[t.kind];
+            let Some(ball) = self.balls.get(t.kind) else { continue };
             let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
             // (Out of the view, or behind hills and thick woods: left out.)
@@ -175,6 +225,15 @@ impl Lying {
                 continue;
             }
             lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
+        }
+        for (kind, [x, foot, z], l) in self.shown_lain().filter(|s| scene.things.has(s.0)) {
+            let Some(ball) = self.balls.get(kind) else { continue };
+            let size = f64::from(l.place[3]);
+            let middle = [x + ball.centre[0] * size, foot + ball.centre[1] * size, z + ball.centre[2] * size];
+            let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+            if off <= self.far(kind, size, focal) && sight.shows(middle, ball.radius * size) {
+                lists.push((kind, l));
+            }
         }
         lists.sort_unstable_by_key(|l| l.0);
         self.lain.clear();
@@ -276,7 +335,7 @@ impl Lying {
         lists.clear();
         let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
         let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach && !crate::forest::outside(kept, [x, z]);
-        for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| scene.things.has(t.kind) && (!far || 2.0 * self.balls[t.kind].radius * t.size > 0.9)) {
+        for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| scene.things.has(t.kind) && self.balls.get(t.kind).is_some_and(|b| !far || 2.0 * b.radius * t.size > 0.9)) {
             if within(x, z, reach) {
                 lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
             }
@@ -286,6 +345,9 @@ impl Lying {
                 lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));
             }
         }
+        // (Those shown where asked, into the near map.)
+        let shown = self.shown_lain().filter(|s| !far && scene.things.has(s.0) && within(s.1[0], s.1[2], reach));
+        lists.extend(shown.map(|(kind, _, l)| (kind, l)).collect::<Vec<_>>());
         lists.sort_unstable_by_key(|l| l.0);
         let (lain, lots) = &mut self.cast[usize::from(far)];
         lain.clear();
@@ -309,6 +371,6 @@ impl Lying {
             "reed" | "cattail" | "papyrus" | "pencils" => 36.0,
             _ => 22.0,
         };
-        2.0 * self.balls[kind].radius * size * focal / to
+        2.0 * self.balls.get(kind).map_or(0.0, |b| b.radius) * size * focal / to
     }
 }

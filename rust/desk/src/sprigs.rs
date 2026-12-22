@@ -6,11 +6,11 @@ use base::bytemuck::Zeroable;
 use base::num::{Pad, V2, V3, V4};
 use draw::bound::made::{Painted, Specks, Tree};
 use draw::scene::Scene;
-use draw::strewn::Triangles;
+use draw::strewn::{Drawn, Triangles};
 use draw::trees::PLANTS_AT;
 use forms::flora::STRIDE;
 use forms::flora::kinds::{Kind, kinds};
-use forms::flora::year::Blooms;
+use forms::flora::year::{Blooms, LookNow};
 use forms::things::{self, Model};
 
 use crate::card::Card;
@@ -27,11 +27,32 @@ pub struct Sprig {
     /// The mean of its leaves' colours: what its pictures far off are tinted from.
     mean: [f64; 3],
 }
-fn three(v: [f64; 3]) -> V3<f32> {
+pub(crate) fn three(v: [f64; 3]) -> V3<f32> {
     V3::from(v.map(|c| c as f32))
 }
-fn four(v: [f64; 4]) -> V4<f32> {
+pub(crate) fn four(v: [f64; 4]) -> V4<f32> {
     V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32)
+}
+/// A model's corners (`STRIDE` numbers each), each told once, and which makes each corner of each triangle.
+pub(crate) fn told_once(mesh: &[f32]) -> (Vec<f32>, Vec<u32>) {
+    let (mut corners, mut triangles, mut seen) = (Vec::new(), Vec::with_capacity(mesh.len() / STRIDE), HashMap::new());
+    for c in mesh.chunks_exact(STRIDE) {
+        let key: [u32; STRIDE] = core::array::from_fn(|k| c[k].to_bits());
+        let next = (corners.len() / STRIDE) as u32;
+        triangles.push(*seen.entry(key).or_insert_with(|| {
+            corners.extend_from_slice(c);
+            next
+        }));
+    }
+    (corners, triangles)
+}
+/// A plant's look now in one half of the planet (`h`), as the trees' list holds it.
+pub(crate) fn year_told(n: &mut Tree, h: usize, look: &LookNow) {
+    n.u_toneAs[h] = Pad { v: three(look.tone_a), pad: 0.0 };
+    n.u_toneBs[h] = Pad { v: three(look.tone_b), pad: 0.0 };
+    n.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+    (n.u_blooms[h], n.u_fruits[h]) = (four(look.bloom), four(look.fruit));
+    n.u_budsOf[h] = V4::new(look.buds as f32, 0.0, 0.0, 0.0);
 }
 /// Every plant's model: on a thread of its own, some 40 ms.
 pub fn made() -> Vec<Sprig> {
@@ -39,16 +60,7 @@ pub fn made() -> Vec<Sprig> {
         .iter()
         .map(|kind| {
             let p = kind.plant();
-            let mesh = if FEWER.contains(&kind.name) { &p.mid } else { &p.full };
-            let (mut corners, mut triangles, mut seen) = (Vec::new(), Vec::with_capacity(mesh.len() / STRIDE), HashMap::new());
-            for c in mesh.chunks_exact(STRIDE) {
-                let key: [u32; STRIDE] = core::array::from_fn(|k| c[k].to_bits());
-                let next = (corners.len() / STRIDE) as u32;
-                triangles.push(*seen.entry(key).or_insert_with(|| {
-                    corners.extend_from_slice(c);
-                    next
-                }));
-            }
+            let (corners, triangles) = told_once(if FEWER.contains(&kind.name) { &p.mid } else { &p.full });
             // (Its crown's size its own, however small. One with no leaves has no crown: the whole of it its crown, as broad as high, never darker
             // inside.)
             let has = p.crown.iter().chain(&p.crown_size).all(|v| v.is_finite());
@@ -85,6 +97,10 @@ impl Sprigs {
     pub fn new(seed: u32) -> Sprigs {
         Sprigs { kinds: kinds(), numbers: Vec::new(), blooms: world::numbers::own_forms::blooms_of(seed), balls: things::balls(), means: Vec::new(), told: None, specks: Box::new(Specks::zeroed()) }
     }
+    /// Its world's flowers' colours.
+    pub fn blooms(&self) -> Blooms {
+        self.blooms
+    }
     /// A kind's own numbers as its pictures are painted: a plant's, in the look of its year's most in flower (else its summer's); a rock's, a
     /// stone's or the tuft's, the two of the world's colours it is painted in and how wide a pixel of its picture is.
     pub fn painted(&self, kind: usize) -> Painted {
@@ -115,7 +131,7 @@ impl Sprigs {
     pub fn put(&mut self, card: &Card, scene: &mut Scene, made: &[Sprig]) {
         for kind in 0..things::MANY {
             if let Some(s) = Some(things::model_of(kind)).and_then(|m| if let Model::Plant(i) = m { made.get(i) } else { None }) {
-                scene.things.put(&card.device, kind, &s.corners, Triangles::Wide(&s.triangles), true);
+                scene.things.put(&card.device, kind, &s.corners, Triangles::Wide(&s.triangles), Drawn::Plants);
             }
         }
         self.numbers = made.iter().map(|s| s.numbers).collect();
@@ -136,11 +152,7 @@ impl Sprigs {
             let (Some(of), Some(n)) = (self.kinds.get(i), self.numbers.get_mut(i)) else { continue };
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let look = of.look(at, Some(&self.blooms));
-                n.u_toneAs[h] = Pad { v: three(look.tone_a), pad: 0.0 };
-                n.u_toneBs[h] = Pad { v: three(look.tone_b), pad: 0.0 };
-                n.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
-                (n.u_blooms[h], n.u_fruits[h]) = (four(look.bloom), four(look.fruit));
-                n.u_budsOf[h] = V4::new(look.buds as f32, 0.0, 0.0, 0.0);
+                year_told(n, h, &look);
                 if let Some(mean) = self.means.get(i) {
                     let s = forms::flora::year::speck(of, *mean, &look);
                     self.specks.u_plantLooks[kind * 2 + h] = V4::new(s[0], s[1], s[2], s[3]);

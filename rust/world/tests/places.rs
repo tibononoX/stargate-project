@@ -146,3 +146,105 @@ fn trees_and_stones_stand_where_today_s_do() {
         assert!((t.missing + t.added + t.other) * 100 < t.today.max(1), "{what}: {t:?}");
     }
 }
+
+/// The low cacti's rows a test's block is given (world/rules/world.wgsl `lowKinds_`): a barrel, globes, a cholla and pads, each its size's least,
+/// how much more, its room; the coldest season's warmth it lives through (the cholla's and the globes' warm enough to be missed in some deserts),
+/// its share of its cells, big or small, its lean.
+const LOW: [[f32; 4]; 8] =
+    [[0.0, 0.4, 1.2, 0.35], [-100.0, 0.25, 1.0, 0.2], [1.0, 0.06, 0.3, 0.0], [5.0, 0.5, 0.0, 0.0], [2.0, 0.5, 1.5, 0.6], [12.0, 0.3, 1.0, 0.0], [3.0, 0.4, 1.4, 0.55], [-100.0, 0.2, 1.0, 0.0]];
+const LOW_AT: u32 = 43;
+
+/// A cell's kind, its cover; the warmth of its coldest season as it keeps it, °C (world/rules/lies.wgsl `cactusWarm`).
+fn kind_of(c: &Cell) -> u32 {
+    (c.z >> 7) & 63
+}
+fn winter_of(c: &Cell) -> f32 {
+    let half = (c.z >> 29) | (((c.w >> 1) & 31) << 3);
+    ((c.z >> 19) & 1023) as f32 / 8.0 - 64.0 - half as f32 / 8.0
+}
+/// A low cactus as it must stand: on a desert (cover 9), as warm as it lives through, of its size (big or small).
+fn as_it_must(c: &Cell, big: bool, tile: &str) {
+    let k = (kind_of(c) - LOW_AT) as usize;
+    assert!(k < 4 && kind_of(c) < 64, "{tile}: kind {}", kind_of(c));
+    assert_eq!((c.z >> 13) & 31, 9, "{tile}: a low cactus off a desert");
+    assert_eq!(LOW[2 * k + 1][2] > 0.5, big, "{tile}: kind {} in the other size's cells", kind_of(c));
+    assert!(winter_of(c) >= LOW[2 * k + 1][0], "{tile}: kind {} where its coldest season is {} °C", kind_of(c), winter_of(c));
+}
+
+/// A world's own low cacti (the plant maker's slice 2, docs/plant-maker-plan/04-cacti.md), against the same world without them, both told they
+/// have the cacti's form (`own_forms::CACTUS`): every cell as it was, but a desert's grey shrub that is one of its big kinds now (in the same place,
+/// of the same share of its size), or where its tussock would be (none stands on a world with the cacti) its globes; past the clearing (`clear`),
+/// those within two cells of one, whose room is its own. None off a desert, none colder than it lives through, none in the other size's cells.
+#[test]
+fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
+    if today::folder().is_none() {
+        return println!("today's answers are not here");
+    }
+    let (mut stood, mut moved, mut cold) = ([0usize; 2], 0usize, 0usize);
+    let (mut grew, mut trees, mut made) = ([Vec::new(), Vec::new()], Vec::new(), [Vec::new(), Vec::new()]);
+    for seed in SEEDS {
+        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
+        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
+        let mut world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
+        world.forms_ |= world::numbers::own_forms::CACTUS;
+        let mut low = world;
+        (low.lowMany_, low.lowKinds_) = (4.0, LOW.map(V4::from));
+        let (cells, climate): (Vec<V4<f32>>, _) = (cells.into_iter().map(V4::from).collect(), fours(&at("climate")));
+        let w = [world, low].map(|world| World { world, cells: cells.clone(), climate: climate.clone() });
+        for k in 1..12 {
+            for (what, big) in [("big", true), ("small", false)] {
+                let tile = format!("{seed} {k} {what}");
+                let g = given(seed, &format!("{k}.{what}"));
+                let border = if big { ROUND } else { 0 };
+                if big {
+                    let t = given(seed, &format!("{k}.trees"));
+                    grown(&t.frame, &t.lattices, w[0].read(&t), ROUND, &mut trees);
+                }
+                for i in 0..2 {
+                    grown(&g.frame, &g.lattices, w[i].read(&g), border, &mut grew[i]);
+                    if big {
+                        clear(&g.frame, w[i].read(&g), [&grew[i], &trees], &mut made[i]);
+                    }
+                }
+                // (What would stand: the same but the low cacti.)
+                let side = TILE + 2 * border as usize;
+                let mut lows = Vec::new();
+                for (c, (a, b)) in grew[0].iter().zip(&grew[1]).enumerate() {
+                    if b.w == 0 || kind_of(b) < LOW_AT {
+                        assert!(a == b, "{tile}: cell {c} moved, no low cactus in it: {a:?}, {b:?}");
+                        continue;
+                    }
+                    assert_eq!((b.z >> 13) & 31, 9, "{tile}: a low cactus off a desert");
+                    if big {
+                        assert!(a.w != 0 && kind_of(a) == 24 && (a.x, a.y, a.z - (24 << 7), a.w) == (b.x, b.y, b.z - (kind_of(b) << 7), b.w), "{tile}: no grey shrub under {b:?}: {a:?}");
+                    } else {
+                        assert!(a.w == 0, "{tile}: a tussock under a globe: {a:?}");
+                        as_it_must(b, big, &tile);
+                        stood[1] += 1;
+                    }
+                    lows.push(((c % side) as i64, (c / side) as i64));
+                }
+                if !big {
+                    continue;
+                }
+                // (What is clear: the same but within two cells of one, or the low cacti too cold for where they would stand, grey shrubs again.)
+                let r = i64::from(ROUND);
+                for (c, (a, b)) in made[0].iter().zip(&made[1]).enumerate() {
+                    let (x, y) = ((c % TILE) as i64 + r, (c / TILE) as i64 + r);
+                    if b.w != 0 && kind_of(b) >= LOW_AT {
+                        as_it_must(b, big, &tile);
+                        stood[0] += 1;
+                    } else if lows.contains(&(x, y)) && b.w != 0 {
+                        cold += 1;
+                    }
+                    if a != b {
+                        assert!(lows.iter().any(|(i, j)| (i - x).abs() <= r && (j - y).abs() <= r), "{tile}: cell {c} moved, no low cactus near: {a:?}, {b:?}");
+                        moved += usize::from(b.w == 0 || kind_of(b) < LOW_AT);
+                    }
+                }
+            }
+        }
+    }
+    println!("{} big low cacti stood, {cold} grey shrubs again where too cold, {moved} things cleared otherwise near them; {} globes", stood[0], stood[1]);
+    assert!(stood[0] > 0 && stood[1] > 0 && cold > 0, "the low cacti tried");
+}

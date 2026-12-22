@@ -1,9 +1,9 @@
-//! The Nature Viewer's Helpbook page and its "?"s (`families::trees`, its tab; `families::grass`, its grass's page): what each of its parts
-//! does, and its keys.
+//! The Nature Viewer's Helpbook page and its "?"s (`families::nature`, its tab; its pages: `trees`, `grass`, `cacti`; the numbers under them:
+//! `recipes`): what each of its parts does, and its keys.
 use ui::help::{Key, Page, Part, Verb};
 
 pub const HELP: Page = Page {
-    about: "The world's own trees and grass as the Rust game makes them, in a view of their own, and what a change does to them. A viewer: nothing it does is saved.",
+    about: "What grows on the world, as the Rust game makes it, a page a family, in a view of its own; under the grass and the cacti, their forms' numbers, tried and Saved.",
     parts: &[
         Part { name: "The world", does: "The world the view runs; its species, one a kind it fills (oak, spruce, palm...), as its numbers choose them." },
         Part { name: "Species", does: "Which of the world's species: its kind, its seed." },
@@ -47,7 +47,10 @@ pub const HELP: Page = Page {
             name: "Measured",
             does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
         },
-        Part { name: "Page", does: "Its trees or its grass: what the viewer shows and tries, in the same view." },
+        Part {
+            name: "Page",
+            does: "Its trees, its grass or its cacti, in the same view. Each page: what this world has, then the numbers of the form chosen, for every world, with their Saved. The trees are only looked at: their numbers are tried, never saved.",
+        },
         Part {
             name: "Patch size",
             does: "How much of the world round the spot its view draws, by how wide it is across: past it, and where its sky would be, a plain backdrop, as the web's tree maker has it; or the whole world, to its horizon.",
@@ -66,8 +69,24 @@ pub const HELP: Page = Page {
         },
         Part { name: "Grass: in the view", does: "It alone on every cover, or among the world's other kinds as they grow; the view sent where it grows again." },
         Part {
-            name: "Grass: its numbers",
-            does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
+            name: "Grass: the form",
+            does: "Which of the 20 forms a world's kinds of grass take, by their places, and how many of this world's take it. One it has no kind of can be chosen too: its numbers are every world's.",
+        },
+        Part {
+            name: "The form's numbers",
+            does: "The ranges every plant of the form is drawn in, on every world, not this one's alone. Moved, this world's are made again at once by the game's own maker, in the view; amber, tried and not saved. Saved writes the form, alone, to rust/saved/, the game's at its next build; Back to saved, Back to its own: as last saved, or as the code has it.",
+        },
+        Part {
+            name: "Cacti: the form",
+            does: "One of the five column cacti (saguaro, cardon, organ pipe, tree cactus, woolly column), grown on the world as it grows its own: on its column's place, its seed and its gravity; or one of the four low ones (barrel, globes, cholla, prickly pear), drawn by the game's own programs. Here: one the world really has, shown as it has it.",
+        },
+        Part {
+            name: "Cacti: shown",
+            does: "A column: one, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them. A low one: one at its own height, twelve at the heights it stands at in the world, or the four forms side by side. In the world's light.",
+        },
+        Part {
+            name: "Cacti: seed",
+            does: "Which of a low form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place.",
         },
     ],
     keys: &[

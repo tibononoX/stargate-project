@@ -14,7 +14,7 @@ fn main_() {
   var light: vec3f = vec3f(0.0);
   if (air.x <= air.y && air.y > 0.0) {
     // (Down to the ground under it, a little under the gate's: the far land covers what is beyond.)
-    let land: vec2f = meets(up, way, world_.globeUnder_);
+    let land: vec2f = meets(up, way, world_.globeUnder_ + min(fr.u_globe.y, 0.0));
     let hits: bool = land.x <= land.y && land.x > 0.0;
     airLight(up * (1.0 + fr.u_globe.y), way, max(air.x, 0.0), select(air.y, land.x, hits), 40, 1.7, &through, &light);
   }

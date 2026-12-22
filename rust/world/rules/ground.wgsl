@@ -1,4 +1,4 @@
-//! uses: bound, craters, kit, made/blocks, made/cover, made/fire, made/globe, made/look, made/pieces, made/sky, made/treePlacesGlsl, made/wetGround, world
+//! uses: bound, craters, kit, made/blocks, made/cover, made/fire, made/globe, made/look, made/pieces, made/sky, made/wetGround, treePlaces, world
 
 // The ground at a place, `e` cells of the trees' lattice from its tile's middle: what one stands on, what lies on it, what grows there.
 struct Ground_ {

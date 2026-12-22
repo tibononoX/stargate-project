@@ -44,8 +44,10 @@ pub trait Tab: Sized {
     const GROUP: Group;
     /// Its Helpbook page: what it is for in two lines, its parts, its keys.
     const HELP: ui::help::Page;
-    /// A family's rows, each number of its things: the Helpbook's table under its page (none but a family's).
-    const ROWS: &'static [world::saved::Row] = &[];
+    /// The rows of the numbers it saves, by family: the Helpbook's tables under its page (none but the Nature Viewer's).
+    fn rows() -> Vec<(&'static str, &'static [world::saved::Row])> {
+        Vec::new()
+    }
     /// Made from what it kept; asks the pool, waits for nothing.
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Self;
     /// Each frame it is seen, over `ui.max_rect()`, with no frame or title of its own.
@@ -76,7 +78,7 @@ macro_rules! tabs {
             pub fn name(self) -> &'static str { match self { $(Which::$name => <$ty as $crate::tab::Tab>::NAME),* } }
             pub fn group(self) -> $crate::tab::Group { match self { $(Which::$name => <$ty as $crate::tab::Tab>::GROUP),* } }
             pub fn help(self) -> ui::help::Page { match self { $(Which::$name => <$ty as $crate::tab::Tab>::HELP),* } }
-            pub fn rows(self) -> &'static [world::saved::Row] { match self { $(Which::$name => <$ty as $crate::tab::Tab>::ROWS),* } }
+            pub fn rows(self) -> Vec<(&'static str, &'static [world::saved::Row])> { match self { $(Which::$name => <$ty as $crate::tab::Tab>::rows()),* } }
             /// The tab named so (as `name` writes it, or as it was named before: `Tab::WAS`), if there is one.
             pub fn named(name: &str) -> Option<Which> { Which::ALL.iter().copied().find(|w| w.name() == name || w.was().contains(&name)) }
             pub fn was(self) -> &'static [&'static str] { match self { $(Which::$name => <$ty as $crate::tab::Tab>::WAS),* } }

@@ -165,6 +165,9 @@ const HIGH = [
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
+    // (The ball a way down ends on lies 100 m under the gate's ground: an eye lower than that met it nowhere, its ways went on through the planet, and
+    // the air under its horizon was read ten times too bright (2.0 for 0.2, world 66 at -48.40, -8.22). As far under the eye there; over the gate, as it was.)
+    .replaceAll(', world_.globeUnder_)', ', world_.globeUnder_ + min(fr.u_globe.y, 0.0))')
     .replaceAll('select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z)', leanOf('fr.u_globe.y'))
     .replaceAll('select(-1.7, 1.7, length(o) - 1.0 < fr.u_airs.z)', leanOf('(length(o) - 1.0)'))
     .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'));

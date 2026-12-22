@@ -1,6 +1,6 @@
 //! A world's things far off, by the tile: each tile within their reach of the eye made on the jobs' threads (its things as they lie on the chart),
-//! kept on the card, and drawn by their pictures while it is in view. The big ones and the small ones each have their tiles and their reach. A beat
-//! lists no thing: only tiles.
+//! kept on the card, and drawn by their pictures while it is in view: today's kinds by today's program, the world's own (`draw::sown::AT` and on) by
+//! theirs. The big ones and the small ones each have their tiles and their reach. A beat lists no thing: only tiles.
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
@@ -31,13 +31,15 @@ pub fn lain(t: &Lying, [x, z]: [f64; 2], lean: [f64; 2]) -> Lain {
 }
 
 /// Where a tile is made, by a hand of the jobs': what it is asked (the world, the chart, how far its like are drawn, the tile), the lists it makes
-/// it with, its own; then the tile's things on the chart, and the ball they all lie in there. Kept from tile to tile: asking takes no memory.
+/// it with, its own; then the tile's things on the chart, today's kinds and the world's own, and the ball they all lie in there. Kept from tile to
+/// tile: asking takes no memory.
 #[derive(Default)]
 struct Room {
     of: Option<(Arc<Placed>, Chart, f32, Tile)>,
     strewn: Option<Strewn>,
     lying: Vec<Lying>,
     far: Vec<Far>,
+    sown: Vec<Far>,
     middle: [f64; 3],
     radius: f64,
     /// How high the highest of them reaches at the most, m over the gate's ground.
@@ -77,23 +79,31 @@ fn key(t: Tile) -> u64 {
     u64::from(t.what == What::Small) << 60 | (t.face as u64) << 48 | u64::from(t.i.cast_unsigned()) << 24 | u64::from(t.j.cast_unsigned())
 }
 
+/// A thing far off into its list: today's kinds' (drawn by `specks`), or its world's own (by `sownFar`, from `draw::sown::AT` on, as its rules write
+/// them: `world::numbers::trees::LOW_AT`).
+fn sorted(far: Far, (today, sown): (&mut Vec<Far>, &mut Vec<Far>)) {
+    if (far.lain.own[0] as usize) < draw::sown::AT { today.push(far) } else { sown.push(far) }
+}
+
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, reach, t)) = &room.of else { return };
     let strewn = room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what));
     let mut lying = std::mem::take(&mut room.lying);
     strewn.tile_into(p, *t, &mut lying);
     room.far.clear();
+    room.sown.clear();
     for l in &lying {
         let (at, lean) = l.on(p, chart);
-        room.far.push(Far { lain: lain(l, at, lean), more: [l.chance as f32, l.wooded as f32, *reach, 0.0] });
+        sorted(Far { lain: lain(l, at, lean), more: [l.chance as f32, l.wooded as f32, *reach, 0.0] }, (&mut room.far, &mut room.sown));
     }
     room.lying = lying;
     // (The ball they lie in: round their middle, and as high again as the biggest.)
-    let (far, n) = (&room.far, room.far.len().max(1) as f64);
-    let middle: [f64; 3] = core::array::from_fn(|k| far.iter().map(|s| f64::from(s.lain.place[k])).sum::<f64>() / n);
-    room.radius = far.iter().map(|s| (0..3).map(|k| (f64::from(s.lain.place[k]) - middle[k]).powi(2)).sum::<f64>().sqrt()).fold(0.0, f64::max) + 8.0;
+    let all = || room.far.iter().chain(&room.sown);
+    let n = (room.far.len() + room.sown.len()).max(1) as f64;
+    let middle: [f64; 3] = core::array::from_fn(|k| all().map(|s| f64::from(s.lain.place[k])).sum::<f64>() / n);
+    room.radius = all().map(|s| (0..3).map(|k| (f64::from(s.lain.place[k]) - middle[k]).powi(2)).sum::<f64>().sqrt()).fold(0.0, f64::max) + 8.0;
+    room.top = all().map(|s| f64::from(s.lain.place[1])).fold(f64::NEG_INFINITY, f64::max) + 8.0;
     room.middle = middle;
-    room.top = far.iter().map(|s| f64::from(s.lain.place[1])).fold(f64::NEG_INFINITY, f64::max) + 8.0;
 }
 
 impl Specked {
@@ -114,6 +124,7 @@ impl Specked {
             }
             for t in self.there.drain(..) {
                 scene.far_things.gone(key(t.tile));
+                scene.sown_far.gone(key(t.tile));
             }
         }
         if self.chart != Some(*chart) {
@@ -121,6 +132,7 @@ impl Specked {
             for t in &mut self.there {
                 t.moved = chart.moved(&t.laid, [t.middle[0], t.middle[2]], p.globe.radius);
                 scene.far_things.moved(&card.queue, key(t.tile), t.moved.map(|m| m as f32));
+                scene.sown_far.moved(&card.queue, key(t.tile), t.moved.map(|m| m as f32));
             }
         }
         for (hand, at) in &mut self.hands {
@@ -134,6 +146,7 @@ impl Specked {
                 let of = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p) && o.3 == tile)?;
                 let moved = chart.moved(&of.1, [r.middle[0], r.middle[2]], p.globe.radius);
                 scene.far_things.put(&card.device, key(tile), &r.far, moved.map(|m| m as f32));
+                scene.sown_far.put(&card.device, key(tile), &r.sown, moved.map(|m| m as f32));
                 Some((of.1, moved, r.middle, r.radius, r.top))
             }) {
                 At::Working => {}
@@ -171,7 +184,9 @@ impl Specked {
         }
         while self.there.len() > KEPT {
             let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
-            scene.far_things.gone(key(self.there.swap_remove(old).tile));
+            let gone = key(self.there.swap_remove(old).tile);
+            scene.far_things.gone(gone);
+            scene.sown_far.gone(gone);
         }
         let now = |h: &There| {
             let [x, z] = moved_by(&h.moved, [h.middle[0], h.middle[2]]);
@@ -182,5 +197,24 @@ impl Specked {
     /// Whether some of the tiles within reach are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.round.iter().any(|t| !self.there.iter().any(|h| h.tile == *t))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A world's own kinds, as its rules write them, are drawn far off by their program, never by today's (whose tables stop at kind 42).
+    #[test]
+    fn a_world_s_own_kinds_are_drawn_far_by_theirs() {
+        assert_eq!((world::numbers::trees::LOW_AT, forms::things::MANY), (draw::sown::AT, draw::sown::AT));
+        let (mut today, mut sown) = (Vec::new(), Vec::new());
+        for kind in [0, 12, 42, 43, 44, 46, 63] {
+            let mut far = Far::default();
+            far.lain.own[0] = kind as f32;
+            sorted(far, (&mut today, &mut sown));
+        }
+        let kinds = |l: &[Far]| l.iter().map(|f| f.lain.own[0] as usize).collect::<Vec<_>>();
+        assert_eq!((kinds(&today), kinds(&sown)), (vec![0, 12, 42], vec![43, 44, 46, 63]));
     }
 }

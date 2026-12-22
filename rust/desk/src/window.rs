@@ -427,7 +427,15 @@ impl Running {
         let land: f64 = self.screen.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
         let high = self.flown.as_ref().map_or_else(|| f64::from(self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]), Flown::high);
         let goes = if self.flown.is_some() { "of its height a second" } else { "m/s" };
-        let height = if high < 1000.0 { format!("{high:.1} m") } else { format!("{:.1} km", high / 1000.0) };
+        // (An eye put far off by `--at` is not yet over its own ground till that is read: no height said, so that whoever waits for it to stand
+        // there is not told the height asked.)
+        let height = if self.flown.as_ref().is_some_and(|f| f.landing.is_some()) {
+            "its ground not read yet, so far".into()
+        } else if high < 1000.0 {
+            format!("{high:.1} m")
+        } else {
+            format!("{:.1} km", high / 1000.0)
+        };
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
         let beside = self.flown.as_ref().and_then(Flown::beside_took).map_or_else(String::new, |ms| format!(", the world beside {ms:.1} ms"));
         self.title = format!(
