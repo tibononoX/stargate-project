@@ -15,7 +15,7 @@ use rules::stars::Star;
 use rules::system::{Core, Life, PlanetBody, StarSystem, SystemPlanet};
 
 use crate::map::MapOrbit;
-use crate::map::climate::{orbit_of, real_orbit, sunward_of};
+use crate::map::climate::{real_orbit, sunward_of};
 use crate::map::ways::V3;
 
 const TURN: f64 = 2.0 * std::f64::consts::PI;
@@ -231,7 +231,9 @@ pub fn own_world(among: &Among, index: usize, map: &World, motion: &SystemMotion
     let orbit_days = 365.25 * (power(planet.distance, 3.0) / 1e-3f64.max(host)).sqrt();
     let minutes = map.day.map_or(hours * 60.0, |day| (day / 24.0) * gate.day.minutes);
     let day = Day { minutes, offset, latitude: 0.0, locked: map.day.is_none().then_some(0.0) };
-    let year = Year { hours, tilt: map.tilt, offset: ((motion.planets[index].start / TURN) % 1.0 + 1.0) % 1.0 };
+    // (Its seasons at its orbit's pace, Kepler's.)
+    let round = bodies.by_id(&planet.id).map_or((0.0, 0.0), |b| bodies.round_of(b));
+    let year = Year { hours, tilt: map.tilt, offset: ((motion.planets[index].start / TURN) % 1.0 + 1.0) % 1.0, round };
     let mut env = plain(map.atmosphere, &system.star, planet.insolation, day, year, planet.radius);
     env.moons = neighbour_moons(planet, map, seed, index, &system.star, host).shown.len().min(3) as u32;
     env.biome = biome_of(map, surface_temperature(&env), roll);
@@ -241,20 +243,21 @@ pub fn own_world(among: &Among, index: usize, map: &World, motion: &SystemMotion
     }
     let iron = Stream::new(seed, 800 + index as u32).share();
     let body = body_of(&env, own, &planet.id, planet.radius, map, iron, (system.star.age, orbit_days));
-    let orbit = map_orbit_of(bodies, (planet, own), system.star.mass, orbit_days, env.day.locked.is_some(), body.mass);
+    let orbit = map_orbit_of(bodies, planet, system.star.mass, orbit_days, env.day.locked.is_some(), body.mass);
     OwnWorld { seed: own, env, body, orbit }
 }
 
 /// What its map reads of its system: its year, days; its moons and its sun (none it always faces), which raise its tides; whether one steadies its axis.
-/// Its orbit the Sun's planet's real one, else its own seed's.
-fn map_orbit_of(bodies: &SystemBodies, (planet, seed): (&SystemPlanet, u32), star_mass: f64, year_days: f64, locked: bool, mass: f64) -> MapOrbit {
+/// Its orbit the Sun's planet's real one, else as its system's bodies go round.
+fn map_orbit_of(bodies: &SystemBodies, planet: &SystemPlanet, star_mass: f64, year_days: f64, locked: bool, mass: f64) -> MapOrbit {
     let own = bodies.bodies.iter().filter(|b| b.role == Role::Moon && b.parent.as_ref() == Some(&planet.id));
     let mut raisers: Vec<TideRaiser> = own.filter_map(|b| b.world().zip(b.orbit.as_ref())).map(|(w, o)| TideRaiser { mass: w.mass, distance_km: o.distance * AU_KM }).collect();
     let steadied = raisers.iter().any(|m| m.mass >= BIG_MOON * mass);
     if !locked {
         raisers.push(TideRaiser { mass: star_mass * SUN_EARTHS, distance_km: planet.distance * AU_KM });
     }
-    MapOrbit { year_days, raisers, steadied, round: real_orbit(&planet.id).unwrap_or_else(|| orbit_of(seed)) }
+    let round = real_orbit(&planet.id).unwrap_or_else(|| bodies.by_id(&planet.id).map_or((0.0, 0.0), |b| bodies.round_of(b)));
+    MapOrbit { year_days, raisers, steadied, round }
 }
 
 /// Its body, its size, its mass and its gravity the map's; `iron`: its draw of it; its star's age (10^9 years) and one round of it (days).
@@ -326,14 +329,14 @@ fn moon_world(among: &Among, moon: &SystemBody) -> Option<OwnWorld> {
     let host = host_of(system, false);
     let orbit_days = there.map_or(365.25, |p| 365.25 * (power(p.distance, 3.0) / 1e-3f64.max(host)).sqrt());
     let day = Day { minutes: (map.day.unwrap_or(round * 24.0) / 24.0) * gate.day.minutes, offset: 0.0, latitude: 0.0, locked: None };
-    let year = Year { hours: orbit_days * 24.0, tilt: map.tilt, offset: 0.0 };
+    let year = Year { hours: orbit_days * 24.0, tilt: map.tilt, offset: 0.0, round: bodies.round_of(moon) };
     let radius = map.radius_km / EARTH_KM;
     let mut env = plain(map.atmosphere, &system.star, map.insolation, day, year, radius);
     let (biome, variant) = moon_ground(moon.surface.unwrap_or(MoonSurface::Rock));
     (env.biome, env.variant) = (biome, Some(variant));
     let iron = Stream::new(seed, 4800 + name_hash(&moon.id) % 500).share();
     let body = body_of(&env, own, &moon.id, radius, map, iron, (system.star.age, round));
-    Some(OwnWorld { seed: own, env, body, orbit: MapOrbit { year_days: orbit_days, raisers: Vec::new(), steadied: false, round: orbit_of(own) } })
+    Some(OwnWorld { seed: own, env, body, orbit: MapOrbit { year_days: orbit_days, raisers: Vec::new(), steadied: false, round: bodies.round_of(moon) } })
 }
 
 /// What its sky does to whoever stands there: its gate's stars, its own body and tilt, no giant.

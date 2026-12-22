@@ -85,14 +85,15 @@ pub fn swings_in(earths: f64, year: f64) -> (f64, f64) {
     (swing(1.0, x, year), swing(ANSWERS.twice, twice, year / 2.0))
 }
 
-/// Its orbit's eccentricity (most under 0.05, a few up to 0.3), and when it is nearest its sun, radians of its year.
-pub fn orbit_of(seed: u32) -> (f64, f64) {
+/// Its year as today's climate drew it from its seed alone, which no sky showed (an eccentricity most under 0.05, a few up to 0.3; when it is nearest,
+/// radians of its year): only for what is held to today's game (`Facts::orbits`). The game's is its system's (`SystemBodies::round_of`).
+pub fn today_s_round(seed: u32) -> (f64, f64) {
     let mut random = Stream::new(seed, 2014);
     let (a, b, c) = (random.share(), random.share(), random.share());
     let e = if a < 0.85 { 0.05 * b } else { 0.05 + 0.25 * b * b };
     (sums::round(e * 1000.0) / 1000.0, c * 2.0 * PI)
 }
-/// A planet of the Sun's real orbit, as `orbit_of` tells a seed's: its eccentricity, and when it is nearest the Sun, radians of its year from its
+/// A planet of the Sun's real orbit, as `SystemBodies::round_of` tells a seed's world's: its eccentricity, and when it is nearest the Sun, radians of its year from its
 /// northern summer's solstice (Ls 90°); none for a seed's own planets.
 pub fn real_orbit(id: &str) -> Option<(f64, f64)> {
     let o = rules::ephemeris::planet_orbit(id)?;

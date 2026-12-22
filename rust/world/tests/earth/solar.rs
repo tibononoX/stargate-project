@@ -73,10 +73,10 @@ pub fn mars_by_latitude(above: &[f32]) -> (Vec<(f64, [f64; 4], f64)>, f64) {
     let light = light_of("mars").unwrap();
     let (day, year_days) = (w.day.unwrap(), 686.98);
     let mut env = bare_environment(w.atmosphere, light, sun().temperature);
-    env.year = Some(Year { hours: year_days * 24.0, tilt: w.tilt, offset: 0.0 });
+    let round = real_orbit("mars").unwrap();
+    env.year = Some(Year { hours: year_days * 24.0, tilt: w.tilt, offset: 0.0, round });
     let grid = Grid::new(FACE, Crew(None));
     let ocean = vec![0u8; grid.len()];
-    let round = real_orbit("mars").unwrap();
     let zonal = years_by_latitude(&env, 0, (day, 0.0), round.0, false);
     let radius = w.radius_km / 6371.0;
     let facts = ClimateFacts {

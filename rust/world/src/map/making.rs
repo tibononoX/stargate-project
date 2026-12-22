@@ -5,10 +5,11 @@ use base::sums::{self, smooth};
 use rules::calendar::tidal_heat;
 use rules::environment::{Environment, Made};
 use rules::geology::{EARTH_HEAT, GlobeLand, globe_land, inner_heat};
-use rules::history::{IceAges, TideRaiser, raisers_of, tides_of};
+use rules::bodies::system_bodies;
+use rules::history::{IceAges, TideRaiser, raisers_in, tides_of};
 use rules::system::{PlanetBody, star_system};
 
-use super::climate::{Winds, orbit_of, real_orbit, tropics_of};
+use super::climate::{Winds, real_orbit, today_s_round, tropics_of};
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::fire::{LiveFire, live_fire, may_live};
@@ -32,15 +33,22 @@ pub struct MapOrbit {
     pub year_days: f64,
     pub raisers: Vec<TideRaiser>,
     pub steadied: bool,
-    /// Its orbit's eccentricity, and when it is nearest its sun, radians of its year from its northern summer's solstice (`orbit_of`, `real_orbit`).
+    /// Its orbit's eccentricity, and when it is nearest its sun, radians of its year from its northern summer's solstice (`SystemBodies::round_of`;
+    /// a planet of the Sun's its real one, `real_orbit`).
     pub round: (f64, f64),
 }
 /// A gate's world's, from its own system.
 pub fn gate_orbit(env: &Environment, seed: u32) -> MapOrbit {
-    let r = raisers_of(env, seed);
-    // (The Earth goes round the Sun as it does; any other gate's world by its seed.)
-    let round = if env.world == Some(Made::Earth) { real_orbit("earth") } else { None }.unwrap_or_else(|| orbit_of(seed));
-    MapOrbit { year_days: star_system(env, seed).orbit.period_days, raisers: r.raisers, steadied: r.steadied, round }
+    let bodies = system_bodies(&star_system(env, seed), env, seed);
+    let r = raisers_in(&bodies);
+    // (The Earth goes round the Sun as it does; any other gate's world as its system's bodies go round.)
+    let real = if env.world == Some(Made::Earth) { real_orbit("earth") } else { None };
+    let round = real.unwrap_or_else(|| bodies.round_of(bodies.gate()));
+    MapOrbit { year_days: bodies.system.orbit.period_days, raisers: r.raisers, steadied: r.steadied, round }
+}
+/// The same, its year as today's climate drew it (`climate::today_s_round`): for what is held to today's game alone.
+pub fn gate_orbit_as_today(env: &Environment, seed: u32) -> MapOrbit {
+    MapOrbit { round: today_s_round(seed), ..gate_orbit(env, seed) }
 }
 
 pub(super) struct World<'a> {

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::environment::{Biome, Biome::*, Environment, Season, Variant, surface_temperature, variant_season, variants};
 use crate::giant::{GiantKind, GiantOrbit, planet_giant};
+use crate::orbits::ahead_of_even;
 use crate::{HOUR, MINUTE, RAD, log_at};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -14,8 +15,13 @@ pub struct Year {
     pub hours: f64,
     /// Its axis's, degrees.
     pub tilt: f64,
-    /// Where in its year it was at the epoch, 0 to 1.
+    /// Where in its year it was at the epoch, 0 to 1, at an even pace.
     pub offset: f64,
+    /// How oval its way round its sun is, and when along it it is nearest, radians of its year from the north's summer solstice (its system's,
+    /// `SystemBodies::round_of`): its seasons go at Kepler's pace, quicker near its sun (docs/planet-plan/03-orbits.md). (0, 0) where none was told:
+    /// evenly, as today's.
+    #[serde(skip)]
+    pub round: (f64, f64),
 }
 
 pub const YEAR_HOURS: (f64, f64) = (8.0, 840.0);
@@ -71,7 +77,7 @@ fn rolled_year(env: &Environment, seed: u32) -> Year {
     if env.day.locked.is_some() {
         tilt = 0.0;
     }
-    Year { hours: step(hours, 0.01), tilt: step(tilt, 0.1), offset: step(random.share(), 0.001) }
+    Year { hours: step(hours, 0.01), tilt: step(tilt, 0.1), offset: step(random.share(), 0.001), round: (0.0, 0.0) }
 }
 
 /// The one told by hand, else its giant's, else its own.
@@ -83,14 +89,20 @@ pub fn year_of(env: &Environment, seed: u32) -> Year {
     let mut random = Stream::new(seed, 77);
     let hours = log_at(random.share(), 48.0, YEAR_HOURS.1).max((4.0 * env.day.minutes) / 60.0);
     let tilt = 90f64.min(giant.tilt.abs() * if giant.kind == GiantKind::Ice { 1.5 } else { 1.0 });
-    Year { hours: step(YEAR_HOURS.0.max(hours), 0.01), tilt: step(tilt, 0.1), offset: step(random.share(), 0.001) }
+    Year { hours: step(YEAR_HOURS.0.max(hours), 0.01), tilt: step(tilt, 0.1), offset: step(random.share(), 0.001), round: (0.0, 0.0) }
 }
 
 impl Year {
-    /// 0 the north's spring equinox, 0.25 its summer solstice.
+    /// 0 the north's spring equinox, 0.25 its summer solstice: where its sun is along its year, at Kepler's pace (`round`).
     pub fn phase(&self, now: f64) -> f64 {
         let t = now / (self.hours * HOUR) + self.offset;
-        t - t.floor()
+        let even = t - t.floor();
+        let (e, nearest) = self.round;
+        if e <= 0.0 {
+            return even;
+        }
+        let p = even + ahead_of_even(2.0 * PI * (even - 0.25) - nearest, e) / (2.0 * PI);
+        p - p.floor()
     }
     /// The sun's, degrees.
     pub fn declination(&self, now: f64) -> f64 {

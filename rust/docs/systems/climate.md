@@ -17,9 +17,9 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 - `world/tests/earth/picture.rs`
 - `world/tests/earth/solar.rs`
 
-**Door**: `climate`: `swings_in`, `sunward_of`, `orbit_of` and `real_orbit` (a seed's orbit, a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
+**Door**: `climate`: `swings_in`, `sunward_of`, `today_s_round` (for what is held to today's alone), `real_orbit` (a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `0ffb9567`
+Door sum: `4ebbef1a`
 
 ## In and out
 
@@ -29,7 +29,7 @@ In (`ClimateFacts`): the cells' heights, its oceans, its warmth by latitude, its
 
 A fixed number of passes at four moments of the year, nothing iterated until it settles:
 
-1. Sunlight by latitude, tilt and orbit. The year's warmth by latitude (`Warmths`), from what its air makes it, its spin, its sea.
+1. Sunlight by latitude, tilt and orbit: its eccentricity and nearest season its system's (`MapOrbit::round`, from `SystemBodies::round_of`). The year's warmth by latitude (`Warmths`), from what its air makes it, its spin, its sea.
 2. Winds and belts from its spin: trades, westerlies under its jets, polar easterlies; the rain belt follows the sun, over land further than over sea, and bends along its way.
 3. Each cell of land sweeps back along its wind for its sea (`Skies::sweep`): how far, how high what is between.
 4. The sea's currents: which side of its ocean a cell lies on, read off rings along each quarter of a degree; warm and cold coasts, fog, mild west coasts.
@@ -67,8 +67,9 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
   west flank 2.5 times; the belts bend 5° by the seed, the Earth's own wander (`HIGHS`, `BENDS_BY`; fix 3 of docs/terrain/4.10, 2026-12-22).
 - A sea swings half as much under its jets, where the westerlies mix its water deep (`SEAS.mixed`; fix 4 of docs/terrain/4.10, 2026-12-22:
   the Southern Ocean at 55° froze in winter).
-- A planet of the Sun goes round on its real orbit (its eccentricity from the ephemeris, its nearest approach in its season, `nearest_season`);
-  a seed's world on its seed's (`orbit_of`), as today's; the map is told which (`MapOrbit::round`).
+- A planet of the Sun goes round on its real orbit (its eccentricity from the ephemeris, its nearest approach in its season, `nearest_season`;
+  `real_orbit`, the Earth's check); a seed's world as its system's bodies go round (below); the map is told which (`MapOrbit::round`).
+- **Its orbit its system's** (2026-12-22, with the orbits made oval and tilted, docs/planet-plan/03-orbits.md): the map drew its own eccentricity and nearest season (`orbit_of`, stream 2014), which no sky showed; it reads its world's body now. Every world's climate moved by it. What is held to today's maps is given today's draw (`today_s_round`, `Facts::orbits`).
 - What today's climate tells and nothing but its viewer's panels reads (its aridity, its clouds, its contrast, its belts by latitude alone) is not moved.
 
 ## Cost

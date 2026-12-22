@@ -112,6 +112,9 @@ impl Worlds {
         }
         let mut facts = Facts::new(which)?;
         facts.ranges = !self.today_s;
+        if self.today_s {
+            facts = facts.with_today_s_orbits();
+        }
         let facts = Arc::new(facts);
         let f = facts.clone();
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));

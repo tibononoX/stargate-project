@@ -19,7 +19,7 @@ From a seed alone, or from what a hand set over it: a gate's world. Its biome, i
 
 **Door**: `environment`: `seeded_planet`, `resolve_environment`, `rock_of`, `variant_of`, `surface_temperature`, `gate_temperature`, `normalized_gases`, `sky_clock`; `calendar`: `year_of`, `season_at`, `season_turn`, `seasonal_temperature`, `tidal_heat`; `geology`: `globe_land`, `regime_of`, `water_layer`; `history`: `history_of`, `raisers_in`; `limits`: `gate_survival`, `saturation`.
 
-Door sum: `1a40ab59`
+Door sum: `a827b64c`
 
 ## In and out
 
@@ -53,6 +53,8 @@ Moved from today's TypeScript as it is, not bettered: a difference would hide a 
   real distances, and the fall of `gate_temperature` on the Earth's sea (docs/terrain/4.10-the-earth-check.md at the root). A seeded world draws
   its warmth and solves its sunlight from it: its sunlight, its distance and all that follows (its bodies' orbits, its sky, its weather) moved. The
   tests hold the Rust's own since, where it differs (`given/ours`; rust/docs/recipes/leaving-todays-game.md).
+
+But a year that is told its orbit (`Year::round`, 2026-12-22, docs/planet-plan/03-orbits.md) counts its phase at Kepler's pace, the sun's true place along it; none told, (0, 0), evenly as today's: `year_of` tells none, the sky and other worlds' years do.
 
 Left in today's game: words for people, what a form may send, the show's worlds (their addresses, their built places), biomes told from old colours, what only the editor asks (`worldLimits`, realism's notes).
 
