@@ -2,7 +2,7 @@
 
 Asked through the optimisation session: the owner wants "a better UI and a HUD better built into the Jumper itself", seen first as examples. This holds what is
 there now, what the show, the games and the research on HUDs say, the first round of five directions, the owner's answers, the direction they picked, and its second
-round after their word on it, drawn over pictures of the game. **Nothing is built**: the pick waits for its plan and its phases, in the Rust game (its phase 8, the screens, has the HUD left to do).
+round after their word on it, drawn over pictures of the game. Its plan and phases in the Rust game: [rust-plan/12-the-jumpers-hud.md](../rust-plan/12-the-jumpers-hud.md).
 
 | Part | What it holds | Lines |
 |---|---|---|
@@ -133,5 +133,4 @@ ahead and the orbit sketch's planet are samples.
 
 ## Next
 
-The owner's word on the second round, then its plan: its phases in the Rust game (the painter of marks at infinity first, then each mode's layer, then the
-displays, then the land's information), each with its tests.
+Being built (the owner, 2026-12-22: "Alright start building it!"): its phases in the Rust game, [rust-plan/12-the-jumpers-hud.md](../rust-plan/12-the-jumpers-hud.md).

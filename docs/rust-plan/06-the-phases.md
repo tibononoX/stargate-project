@@ -294,7 +294,7 @@ highest hours; a permission is refused; money, another computer, or work that co
 
 **Effort** (the owner, 2026-12-17: "if you deem it's necessary to switch to High, inform me on the dashboard"): the work starts on medium. Where it struggles, write in `status/now` the field `advice`, one plain sentence with its reason, e.g. "Switch the Rust session to High effort: smoothing over several frames has failed its checks three times." It shows in amber, not red, and nothing waits for it: go on meanwhile. Clear it (`advice: ""`) once the effort is changed or the trouble is past. When: the same step failing its checks three times, a phase past its highest hours, or a fault one cannot find the cause of after an hour. Not for a step that is merely long. Switching back to medium afterwards: advised the same way.
 
-**Screens** are made as `docs/UI_STYLE.md` says (the gate room's computer, the owner's baseline since 2026-12-17); the HUD and the nav on the jumper's glass stay as they are.
+**Screens** are made as `docs/UI_STYLE.md` says (the gate room's computer, the owner's baseline since 2026-12-17); the HUD on the jumper's glass is made anew, [part 12](12-the-jumpers-hud.md) (the owner reopened it, 2026-12-21).
 
 ## Today's game meanwhile
 
