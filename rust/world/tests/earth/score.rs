@@ -12,7 +12,7 @@ use world::map::ways::{Grid, beside, cell_of, unit};
 use super::given::{Earth, Seasons, lat_lon, letter, ours_of};
 
 /// The worst seed's main letter and full class right, %, as first measured less a point.
-pub const FLOOR: (f64, f64) = (65.1, 39.2);
+pub const FLOOR: (f64, f64) = (68.3, 43.1);
 /// The sea under ice where its moment is under so many °C; the land under snow (docs/terrain/4.9, rule 7).
 const SEA_ICE: f64 = -3.2;
 const SNOW: f64 = -1.0;
@@ -158,6 +158,25 @@ fn continent(lat: f64, lon: f64) -> usize {
         _ => 8,
     }
 }
+/// Places that tell one rule each: (name, latitudes, longitudes).
+const REGIONS: [(&str, [f64; 2], [f64; 2]); 16] = [
+    ("Sahara", [17.0, 30.0], [-10.0, 30.0]),
+    ("Sahel", [10.0, 17.0], [-15.0, 35.0]),
+    ("Arabia", [16.0, 30.0], [40.0, 55.0]),
+    ("Australia's middle", [-30.0, -20.0], [120.0, 145.0]),
+    ("Kalahari, Namib", [-28.0, -18.0], [12.0, 26.0]),
+    ("Gobi, Taklamakan", [37.0, 46.0], [80.0, 110.0]),
+    ("Kazakh steppe", [42.0, 52.0], [55.0, 80.0]),
+    ("SE United States", [28.0, 37.0], [-95.0, -77.0]),
+    ("East China", [22.0, 35.0], [108.0, 122.0]),
+    ("North India", [22.0, 30.0], [75.0, 90.0]),
+    ("SE Brazil, Paraguay", [-30.0, -18.0], [-60.0, -42.0]),
+    ("Amazon west", [-10.0, 2.0], [-75.0, -62.0]),
+    ("Amazon east", [-8.0, 0.0], [-60.0, -48.0]),
+    ("Congo", [-5.0, 5.0], [12.0, 28.0]),
+    ("Siberia", [55.0, 70.0], [90.0, 130.0]),
+    ("Western Europe", [43.0, 55.0], [-5.0, 15.0]),
+];
 const CONTINENTS: [&str; 9] = ["N America", "Europe", "Asia", "Africa", "S America", "Oceania", "Greenland", "Antarctica", "islands"];
 
 /// Every number, scored.
@@ -318,6 +337,16 @@ fn by_place(all: &[Cell], out: &mut String) -> (f64, f64, f64) {
     );
     table(out, "By latitude", &bands);
     table(out, "By continent", &lands);
+    let mut regions: Vec<(String, Errors)> = REGIONS.iter().map(|r| (r.0.to_string(), Errors::default())).collect();
+    for x in all {
+        let within = |r: &[f64; 2], v: f64| v >= r[0] && v < r[1];
+        for (k, (_, lat, lon)) in REGIONS.iter().enumerate() {
+            if within(lat, x.lat) && within(lon, x.lon) {
+                regions[k].1.add(x);
+            }
+        }
+    }
+    table(out, "By region", &regions);
     (whole.year.mean(), whole.year.rms(), whole.rain_log.mean())
 }
 

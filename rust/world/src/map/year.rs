@@ -72,8 +72,9 @@ struct Sinks {
     spent: f64,
 }
 const SINKS: Sinks = Sinks { dry: 0.95, from: 0.45, whole: 0.85, ends: [0.67, 1.1], lean: 6.0, spent: 250.0 };
-/// Its belts bend along their way: so many degrees, in swirls some km across.
-const BENDS_BY: f64 = 16.0;
+/// Its belts bend along their way: so many degrees, in swirls some km across. As far as the Earth's own wander (its 16 made the Earth's rain
+/// 2 points of class worse: docs/terrain/4.10, fix 3).
+const BENDS_BY: f64 = 5.0;
 const BENDS_SWIRLS: f64 = 4000.0;
 /// The world's mean rain, m a year, at 15 °C; more a degree; each season's by its own warmth.
 pub struct Rain {
