@@ -19,7 +19,7 @@ pub struct Facts {
     /// The gate's world of its system, and that system: the same for all its bodies.
     pub home: Environment,
     pub system: StarSystem,
-    /// Its new land, the game's own: its mountains' ranges (9b, i), its glaciers (9b, o); none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
+    /// Its new land, the game's own: its mountains' ranges (9b, i), its glaciers (9b, o), its warm seas' banks, reefs and tidal flats (9b, p); none, today's land, for what is held to today's game (`Worlds::as_today`, `--old-look`).
     pub ranges: bool,
 }
 impl Facts {

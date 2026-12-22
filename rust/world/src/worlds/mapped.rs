@@ -67,6 +67,7 @@ impl Mapped {
         if !f.ranges {
             n.ranges_ = 0.0;
             n.glaciers_ = 0.0;
+            n.shallows_ = 0.0;
         }
         n
     }
