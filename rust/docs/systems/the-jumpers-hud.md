@@ -4,8 +4,8 @@
 
 What the jumper's glass shows the one at its controls, collimated: lit on the glass where the view through it ends, laid over the world as far as the eye
 sees, as the second round of its mockups shows it ([its research and mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`). Its phases:
-[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 3 built: its edge, figures and marks; in flight, the horizon and its track on the
-land; in hover, the relief under it, what stands there and whether it may set down. **Not its job**: the flight it tells of ([play](play.md)); the
+[part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 4 built: its edge, figures and marks; in flight, the horizon and its track on the
+land; in hover, the relief under it, what stands there and whether it may set down; in space, [its path](the-jumpers-hud-space.md). **Not its job**: the flight it tells of ([play](play.md)); the
 windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over the view ([screens](screens.md)).
 
 ## Owns
@@ -20,9 +20,9 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 **Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
 `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `desk::hud`: `Lens` (`turned`, `on_window`, `way`), `Pane` (`at`), `Hud`, `POINTS`, `SIZES`;
-`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
+`Flown::hud_marks`, `hud_track`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
 `Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`,
-`chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
+`chosen`. `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md)). `desk::hud_track`: `Mark`, `Land`, `Track` (`beat`, `held`), `MARKS`, `EVERY`, `seen_from`,
 `bent`. `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `landing`),
 `Landing`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept`, `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
 `projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
@@ -32,7 +32,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`of`, `glowing`, `faded`), `Ink`, `Align`, `Words`, `speed`, `height`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `74a56c77`
+Door sum: `8b04a2a2`
 
 ## In and out
 
@@ -116,5 +116,5 @@ frames: 0.2 to 0.3 ms in flight; hovering 0.3 low, 0.43 at 31 m (34 and 32 trees
 
 Phases 1 to 3 written on 2026-12-22 (the owner: "Alright start building it!", "Start phase 2", "Start phase 3"; then the hologram in 3D, what stands and the
 landing; then the trees by their models). Seen in pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861) on world 3000, in hover (low, 31 m up),
-flight and space; not yet by the owner in the window. Not yet: phases 4 to 7 and the polish (part 12); a slope's limit from the jumper's own rule; far
+flight and space; not yet by the owner in the window. Not yet: phases 5 to 7 and the polish (part 12); a slope's limit from the jumper's own rule; far
 trees' crowns flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.

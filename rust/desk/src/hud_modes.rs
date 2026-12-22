@@ -6,7 +6,9 @@ use sim::views::ways_in;
 use world::moment::At;
 use world::worlds::Ground;
 
+use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
+use crate::hud_orbit::{POINTS, Path};
 use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
 use crate::hud_painter::Painter;
@@ -24,6 +26,11 @@ pub struct ByMode {
     pub room: Room,
     holo: crate::hud_holo::Kept,
     ground: Option<Ground>,
+    /// A line's points on the window, kept.
+    line: Vec<[f64; 2]>,
+    /// Its path in space this frame (`hud_orbit.rs`), and the way to where it last met the ground (its height there read for the next).
+    pub path: Option<Path>,
+    meet: Option<[f64; 3]>,
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
@@ -36,8 +43,22 @@ impl ByMode {
         (laid, edged, flight): (&Laid<'_>, &Edged, &Flight),
         (land, forest): (&Land<'_>, &crate::forest::Forest),
         (at, b, high): (&At, &Body, Option<f64>),
+        (outline, pilot, under): (&[[f32; 2]], &crate::piloting::Piloting, &world::moment::Under),
     ) {
         self.holo.picture.laid = false;
+        if self.line.capacity() < POINTS {
+            self.line.reserve(POINTS);
+        }
+        let glass = &Glass { lens: laid.lens, rim: laid.rim, outline };
+        crate::hud_space::going(painter, glass, flight.going);
+        self.path = (flight.mode == Mode::Space).then(|| self.path_of(pilot, under, land.radius)).flatten();
+        if flight.mode == Mode::Space {
+            if let Some(path) = self.path.as_ref() {
+                let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
+                crate::hud_space::space(painter, glass, &from, path, &mut self.line);
+            }
+            return;
+        }
         let Some(squares) = land.squares else { return };
         let place = land.place;
         let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
@@ -75,6 +96,22 @@ impl ByMode {
             }
             Mode::Space => {}
         }
+    }
+    /// In space, its path as Kepler has it: from its place and speed as the stars see it, its drive along its nose counted, round a ground as high as
+    /// the land was where it last met it, or the sea; none far out or where a moon carries it.
+    fn path_of(&mut self, p: &crate::piloting::Piloting, under: &world::moment::Under, r: f64) -> Option<Path> {
+        let f = &p.flying;
+        let a = f.aloft.as_ref().filter(|_| f.far.is_none() && f.carry.as_ref().is_none_or(|c| c.share < 0.5))?;
+        let nose = ways_in(a.q)[2];
+        let v = [a.v[0] + nose[0] * f.drive, a.v[1] + nose[1] * f.drive, a.v[2] + nose[2] * f.drive];
+        let g = self.meet.map_or(f64::NEG_INFINITY, |w| under.coarse(w)).max(under.sea().unwrap_or(f64::NEG_INFINITY));
+        let g = if g.is_finite() { g } else { 0.0 };
+        let path = crate::hud_orbit::path(a.p, v, p.gravity() * r * r, p.spin(), r + g);
+        self.meet = path.and_then(|q| q.meets).map(|m| {
+            let l = (m.at[0] * m.at[0] + m.at[1] * m.at[1] + m.at[2] * m.at[2]).sqrt();
+            [m.at[0] / l, m.at[1] / l, m.at[2] / l]
+        });
+        path
     }
     /// What the hologram's picture is told this frame, if it was laid.
     pub fn pictured(&self) -> Option<&crate::hud_pictured::Pictured> {

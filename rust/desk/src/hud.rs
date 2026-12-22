@@ -161,7 +161,7 @@ impl crate::flown::Flown {
             sea: under.sea(),
             sight: (!self.bare).then_some(&self.sight),
         };
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high));
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, under));
         // (The hologram's own picture, drawn first in the frame: its pass's.)
         if let Some(pic) = h.modes.pictured() {
             scene.holo_sized(&card.device, pic.size)?;
@@ -202,6 +202,11 @@ impl crate::flown::Flown {
     /// faces.
     pub fn hud_picture(&self) -> Option<(usize, usize, usize)> {
         self.hud.modes.pictured().map(|p| (p.stood.len(), p.runs.len(), p.flat.len()))
+    }
+    /// Its path in space this frame, if it is in space mode: in how many seconds it meets the ground (none: it does not, in the turn followed), its
+    /// highest and lowest over the ground (m).
+    pub fn hud_path(&self) -> Option<(Option<f64>, [f64; 2])> {
+        self.hud.modes.path.map(|p| (p.meets.map(|m| m.after), p.apses))
     }
     /// What its relief shows standing (the tallest of each of its cells), and whether the jumper may set down where it is.
     pub fn hud_landing(&self) -> (usize, Option<crate::hud_relief::Landing>) {

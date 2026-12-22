@@ -176,6 +176,11 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     }
     assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
     let space = pictured(&card, &pool, (&mut f, &mut s), "space");
+    // (Climbing out on a path that falls back: where it meets the ground marked, ahead of it, while it is still high.)
+    let (meets, apses) = f.hud_path().expect("its path in space");
+    let high = f.ship.as_ref().unwrap().flying.ship.at[1];
+    println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
+    assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
     f.step(&Asked { does: POWER, ..sat });
