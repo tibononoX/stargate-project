@@ -39,7 +39,7 @@ impl Played {
 
 #[test]
 fn the_trips_are_today_s() {
-    let gates: BTreeMap<u64, Value> = answers("facts").into_iter().map(|l| (l["seed"].as_u64().unwrap(), l["gate"].clone())).collect();
+    let gates: BTreeMap<u64, Value> = answers("facts").iter().map(|l| (l["seed"].as_u64().unwrap(), l["gate"].clone())).collect();
     let planet = |id: u32, seed: u64| PlanetInfo {
         id,
         address: gates[&seed]["address"].as_str().unwrap().into(),

@@ -122,6 +122,11 @@ pub fn earth(grid: &Grid) -> Option<Earth> {
     let seasons = (0..n).map(|c| seasons_at(&seasons, pixel_of(grid.ways[c], COARSE))).collect();
     Some(Earth { above, land: (0..n).map(|c| dry[c] / weight[c]).collect(), koppen, seasons })
 }
+/// Mars's heights over its areoid onto a map's cells, m: each cell its degree's (`tests/given/mars`, MOLA's, by scripts/earth/coarse.mjs).
+pub fn mars(grid: &Grid) -> Option<Vec<f32>> {
+    let heights = shorts(&std::fs::read(folder().with_file_name("mars").join("heights.i16")).ok()?);
+    Some((0..grid.len()).map(|c| f32::from(heights[pixel_of(grid.ways[c], COARSE)])).collect())
+}
 fn seasons_at(all: &[i16], p: usize) -> Option<Seasons> {
     let v = &all[p * SEASONS..(p + 1) * SEASONS];
     if v.contains(&NOTHING) {

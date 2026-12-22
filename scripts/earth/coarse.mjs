@@ -6,7 +6,9 @@
 //   koppen.u8    720 x 360: its Köppen-Geiger class, 1991-2020, Beck's numbers (0 water, 1 Af ... 30 EF): the class of most of its finer pixels;
 //   seasons.i16  360 x 180, ten a pixel: the warmth of December to February, March to May, June to August, September to November and of its warmest
 //                and coldest months (tenths of °C), the rain of the same four seasons (mm a month); -32768 where there is none.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// And Mars's (rust/world/tests/given/mars), the same way:
+//   heights.i16  360 x 180: each degree's mean height over its areoid, m (MOLA MEGDR, 4 pixels a degree).
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -14,7 +16,25 @@ import { folderOf } from './fetch.mjs';
 import { geotiff, hdf5, netcdfVariable, unzip, zipNames } from './read.mjs';
 
 const OUT = resolve(import.meta.dirname, '../../rust/world/tests/given/earth');
+const MARS = resolve(import.meta.dirname, '../../rust/world/tests/given/mars');
 const [WIDE, HIGH] = [720, 360];
+
+/** Mars's heights every degree, from MOLA's quarter degree: its rows from the north, its columns east from 0°, big-endian; ours from 180° west. */
+function marsHeights(folder) {
+  const bytes = readFileSync(join(folder, 'mola_megt90n000cb.img'));
+  const [cols, by] = [1440, 4];
+  if (bytes.length !== cols * 720 * 2) throw new Error(`mola_megt90n000cb.img: ${bytes.length} bytes, not 1440 x 720 of two`);
+  const out = new Int16Array(360 * 180);
+  for (let j = 0; j < 180; j++) {
+    for (let i = 0; i < 360; i++) {
+      const from = ((i + 180) % 360) * by;
+      let sum = 0;
+      for (let y = 0; y < by; y++) for (let x = 0; x < by; x++) sum += bytes.readInt16BE(((j * by + y) * cols + from + x) * 2);
+      out[j * 360 + i] = Math.round(sum / (by * by));
+    }
+  }
+  return out;
+}
 
 /** Heights and land, every half degree, from the quarter degree's nodes: each node in the pixel it falls in. */
 function heights(folder) {
@@ -98,7 +118,9 @@ try {
   writeFileSync(join(OUT, 'land.u8'), h.share);
   writeFileSync(join(OUT, 'koppen.u8'), koppen(folder, scratch));
   writeFileSync(join(OUT, 'seasons.i16'), Buffer.from(seasons(folder, scratch).buffer));
-  console.log(`written to ${OUT}`);
+  mkdirSync(MARS, { recursive: true });
+  writeFileSync(join(MARS, 'heights.i16'), Buffer.from(marsHeights(folder).buffer));
+  console.log(`written to ${OUT} and ${MARS}`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

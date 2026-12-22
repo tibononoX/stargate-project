@@ -11,10 +11,10 @@ Made from the code by `tools docs`, never by hand.
 | `frames` | `draw`, `packet`, `ui` |  | 15 | 3581 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 70 | 13967 |
+| `rules` | `base` | `today` | 70 | 14015 |
 | `sim` | `base`, `rules`, `forms` | `today` | 95 | 17300 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
-| `today` | `base` |  | 1 | 162 |
+| `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 86 | 9541 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 26 | 7629 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 143 | 23457 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 144 | 23818 |

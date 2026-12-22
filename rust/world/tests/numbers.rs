@@ -10,7 +10,7 @@ use forms::age::AGES;
 use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use serde_json::{Value, json};
-use today::{LAST_PLACES, Within, apart, differs, folder, lines};
+use today::{Kept, LAST_PLACES, Within, differs, folder, lines};
 use world::given::World_;
 use world::map::covers::QuickBiome;
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
@@ -75,13 +75,14 @@ fn the_numbers_of_a_world_are_today_s() {
 
 #[test]
 fn the_plants_of_a_world_are_today_s() {
-    let all = lines("trees.jsonl").unwrap_or_else(|| std::fs::read_to_string(kept("trees.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect());
+    // (The Rust's own where a rule left today's game on purpose: `today::Kept`.)
+    let kept = Kept::read(&kept(""), "trees.jsonl");
     let (mut wrong, mut tipped, mut cells, mut pairs) = (Vec::<String>::new(), 0, 0, std::collections::BTreeMap::<String, usize>::new());
     // (Each species whole, where today's answers are at hand: they are too many to keep here.)
     let whole = lines("species.jsonl").unwrap_or_default();
     let ages = lines("ages.jsonl").unwrap_or_default();
     let (mut held, mut aged) = (0, 0);
-    for line in &all {
+    for line in kept.lines() {
         let seed = line["seed"].as_u64().unwrap() as u32;
         let made = Made::new(seed, line["size"].as_u64().unwrap() as usize);
         let mut hold = |name: &str, found: Vec<String>| wrong.extend(found.into_iter().take(2).map(|f| format!("{seed}, {name}{f}")));
@@ -92,19 +93,22 @@ fn the_plants_of_a_world_are_today_s() {
         for (a, b) in covers.iter().zip(&ours).filter(|(a, b)| a != b) {
             *pairs.entry(format!("{a:?} today, {b:?} here")).or_insert(0) += 1;
         }
+        if covers != ours {
+            kept.found(&line["covers"], &json!(ours));
+        }
         let bits = own_forms::forms_of(seed);
-        hold("forms", differs(&line["forms"], &bits, LAST_PLACES));
-        hold("tall", differs(&line["tall"], &own_forms::tall_of(made.system.planet.gravity), LAST_PLACES));
+        hold("forms", kept.differs(&line["forms"], &bits, LAST_PLACES));
+        hold("tall", kept.differs(&line["tall"], &own_forms::tall_of(made.system.planet.gravity), LAST_PLACES));
         let (bulge, look, shift) = bulges_of(seed);
-        hold("bulges", apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
+        hold("bulges", kept.apart(&line["bulges"], &json!({ "bulge_": bulge, "bulgeLook_": look, "bulgeShift_": shift }), LAST_PLACES));
         let roles = roles_by(&made.map, bits, &covers);
         let Some(t) = trees_by(&roles, &made.map, seed, &made.env, &made.system, &made.system.planet) else {
             hold("trees", if line["none"] == json!(true) { vec![] } else { vec![": none here".into()] });
             continue;
         };
-        hold("world", differs(&line["world"], &t.world, LAST_PLACES));
-        hold("roles", differs(&line["roles"], &roles, LAST_PLACES));
-        hold("species", differs(&line["species"], &t.species, LAST_PLACES));
+        hold("world", kept.differs(&line["world"], &t.world, LAST_PLACES));
+        hold("roles", kept.differs(&line["roles"], &roles, LAST_PLACES));
+        hold("species", kept.differs(&line["species"], &t.species, LAST_PLACES));
         for ((kind, _), ours) in t.species.iter().zip(&t.wholes) {
             let name = json!(kind);
             if let Some(today) = whole.iter().find(|w| w["world"] == json!(seed) && w["kind"] == name) {
@@ -119,10 +123,13 @@ fn the_plants_of_a_world_are_today_s() {
             }
         }
         let shares: serde_json::Map<String, Value> = t.shares.iter().map(|(k, v)| (json!(k).as_str().unwrap().into(), json!(v))).collect();
-        hold("shares", apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
+        hold("shares", kept.apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
         for (name, ours) in [("reach", t.reach), ("foot", t.foot), ("ancient", t.ancient), ("dead", t.dead)] {
-            hold(name, differs(&line[name], &ours.to_vec(), Within { share: f64::from(LAST_BIT), much: 0.0 }));
+            hold(name, kept.differs(&line[name], &ours.to_vec(), Within { share: f64::from(LAST_BIT), much: 0.0 }));
         }
+    }
+    if kept.keep() {
+        return;
     }
     assert!(wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
     println!("{held} species held whole to today's, {aged} of their ages");

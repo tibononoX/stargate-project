@@ -113,6 +113,17 @@ pub fn surface_temperature(environment: &Environment) -> f64 {
 pub(crate) fn warmth_under(atmosphere: &Atmosphere, insolation: f64) -> f64 {
     Warmth::of(atmosphere).at(insolation)
 }
+/// Fitted on the solar system's bodies with air (the owner, 2026-12-22: "we can use them as a benchmark"; docs/terrain/4.10): the Earth 14.5 °C
+/// [S253], Mars -63, Venus 464, Titan -179, each under the Sun's light at its real distance.
+/// A black body's warmth under the Earth's sunlight, 1361 W/m² [S254], K. How much of the light its clouds send back, so that the Earth's air sends
+/// back 0.29 of it [S255]; its dust, a dusty world's bright ground (Mars's 0.25).
+const SUNLIT: f64 = 278.3;
+const CLOUDS_BACK: f64 = 0.598;
+const DUST_BACK: f64 = 0.4;
+/// What keeps its warmth in: its carbon dioxide by the root of its share (some 1.25 at Venus's 92 bar, not more), its nitrogen by the square of its own
+/// pressure (molecules that only hold heat as they meet: the Earth's 0.19, Titan's 0.65).
+const CO2_KEEPS: f64 = 1.25;
+const N2_KEEPS: f64 = 0.32;
 /// What an air does to the light on it: the share it lets in, how much warmer it keeps what came.
 pub(crate) struct Warmth {
     open: f64,
@@ -122,12 +133,12 @@ impl Warmth {
     pub(crate) fn of(atmosphere: &Atmosphere) -> Warmth {
         let x = normalized_gases(atmosphere);
         let p = atmosphere.pressure;
-        let albedo = 0.08 + 0.7 * pow(atmosphere.clouds * 1f64.min(p * 2.0), 1.2) + 0.1 * atmosphere.haze;
-        let tau = p * (1.5 * x.co2.sqrt() + 2.0 * x.ch4.sqrt() + 60.0 * x.h2o + 0.25 * x.n2 * p) - 0.5 * atmosphere.haze * 1f64.min(p);
+        let albedo = 0.08 + DUST_BACK * atmosphere.dust + CLOUDS_BACK * pow(atmosphere.clouds * 1f64.min(p * 2.0), 1.2) + 0.1 * atmosphere.haze;
+        let tau = p * (CO2_KEEPS * x.co2.sqrt() + 2.0 * x.ch4.sqrt() + 60.0 * x.h2o) + N2_KEEPS * pow(x.n2 * p, 2.0) - 0.5 * atmosphere.haze * 1f64.min(p);
         Warmth { open: pow(1.0 - 0.9f64.min(albedo), 0.25), kept: pow(1.0 + 0.75 * 0f64.max(tau), 0.25) }
     }
     /// °C.
     pub(crate) fn at(&self, insolation: f64) -> f64 {
-        278.0 * pow(insolation, 0.25) * self.open * self.kept - 273.15
+        SUNLIT * pow(insolation, 0.25) * self.open * self.kept - 273.15
     }
 }

@@ -20,9 +20,9 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/src/vec3.rs`
 - `rules/tests/more.rs`
 
-**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`.
+**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`, `nearest_season` (when a planet of the Sun is nearest it).
 
-Door sum: `b3ef3774`
+Door sum: `9dc87f06`
 
 ## In and out
 
@@ -50,6 +50,11 @@ In: an environment and its seed; the server's ms. Out: AU from the system's midd
 
 - `sums::power` in place of `pow` where a planet goes round for a million years, or a light is rounded to three figures at a half: the cube of a distance is there the very number today's is. Elsewhere libm's, seven times as fast.
 - Closures of today's are enums: a body can be copied, compared, and sent to another thread.
+- **Left today's game on purpose** (2026-12-22, the owner through the Optimization session: "The only planets that needs to be fixed are solar
+  system's ones, we can use them as a benchmark"): the air's warmth (`surface_temperature`, a-seeds-world) fitted on the Earth, Mars, Venus and Titan under the Sun's light at their
+  real distances, and the fall of `gate_temperature` on the Earth's sea (docs/terrain/4.10-the-earth-check.md at the root). A seeded world draws
+  its warmth and solves its sunlight from it: its sunlight, its distance and all that follows (its bodies' orbits, its sky, its weather) moved. The
+  tests hold the Rust's own since, where it differs (`given/ours`; rust/docs/recipes/leaving-todays-game.md).
 
 ## Cost
 

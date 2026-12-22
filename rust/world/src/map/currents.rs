@@ -14,6 +14,10 @@ pub const SWEEP_FAR: f64 = 2400.0;
 /// an ocean's sides found within `ocean` km in steps of so many, a coast's sea within `coast`.
 struct Highs {
     by: f64,
+    /// On its west, the sea's air it brings onto a continent's east coast: so many times more.
+    wet: f64,
+    /// A land's flank under it beyond its coasts' reach, the dry side's -1.
+    inland: f64,
     under: f64,
     wide: f64,
     follows: f64,
@@ -21,7 +25,7 @@ struct Highs {
     step: f64,
     coast: f64,
 }
-const HIGHS: Highs = Highs { by: 0.85, under: 4.0, wide: 9.0, follows: 8.0, ocean: 6000.0, step: 300.0, coast: 1200.0 };
+const HIGHS: Highs = Highs { by: 0.85, wet: 2.5, inland: 0.9, under: 4.0, wide: 11.0, follows: 8.0, ocean: 6000.0, step: 300.0, coast: 1200.0 };
 /// The storms that pass draw water from any sea near: so much of its rain on its coast, half of it lost in so many km.
 const STORMS_SHARE: f64 = 0.7;
 const STORMS_HALF: f64 = 500.0;
@@ -202,14 +206,18 @@ impl Seas {
         }
         let on_coasts = crew.fill(n, |c| if f.land(c) && s.in_band(c) { Some(coast(s, &coasts.of[c], &flank, s.lat(c).abs())) } else { None });
         let beside = on_coasts.iter().map(|v| v.map_or(Beside::default(), |v| v.1)).collect();
-        let flank = on_coasts.iter().zip(&flank).map(|(v, sea)| v.and_then(|v| v.0).unwrap_or(*sea)).collect();
+        // (Inland beyond its coasts' reach, the high's air comes down on it dry: docs/terrain/4.10, fix 3.)
+        let inland = -HIGHS.inland as f32;
+        let flank = on_coasts.iter().zip(&flank).map(|(v, sea)| match v { Some(v) => v.0.unwrap_or(inland), None => *sea }).collect();
         Seas { gyres, flank, beside }
     }
     /// How much its ocean's high makes a place's rain at a moment more or less, the high nearer its pole in its summer.
     pub fn highs(&self, s: &Skies<'_>, c: usize, lean: f64) -> f64 {
         let lat = f64::from(s.bent[c]);
         let centre = s.f.tropics - HIGHS.under + HIGHS.follows * (s.f.tilt / 23.44).min(1.0) * lean * side(lat);
-        1.0 + HIGHS.by * s.turning * f64::from(self.flank[c]) * bell(lat.abs() - centre, HIGHS.wide)
+        let flank = f64::from(self.flank[c]);
+        let by = if flank > 0.0 { HIGHS.wet } else { HIGHS.by };
+        (1.0 + by * s.turning * flank * bell(lat.abs() - centre, HIGHS.wide)).max(0.02)
     }
 }
 /// Where a sea's cell lies across its ocean, 1 its west, -1 its east, 0 with no land round it along its latitude: for its gyres, for its high.

@@ -85,11 +85,11 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **The biomes heard in 3D, each from where it is**: its day and night by the 3D clock, each bird in its own patch, a ring of sounds round the ear (as ambisonics decoded to speakers) | [sound-plan/08](sound-plan/08-the-biomes-heard-in-3d.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
-**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S253 with their links; search it for `[S41]`, or by subject:
+**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S257 with their links; search it for `[S41]`, or by subject:
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220 · the sea's ice through its year, its past S221 to S226 · how each biome stands: gaps, burns, giants, savanna clumps and mounds, the ground's small shapes, hills by climate S227 to S247 · ice wedges by the year's cold S248 · albedos S249 · the real Earth's snow, classes, heights and mean S250 to S253. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220 · the sea's ice through its year, its past S221 to S226 · how each biome stands: gaps, burns, giants, savanna clumps and mounds, the ground's small shapes, hills by climate S227 to S247 · ice wedges by the year's cold S248 · albedos S249 · the real Earth's snow, classes, heights and mean S250 to S253 · the Sun's light, the Earth's albedo, the planets' facts S254 to S256 · Mars's heights S257. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
 
 ## How others do it
 
