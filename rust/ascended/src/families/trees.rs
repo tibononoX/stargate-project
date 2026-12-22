@@ -492,8 +492,11 @@ impl Trees {
         self.facts.clear();
         self.asked.clear();
         self.reframe = true;
-        host.views.trees = None;
-        host.views.wanted = true;
+        // (Its view made again of the world now, unless `Views::follow` has made it already.)
+        if host.views.trees.as_ref().is_none_or(|t| t.flown.which() != now) {
+            host.views.trees = None;
+            host.views.wanted = true;
+        }
     }
     /// What the view shows, the patch it is in, how much of the world round it, and the world's own trees round the rows.
     fn shown(&mut self, ui: &mut egui::Ui) {

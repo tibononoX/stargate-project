@@ -6,7 +6,10 @@ use ui::look;
 
 use crate::tab::{Group, Host, Tab};
 
-pub struct Seen;
+pub struct Seen {
+    /// The world's seed in its top right corner.
+    seed: crate::editor::seed::Seed,
+}
 
 /// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
 pub const HINTED: [&[Key]; 4] = [FLYING, ON_FOOT, ROUND, PLANET];
@@ -43,6 +46,10 @@ impl Tab for Seen {
                 name: "Its views",
                 does: "The world's, and the Nature Viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
             },
+            Part {
+                name: "Its seed",
+                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random. Every tab follows it.",
+            },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
             Part {
@@ -68,7 +75,7 @@ impl Tab for Seen {
     };
 
     fn opened(_: &mut Host<'_>, _: Option<&serde_json::Value>) -> Seen {
-        Seen
+        Seen { seed: crate::editor::seed::Seed::default() }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
@@ -79,8 +86,9 @@ impl Tab for Seen {
         let (r, strip) = (Rect::from_min_max(whole.min, pos2(whole.right(), whole.bottom() - day)), Rect::from_min_max(pos2(whole.left(), whole.bottom() - day), whole.max));
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
         for v in host.views.each() {
-            v.rect = None;
+            (v.rect, v.corner) = (None, None);
         }
+        host.views.follow();
         // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
         if host.views.shown == crate::views::Shown::Planet {
             let crate::views::Views { planet, world, .. } = &mut *host.views;
@@ -88,6 +96,7 @@ impl Tab for Seen {
                 planet.beat(ui.ctx(), host.pool, world);
                 planet.ui(ui, whole);
                 hints(&ui.painter_at(whole), whole, PLANET);
+                let _ = self.seed.ui(ui, (host.views, host.pool), whole);
                 return;
             }
         }
@@ -119,7 +128,10 @@ impl Tab for Seen {
         if !view.flown.seated {
             hints(&p, r, keys);
         }
+        let c = crate::editor::seed::corner(r);
+        view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
         crate::editor::day::ui(ui, strip, view);
+        let _ = self.seed.ui(ui, (host.views, host.pool), r);
     }
 }
 

@@ -69,6 +69,8 @@ pub struct View {
     profiler: Profiler,
     /// Its rectangle in the window, px: left, top, width, height; none while it is not shown.
     pub rect: Option<[u32; 4]>,
+    /// The part of it the seed's corner covers (`editor::seed`), px as `rect`: the pointer there is the corner's, not the view's.
+    pub corner: Option<[u32; 4]>,
     /// The size asked and since when, till the scene takes it.
     wanted: Option<([u32; 2], Instant)>,
     /// The overlays' picture, the view's size.
@@ -139,6 +141,7 @@ impl View {
             pads: Default::default(),
             profiler: Profiler::new(1024),
             rect: None,
+            corner: None,
             wanted: None,
             over: None,
             lent: None,

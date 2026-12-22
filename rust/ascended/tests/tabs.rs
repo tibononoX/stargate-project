@@ -83,3 +83,77 @@ fn the_view_draws_the_world_flying_then_on_foot() {
     v.key(winit::keyboard::KeyCode::Escape, false, None);
     assert!(!v.catches(), "Esc frees it");
 }
+
+/// A seed rolled has a world one can open, its own for its salt and its roll, another for the next roll.
+#[test]
+fn a_seed_rolled_has_a_world() {
+    use ascended::editor::seed::rolled;
+    let seeds: Vec<u32> = (0..6).map(|n| rolled(77, n)).collect();
+    for s in &seeds {
+        assert!(world::worlds::Facts::new(world::worlds::Which::gate(*s)).is_some(), "{s}: a world with its facts");
+    }
+    assert_eq!(seeds[2], rolled(77, 2), "the same for its salt and its roll");
+    assert!(seeds.windows(2).all(|w| w[0] != w[1]), "another each roll: {seeds:?}");
+}
+
+/// The world's seed in the view's corner: typed over, Enter opens that world in the view; "Roll new", a world drawn; the pointer there is the
+/// corner's, not the view's; the Nature Viewer's view follows the world opened (`Views::follow`).
+#[test]
+fn the_seed_s_corner_opens_a_world_and_the_views_follow() {
+    // (On a thread of the program's main thread's 8 MB, `build.rs`: a test's 2 MB are too few for two views of a world.)
+    std::thread::Builder::new().stack_size(8 << 20).spawn(seed_s_corner).expect("a thread").join().expect("passed");
+}
+fn seed_s_corner() {
+    use ascended::editor::seed::{Seed, corner};
+    use egui::{Event, Key, PointerButton, Pos2, RawInput};
+    use world::worlds::Which;
+    let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
+    let root = desk::files::root().unwrap();
+    let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+    let mut views = ascended::views::Views::new(world(&card, &pool, &root));
+    views.trees = Some(world(&card, &pool, &root));
+    let r = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
+    let c = corner(r);
+    views.world.rect = Some([0, 0, 800, 600]);
+    views.world.corner = Some([c.left() as u32, c.top() as u32, c.width() as u32, c.height() as u32]);
+    assert!(!views.world.pointed(Some([f64::from(c.center().x), f64::from(c.center().y)])), "the corner's pointer, not the view's");
+    assert!(views.world.pointed(Some([100.0, 300.0])), "the view's elsewhere");
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut seed = Seed::default();
+    let mut pass = |views: &mut ascended::views::Views, events: Vec<Event>| {
+        let raw = RawInput { screen_rect: Some(r), events, ..Default::default() };
+        let mut drawn = [egui::Rect::NOTHING; 2];
+        ctx.run_ui(raw, |ui| drawn = seed.ui(ui, (views, &pool), r)).textures_delta.clear();
+        drawn
+    };
+    let click = |at: Pos2| {
+        let down = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+        vec![Event::PointerMoved(at), down(true), down(false)]
+    };
+    let key = |key| Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    let [field, _] = pass(&mut views, Vec::new());
+    assert!(c.contains_rect(field), "its field {field:?} in its corner {c:?}");
+    pass(&mut views, click(field.center()));
+    let mut typed = vec![key(Key::End)];
+    typed.extend((0..12).map(|_| key(Key::Backspace)));
+    typed.extend([Event::Text("3001".into()), key(Key::Enter)]);
+    pass(&mut views, typed);
+    assert_eq!(views.world.flown.opening(), Some(Which::gate(3001)), "Enter opens the seed typed");
+    let mut frames = 0;
+    while views.world.flown.which() != Which::gate(3001) && frames < 3000 {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        views.world.frame((&card, &pool, &reports), &mut encoder).unwrap();
+        card.queue.submit([encoder.finish()]);
+        views.world.sent();
+        frames += 1;
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(views.world.flown.which(), Which::gate(3001), "opened in place");
+    views.follow();
+    assert!(views.trees.is_none() && views.wanted, "the Nature Viewer's view made again of the world opened");
+    let [_, roll] = pass(&mut views, Vec::new());
+    pass(&mut views, click(roll.center()));
+    let rolled = views.world.flown.opening().expect("Roll new opens a world");
+    assert!(rolled != Which::gate(3001) && world::worlds::Facts::new(rolled).is_some(), "{rolled:?}: another world, with its facts");
+}

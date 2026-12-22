@@ -62,6 +62,15 @@ impl Views {
             Shown::Planet => planet,
         })
     }
+    /// Another world opened in the world's view (the seed's corner, the Worlds tab): the Nature Viewer's own view made again of it, whether its
+    /// tab is seen or not (its tab reads its species again as it is next shown; the planet takes its map again as it is).
+    pub fn follow(&mut self) {
+        let now = self.world.flown.which();
+        if self.trees.as_ref().is_some_and(|t| t.flown.which() != now) {
+            self.trees = None;
+            self.wanted = true;
+        }
+    }
     /// The Planet Viewer's planet asked for, and shown.
     pub fn want_planet(&mut self) {
         self.planet.get_or_insert_with(Default::default);
