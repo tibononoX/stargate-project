@@ -34,6 +34,8 @@ A view is a folder of `rust/worlds/`: what the game gave its card (`frame.json`,
 `shots.mjs` takes a view's picture again with more than the land in it: `trees.rgba` (the land, the sky and the forest's programs alone: what the Rust's trees are held to) and `all.rgba` (all the game draws), and writes the forest's programs' texts as the game compiles them (`worlds/places/forest-*`). `writeOut.mjs` opens today's game at a view and takes down each call it makes to its card; `cards.mjs` lays them out by the shaders' own block; `desk --shot` draws; `compare.mjs` tells how far apart, and writes the two side by side. `timed`:
 so many frames, two on their way at once, the middle time of each pass.
 
+**The flights that tell pops** (`desk --pops`, `--pops-finer`: `desk/src/pops.rs`, [a world flown over](a-world-flown-over.md)) go straight down by the gate, or, with `--at=<latitude>,<longitude>`, over that place, as `--shot` stands there: their heights are then over its ground, as it was read standing over it before the flight (a line says how high that is over the gate's). So `--world=3000 --at=-45.952,-43.094 --hour=14 --now=1765000000000 --clear --size=640x360 --pops-finer=31` is the second measure over the owner's ponds.
+
 **`whole.mjs`** is the one to use: each view made wholly by us, from its seed, its place and its hour, and compared; `told.mjs` then says which of the numbers told differ from today's. Only the woods' colours are borrowed from the view (phase 4).
 
 ## What is modular
