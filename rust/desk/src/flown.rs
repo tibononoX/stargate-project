@@ -116,6 +116,8 @@ pub struct Flown {
     /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
     /// baked for afar shown.
     pub(crate) reference: bool,
+    /// His flashlight and the jumper's headlight (`torch.rs`).
+    pub torch: crate::torch::Torch,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
     /// The jumper's HUD, from the seat it is flown from.
@@ -185,7 +187,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -350,6 +352,8 @@ impl Flown {
                 self.at = at;
             }
         }
+        // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
+        self.torch_beat(scene, &card.queue, s);
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();

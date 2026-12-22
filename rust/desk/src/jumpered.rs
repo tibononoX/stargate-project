@@ -43,7 +43,7 @@ impl crate::flown::Flown {
         // (Its lamps dimmed by the light outside, as today's: at night a few hundredths of what they give by day. Drawn full, its cabin was
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
         let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), flown_of(b));
-        (look.power, look.panels) = (power, Some(panels));
+        (look.power, look.panels, look.head) = (power, Some(panels), if self.head_lit() { 1.0 } else { 0.0 });
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };

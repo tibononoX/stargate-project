@@ -46,6 +46,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
+  --torch           his flashlight on from the start (with --shot and --walk: its beam on what is before him, at night by --hour)
   --old-look        as today's game had it, to compare: from high up, the eye metered with the black round the planet, the land's air not read from the air's picture alone; its land without its mountains' ranges
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
@@ -87,6 +88,8 @@ pub struct Told {
     pub fault: Option<String>,
     pub crowns: Option<String>,
     pub bare: bool,
+    /// His flashlight on from the start (`torch.rs`).
+    pub torch: bool,
     pub sunmap: Option<f64>,
     pub suns_timed: bool,
     /// What is asked kept beat by beat in this file as the window closes; or such a file played before a picture is taken.
@@ -206,6 +209,7 @@ impl Told {
                 "--clear" => t.from.clear = true,
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
+                "--torch" => t.torch = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),

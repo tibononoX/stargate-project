@@ -25,7 +25,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
         flown.crowns_told = true;
     }
-    flown.bare = t.bare;
+    (flown.bare, flown.torch.lit) = (t.bare, t.torch);
     flown.before_air = t.before_air;
     flown.look_from_high(!t.old_look, &card, &scene);
     flown.tint_levels(t.levels);

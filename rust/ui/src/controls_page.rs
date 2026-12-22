@@ -175,16 +175,17 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 
 /// What a key does, said for each of the game's own (`OWN`) and on foot.
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
-const OWN_HELP: [&str; 4] = [
+const OWN_HELP: [&str; 5] = [
     "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its HUD's display. Its key: click it, then press another.",
     "The next way of seeing: from behind, near or far, or through one's own eyes. Its key: click it, then press another.",
     "The star map: the ground round you, the system, the galaxy. Its key: click it, then press another.",
     "The address book: the worlds and their addresses. At the jumper's controls, its power up: its HUD's displays, one after another, then put away. Its key: click it, then press another.",
+    "Your flashlight on or off, anywhere: a lamp on your vest, its beam where you look, or where you face seen from behind. At the jumper's controls, if the headlight has the same key, that key is the headlight's. Its key: click it, then press another.",
 ];
 
 /// On foot (today's "On foot"): a key each, the game's own keys after them (the view's is the camera's); all back to the game's.
 fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let own = [0, 2, 3];
+    let own = [0, 2, 3, 4];
     let key = |s: Slot| controls::get(c, s).into_iter().collect::<Vec<_>>();
     let any = FOOT.iter().enumerate().any(|(i, n)| seek.hit(n, &key(Slot::Foot(i)))) || own.iter().any(|i| seek.hit(OWN[*i], &key(Slot::Own(*i))));
     if !part(ui, pick, seek, 0, "On foot", any) {

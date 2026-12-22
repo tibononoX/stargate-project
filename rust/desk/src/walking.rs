@@ -90,6 +90,10 @@ impl Walking {
     pub fn feet(&self) -> Option<[f64; 3]> {
         self.walker.map(|m| [m.x, m.y, m.z])
     }
+    /// Which way he faces (radians: his way `[sin, cos]` on the chart).
+    pub fn facing(&self) -> Option<f64> {
+        self.walker.map(|m| m.facing)
+    }
     /// How he stands now, for sitting down from it.
     pub fn stood_at(&self) -> Option<sim::seated::Stood> {
         let m = self.walker?;
