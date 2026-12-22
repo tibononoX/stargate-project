@@ -142,6 +142,21 @@ finest level (435 m) its shapes are 23 lattices of noise, held by the slope of t
   - **N6. Wet ground** darker and glossier by the truth's wet; the weather's rain on it later.
   Part 08's 8 to 10 (finer shapes, richer erosion, new kinds of ground; after phase 9 there) are these: moved here if the owner agrees.
 
+**What changes in the making of planets** (the owner, 2026-12-22: "will this plan change the way we generate planets? Will it have finer maps etc?"):
+- **The map stays**: 96 cells a face over the whole planet, its plates, climate, rivers and lakes ([a planet's map](../../rust/docs/systems/a-planets-map.md)):
+  the planet's big story, which no finer map would tell better (a climate changes over hundreds of km).
+- **Its levels change most**: today each of the four ([tiles of the map](../../rust/docs/systems/tiles-of-the-map.md), `world/rules/tile.wgsl`) works the
+  plates out again from the map with finer noises; then each is its parent made finer plus those same noises as a residual of mean nought. What a level
+  first makes (a stream, a lake, a delta, a bench) is carried down to the finer ones, which only add to it, as Proland draws one river into every level.
+  `tiles/shelves.rs` goes; every world's land moves.
+- **Finer maps, two kinds**: near the walker, finer stored levels (some 115 m, then 29 m), made as today's tiles are, a tile on a core, for the shapes that
+  need their neighbours, if N2's rules at one point fall short; and over the whole planet once a world, its truth averaged for the coarse pages (3), where
+  today only what is near the eye is ever worked out finer than the map. Part 08's 9, the map's erosion, could then run on a whole level 1 or 2 (28 or
+  7.4 km, some 0.9 or 14 million cells, where the map has 55,000): basins and coasts worn at 7 km everywhere. Its cost not measured: seconds on the card,
+  a guess.
+- **New for the pages, made from the rest**: the heights' spread, the materials' and the woods' means, the light's basis, the horizons. No new rule of
+  the land: sums over it.
+
 **Not kept by it**: the clouds and the weather (their own plan), the outline of what is smaller than the mesh's error against the sky.
 
 **Cost, estimated**: some 32 bytes a point (heights' spread 10, colours and covers 8, light 8 to 12, horizons 4), packed where it can be; 15 to 30 million
