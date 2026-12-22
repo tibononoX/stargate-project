@@ -27,6 +27,8 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Someone standing in the gate's shadow is still lit by the sun · *2026-12-11*
 - [ ] On an airless moon by day, the land within some 100 m to 1 km of the eye dark with a sharp edge, rocks seeming to float over it (Rust game, planet-3000-7-2 and planet-3000-3-moon-3, `desk --shot`) · *2026-12-21*
 - [ ] A moon's gate placed near a pole, its land dark at every hour (Rust game, planet-3000-7-2 and planet-3000-3-moon-3) · *2026-12-21*
+- [ ] Reed beds, cattails, papyrus and mangrove roots drawn by nothing while 36 to 28 px across: their models listed only to 36 px (`lying.rs` `far`), their specks shown only under 28 (`givenWay` has no row for beds; today's `thingsGlsl.ts` l.141 the same); by reading, not seen (Rust and today's game) · *2026-12-22*
+- [ ] No lip of soil round the rocks sunk in the Rust game's ground, where today's has one (land 16, `mounds.ts`): the near ground's parallax reads its nearest 96 from a block, `Mounds_`, that the game never fills (`Given::empty`, draw/src/given.rs l.94; filled only from today's written views, l.116); by reading, not seen (Rust game) · *2026-12-22*
 
 **From space and high up** (seen 2026-12-13 and 14, to be looked at again: the light has changed since)
 - [ ] A soft yellowish disc on the land right under one, from 1,500 km up (world 3000, -38.256, -98.498); in its light or its air, not in its ground's colour · *2026-12-16*
@@ -47,6 +49,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Through the gate to another system's world (or one opened in place), the night sky stays the first world's: its stars carried over (desk/src/switching.rs:119-122), a seed's stars asked once (desk/src/made.rs:26, 74-81) · *2026-12-22, found by reading*
 - [ ] The shadows of what stands, switched off mid-run, would freeze: `Suns::give` returns when off and only ever writes `u_shaded` 1 (world/src/moment/suns.rs:125-134); latent while `--bare` is set at start alone · *2026-12-22, found by reading*
 - [ ] The star map's pointing hand never shows: egui's cursor (`set_cursor_icon`, ui/src/map/galaxy.rs:218, system.rs:312) is never read by the window · *2026-12-22, found by reading*
+- [ ] Grass far from the gate grows by the gate's climate: its summer, how much colder it is now and its half of the year are read once a world, at the gate (world/src/moment/meadow.rs:22-37, under.rs:59-60), so where one lands far off it may stand in snow or be gone from green ground (Rust game) · *2026-12-22, found by reading (the plant maker's)*
 
 ## To confirm
 

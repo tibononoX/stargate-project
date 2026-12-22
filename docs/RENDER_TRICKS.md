@@ -8,7 +8,8 @@ doing are in docs/BACKLOG.md ("Render tricks"); the snow's are planned in docs/l
 Our constraints, which change the answers: **WebGL2 in a browser** (no compute shaders, no hardware ray tracing, no
 mesh shaders), any graphics card from a phone to a desktop, the owner's frame rate limit (60 fps by default:
 16.7 ms a frame, all of it ours to share with the page), shaders that must compile quickly (docs/GL_PLAN.md,
-test/shaderCost.test.ts), and the art's flat, painterly look (never photographic).
+test/shaderCost.test.ts), and the art's flat, painterly look (never photographic). Section 14 is for the Rust game, whose
+constraints differ (its opening says them).
 
 **The index.** Its text is in [docs/render-tricks/](render-tricks/), one file per part (the owner's rule, 2026-12-10): read only the part you
 need. Section numbers are kept: code and docs cite them ("RENDER_TRICKS section 9").
@@ -20,3 +21,4 @@ need. Section numbers are kept: code and docs cite them ("RENDER_TRICKS section 
 | 11 | [03-the-ground-in-relief.md](render-tricks/03-the-ground-in-relief.md) | The ground in relief near: displacement (finer pieces moved) against parallax (the texture read where the view meets its relief), what each costs, what we use each for | 35 |
 | 12 | [04-the-sun-through-the-leaves.md](render-tricks/04-the-sun-through-the-leaves.md) | The sun through the leaves: how much of its disc is seen (occlusion queries), its glare held to it; its light through the gaps of the crowns and round their edges (light scattering in screen space, from the frame's brightness); what is left | 52 |
 | 13 | [05-far-from-the-origin.md](render-tricks/05-far-from-the-origin.md) | Far from the origin: what 32-bit numbers hold out in space, floating origins (Kerbal Space Program) against drawing from the eye in 64-bit, what Play in 3D does | 44 |
+| 14 | [06-plants-and-stones-made.md](render-tricks/06-plants-and-stones-made.md) | Plants and stones made from a seed, for the Rust game (wgpu, compute, one sample a pixel): areoles and ribs (Vogel, Fowler, Altesor and Ezcurra, Shipman and Newell), Infinigen's cacti, mushrooms and boulders, bamboo's nodes and internodes, mushroom outlines morphed, Ghost of Tsushima's and AMD's grass, one builder for all (SpeedTree, Runions), placement by footprint (Horizon), culling and drawing fast, cut-outs at one sample a pixel (hashed alpha or Castaño's mipmaps), wind, variety without twins; bushes', small plants' and climbers' methods in the plan's parts 09 to 11 | 200 |
