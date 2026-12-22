@@ -203,3 +203,36 @@ fn frames_kept_or_saved_are_made_four_at_once_each_told_in_its_place() {
     assert_eq!(on_disk, made);
     assert_eq!(steps, [1, 2, 3, 4, 5, 6], "each one done told once");
 }
+
+#[test]
+fn the_bar_dragged_onto_a_mark_shows_its_tile_in_the_middle_and_keeps_it_there_once_let_go() {
+    use egui::{Event, PointerButton, pos2};
+    let ctx = egui::Context::default();
+    let id = egui::Id::NULL.with("test bar");
+    // (A bar 400 points tall for a list of 4000, a view of 600: a mark at 2000 in the list lies at 300 on the bar.)
+    let bar = egui::Rect::from_min_max(pos2(990.0, 100.0), pos2(1000.0, 500.0));
+    let frame = |events: Vec<Event>| {
+        let mut got = None;
+        let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(1200.0, 800.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(raw, |ui| {
+            got = frames::bar::snapped(ui, id, 4000.0, &[1000.0, 2000.0]);
+            frames::bar::remember(ui, id, bar, 600.0);
+        });
+        out.textures_delta.clear();
+        got
+    };
+    let at = |y: f32| Event::PointerMoved(pos2(995.0, y));
+    let button = |y: f32, pressed: bool| Event::PointerButton { pos: pos2(995.0, y), button: PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let before = frame(vec![at(303.0)]);
+    let pressed = frame(vec![button(303.0, true)]);
+    let off = frame(vec![at(330.0)]);
+    let back = frame(vec![at(298.0)]);
+    let let_go = [frame(vec![button(298.0, false)]), frame(Vec::new()), frame(Vec::new())];
+    let elsewhere = [frame(vec![at(150.0), button(150.0, true)]), frame(vec![at(120.0)]), frame(vec![button(120.0, false)])];
+    assert_eq!(before, None, "not dragged: none");
+    assert_eq!(pressed, Some((1700.0, 2000.0)), "on the mark: its place in the middle of the view");
+    assert_eq!(off, None, "off it, as the bar goes");
+    assert_eq!(back, Some((1700.0, 2000.0)));
+    assert_eq!(let_go, [Some((1700.0, 2000.0)), Some((1700.0, 2000.0)), None], "let go on it: kept there");
+    assert_eq!(elsewhere, [None, None, None], "no mark near: as the bar goes");
+}

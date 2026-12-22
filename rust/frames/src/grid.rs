@@ -134,11 +134,20 @@ pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video,
     let mut clicked = None;
     let mut wanted: (Vec<u64>, Vec<u64>, Vec<u64>) = Default::default();
     let mut first_in_view = 0;
+    // (Where each tile chosen lies in the whole list, its middle: marked on the bar, the list snapped to it as the bar is dragged over.)
+    let place = |i: u64| GAP + (i / cols) as f32 * row_h + tile_h / 2.0;
+    let index = |f: u64| tiles.from(f + 1).saturating_sub(1);
+    let whole = rows as f32 * row_h + GAP;
+    let places: Vec<f32> = chosen.iter().map(|f| place(index(*f))).collect();
+    let bar_id = egui::Id::NULL.with("frames-tiles-bar");
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink(2.0)), |ui| {
         bar::styled(ui);
         let mut area = egui::ScrollArea::vertical().id_salt("tiles").auto_shrink(false);
+        let snap = bar::snapped(ui, bar_id, whole, &places);
         if let Some(i) = focus.0 {
             area = area.vertical_scroll_offset(((i / cols) as f32 * row_h - (r.height() - row_h) / 2.0).max(0.0));
+        } else if let Some((offset, _)) = snap {
+            area = area.vertical_scroll_offset(offset);
         }
         let out = area.show_viewport(ui, |ui, seen| {
             ui.set_min_height(rows as f32 * row_h + GAP);
@@ -159,11 +168,14 @@ pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video,
             let frames = |a: u64, b: u64| (a.min(tiles.count())..b.min(tiles.count())).map(|i| tiles.frame_of(i)).collect::<Vec<_>>();
             wanted = (frames(first * cols, (last + 1) * cols), frames((last + 1) * cols, (last + 4) * cols), frames(first.saturating_sub(1) * cols, first * cols));
         });
-        // (The tiles chosen marked on the bar, and the one last opened.)
-        let place = |i: u64| GAP + (i / cols) as f32 * row_h + tile_h / 2.0;
-        let index = |f: u64| tiles.from(f + 1).saturating_sub(1);
-        let at = chosen.iter().map(|f| (place(index(*f)), look::GREEN)).chain(focus.1.map(|i| (place(i), look::AMBER)));
-        bar::marks(ui, bar::rect(out.inner_rect, ui.max_rect()), rows as f32 * row_h + GAP, at);
+        // (The tiles chosen marked on the bar, and the one last opened; the one snapped to, lit.)
+        let on = bar::rect(out.inner_rect, ui.max_rect());
+        bar::remember(ui, bar_id, on, out.inner_rect.height());
+        let at = places.iter().map(|p| (*p, look::GREEN)).chain(focus.1.map(|i| (place(i), look::AMBER)));
+        bar::marks(ui, on, whole, at);
+        if let Some((_, p)) = snap {
+            bar::lit(ui, on, whole, p);
+        }
     });
     // (No more frames wanted than the budget holds, those in view first: those decoded would let go of those in view, decoded again.)
     let mut room = usize::try_from(kept.budget / (u64::from(size[0]) * u64::from(size[1])).max(1)).unwrap_or(usize::MAX).max(1);

@@ -23,7 +23,8 @@ pub const HELP: Page = Page {
             name: "Chosen",
             does: "Click a tile anywhere, Ctrl held or not, to choose it, again to let it go; Shift+click: the tiles from the one last clicked, \
                    in place of those chosen, Ctrl+Shift+click: added, either: let go if all were chosen (as Windows' Explorer); K in the large \
-                   view. Deselect all, or Esc. Marked on the scroll bar: green, chosen; amber, the tile last opened. Saved as PNG at the video's \
+                   view. Deselect all, or Esc. Marked on the scroll bar: green, chosen; amber, the tile last opened; the bar dragged onto a green mark shows its tile in the \
+                   middle. Saved as PNG at the video's \
                    full size, named short with no space (the show and episode, the time, the tags picked: sg1-s01e02_12-34.000_gate-dhd.png), \
                    in a folder beside the video, or another one (kept for the next videos), four at once, a bar saying how far.",
         },
@@ -37,7 +38,7 @@ pub const HELP: Page = Page {
         Part { name: "Pictures", does: "Every picture in the show's resources, those put in by hand too; or those with every tag picked, or those with no tag." },
         Part {
             name: "Chosen pictures",
-            does: "Chosen as the tiles are (Ctrl, Shift), marked green on the scroll bar; double click: opened. The tags picked added to them, \
+            does: "Chosen as the tiles are (Ctrl, Shift), marked green on the scroll bar (dragged onto a mark, its picture in the middle); double click: opened. The tags picked added to them, \
                    or taken from them. Deselect all, or Esc.",
         },
         Part {

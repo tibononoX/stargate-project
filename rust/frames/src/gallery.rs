@@ -232,9 +232,17 @@ impl Gallery {
             ui.painter().text(r.center(), Align2::CENTER_CENTER, words, look::read(1.1), look::SECOND);
         }
         let row_h = tile_h + under + gap;
+        let whole = rows as f32 * row_h;
+        let places: Vec<f32> = shown.iter().enumerate().filter(|(_, f)| self.chosen.contains(*f)).map(|(i, _)| (i / cols) as f32 * row_h + tile_h / 2.0).collect();
+        let bar_id = egui::Id::NULL.with("frames-resources-bar");
         ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(gap / 2.0)), |ui| {
             bar::styled(ui);
-            let out = egui::ScrollArea::vertical().id_salt("resources").auto_shrink(false).show_rows(ui, row_h, rows, |ui, range| {
+            let snap = bar::snapped(ui, bar_id, whole, &places);
+            let mut area = egui::ScrollArea::vertical().id_salt("resources").auto_shrink(false);
+            if let Some((offset, _)) = snap {
+                area = area.vertical_scroll_offset(offset);
+            }
+            let out = area.show_rows(ui, row_h, rows, |ui, range| {
                 for row in range {
                     let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), tile_h + under + gap), Sense::hover());
                     for c in 0..cols {
@@ -251,9 +259,13 @@ impl Gallery {
                     }
                 }
             });
-            // (The pictures chosen marked on the bar.)
-            let at = shown.iter().enumerate().filter(|(_, f)| self.chosen.contains(*f)).map(|(i, _)| ((i / cols) as f32 * row_h + tile_h / 2.0, look::GREEN));
-            bar::marks(ui, bar::rect(out.inner_rect, ui.max_rect()), rows as f32 * row_h, at);
+            // (The pictures chosen marked on the bar; the one snapped to, lit.)
+            let on = bar::rect(out.inner_rect, ui.max_rect());
+            bar::remember(ui, bar_id, on, out.inner_rect.height());
+            bar::marks(ui, on, whole, places.iter().map(|p| (*p, look::GREEN)));
+            if let Some((_, p)) = snap {
+                bar::lit(ui, on, whole, p);
+            }
         });
         if wanted != self.asked {
             self.reader.want(wanted.clone());
