@@ -3,7 +3,9 @@
 # Every option after the script's own goes to the game, at each start. -Fresh: each start as told, not where the last one was.
 # -Slow: the debug build (faster to build, slower to play). Shaders and land rules are taken in by the running game itself.
 # -WithGame: it ends as the game is closed by the player (its menu's Quit, its window's cross), as the launcher starts it; a game that failed leaves it watching.
+# -Program ascended: the Ascended Editor in the game's place (rust/ascended), each start as told (it never keeps where the game is).
 param(
+    [ValidateSet('desk', 'ascended')][string]$Program = 'desk',
     [switch]$Fresh,
     [switch]$Slow,
     [switch]$WithGame,
@@ -13,13 +15,14 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 $kind = if ($Slow) { 'dev' } else { 'live' }
-$built = Join-Path $root ("target\" + $(if ($Slow) { 'debug' } else { 'live' }) + "\desk.exe")
+$built = Join-Path $root ("target\" + $(if ($Slow) { 'debug' } else { 'live' }) + "\$Program.exe")
 # (Run from a copy: the running game never holds the file the next build writes.)
 $runs = Join-Path $root 'target\dev-run'
-$status = Join-Path $root 'out\dev-build.txt'
+$status = Join-Path $root $(if ($Program -eq 'desk') { 'out\dev-build.txt' } else { "out\dev-build-$Program.txt" })
 New-Item -ItemType Directory -Force $runs, (Join-Path $root 'out') | Out-Null
 # The crates desk is built from; Cargo.toml and build.rs with them. Not tools, today's scripts, nor what is made.
 $crates = 'base', 'today', 'rules', 'make', 'forms', 'world', 'packet', 'sim', 'draw', 'ui', 'sound', 'desk'
+if ($Program -eq 'ascended') { $crates += 'frames', 'ascended' }
 
 function Get-Newest {
     $files = foreach ($c in $crates) {
@@ -35,7 +38,7 @@ function Invoke-Build {
     $from = Get-Date
     Write-Host "`n[dev] building ($kind)..." -ForegroundColor Cyan
     # (Its own process: its lines on stderr are not taken for PowerShell's errors.)
-    $cargo = Start-Process -FilePath cargo -ArgumentList 'build', '--profile', $kind, '-p', 'desk' -NoNewWindow -Wait -PassThru
+    $cargo = Start-Process -FilePath cargo -ArgumentList 'build', '--profile', $kind, '-p', $Program -NoNewWindow -Wait -PassThru
     if ($cargo.ExitCode -ne 0) {
         Set-Content -Path $status -Value 'failed'
         Write-Host "[dev] the build failed: the game runs on as it was" -ForegroundColor Red
@@ -56,12 +59,12 @@ function Stop-Game($game) {
 $n = 0
 function Start-Game($first) {
     $script:n++
-    $exe = Join-Path $runs ("desk-{0}.exe" -f ($script:n % 2))
+    $exe = Join-Path $runs ("$Program-{0}.exe" -f ($script:n % 2))
     Copy-Item $built $exe -Force
-    $kept = if ($Fresh) { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
+    $kept = if ($Fresh -or $Program -ne 'desk') { @() } elseif ($first) { @('--resume=new') } else { @('--resume') }
     # (Quoted where it holds a space: Start-Process joins them as they are, and --who="a b" reached the game as --who=a.)
     $all = @(@($Told) + $kept | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } })
-    Write-Host "[dev] desk $($all -join ' ')" -ForegroundColor Cyan
+    Write-Host "[dev] $Program $($all -join ' ')" -ForegroundColor Cyan
     $p = Start-Process -FilePath $exe -ArgumentList $all -WorkingDirectory $root -NoNewWindow -PassThru
     # (Its handle held from the start: without it PowerShell never knows how it ended.)
     $null = $p.Handle

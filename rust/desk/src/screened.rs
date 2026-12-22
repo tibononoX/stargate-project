@@ -55,6 +55,9 @@ impl Screened {
     /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
         let settings = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).map_or_else(Settings::default, |w| Settings::read(&w));
+        Screened::made(settings, file, dev)
+    }
+    fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
         Screened {
             ui: ui::Screens::new(settings, dev),
             painter: None,
@@ -68,6 +71,11 @@ impl Screened {
             watch: Default::default(),
             aim: false,
         }
+    }
+    /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
+    pub fn reading(file: &std::path::Path) -> Screened {
+        let settings = std::fs::read_to_string(file).map_or_else(|_| Settings::default(), |w| Settings::read(&w));
+        Screened::made(settings, None, false)
     }
     /// The settings a run starts with, before its window: whether it is to speak to the card by Vulkan.
     pub fn vulkan(file: &std::path::Path) -> bool {
@@ -202,6 +210,14 @@ impl Screened {
         h.set(&self.ui.settings.sound);
     }
     pub fn apply(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
+        self.applied(flown, scene);
+        let full = window.fullscreen().is_some();
+        if full != self.ui.settings.graphics.full_screen {
+            window.set_fullscreen(self.ui.settings.graphics.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
+    }
+    /// The settings put to work in the world and its scene alone, not the window (the Ascended Editor's, whose window is its own).
+    pub fn applied(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>) {
         let s = &self.ui.settings;
         let g = &s.graphics;
         if let Some(f) = flown {
@@ -230,10 +246,6 @@ impl Screened {
                 Edges::Simple => draw::smooth::Edges::Simple,
                 Edges::Frames => draw::smooth::Edges::Frames,
             };
-        }
-        let full = window.fullscreen().is_some();
-        if full != g.full_screen {
-            window.set_fullscreen(g.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
         }
     }
 

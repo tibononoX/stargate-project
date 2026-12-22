@@ -1,0 +1,23 @@
+//! The Ascended Editor (docs/ASCENDED_EDITOR_PLAN.md; rust/docs/systems/the-ascended-editor.md): the owner's own program that runs the Rust
+//! game inside, through `desk` as a library, to see and set what it makes. Never shipped, served nor installed.
+pub mod aim;
+pub mod editor;
+pub mod helpbook;
+pub mod host;
+pub mod layout;
+pub mod overlaid;
+pub mod state;
+pub mod strip;
+pub mod tab;
+pub mod tabs;
+pub mod view;
+
+pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world in a view, flying first (F6 on foot)
+  --world=3000      the world opened (3000 if none, and no --resume)
+  --resume          where the game was last (resume.txt), flying; never written by the editor
+  --at=25.871,41.296, --from=0,12,60,0,5, --hour=10   where and when, as the game takes them
+  --who=<name>      whose copy it is, in the window's title
+  --quiet           no sound
+  --vulkan          by Vulkan, not Direct3D 12
+  --logs=<folder>   where reports of faults go; logs/ascended/ if none
+  --shot=<file>     the window's picture written there (four bytes a pixel, its size told), some frames after the world is shown, then it shuts";

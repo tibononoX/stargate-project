@@ -350,6 +350,10 @@ pub fn button(ui: &mut Ui, text: &str, lesser: bool, on: bool) -> egui::Response
 /// A key's hint, flat: "Press", the key in dark letters on a filled cyan rectangle, what it does. Laid from `right`, its right edge, leftwards;
 /// gives its left edge.
 pub fn hint(p: &egui::Painter, right: Pos2, key: &str, does: &str, size: f32) -> f32 {
+    hinted(p, right, ("Press", key), does, size)
+}
+/// A key's hint with its own verb ("Hold", "Turn": `crate::help::Verb`).
+pub fn hinted(p: &egui::Painter, right: Pos2, (verb, key): (&str, &str), does: &str, size: f32) -> f32 {
     let font = read(size);
     let words = p.layout_no_wrap(does.into(), font.clone(), TEXT);
     let mut x = right.x - words.size().x;
@@ -359,7 +363,7 @@ pub fn hint(p: &egui::Painter, right: Pos2, key: &str, does: &str, size: f32) ->
     p.rect_filled(k, 2.0, CYAN);
     p.galley(k.center() - keyed.size() / 2.0, keyed, ON_CYAN);
     x = k.left() - 0.5 * UNIT;
-    let press = p.layout_no_wrap("Press".into(), font, SECOND);
+    let press = p.layout_no_wrap(verb.into(), font, SECOND);
     x -= press.size().x;
     p.galley(pos2(x, right.y - press.size().y / 2.0), press, SECOND);
     x

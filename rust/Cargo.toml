@@ -1,7 +1,7 @@
 # Stargate Galaxy in Rust (docs/RUST_PLAN.md). rust/docs/MAP.md first: what each crate is, and which may use which.
 [workspace]
 resolver = "3"
-members = ["base", "today", "rules", "make", "forms", "world", "packet", "sim", "draw", "ui", "sound", "desk", "tools", "frames"]
+members = ["base", "today", "rules", "make", "forms", "world", "packet", "sim", "draw", "ui", "sound", "desk", "tools", "frames", "ascended"]
 
 [workspace.package]
 edition = "2024"
