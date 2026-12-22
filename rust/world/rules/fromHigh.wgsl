@@ -498,3 +498,49 @@ fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
   let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
   return c * (1.0 + a * mosaicAt(d, px));
 }
+
+// The land lit by its own form at every size a pixel shows (9b, s; the owner, 2026-12-22, asked whether the mountains' detail should come from the slopes'
+// shade or a softer contrast between snow and rock: "Do what's best for seamless visual transition, and what's more realistic"). The land's big forms (its
+// mesh's, 70 m apart and more) are lit in the far land's bands (R2), what is finer softly over them, 1.1 a unit of how much more it faces the star. The bands
+// lie flat once a slope faces the star at 0.9 and more, and nearly so from 0.6: under a high star (world 3000's mountains at the gate hour, 63 degrees up)
+// a flank turned 20 degrees from it was 6 % darker than the level ground, one turned to it no brighter (as the star's light falls, 24 % and 11 %), and from
+// afar, where all a pixel shows is big forms, the land lost its shade: ridges, valleys and their flanks hardly drawn. Once a pixel is wide (from 10 m, all
+// of it from 100 m), the bands go by the level ground's facing, the star's height there, and all the land's form is lit as the finer is: near, today's.
+fn bandsOver(big: f32, level: f32, px: f32) -> f32 {
+  if (fr.u_globe.w < 1.5) {
+    return big;
+  }
+  return mix(big, level, smoothstep(10.0, 100.0, px));
+}
+
+// The near land's covers by the land as the pixel sees it (9b, s). Its covers, its snow, ice and bare rock lines and its rock on what is too steep go by
+// its height and its slope; the near land took them from its mesh, whose points are some 2 km apart and more from 150 km up (the pieces' spacing grows
+// with the distance), the finer relief in its light alone (pass_relief): so its snow line followed a land smoothed over 2 to 4 km, in round patches,
+// where the far land past its disc goes by its relief at the pixel (globe groundAt, farHigh). Where the mesh is coarser than the pixel, as pass_relief
+// fades its slopes in, its height takes what the relief the pixel sees adds to what the mesh holds, and its slope the pixel's own (n, G's): the snow
+// lies by the land's own form down to the pixel, near and far the same. Told by the passes that read G (finerLie_: its land, how mountainous and how cut,
+// and how high over its sea); none elsewhere, and on foot, where the mesh is finer than the pixel, none either.
+var<private> finerLie_: vec3f = vec3f(0.0);
+var<private> finerOn_: bool = false;
+var<private> finerRise_: f32 = 0.0;
+var<private> finerN_: vec3f = vec3f(0.0, 1.0, 0.0);
+
+fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
+  finerRise_ = 0.0;
+  finerN_ = mesh;
+  if (fr.u_globe.w < 1.5 || !finerOn_) {
+    return;
+  }
+  let spacing: f32 = world_.spacing_ / exp2(v_depth);
+  let e: f32 = max(70.0, px);
+  let fade: f32 = max(0.0, smoothstep(e, 2.0 * e, spacing) - 0.05) / 0.95;
+  if (fade <= 0.0 || fr.u_finer < 0.5) {
+    return;
+  }
+  let was: f32 = byShore_;
+  byShore_ = hilled(finerLie_.z);
+  // (What the pixel sees over what the mesh holds, as pass_relief tells its slopes: its points 0.44 of their spacing apart in its slopes' reads.)
+  finerRise_ = fade * (reliefAt(q, finerLie_.xy, px) - reliefAt(q, finerLie_.xy, 0.44 * spacing));
+  byShore_ = was;
+  finerN_ = normalize(mix(mesh, n, fade));
+}

@@ -15,6 +15,6 @@ Made from the code by `tools docs`, never by hand.
 | `sim` | `base`, `rules`, `forms` | `today` | 95 | 17300 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 1 | 162 |
-| `tools` | `draw`, `make` |  | 86 | 9541 |
+| `tools` | `draw`, `make` |  | 86 | 9551 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 26 | 7629 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 143 | 23457 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 143 | 23503 |

@@ -318,7 +318,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   }
   stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5, 0.03), 0.5, fades(px, 190.0)));
   soil_ = mix(soilOf(tops_, px), 1.0, max(bared_, mudK_));
-  lines_ = linesAt(q, v_at.y, n);
+  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));
   farRoughWide(q);
 }
 

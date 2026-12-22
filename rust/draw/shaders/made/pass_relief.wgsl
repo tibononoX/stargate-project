@@ -76,6 +76,8 @@ fn fromG() {
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
+  finerLie_ = g_lie;
+  finerOn_ = true;
   v_out = octTo(c.w);
   g_n = octTo(d.x);
   let zs: vec2f = unpack2x16float(d.z);
