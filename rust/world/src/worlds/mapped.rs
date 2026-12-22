@@ -64,12 +64,12 @@ impl Mapped {
     /// pictures are painted by.
     pub fn grass(&self) -> Option<numbers::grass::WorldGrass> {
         let f = &self.facts;
-        numbers::grass(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
+        numbers::grass(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
     }
     /// What its rules are told of it.
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;
-        let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map);
+        let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map);
         if !f.ranges {
             n.ranges_ = 0.0;
             n.glaciers_ = 0.0;
@@ -81,7 +81,7 @@ impl Mapped {
     /// Its own trees: the species of each kind it grows (none where nothing grows).
     pub fn trees(&self) -> Option<numbers::trees::WorldTrees> {
         let f = &self.facts;
-        numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body }, &self.map)
+        numbers::trees(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map)
     }
     pub fn tile(&self, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) {
         make(&self.plan, &self.map, &self.planes, key, lists, out);

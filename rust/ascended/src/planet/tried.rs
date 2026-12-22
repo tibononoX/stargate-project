@@ -59,7 +59,7 @@ impl Tried {
         system.star.age = t.age;
         let mut orbit = f.orbit.clone();
         orbit.round.0 = t.eccentricity;
-        Facts { which: f.which, seed: t.seed, env: f.env.clone(), body, orbit, home: f.home.clone(), system, ranges: f.ranges, orbits: f.orbits }
+        Facts { which: f.which, seed: t.seed, env: f.env.clone(), body, orbit, home: f.home.clone(), system, ranges: f.ranges, orbits: f.orbits, saved: f.saved.clone() }
     }
     /// Its map, made as the game makes a world's.
     pub fn made(&self, f: &Facts) -> Mapped {

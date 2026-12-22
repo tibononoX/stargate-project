@@ -22,6 +22,8 @@ use crate::map::climate::sunward_of;
 use crate::map::rolling::mid_shift;
 use crate::map::ways::WARP;
 
+/// What its makers read where nothing is saved over the code's: the code's own (`world::saved::CODE`).
+pub use crate::saved::CODE as UNSAVED;
 /// A world, as its numbers are worked out from it: its seed, its environment, its gate's star system, its body.
 #[derive(Clone, Copy)]
 pub struct Whose<'a> {
@@ -29,6 +31,8 @@ pub struct Whose<'a> {
     pub env: &'a Environment,
     pub system: &'a StarSystem,
     pub body: &'a PlanetBody,
+    /// What its makers read where the Ascended Editor saved over the code's (`world::saved::CODE` for the code's alone).
+    pub saved: &'a crate::saved::Saved,
 }
 
 /// Roots a face's side has, steps a piece has, small things' cells in a tree's.

@@ -22,21 +22,22 @@ const COLOURS: u32 = 6006;
 /// how thick it grows, how many of a tuft's six blades show, how much its bunches hold of their ground, how wide; its heads' share, their forms,
 /// awns; its dead; how stiff its blades stand (a meadow's 1); how wet past its dry edge its places are as a rule (0: watered by its ground, not
 /// by the rain).
-struct Form {
-    family: Family,
-    habits: &'static [Habit],
-    sections: &'static [Section],
-    tall: [f64; 2],
-    thick: [f64; 2],
-    shown: [f64; 2],
-    clumps: [f64; 2],
-    wide: [f64; 2],
-    heads: [f64; 2],
-    forms: &'static [Head],
-    awns: [f64; 2],
-    dead: [f64; 2],
-    stiff: f64,
-    wets: f64,
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Form {
+    pub family: Family,
+    pub habits: &'static [Habit],
+    pub sections: &'static [Section],
+    pub tall: [f64; 2],
+    pub thick: [f64; 2],
+    pub shown: [f64; 2],
+    pub clumps: [f64; 2],
+    pub wide: [f64; 2],
+    pub heads: [f64; 2],
+    pub forms: &'static [Head],
+    pub awns: [f64; 2],
+    pub dead: [f64; 2],
+    pub stiff: f64,
+    pub wets: f64,
 }
 /// The forms (02-grasses.md, "Covers ... Forms their kinds may take"; flora/02, "The grass, place by place"): a hay meadow, a grazed sod, alpine turf,
 /// mats of grass and of sedge, tall bunches, a tallgrass prairie, wild grain, the shade's, the steppe's bunches, warm short mats, a dry savanna's
@@ -295,6 +296,91 @@ const SALT: Form = Form {
     wets: 0.0,
     ..HAY
 };
+/// The forms in one table, each by its name (the Ascended Editor's Grass tab saves one by it: `rust/saved/grass/<name>.json`): what a world's
+/// kinds are made from, the code's unless a saved form lies over one (`world::saved`, `Facts::saved`).
+pub type Forms = [Form; 20];
+pub const NAMES: [&str; 20] = [
+    "hay meadow",
+    "grazed sod",
+    "alpine turf",
+    "grass mat",
+    "sedge mat",
+    "tall bunches",
+    "tallgrass prairie",
+    "wild grain",
+    "the shade's",
+    "steppe bunches",
+    "warm mat",
+    "dry savanna bunches",
+    "cold sedges",
+    "fine bunches",
+    "cushions",
+    "soft sod",
+    "wet sedges",
+    "rushes",
+    "giants",
+    "salt sod",
+];
+pub const FORMS: Forms =
+    [HAY, GRAZED_SOD, TURF, MAT, SEDGE_MAT, TALL, TALLGRASS, WILD_GRAIN, SHADE, STEPPE, WARM_MAT, DRY_SAVANNA, COLD_SEDGE, FINE, CUSHION, SOFT_SOD, WET_SEDGE, RUSH, GIANT, SALT];
+/// Each form's place in `FORMS`, by which `form_of` names it.
+mod at {
+    pub const HAY: usize = 0;
+    pub const GRAZED_SOD: usize = 1;
+    pub const TURF: usize = 2;
+    pub const MAT: usize = 3;
+    pub const SEDGE_MAT: usize = 4;
+    pub const TALL: usize = 5;
+    pub const TALLGRASS: usize = 6;
+    pub const WILD_GRAIN: usize = 7;
+    pub const SHADE: usize = 8;
+    pub const STEPPE: usize = 9;
+    pub const WARM_MAT: usize = 10;
+    pub const DRY_SAVANNA: usize = 11;
+    pub const COLD_SEDGE: usize = 12;
+    pub const FINE: usize = 13;
+    pub const CUSHION: usize = 14;
+    pub const SOFT_SOD: usize = 15;
+    pub const WET_SEDGE: usize = 16;
+    pub const RUSH: usize = 17;
+    pub const GIANT: usize = 18;
+    pub const SALT: usize = 19;
+}
+
+impl Form {
+    /// Its numbers by name, as they are saved: each range two numbers, lowest and highest; `stiff` and `wets` one. Its family, habits, sections
+    /// and heads' forms are its own, never saved.
+    pub const NUMBERS: [&str; 10] = ["tall", "thick", "shown", "clumps", "wide", "heads", "awns", "dead", "stiff", "wets"];
+    pub fn values(&self) -> [Vec<f64>; 10] {
+        let two = |v: [f64; 2]| v.to_vec();
+        [two(self.tall), two(self.thick), two(self.shown), two(self.clumps), two(self.wide), two(self.heads), two(self.awns), two(self.dead), vec![self.stiff], vec![self.wets]]
+    }
+    /// The same with one of its numbers told by name; none where the name is not one of its, or the numbers are not as many as it has, not
+    /// finite, or a range's lowest over its highest.
+    pub fn with(&self, name: &str, v: &[f64]) -> Option<Form> {
+        let mut f = *self;
+        if !v.iter().all(|x| x.is_finite()) {
+            return None;
+        }
+        let two = |to: &mut [f64; 2]| (v.len() == 2 && v[0] <= v[1]).then(|| *to = [v[0], v[1]]);
+        let one = |to: &mut f64| (v.len() == 1).then(|| *to = v[0]);
+        match name {
+            "tall" => two(&mut f.tall),
+            "thick" => two(&mut f.thick),
+            "shown" => two(&mut f.shown),
+            "clumps" => two(&mut f.clumps),
+            "wide" => two(&mut f.wide),
+            "heads" => two(&mut f.heads),
+            "awns" => two(&mut f.awns),
+            "dead" => two(&mut f.dead),
+            "stiff" => one(&mut f.stiff),
+            "wets" => one(&mut f.wets),
+            _ => None,
+        }?;
+        Some(f)
+    }
+}
+
 /// A blade longer than this, m, leans no more than one this long: the longer, the stiffer (a blade's lean is already by its height).
 const LEANS_TO: f64 = 0.6;
 /// Giant grass where the year's mean is over so many °C and the rain over so many m a year (~: elephant grass's tropics).
@@ -303,72 +389,72 @@ const GIANT_RAIN: f64 = 1.2;
 /// The warm path's heads, a grass's: fingers, one-sided spikes, open panicles, spikes.
 const C4_HEADS: &[Head] = &[D::Fingers, D::OneSided, D::OpenPanicle, D::Spike];
 
-/// The form a niche's kind takes, by its places first, then by `share`, its seed's draw.
-fn form_of(n: &Niche, lines: &Lines, share: f64) -> &'static Form {
+/// The form a niche's kind takes, its place in `FORMS`, by its places first, then by `share`, its seed's draw.
+fn form_of(n: &Niche, lines: &Lines, share: f64) -> usize {
     let p = &n.place;
     let (wet, coldest) = (p.wets > WET_FROM, p.summer < lines.cold - COLDEST);
     // (Giants only where it is hot the year round and wet: elephant grass's tropics, a warm marsh.)
     let giant = n.c4 && p.mean > GIANT_WARM && (p.rain > GIANT_RAIN || (n.group == Group::Wet && p.rain > TALL_RAIN));
     match n.group {
-        _ if n.shade => &SHADE,
+        _ if n.shade => at::SHADE,
         Group::Meadow | Group::Wood if n.cold => {
-            if coldest { &MAT } else { &TURF }
+            if coldest { at::MAT } else { at::TURF }
         }
         Group::Meadow => {
             if share < 0.6 * lines.grazed {
-                &GRAZED_SOD
+                at::GRAZED_SOD
             } else if n.c4 && p.rain > TALL_RAIN && share > 0.55 {
-                &TALLGRASS
+                at::TALLGRASS
             } else if !n.c4 && share > 0.85 {
-                &WILD_GRAIN
+                at::WILD_GRAIN
             } else {
-                &HAY
+                at::HAY
             }
         }
         Group::Wood => {
             if giant && share < 0.3 {
-                &GIANT
+                at::GIANT
             } else if p.rain > TALL_RAIN && (n.c4 || share < 0.35) {
-                &TALL
+                at::TALL
             } else {
-                &HAY
+                at::HAY
             }
         }
-        Group::Dry if n.cold => &FINE,
+        Group::Dry if n.cold => at::FINE,
         Group::Dry => {
             if n.c4 && share < 0.5 {
-                &WARM_MAT
+                at::WARM_MAT
             } else if !n.c4 && share > 0.6 {
-                &WILD_GRAIN
+                at::WILD_GRAIN
             } else {
-                &STEPPE
+                at::STEPPE
             }
         }
         Group::Savanna => {
             if giant && share > 0.5 {
-                &GIANT
+                at::GIANT
             } else if p.rain > TALL_RAIN {
-                &TALL
+                at::TALL
             } else {
-                &DRY_SAVANNA
+                at::DRY_SAVANNA
             }
         }
         Group::Cold | Group::Wet if coldest => {
             if wet && share < 0.25 {
-                &CUSHION
+                at::CUSHION
             } else if share < 0.7 {
-                &SEDGE_MAT
+                at::SEDGE_MAT
             } else {
-                &MAT
+                at::MAT
             }
         }
         Group::Cold => {
-            if wet { &COLD_SEDGE } else { &FINE }
+            if wet { at::COLD_SEDGE } else { at::FINE }
         }
-        Group::Wet if n.cold => &COLD_SEDGE,
-        Group::Wet if giant && share > 0.85 => &GIANT,
-        Group::Wet => [&SOFT_SOD, &WET_SEDGE, &RUSH][usize::from(share > 0.5) + usize::from(share > 0.8)],
-        Group::Salt => &SALT,
+        Group::Wet if n.cold => at::COLD_SEDGE,
+        Group::Wet if giant && share > 0.85 => at::GIANT,
+        Group::Wet => [at::SOFT_SOD, at::WET_SEDGE, at::RUSH][usize::from(share > 0.5) + usize::from(share > 0.8)],
+        Group::Salt => at::SALT,
     }
 }
 fn draw(random: &mut Stream, [lo, hi]: [f64; 2]) -> f64 {
@@ -379,10 +465,10 @@ fn one_of<T: Copy>(random: &mut Stream, of: &[T], or: T) -> T {
 }
 /// A kind for a niche, of its own seed: its form by its places, then its sizes, its blades, its heads, its colours, each drawn within its form's
 /// ranges and what its places allow; its height by the rain and as g^(-1/3), under the thigh.
-pub(super) fn drawn(n: &Niche, (lines, world): (&Lines, &TreeWorld), seed: u32) -> Grass {
+pub(super) fn drawn(n: &Niche, (lines, world, forms): (&Lines, &TreeWorld, &Forms), seed: u32) -> Grass {
     let (p, free, gravity) = (&n.place, n.dry_or_cold(), world.gravity);
     let mut pick = Stream::new(seed, FORM);
-    let form = form_of(n, lines, pick.share());
+    let form = &forms[form_of(n, lines, pick.share())];
     let habit = one_of(&mut pick, form.habits, Habit::Sod);
     let section = one_of(&mut pick, form.sections, Section::Flat);
     let section = if section == Section::Rolled && !free { Section::Keeled } else { section };
@@ -470,4 +556,43 @@ fn tones(family: Family, n: &Niche, seed: u32) -> [[f64; 3]; 2] {
     };
     let [straw, head] = [straws, heads].map(|of| one_of(&mut random, of, of[0]));
     [straw, head].map(|c| c.map(|v| (v + random.between(-0.03, 0.03)).clamp(0.0, 1.0)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each form's place in the table is the one `form_of` names it by, and each has a name of its own.
+    #[test]
+    fn each_form_is_where_it_is_named() {
+        let named = [
+            (at::HAY, HAY),
+            (at::GRAZED_SOD, GRAZED_SOD),
+            (at::TURF, TURF),
+            (at::MAT, MAT),
+            (at::SEDGE_MAT, SEDGE_MAT),
+            (at::TALL, TALL),
+            (at::TALLGRASS, TALLGRASS),
+            (at::WILD_GRAIN, WILD_GRAIN),
+            (at::SHADE, SHADE),
+            (at::STEPPE, STEPPE),
+            (at::WARM_MAT, WARM_MAT),
+            (at::DRY_SAVANNA, DRY_SAVANNA),
+            (at::COLD_SEDGE, COLD_SEDGE),
+            (at::FINE, FINE),
+            (at::CUSHION, CUSHION),
+            (at::SOFT_SOD, SOFT_SOD),
+            (at::WET_SEDGE, WET_SEDGE),
+            (at::RUSH, RUSH),
+            (at::GIANT, GIANT),
+            (at::SALT, SALT),
+        ];
+        assert!(named.iter().enumerate().all(|(k, (at, f))| *at == k && FORMS[k] == *f));
+        assert!(NAMES.iter().enumerate().all(|(k, n)| NAMES[..k].iter().all(|m| m != n)), "a name each");
+        // (Its numbers read and told back the same.)
+        for f in FORMS {
+            let back = Form::NUMBERS.iter().zip(f.values()).try_fold(f, |g, (name, v)| g.with(name, &v));
+            assert_eq!(back, Some(f));
+        }
+    }
 }

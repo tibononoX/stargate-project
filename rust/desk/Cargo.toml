@@ -26,6 +26,8 @@ pollster = "0.4"
 cpal = "0.18"
 rtrb = "0.4"
 sound = { path = "../sound" }
+# (What the Ascended Editor saved, read: taken from its tests' dependencies, docs/ascended-editor-plan/03-tabs.md §4.)
+serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # (The game controllers' own names, as Windows keeps them: MIT or Apache 2.0, already in the build through winit.)
@@ -33,9 +35,6 @@ windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_Sy
 # (The graphics card's memory as DXGI tells it, for the developer's panel: the same as wgpu's own, already in the build through it.)
 windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
 
-
-[dev-dependencies]
-serde_json.workspace = true
 
 [lints]
 workspace = true

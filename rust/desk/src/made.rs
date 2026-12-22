@@ -25,6 +25,8 @@ impl Made {
     pub fn new(which: Which, (gate, today_s): (Stand, bool), squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
         let mut worlds = Worlds::new(1 + OTHERS, squares, pool.threads()).as_today(today_s);
+        // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
+        worlds.saved = crate::saved::built();
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {

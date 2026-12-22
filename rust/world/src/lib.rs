@@ -22,6 +22,7 @@ pub mod numbers;
 pub mod other_world;
 pub mod patch;
 pub mod pieces;
+pub mod saved;
 pub mod sky;
 pub mod tiles;
 pub mod strewn;

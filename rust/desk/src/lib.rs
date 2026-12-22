@@ -62,6 +62,7 @@ pub mod sprigs;
 pub mod switching;
 pub mod reports;
 pub mod resume;
+pub mod saved;
 pub mod round;
 pub mod scales;
 pub mod screened;

@@ -90,15 +90,21 @@ pub struct Worlds {
     room: usize,
     /// Their land as today's game had it, without its mountains' ranges, its glaciers, its warm seas' shallows and its smallest lakes near (`as_today`).
     today_s: bool,
+    /// What the Ascended Editor saved, laid over the code's numbers of each world made from now on (`world::saved`), but one held to today's.
+    pub saved: Arc<crate::saved::Saved>,
 }
 impl Worlds {
     /// `most` worlds at once, each with room for so many squares, made by so many at a time.
     pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
-        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false }
+        Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false, saved: Arc::default() }
     }
     /// The same, their land made as today's game made it, without its mountains' ranges (9b, i), its glaciers (9b, o), its warm seas' shallows (9b, p) and its lake districts' smallest lakes near (9b, q): what is held to today's game, and `--old-look`.
     pub fn as_today(self, today_s: bool) -> Worlds {
         Worlds { today_s, ..self }
+    }
+    /// The same, what the Ascended Editor saved laid over the code's numbers of each world made (`world::saved`).
+    pub fn with_saved(self, saved: Arc<crate::saved::Saved>) -> Worlds {
+        Worlds { saved, ..self }
     }
     /// A world, its facts there at once, the rest to come; the one there is, if it was asked for already. None where there is no room for one more, or no such
     /// world to stand on (`Facts::new`).
@@ -114,6 +120,8 @@ impl Worlds {
         facts.ranges = !self.today_s;
         if self.today_s {
             facts = facts.with_today_s_orbits();
+        } else {
+            facts.saved = self.saved.clone();
         }
         let facts = Arc::new(facts);
         let f = facts.clone();

@@ -134,6 +134,8 @@ eye at night. **Cost** ~: 260 lines in the game's crates, 150 in AE, 200 of test
 
 ## A5 to A12. The families, each with its slice
 
+**A5 begun** 2026-12-22: the game reads what is saved (`rust/saved/`, built in by `desk/build.rs`, `desk::saved`, `world::saved`, on each world's facts), the grass maker's 20 forms one table by name given as a value (`numbers::grass::FORMS`, `Form::NUMBERS`), a form the thing saved; AE's Grass tab, its Saved and the shared frame to come.
+
 Each in the slice of the plant maker's plan that builds it in the game ([PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md), part 08), in its order (its O1: grass, cacti,
 bamboo, mushrooms, stones proposed); bushes, small plants, vines and lianas each a part and a slice of their own after stones, when the owner asks (its O12, whose
 "its ranges Saved by family" predates W3: here each thing is Saved by itself, part 03 §4). Each needs only A2's view and `Tab` door.
