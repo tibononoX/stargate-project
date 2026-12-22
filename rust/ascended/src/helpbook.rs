@@ -30,10 +30,10 @@ impl Tab for Helpbook {
             let front = host.front;
             look::heading(ui, front.name());
             page(ui, &front.help());
-            if !front.rows().is_empty() {
+            for (family, rows) in front.rows() {
                 ui.add_space(0.5 * look::UNIT);
-                look::heading(ui, "Its numbers");
-                for row in front.rows() {
+                look::heading(ui, &format!("{family}: a form's numbers"));
+                for row in rows {
                     entry(ui, row.name, &row_said(row));
                 }
             }

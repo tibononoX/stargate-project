@@ -22,6 +22,8 @@ pub struct Underfoot<'a> {
     plan: &'a MapPlan,
     map: &'a GlobeMap,
     planes: &'a Planes,
+    /// Whether its levels are one land (`make`).
+    held: bool,
     lists: Lists,
     kept: Vec<(TileKey, TileNumbers)>,
     /// How far aside its rivers are read by the gate, m along its map's face's two ways.
@@ -35,10 +37,10 @@ struct Where {
     y: f64,
 }
 impl<'a> Underfoot<'a> {
-    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes) -> Underfoot<'a> {
+    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool) -> Underfoot<'a> {
         let own = Own::new(map.radius_km);
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
-        Underfoot { plan, map, planes, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
+        Underfoot { plan, map, planes, held, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
     /// The tiles made meanwhile.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
@@ -107,7 +109,7 @@ impl Finest for Underfoot<'_> {
         let w = self.at(d);
         let k = self.kept.iter().position(|k| k.0 == w.tile).unwrap_or_else(|| {
             let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made, false);
+            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made, self.held);
             self.kept.push((w.tile, made));
             self.kept.len() - 1
         });

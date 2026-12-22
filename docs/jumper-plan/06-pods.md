@@ -11,6 +11,25 @@ We can't see it from inside anyway"; "Make the arm look wider and a bit thicker,
 right now"; "And I also think it should be attached lower", drawing it over the view from behind. In the viewer: "Its pods out" (&pods, &pods=0.5 half way),
 the views "A pod, out", "How a pod is held", "Its engines, from behind".
 
+## In the Rust game, since 2026-12-22
+
+Asked by the owner with new pictures of the show, tagged in the frame tiles: "rework the Jumper's pods with the new references added and tagged with the frame
+tiles tool", "focus mostly on the pods arms and the weapon bay", "redo the mecanism too with that", then "Engine's two halves nested needs more work, they just
+clip into each others right now". It is in `rust/forms/src/jumper/pods/` and `engine.rs`; the rest of this page is the web game's pod, which is as it was.
+
+- **The arm** (`arm.rs`): level all the way, low, three lengths one out of another: a thin tray out of the well under the bench; on it the knuckle, a faceted
+  block with a pale band round it, open at its outer end; out of that a flat plate, narrow by the knuckle, its edges arched out to a frame along the panel, two
+  white rams lying on it. No carriage, no socket, no slope: the web's piston went down 11 degrees shut.
+- **How it moves** (`places.rs`): in the frame's outer edge two pinions on one axle run on two toothed racks round the panel's inner curve. As the arm goes out
+  they roll up the racks, which carries the panel down round the arm's end and leans its top out; they roll without slipping. How far it goes is one number,
+  `REACH`, 1.45 m.
+- **The panel's inner side** (`inside.rs`): the racks, a fairing under the engine's foot, a tray of frames and boxes, the bars' pins in lugs.
+- **The engine** (`engine.rs`): the half by the panel is a hollow sleeve, open towards the hull; the other is a smaller body that lies wholly in it with 1 cm to
+  spare, slides out 24 cm, then comes aft until their ends are level. Out, they make one nozzle: a rim round a slate plate, two upright strips of separate lights.
+  Its two bars lie side by side, so that neither goes through the other's pin.
+- **The bay** (`bay.rs`): open at the hull's rear, as on the show; the cabin's rear wall stops short of it.
+- **Checked** by `rust/forms/tests/jumper_ways.rs`: at twelve moments of its way no part goes through the hull or another part, but what is held together.
+
 ## How the film was read (outside the repo)
 
 - The show's 24 frames a second are in a 60 a second recording: 68 frames of one shot, 2.8 s. Some ninety corners of the hull were followed through it, each held

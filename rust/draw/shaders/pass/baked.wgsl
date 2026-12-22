@@ -3,8 +3,8 @@
 // The land baked for afar (draw/src/afar.rs; world/src/pieces/afar.rs, 9b y): a page of a square of the map's coarser levels, `PAGE_` points a side,
 // each point the mean of `reads` x `reads` places read by the very rules the far land is drawn with (globe's `groundAt`, as the star map's ground is:
 // globed.wgsl), each as a pixel as wide as they are apart sees it, its slope theirs: so that from afar a pixel shows what the land drawn nearer
-// shows, its mean. What it reflects (the mean of the light it gives back, not of its colour as told), how much of it is water; how much of it is the
-// crowns of woods, how wooded. The map read as its own level has it, all of it come in (afar.rs: this frame's, but for its levels). Where it is
+// shows, its mean. What it keeps: fromHigh.wgsl `Page_`, each the mean of what its reads have, as much of the light they give back (not of their colours
+// as told). The map read as its own level has it, all of it come in (afar.rs: this frame's, but for its levels). Where it is
 // (`dr.u_see`): its face, its level's pages along a face's side, which along and down; its reads each way.
 const PAGE_: f32 = 128.0;
 
@@ -33,8 +33,9 @@ fn bakedAt_(d: vec3f) {
 }
 
 struct Baked {
-  @location(0) colour: vec4f,
-  @location(1) more: vec4f,
+  @location(0) lies: vec4f,
+  @location(1) stands: vec4f,
+  @location(2) woods: vec4f,
 }
 
 @fragment
@@ -56,17 +57,18 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     let m: vec4f = mapAt(d, &w);
     highs[k] = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, vec2f(0.0), m, px);
   }
-  var sum: vec4f = vec4f(0.0);
-  var more: vec2f = vec2f(0.0);
+  var b: Baked;
+  // (Its trees' own colours worked out by the way, its covers as the ground's: fromHigh.wgsl `farCrowns`.)
+  bakes_ = true;
   for (var k: i32 = 0; k < n * n; k++) {
     let a: i32 = k % n;
-    let b: i32 = k / n;
+    let j: i32 = k / n;
     // (Its slope towards the next read each way: the same wherever it is, whatever page it is baked in, so that pages of the levels that read the same
     // places hold the same.)
-    let h: f32 = highs[b * o + a];
-    let slope: vec2f = vec2f(highs[b * o + a + 1] - h, highs[(b + 1) * o + a] - h) / px;
+    let h: f32 = highs[j * o + a];
+    let slope: vec2f = vec2f(highs[j * o + a + 1] - h, highs[(j + 1) * o + a] - h) / px;
     let up: f32 = inverseSqrt(1.0 + dot(slope, slope));
-    let d: vec3f = bakedWay_(p, vec2f(f32(a), f32(b)), nf);
+    let d: vec3f = bakedWay_(p, vec2f(f32(a), f32(j)), nf);
     bakedAt_(d);
     // (Its map read again, and its relief's share by its shore, for what they leave for its colours: ponds, shores.)
     var w: vec4f;
@@ -77,9 +79,14 @@ fn pixels(@builtin(position) at: vec4f) -> Baked {
     crownUp_ = 1.0;
     grazes_ = 1.0;
     let g: vec4f = groundAt(d, v_q, h, vec3f(sqrt(max(0.0, 1.0 - up * up)), up, 0.0), px, 0.0, m, w);
-    sum += vec4f(reflects(g.xyz), g.w);
-    more += vec2f(canopyFar_, woodsFar_);
+    let back: vec3f = reflects(g.xyz);
+    b.lies += vec4f(back * (1.0 - canopyFar_), g.w);
+    b.stands += vec4f(back, 1.0) * canopyFar_;
+    b.woods += vec4f(vec2f(woodsFar_, firs_) * canopyFar_, floor_ * (1.0 - canopyFar_), 0.0);
   }
   let each: f32 = 1.0 / (nf * nf);
-  return Baked(sum * each, vec4f(more * each, 0.0, 1.0));
+  b.lies *= each;
+  b.stands *= each;
+  b.woods *= each;
+  return b;
 }

@@ -1,5 +1,6 @@
 //! The Ascended Editor's lamp and switches over a world's moment (docs/ascended-editor-plan/02-the-program.md §6, phase A4): what the frame is told
-//! of a lamp over the world's light, of its shadows switched off and on, of the hills' shadow and the northern lights left out.
+//! of a lamp over the world's light, of its shadows switched off and on, of the hills' shadow and the northern lights left out; and how much the
+//! lamps one carries close the eye.
 #![allow(clippy::unwrap_used)]
 
 use std::time::{Duration, Instant};
@@ -87,6 +88,36 @@ fn a_lamp_lights_as_told() {
     assert!(at_night > 0.5 * by_day && at_night < 2.0 * by_day, "at night as by day: {at_night} against {by_day}");
 }
 
+/// The lamps one carries close the eye only some of the way at night, never to less than half how open it is without them: their light outside
+/// the beam stays seen (`Light::carried`, `CARRIED`; the owner, 2026-12-22). A headlight's pool, a hundredth of the Sun's, closed it four
+/// hundred times all the way.
+#[test]
+fn the_lamps_one_carries_close_the_eye_a_little() {
+    use world::moment::CARRIED;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, night) = at_the_gate(&pool, 1.0);
+    let mut m = Moment::default();
+    // (Its sky's picture read as a card reads it at night: without, the eye goes by the sun's height alone.)
+    over.back.read = Some(world::sky::eye::Read { sky: 1e-6, below: 1e-6 });
+    let mut settled = |over: &mut Over, m: &mut Moment| {
+        for _ in 0..400 {
+            beat(&mut worlds, over, (&at, &v, night), m);
+        }
+        m.opened
+    };
+    let dark = settled(&mut over, &mut m);
+    over.light.carried = [0.01; 3];
+    let lit = settled(&mut over, &mut m);
+    over.light.carried = [1e-7; 3];
+    let faint = settled(&mut over, &mut m);
+    over.light.carried = [1.0; 3];
+    let sunlit = settled(&mut over, &mut m);
+    println!("the eye at night {dark:.4e}, with a headlight's pool {lit:.4e}, a faint lamp {faint:.4e}, one as bright as the Sun {sunlit:.4e}");
+    assert!(lit < dark && lit > dark / CARRIED.1, "some of the way: {lit} against {dark}");
+    assert!(faint <= dark && faint > lit, "a faint lamp less: {faint}");
+    assert!((sunlit * CARRIED.1 / dark - 1.0).abs() < 1e-3, "at most by half: {sunlit} against {dark}");
+}
+
 /// A lamp with shadows has the hills' shadow and the sun's maps drawn from its way, not the sun's.
 #[test]
 fn a_lamp_casts_its_own_shadows() {
@@ -163,4 +194,26 @@ fn shadows_switched_off_are_gone() {
     over.light.no_northern = true;
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
     assert!(m.frame.u_landShaded == 0.0 && m.frame.u_auroraOn.x == 0.0 && m.frame.u_auroraOn.y == 0.0, "the hills' shadow and the northern lights left out");
+}
+
+/// Under a lamp too the eye opens to the room it is in, as much as it sees of it (the jumper's cabin, in the Ascended Editor's Model Viewer).
+#[test]
+fn a_room_opens_the_eye_under_a_lamp_too() {
+    use world::moment::Lamp;
+    use world::sky::eye::Room;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    let mut opened = |lamp: Option<Lamp>, share: f64| {
+        over.light.lamp = lamp;
+        over.light.room = Some(Room { share, lux: 60.0, day: 0.0, lighting: false });
+        for _ in 0..300 {
+            beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+        }
+        m.opened
+    };
+    let lamp = Some(Lamp { way: [1.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
+    let (inside, under_it, outside) = (opened(None, 1.0), opened(lamp, 1.0), opened(lamp, 0.0));
+    assert!((under_it / inside - 1.0).abs() < 0.02, "all it sees, the room: {under_it} under a lamp, {inside} without");
+    assert!(outside < 0.5 * inside, "none of it seen, the lamp's: {outside} against {inside}");
 }

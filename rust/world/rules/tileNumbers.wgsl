@@ -47,6 +47,8 @@ struct Tile_ {
   domesG: i32,
   // Whether the rivers beside each cell are asked too.
   beside: i32,
+  // Whether what its cells are too wide to show stands in them as its mean (tiles/levels.rs), or not at all (as today's).
+  meant: i32,
 }
 @group(1) @binding(0) var<uniform> tile_: Tile_;
 // The first level, six planes of its cells: CELLS_...

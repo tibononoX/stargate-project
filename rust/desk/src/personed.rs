@@ -24,6 +24,13 @@ pub struct Personed {
     told: Box<made::Person>,
 }
 impl Personed {
+    /// How many triangles his model is.
+    pub fn triangles(&self) -> usize {
+        match &self.model.triangles {
+            Triangles::Short(t) => t.len() / 3,
+            Triangles::Wide(t) => t.len() / 3,
+        }
+    }
     pub fn new() -> Result<Personed, String> {
         let model = read_model(MODEL)?;
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
@@ -53,6 +60,10 @@ impl Personed {
     /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`).
     pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
+    }
+    /// A point of his upper chest where it is now (in the average man standing straight: his flashlight's, `sim::torch::ON_BODY`).
+    pub fn chest(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+        self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))
     }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {

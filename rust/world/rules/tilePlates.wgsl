@@ -230,8 +230,12 @@ fn volcano(at: i32, d: vec3f, rise: ptr<function, f32>, rough: ptr<function, f32
     h = pow_(1.0 - s * s, 1.5);
   }
   h *= v1.x * k;
-  if (v1.w > 1.5 * tile_.cellRad && off < v1.w) {
+  // (Its crater, once so many cells wide; before, as wide as those and as much shallower: as much of it gone as there is.)
+  let least: f32 = 1.5 * tile_.cellRad;
+  if (v1.w > least && off < v1.w) {
     h -= listed(at + 2).x * (1.0 - pow_(off / v1.w, 6.0));
+  } else if (tile_.meant > 0 && v1.w <= least && off < least) {
+    h -= listed(at + 2).x * (v1.w / least) * (v1.w / least) * (1.0 - pow_(off / least, 6.0));
   }
   *rise += h;
   let steep: f32 = select(select(0.2, 0.35, kind == 1), 0.6, kind == 3 || kind == 6);

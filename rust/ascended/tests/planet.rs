@@ -22,7 +22,8 @@ fn every_step_of_a_planet_is_painted() {
     assert!(serde_json::to_string(&(&again.0, &again.1)).expect("a map") == serde_json::to_string(&(&m.map, &m.plan)).expect("a map"), "the world's own map");
     assert_eq!(again.2, stages);
     let mut seen: Vec<Vec<u8>> = Vec::new();
-    for step in Step::ALL {
+    // (Its land's pages for afar are not its map's: read back from a world's view, planet/pages.rs.)
+    for step in Step::ALL.into_iter().filter(|s| !s.paged()) {
         let from = std::time::Instant::now();
         let p = painted(step, &m, None, Some(&stages));
         let took = from.elapsed().as_secs_f64();
@@ -154,7 +155,7 @@ fn near_it_is_drawn_from_its_finer_tiles() {
     let level = ascended::planet::near::level_for(look, r, m.map.radius_km);
     assert!(level >= 1, "six times nearer, a finer level: {level}");
     let from = std::time::Instant::now();
-    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let made = near(Asked { step: Step::Sea, look, rect: r, when: None, level, wanted: level, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
     println!("level {} of {level} asked, {} tiles, made in {:.2} s", made.asked.level, made.tiles.len(), from.elapsed().as_secs_f64());
     assert!(made.tiles.len() <= MOST && !made.tiles.is_empty());
     assert_eq!(made.rgba.len(), made.size[0] * made.size[1] * 4);
@@ -167,9 +168,50 @@ fn near_it_is_drawn_from_its_finer_tiles() {
     let sea = |rgba: &[u8], blue: fn(&[u8]) -> bool| {
         rgba.chunks_exact(4).filter(|p| p[3] > 0 && blue(p)).count() as f64 / rgba.chunks_exact(4).filter(|p| p[3] > 0).count().max(1) as f64
     };
-    let coarse = near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
+    let coarse =
+        near(Asked { step: Step::Sea, look, rect: r, when: None, level: 1, wanted: 1, rivers: false }, &m, &std::collections::HashMap::new(), world::map::crew::Crew(None));
     let (fine, rough) = (sea(&made.rgba, |p| p[2] > p[1] && p[2] > p[0]), sea(&coarse.rgba, |p| p[2] > p[1] && p[2] > p[0]));
     assert!((fine - rough).abs() < 0.15, "its sea {fine:.2} of it, at level 1 {rough:.2}");
+}
+
+/// Its map level by level (rust-plan/13, step 1): over a coast, what each level adds comes to nothing over each of its parent's cells, but for some by
+/// rivers; as much of the view is land, shallows and shelves at each; under the pointer, its height at each.
+#[test]
+fn its_levels_are_one_land() {
+    use ascended::planet::drawn::Look;
+    use ascended::planet::levels::told;
+    use ascended::planet::near::{Asked, Kept, near};
+    use world::tiles::{SIDE, TILE, TileKey};
+    let pool = base::jobs::Pool::for_this_computer();
+    let m = mapped(3000, &pool);
+    let r = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(480.0, 300.0));
+    let look = Look { globe: true, middle: [0.71, 41.05], near: 40.0 };
+    let mut tiles = Kept::new();
+    let crew = world::map::crew::Crew(None);
+    let from = std::time::Instant::now();
+    let coast = near(Asked { step: Step::Coast, look, rect: r, when: None, level: 4, wanted: 4, rivers: false }, &m, &tiles, crew);
+    tiles.extend(coast.tiles.iter().cloned());
+    println!("its coast at level {}, {} tiles in {:.2} s: {:.3?}", coast.asked.level, coast.tiles.len(), from.elapsed().as_secs_f64(), coast.shares);
+    assert!(coast.shares.len() >= 3 && coast.shares.iter().all(|s| (s.iter().sum::<f64>() - 1.0).abs() < 1e-9));
+    for (a, b) in coast.shares.iter().zip(&coast.shares[1..]).skip(1) {
+        assert!((0..4).all(|k| (a[k] - b[k]).abs() < 0.05), "as much of each kind at a level as at the next: {a:.3?}, {b:.3?}");
+    }
+    let added = near(Asked { step: Step::Added, ..coast.asked }, &m, &tiles, crew);
+    assert!(added.tiles.is_empty(), "its tiles kept from the one before");
+    assert!(added.rgba != coast.rgba && added.rgba.chunks_exact(4).any(|p| p[..3] != added.rgba[..3]));
+    // (Over a parent's cell, its sixteen's.)
+    let key = *tiles.keys().find(|k| k.level == 3).expect("a tile of its third level");
+    let up = TileKey { level: 2, i: key.i / 4, j: key.j / 4, ..key };
+    let at = |k: TileKey, x: u32, y: u32| f64::from(tiles[&k].land[4 * ((y + 1) as usize * SIDE + x as usize + 1)]);
+    let mut off = 0;
+    for (x, y) in (0..TILE / 4).flat_map(|y| (0..TILE / 4).map(move |x| (x, y))) {
+        let parent = at(up, key.i % 4 * 16 + x, key.j % 4 * 16 + y);
+        let mean = (0..16).map(|k| at(key, 4 * x + k % 4, 4 * y + k / 4)).sum::<f64>() / 16.0;
+        off += usize::from(parent > 0.0 && (mean - parent).abs() > 1.0);
+    }
+    assert!(off < 8, "{off} of its third level's land cells' means are off their parents");
+    let lines = told(&m, &tiles, world::other_world::way_on_planet(3000, 0.71, 41.05));
+    assert!(lines.len() >= 4 && lines[0].0 == "Its map" && lines[1].0 == "Its level 1", "{lines:?}");
 }
 
 /// How the planet is shown is kept and read again the same, within its bounds.
@@ -178,11 +220,12 @@ fn how_the_planet_is_shown_is_kept() {
     use ascended::planet::viewed::Viewed;
     use ascended::tools::planet::{shown_as, shown_of};
     let mut p = Viewed::default();
-    (p.step, p.rivers, p.when, p.look.globe) = (Step::Valleys, true, Some(0.6), false);
+    (p.step, p.rivers, p.when, p.look.globe, p.held) = (Step::Valleys, true, Some(0.6), false, Some(3));
     p.look.near = 3.5;
     let mut q = Viewed::default();
     shown_as(&mut q, &shown_of(&p));
     assert_eq!((q.step, q.rivers, q.when, q.look.globe, q.look.near), (Step::Valleys, true, Some(0.6), false, 3.5));
+    assert_eq!(q.held, Some(3));
     shown_as(&mut q, &serde_json::json!({ "step": "no such step", "near": 400.0, "when": 7.0 }));
     assert_eq!((q.step, q.look.near, q.when, q.rivers), (Step::Valleys, ascended::planet::drawn::NEAR[1], Some(0.999), false));
 }

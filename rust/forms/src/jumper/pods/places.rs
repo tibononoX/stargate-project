@@ -1,50 +1,36 @@
-//! Where each part of a drive pod is on its way out (today's `ships/pods.ts` `podPlaces`): the panel out, down and round, the engine swinging up on
-//! its bars, the carriage riding up the panel, the piston straightening in step, clear of the bay's floor. Sums in today's order, to the bit.
-use super::{BAR, HINGE, PIVOTS, ROOT, SINK, carriage_long, carriage_way, slide_long};
-use crate::jumper::engine::{RAILS_SHORT, plate_of};
+//! Where each part of a drive pod is on its way out: its arm level all the way, one length out of another; the panel riding round the arm's end on
+//! its two toothed racks as it goes, its top leaning out; the engine swinging up on its bars. The racks are the panel's own curve: a pinion at the
+//! arm's end keeps so far off its inner face, and rolls up it. Not today's (docs/systems/the-jumper.md, "Why so"), but how the engine swings.
+use super::arm::{AXLE, PITCH, SLIDES};
+use super::{BAR, PIVOTS};
+use crate::jumper::engine::{AFT, APART};
 use crate::jumper::mesh::{add, cross, mul};
 use crate::jumper::relief::{least as min, most as max};
+use crate::jumper::shape::{SHAPE, section};
+use crate::jumper::side::{flank_of, side_surface};
 use crate::jumper::trig::{cos, sin};
 use crate::jumper::{P2, V3};
-use base::sums::{asin, atan2, exp, length, power, tan};
+use base::sums::{asin, atan2, length, power};
 use std::f64::consts::PI;
 
 const DEG: f64 = PI / 180.0;
 
-/// Its moving parts: the piston's rails and its lengths from the hull's pin out.
+/// Its moving parts: the arm's lengths from the hull out, the two pinions on its end (on one axle, turning together).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PodPart {
     Panel,
-    Carriage,
     Engine,
     Half,
     AftBar,
     ForeBar,
-    Socket,
-    Rails,
-    Stage1,
-    Stage2,
-    Stage3,
+    Tray,
+    Knuckle,
+    Arm,
+    Pinions,
 }
-pub const POD_PARTS: [PodPart; 11] = [
-    PodPart::Panel,
-    PodPart::Carriage,
-    PodPart::Engine,
-    PodPart::Half,
-    PodPart::AftBar,
-    PodPart::ForeBar,
-    PodPart::Socket,
-    PodPart::Rails,
-    PodPart::Stage1,
-    PodPart::Stage2,
-    PodPart::Stage3,
-];
-impl PodPart {
-    /// Today's name of it.
-    pub fn name(self) -> &'static str {
-        ["panel", "carriage", "engine", "half", "aftBar", "foreBar", "socket", "rails", "stage1", "stage2", "stage3"][self as usize]
-    }
-}
+pub const PARTS: usize = 9;
+pub const POD_PARTS: [PodPart; PARTS] =
+    [PodPart::Panel, PodPart::Engine, PodPart::Half, PodPart::AftBar, PodPart::ForeBar, PodPart::Tray, PodPart::Knuckle, PodPart::Arm, PodPart::Pinions];
 /// Where a part is: the ways its three axes point, and where its own origin is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -77,108 +63,49 @@ fn about(turn: f64, [x, y]: P2, [tx, ty]: P2, along: f64) -> Place {
     let (c, s) = (cos(turn), sin(turn));
     Place { x: [c, s, 0.0], y: [-s, c, 0.0], z: [0.0, 0.0, 1.0], at: [tx - (x * c - y * s), ty - (x * s + y * c), along] }
 }
+fn out_by(x: f64) -> Place {
+    about(0.0, [0.0; 2], [x, 0.0], 0.0)
+}
 fn soft(t: f64) -> f64 {
     let k = max([0.0, min([1.0, t])]);
     k * k * (3.0 - 2.0 * k)
 }
-/// The panel's way: out so far and down so far (m), its top leaning out by so much, quicker at first; straight out for the first hand's breadth.
-/// Then, as the engine swings up, a little more (`LAST`: out, up, turn). It turns about `HUB` (across, up).
-const HUB: P2 = [1.75, 1.0];
-struct Way {
-    out: f64,
-    down: f64,
-    turn: f64,
-    straight: f64,
-    bent: f64,
-}
-const WAY: Way = Way { out: 1.32, down: 0.48, turn: 27.5 * DEG, straight: 0.06, bent: 0.8 };
-const LAST: [f64; 3] = [0.01, 0.03, 4.5 * DEG];
-/// How much of it all is the panel's way, from its start, and the engine's, to its end; how far into the engine's the carriage takes the rest of
-/// its way up; how gently it comes to the top of its way before that; how far up its way it may go while the bars lie along the panel over it.
+
+/// How far the arm's end goes out, m: the one number to turn for a pod nearer the hull or further from it.
+pub const REACH: f64 = 1.45;
+/// How far the panel's top leans out on that way, quicker at first (`BENT`), and how much more as the engine swings up.
+const TURN: P2 = [27.5 * DEG, 4.5 * DEG];
+const BENT: f64 = 0.8;
+/// How much of it all is the arm's way, from its start, and the engine's, to its end.
 const SHARE: f64 = 0.56;
-const RISE: f64 = 0.5;
-const EASE: f64 = 0.12;
-const UNDER_BARS: f64 = 0.55;
-/// How far the half of its engine by the hull slides out of the other, once up; how far round it leans then.
-const APART: f64 = 0.19;
+/// Round the panel, from where to where the pinions climb (m from the floor's middle); from how much of the arm's way on, the panel out of the
+/// hull's side by then; how much of the climb while the bars still lie across the racks over them, the rest once these swing up, from how much of
+/// their way on.
+pub const CLIMB: P2 = [1.75, 2.12];
+const CLIMBS: f64 = 0.3;
+const UNDER_BARS: f64 = 0.3;
+const PAST_BARS: f64 = 0.25;
+/// Once up, the engine's half by the hull slides out of the other, from so much of the engine's way to so much, then comes aft; how far round it
+/// all leans then.
+const SLIDE: P2 = [0.35, 0.85];
+/// How far out each of the engine's bars turns from `BAR.x`: the aft one inside the other, so that it goes by that one's pin.
+pub(super) const BESIDE: [f64; 2] = [-0.0205, 0.0];
 const ROLL: f64 = 16.0 * DEG;
-/// How far each of the piston's lengths is drawn out of the rails, as a share of the last's way (the rails', then each length's).
-pub const SHARES: [f64; 4] = [0.0, 0.345, 0.86, 1.0];
-/// So much, kept between 0 and 1, eased into 1 over so much either side of it.
-fn within(k: f64, e: f64) -> f64 {
-    if k < 0.0 {
-        0.0
-    } else if k < 1.0 - e {
-        k
-    } else if k > 1.0 + e {
-        1.0
-    } else {
-        k - power(k - 1.0 + e, 2.0) / (4.0 * e)
-    }
-}
-/// The less of two, eased where they meet over so much.
-fn lesser(a: f64, b: f64, e: f64) -> f64 {
-    let h = max([0.0, min([1.0, 0.5 + (b - a) / (2.0 * e)])]);
-    b + (a - b) * h - e * h * (1.0 - h)
-}
 
-/// The panel so much of the way out: how far along its own way and the engine's, how far turned, its place.
-struct Panel {
-    go: f64,
-    swing: f64,
-    turn: f64,
-    panel: Place,
+/// The pinions' axle on the panel, all along the climb: where (across, up), which way the racks are from it, how far round it has turned there (radians).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Axle {
+    at: P2,
+    faces: f64,
+    turned: f64,
 }
-fn panel_at(out: f64) -> Panel {
-    let (go, swing) = (soft(out / SHARE), soft((out - 1.0 + SHARE) / SHARE));
-    let down = |k: f64| k - WAY.straight * (1.0 - exp(-k / WAY.straight));
-    let turn = (WAY.turn * (1.0 + WAY.bent) * go) / (go + WAY.bent) + LAST[2] * swing;
-    let by = [WAY.out * go + LAST[0] * swing, (-WAY.down * down(go)) / down(1.0) + LAST[1] * swing];
-    Panel { go, swing, turn, panel: about(-turn, HUB, [HUB[0] + by[0], HUB[1] + by[1]], 0.0) }
-}
-/// The carriage so much of the way out, and the panel's pin on it: up the panel as the panel goes down, keeping that pin as high as it was, as far
-/// as the bars lying over it let it; what is left of its way once the engine is up.
-fn carriage_at(panel: &Place, swing: f64) -> (Place, V3) {
-    let (way, long) = (carriage_way(), carriage_long());
-    let foot = put(panel, [HINGE[0], HINGE[1], 0.0]);
-    let wanted = within((HINGE[1] - foot[1]) / (facing(panel, [way[0], way[1], 0.0])[1] * long), EASE);
-    let kept = max([0.0, lesser(wanted, UNDER_BARS + swing, 0.08)]);
-    let last = kept + (1.0 - kept) * soft((swing - RISE) / (1.0 - RISE));
-    let carriage = after(panel, &about(0.0, HINGE, [HINGE[0] + way[0] * long * last, HINGE[1] + way[1] * long * last], 0.0));
-    (carriage, put(&carriage, [HINGE[0], HINGE[1], 0.0]))
-}
-/// The piston passes over the bay floor's outer edge (`LEDGE`: across, up), and over its floor by the hole to the well: so much clear of them.
-pub const LEDGE: P2 = [1.475, 0.099];
-const BY_WELL: f64 = 0.12;
-const CLEAR: f64 = 0.006;
-/// How little the piston can slope down so much of the way out, its root no lower than it sinks, clear of the bay's floor.
-fn flattest(out: f64) -> f64 {
-    let Panel { panel, swing, .. } = panel_at(out);
-    let (_, tip) = carriage_at(&panel, swing);
-    let (dx, t) = (tip[0] - ROOT[0], plate_of(1, slide_long())[0]);
-    let mut root = ROOT[1] - SINK;
-    for _ in 0..3 {
-        let reach = length([dx, tip[1] - root]);
-        // (Over each, the piston's middle at least so high: its depth under that, straight down.)
-        let over = |x: f64, floor: f64, deep: f64| {
-            let a = (x - ROOT[0]) / dx;
-            (floor + (deep * reach) / dx + CLEAR - tip[1] * a) / (1.0 - a)
-        };
-        let rails = ROOT[0] + ((slide_long() - RAILS_SHORT) * dx) / reach;
-        root = max([ROOT[1] - SINK, over(LEDGE[0], LEDGE[1], t), over(rails, BY_WELL, t + 0.006)]);
-    }
-    atan2(tip[1] - root, dx)
-}
-/// From each moment on (so far out, so many steps along the way), the steepest it must still be: it only ever straightens.
-const STEPS: usize = 400;
-/// How much of the panel's way the piston takes to straighten from how it lies shut to that.
-const BEND: f64 = 0.6;
+const STEPS: usize = 64;
 
-/// The pods' ways, worked out once: the steepest the piston must still be from each moment on, and where each part is shut.
+/// The pods' ways, worked out once: the pinions' climb round the panel, and where each part is shut.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ways {
-    ahead: Vec<f64>,
-    shut: [Place; 11],
+    climb: Vec<Axle>,
+    shut: [Place; PARTS],
 }
 impl Default for Ways {
     fn default() -> Ways {
@@ -187,72 +114,77 @@ impl Default for Ways {
 }
 impl Ways {
     pub fn new() -> Ways {
-        let mut ahead: Vec<f64> = (0..=STEPS).map(|k| flattest(k as f64 / STEPS as f64)).collect();
-        for k in (0..STEPS).rev() {
-            ahead[k] = min([ahead[k], ahead[k + 1]]);
-        }
-        let shut = posed(&ahead, 0.0);
-        Ways { ahead, shut }
+        let climb = climb();
+        let shut = posed(&climb, 0.0);
+        Ways { climb, shut }
     }
-    /// Where each part is made, shut (today's `SHUT`).
+    /// Where each part is made, shut.
     pub fn shut(&self, part: PodPart) -> Place {
         self.shut[part as usize]
     }
+    /// Where the pinions' axle is, shut (across, up).
+    pub fn axle(&self) -> P2 {
+        self.climb[0].at
+    }
+    /// Which way the racks are from it, shut (radians).
+    pub fn faces(&self) -> f64 {
+        self.climb[0].faces
+    }
     /// Where each part of the port pod is, so much of the way out (0 shut, 1 out), from where it is shut: by `PodPart as usize`.
-    pub fn places(&self, out: f64) -> [Place; 11] {
-        let now = posed(&self.ahead, out);
+    pub fn places(&self, out: f64) -> [Place; PARTS] {
+        let now = posed(&self.climb, out);
         std::array::from_fn(|k| after(&now[k], &undo(&self.shut[k])))
     }
 }
-/// The same, its ways worked out for this once (today's `podPlaces`): `Ways::new` once, then `places`, where it is asked often.
-pub fn pod_places(out: f64) -> [Place; 11] {
-    Ways::new().places(out)
+/// The axle rolls on the racks' pitch line, so far off the panel's inner face, without slipping.
+fn climb() -> Vec<Axle> {
+    let flank = flank_of(&SHAPE, &section(&SHAPE, 0.04, &[], &[]));
+    let side = side_surface(&SHAPE, &flank, 1.0);
+    let at = |k: usize| {
+        let r = CLIMB[0] + (CLIMB[1] - CLIMB[0]) * (k as f64 / STEPS as f64);
+        let (p, q, n) = (side.at(0.0, r, -super::THICK - AXLE), side.at(0.0, r, -super::THICK - AXLE + PITCH), side.out(0.0, r));
+        ([p[0], p[1]], [q[0], q[1]], atan2(n[1], n[0]))
+    };
+    let (mut rolled, mut last, from) = (0.0, at(0).1, at(0).2);
+    (0..=STEPS)
+        .map(|k| {
+            let (p, on, facing) = at(k);
+            rolled += length([on[0] - last[0], on[1] - last[1]]);
+            last = on;
+            Axle { at: p, faces: facing, turned: facing - from - rolled / PITCH }
+        })
+        .collect()
 }
-fn ahead_at(ahead: &[f64], out: f64) -> f64 {
-    let at = max([0.0, min([STEPS as f64, out * STEPS as f64])]);
-    let k = min([(STEPS - 1) as f64, at.floor()]);
-    let i = k as usize;
-    ahead[i] + (ahead[i + 1] - ahead[i]) * (at - k)
+fn climbed(climb: &[Axle], up: f64) -> Axle {
+    let at = max([0.0, min([1.0, up])]) * STEPS as f64;
+    let k = (at.floor() as usize).min(STEPS - 1);
+    let (a, b, t) = (climb[k], climb[k + 1], at - k as f64);
+    Axle { faces: a.faces, at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t], turned: a.turned + (b.turned - a.turned) * t }
 }
 
-/// The frame each part is made in (the panel, the engine and its half: the hull's own), so much of the way out.
-fn posed(ahead: &[f64], out: f64) -> [Place; 11] {
-    let Panel { go, swing, turn, panel } = panel_at(out);
+/// The frame each part is made in (the hull's own, but the bars'), so much of the way out.
+fn posed(climb: &[Axle], out: f64) -> [Place; PARTS] {
+    let (go, swing) = (soft(out / SHARE), soft((out - 1.0 + SHARE) / SHARE));
+    let turn = (TURN[0] * (1.0 + BENT) * go) / (go + BENT) + TURN[1] * swing;
+    let up = UNDER_BARS * soft((go - CLIMBS) / (1.0 - CLIMBS)) + (1.0 - UNDER_BARS) * soft((swing - PAST_BARS) / (1.0 - PAST_BARS));
+    // Level, the arm's end carries the axle straight out; the panel lies so turned on it, by where the axle has climbed to.
+    let (shut, axle) = (climb[0].at, climbed(climb, up));
+    let end = [shut[0] + REACH * go, shut[1]];
+    let panel = about(-turn, axle.at, end, 0.0);
+    let arm = SLIDES.map(|share| out_by(REACH * share * go));
     // Its bars: up in a plane that leans in from the panel's own. (While the engine is still by the hull they hold it level, whatever the panel does.)
     let pin = put(&panel, [BAR.x, BAR.y, 0.0]);
     let low = max([0.0, BAR.y - pin[1]]) / BAR.long;
     let held = asin(low / power(1.0 + power(low / 0.22, 6.0), 1.0 / 6.0));
     let lift = held + (PI / 2.0 - held) * swing;
     let lean = turn - BAR.lean;
-    let up = [sin(lean), cos(lean), 0.0];
-    let bz = add(mul([0.0, 0.0, 1.0], cos(lift)), mul(up, sin(lift)));
+    let rise = [sin(lean), cos(lean), 0.0];
+    let bz = add(mul([0.0, 0.0, 1.0], cos(lift)), mul(rise, sin(lift)));
     let bx = [cos(lean), -sin(lean), 0.0];
-    let bar = |along: f64| Place { x: bx, y: cross(bz, bx), z: bz, at: [pin[0], pin[1], along] };
-    let end = put(&bar(PIVOTS[0]), [0.0, 0.0, BAR.long]);
-    let engine = about(ROLL * swing, [BAR.x, BAR.y], [end[0], end[1]], end[2] - PIVOTS[0] - BAR.long);
-    let slid = APART * soft((swing - 0.35) / 0.65);
-    // Its piston, straight from the hull's pin to the carriage's, turning about the one: from how it lies shut to the steepest it must still be.
-    let (carriage, tip) = carriage_at(&panel, swing);
-    let shut_slope = atan2(HINGE[1] - ROOT[1], HINGE[0] - ROOT[0]);
-    let steep = shut_slope + (ahead_at(ahead, out) - shut_slope) * soft(go / BEND);
-    let root = [ROOT[0], max([ROOT[1] - SINK, min([ROOT[1], tip[1] - tan(steep) * (tip[0] - ROOT[0])])])];
-    let reach = length([tip[0] - root[0], tip[1] - root[1]]);
-    let sx = [(tip[0] - root[0]) / reach, (tip[1] - root[1]) / reach, 0.0];
-    let long = |k: usize| {
-        let at = SHARES[k] * (reach - slide_long());
-        Place { x: sx, y: [-sx[1], sx[0], 0.0], z: [0.0, 0.0, 1.0], at: [root[0] + sx[0] * at, root[1] + sx[1] * at, 0.0] }
-    };
-    [
-        panel,
-        carriage,
-        engine,
-        after(&engine, &about(0.0, [0.0, 0.0], [-slid, 0.0], 0.0)),
-        bar(PIVOTS[0]),
-        bar(PIVOTS[1]),
-        about(0.0, ROOT, root, 0.0),
-        long(0),
-        long(1),
-        long(2),
-        long(3),
-    ]
+    let bar = |along: f64, by: f64| Place { x: bx, y: cross(bz, bx), z: bz, at: add([pin[0], pin[1], along], mul(bx, by)) };
+    let top = put(&bar(PIVOTS[0], 0.0), [0.0, 0.0, BAR.long]);
+    let engine = about(ROLL * swing, [BAR.x, BAR.y], [top[0], top[1]], top[2] - PIVOTS[0] - BAR.long);
+    let slid = -APART * soft((swing - SLIDE[0]) / (SLIDE[1] - SLIDE[0]));
+    let half = after(&engine, &about(0.0, [0.0; 2], [slid, 0.0], -AFT * soft((swing - SLIDE[1]) / (1.0 - SLIDE[1]))));
+    [panel, engine, half, bar(PIVOTS[0], BESIDE[0]), bar(PIVOTS[1], BESIDE[1]), arm[0], arm[1], arm[2], about(axle.turned - turn, shut, end, 0.0)]
 }

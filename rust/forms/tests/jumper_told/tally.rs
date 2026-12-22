@@ -63,6 +63,14 @@ impl Tally {
             }
         }
     }
+    /// The card's numbers, none further off than so much.
+    pub fn close(&mut self, what: &str, ours: &[f32], theirs: &[f32], within: f32) {
+        self.numbers += ours.len();
+        let off = ours.iter().zip(theirs).filter(|(a, b)| a.to_bits() != b.to_bits()).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        if ours.len() != theirs.len() || off > within {
+            self.wrong.push(format!("{what}: {} floats, today's {}, {off:e} off", ours.len(), theirs.len()));
+        }
+    }
     pub fn same<T: PartialEq + std::fmt::Debug>(&mut self, what: &str, ours: &T, theirs: &T) {
         self.numbers += 1;
         if ours != theirs {

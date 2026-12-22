@@ -6,10 +6,8 @@ crate::tabs! {
     Light = editor::light::Light,
     Worlds = editor::worlds::Worlds,
     Helpbook = helpbook::Helpbook,
-    Trees = families::trees::Trees,
-    Grass = families::family::Of<families::grass_forms::GrassForms>,
-    ColumnCacti = families::family::Of<families::cacti_forms::ColumnCacti>,
-    LowCacti = families::family::Of<families::cacti_forms::LowCacti>,
+    Nature = families::nature::Nature,
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
+    Models = tools::models::Models,
 }

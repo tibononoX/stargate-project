@@ -568,6 +568,18 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
   finerN_ = normalize(mix(mesh, n, fade));
 }
 
+// What a page's point keeps (rust-plan/13, step 2), each the mean of the finer under it, so that a coarser point is the mean of its finer ones and a
+// pixel lit from it is lit as its parts would be, on the whole: what lies there (the light the ground gives back, as much of it as its woods let be seen)
+// and how much of it is water; what stands there (the light its woods' crowns give back, as much of them as is seen) and how much of it they are; then its
+// woods' numbers: how thick they stand and how many are firs, by as much of them as is seen, and how much of its open ground is a wood's floor. Before,
+// one colour of both, the woods' a plain leaf's where the near land has its trees' own, lit by what the near land's rules had for the pixel: from
+// 1,100 km a wood's edge was up to 5 ΔE off its reference, a part of the window at a time.
+struct Page_ {
+  lies: vec4f,
+  stands: vec4f,
+  woods: vec4f,
+}
+
 // The land baked for afar (9b, y; the owner, 2026-12-22, of the land from 2,800 km against 754: "The 754km one should be what the 2800km displays", then
 // "Build the bake"). From afar the far land's rules guessed what a pixel some kilometres wide holds, from a map too coarse for it: its bays a notch, its
 // reefs a pale band, its snow's patches soft. Each square of the map's coarser levels seen from far enough is baked once into a page, each point the
@@ -575,14 +587,13 @@ fn finerHere(q: vec3f, px: f32, mesh: vec3f, n: vec3f) {
 // there that is no more than some 1.7 times as coarse as the pixel, each coming in over the coarser as it is baked, the land drawn live for what is
 // left (none where the pixel is under some 0.9 km on a world of 7,600 km: there the land is drawn as before). The pixel's size its own here: how far
 // the eye is and how slant the sphere is seen there, as `px` is on smooth ground, but never the mesh's (whose slopes step as its detail does, and
-// would step the page read with them). Its colour as `groundAt` tells it, how much of it is water; how much of it is the crowns of woods and how
-// wooded, in `woods`. How much of the pixel it is, 0 to 1.
+// would step the page read with them). What is read there in `out_`; how much of the pixel it is, 0 to 1.
 const BAKED_SIDE_: f32 = 128.0;
 // (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's begins: in bakedGround.)
 const BAKED_FADES_: i32 = 72792;
 const BAKED_PIXEL_: i32 = 73304;
 
-fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>) -> f32 {
+fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return 0.0;
   }
@@ -611,8 +622,7 @@ fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>
     return 0.0;
   }
   st = st * 0.5 + 0.5;
-  var sum: vec4f = vec4f(0.0);
-  var more: vec2f = vec2f(0.0);
+  var sum: Page_;
   var left: f32 = 1.0;
   bakedMost_ = 0.0;
   // (The sixteenths of the second level's squares, their quarters, those squares, then the first level's: 96, 48, 24 and 6 pages along a face.)
@@ -636,8 +646,9 @@ fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>
       bakedMost_ = k;
       bakedLevel_ = level;
     }
-    sum += k * look_u_baked(p, max(lod, 0.0));
-    more += k * look_u_bakedMore(p, max(lod, 0.0)).xy;
+    sum.lies += k * look_u_baked(p, max(lod, 0.0));
+    sum.stands += k * look_u_bakedMore(p, max(lod, 0.0));
+    sum.woods += k * look_u_bakedWoods(p, max(lod, 0.0));
     left -= k;
     if (left < 1e-3) {
       break;
@@ -647,8 +658,9 @@ fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>
   if (k <= 0.0) {
     return 0.0;
   }
-  *out_ = vec4f(unreflected(sum.xyz / k), sum.w / k);
-  *woods = more / k;
+  (*out_).lies = sum.lies / k;
+  (*out_).stands = sum.stands / k;
+  (*out_).woods = sum.woods / k;
   return k;
 }
 
@@ -660,26 +672,70 @@ fn unreflected(l: vec3f) -> vec3f {
   return clamp(c - off / max(slope, vec3f(1e-3)), vec3f(0.0), vec3f(1.0));
 }
 
-// The far land's ground (globe's `groundAt`), from its pages where they hold it: worked out live only where they do not, or not all of it.
+// Its woods' own trees' colours, for the bake alone (`bakes_`): the near land's, by the covers `groundAt` has just worked out (crowns.wgsl). Drawn live, the
+// near land has them for the pixel already: a second copy there made the land's programs 80 % longer to compile.
+var<private> bakes_: bool = false;
+fn farCrowns(warm: f32, field: f32, north: f32) {
+  if (!bakes_) {
+    return;
+  }
+  crownNorth_ = north;
+  _ = crownsHere(firShare(warm, field), 0.5, 0.0);
+}
+
+// The page the far land's pixel is read from, and how much of the pixel it is (`farGround`): lit by `pageLit`.
+var<private> page_: Page_;
+var<private> pageShare_: f32 = 0.0;
+
+// The far land's light off its ground: `live`, as its rules have it, but for what is read from a page, whose ground is lit as ground (litGround's own
+// light there) and whose woods as their crowns (crowns.wgsl crownLight, the near land's), each as much as is seen of it.
+fn pageLit(live: vec3f, ambient: vec3f, direct: vec3f, lit: f32, n: vec3f, look: vec3f, from_: vec3f, open_: f32) -> vec3f {
+  if (pageShare_ <= 0.0) {
+    return live;
+  }
+  let k: f32 = page_.stands.w;
+  let thick: f32 = page_.woods.x / max(k, 1e-3);
+  floor_ = clamp(page_.woods.z / max(1.0 - k, 1e-3), 0.0, 1.0);
+  let told: vec3f = unreflected(page_.lies.xyz + page_.stands.xyz);
+  var c: vec3f = page_.lies.xyz * (ambient + direct * lit * open_ * (1.0 - shadeOnFloor(thick, dot(n, from_))) + direct * told * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
+  if (k > 1e-3) {
+    crown_ = unreflected(page_.stands.xyz / k);
+    firs_ = page_.woods.y / k;
+    let was: array<vec3f, 3> = array<vec3f, 3>(landDirect_, landAmbient_, landGround_);
+    landDirect_ = direct;
+    landAmbient_ = ambient;
+    landGround_ = fr.u_around * (direct * max(from_.y, 0.0) + ambient);
+    c += page_.stands.xyz * crownLight(-look, from_, open_ * crownsLit(n, min(1.0, thick), look, from_));
+    landDirect_ = was[0];
+    landAmbient_ = was[1];
+    landGround_ = was[2];
+  }
+  return mix(live, c, pageShare_);
+}
+
+// The far land's ground (globe's `groundAt`), from its pages where they hold it: worked out live only where they do not, or not all of it (then as it
+// is live, its page laid over it as it is lit: `pageLit`).
 fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f) -> vec4f {
+  var page: Page_;
+  let k: f32 = bakedGround(d, &page);
   var baked: vec4f;
-  var woods: vec2f;
-  let k: f32 = bakedGround(d, &baked, &woods);
+  if (k > 0.0) {
+    page_ = page;
+    baked = vec4f(unreflected(page_.lies.xyz + page_.stands.xyz), page_.lies.w);
+  }
   if (fr.u_globe.w >= 8.0) {
     return levelsTinted(d, q, high, n, px, home, m, w, k, baked);
   }
+  pageShare_ = select(k, 1.0, k >= 0.999);
   if (k >= 0.999) {
-    canopyFar_ = woods.x;
-    woodsFar_ = woods.y;
+    canopyFar_ = 0.0;
     return baked;
   }
   let g: vec4f = groundAt(d, q, high, n, px, home, m, w);
   if (k <= 0.0) {
     return g;
   }
-  canopyFar_ = mix(canopyFar_, woods.x, k);
-  woodsFar_ = mix(woodsFar_, woods.y, k);
-  return mix(g, baked, k);
+  return vec4f(mix(g.xyz, baked.xyz, select(0.0, k, fr.u_albedo > 0.5)), mix(g.w, baked.w, k));
 }
 
 // The levels coloured (the owner, 2026-12-22, of the shelves that change on the way down: "have colored lods to differenciate"; the developer's panel,

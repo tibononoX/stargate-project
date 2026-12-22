@@ -12,13 +12,11 @@ use crate::bound::made;
 use crate::data::Data;
 use crate::groups::{Groups, Source};
 use crate::pictures::Pictures;
-use crate::programs::{Made, Programs};
+use crate::programs::{BAKED, Made, Programs};
 
-/// What it reflects (the mean of the light it gives back, kept as its colour is shown) and how much of it is water; how much of it is the crowns of
-/// woods, and how wooded it is.
-pub const COLOUR: wgpu::TextureFormat = crate::programs::BAKED[0];
-pub const MORE: wgpu::TextureFormat = crate::programs::BAKED[1];
-pub const NAMES: [&str; 2] = ["u_baked", "u_bakedMore"];
+/// Its pictures: what lies there and how much of it is water; what stands there and how much of it is seen; its woods' numbers (fromHigh.wgsl `Page_`).
+pub const NAMES: [&str; KEPT] = ["u_baked", "u_bakedMore", "u_bakedWoods"];
+const KEPT: usize = BAKED.len();
 pub const TABLE: &str = "u_bakedOf";
 /// Its sizes: `SIDE` points a side down to one.
 const SIZES: u32 = SIDE.ilog2() + 1;
@@ -30,28 +28,29 @@ const BLOCK: u64 = 256;
 const LONG: f64 = 8.0;
 
 /// What its pages are drawn into, halved as baked.
-fn targets() -> [Option<wgpu::ColorTargetState>; 2] {
-    [COLOUR, MORE].map(|f| Some(f.into()))
+fn targets() -> [Option<wgpu::ColorTargetState>; KEPT] {
+    BAKED.map(|f| Some(f.into()))
 }
 
-/// Each point the mean of the four under it, in a page given as the draw's first, of its two pictures.
+/// Each point the mean of the four under it, in a page given as the draw's first, of its pictures.
 const HALVE: &str = "
-@group(0) @binding(0) var colour: texture_2d_array<f32>;
-@group(0) @binding(1) var more: texture_2d_array<f32>;
+@group(0) @binding(0) var lies: texture_2d_array<f32>;
+@group(0) @binding(1) var stands: texture_2d_array<f32>;
+@group(0) @binding(2) var woods: texture_2d_array<f32>;
 struct Corner { @builtin(position) at: vec4f, @location(0) @interpolate(flat) page: u32 }
-struct Both { @location(0) colour: vec4f, @location(1) more: vec4f }
+struct All { @location(0) lies: vec4f, @location(1) stands: vec4f, @location(2) woods: vec4f }
 @vertex
 fn corners(@builtin(vertex_index) k: u32, @builtin(instance_index) page: u32) -> Corner {
   return Corner(vec4f(f32(k / 2u) * 4.0 - 1.0, f32(k % 2u) * 4.0 - 1.0, 0.0, 1.0), page);
 }
+fn mean(t: texture_2d_array<f32>, p: vec2i, l: i32) -> vec4f {
+  return 0.25 * (textureLoad(t, p, l, 0) + textureLoad(t, p + vec2i(1, 0), l, 0) + textureLoad(t, p + vec2i(0, 1), l, 0) + textureLoad(t, p + vec2i(1, 1), l, 0));
+}
 @fragment
-fn pixels(c: Corner) -> Both {
+fn pixels(c: Corner) -> All {
   let p: vec2i = 2 * vec2i(floor(c.at.xy));
   let l: i32 = i32(c.page);
-  var b: Both;
-  b.colour = 0.25 * (textureLoad(colour, p, l, 0) + textureLoad(colour, p + vec2i(1, 0), l, 0) + textureLoad(colour, p + vec2i(0, 1), l, 0) + textureLoad(colour, p + vec2i(1, 1), l, 0));
-  b.more = 0.25 * (textureLoad(more, p, l, 0) + textureLoad(more, p + vec2i(1, 0), l, 0) + textureLoad(more, p + vec2i(0, 1), l, 0) + textureLoad(more, p + vec2i(1, 1), l, 0));
-  return b;
+  return All(mean(lies, p, l), mean(stands, p, l), mean(woods, p, l));
 }
 ";
 
@@ -83,9 +82,9 @@ struct Timer {
 }
 
 pub struct Afar {
-    kept: [wgpu::Texture; 2],
+    kept: [wgpu::Texture; KEPT],
     /// A page as it is baked, before it is put in its place: the pictures the land is read from are bound while it is, its pages with them.
-    baking: [wgpu::Texture; 2],
+    baking: [wgpu::Texture; KEPT],
     /// The frame a page is baked by, as the map's first level reads it, then its second: all of that level's squares there.
     frames: [wgpu::Buffer; 2],
     framed: [wgpu::BindGroup; 2],
@@ -107,7 +106,7 @@ pub struct By<'a> {
 }
 
 impl Afar {
-    /// Its pages (some 67 MB), put where the shaders read them.
+    /// Its pages (some 134 MB), put where the shaders read them.
     pub fn new((device, queue): (&wgpu::Device, &wgpu::Queue), programs: &Programs, data: &mut Data, (pictures, draws): (&Pictures, &wgpu::Buffer)) -> Result<Afar, String> {
         use wgpu::TextureUsages as U;
         let made = |label: &str, layers: usize, sizes: u32, format, usage| {
@@ -123,8 +122,8 @@ impl Afar {
                 texture_binding_view_dimension: None,
             })
         };
-        let kept = [0, 1].map(|k| made(NAMES[k], PAGES, SIZES, [COLOUR, MORE][k], U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST));
-        let baking = [0, 1].map(|k| made("a page baked", 1, 1, [COLOUR, MORE][k], U::RENDER_ATTACHMENT | U::COPY_SRC));
+        let kept = std::array::from_fn(|k| made(NAMES[k], PAGES, SIZES, BAKED[k], U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST));
+        let baking = std::array::from_fn(|k| made("a page baked", 1, 1, BAKED[k], U::RENDER_ATTACHMENT | U::COPY_SRC));
         let all = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
         for (name, t) in NAMES.iter().zip(&kept) {
             data.pictures.insert((*name).into(), t.create_view(&all));
@@ -169,14 +168,11 @@ impl Afar {
                         ..Default::default()
                     })
                 };
-                let (c, m) = (before(&kept[0]), before(&kept[1]));
+                let before: [_; KEPT] = kept.each_ref().map(before);
                 device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("a page halved"),
                     layout: &halve.get_bind_group_layout(0),
-                    entries: &[
-                        wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&c) },
-                        wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&m) },
-                    ],
+                    entries: &std::array::from_fn::<_, KEPT, _>(|k| wgpu::BindGroupEntry { binding: k as u32, resource: wgpu::BindingResource::TextureView(&before[k]) }),
                 })
             })
             .collect();
@@ -301,7 +297,7 @@ impl Afar {
                 p.set_bind_group(3, &self.own.0, if self.own.1 { &at[..] } else { &[] });
                 p.draw(0..3, 0..1);
             }
-            for t in 0..2 {
+            for t in 0..KEPT {
                 let from = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: b.rows[0], z: 0 }, ..self.baking[t].as_image_copy() };
                 let to = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: b.rows[0], z: u32::from(b.page) }, ..self.kept[t].as_image_copy() };
                 encoder.copy_texture_to_texture(from, to, wgpu::Extent3d { width: SIDE, height: b.rows[1] - b.rows[0], depth_or_array_layers: 1 });
@@ -313,7 +309,7 @@ impl Afar {
         // (The finer's quarter of a quarter, 32 points a side, in its place on the coarser's own size.)
         let side = SIDE / 4;
         for l in &told.laid {
-            for t in 0..2 {
+            for t in 0..KEPT {
                 let from = wgpu::TexelCopyTextureInfo { mip_level: 2, origin: wgpu::Origin3d { x: 0, y: 0, z: u32::from(l.from) }, ..self.kept[t].as_image_copy() };
                 let to = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: l.at[0], y: l.at[1], z: u32::from(l.to) }, ..self.kept[t].as_image_copy() };
                 encoder.copy_texture_to_texture(from, to, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
@@ -353,7 +349,7 @@ impl Afar {
                     ..Default::default()
                 })
             };
-            let views = [into(&self.kept[0]), into(&self.kept[1])];
+            let views = self.kept.each_ref().map(into);
             let colours = views.each_ref().map(|view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops }));
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a page halved"), color_attachments: &colours, ..Default::default() });
             p.set_pipeline(&self.halve);
@@ -372,7 +368,7 @@ pub(crate) fn stand_ins(device: &wgpu::Device, data: &mut Data) {
     if data.buffers.insert(TABLE.into(), table).is_none() {
         data.bytes += bytes;
     }
-    for (name, format) in NAMES.into_iter().zip([COLOUR, MORE]) {
+    for (name, format) in NAMES.into_iter().zip(BAKED) {
         let t = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(name),
             size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
@@ -395,7 +391,7 @@ impl crate::scene::Scene {
         self.whole.is_some() && self.ground.is_some() && matches!(self.programs.get("baked", None), Some(Made::Draws(_)))
     }
     /// The land baked for afar as its world tells it (`world::pieces::afar`), the moment's frame told (`told`): its pages made the first time one is
-    /// baked (some 67 MB of the card's, kept with its land's `Ground`), this beat's baked and the finer laid into the coarser, its table told.
+    /// baked (some 134 MB of the card's, kept with its land's `Ground`), this beat's baked and the finer laid into the coarser, its table told.
     pub fn afar(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, frame: &Frame, told: &Told) -> Result<(), String> {
         let Some(ground) = self.ground.as_ref().filter(|_| self.whole.is_some()) else { return Ok(()) };
         if ground.afar.is_none() && !told.bakes.is_empty() {
@@ -420,6 +416,13 @@ impl crate::scene::Scene {
         if let Some(a) = self.ground.as_ref().and_then(|g| g.afar.as_ref()) {
             a.before(encoder);
         }
+    }
+    /// Its pages as the card has them (`Afar::NAMES`), at one of their half sizes, one after the other, four bytes a point: waited for, for tools, never a
+    /// frame. None before one is baked.
+    pub fn afar_read(&self, device: &wgpu::Device, queue: &wgpu::Queue, size: u32) -> Option<[Vec<u8>; KEPT]> {
+        let a = self.ground.as_ref()?.afar.as_ref()?;
+        let [x, y, z] = a.kept.each_ref().map(|t| crate::pictures::read_layers_at(device, queue, t, (0, PAGES as u32), size).ok());
+        Some([x?, y?, z?])
     }
     /// How long the land baked for afar took on the card so far, if it is there and the card tells.
     pub fn afar_took(&self) -> Option<Took> {

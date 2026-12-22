@@ -1,5 +1,6 @@
 //! Today's puddle jumper as it is drawn (today's `web/src/tuner/ships/`): its model, every mesh its makers build, at each level of detail; what the
 //! card is told as Play in 3D draws it (`told`); what one walks on in it (`solid`). Held to today's: `tests/jumper_told.rs`.
+pub mod bodies;
 pub mod bulkhead;
 pub mod cabin;
 pub mod cells;

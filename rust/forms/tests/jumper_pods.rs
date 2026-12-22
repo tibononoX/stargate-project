@@ -1,15 +1,13 @@
-//! The puddle jumper's side, its drive pods and its weapon bays against today's (`tools/today/answers/jumperPods.ts`): at each of its four levels of
-//! detail every mesh (each pod's eleven parts and each weapon bay's two, both sides; the bays; a face standing on the side and one cut in it), every
-//! float the same to the bit; the pure rules by themselves (where a pod's parts are on their way, the side as a surface, the bays' openings), every
-//! number the same to the bit. The hull's section and its side's corners are read back from today's answers. Where they are not at hand, nothing is
-//! held.
+//! The puddle jumper's side against today's (`tools/today/answers/jumperPods.ts`): at each of its four levels of detail its corners, a face standing
+//! on it and one cut in it, every float the same to the bit; the pure rules by themselves (the side as a surface, how a part's place is put to a
+//! point, the well), every number the same to the bit. Its pods and its weapon bays are not today's any more (docs/systems/the-jumper.md, "Why
+//! so"): what must hold of them is in `jumper_ways.rs`. Where today's answers are not at hand, nothing is held.
 #![allow(clippy::unwrap_used)]
 use forms::jumper::mesh::Mesh;
-use forms::jumper::pods::{self, POD_PARTS, Place, Ways};
+use forms::jumper::pods::{self, Place};
 use forms::jumper::shape::{Round, SHAPE};
 use forms::jumper::side::{STAND, cut_in, round_at, round_to, side_surface, slant, standing, tilted};
-use forms::jumper::weapons::{self, WEAPON_PARTS};
-use forms::jumper::{P2, engine};
+use forms::jumper::{P2, engine, weapons};
 use serde_json::Value;
 use today::{lines, list};
 
@@ -56,11 +54,15 @@ impl Tally {
             }
         }
     }
-    /// All to the bit, or (`within` over 0) none further off than that.
-    fn done(self, what: &str, within: f64) {
+    fn done(self, what: &str) {
         println!("{what}: {} numbers held; not today's to the bit: {}, the worst {:e} off", self.numbers, self.wrong.len(), self.worst);
-        let fails = if within > 0.0 { self.worst > within } else { !self.wrong.is_empty() };
-        assert!(!fails, "{what}: {} not today's, the worst {:e} off:\n{}", self.wrong.len(), self.worst, self.wrong.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
+        assert!(
+            self.wrong.is_empty(),
+            "{what}: {} not today's, the worst {:e} off:\n{}",
+            self.wrong.len(),
+            self.worst,
+            self.wrong.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
+        );
     }
 }
 
@@ -69,7 +71,7 @@ const HOLE: [P2; 4] = [[2.7, 2.6], [3.1, 2.6], [3.1, 2.9], [2.7, 2.9]];
 const FLOOR: [[f64; 3]; 3] = [[2.2, 2.3, -0.06], [3.9, 2.9, -0.02], [2.05, 2.8, -0.001]];
 
 #[test]
-fn its_meshes_are_today_s() {
+fn its_side_s_meshes_are_today_s() {
     let Some(cases) = lines("jumperPodsCases.jsonl") else {
         println!("today's answers are not at hand: nothing held");
         return;
@@ -78,7 +80,7 @@ fn its_meshes_are_today_s() {
     let mut meshes = 0;
     for case in &cases {
         let level = case["level"].as_u64().unwrap() as usize;
-        let (flank, face) = (rounds(&case["flank"]), case["face"].as_array().unwrap().iter().map(pair).collect::<Vec<P2>>());
+        let flank = rounds(&case["flank"]);
         // (Its side's corners from the section's, the rule by itself.)
         let ours = forms::jumper::side::flank_of(&SHAPE, &rounds(&case["half"]));
         let flat = |f: &[Round]| f.iter().flat_map(|c| [c.p[0], c.p[1], c.n[0], c.n[1], c.s]).collect::<Vec<_>>();
@@ -89,20 +91,6 @@ fn its_meshes_are_today_s() {
             t.mesh(&format!("level {level}, {name}"), &ours, &theirs);
             meshes += 1;
         };
-        for (k, pod) in pods::pods(&SHAPE, &flank, level).into_iter().enumerate() {
-            assert_eq!((pod.part, pod.side), (POD_PARTS[k % 11], if k < 11 { 1.0 } else { -1.0 }));
-            hold(format!("pod.{k}"), pod.data);
-        }
-        for (k, part) in weapons::weapons(&SHAPE, &flank, &face, level).into_iter().enumerate() {
-            assert_eq!((part.part, part.side), (WEAPON_PARTS[k % 2], if k < 2 { 1.0 } else { -1.0 }));
-            hold(format!("weapon.{k}"), part.data);
-        }
-        let bays = Mesh::new(level);
-        for to in [bays.clone(), pods::mirrored(&bays)] {
-            pods::bay(&to, &SHAPE, &flank);
-            weapons::weapon_bay(&to, &SHAPE, &flank);
-        }
-        hold("bays".into(), bays.data());
         let on = side_surface(&SHAPE, &flank, 1.0);
         let stood = Mesh::new(level);
         standing(&stood, &on, &tilted(&on, |_, _| STAND), &POLY, [0.3, 0.4, 0.5], &[HOLE.to_vec()]);
@@ -113,7 +101,7 @@ fn its_meshes_are_today_s() {
         hold("cutIn".into(), cut.data());
     }
     println!("{meshes} meshes at {} levels", cases.len());
-    t.done("its meshes", 0.0);
+    t.done("its side's meshes");
 }
 
 fn place(p: &Place) -> Vec<f64> {
@@ -122,83 +110,35 @@ fn place(p: &Place) -> Vec<f64> {
 fn place_of(v: &Value) -> Vec<f64> {
     ["x", "y", "z", "at"].iter().flat_map(|k| nums(&v[*k])).collect()
 }
-fn constants(t: &mut Tally, c: &Value) {
-    t.held("FOLDED, RAILS_SHORT", &[engine::FOLDED, engine::RAILS_SHORT], &[num(&c["folded"]), num(&c["railsShort"])]);
-    t.held("HEAD", &engine::HEAD, &nums(&c["head"]));
-    let r = &engine::RAMS;
-    t.held("RAMS", &[r.at, r.r, r.from, r.to, r.band, r.clamp], &["at", "r", "from", "to", "band", "clamp"].map(|k| num(&c["rams"][k])));
-    assert_eq!(engine::STAGES as u64, c["stages"].as_u64().unwrap());
-    t.held("LIGHTS", &engine::lights().concat(), &c["lights"].as_array().unwrap().iter().flat_map(nums).collect::<Vec<_>>());
-    let plates: Vec<f64> = (1..=3).flat_map(|k| engine::plate_of(k, pods::slide_long())).collect();
-    t.held("plateOf", &plates, &c["plates"].as_array().unwrap().iter().flat_map(nums).collect::<Vec<_>>());
-    let b = &pods::BAR;
-    t.held("BAR", &[b.x, b.y, b.long, b.lean], &["x", "y", "long", "lean"].map(|k| num(&c["bar"][k])));
-    t.held("BAY", &[pods::bay_steps(), vec![pods::BAY_BACK]].concat(), &[nums(&c["baySteps"]), vec![num(&c["bayBack"])]].concat());
-    t.held("CARRIAGE", &[pods::carriage_way().to_vec(), vec![pods::carriage_long()]].concat(), &[nums(&c["carriage"]["way"]), vec![num(&c["carriage"]["long"])]].concat());
-    t.held("HINGE, LEDGE, ROOT", &[pods::HINGE, pods::LEDGE, pods::ROOT].concat(), &[nums(&c["hinge"]), nums(&c["ledge"]), nums(&c["root"])].concat());
-    t.held("SHARES", &pods::SHARES, &nums(&c["shares"]));
-    t.held("SLIDE", &[pods::SLIDE_Z, pods::slide_long()], &[num(&c["slide"]["z"]), num(&c["slide"]["long"])]);
-    let w = &pods::WELL;
-    t.held("WELL", &[w.back, w.low, w.high, w.aft, w.fore], &["back", "low", "high", "aft", "fore"].map(|k| num(&c["well"][k])));
-    t.held("WEAPONS.out", &[weapons::weapons_out()], &[num(&c["weaponsOut"])]);
-    t.held("WEAPON_PANEL", &weapons::weapon_panel().concat(), &c["panel"].as_array().unwrap().iter().flat_map(nums).collect::<Vec<_>>());
-    assert_eq!(POD_PARTS.map(|p| p.name()).to_vec(), c["parts"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect::<Vec<_>>());
+fn place_at(v: &Value) -> Place {
+    let [x, y, z, at] = ["x", "y", "z", "at"].map(|k| std::array::from_fn(|i| num(&v[k][i])));
+    Place { x, y, z, at }
 }
 
 #[test]
-fn its_rules_are_today_s() {
+fn its_side_s_rules_are_today_s() {
     let (Some(pure), Some(cases)) = (lines("jumperPodsPure.jsonl"), lines("jumperPodsCases.jsonl")) else {
         println!("today's answers are not at hand: nothing held");
         return;
     };
     let (pure, flank) = (&pure[0], rounds(&cases[0]["flank"]));
     let mut t = Tally::default();
-    constants(&mut t, &pure["consts"]);
-    // (Where today's sines and cosines are a last place from ours: where a pod's parts are on their way, and how far round the hull's section the
-    // weapon bay's floor and head are.)
-    let mut near = Tally::default();
-    let (o, c) = (weapons::opening(), &pure["consts"]["opening"]);
-    near.held("OPENING", &[o.low, o.high, o.back, o.aft, o.fore], &["low", "high", "back", "aft", "fore"].map(|k| num(&c[k])));
-    let ways = Ways::new();
-    for at in pure["places"].as_array().unwrap() {
-        let out = num(&at["out"]);
-        let (ours, once) = (ways.places(out), pods::pod_places(out));
-        assert_eq!(ours, once);
-        for (k, p) in at["places"].as_array().unwrap().iter().enumerate() {
-            near.held(&format!("podPlaces({out}) {}", POD_PARTS[k].name()), &place(&ours[k]), &place_of(p));
-        }
-    }
-    let engine = ways.places(0.7)[2];
+    let (consts, w) = (&pure["consts"], &pods::WELL);
+    t.held("FOLDED", &[engine::FOLDED], &[num(&consts["folded"])]);
+    t.held("WELL", &[w.back, w.low, w.high, w.aft, w.fore], &["back", "low", "high", "aft", "fore"].map(|k| num(&consts["well"][k])));
+    // (Today's engine's place part of the way out, from the one on the other side.)
+    let engine = pods::across(&place_at(&pure["moved"]["across"]));
     t.held("across", &place(&pods::across(&engine)), &place_of(&pure["moved"]["across"]));
     t.held(
         "put, facing",
         &[pods::put(&engine, [0.3, -0.7, 1.1]), pods::facing(&engine, [0.3, -0.7, 1.1])].concat(),
         &[nums(&pure["moved"]["put"]), nums(&pure["moved"]["facing"])].concat(),
     );
-    for w in pure["weaponAt"].as_array().unwrap() {
-        let part = if w["part"] == "outer" { weapons::WeaponKind::Outer } else { weapons::WeaponKind::Middle };
-        t.held("weaponAt", &weapons::weapon_at(part, num(&w["side"]), num(&w["out"])), &nums(&w["at"]));
-    }
-    let opening = weapons::opening();
-    for o in pure["open"].as_array().unwrap() {
-        let (lo, hi) = (num(&o["lo"]), num(&o["hi"]));
-        for (name, ours) in [("pod", pods::open_at(lo, hi)), ("weapon", opening.open_at(lo, hi))] {
-            assert_eq!(ours.is_none(), o[name].is_null(), "{name} open at {lo}, {hi}");
-            if let Some(open) = ours {
-                t.held(&format!("{name} open at {lo}, {hi}"), &[open.aft, open.fore].concat(), &[nums(&o[name]["aft"]), nums(&o[name]["fore"])].concat());
-            }
-        }
-        assert_eq!(weapons::weapon_open_at(lo, hi), opening.open_at(lo, hi));
-    }
     for e in pure["edges"].as_array().unwrap() {
         t.held("seamAt, plateAft", &[weapons::seam_at(num(&e["r"])), weapons::plate_aft(num(&e["r"]))], &[num(&e["seam"]), num(&e["plate"])]);
     }
     let surf = side_surface(&SHAPE, &flank, 1.0);
     let star = side_surface(&SHAPE, &flank, -1.0);
-    for d in pure["drones"].as_array().unwrap() {
-        let (at, out) = weapons::drone_at(&surf, pair(&d["place"]));
-        t.held("droneAt", &[at, out].concat(), &[nums(&d["at"]), nums(&d["out"])].concat());
-    }
     for r in pure["round"].as_array().unwrap() {
         let q = round_at(&flank, num(&r["r"]));
         t.held("roundAt", &[q.x, q.y, q.n[0], q.n[1], q.n[2]], &[vec![num(&r["at"]["x"]), num(&r["at"]["y"])], nums(&r["at"]["n"])].concat());
@@ -218,6 +158,5 @@ fn its_rules_are_today_s() {
         let theirs: Vec<f64> = ["at", "out", "atStar", "outStar", "tiltAt", "tiltOut"].iter().flat_map(|k| nums(&s[*k])).collect();
         t.held(&format!("the side at {u}, {r}, {h}"), &ours, &theirs);
     }
-    near.done("where its pods' parts are on their way, its weapon bay's opening", 4e-15);
-    t.done("its other rules", 0.0);
+    t.done("its side's rules");
 }

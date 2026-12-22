@@ -17,6 +17,8 @@ const FAR: [f64; 2] = [2.0, 1000.0];
 const LIFT: [f64; 2] = [-0.6, 1.45];
 /// The eye never lower over its own ground, m: one standing.
 const EYE: f64 = 1.6;
+/// The least the spot is slid by, as from so far off, m.
+const LEAST: f64 = 4.0;
 /// How fast it follows what is asked, a second; radians a pixel moved; the spot's pace, its distance a second; the arrows', radians a second.
 const FOLLOW: f64 = 12.0;
 const TURN: f64 = 0.005;
@@ -36,7 +38,18 @@ pub struct Aim {
     pub far: f64,
 }
 
+/// Round a model alone (the Model Viewer's): how near and how far, m, how low and how high, radians; how high its foot is over the gate's ground, m;
+/// the eye's least height over its ground, m (none: none is drawn, seen from under too). What slides the spot over the ground slides it up and down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Alone {
+    pub far: [f64; 2],
+    pub lift: [f64; 2],
+    pub foot: f64,
+    pub over: Option<f64>,
+}
+
 pub struct Orbit {
+    pub alone: Option<Alone>,
     /// What is asked, and where the eye is on its way to it.
     pub asked: Aim,
     now: Aim,
@@ -63,6 +76,7 @@ pub struct Orbit {
 impl Orbit {
     pub fn new(asked: Aim) -> Orbit {
         Orbit {
+            alone: None,
             asked,
             now: asked,
             turning: false,
@@ -80,6 +94,10 @@ impl Orbit {
     /// Where it is asked to be at once, not followed (a shot, a test): where it was framed kept.
     pub fn arrived(&mut self) {
         self.now = self.asked;
+    }
+    /// The spot, and the eye with it, so much higher at once, m: what is looked at went up.
+    pub fn raised(&mut self, by: f64) {
+        (self.asked.high, self.now.high) = (self.asked.high + by, self.now.high + by);
     }
     /// Gone to at once, not followed: a new spot.
     pub fn jump(&mut self, to: Aim) {
@@ -113,19 +131,37 @@ impl Orbit {
     }
     pub fn turn(&mut self, [x, y]: [f64; 2]) {
         self.asked.round -= x * TURN;
-        self.asked.lift = (self.asked.lift + y * TURN).clamp(LIFT[0], LIFT[1]);
+        self.asked.lift = self.lifted(y * TURN);
+    }
+    fn lifted(&self, by: f64) -> f64 {
+        let [low, high] = self.alone.map_or(LIFT, |a| a.lift);
+        (self.asked.lift + by).clamp(low, high)
+    }
+    /// The spot slid so many m ahead (up, round a model alone) and to the right.
+    fn slid(&mut self, ahead: f64, right: f64) {
+        let (s, c) = self.asked.round.sin_cos();
+        let ahead = if self.alone.is_some() {
+            self.asked.high += ahead;
+            0.0
+        } else {
+            ahead
+        };
+        self.asked.at[0] += -s * ahead + c * right;
+        self.asked.at[1] += -c * ahead - s * right;
+    }
+    /// How far off the spot is, as what slides it goes by.
+    fn away_by(&self) -> f64 {
+        if self.alone.is_some() { self.asked.far } else { self.asked.far.max(LEAST) }
     }
     /// The mouse moved with the right button held, px: the spot slid over the ground as W A S D move it, the ground under the mouse following
     /// it (as far as a pixel spans that far off).
     pub fn pan(&mut self, [x, y]: [f64; 2]) {
-        let (s, c) = self.asked.round.sin_cos();
-        let k = SLID * self.asked.far.max(4.0);
-        let (ahead, right) = (y * k, -x * k);
-        self.asked.at[0] += -s * ahead + c * right;
-        self.asked.at[1] += -c * ahead - s * right;
+        let k = SLID * self.away_by();
+        self.slid(y * k, -x * k);
     }
     pub fn wheel(&mut self, lines: f32) {
-        self.asked.far = (self.asked.far * 0.88f64.powf(f64::from(lines))).clamp(FAR[0], FAR[1]);
+        let [near, most] = self.alone.map_or(FAR, |a| a.far);
+        self.asked.far = (self.asked.far * 0.88f64.powf(f64::from(lines))).clamp(near, most);
     }
     /// A key down or up: whether it is one of the orbit's.
     pub fn key(&mut self, key: KeyCode, down: bool) -> bool {
@@ -154,12 +190,11 @@ impl Orbit {
         let on = |k: KeyCode| f64::from(u8::from(self.held.contains(&k)));
         use KeyCode as K;
         let (ahead, right) = (on(K::KeyW) - on(K::KeyS), on(K::KeyD) - on(K::KeyA));
-        let (s, c) = self.asked.round.sin_cos();
-        let step = PACE * self.asked.far.max(4.0) * dt;
-        self.asked.at[0] += (-s * ahead + c * right) * step;
-        self.asked.at[1] += (-c * ahead - s * right) * step;
-        self.asked.round += (on(K::ArrowLeft) - on(K::ArrowRight)) * ARROWS * dt;
-        self.asked.lift = (self.asked.lift + (on(K::ArrowUp) - on(K::ArrowDown)) * ARROWS * dt).clamp(LIFT[0], LIFT[1]);
+        let step = PACE * self.away_by() * dt;
+        let (round, lift) = (on(K::ArrowLeft) - on(K::ArrowRight), on(K::ArrowUp) - on(K::ArrowDown));
+        self.slid(ahead * step, right * step);
+        self.asked.round += round * ARROWS * dt;
+        self.asked.lift = self.lifted(lift * ARROWS * dt);
         let k = 1.0 - (-FOLLOW * dt).exp();
         let (a, n) = (self.asked, &mut self.now);
         let ease = |from: f64, to: f64| from + (to - from) * k;
@@ -174,16 +209,18 @@ impl Orbit {
         if let Some(g) = crate::stood::land_at(flown, reader, gate(n.at)) {
             self.ground = g;
         }
+        self.ground = self.alone.map_or(self.ground, |a| a.foot);
         let middle = [n.at[0], self.ground + n.high, n.at[1]];
         let (s, c) = n.round.sin_cos();
         let (ls, lc) = n.lift.sin_cos();
         let [x, z] = [middle[0] + s * lc * n.far, middle[2] + c * lc * n.far];
         let mut y = middle[1] + ls * n.far;
         let mut pitch = n.lift;
-        if let Some(under) = crate::stood::land_at(flown, reader, gate([x, z]))
-            && y < under + EYE
+        if let Some(over) = self.alone.map_or(Some(EYE), |a| a.over)
+            && let Some(under) = crate::stood::land_at(flown, reader, gate([x, z]))
+            && y < under + over
         {
-            y = under + EYE;
+            y = under + over;
             pitch = (y - middle[1]).atan2(lc * n.far);
         }
         self.ahead = (lc * n.far).hypot(y - middle[1]);

@@ -21,6 +21,8 @@ use draw::scene::Scene;
 pub const WORLD: u64 = 1;
 pub const OVER: u64 = 2;
 const VIEWER: [u64; 2] = [3, 4];
+/// The Model Viewer's.
+pub const MODELS: [u64; 2] = [5, 6];
 /// The view's size is snapped to so many pixels, and the scene made anew once it has held still so long.
 const SNAP: u32 = 8;
 const SETTLE: Duration = Duration::from_millis(300);
@@ -51,11 +53,17 @@ pub struct View {
     pub stood: crate::stood::Stood,
     /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
     pub sown: crate::families::sown::Sown,
+    /// Its land's pages for afar read back, for the Planet Viewer.
+    pub paged: crate::planet::pages::Paged,
     /// A viewer's: its eye turned round a spot.
     pub orbit: Option<crate::orbit::Orbit>,
     /// A viewer's: how far round its spot the world's trees are drawn, m, its land a little farther (`bounded::ground`); past it, and its sky,
     /// a plain backdrop (`crate::bounded`); none, all of the world.
     pub reach: Option<f64>,
+    /// Its colour (the web's tree maker's; the Model Viewer's own).
+    pub backdrop: [f32; 4],
+    /// How it is lit and which layers are drawn, of its own (the Model Viewer's); none, as the Light and layers tab has every view.
+    pub lit: Option<crate::editor::lit::Lit>,
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
@@ -95,19 +103,12 @@ pub struct View {
 }
 
 impl View {
-    /// Whose turn it is to stand rows and things in it (`Stood::turn`): what stood let go of as another tab takes it.
-    pub fn turn(&mut self, who: &'static str, front: bool) -> crate::stood::Turn {
-        let turn = self.stood.turn(who, front);
-        if turn == crate::stood::Turn::Taken {
-            self.cleared();
-        }
-        turn
-    }
-    /// No rows nor things stood in it, nothing cleared.
+    /// No rows nor things stood in it, nothing cleared, no grass alone: a page of the Nature Viewer left.
     pub fn cleared(&mut self) {
         self.stood.stand(&[]);
         self.stood.clear_round(0.0);
         self.flown.show_things(&[]);
+        self.sown.alone(None);
     }
     /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
     /// `orbit`: silent, its eye turned round a spot.
@@ -146,9 +147,12 @@ impl View {
             screened,
             stood: Default::default(),
             sown: Default::default(),
+            paged: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
             reach: None,
+            backdrop: crate::bounded::BACKDROP,
+            lit: None,
             bounded: None,
             grown: Grown::ALL,
             level: None,
@@ -205,6 +209,7 @@ impl View {
 
     /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
     pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
+        self.paged.beat(card, &self.scene, &self.flown.over.land.afar);
         // (One not shown beats while a world is opened in it, or it would never come: the seed changed with the Nature Viewer in front.)
         if (self.rect.is_none() && self.flown.loading().is_none()) || !self.focused {
             return Ok(());
@@ -242,7 +247,7 @@ impl View {
             self.scene.draw(&card.queue, encoder, None, None);
             if let (Some(reach), Some(o)) = (self.reach, &self.orbit) {
                 let b = self.bounded.get_or_insert_with(|| crate::bounded::Bounded::new(&card.device));
-                b.cut((&card.device, &card.queue), encoder, &self.scene, (o.ahead, o.off, crate::bounded::ground(reach)));
+                b.cut((&card.device, &card.queue), encoder, &self.scene, (o.ahead, o.off, crate::bounded::ground(reach)), self.backdrop);
             }
         }
         self.overlays(card, encoder);

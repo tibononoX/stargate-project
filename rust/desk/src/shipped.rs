@@ -25,6 +25,8 @@ pub struct Shipped {
     given: [bool; 4],
     /// The level its size on the screen asks for.
     level: usize,
+    /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
+    pub(crate) pinned: Option<usize>,
     room: Room,
     /// Those levels being made by the jobs, and what each brought not given to the card yet: a frame makes none itself, unless all is asked now.
     asked: [Option<Asked<Made>>; 4],
@@ -32,7 +34,7 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { made: Default::default(), given: [false; 4], level: 3, room: Room::new(), asked: Default::default(), brought: Default::default() }
+        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default() }
     }
 }
 /// A mesh's own number among the scene's: its level's hundred, then its part.
@@ -106,6 +108,9 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
+    pub fn level(&self) -> usize {
+        self.level
+    }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the sun's near map's view (none:
     /// it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
@@ -115,6 +120,9 @@ impl Shipped {
         if let Some(s) = seen {
             let far = (0..3).map(|k| (s.eye[k] - parked.at[k]).powi(2)).sum::<f64>().sqrt().max(0.1);
             self.level = level_for(s.px / far, self.level);
+        }
+        if let Some(k) = self.pinned {
+            self.level = k.min(3);
         }
         // (The levels made meanwhile taken; the one asked for made, here if all is asked now, else by the jobs.)
         for (k, asked) in self.asked.iter_mut().enumerate() {

@@ -7,6 +7,13 @@ const NOISE_COUNT: i32 = 10;
 // crust, its swells and its rough land. Each: from a radius over so much, so many sizes, its salt, which of `finer` it goes on by.
 const NOISES: array<vec4f, 10> = array<vec4f, 10>(vec4f(2.2, 3.0, 41.0, 0.0), vec4f(2.2, 3.0, 42.0, 0.0), vec4f(2.2, 3.0, 43.0, 0.0), vec4f(2.4, 5.0, 51.0, 1.0), vec4f(4.0, 3.0, 52.0, 2.0), vec4f(6.0, 2.0, 53.0, 3.0), vec4f(5.5, 2.0, 54.0, 4.0), vec4f(12.0, 2.0, 55.0, 7.0), vec4f(1.6, 5.0, 0.0, 5.0), vec4f(5.0, 3.0, 31.0, 6.0));
 
+// The means of what shows only where cells are small enough: its loess's gullies (of `net`, 0.82 to 0.95, over the noise), its scablands' channels (0.55 to
+// 0.75), its inselbergs (m, where all of them stand), a stepped slope's treads (of a step, under the slope they are cut from).
+const GULLIES: f32 = 0.226;
+const CHANNELS: f32 = 0.624;
+const DOMES: f32 = 2.1;
+const TREADS: f32 = -0.375;
+
 // What a cell answers: height, warmth, rain, mountains; its water's surface, its river, its salt, its gravel; three rivers beside it.
 var<private> land_: vec4f;
 var<private> water_: vec4f;
@@ -23,6 +30,10 @@ var<private> g_lake: vec3f;
 var<private> g_still: f32;
 var<private> g_rise: f32;
 var<private> g_rough: f32;
+
+fn latitudeOf(d: vec3f) -> f32 {
+  return 57.29577951308232 * asin_(clamp(select(d.y, dot(d, tile_.sunward.xyz), tile_.sunward.w > 0.5), -1.0, 1.0));
+}
 
 // As its plates and its volcanoes made it, worn down towards its sea, then by its glaciers.
 fn madeAt(d: vec3f, stands: f32) {
@@ -44,7 +55,7 @@ fn madeAt(d: vec3f, stands: f32) {
   for (var n: i32 = 0; n < tile_.volcanoes.y; n++) { volcano(tile_.volcanoes.x + n * 3, d, &rise_, &rough, &raw); }
   g_rise = rise_;
   g_rough = rough;
-  g_lat = 57.29577951308232 * asin_(clamp(select(d.y, dot(d, tile_.sunward.xyz), tile_.sunward.w > 0.5), -1.0, 1.0));
+  g_lat = latitudeOf(d);
   // (A small moon's has no sea, nor insides that settle: its shape alone.)
   g_h = select(standsAt(raw - tile_.level, g_rise, stands, F.xyz), raw - tile_.level, tile_.rock.w > 0.0) - g_rise;
   if (g_h > 300.0 && tile_.ice.y > 0.5) {
@@ -54,6 +65,11 @@ fn madeAt(d: vec3f, stands: f32) {
     g_h -= cut;
     g_mount *= 1.0 - 0.6 * smooth_(0.0, 1500.0, cut);
   }
+}
+
+// What the steps of a slope that are not shown take from it, as a mean: `shown` how much of them is, each so high, so much ground over their foot.
+fn unshown(shown: f32, high: f32, over: f32) -> f32 {
+  return select(0.0, (1.0 - shown) * max(TREADS * high, -over), tile_.meant > 0);
 }
 
 // Its rivers' valleys cut into it, their sides in steps where their treads are as wide as its cells. The way to them wanders, so that none runs straight.
@@ -77,8 +93,9 @@ fn carvedAt(d: vec3f) {
   if (s > 0.0 && g_h > v_bed) {
     let rel: f32 = g_h - v_bed;
     let low: f32 = select(1.0, 1.0 - smooth_(3.0 * s, 4.0 * s, rel), v_stepHigh > 0.0);
-    let k: f32 = smooth_(0.5 * tile_.cellM, 1.5 * tile_.cellM, s / v_slope) * smooth_(0.0, s, cut) * low;
-    g_h += k * (v_bed + stepped(rel, s) - g_h);
+    let shown: f32 = smooth_(0.5 * tile_.cellM, 1.5 * tile_.cellM, s / v_slope);
+    let k: f32 = shown * smooth_(0.0, s, cut) * low;
+    g_h += k * (v_bed + stepped(rel, s) - g_h) + smooth_(0.0, s, cut) * low * unshown(shown, s, rel);
   }
 }
 
@@ -121,15 +138,21 @@ fn markedAt(d: vec3f, E: vec4f) {
   if (D.x > 0.0) {
     let own: vec4f = cell(BENCHES_, cellIn(d, tile_.size));
     if (own.w > 0.0 && g_h > own.y && g_h < own.z) {
-      g_h += smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(2000.0, 6000.0, tile_.cellM)) * (1.0 - smooth_(0.2, 0.5, g_mount)) * (own.y + stepped(g_h - own.y, own.w) - g_h);
+      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount));
+      let shown: f32 = 1.0 - smooth_(2000.0, 6000.0, tile_.cellM);
+      g_h += much * shown * (own.y + stepped(g_h - own.y, own.w) - g_h) + much * unshown(shown, own.w, g_h - own.y);
     }
   }
   if (E.z > 0.0 && g_h > 0.0) {
-    if (tile_.cellM < 2400.0) { g_h -= E.z * 60.0 * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75); }
+    if (tile_.cellM < 2400.0) {
+      g_h -= E.z * 60.0 * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
+    } else if (tile_.meant > 0) {
+      g_h -= E.z * 60.0 * CHANNELS;
+    }
     g_gravel = max(g_gravel, 0.7 * E.z);
   }
   g_h += g_rise;
-  if (E.y > 0.0 && g_h > 5.0 && !g_sea) { g_h += E.y * domesAt(d, tile_.cellM, radiusM); }
+  if (E.y > 0.0 && g_h > 5.0 && !g_sea) { g_h += E.y * select(domesAt(d, tile_.cellM, radiusM), DOMES, tile_.meant > 0 && tile_.cellM >= 1500.0); }
   let low: f32 = 1.0 - smooth_(1.5, 6.0, abs(g_h));
   if (low > 0.0) { g_h += low * 4.0 * wobbled(d); }
   g_mount = max(g_mount, g_rough);
@@ -152,7 +175,7 @@ fn groundAt(d: vec3f) {
     if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
     if (E.x > 0.0 && g_h > 0.0) {
       g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
-      var gullied: f32 = 0.0;
+      var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
       if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
       g_h += E.x * (1.0 - gullied);
     }
@@ -251,10 +274,25 @@ fn besideOf(ponded: bool, share: f32, district: i32) {
 // The most of a district's share kept there (the ice's is 0.12 at most: map/shapes.rs GLACIAL_SHARE).
 const MERE_SHARE_KEPT: f32 = 0.126;
 
-// A cell of the tile, one more all round it: past its face's edge, the next face's land there.
-fn tileCell(a: i32, b: i32) {
+// The way to a cell of the tile, the first at -1 along and down it: past its face's edge, the next face's there.
+fn cellWay(a: i32, b: i32) -> vec3f {
   let g: vec2f = vec2f(tile_.tile.zw * 64 - 1 + vec2i(a, b));
-  let own: vec3f = unit(faceVec(tile_.tile.y, 2.0 * ((g.x + 0.5) / tile_.G) - 1.0, 2.0 * ((g.y + 0.5) / tile_.G) - 1.0));
+  return unit(faceVec(tile_.tile.y, 2.0 * ((g.x + 0.5) / tile_.G) - 1.0, 2.0 * ((g.y + 0.5) / tile_.G) - 1.0));
+}
+
+// The land of a cell whose height and mountains are told (tiles/levels.rs: held to its parent's): its warmth and its rain by them.
+fn landHeld(a: i32, b: i32, h: f32, mount: f32) {
+  let own: vec3f = cellWay(a, b);
+  g_h = h;
+  g_mount = mount;
+  g_lat = latitudeOf(own);
+  land_ = landOf(own, plane(CELLS_, own), plane(SALTS_, own).y);
+  land_.x = h;
+}
+
+// A cell of the tile, one more all round it.
+fn tileCell(a: i32, b: i32) {
+  let own: vec3f = cellWay(a, b);
   let C: vec4f = plane(SALTS_, own);
   var district: i32 = 0;
   if (C.z > 0.0) { district = i32(cell(SALTS_, cellIn(own, tile_.size)).w + 0.5); }

@@ -81,14 +81,12 @@ fn the_viewer_s_low_cacti_are_the_world_s_and_stand_apart() {
     }
 }
 
-/// The Column cacti and Low cacti tabs make what the game makes: the world's cacti from forms as tried are its own maker's (`trees_of_in`), its
-/// own column and low ones among them, another form grown from the same tables; the world's own, nothing tried; their rows their family's.
+/// The cacti's page makes what the game makes from the forms as tried: the world's cacti from forms as tried are its own maker's (`trees_of_in`), its
+/// own column and low ones among them, another form grown from the same tables; the world's own, nothing tried; under each form of its list, that form's numbers.
 #[test]
-fn the_cacti_tabs_make_what_the_game_makes() {
+fn the_cacti_page_makes_what_the_game_makes() {
     use ascended::families::cacti::read_in;
-    use ascended::families::cacti_forms::{ColumnCacti, LowCacti};
     use ascended::families::cacti_low::lows_of;
-    use ascended::families::family::Family;
     use forms::flora::ribbed::ColumnForm;
     let pool = base::jobs::Pool::for_this_computer();
     let mapped = world::worlds::Mapped::new(std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(66)).expect("world 66")), world::map::crew::Crew(Some(&pool)));
@@ -114,6 +112,7 @@ fn the_cacti_tabs_make_what_the_game_makes() {
     let want = forms::species::Want::a(forms::species::Sort::Ribbed);
     let saguaro = forms::flora::ribbed::whole_in(seed, &r.place, &r.world, want, Some(ColumnForm::Saguaro), &tried.columns);
     assert!(whole_of(&r, ColumnForm::Saguaro) == saguaro, "another form from the same tables");
-    assert!(ColumnCacti::ROWS == world::saved::rows_of(ColumnCacti::FAMILY) && LowCacti::ROWS == world::saved::rows_of(LowCacti::FAMILY));
-    assert!([ColumnCacti::FAMILY, LowCacti::FAMILY].iter().all(|f| world::saved::FAMILIES.iter().any(|(n, _)| n == f)));
+    // (Its list: the five columns, then the four low ones, each its own recipe.)
+    let things: Vec<&str> = (0..9).map(ascended::families::cacti::Cacti::thing).map(|(f, k)| ascended::families::recipes::things_of(f)[k]).collect();
+    assert_eq!(things, ["saguaro", "cardon", "organ pipe", "tree cactus", "woolly column", "barrel", "globes", "cholla", "pads"]);
 }

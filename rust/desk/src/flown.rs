@@ -116,6 +116,8 @@ pub struct Flown {
     /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
     /// baked for afar shown.
     pub(crate) reference: bool,
+    /// His flashlight and the jumper's headlight (`torch.rs`).
+    pub torch: crate::torch::Torch,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
     /// The jumper's HUD, from the seat it is flown from.
@@ -125,6 +127,8 @@ pub struct Flown {
     /// Put somewhere by `--at`: so high over its own ground, once that is read there (the eye's `y` is over the gate's ground, which a place
     /// thousands of km off may be kilometres over or under); none once it stands there.
     pub(crate) landing: Option<f64>,
+    /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
+    pub posed: Option<crate::posed::Posed>,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
@@ -185,7 +189,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
+        Ok((Flown { posed: None, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), landing }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -350,6 +354,8 @@ impl Flown {
                 self.at = at;
             }
         }
+        // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
+        self.torch_beat(scene, &card.queue, s);
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
@@ -439,10 +445,10 @@ impl Flown {
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.shipped = shipped;
             drawn?;
-            let sits = self.boarding.as_ref().is_some_and(|b| b.sitting.is_some());
-            let (here, behind) = ((self.walks || sits) && !self.trip.going(), self.walking.behind() || self.chased.is_some());
+            let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
+            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || self.walking.behind() || self.chased.is_some());
             // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
-            let seen_him = behind && self.walking.feet().is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
+            let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
                 p.beat(card, scene, here, seen_him)?;
             }

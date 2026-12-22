@@ -142,7 +142,8 @@ fn a_small_moon_s_land_stands_where_its_shape_has_it() {
         assert!(worst < 1.0, "{which}: its map {worst} m off its shape");
         assert_eq!(finest(m.map.radius_km), levels, "{which}");
         let mut apart = 0.0f64;
-        for level in 1..=levels {
+        // (Its finest squares: a coarser one's cell is the mean of the next one's sixteen, `tests/levels.rs`.)
+        for level in levels.max(1)..=levels {
             let key = TileKey { level, face: 2, i: level_size(level) / TILE / 2, j: 1 };
             m.tile(key, &mut lists, &mut tile);
             for (row, col) in (0..SIDE).flat_map(|r| (0..SIDE).map(move |c| (r, c))) {

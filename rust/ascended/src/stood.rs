@@ -44,22 +44,8 @@ pub struct Dressed {
     pub blossoms: bool,
 }
 
-/// Whose turn it is to stand its rows and things in a viewer's view, of the tabs that do (the Nature Viewer, the families'): one at a time, or
-/// each would leave its own standing there, or put its models over another's.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Turn {
-    /// It has just come to this one: what stood was let go of, its own to be stood anew.
-    Taken,
-    Its,
-    /// Another tab's, seen beside it: nothing of the view is to be touched.
-    Anothers,
-}
-
 #[derive(Default)]
 pub struct Stood {
-    /// The tab whose rows and things stand, the frame it was last seen in; the frames so far.
-    holds: Option<(&'static str, u64)>,
-    frames: u64,
     queued: Vec<(usize, Packed, Dressed)>,
     /// Each slot's numbers on the card and what dresses them: its species, its age, whether it blossoms; and the moment of its year they were
     /// last told at, its north's and its south's later (the game's trees': `desk::pool::dress`).
@@ -113,25 +99,10 @@ impl Stood {
             self.changed = true;
         }
     }
-    /// The eye framed on them again once they all stand: once their new models came, the ones there now another tab's or form's.
+    /// The eye framed on them again once they all stand: once their new models came, the ones there now another page's or form's.
     pub fn reframe(&mut self) {
         (self.reframe, self.changed) = (true, true);
         self.balls.fill(None);
-    }
-    /// Whose turn it is, asked by `who` each frame its tab is seen, `front`: its tab was clicked last. The one there keeps it while it is seen,
-    /// till another in front asks.
-    pub fn turn(&mut self, who: &'static str, front: bool) -> Turn {
-        match &mut self.holds {
-            Some((there, seen)) if *there == who => {
-                *seen = self.frames;
-                Turn::Its
-            }
-            Some((_, seen)) if *seen + 1 >= self.frames && !front => Turn::Anothers,
-            _ => {
-                self.holds = Some((who, self.frames));
-                Turn::Taken
-            }
-        }
     }
     /// The spot rows wait to be stood at, on the gate's chart; none, nothing waits.
     pub fn waits(&self) -> Option<[f64; 2]> {
@@ -140,7 +111,7 @@ impl Stood {
     /// A lost card: its models were the old card's; the tabs, made again, put them again.
     pub fn again(&mut self) {
         (self.queued, self.balls, self.reader, self.changed, self.reframe) = (Vec::new(), Vec::new(), None, true, true);
-        (self.dressed, self.told, self.holds) = (Vec::new(), None, None);
+        (self.dressed, self.told) = (Vec::new(), None);
     }
 
     /// Every slot on the card dressed again for the moment of its year once it moved (a day's worth at the least, as the game's own:
@@ -160,7 +131,6 @@ impl Stood {
 
     /// Each frame, before the world's beat: the models come put on the card, the rows told the forest once something changed.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, flown: &mut Flown) {
-        self.frames += 1;
         let year = (flown.over.light.hour.season + 0.25, flown.over.light.sky.tones.later());
         self.dress(card, scene, flown, year);
         for (k, p, dressed) in self.queued.drain(..) {

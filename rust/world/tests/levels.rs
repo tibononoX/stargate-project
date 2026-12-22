@@ -1,0 +1,173 @@
+//! One land at every level (`world/src/tiles/levels.rs`; rust-plan/13, step 1): a level averaged is its parent, its tiles meet along their edges, and the
+//! finest is still what its own rule says, give or take what its parents asked of it.
+#![allow(clippy::unwrap_used)]
+#[path = "common/frame.rs"]
+#[allow(dead_code)]
+mod frame;
+
+use std::collections::HashMap;
+use std::time::Instant;
+
+use base::jobs::Pool;
+use world::map::crew::Crew;
+use world::map::ways::{face_way, way_face};
+use world::tiles::levels::told;
+use world::tiles::{LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use world::worlds::{Mapped, Which};
+
+/// So many of a level's tiles, all over its world.
+fn some(level: u32, many: u32) -> impl Iterator<Item = TileKey> {
+    let side = level_size(level) / TILE;
+    (0..many).map(move |k| TileKey { level, face: k % 6, i: k * 7919 % side, j: (k * 104_729 + 13) % side })
+}
+fn tile(m: &Mapped, key: TileKey, held: bool, lists: &mut Lists, out: &mut TileNumbers) {
+    make(&m.plan, &m.map, &m.planes, key, lists, out, held);
+}
+
+/// (All but those by a river, whose bed keeps its height at the finest level, and a few by a lake, which keeps its own at every one.)
+#[test]
+fn a_level_averaged_is_its_parent() {
+    let pool = Pool::for_this_computer();
+    let worlds = [3000, 41, 107, 66].map(|seed| (seed, frame::world(Which::gate(seed), &pool).0));
+    std::thread::scope(|all| {
+        for (seed, p) in &worlds {
+            all.spawn(move || averaged(*seed, &p.mapped));
+        }
+    });
+}
+fn averaged(seed: u32, m: &Mapped) {
+    let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
+    for level in 2..=LEVELS {
+        let (mut cells, mut off, mut most) = (0, 0, 0.0f32);
+        for key in some(level, 24) {
+            tile(m, key, true, &mut lists, &mut a);
+            tile(m, TileKey { level: level - 1, i: key.i / 4, j: key.j / 4, ..key }, true, &mut lists, &mut b);
+            for q in 0..256usize {
+                let (x, y) = (q % 16, q / 16);
+                let mean = (0..16).map(|r| told(a.land[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)])).sum::<f32>() / 16.0;
+                let up = told(b.land[4 * (((key.j % 4) as usize * 16 + y + 1) * SIDE + (key.i % 4) as usize * 16 + x + 1)]);
+                cells += 1;
+                if (mean - up).abs() > 0.02 {
+                    off += 1;
+                    most = most.max((mean - up).abs());
+                }
+            }
+        }
+        println!("world {seed}, level {level}: {off} of {cells} parents not their cells' mean, by {most:.1} m at most");
+        assert!(off * if level < LEVELS { 200 } else { 25 } < cells, "world {seed}, level {level}: {off} of {cells}, by {most} m at most");
+    }
+}
+
+/// A tile whose heights are kept for the levels under it is told the same as when it was first made, and by a world that kept none of them.
+#[test]
+fn a_tile_kept_is_the_tile_made() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let bits = |v: &TileNumbers| v.land.iter().chain(&v.water).map(|v| v.to_bits()).collect::<Vec<_>>();
+    let mut lists = Lists::default();
+    for key in (1..LEVELS).flat_map(|level| some(level, 4)) {
+        let (mut a, mut b, mut c) = (TileNumbers::default(), TileNumbers::default(), TileNumbers::default());
+        tile(m, key, true, &mut lists, &mut a);
+        tile(m, key, true, &mut lists, &mut b);
+        assert!(bits(&a) == bits(&b), "{key:?} kept");
+        if key.level == LEVELS - 1 {
+            let bare = Planes::new(&m.map, &m.plan, Crew(None));
+            make(&m.plan, &m.map, &bare, key, &mut Lists::default(), &mut c, true);
+            assert!(bits(&a) == bits(&c), "{key:?} made again");
+        }
+    }
+}
+
+/// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's.
+#[test]
+fn a_level_goes_on_across_the_cube_s_edges() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let mut lists = Lists::default();
+    for level in 2..=LEVELS {
+        let g = f64::from(level_size(level));
+        let tiles = level_size(level) / TILE;
+        let off = [false, true].map(|held| {
+            let mut made: HashMap<TileKey, TileNumbers> = HashMap::new();
+            let mut at = |face: usize, x: i64, y: i64, border: bool| {
+                let key = TileKey { level, face: face as u32, i: x.clamp(0, g as i64 - 1) as u32 / TILE, j: y as u32 / TILE };
+                let t = made.entry(key).or_insert_with(|| {
+                    let mut t = TileNumbers::default();
+                    tile(m, key, held, &mut lists, &mut t);
+                    t
+                });
+                assert!(border || (0..g as i64).contains(&x));
+                let c = (y - i64::from(key.j * TILE) + 1) as usize * SIDE + (x - i64::from(key.i * TILE) + 1) as usize;
+                told(t.land[4 * c])
+            };
+            let (mut off, mut step) = (Vec::new(), Vec::new());
+            for (face, j) in (0..4usize).flat_map(|f| [1, 3].map(|k| (f, tiles * k / 5))) {
+                for y in (0..i64::from(TILE)).map(|y| i64::from(j * TILE) + y) {
+                    let here = at(face, g as i64, y, true);
+                    // (The neighbour's four cells round its middle, as far between them as it lies.)
+                    let (next, s, t) = way_face(face_way(face, (g + 0.5) / g, (y as f64 + 0.5) / g));
+                    let (fx, fy) = ((s * g - 0.5).clamp(0.0, g - 1.001), (t * g - 0.5).clamp(0.0, g - 1.001));
+                    let (u, v) = (fx.fract() as f32, fy.fract() as f32);
+                    let mut four = |a: i64, b: i64| at(next, fx as i64 + a, fy as i64 + b, false);
+                    let there = (four(0, 0) * (1.0 - u) + four(1, 0) * u) * (1.0 - v) + (four(0, 1) * (1.0 - u) + four(1, 1) * u) * v;
+                    off.push(here - there);
+                    step.push(here - at(face, g as i64 - 1, y, true));
+                }
+            }
+            [off, step].map(|v| (v.iter().map(|v| v * v).sum::<f32>() / v.len() as f32).sqrt())
+        });
+        println!(
+            "level {level}: a border across the cube's edge off its neighbour's own by {:.2} m (rms) by the rule alone, {:.2} held; a cell off the next {:.2}",
+            off[0][0], off[1][0], off[1][1]
+        );
+        assert!(off[1][0] < 1.5 * off[0][0] + 0.1, "level {level}: {off:?}");
+    }
+}
+
+/// How far what a level ends with is from what its own rule says at its cells' middles, as means count it; what a tile of it costs.
+#[test]
+#[ignore]
+fn how_far_a_level_is_moved() {
+    let pool = Pool::for_this_computer();
+    for seed in [3000, 66] {
+        let p = frame::world(Which::gate(seed), &pool).0;
+        let m = &p.mapped;
+        let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
+        for level in 1..=LEVELS {
+            let (mut d, mut turned, mut coast, mut signed) = (Vec::new(), 0, 0, 0.0);
+            let mut ms = [0.0; 3];
+            for key in some(level, 18) {
+                let mut time = |k: usize, held, out: &mut TileNumbers| {
+                    let from = Instant::now();
+                    tile(m, key, held, &mut lists, out);
+                    ms[k] += from.elapsed().as_secs_f64() * 1000.0 / 18.0;
+                };
+                time(0, false, &mut b);
+                time(1, true, &mut a);
+                time(2, true, &mut a);
+                for c in 0..SIDE * SIDE {
+                    let (is, was) = (a.land[4 * c], b.land[4 * c]);
+                    d.push((told(is) - told(was)).abs());
+                    signed += told(is) - told(was);
+                    let sea = b.water[4 * c] == 0.0;
+                    turned += usize::from(sea && (is < 0.0) != (was < 0.0));
+                    coast += usize::from(sea && was.abs() < 50.0);
+                }
+            }
+            let mean = signed / d.len() as f32;
+            d.sort_by(f32::total_cmp);
+            let rms = (d.iter().map(|v| v * v).sum::<f32>() / d.len() as f32).sqrt();
+            let at = |k: usize| d[d.len() * k / 1000 - 1];
+            println!(
+                "world {seed}, level {level}: off its rule by {mean:.1} m on the whole, {rms:.1} rms, half under {:.1}, 95 % {:.1}, 99.9 % {:.0}, most {:.0}; {turned} cells went under or over the sea, of {coast} within 50 m of it; a tile {:.1} ms by its rule, {:.1} with its parents, {:.1} alone",
+                at(500),
+                at(950),
+                at(999),
+                at(1000),
+                ms[0],
+                ms[1],
+                ms[2]
+            );
+        }
+    }
+}

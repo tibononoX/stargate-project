@@ -90,14 +90,21 @@ impl Bounded {
 
     /// The scene's picture, its last frame drawn, cut to `reach` m round the patch's middle: `off` m ahead and to the right of the spot `ahead` m
     /// straight ahead of its eye.
-    pub fn cut(&self, (device, queue): (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, scene: &draw::scene::Scene, (ahead, off, reach): (f64, [f64; 2], f64)) {
+    pub fn cut(
+        &self,
+        (device, queue): (&wgpu::Device, &wgpu::Queue),
+        encoder: &mut wgpu::CommandEncoder,
+        scene: &draw::scene::Scene,
+        (ahead, off, reach): (f64, [f64; 2], f64),
+        backdrop: [f32; 4],
+    ) {
         let Some((deep, way)) = scene.seen_deep() else { return };
         let size = scene.size();
         let mut told = [0.0f32; 24];
         told[..12].copy_from_slice(&way);
         told[12..16].copy_from_slice(&[size[0] as f32, size[1] as f32, ahead as f32, reach as f32]);
         told[16..18].copy_from_slice(&[off[0] as f32, off[1] as f32]);
-        told[20..].copy_from_slice(&BACKDROP);
+        told[20..].copy_from_slice(&backdrop);
         queue.write_buffer(&self.told, 0, bytemuck::cast_slice(&told));
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("a viewer's patch"),

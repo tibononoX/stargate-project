@@ -1,0 +1,86 @@
+//! The gate, its DHD, the jumper and the person shown as a viewer asks, not as play has them (the Ascended Editor's Model Viewer): the jumper's
+//! look, its headlight, its level of detail; the gate's ring and chevrons; the DHD lit; the man stood at a spot, flying free. Drawn by the game's own
+//! passes where the game stands them. The game never asks it (`Flown::posed`: none).
+use forms::dhd::look::{DhdButton, DomeLight};
+use forms::gate::told::{Footing, centre_for};
+use forms::jumper::told::Look;
+use sim::foot::{Ground, Mover};
+use sim::ship::Body;
+
+use crate::dhded::Dhded;
+use crate::flown::Flown;
+use crate::gated::Doing;
+use crate::personed::Personed;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Posed {
+    /// The jumper's look, its floor's height over its foot in it (`lift`); its drive lit, it is in flight mode.
+    pub ship: Option<Look>,
+    /// The level the jumper is drawn at, 0 its finest, 3 its coarsest; none: by its size on the screen.
+    pub level: Option<usize>,
+    pub gate: Option<Doing>,
+    /// The gate's whole ring shown, on a floor; else buried, as the game has it.
+    pub whole: bool,
+    /// The DHD: lit (a key in six and its dome) or dark.
+    pub dhd: Option<bool>,
+    /// The man's feet on the chart, m, and which way he faces, radians.
+    pub man: Option<([f64; 3], f64)>,
+}
+
+impl Posed {
+    pub(crate) fn footing(&self) -> Footing {
+        if self.whole { Footing::Floor } else { Footing::Buried }
+    }
+    /// How high the middle of its gate is over its ground, m.
+    pub fn gate_high(&self) -> f64 {
+        centre_for(self.footing())
+    }
+}
+
+impl Flown {
+    /// The jumper as it is shown: as asked, else as its ramp, its door and its lamps are.
+    pub(crate) fn ship_look(&self, b: &Body) -> Option<Look> {
+        self.posed.and_then(|p| p.ship).or_else(|| self.boarding.as_ref().map(|g| g.look(b)))
+    }
+    /// Its lamps as they are about to be: those overhead, its panels.
+    pub(crate) fn ship_soon(&self) -> Option<([f64; 2], [f64; 2])> {
+        match self.posed.and_then(|p| p.ship) {
+            Some(l) => Some((l.power, l.panels.unwrap_or([l.power[0]; 2]))),
+            None => self.boarding.as_ref().map(crate::boarding::Boarding::soon),
+        }
+    }
+    /// How far it is flown, for its lamps: 1 in flight mode.
+    pub(crate) fn ship_flown(&self, b: &Body) -> f64 {
+        self.posed.and_then(|p| p.ship).map_or(if b.flies { 1.0 } else { 0.0 }, |l| l.drive)
+    }
+    /// The jumper's level of detail drawn now, once it is drawn.
+    pub fn ship_level(&self) -> Option<usize> {
+        self.shipped.as_ref().map(crate::shipped::Shipped::level)
+    }
+    /// How high the land is under the DHD, m over the gate's ground, once read.
+    pub fn dhd_foot(&self) -> Option<f64> {
+        self.gated.as_ref().and_then(|g| g.dhd_high)
+    }
+}
+
+/// The man stood where he is asked to be, `s` seconds on: whether he is.
+pub(crate) fn man_posed(posed: Option<Posed>, person: Option<&mut Personed>, s: f64) -> bool {
+    let (Some((at, facing)), Some(p)) = (posed.and_then(|p| p.man), person) else { return false };
+    let level = |_: f64, _: f64| at[1];
+    p.walk(&Mover::standing(at, facing), &Ground { earth: &level, solids: &[], blocks: &[] }, s);
+    true
+}
+
+/// What the gate and its DHD show, as asked, over what their machine has them show.
+pub(crate) fn gate_posed(posed: Option<Posed>, (shown, dhd): (&mut Doing, Option<&mut Dhded>)) {
+    let Some(p) = posed else { return };
+    if let Some(doing) = p.gate {
+        *shown = doing;
+    }
+    if let (Some(lit), Some(dhd)) = (p.dhd, dhd) {
+        for (k, key) in dhd.look.keys.iter_mut().enumerate() {
+            *key = if lit && k % 6 == 0 { DhdButton::Active } else { DhdButton::Idle };
+        }
+        (dhd.look.dome, dhd.look.dome_next) = (if lit { DomeLight::Lit } else { DomeLight::Dark }, false);
+    }
+}

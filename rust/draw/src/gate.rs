@@ -199,6 +199,12 @@ impl crate::scene::Scene {
             queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
         }
     }
+    /// His flashlight, or the jumper's headlight, on what is round it this frame: its block's numbers in their order (`Torch_`; `sim::torch`).
+    pub fn torch_light(&self, queue: &wgpu::Queue, numbers: &[f32; 20]) {
+        if let Some(buffer) = self.data.buffers.get("torch_") {
+            queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
+        }
+    }
     /// This frame's gate: `Gate::tell`.
     pub fn gate_told(&mut self, queue: &wgpu::Queue, now: Option<(&Told, Cuts)>, seen: bool) {
         self.gate.tell(queue, &self.data, now, seen);

@@ -16,12 +16,12 @@ use super::V3;
 use super::bulkhead::LEAF;
 use super::cabin::{Rooms, cabin};
 use super::mesh::{Level, Mesh, STRIDE, add, dot, mul, sub};
-use super::pods::{Place, Pod, Ways, across, bay, facing, mirrored, pods, put};
+use super::pods::{PARTS, Place, Pod, Ways, across, bay, facing, mirrored, pods, put};
 use super::ramp::{hinge, ramp_at, ramp_down};
 use super::relief::{least, most};
 use super::shape::{Round, SHAPE, Shape, TRAY, section};
 use super::side::flank_of;
-use super::weapons::{WeaponPart, weapon_bay, weapon_moved, weapons, weapons_out};
+use super::weapons::{WeaponPart, weapon_bay, weapon_moved, weapons};
 use super::windshield::{PANE, glass};
 use base::sums::length;
 use measures::{CHEEK_TIP, Hull, SUNK, face_surface};
@@ -187,7 +187,7 @@ fn moved(data: &[f32], at: impl Fn(V3) -> V3, way: impl Fn(V3) -> V3) -> Vec<f32
     out
 }
 /// Where one of its pods' parts is, so much of the way out (`places`: the port pod's, `Ways::places`).
-pub fn pod_at(pod: &Pod, places: &[Place; 11]) -> Place {
+pub fn pod_at(pod: &Pod, places: &[Place; PARTS]) -> Place {
     let place = places[pod.part as usize];
     if pod.side > 0.0 { place } else { across(&place) }
 }
@@ -198,8 +198,7 @@ fn pods_at(parts: &[Pod], ways: &Ways, out: f64) -> Vec<f32> {
 }
 /// Its weapon bays' moving parts in one, so much of the way out.
 fn weapons_at(parts: &[WeaponPart], out: f64) -> Vec<f32> {
-    let reach = weapons_out();
-    parts.iter().flat_map(|w| moved(&w.data, |p| add(p, weapon_moved(reach, w.part, w.side, out)), |n| n)).collect()
+    parts.iter().flat_map(|w| moved(&w.data, |p| add(p, weapon_moved(w.part, w.side, out)), |n| n)).collect()
 }
 /// Some of its parts in one (today's `inOne` of a ship with only these): what never moves, a ramp turned down so far (radians), pods' parts so
 /// much of the way out, weapon bays' so much of the way out, leaves of the door so far open.

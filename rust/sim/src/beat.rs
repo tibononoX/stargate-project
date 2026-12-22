@@ -28,7 +28,7 @@ impl Beats {
 /// What is asked in a beat, whoever asks (keys, a pad, a file). Of a free eye: to the right, up and ahead, each from -1 to 1; faster; how fast
 /// it flies, a share of its height a second. Which way the eye looks, radians. On foot: a way to go as he faces (to his right, back), his
 /// pace (0 walking, 1 running, 2 sprinting), a jump, a crouch. Sat in the jumper: each way of its flight (`binds::AXES`), its throttle's
-/// setting in flight mode, how one's head is turned from ahead; and what is done this beat (`POWER` ... `LEAVE`).
+/// setting in flight mode, how one's head is turned from ahead; and what is done this beat (`POWER` ... `TORCH`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Asked {
     pub go: [f64; 3],
@@ -58,6 +58,8 @@ pub const USE: u8 = 16;
 pub const LEAVE: u8 = 32;
 /// The next way of seeing on foot (today's V).
 pub const VIEW: u8 = 64;
+/// His flashlight turned on or off (today's T, the player's own key; `torch`).
+pub const TORCH: u8 = 128;
 /// A beat's asks as bytes: so many, the numbers' own bits.
 pub const BYTES: usize = 17 * 8 + 3;
 impl Asked {

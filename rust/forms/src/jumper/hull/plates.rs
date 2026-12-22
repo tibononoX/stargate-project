@@ -128,16 +128,15 @@ fn flanks() -> Vec<SidePlate> {
         &[[6.505, 2.54], [6.025, 2.83], [5.28, 2.83], [5.57, 3.1], [5.14, 3.575], [4.76, 3.575]],
     ]
     .concat();
-    let mut panel = weapon_panel().to_vec();
-    panel.reverse();
+    // (Aft it ends at the weapon bay's panel, which takes all that end of the plate.)
+    let panel = weapon_panel();
     let lower = [
-        &[[4.75, 2.73]][..],
+        &[panel[2]][..],
         &NOSE_CHANNEL,
         &[[9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9]],
         &NOSE_SLOT_END,
         &[[9.9, 1.84], [9.9, 1.3], [5.22, 1.3]],
-        &panel,
-        &[[5.2, 2.46]],
+        &[panel[4], panel[3]],
     ]
     .concat();
     vec![

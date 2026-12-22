@@ -32,6 +32,10 @@ pub struct Viewed {
     later: f64,
     /// Its rivers drawn as lines over every step.
     pub rivers: bool,
+    /// The level its near pictures are held at (none: as near as it is).
+    pub held: Option<u32>,
+    /// How much of its near picture is land, shallows, shelves and deeper, a level each (`Step::Coast`).
+    pub shares: Vec<[f64; 4]>,
     /// The world its map is of, the world's view's (the Worlds tab opens another), and its map.
     of: Option<world::worlds::Which>,
     pub mapped: Option<Arc<Mapped>>,
@@ -55,6 +59,8 @@ pub struct Viewed {
     near: Option<(near::Asked, TextureHandle)>,
     nearing: Option<Asked<Made>>,
     tiles: near::Kept,
+    /// Its land's pages for afar as they were last read back from the world's view.
+    pub pages: Option<Arc<super::pages::Pages>>,
     rect: Option<Rect>,
     rests: Option<(Look, Rect, Instant)>,
     /// The way on the map under the pointer.
@@ -69,6 +75,8 @@ impl Default for Viewed {
             when: None,
             later: 0.5,
             rivers: false,
+            held: None,
+            shares: Vec::new(),
             of: None,
             mapped: None,
             own: None,
@@ -86,6 +94,7 @@ impl Default for Viewed {
             near: None,
             nearing: None,
             tiles: HashMap::new(),
+            pages: None,
             rect: None,
             rests: None,
             pointed: None,
@@ -96,7 +105,7 @@ impl Default for Viewed {
 impl Viewed {
     /// Each frame: the world's map taken again once it is another world's (looking at its gate), its step's picture asked for, what came put on
     /// the card; its near picture asked once the view rests.
-    pub fn beat(&mut self, ctx: &egui::Context, pool: &Pool, world: &crate::view::View) {
+    pub fn beat(&mut self, ctx: &egui::Context, pool: &Pool, world: &mut crate::view::View) {
         let which = world.flown.which();
         if self.of != Some(which) {
             let place = world.flown.over.place();
@@ -109,7 +118,9 @@ impl Viewed {
         self.took(ctx);
         let Some(mapped) = self.mapped.clone() else { return };
         let of = self.of_now();
-        if self.step.staged() && self.stages.is_none() {
+        if self.step.paged() {
+            self.paged(pool, (of, mapped.facts.seed), world);
+        } else if self.step.staged() && self.stages.is_none() {
             if self.staging.is_none() {
                 let m = mapped.clone();
                 self.staging = Some(pool.ask(Need::UnderTheFeet, move |_| super::painted::stages(&m)));
@@ -128,12 +139,25 @@ impl Viewed {
         }
         self.ask_near(pool, &mapped);
     }
+    /// A step of its land's pages for afar: read back from the world's view once they are not as they were read, painted once they are.
+    fn paged(&mut self, pool: &Pool, (of, seed): (Of, u32), world: &mut crate::view::View) {
+        world.paged.want(&world.flown.over.land.afar);
+        let Some(got) = world.paged.got.clone() else { return };
+        if self.pages.as_ref().is_none_or(|p| !Arc::ptr_eq(p, &got)) {
+            self.pictures.retain(|(step, _), _| !step.paged());
+            (self.pages, self.near) = (Some(got.clone()), None);
+        }
+        if self.painting.is_none() && !self.pictures.contains_key(&of) {
+            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| super::pages::painted(of.0, seed, &got))));
+        }
+    }
     /// All it made of its map let go of: another map is shown.
     fn fresh(&mut self) {
         (self.covers, self.lines, self.pointed) = (None, None, None);
         (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
         (self.stages, self.staging) = (None, None);
         self.tiles.clear();
+        self.pages = None;
     }
     /// A map made by hand asked for: the world's facts with these numbers (`Tried`), made on the pool, shown once made.
     pub fn try_numbers(&mut self, pool: &Pool, t: Tried) {
@@ -196,6 +220,7 @@ impl Viewed {
             }
             self.tiles.extend(made.tiles);
             let image = egui::ColorImage::from_rgba_unmultiplied(made.size, &made.rgba);
+            self.shares = made.shares;
             self.near = Some((made.asked, ctx.load_texture("planet near", image, TextureOptions::LINEAR)));
             self.nearing = None;
         }
@@ -208,11 +233,17 @@ impl Viewed {
             Some((look, rect, _)) if look == self.look && rect == r => {}
             _ => self.rests = Some((self.look, r, now)),
         }
-        let level = near::level_for(self.look, r, mapped.map.radius_km);
+        let radius = mapped.map.radius_km;
+        let level = self.held.map_or_else(|| near::level_for(self.look, r, radius), |l| l.min(world::tiles::finest(radius)));
         let rested = self.rests.is_some_and(|(.., since)| now - since >= RESTS);
-        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, rivers: self.rivers };
+        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, wanted: level, rivers: self.rivers };
         let shown = self.near.as_ref().is_some_and(|(a, _)| *a == near::Asked { level: a.level, ..asked });
         if !rested || level == 0 || !self.step.finer() || shown || self.nearing.is_some() {
+            return;
+        }
+        if let Some(pages) = self.pages.clone().filter(|_| self.step.paged()) {
+            let seed = mapped.facts.seed;
+            self.nearing = Some(pool.ask(Need::UnderTheFeet, move |_| super::pages::near(asked, seed, &pages)));
             return;
         }
         let (m, kept) = (mapped.clone(), self.tiles.clone());
@@ -236,7 +267,14 @@ impl Viewed {
     /// What is told of the place under the pointer (`super::told`).
     pub fn told(&self) -> Option<Vec<(String, String)>> {
         let (mapped, covers, d) = (self.mapped.as_ref()?, self.covers.as_ref()?, self.pointed?);
-        Some(super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref())))
+        let mut lines = super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref()));
+        if let Some(pages) = self.pages.as_ref().filter(|_| self.step.paged()) {
+            lines.splice(2..2, super::pages::told(pages, d, mapped.map.radius_km));
+        }
+        if self.step.levelled() {
+            lines.splice(2..2, super::levels::told(mapped, &self.tiles, d));
+        }
+        Some(lines)
     }
     /// The middle looked at taken back to its gate.
     pub fn home(&mut self) {
@@ -266,7 +304,10 @@ impl Viewed {
             None => drop(p.text(r.center(), Align2::CENTER_CENTER, "PAINTING THE PLANET…", look::titled(0.9), look::SECOND)),
         }
         // (Its near picture, while the view is as it was made for.)
-        let near = self.near.as_ref().filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment());
+        let near = self
+            .near
+            .as_ref()
+            .filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment() && self.held.is_none_or(|l| a.wanted == l));
         if let Some((_, t)) = near {
             p.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
         }

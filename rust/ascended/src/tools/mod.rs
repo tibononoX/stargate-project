@@ -1,3 +1,4 @@
 //! The Tools group's tabs: programs of their own docked as tabs through their doors (docs/ascended-editor-plan/03-tabs.md §5).
 pub mod frames;
+pub mod models;
 pub mod planet;

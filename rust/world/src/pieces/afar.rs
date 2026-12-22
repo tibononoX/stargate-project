@@ -9,8 +9,7 @@ use crate::map::ways::{V3, dot, face_point, face_way, long, unit, way_face};
 use crate::tiles::{TILE, TileKey, finest, level_size};
 use crate::worlds::{Placed, Squares};
 
-/// Points along a page's side; pages held (some 67 MB on the card with their half sizes: four bytes a point for what it reflects and how much of it is
-/// water, two for its woods).
+/// Points along a page's side; pages held (some 134 MB on the card with their half sizes: twelve bytes a point, fromHigh.wgsl `Page_`).
 pub const SIDE: u32 = 128;
 pub const PAGES: usize = 512;
 /// Its levels, each with its pages along a face of the cube: a square of the map's first level; one of its second; a quarter of one of those; a
@@ -75,6 +74,19 @@ impl Leaf {
     pub fn reads(self) -> u32 {
         SIDE * SIDE * READS[self.level as usize].pow(2)
     }
+}
+
+/// The finest page a table (`Afar::table`) has there, `d` a way of any length on the map's frame: its place, which page (from 0), where in it (across,
+/// down: 0 to 1).
+pub fn there(table: &[u32], d: V3) -> Option<(Leaf, usize, [f64; 2])> {
+    let (face, s, t) = way_face(d);
+    (0..ACROSS.len()).rev().find_map(|l| {
+        let [x, y] = [s, t].map(|v| v * f64::from(ACROSS[l]));
+        let [i, j] = [x, y].map(|v| (v as u32).min(ACROSS[l] - 1) as u16);
+        let leaf = Leaf { level: l as u8, face: face as u8, i, j };
+        let page = table[leaf.index()].checked_sub(1)?;
+        Some((leaf, page as usize, [x - f64::from(i), y - f64::from(j)]))
+    })
 }
 
 /// A page baked this beat, or some of its rows: into which of them, of what; its first row and the one past its last; whether it is whole with them.
@@ -407,6 +419,19 @@ fn round_of(key: TileKey, mut put: impl FnMut(TileKey)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The finest page of a place found back by a way in it, and where in it; a coarser one where the finer is not made; none where none is.
+    #[test]
+    fn a_place_s_finest_page_is_found() {
+        let mut table = vec![0; TABLE];
+        let (coarse, fine) = (Leaf { level: 0, face: 4, i: 2, j: 3 }, Leaf { level: 3, face: 4, i: 40, j: 50 });
+        (table[coarse.index()], table[fine.index()]) = (7, 9);
+        let (leaf, page, [x, y]) = there(&table, face_way(4, 40.25 / 96.0, 50.75 / 96.0)).expect("its finest");
+        assert!(leaf == fine && page == 8 && (x - 0.25).abs() < 1e-9 && (y - 0.75).abs() < 1e-9, "{leaf:?} {page} {x} {y}");
+        let (leaf, page, _) = there(&table, face_way(4, 41.5 / 96.0, 50.5 / 96.0)).expect("its coarser");
+        assert!(leaf == coarse && page == 6);
+        assert!(there(&table, face_way(4, 0.1, 0.1)).is_none() && there(&table, face_way(1, 0.42, 0.52)).is_none());
+    }
 
     #[test]
     fn each_place_has_its_own_row() {

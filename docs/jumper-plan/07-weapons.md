@@ -1,5 +1,20 @@
 # Its weapon bays (`src/tuner/ships/weapons.ts`, 2026-12-13)
 
+## In the Rust game, since 2026-12-22
+
+Asked by the owner with pictures of the show and of its drone: "focus mostly on the pods arms and the weapon bay", "Wepon#s bay is suppose to have 3 of these
+drones on each sides", "Drastically lower the number of bars holding the drones, and make the more coherent in their shape and structure". It is in
+`rust/forms/src/jumper/weapons.rs` and `weapons/`; the rest of this page is the web game's.
+
+- **The panel**: the whole aft end of the lower fore plate, up to the channel over it (2.73 m round, where it stopped at 2.42). Its front edge slants, so it slips
+  3.5 cm aft first, clear of the plate, then goes straight out, 0.5 m.
+- **The drones** (`drone.rs`): three a side, one over another along the panel's curve: a yellow veined bulb under a cowl that runs back in five points, a dark neck
+  in teal leaves, ten ringed arms drawn together aft; 53 cm long.
+- **The rack** (`rack.rs`): two frames alike, one under the drones' necks, one under their bulbs: a post on the arm's inner end, three level bars to the panel, a
+  cradle on each; a rail at the posts' feet and one at their heads. Ten members a side.
+- **Checked** by `rust/forms/tests/jumper_ways.rs`: on its way it goes through neither the hull nor a pod, shut or out.
+- **Not done**: nothing in the Rust game opens the bay yet: no key asks for it (`Look::weapons` is 0 in `rust/desk/src/jumpered.rs`). The drones never leave.
+
 ## What the owner asked
 
 - "The green area needs a cutout, like the pods, because it'll hold the weapon bay of the jumper (it can deploy and retract too, like the pods, independently,

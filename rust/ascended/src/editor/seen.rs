@@ -12,7 +12,7 @@ pub struct Seen {
 }
 
 /// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 4] = [FLYING, ON_FOOT, ROUND, PLANET];
+pub const HINTED: [&[Key]; 5] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -26,6 +26,13 @@ pub const ROUND: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Move over the ground" },
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
     Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
+];
+/// The Model Viewer's, round a model alone.
+const MODEL: &[Key] = &[
+    Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Slide" },
 ];
 /// The Planet Viewer's planet's.
 const PLANET: &[Key] = &[Key { key: "Left mouse", verb: Verb::Hold, does: "Turn it round" }, Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" }];
@@ -44,7 +51,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's, and the Nature Viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
@@ -69,7 +76,7 @@ impl Tab for Seen {
             Key {
                 key: "Left mouse",
                 verb: Verb::Hold,
-                does: "The Nature Viewer's view: held, the mouse turns round its trees; the right held, moves over the ground as W A S D; the wheel nearer",
+                does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
             },
         ],
     };
@@ -91,7 +98,7 @@ impl Tab for Seen {
         host.views.follow();
         let lit = host.views.lit;
         for v in host.views.each() {
-            lit.told(v);
+            v.lit.unwrap_or(lit).told(v);
         }
         // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
         if host.views.shown == crate::views::Shown::Planet {
@@ -104,7 +111,7 @@ impl Tab for Seen {
                 return;
             }
         }
-        let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
+        let making = host.views.making();
         let loading = host.views.loading();
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
@@ -126,7 +133,7 @@ impl Tab for Seen {
             ui.ctx().request_repaint();
         }
         let keys = if view.orbits() {
-            ROUND
+            if view.orbit.as_ref().is_some_and(|o| o.alone.is_some()) { MODEL } else { ROUND }
         } else if view.flown.walks || view.flown.seated {
             ON_FOOT
         } else {

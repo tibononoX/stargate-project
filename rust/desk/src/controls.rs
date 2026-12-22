@@ -1,8 +1,8 @@
 //! What the window holds (keys, the mouse) made into what a beat is asked, through the player's binds (`sim::binds`): on foot, in the
 //! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
 //! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
-use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, USE, VIEW};
-use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Throttle, flight_of, held_of, look_of, recentred, stick_moved, walk_curved};
+use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, TORCH, USE, VIEW};
+use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Press, Throttle, flight_of, held_of, look_of, recentred, stick_moved, walk_curved};
 use sim::foot::{Pace, STILL};
 use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
 use world::moment::{At, LOOKS};
@@ -11,8 +11,8 @@ use crate::flown::Hands;
 
 /// How far a pixel of the mouse turns one's head in free view, radians (today's `LOOKS`).
 const HEAD: f64 = 0.0035;
-/// What uses what one stands by, and the next way of seeing: today's own keys, till the player binds others.
-const OWN: [Key; 2] = [Key::of("KeyF"), Key::of("KeyV")];
+/// What uses what one stands by, the next way of seeing, his flashlight: today's own keys, till the player binds others.
+const OWN: [Key; 3] = [Key::of("KeyF"), Key::of("KeyV"), Key::of("KeyT")];
 /// What the window holds: the keys down; how far the mouse moved since it was last asked, px; whether its button is held (it turns a free
 /// eye and one on foot only then), and its right one; how wide the window is, px, and the tangent of half its view.
 #[derive(Clone, Debug, Default)]
@@ -39,8 +39,8 @@ pub struct Seen {
 }
 pub struct Controls {
     pub binds: Binds,
-    /// The use key, the view key.
-    pub own: [Key; 2],
+    /// The use key, the view key, the flashlight's.
+    pub own: [Key; 3],
     /// How fast the mouse turns one's head and the eye, beside the game's own (1).
     pub speed: f64,
     /// Looking round: the mouse's up and down turned, the arrows' and the right stick's speeds and curves, the left stick's.
@@ -56,12 +56,13 @@ pub struct Controls {
     zoom: f64,
     reversed: bool,
     reversed_was: bool,
-    /// Whether the view key was down a beat ago.
+    /// Whether the view key was down a beat ago; the flashlight's.
     viewed: bool,
+    torched: bool,
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false }
     }
 }
 impl Controls {
@@ -81,6 +82,10 @@ impl Controls {
         let views = held.keys.contains(&self.own[1]);
         let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
         self.viewed = views;
+        // (His flashlight anywhere; at the jumper's controls, its key the headlight's where they share it, not his flashlight's too, as today's.)
+        let torch = held.keys.contains(&self.own[2]) && !(pilots && b[binds::LIGHTS].contains(&Press::Key(self.own[2])));
+        does |= if torch && !self.torched { TORCH } else { 0 };
+        self.torched = torch;
         debug_assert_eq!([POWER, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
         let reverses = pilots && held_of(&b[binds::REVERSE], &now);
         self.reversed ^= reverses && !self.reversed_was;
@@ -243,5 +248,23 @@ mod tests {
         let a = c.read(&held, [100.0, -40.0], pilot, &at, (&hands, 1.0), 0.1);
         assert_eq!(a.head, [0.0; 2], "the pilot's head ahead without its key");
         assert!(c.stick != [0.0; 2], "the mouse its stick");
+    }
+    /// His flashlight's key (T at first) turns it on or off anywhere, once a press; at the jumper's controls, where its headlight has the same key,
+    /// that key is the headlight's alone, as today's; the headlight bound to another, his flashlight's there too; in another seat, his always.
+    #[test]
+    fn the_flashlight_s_key_and_the_headlight_s() {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let hands = Hands { go: [0.0; 3], fast: 1.0 };
+        let (t, none) = (Held { keys: vec![Key::of("KeyT")], wide: (1000, 1.0), ..Held::default() }, Held { wide: (1000, 1.0), ..Held::default() });
+        let does = |c: &mut Controls, h: &Held, seen: Seen| c.read(h, [0.0; 2], seen, &at, (&hands, 1.0), 0.01).does & (TORCH | LIGHTS);
+        let walks = Seen { walks: true, ..Seen::default() };
+        let mut c = Controls::default();
+        assert_eq!([does(&mut c, &t, walks), does(&mut c, &t, walks), does(&mut c, &none, walks), does(&mut c, &t, walks)], [TORCH, 0, 0, TORCH], "once a press");
+        let pilot = Seen { walks: true, seated: true, pilots: true, on: true, flies: false };
+        assert_eq!(does(&mut Controls::default(), &t, pilot), LIGHTS, "at the controls, the headlight's");
+        let mut c = Controls::default();
+        c.binds.buttons[binds::LIGHTS] = vec![Press::Key(Key::of("KeyL"))];
+        assert_eq!(does(&mut c, &t, pilot), TORCH, "the headlight on another key");
+        assert_eq!(does(&mut Controls::default(), &t, Seen { pilots: false, ..pilot }), TORCH, "in another seat");
     }
 }

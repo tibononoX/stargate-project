@@ -3,14 +3,14 @@
 use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning};
 
 /// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
-pub const OWN: [&str; 4] = ["Use", "Change the view", "Star map", "Address book"];
+pub const OWN: [&str; 5] = ["Use", "Change the view", "Star map", "Address book", "Flashlight"];
 /// Their keys at first: today's game's.
-pub const OWN_KEYS: [&str; 4] = ["KeyF", "KeyV", "KeyM", "KeyH"];
+pub const OWN_KEYS: [&str; 5] = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyT"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Controls {
     pub binds: Binds,
-    pub own: [Key; 4],
+    pub own: [Key; 5],
     /// How fast the mouse turns one's head, beside the game's own (1).
     pub look: f32,
     /// Looking round with the arrows and the sticks, and the mouse's up and down.
