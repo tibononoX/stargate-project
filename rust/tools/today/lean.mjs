@@ -162,6 +162,14 @@ const HIGH = [
   // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: fromHigh.wgsl farGround.)
   ['  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);\n',
    '  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n'],
+  // (Its tracts: the jungle's rule told where it is, bamboo.wgsl.)
+  ['jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets)', 'jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q)'],
+  // (A bamboo's culms, the plant maker's slice 3: painted by culms.wgsl, near and in their pictures.)
+  ['fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n',
+   'fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 59) {\n    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);\n  }\n  if (mat == 56 && tr.u_barkC.w < 0.0) {\n    return culmTwig(at, tr.u_bark);\n  }\n'],
+  ['fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n',
+   'fn paintedFlora_bake(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: ptr<function, vec3f>, foliage: ptr<function, f32>, k: f32, is: i32) -> vec3f {\n  *foliage = 0.0;\n  if (mat == 59) {\n    return culmPaint(uv, at, colour, tr.u_bark, tr.u_barkA, tr.u_barkB, tr.u_barkC, n);\n  }\n  if (mat == 56 && tr.u_barkC.w < 0.0) {\n    return culmTwig(at, tr.u_bark);\n  }\n'],
+  ['//! uses: afar, bound, dhd, horizon, made/air, made/airNear, made/blocks,', '//! uses: afar, bound, culms, dhd, horizon, made/air, made/airNear, made/blocks,'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)

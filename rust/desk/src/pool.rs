@@ -29,6 +29,9 @@ pub struct Model {
     pub top: f64,
     pub squash: [f64; 3],
     pub foot: f64,
+    /// Where it stands on its ground, each foot's x, z and radius in its own frame, m: a bamboo's clump, each culm of a grove; none: its one trunk
+    /// (`foot`), at its middle.
+    pub feet: Vec<[f64; 3]>,
     /// Its leaves' box: its middle and half its size each way (none of it finite, it has none).
     pub crown: [f64; 3],
     pub crown_size: [f64; 3],
@@ -179,7 +182,7 @@ impl Grown {
                     let numbers = numbers_of(&p);
                     scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
                     let (centre, radius, crown, crown_size, end, perch) = (p.centre, p.radius, p.crown, p.crown_size, p.end, p.perch);
-                    self.models[which] = Some(Model { centre, radius, lies: end.is_some(), end, perch, top: p.top, squash: p.squash, foot: p.foot, crown, crown_size, numbers });
+                    self.models[which] = Some(Model { centre, radius, lies: end.is_some(), end, perch, top: p.top, squash: p.squash, foot: p.foot, feet: p.feet, crown, crown_size, numbers });
                     self.told = None;
                     self.unpictured.push(which);
                 }

@@ -9,6 +9,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 
 - `draw/src/trees.rs`
 - `draw/shaders/trees.wgsl`
+- `draw/shaders/culms.wgsl`
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
 - `draw/shaders/pass/trees_early.wgsl`

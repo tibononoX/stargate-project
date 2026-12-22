@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::bark::BarkSort;
 use crate::bark::{Bark, V3, mix, times};
 use crate::builds::{Conifer, Forked, Frond, Plume, Spire, Tuft};
+use crate::flora::culms::Culms;
 use crate::flora::ribbed::Ribbed;
 use crate::leaf::{Leaf, LeafPlace};
 use crate::pigment::{Colours, green_of};
@@ -27,6 +28,8 @@ pub enum Sort {
     Forked,
     /// A column cactus, ribbed (`flora::ribbed`).
     Ribbed,
+    /// A bamboo, culms from one foot (`flora::culms`).
+    Culms,
 }
 /// And, of a broad one, how it is (none said: its seed's); so many times as tall as its climate's own.
 #[derive(Clone, Copy, Debug)]
@@ -80,6 +83,8 @@ pub enum Form {
     Palm,
     Fern,
     Forked,
+    /// Many stems from one foot, or a grove of single ones: a bamboo's.
+    Clump,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -145,7 +150,7 @@ impl Genes {
     }
 }
 /// How its trees are built: a crown grown bud by bud, a straight stem in rings of boughs, a tuft of leaves on a stem or on each of its forks; or a column
-/// cactus, laid out and meshed by its own maker, nothing grown (`flora::ribbed`).
+/// cactus, or a bamboo, laid out and meshed by its own maker, nothing grown (`flora::ribbed`, `flora::culms`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "as", rename_all = "lowercase")]
 pub enum Build {
@@ -153,6 +158,7 @@ pub enum Build {
     Spire { spire: Spire },
     Plume { plume: Plume, forked: Forked },
     Ribbed { ribbed: Ribbed },
+    Culms { culms: Culms },
 }
 /// What its trees are made of: whether never bare; its bark; its leaves' two tones, its twigs' colour; its leaf; its fronds, in place of any other leaf.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -259,6 +265,9 @@ pub fn species_of(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want) -> Specie
 pub fn whole_of(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want) -> Whole {
     if want.sort == Sort::Ribbed {
         return crate::flora::ribbed::whole(seed, p, w, want, None);
+    }
+    if want.sort == Sort::Culms {
+        return crate::flora::culms::whole(seed, p, w, want, None);
     }
     let mut r = Stream::new(seed, 12);
     let [led, fine, droop, bold, spread, _, _, hue]: [f64; 8] = std::array::from_fn(|_| r.share());

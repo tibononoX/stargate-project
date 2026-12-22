@@ -35,12 +35,14 @@ pub struct Tree {
     pub barks: [f64; 12],
 }
 /// A tree and what became of it: how many tries it took; how high it stands, m; how thick its trunk is at its foot (its radius, m: its first joint's,
-/// roots aside); where a young tree may grow on it, a dead one broken or fallen; the far end of what lies of it.
+/// roots aside); `feet`: each post that stops a walker, x, z and its radius, m, where that is not its one trunk at its middle (a bamboo's clump, each culm of
+/// a grove; empty for every other); where a young tree may grow on it, a dead one broken or fallen; the far end of what lies of it.
 pub struct Made {
     pub tree: Tree,
     pub tries: u32,
     pub tall: f64,
     pub foot: f64,
+    pub feet: Vec<[f64; 3]>,
     pub perch: Option<V3>,
     pub end: Option<V3>,
 }
@@ -48,16 +50,18 @@ pub struct Made {
 pub fn made(species: &Whole, tree: u32, age: Age) -> Made {
     made_in(species, tree, age, 0.0)
 }
-/// The same on a world of so much gravity (g), as the game makes it: its boughs sag (`grow::sag`); none at 0, as today's. A column cactus is its own
-/// maker's, nothing grown (`flora::ribbed`).
+/// The same on a world of so much gravity (g), as the game makes it: its boughs sag (`grow::sag`); none at 0, as today's. A column cactus, a bamboo
+/// is its own maker's, nothing grown (`flora::ribbed`, `flora::culms`).
 pub fn made_in(species: &Whole, tree: u32, age: Age, gravity: f64) -> Made {
-    if let Build::Ribbed { ribbed } = species.build {
-        return crate::flora::ribbed::made(species, &ribbed, tree, age);
+    match species.build {
+        Build::Ribbed { ribbed } => return crate::flora::ribbed::made(species, &ribbed, tree, age),
+        Build::Culms { culms } => return crate::flora::culms::made(species, &culms, tree, age),
+        _ => {}
     }
     let g = grown_in(species, tree, age, gravity);
     let salt = f64::from(species.seed) * 31.0 + f64::from(tree);
     let t = &g.tree;
-    Made { tree: tree_from(t, &species.at(age).matter, salt, age), tries: g.tries, tall: t.top, foot: t.joints[0].r, perch: t.perch, end: t.end }
+    Made { tree: tree_from(t, &species.at(age).matter, salt, age), tries: g.tries, tall: t.top, foot: t.joints[0].r, feet: Vec::new(), perch: t.perch, end: t.end }
 }
 
 /// Its roots, flaring into the ground; a fallen one's torn out with it, more of them, broken short, round its upturned foot, never thinner than `least`.

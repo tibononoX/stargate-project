@@ -2,6 +2,7 @@
 //! makes them (the flora's makers, `trees/make.ts`, moved line for line: the forest's own trees are grown another way, `grow`). A plant is made twice,
 //! in full and at its middle level, from the same draws. Held to today's to the last place: `tests/plants.rs`.
 pub mod cacti;
+pub mod culms;
 pub mod kinds;
 pub mod makers;
 pub mod more;

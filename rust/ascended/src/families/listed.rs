@@ -32,6 +32,7 @@ pub fn about(w: &Whole) -> String {
         Form::Palm => "a palm",
         Form::Fern => "a tree fern",
         Form::Forked => "forked, tufts of swords",
+        Form::Clump => "a clump of culms",
     };
     let g = &w.genes;
     let mut s = form.to_string();
