@@ -313,6 +313,12 @@ impl Scene {
     pub fn picture(&self) -> &wgpu::Texture {
         &self.pictures.view
     }
+    /// The depth of the last frame drawn (its depth alone: so near over how far ahead, piece.wgsl `placed`), and how the window's places are
+    /// seen by it (`packet::eye::way`, as the sky's passes read it, before it is seen a hair aside): for a viewer laying something over the
+    /// view by where each place of it is (the Ascended Editor's Nature Viewer, its view bounded to a patch).
+    pub fn seen_deep(&self) -> Option<(&wgpu::TextureView, [f32; 12])> {
+        Some((&self.pictures.deep, self.aside.standing?.way))
+    }
 
     /// Seen from there on: the pieces, what they are lit and coloured by as the eye's place changes it, the sky's ways.
     pub fn look(&mut self, queue: &wgpu::Queue, p: &Packet) {

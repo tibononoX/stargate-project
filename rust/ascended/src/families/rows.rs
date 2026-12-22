@@ -1,0 +1,197 @@
+//! The Nature Viewer's rows, one look for its trees' page and its grass's (the owner, 2026-12-22: "make use of drop down, spread the space
+//! better, improve readability"; UI_STYLE, "Panel": a heading, then rows parted by faint lines): a row's name in a column of its own at the
+//! left, what it is beside it; a choice among many a dropdown; a number its name, its bar and its figure on one line; the game's names in
+//! plain words.
+use egui::{Align, Layout, RichText, Ui, vec2};
+use ui::look;
+
+/// The share of a row its name takes; narrower than so many units, its name over what it is.
+const NAME: f32 = 0.36;
+const NARROW: f32 = 22.0;
+/// A number's figure, at the right of its bar, units.
+const FIGURE: f32 = 4.2;
+
+/// How wide the viewer's patch is across (`View::reach`, its half): the world's trees in it alone, its land a little wider (`bounded::ground`),
+/// past it a plain backdrop. The owner, 2026-12-22: "make the patch larger too, at least 2/3 times larger" (than 250 m across, all cut there).
+pub const REACHES: [(&str, Option<f64>); 7] = [
+    ("80 m across", Some(40.0)),
+    ("160 m across", Some(80.0)),
+    ("250 m across", Some(125.0)),
+    ("500 m across", Some(250.0)),
+    ("750 m across", Some(375.0)),
+    ("1 km across", Some(500.0)),
+    ("The whole world, to its horizon", None),
+];
+
+/// A name of the game's (`OldLava`, `OneSided`) in plain words: "Old lava", "One sided".
+pub fn words(name: &str) -> String {
+    let mut out = String::new();
+    for (k, c) in name.chars().enumerate() {
+        if k > 0 && c.is_uppercase() && !out.ends_with(' ') {
+            out.push(' ');
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A row: its name at the left, `inside` beside it (under it, in a narrow column), a faint line under it.
+fn row(ui: &mut Ui, name: &str, top: bool, inside: impl FnOnce(&mut Ui)) {
+    let w = ui.available_width();
+    ui.add_space(0.15 * look::UNIT);
+    if w < NARROW * look::UNIT {
+        ui.add(egui::Label::new(RichText::new(name).font(look::read(0.85)).color(look::SECOND)).wrap());
+        ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(w);
+            inside(ui);
+        });
+    } else {
+        laid(ui, (name, w, top), inside);
+    }
+    ui.add_space(0.15 * look::UNIT);
+    let (left, y) = (ui.min_rect().left(), ui.cursor().top() - 0.5 * ui.spacing().item_spacing.y);
+    ui.painter().hline(left..=left + w, y, egui::Stroke::new(1.0, look::faded(look::LINE, 0.22)));
+}
+
+/// A row's name in its column, what it is in the next.
+fn laid(ui: &mut Ui, (name, w, top): (&str, f32, bool), inside: impl FnOnce(&mut Ui)) {
+    let layout = Layout::left_to_right(if top { Align::Min } else { Align::Center });
+    ui.allocate_ui_with_layout(vec2(w, 0.0), layout, |ui| {
+        ui.allocate_ui_with_layout(vec2(w * NAME, 1.7 * look::UNIT), Layout::left_to_right(Align::Center), |ui| {
+            ui.set_width(w * NAME - 0.4 * look::UNIT);
+            ui.add(egui::Label::new(RichText::new(name).font(look::read(0.9)).color(look::SECOND)).wrap());
+        });
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(ui.available_width());
+            inside(ui);
+        });
+    });
+}
+
+/// What is known, in a row: its name, its words (one line each, wrapped if long), in `colour`.
+pub fn fact(ui: &mut Ui, name: &str, value: &str, colour: egui::Color32) {
+    row(ui, name, true, |ui| {
+        ui.add_space(0.2 * look::UNIT);
+        ui.add(egui::Label::new(RichText::new(value).font(look::strong(0.95)).color(colour)).wrap());
+    });
+}
+
+/// One of many, by a dropdown, in a row: its name, the dropdown, its "?". Gives the one picked if it is another.
+pub fn pick(ui: &mut Ui, (id, name): (&str, &str), options: &[String], chosen: usize, help: &str) -> Option<usize> {
+    let mut to = None;
+    row(ui, name, false, |ui| {
+        // (Its "?" first, at the right; the dropdown as wide as is left, its words cut short if they are longer.)
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            look::help(ui, help);
+            let shown = options.get(chosen).map_or("–", String::as_str);
+            let combo = egui::ComboBox::from_id_salt(id).selected_text(shown).truncate().width(ui.available_width()).height(24.0 * look::UNIT);
+            combo.show_ui(ui, |ui| {
+                for (k, o) in options.iter().enumerate() {
+                    if ui.selectable_label(k == chosen, o).clicked() && k != chosen {
+                        to = Some(k);
+                    }
+                }
+            });
+        });
+    });
+    to
+}
+
+/// A row with ‹ ›: its name, what it shows, its "?". Gives -1 or 1 when stepped.
+pub fn stepped(ui: &mut Ui, name: &str, shown: &str, help: &str) -> Option<isize> {
+    let mut by = None;
+    row(ui, name, false, |ui| {
+        ui.horizontal(|ui| {
+            if look::button(ui, "‹", true, false).clicked() {
+                by = Some(-1);
+            }
+            ui.label(RichText::new(shown).font(look::strong(0.95)).color(look::CYAN));
+            if look::button(ui, "›", true, false).clicked() {
+                by = Some(1);
+            }
+            look::help(ui, help);
+        });
+    });
+    by
+}
+
+/// A number tried by its bar, in a row: its name, the bar (`share` of it), its figure in `colour` (its own told as the figure is pointed at).
+/// Gives the share it is moved to.
+pub fn number(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui::Color32), share: f64) -> Option<f64> {
+    let mut to = None;
+    row(ui, name, false, |ui| {
+        ui.horizontal(|ui| {
+            let wide = (ui.available_width() - FIGURE * look::UNIT).max(look::UNIT);
+            ui.allocate_ui_with_layout(vec2(wide, 1.2 * look::UNIT), Layout::left_to_right(Align::Center), |ui| {
+                ui.set_width(wide);
+                to = crate::editor::light::bar(ui, Some(share));
+            });
+            ui.label(RichText::new(figure).font(look::strong(0.9)).color(colour)).on_hover_text(own);
+        });
+    });
+    to
+}
+
+/// Boxes to tick in a row: each its words and whether it is ticked; with none, what it stands for is not made yet (shown faint, never
+/// ticked). Gives whether one was ticked or unticked.
+pub fn ticks(ui: &mut Ui, name: &str, boxes: &mut [(&str, Option<&mut bool>)], help: &str) -> bool {
+    let mut changed = false;
+    row(ui, name, true, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            for (words, on) in boxes.iter_mut() {
+                changed |= tick(ui, words, on.as_deref_mut());
+            }
+            look::help(ui, help);
+        });
+    });
+    changed
+}
+
+/// A box to tick and its words: filled cyan when ticked; faint while what it stands for is not made yet.
+fn tick(ui: &mut Ui, words: &str, on: Option<&mut bool>) -> bool {
+    let u = look::UNIT;
+    let made = on.is_some();
+    let galley = ui.painter().layout_no_wrap(words.to_string(), look::read(0.9), look::TEXT);
+    let (r, response) = ui.allocate_exact_size(vec2(1.5 * u + galley.size().x + 0.5 * u, 1.6 * u), if made { egui::Sense::click() } else { egui::Sense::hover() });
+    let b = egui::Rect::from_center_size(egui::pos2(r.left() + 0.5 * u, r.center().y), egui::Vec2::splat(0.85 * u));
+    let (p, lit, ticked) = (ui.painter(), made && response.hovered(), on.as_deref().copied().unwrap_or(false));
+    let edge = if lit {
+        look::CYAN
+    } else if made {
+        look::LINE
+    } else {
+        look::faded(look::LINE, 0.4)
+    };
+    p.rect_stroke(b, 0.0, egui::Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    if ticked {
+        p.rect_filled(b.shrink(0.2 * u), 0.0, look::CYAN);
+    }
+    let colour = if !made {
+        look::faded(look::SECOND, 0.55)
+    } else if lit {
+        look::CYAN
+    } else {
+        look::TEXT
+    };
+    p.text(egui::pos2(b.right() + 0.4 * u, r.center().y), egui::Align2::LEFT_CENTER, words, look::read(0.9), colour);
+    if !made {
+        response.on_hover_text("Not made yet: its slice of the plant maker's plan brings it.");
+        return false;
+    }
+    match on {
+        Some(on) if response.clicked() => {
+            *on = !*on;
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Buttons in a row of their own, under a section's heading.
+pub fn buttons(ui: &mut Ui, inside: impl FnOnce(&mut Ui)) {
+    ui.add_space(0.2 * look::UNIT);
+    ui.horizontal_wrapped(inside);
+    ui.add_space(0.1 * look::UNIT);
+}

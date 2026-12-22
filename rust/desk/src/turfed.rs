@@ -50,6 +50,8 @@ fn blades(fine: bool) -> Vec<f32> {
 }
 
 pub struct Turfed {
+    /// None drawn whatever the place (the Ascended Editor's Nature Viewer, its grass's box unticked).
+    pub off: bool,
     turf: Turf,
     patches: HashMap<(i32, i32), [f32; NUMBERS]>,
     chart: Option<Chart>,
@@ -61,7 +63,7 @@ pub struct Turfed {
 impl Turfed {
     pub fn new(p: &Placed) -> Turfed {
         let room = || Vec::with_capacity(512 * NUMBERS);
-        Turfed { turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
+        Turfed { off: false, turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
     }
     /// A beat: `chart`, the grass's own, its patches laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`);
     /// `eye`, where it is on the chart now (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball of the
@@ -79,7 +81,7 @@ impl Turfed {
             l.clear();
         }
         // (None on a world where no plant grows, nor from so high.)
-        if high < HIGH && p.numbers.kit_.y <= 0.5 {
+        if !self.off && high < HIGH && p.numbers.kit_.y <= 0.5 {
             let to = |v: f64| (v / PATCH).floor() as i32;
             for i in to(eye[0] - REACH)..=to(eye[0] + REACH) {
                 for j in to(eye[2] - REACH)..=to(eye[2] + REACH) {

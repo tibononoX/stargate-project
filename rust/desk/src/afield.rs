@@ -124,20 +124,59 @@ pub struct Afield {
     afar: Vec<Stood>,
     /// A clearing among them, on the gate's chart (`Forest::show`): its middle and its reach, m; none drawn there by their pictures.
     pub cleared: Option<([f64; 2], f64)>,
+    /// The patch they are kept to (`Forest::keep_within`): its middle a place of the planet, its reach, m; none drawn past it.
+    pub kept: Option<([f64; 3], f64)>,
+    /// The tiles across that patch's rim, each copied onto the card with its trees within it alone (`TRIMMED`), and their chances; the patch on
+    /// the chart they were trimmed to.
+    trimmed: Vec<(u64, Chances)>,
+    trimmed_to: Option<([f64; 2], f64)>,
 }
+/// A tile's copy trimmed to a patch is kept on the card under its own number and this.
+const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None }
+        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
 /// Trees drawn by their pictures this beat, but those in a clearing (the Ascended Editor's); with none, the game's own path, asking for no memory.
-fn stand_afar(afar: &mut Vec<Stood>, cleared: Option<([f64; 2], f64)>, trees: impl Iterator<Item = Stood>) {
-    match cleared {
-        None => afar.extend(trees),
-        Some(([cx, cz], r)) => afar.extend(trees.filter(|s| (f64::from(s.place[0]) - cx).hypot(f64::from(s.place[2]) - cz) >= r)),
+fn stand_afar(afar: &mut Vec<Stood>, (cleared, kept): (Option<([f64; 2], f64)>, Option<([f64; 2], f64)>), trees: impl Iterator<Item = Stood>) {
+    match (cleared, kept) {
+        (None, None) => afar.extend(trees),
+        _ => afar.extend(trees.filter(|s| {
+            let at = [f64::from(s.place[0]), f64::from(s.place[2])];
+            !cleared.is_some_and(|([cx, cz], r)| (at[0] - cx).hypot(at[1] - cz) < r) && !crate::forest::outside(kept, at)
+        })),
     }
+}
+
+/// Whether a tile (its middle on the chart now, how far round) lies across the rim of the patch its trees are kept to; none, all past it.
+fn across(kept: Option<([f64; 2], f64)>, middle: [f64; 3], radius: f64) -> Option<bool> {
+    let Some(([x, z], r)) = kept else { return Some(false) };
+    let d = (middle[0] - x).hypot(middle[2] - z);
+    (r > 0.0 && d - radius <= r).then_some(d + radius > r)
+}
+/// A tile's copy trimmed to the patch: its number on the card and its chances, made the first time.
+fn trimmed(trimmed: &mut Vec<(u64, Chances)>, h: &There, kept: Option<([f64; 2], f64)>, (device, scene): (&wgpu::Device, &mut Scene)) -> (u64, Chances) {
+    let k = key(h.tile) | TRIMMED;
+    if let Some(t) = trimmed.iter().find(|t| t.0 == k) {
+        return *t;
+    }
+    let made = (k, trim(h, kept, device, scene, k));
+    trimmed.push(made);
+    made
+}
+/// A copy of a tile across the rim of the patch its trees are kept to, put on the card under `key`: its trees within the patch alone, by their
+/// chance as the dots read them (the Ascended Editor's Nature Viewer); and their chances.
+fn trim(h: &There, kept: Option<([f64; 2], f64)>, device: &wgpu::Device, scene: &mut Scene, key: u64) -> Chances {
+    let mut within: Vec<Stood> = h.patches.trees.iter().filter(|s| {
+        let [x, _, z] = h.now([s.place[0], 0.0, s.place[2]].map(f64::from));
+        !crate::forest::outside(kept, [x, z])
+    }).copied().collect();
+    within.sort_unstable_by(|a, b| a.how[2].total_cmp(&b.how[2]));
+    scene.trees.tile_put(device, key, &within, h.moved.map(|m| m as f32));
+    Chances::of(&within)
 }
 
 /// What a beat is told: the world; where the eye is over it (`up`) and on the chart (`eye`); how far trees are drawn, and how far by their pictures, m;
@@ -265,14 +304,13 @@ impl Afield {
                 h.0.stop();
                 h.1 = None;
             }
-            for t in self.there.drain(..) {
-                scene.trees.tile_gone(key(t.tile));
-            }
+            self.let_go(scene, 0);
         }
         self.onto(chart, p.globe.radius);
         if std::mem::take(&mut self.untold) {
             for t in &self.there {
                 scene.trees.tile_moved(&card.queue, key(t.tile), t.moved.map(|m| m as f32));
+                scene.trees.tile_moved(&card.queue, key(t.tile) | TRIMMED, t.moved.map(|m| m as f32));
             }
         }
         for (hand, at) in &mut self.hands {
@@ -319,17 +357,18 @@ impl Afield {
                 busy += 1;
             }
         }
-        while self.there.len() > kept(reach) {
-            let Some(old) = self.there.iter().position(|h| !self.round.contains(&h.tile)) else { break };
-            scene.trees.tile_gone(key(self.there.swap_remove(old).tile));
-        }
+        self.let_go(scene, kept(reach));
         self.shown.clear();
         self.afar.clear();
         nearest.clear();
+        let bound = self.trimmed_to(chart, p.globe.radius, scene);
         for h in self.there.iter().filter(|h| self.round.contains(&h.tile) && sight.shows_under(h.now(h.middle), h.radius, h.top)) {
             let middle = h.now(h.middle);
+            // (Kept to a patch: a tile all past it, none of it; one across its rim, as dots by a copy of it, its trees within alone.)
+            let Some(across) = across(bound, middle, h.radius) else { continue };
             let off = ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - h.radius).max(0.0);
-            self.shown.push((key(h.tile), h.chances.upto(off, zoom)));
+            let (k, chances) = if across { trimmed(&mut self.trimmed, h, bound, (&card.device, scene)) } else { (key(h.tile), h.chances) };
+            self.shown.push((k, chances.upto(off, zoom)));
             if off > pictured {
                 continue;
             }
@@ -338,7 +377,7 @@ impl Afield {
             for k in 0..PATCHES {
                 let [x, y, z, round, top] = p.balls[k];
                 if p.ends[k + 1] > p.ends[k] && sight.shows_under(h.now([x, y, z]), round, top) {
-                    stand_afar(&mut self.afar, self.cleared.filter(|_| chart.at_gate), p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
+                    stand_afar(&mut self.afar, (self.cleared.filter(|_| chart.at_gate), bound), p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
                 }
             }
             if self.afar.len() == before {
@@ -353,6 +392,28 @@ impl Afield {
         }
         scene.trees.tiles_show(&self.shown);
         scene.trees.afar_stand(&card.device, &card.queue, &self.afar);
+    }
+    /// Tiles out of reach let go, till so many are kept (none: all, those in reach too), each with its copy trimmed to a patch.
+    fn let_go(&mut self, scene: &mut Scene, most: usize) {
+        while self.there.len() > most {
+            let Some(old) = self.there.iter().position(|h| most == 0 || !self.round.contains(&h.tile)) else { break };
+            let gone = key(self.there.swap_remove(old).tile);
+            scene.trees.tile_gone(gone);
+            if let Some(k) = self.trimmed.iter().position(|t| t.0 == gone | TRIMMED) {
+                scene.trees.tile_gone(self.trimmed.swap_remove(k).0);
+            }
+        }
+    }
+    /// The patch its trees are kept to, on the chart now; the tiles trimmed to another let go.
+    fn trimmed_to(&mut self, chart: &Chart, radius: f64, scene: &mut Scene) -> Option<([f64; 2], f64)> {
+        let bound = self.kept.map(|(w, r)| (chart.flat(w, radius), r));
+        if bound != self.trimmed_to {
+            for (k, _) in self.trimmed.drain(..) {
+                scene.trees.tile_gone(k);
+            }
+            self.trimmed_to = bound;
+        }
+        bound
     }
     /// Its tiles moved onto the chart now, if it is another (planets of so large a radius, m); the card told at the next beat.
     fn onto(&mut self, chart: &Chart, radius: f64) {

@@ -1,7 +1,8 @@
-//! The Light and layers tab, in A1 the hour and the day where one is (docs/ascended-editor-plan/02-the-program.md §6); its layers and lamp
-//! come in A4.
+//! The Light and layers tab (docs/ascended-editor-plan/02-the-program.md §6): its layers and its lamp come in A4. Its hour and its day were
+//! here till the owner, 2026-12-22, had them on the view ("a draggable day length timebar ... instead of using light & layers tab"):
+//! `editor::day`.
 use egui::{Align2, Sense, Stroke, pos2, vec2};
-use ui::help::{Key, Page, Part, Verb};
+use ui::help::{Key, Page, Verb};
 use ui::look;
 
 use crate::tab::{Group, Host, Tab};
@@ -12,11 +13,8 @@ impl Tab for Light {
     const NAME: &'static str = "Light and layers";
     const GROUP: Group = Group::Editor;
     const HELP: Page = Page {
-        about: "The world lit as the game lights it: its hour and its day, set here.",
-        parts: &[
-            Part { name: "Hour", does: "The hour where one is, 0 to 24, as the game's clock shows it; dragged, the world's clock moves to it." },
-            Part { name: "Day", does: "A day of the world's own sooner or later, the hour kept." },
-        ],
+        about: "The world's layers and its lamp (A4, not built yet). Its hour and its day are set on the view's day bar, under its picture.",
+        parts: &[],
         keys: &[Key { key: "PageUp", verb: Verb::Press, does: "An hour later, in the view; PageDown sooner" }],
     };
 
@@ -24,30 +22,9 @@ impl Tab for Light {
         Light
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        let here = host.views.shown().here();
-        look::heading(ui, "Hour");
-        let hour = here.hour;
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Hour").font(look::read(1.0)).color(look::TEXT));
-            look::help(ui, Light::HELP.part("Hour"));
-        });
-        if let Some(to) = bar(ui, hour.map(|h| h / 24.0)) {
-            host.views.shown().set_hour(to * 24.0);
-        }
-        let told = hour.map_or_else(|| "–".to_string(), |h| format!("{:02}:{:02}", h.floor() as u32 % 24, ((h.fract() * 60.0).floor() as u32).min(59)));
-        ui.label(egui::RichText::new(told).font(look::strong(1.2)).color(look::CYAN));
-        ui.add_space(look::UNIT);
-        look::heading(ui, "Day");
-        ui.horizontal(|ui| {
-            if look::button(ui, "‹ A day sooner", true, false).clicked() {
-                host.views.shown().flown.later(-24.0);
-            }
-            if look::button(ui, "A day later ›", true, false).clicked() {
-                host.views.shown().flown.later(24.0);
-            }
-            look::help(ui, Light::HELP.part("Day"));
-        });
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut Host<'_>) {
+        look::heading(ui, "Layers and the lamp");
+        ui.label(egui::RichText::new("Not built yet (A4). The hour and the day: the bar under the view.").font(look::read(0.9)).color(look::SECOND));
     }
 }
 

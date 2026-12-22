@@ -27,12 +27,16 @@ const SHOT_AFTER: u32 = 600;
 pub struct Opened {
     pub told: desk::told::Told,
     pub root: PathBuf,
+    /// `--state`: the state file (`state::file` if none); a run for `--shot` reads it, never writes it.
+    pub state: PathBuf,
     pub pool: Pool,
     pub reports: Arc<Reports>,
     /// `--shot`: the window's picture written there once the world has settled, then it shuts.
     pub shot: Option<PathBuf>,
     /// `--open`: that world opened in place once the first is shown (the Worlds tab's door, tried), the shot waiting for it.
     pub open: Option<world::worlds::Which>,
+    /// `--size`: the window's first size, pixels (else 1600 x 960 of Windows' own points).
+    pub size: Option<[u32; 2]>,
     /// Wakes the loop with the viewport a repaint was asked for (`outs::redraws`).
     pub proxy: winit::event_loop::EventLoopProxy<egui::ViewportId>,
 }
@@ -102,14 +106,14 @@ fn context(proxy: &winit::event_loop::EventLoopProxy<egui::ViewportId>) -> egui:
 
 impl Program {
     pub fn new(o: Opened) -> Program {
-        let state = crate::state::read(&o.root);
+        let state = crate::state::read(&o.state);
         let ctx = context(&o.proxy);
         Program {
             o,
             window: None,
             screen: None,
             views: None,
-            layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)),
+            layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)).set(state.settings),
             outs: Default::default(),
             main_focused: true,
             ctx,
@@ -128,8 +132,17 @@ impl Program {
         }
     }
 
+    /// The editor's window: our own frame, its first size `--size`'s or 1600 x 960 points, never under 1024 x 640.
+    fn attributes(&self, title: String) -> winit::window::WindowAttributes {
+        let a = Window::default_attributes().with_title(title).with_decorations(false).with_min_inner_size(winit::dpi::LogicalSize::new(1024.0, 640.0));
+        match self.o.size {
+            Some([w, h]) => a.with_inner_size(winit::dpi::PhysicalSize::new(w, h)),
+            None => a.with_inner_size(winit::dpi::LogicalSize::new(1600.0, 960.0)),
+        }
+    }
+
     fn ppp(&self) -> f32 {
-        self.screen.as_ref().map_or(1.0, |s| ui::look::pixels_per_point([s.config.width, s.config.height]))
+        self.window.as_deref().map_or(1.0, scale) * self.layout.settings.interface
     }
 
     /// A lost card: another, the world made again on it, a new egui context, each tab made again from what it keeps.
@@ -160,6 +173,11 @@ impl Program {
             self.lost()?;
         }
         self.synced(events)?;
+        // (The interface's size, once its bar is let go: `settings`.)
+        if self.layout.settings.taken(self.ctx.input(|i| i.pointer.any_down())) {
+            self.window.as_ref().inspect(|w| w.request_redraw());
+        }
+        let interface = self.layout.settings.interface;
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
         // (The Nature Viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
         if views.wanted {
@@ -189,7 +207,7 @@ impl Program {
             _ => return Ok(()),
         };
         let size = [s.config.width, s.config.height];
-        let ppp = ui::look::pixels_per_point(size);
+        let ppp = scale(window) * interface;
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..Default::default() };
         raw.viewport_id = ViewportId::ROOT;
         raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
@@ -265,9 +283,8 @@ impl Program {
     /// A window out's pass: its tab laid out in our frame, drawn on its surface by the painter.
     fn draw_out(&mut self, id: WindowId) -> Result<(), String> {
         let (Some(s), Some(views)) = (&mut self.screen, &mut self.views) else { return Ok(()) };
-        let ppp = ui::look::pixels_per_point([s.config.width, s.config.height]);
         let Some(w) = self.outs.find(id) else { return Ok(()) };
-        let raw = w.input(&s.card.device, ppp, self.start.elapsed().as_secs_f64());
+        let raw = w.input(&s.card.device, scale(&w.window) * self.layout.settings.interface, self.start.elapsed().as_secs_f64());
         let (which, full) = (w.which, w.window.is_maximized());
         let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
         let ctx = self.ctx.clone();
@@ -304,9 +321,9 @@ impl Program {
             let s = m.state();
             self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
         }
-        let ppp = self.ppp();
+        let interface = self.layout.settings.interface;
         let Some(w) = self.outs.find(id) else { return };
-        if w.event(event, (ppp, self.modifiers), &mut self.layout) {
+        if w.event(event, (scale(&w.window) * interface, self.modifiers), &mut self.layout) {
             w.window.request_redraw();
         }
         if let (WindowEvent::Focused(_), Some(vs)) = (event, &mut self.views) {
@@ -339,8 +356,11 @@ impl Program {
     }
 
     fn quit(&mut self) {
+        if self.o.shot.is_some() {
+            return;
+        }
         let (front, kept, dock) = (self.layout.front, self.layout.kept(), Some(self.layout.dock.kept().written()));
-        crate::state::write(&self.o.root, &crate::state::State { front, kept, dock, out: self.layout.out.clone() });
+        crate::state::write(&self.o.state, &crate::state::State { front, kept, dock, out: self.layout.out.clone(), settings: self.layout.settings });
     }
 }
 
@@ -429,13 +449,21 @@ fn counted(shown: &mut (u32, Shown), views: &mut Views, (open, pool): (&mut Opti
 }
 
 /// The edge of our frame the pointer at `at` (pixels) would size the window by: none while it takes the whole screen.
-fn sizing_edge(window: Option<&Window>, s: Option<&Screen>, [x, y]: [f64; 2]) -> Option<ui::chrome::Edge> {
+fn sizing_edge((window, interface): (Option<&Window>, f32), s: Option<&Screen>, [x, y]: [f64; 2]) -> Option<ui::chrome::Edge> {
     let (w, s) = (window?, s?);
     if w.is_maximized() {
         return None;
     }
-    let ppp = ui::look::pixels_per_point([s.config.width, s.config.height]);
+    let ppp = scale(w) * interface;
     ui::chrome::edge((x, y), (f64::from(s.config.width), f64::from(s.config.height)), f64::from(ui::chrome::CUT * ppp))
+}
+
+/// How many pixels a point of the editor is in `window`: Windows' own scale for the screen it is on (one at 100 %), never the window's size,
+/// so that the texts, bars, menus and side tabs keep their size and a larger window gives the view the room (the owner, 2026-12-22: "should
+/// be larger on a 1080p screen than a 2k one ... keep the texts and bars/menus/sidebar the same size"; the game's own, `ui::look::
+/// pixels_per_point`, follows its window's size).
+pub(crate) fn scale(window: &Window) -> f32 {
+    (window.scale_factor() as f32).max(0.5)
 }
 
 /// Our frame's edge, as the window library names it.
@@ -482,17 +510,14 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             return;
         }
         let title = self.o.told.who.as_ref().map_or_else(|| "Ascended Editor".into(), |w| format!("Ascended Editor ({w})"));
-        let made = events
-            .create_window(Window::default_attributes().with_title(title).with_inner_size(winit::dpi::LogicalSize::new(1600.0, 960.0)).with_decorations(false))
-            .map_err(|e| e.to_string())
-            .map(Arc::new)
-            .and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s)))
-            .and_then(|(w, s)| {
+        let made = events.create_window(self.attributes(title)).map_err(|e| e.to_string()).map(Arc::new).and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s))).and_then(
+            |(w, s)| {
                 let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
                 let v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
                 self.o.reports.card(&s.card);
                 Ok((w, s, v))
-            });
+            },
+        );
         match made {
             Ok((w, s, v)) => (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v))),
             Err(e) => {
@@ -553,7 +578,7 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             WindowEvent::Focused(_) => {}
             WindowEvent::CursorMoved { position, .. } => {
                 self.at = Some([position.x, position.y]);
-                self.edge = sizing_edge(self.window.as_deref(), self.screen.as_ref(), [position.x, position.y]);
+                self.edge = sizing_edge((self.window.as_deref(), self.layout.settings.interface), self.screen.as_ref(), [position.x, position.y]);
                 view.pointed(self.at);
                 self.events.push(Event::PointerMoved(pos2(position.x as f32 / ppp, position.y as f32 / ppp)));
             }

@@ -44,6 +44,8 @@ fn onto(lying: &[world::strewn::Lying], p: &Placed, chart: &Chart, into: &mut On
 }
 
 pub struct Lying {
+    /// The patch the world's things are kept to, as its trees are (`Forest::keep_within`): none past it; with no reach, none at all.
+    pub kept: Option<([f64; 3], f64)>,
     big: Strewn,
     small: Strewn,
     /// The hands that make the big things' tiles and the small ones', the tile each is at, and a list's room to give it back: a beat makes none
@@ -86,7 +88,11 @@ fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
         let size = p.mapped.map.size;
-        Lying { big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), parts: Vec::new() }
+        Lying { kept: None, big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: things::balls(), lists: Vec::with_capacity(MOST), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(things::MANY), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(things::MANY))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), parts: Vec::new() }
+    }
+    /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
+    pub fn grass_shown(&mut self, on: bool) {
+        (self.turf.off, self.meadow.off) = (!on, !on);
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -125,6 +131,9 @@ impl Lying {
             let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
             far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, sight, &mut self.shown);
         }
+        if self.kept.is_some_and(|(_, r)| r <= 0.0) {
+            self.shown.clear();
+        }
         scene.far_things.show(&self.shown);
         lap(&mut self.parts, &"what lies: far off");
         // (No farther than the widest of each may still be its model.)
@@ -149,7 +158,8 @@ impl Lying {
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         let laid = laid(&self.placed[0], &self.big, p, chart).chain(laid(&self.placed[1], &self.small, p, chart));
-        for (t, ([x, z], lean)) in laid.filter(|(t, _)| scene.things.has(t.kind)) {
+        let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
+        for (t, ([x, z], lean)) in laid.filter(|(t, (at, _))| scene.things.has(t.kind) && !crate::forest::outside(kept, *at)) {
             let ball = self.balls[t.kind];
             let middle = [x + ball.centre[0] * t.size, t.foot + ball.centre[1] * t.size, z + ball.centre[2] * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
@@ -249,7 +259,8 @@ impl Lying {
     pub fn cast(&mut self, scene: &Scene, p: &Placed, chart: &Chart, (at, reach): ([f64; 3], f64), far: bool) -> (&[Lain], &[Lot]) {
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
-        let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach;
+        let kept = self.kept.map(|(w, r)| (chart.flat(w, p.globe.radius), r));
+        let within = |x: f64, z: f64, reach: f64| (x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]) < reach * reach && !crate::forest::outside(kept, [x, z]);
         for (t, ([x, z], lean)) in laid(&self.placed[0], &self.big, p, chart).filter(|(t, _)| scene.things.has(t.kind) && (!far || 2.0 * self.balls[t.kind].radius * t.size > 0.9)) {
             if within(x, z, reach) {
                 lists.push((t.kind, crate::specked::lain(t, [x, z], lean)));

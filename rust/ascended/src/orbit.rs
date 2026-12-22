@@ -12,7 +12,7 @@ use world::moment::{At, Chart};
 use crate::view::View;
 
 /// As near and as far as it goes, m; as low and as high as it looks down from, radians.
-const FAR: [f64; 2] = [2.0, 400.0];
+const FAR: [f64; 2] = [2.0, 1000.0];
 const LIFT: [f64; 2] = [-0.6, 1.45];
 /// The eye never lower over its own ground, m: one standing.
 const EYE: f64 = 1.6;
@@ -46,12 +46,14 @@ pub struct Orbit {
     reader: Option<GateFoot>,
     /// The ground under the spot, m over the gate's ground, as last read.
     ground: f64,
+    /// How far the spot it looks at is straight ahead of the eye, m, as it was last put (`crate::bounded`).
+    pub ahead: f64,
     last: Instant,
 }
 
 impl Orbit {
     pub fn new(asked: Aim) -> Orbit {
-        Orbit { asked, now: asked, turning: false, held: HashSet::new(), chart: Chart::default(), reader: None, ground: 0.0, last: Instant::now() }
+        Orbit { asked, now: asked, turning: false, held: HashSet::new(), chart: Chart::default(), reader: None, ground: 0.0, ahead: asked.far, last: Instant::now() }
     }
     /// Gone to at once, not followed: a new spot.
     pub fn jump(&mut self, to: Aim) {
@@ -74,6 +76,10 @@ impl Orbit {
             self.chart = Chart::default();
             self.jump(to);
         }
+    }
+    /// Where its spot is, as a place of the planet: its unit way from the middle.
+    pub fn spot_way(&self, radius: f64) -> [f64; 3] {
+        self.chart.way(self.now.at, radius)
     }
     pub fn turn(&mut self, [x, y]: [f64; 2]) {
         self.asked.round -= x * TURN;
@@ -141,6 +147,7 @@ impl Orbit {
             y = under + EYE;
             pitch = (y - middle[1]).atan2(lc * n.far);
         }
+        self.ahead = (lc * n.far).hypot(y - middle[1]);
         let eye = chart.way([x, z], radius);
         flown.at = At::on_chart(&chart, [x, z], y, toward(&flown.over.under.chart, eye, chart.way(n.at, radius)), pitch, radius);
     }

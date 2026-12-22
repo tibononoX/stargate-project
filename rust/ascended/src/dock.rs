@@ -73,6 +73,8 @@ impl Kept {
 
 pub struct Dock {
     tree: Tree<Which>,
+    /// Its size at the last frame, points: a change goes to the View alone (`held`).
+    size: Option<egui::Vec2>,
 }
 
 impl Dock {
@@ -81,7 +83,7 @@ impl Dock {
         let kept = kept.and_then(Kept::read).filter(Kept::whole).unwrap_or_else(Kept::first);
         let mut tiles = Tiles::default();
         let root = laid(&mut tiles, &kept);
-        Dock { tree: Tree::new(Id::unique("ascended-dock"), root, tiles) }
+        Dock { tree: Tree::new(Id::unique("ascended-dock"), root, tiles), size: None }
     }
     /// The arrangement now, in our own words.
     pub fn kept(&self) -> Kept {
@@ -89,6 +91,10 @@ impl Dock {
     }
     pub fn has(&self, which: Which) -> bool {
         self.tree.tiles.find_pane(&which).is_some()
+    }
+    /// Where a tab was laid out at the last frame, points; none if it is not shown.
+    pub fn rect_of(&self, which: Which) -> Option<egui::Rect> {
+        self.tree.tiles.rect(self.tree.tiles.find_pane(&which)?)
     }
     /// A tab taken away (into a window of its own): its place given to the others.
     pub fn remove(&mut self, which: Which) {
@@ -112,6 +118,46 @@ impl Dock {
         }
         self.tree.make_active(|_, t| matches!(t, Tile::Pane(w) if *w == which));
     }
+    /// The window sized otherwise by `by`, points: all of it given to the View, every other tab kept as wide and as high as it was (the owner,
+    /// 2026-12-22: "it should just make the viewport bigger and keep the texts and bars/menus/sidebar the same size"). Each row or column the
+    /// View is in has its shares written in points, from its tiles' sizes at the last frame.
+    pub fn held(&mut self, by: egui::Vec2) {
+        let tiles = &mut self.tree.tiles;
+        let Some(mut child) = tiles.find_pane(&Which::View) else { return };
+        while let Some(parent) = tiles.parent_of(child) {
+            let sizes: Option<Vec<(TileId, egui::Vec2)>> = match tiles.get(parent) {
+                Some(Tile::Container(Container::Linear(l))) => l.children.iter().map(|c| Some((*c, tiles.rect(*c)?.size()))).collect(),
+                _ => None,
+            };
+            if let (Some(sizes), Some(Tile::Container(Container::Linear(l)))) = (sizes, tiles.get_mut(parent)) {
+                let along = |v: egui::Vec2| if l.dir == LinearDir::Horizontal { v.x } else { v.y };
+                for (c, size) in sizes {
+                    let grown = if c == child { along(by) } else { 0.0 };
+                    l.shares.set_share(c, (along(size) + grown).max(look::UNIT));
+                }
+            }
+            child = parent;
+        }
+    }
+    /// Laid out the first time, `now` points: each row or column the View is in gives the tabs beside it the points they were kept at (shares
+    /// written by `held`, adding up to a window's width), or their shares of a 1600 x 960 window (adding up to a few), the View the rest.
+    fn fit(&mut self, now: egui::Vec2) {
+        let tiles = &mut self.tree.tiles;
+        let Some(mut child) = tiles.find_pane(&Which::View) else { return };
+        while let Some(parent) = tiles.parent_of(child) {
+            if let Some(Tile::Container(Container::Linear(l))) = tiles.get_mut(parent) {
+                let along = |v: egui::Vec2| if l.dir == LinearDir::Horizontal { v.x } else { v.y };
+                let sum: f32 = l.children.iter().map(|c| l.shares[*c]).sum();
+                let scale = if sum > 100.0 { 1.0 } else { along(egui::vec2(1600.0, 960.0)) / sum.max(1e-3) };
+                let others: f32 = l.children.iter().filter(|c| **c != child).map(|c| l.shares[*c] * scale).sum();
+                for c in l.children.clone() {
+                    let share = if c == child { (along(now) - others).max(10.0 * look::UNIT) } else { l.shares[c] * scale };
+                    l.shares.set_share(c, share);
+                }
+            }
+            child = parent;
+        }
+    }
     /// A tab at the right of all, the root made a row if it is not.
     fn alongside(&mut self, id: TileId) {
         let tabs = self.tree.tiles.insert_tab_tile(vec![id]);
@@ -125,6 +171,12 @@ impl Dock {
     }
     /// Laid out over `ui`, each tab by `pane` (its rectangle, which tab); what was done to the tabs, told back.
     pub fn ui(&mut self, ui: &mut Ui, titles: &[(Which, String)], pane: impl FnMut(&mut Ui, Which)) -> Done {
+        let now = ui.available_size();
+        match self.size.replace(now) {
+            None => self.fit(now),
+            Some(was) if was != now => self.held(now - was),
+            Some(_) => {}
+        }
         let mut b = Laid { pane, titles, done: Done::default() };
         self.tree.ui(&mut b, ui);
         b.done

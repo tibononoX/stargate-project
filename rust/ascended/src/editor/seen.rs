@@ -1,4 +1,5 @@
-//! The View tab: the world's picture as the game draws it, the game's overlays over it, its key hints in its bottom right corner.
+//! The View tab: the world's picture as the game draws it, the game's overlays over it, its key hints in its bottom right corner; under it,
+//! the day bar (`editor::day`).
 use egui::{Align2, Color32, Rect, Sense, pos2, vec2};
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
@@ -41,6 +42,10 @@ impl Tab for Seen {
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
+            Part {
+                name: "The day bar",
+                does: "Under the view: one day of the world's own clock, 0 to 24 h. Dragged or clicked, the world's clock goes there at once; ‹ › a day sooner or later, the hour kept.",
+            },
         ],
         keys: &[
             Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -60,9 +65,11 @@ impl Tab for Seen {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        let r = ui.max_rect();
+        let whole = ui.max_rect();
         let ppp = ui.ctx().pixels_per_point();
-        ui.allocate_rect(r, Sense::hover());
+        ui.allocate_rect(whole, Sense::hover());
+        let day = crate::editor::day::HIGH * look::UNIT;
+        let (r, strip) = (Rect::from_min_max(whole.min, pos2(whole.right(), whole.bottom() - day)), Rect::from_min_max(pos2(whole.left(), whole.bottom() - day), whole.max));
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
         for v in host.views.each() {
             v.rect = None;
@@ -95,6 +102,7 @@ impl Tab for Seen {
         if !view.flown.seated {
             hints(&p, r, keys);
         }
+        crate::editor::day::ui(ui, strip, view);
     }
 }
 

@@ -30,3 +30,28 @@ fn a_layout_kept_is_read_again_the_same() {
     let Kept::Row(parts) = d.kept() else { panic!("a row") };
     assert!(parts[1].0.tabs().contains(&Which::Worlds), "in the column at the right: {:?}", d.kept());
 }
+
+/// The window made larger, then smaller: all of it given to the View, the tabs beside it as wide and as high as they were (the owner,
+/// 2026-12-22: "it should just make the viewport bigger and keep the texts and bars/menus/sidebar the same size").
+#[test]
+fn a_window_sized_otherwise_grows_the_view_alone() {
+    let ctx = egui::Context::default();
+    let mut d = Dock::new(None);
+    let mut laid = |[w, h]: [f32; 2]| {
+        let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h))), ..Default::default() };
+        let mut out = ctx.run_ui(raw, |ui| drop(d.ui(ui, &[], |_, _| {})));
+        out.textures_delta.clear();
+        let at = |w| d.rect_of(w).expect("laid out");
+        [at(Which::View), at(Which::Light), at(Which::Helpbook)]
+    };
+    let first = laid([1600.0, 960.0]);
+    for size in [[2560.0, 1400.0], [1200.0, 760.0]] {
+        // (A frame for the change, another as it then stays.)
+        laid(size);
+        let now = laid(size);
+        let grown = [size[0] - 1600.0, size[1] - 960.0];
+        assert!((now[0].width() - first[0].width() - grown[0]).abs() < 1.5, "the View as wide as the window grew: {:?} then {:?}", first[0], now[0]);
+        assert!((now[1].width() - first[1].width()).abs() < 1.5 && (now[2].width() - first[2].width()).abs() < 1.5, "the column beside as wide: {:?}, {:?}", first[1], now[1]);
+        assert!(now[1].height() > first[1].height() - 1.5 || size[1] < 960.0, "the tabs beside keep the window's height: {:?}", now[1]);
+    }
+}

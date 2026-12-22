@@ -1,0 +1,66 @@
+//! The editor's settings (the owner, 2026-12-22: "Add a settings menu to AE with an interface size slider"): a dropdown menu beside the
+//! Windows menus, kept in the state file. Its interface's size: so many times the size Windows gives the screen it is on (`host::scale`),
+//! whatever the window's size.
+use egui::RichText;
+use ui::look;
+
+/// The smallest and the largest interface, times Windows' own size; a step of the bar.
+pub const SIZES: [f32; 2] = [0.6, 2.0];
+const STEP: f32 = 0.05;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Settings {
+    /// The interface's size, times Windows' own.
+    pub interface: f32,
+    /// The size its bar is being dragged to: shown, then taken once the mouse is let go (taken at once, the bar would move under the mouse).
+    dragged: Option<f32>,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings { interface: 1.0, dragged: None }
+    }
+}
+
+impl Settings {
+    /// As kept; a size out of its bounds brought within them.
+    pub fn read(v: Option<&serde_json::Value>) -> Settings {
+        let interface = v.and_then(|v| v.get("interface")?.as_f64()).map_or(1.0, |s| (s as f32).clamp(SIZES[0], SIZES[1]));
+        Settings { interface, dragged: None }
+    }
+    pub fn written(&self) -> serde_json::Value {
+        serde_json::json!({ "interface": self.interface })
+    }
+    /// A size the bar was dragged to, taken once the mouse is let go: whether it was.
+    pub fn taken(&mut self, held: bool) -> bool {
+        match self.dragged.filter(|_| !held) {
+            Some(s) => {
+                (self.interface, self.dragged) = (s, None);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The Settings menu, in the menus' row.
+    pub fn menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button(RichText::new("Settings").font(look::strong(0.9)).color(look::TEXT), |ui| {
+            ui.set_min_width(20.0 * look::UNIT);
+            look::heading(ui, "Interface size");
+            let shown = self.dragged.unwrap_or(self.interface);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{:.0} %", shown * 100.0)).font(look::strong(1.0)).color(if self.dragged.is_some() { look::AMBER } else { look::CYAN }));
+                look::help(ui, "The editor's letters, bars, menus and tabs, so many times the size Windows gives this screen; the view takes the rest of the window. Taken as the mouse is let go.");
+            });
+            let share = f64::from((shown - SIZES[0]) / (SIZES[1] - SIZES[0]));
+            if let Some(s) = crate::editor::light::bar(ui, Some(share)) {
+                let size = SIZES[0] + s as f32 * (SIZES[1] - SIZES[0]);
+                self.dragged = Some(((size / STEP).round() * STEP).clamp(SIZES[0], SIZES[1]));
+            }
+            ui.add_space(0.3 * look::UNIT);
+            if (self.interface - 1.0).abs() > 1e-3 && look::button(ui, "Back to 100 %", true, false).clicked() {
+                (self.interface, self.dragged) = (1.0, None);
+            }
+        });
+    }
+}
