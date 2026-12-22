@@ -1,22 +1,79 @@
-//! uses: made/inputs
+//! uses: made/inputs, world
 
-// The grass far off (the plant maker's slice 1 makes it anew): its colour where its blades and cards are no longer drawn, over the far land and the
-// ground past the cards. Today's game's as it was made into world/rules/made/turf.wgsl, ours since 2026-12-22, a rule of world/rules so that
-// tools/today/modules.mjs leaves the made one out.
+// The grass far off: its colour where its blades and cards are no longer drawn, over the far land and the ground past the cards. Today's game's as
+// it was made into world/rules/made/turf.wgsl, ours since 2026-12-22, a rule of world/rules so that tools/today/modules.mjs leaves the made one out;
+// made anew by the plant maker's slice 1: each cover seen as its world's own kinds are, by their seen shares measured on their pictures and their
+// own straw, no more today's nine.
 
-// What grass makes of the open ground's colour own there, its covers' shares being what they are, seen so steeply (up, the sine), so much of it under its trees (wood): grassSeen.ts.
+// How much of its ground's colour and of straw a kind is seen as, so steeply (up, the sine): its rows 6 and 7 at three slants (grasses.wgsl `seenBy_`).
+fn grassSeenOf(kind: i32, up: f32) -> vec2f {
+  let low: vec4f = world_.grassKinds_[kind * 8 + 6];
+  let a: vec2f = mix(low.xy, low.zw, clamp((up - 0.19) / 0.41, 0.0, 1.0));
+  return mix(a, world_.grassKinds_[kind * 8 + 7].xy, clamp((up - 0.6) / 0.4, 0.0, 1.0));
+}
+
+// What a cover's grass is seen as: its slots' kinds by their shares at this summer (as its tufts pick them, their patches taken as their mean;
+// past every slot's summers its slot of the largest share), less its open ground's own; and its straw, by how much of it is seen.
+struct GrassSeen {
+  by: vec2f,
+  straw: vec3f,
+}
+fn coverGrassSeen(cover: i32, up: f32, summer: f32) -> GrassSeen {
+  var by: vec2f = vec2f(0.0);
+  var straw: vec3f = vec3f(0.0);
+  var all: f32 = 0.0;
+  var most: f32 = 0.0;
+  var best: GrassSeen = GrassSeen(vec2f(0.0), vec3f(0.0));
+  for (var s: i32 = 0; s < 4; s++) {
+    let slot: vec4f = world_.grassSlots_[cover * 4 + s];
+    if (slot.x < 0.5) {
+      continue;
+    }
+    let kind: i32 = i32(slot.x + 0.5) - 1;
+    let seen: vec2f = grassSeenOf(kind, up);
+    let hue: vec3f = world_.grassKinds_[kind * 8 + 3].xyz;
+    let w: f32 = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, summer) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, summer));
+    by += w * seen;
+    straw += w * seen.y * hue;
+    all += w;
+    if (slot.y > most) {
+      most = slot.y;
+      best = GrassSeen(seen - vec2f(1.0, 0.0), seen.y * hue);
+    }
+  }
+  if (all <= 0.0) {
+    return best;
+  }
+  return GrassSeen(by / all - vec2f(1.0, 0.0), straw / all);
+}
+
+// The grass seen so far, `g`, and a cover's, as much as there is of it (`share`).
+fn grassAdded(g: GrassSeen, cover: i32, share: f32, up: f32, summer: f32) -> GrassSeen {
+  if (share <= 0.0) {
+    return g;
+  }
+  let seen: GrassSeen = coverGrassSeen(cover, up, summer);
+  return GrassSeen(g.by + share * seen.by, g.straw + share * seen.straw);
+}
+
+// What grass makes of the open ground's colour own there, its covers' shares being what they are, seen so steeply (up, the sine), so much of it
+// under its trees (wood): on a wooded cover the wood's floor is seen as its ground, as today's.
 fn grassed(own: vec3f, up: f32, summer: f32, wood: f32) -> vec3f {
-  let a: f32 = clamp((up - 0.19) / 0.41, 0.0, 1.0);
-  let b: f32 = clamp((up - 0.6) / 0.4, 0.0, 1.0);
-  let cool_: f32 = 1.0 - smoothstep(8.0, 11.0, summer);
-  var s: vec2f = vec2f(1.0, 0.0);
-  s += (cw2_ + cw22_ + cw26_) * (vec2f(-0.112, 0.1) + a * vec2f(-0.011, 0.013) + b * vec2f(0.021, -0.017));
-  s += ((1.0 - wood) * cw4_ + (1.0 - wood) * cw20_) * (vec2f(-0.485, 0.504) + a * vec2f(-0.004, 0.002) + b * vec2f(0.049, -0.039));
-  s += ((1.0 - cool_) * cw5_) * (vec2f(-0.364, 0.384) + a * vec2f(-0.008, 0.007) + b * vec2f(0.047, -0.036));
-  s += (cool_ * cw5_) * (vec2f(-0.191, 0.184) + a * vec2f(-0.017, 0.023) + b * vec2f(0.036, -0.02));
-  s += (cw6_ + cw21_ + cw31_) * (vec2f(-0.158, 0.15) + a * vec2f(-0.01, 0.011) + b * vec2f(0.012, -0.007));
-  s += cw7_ * (vec2f(-0.537, 0.549) + a * vec2f(-0.004, 0.005) + b * vec2f(0.044, -0.029));
-  s += (cw24_ + cw29_) * (vec2f(-0.262, 0.266) + a * vec2f(0.0, -0.001) + b * vec2f(0.053, -0.048));
-  s += cw28_ * (vec2f(-0.33, 0.342) + a * vec2f(-0.01, 0.013) + b * vec2f(0.058, -0.047));
-  return own * s.x + vec3f(0.6, 0.55, 0.38) * s.y;
+  let open_: f32 = 1.0 - wood;
+  var g: GrassSeen = GrassSeen(vec2f(1.0, 0.0), vec3f(0.0));
+  g = grassAdded(g, 2, cw2_, up, summer);
+  g = grassAdded(g, 4, open_ * cw4_, up, summer);
+  g = grassAdded(g, 5, cw5_, up, summer);
+  g = grassAdded(g, 6, cw6_, up, summer);
+  g = grassAdded(g, 7, cw7_, up, summer);
+  g = grassAdded(g, 20, open_ * cw20_, up, summer);
+  g = grassAdded(g, 21, cw21_, up, summer);
+  g = grassAdded(g, 22, cw22_, up, summer);
+  g = grassAdded(g, 23, open_ * cw23_, up, summer);
+  g = grassAdded(g, 24, cw24_, up, summer);
+  g = grassAdded(g, 26, cw26_, up, summer);
+  g = grassAdded(g, 28, cw28_, up, summer);
+  g = grassAdded(g, 29, cw29_, up, summer);
+  g = grassAdded(g, 31, cw31_, up, summer);
+  return own * g.by.x + g.straw;
 }

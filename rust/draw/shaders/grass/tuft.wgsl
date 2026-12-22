@@ -55,7 +55,7 @@ fn main_() {
   // (Its cover (land.ts packCovers): the first of its square's two where that one's share, read between its corners, is over a half, its border as the
   // ground has it, a tuft here and there over it.)
   var tone_: vec3f = fr.u_grass;
-  var type_: i32 = 0;
+  var kind: i32 = -1;
   var grassy: f32 = grassyHere(y);
   {
     let c_: vec2i = vec2i(cover);
@@ -68,11 +68,13 @@ fn main_() {
     let wild: f32 = turf.y;
     turf.y = woodAt_1(q_, p, standOf_(is_)) * woodedOf(is_) * f32(c_.y & 255) / 255.0;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
-    type_ = grassOf__tufts(is_, turf.y, summerHere(y), chance);
+    kind = grassKindOf(is_, turf.y, summerHere(y), smoothstep(0.2, 0.8, same((p + fr.u_unrolled) * 0.3, 84)), chance);
+    tone_ *= select(vec3f(1.0), grassRow(kind, 2).xyz, kind >= 0);
   }
-  // (As thick as its grass grows, in its bunches: GRASSES.)
-  var shown: f32 = smoothstep(0.0, 0.25, turf.x * grassy * 1.2 * G_THICK[type_] - 0.12 - 0.85 * chance);
-  shown *= mix(1.0, smoothstep(0.4, 0.6, same((p + fr.u_unrolled) * 3.3, 79)), G_CLUMPS[type_]);
+  // (As thick as its kind grows (its world's, in patches some 3 m across, its tint on its cover's tone), in its bunches; none where none grows.)
+  let k0: vec4f = grassRow(kind, 0);
+  var shown: f32 = select(0.0, smoothstep(0.0, 0.25, turf.x * grassy * 1.2 * k0.y - 0.12 - 0.85 * chance), kind >= 0);
+  shown *= mix(1.0, smoothstep(0.4, 0.6, same((p + fr.u_unrolled) * 3.3, 79)), k0.z);
   var there: f32 = 1.0;
   var fade: f32 = 1.0;
   if (tf.u_far < 0.5) {
@@ -96,9 +98,9 @@ fn main_() {
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
   // (As dense to the eye the farther, their blades wider; a card's scale, its own.)
   t_root = vec4f(p.x, y, p.y, wider / there);
-  t_form = vec4f((0.09 + 0.25 * turf.z) * G_TALL[type_] / 0.32 * shown, turn, chance, gust);
+  t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
-  t_lie = vec4f(n.xz, fade, f32(type_));
+  t_lie = vec4f(n.xz, fade, f32(max(kind, 0)));
 }
 
 // What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's

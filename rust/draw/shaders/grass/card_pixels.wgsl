@@ -11,7 +11,9 @@ fn main_() {
   }
   v_thin_cards = mix(0.33, pic_.y / pic_.w, v_grain);
   let n: vec3f = normalize(v_out);
-  var c: vec3f = mix(v_color * v_seen.x + vec3f(0.6, 0.55, 0.38) * v_seen.y, mix(v_color, vec3f(0.6, 0.55, 0.38), pic_.z / pic_.w) * 2.00 * pic_.x / pic_.w, v_grain);
+  // (Its kind's straw: its layer is its kind's 32 and one of them.)
+  let straw: vec3f = grassRow(i32(v_card.z + 0.5) / 32, 3).xyz;
+  var c: vec3f = mix(v_color * v_seen.x + straw * v_seen.y, mix(v_color, straw, pic_.z / pic_.w) * 2.00 * pic_.x / pic_.w, v_grain);
   let off: f32 = length(fr.u_eyeAt - v_at);
   let px: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)

@@ -12,10 +12,12 @@ fn main_() {
   let y: f32 = a_tuftRoot.y;
   let turn: f32 = a_form.y + a_root.z;
   let to: vec2f = vec2f(cos(turn), sin(turn));
-  // (Its grass's (GRASSES): so many of its blades seed stems, taller and thin, so many dead.)
-  let type_: i32 = i32(a_lie.w + 0.5);
-  let stem: bool = fract(w_ * 13.37) < G_HEADS[type_];
-  let dead: bool = fract(w_ * 17.71) < G_DEAD[type_];
+  // (Its kind's, of its world's (grasses.wgsl `grassRow`): so many of its blades seed stems, taller and thin, so many dead.)
+  let kind: i32 = i32(a_lie.w + 0.5);
+  let k0: vec4f = grassRow(kind, 0);
+  let k1: vec4f = grassRow(kind, 1);
+  let stem: bool = fract(w_ * 13.37) < k1.y;
+  let dead: bool = fract(w_ * 17.71) < k1.z;
   // (A bent blade's last triangle, its foot marked by its up + 1 (blades): a seed stem's head, a panicle widest at its foot on its last 30 %,
   // over a thin stalk.)
   var head: bool = a_blade.y > 1.01;
@@ -31,11 +33,11 @@ fn main_() {
     head = true;
   }
   var tall: f32 = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * select(1.0, 1.4, stem);
-  let wide: f32 = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * G_WIDE[type_];
+  let wide: f32 = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * k0.w;
   // (Gusts cross it: quick to bend, slow to let go.)
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
   let gust: f32 = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
-  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * G_LEAN[type_] + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
+  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
   // (Trodden down where someone stands.)
   let from_: vec2f = p - fr.u_whoAt.xz;
   let near: f32 = (1.0 - smoothstep(0.12, 0.5, length(from_))) * step(abs(y - fr.u_whoAt.y), 0.4);
@@ -58,7 +60,9 @@ fn main_() {
   let bend: f32 = up * up * tall;
   // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
   let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain), head), stem);
-  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 0.45) + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
+  // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists.)
+  let twist: f32 = max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up)));
+  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 1.5 * grassRow(kind, 2).w) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
   v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y));
@@ -66,10 +70,10 @@ fn main_() {
   v_color = a_tone.xyz * mix(0.74, 1.22, up) * (0.94 + 0.12 * fract(w_ * 5.7));
   // (Straw where it is dead; a stem's head at its tip.)
   if (dead) {
-    v_color = mix(v_color, vec3f(0.6, 0.55, 0.38) * mix(0.85, 1.1, up), 0.7);
+    v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
   }
   if (stem) {
-    v_color = mix(v_color, vec3f(0.78, 0.74, 0.6) * (0.92 + 0.16 * fract(w_ * 9.1)), select(0.25 * up, 0.9, head || up > 0.99));
+    v_color = mix(v_color, grassRow(kind, 4).xyz * (0.92 + 0.16 * fract(w_ * 9.1)), select(0.25 * up, 0.9, head || up > 0.99));
   }
   v_thin_blades = up;
   round__blades(v_at);
@@ -79,8 +83,8 @@ fn main_() {
   gateOn(v_at, normalize(v_out - 0.5 * vec3f(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), &t1_, &t2_);
   v_blue = t1_;
   v_orange = t2_;
-  // (None of it there: left out.)
-  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), v_fade > 0.0);
+  // (None of it there, or a blade past those of the six its kind shows: left out.)
+  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), v_fade > 0.0 && a_blade.z * 6.0 + 0.5 < k1.w);
 }
 
 // A corner: where its blade stands round its tuft (x, z), its own turn; its side, how far up it, which blade, its chance.
