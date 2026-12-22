@@ -1,5 +1,5 @@
 //! The tube, from the rear's cut to the nose's (today's `ships/jumper.ts` `make`, its first part): the base its sides' plates stand on, sunk under
-//! its surface, dark in the channels between them, the pods' and the weapon bays cut in it; the same under its floor's edge, down to its side's foot.
+//! its surface, dark in the channels between them, the pods' and the weapon bays cut in it (the pods' open at the rear); the same under its floor's edge, down to its side's foot.
 use super::super::P2;
 use super::super::mesh::{Corner, How, Mesh, colour, mat, mul};
 use super::super::pods::{SIDE_DEEP, open_at};
@@ -29,11 +29,14 @@ pub fn tube(solid: &Mesh, hull: &Hull, ring: &[Round]) {
         let (rear, nose) = ([e.rear_at(p.0[1]), e.rear_at(q.0[1])], [hull.nose_end(p.0[1], zone), hull.nose_end(q.0[1], zone)]);
         let (lo, hi) = (least([a.s, b.s]), most([a.s, b.s]));
         let mut opens: Vec<_> = [open_at(lo, hi), weapons.open_at(lo, hi)].into_iter().flatten().collect();
-        opens.sort_by(|o, q| (o.aft[0] - q.aft[0]).partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal));
+        opens.sort_by(|o, q| (o.fore[0] - q.fore[0]).partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal));
         let edge = |u: P2| if a.s < b.s { [e.rear + u[0], e.rear + u[1]] } else { [e.rear + u[1], e.rear + u[0]] };
         let mut from = rear;
         for open in opens {
-            strip(from, edge(open.aft));
+            // (Open at the rear, there is none of it aft.)
+            if let Some(aft) = open.aft {
+                strip(from, edge(aft));
+            }
             from = edge(open.fore);
         }
         strip(from, nose);

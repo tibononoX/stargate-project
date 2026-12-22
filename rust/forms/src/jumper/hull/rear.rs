@@ -1,8 +1,9 @@
-//! The rear (today's `ships/jumper.ts` `rear`): in the ramp's plane the rim round it, the ramp's face set in it, the doorway cut in that, the hinge
-//! and the slot under it, the shapes cut beside it; under it the sides' and the tray's own ends, in its plane too; past it the tail. The rim's
+//! The rear: in the ramp's plane the rim round it, the ramp's face set in it, the doorway cut in that, the hinge
+//! and the slot under it, the shapes cut beside it; either side the mouths of the pods' bays, open as on the show; under it the sides' and the tray's own ends, in its plane too; past it the tail. The rim's
 //! edge is the sides' own: their channels run out at it, open. The ramp is a mesh of its own (`ramp`), shut.
 use super::super::laid::{Light, Worn, every};
-use super::super::mesh::{Corner, How, Mesh, WALL, colour, mat, mul, unit, with_hole, with_holes};
+use super::super::mesh::{Corner, How, Mesh, WALL, colour, mat, mul, unit, with_holes};
+use super::super::pods::{MOUTH_DEEP, mouth};
 use super::super::ramp::{REAR_SUNK, SLOT_UNDER, door, doorway, hinge, ramp, rear_surface};
 use super::super::relief::{Surface, inset, least, most, plain};
 use super::super::shape::{Round, SKIRT, TRAY};
@@ -10,6 +11,7 @@ use super::super::{P2, V3};
 use super::daylight::{Daylight, Screen};
 use super::drawn::{HINGE_POSTS, REAR_CUTS};
 use super::measures::{Hull, ROOF_FROM, TailZone, WING, shell_deep};
+use base::sums::length;
 
 /// The same as the face's, on its rear and its rim.
 const REAR_CELL: f64 = 0.16;
@@ -96,11 +98,33 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     let port: Vec<P2> = port.into_iter().map(flat).collect();
     let mut all = port.clone();
     all.extend(port.iter().rev().map(|&[x, v]| [-x, v]).filter(|p| p[0] < -1e-9));
-    solid.shaded(&surf, &with_hole(&all, &inner), 0.0, col, mat::HULL, &light, REAR_CELL);
-    solid.worn(&surf, &inner, 0.0, col, Worn { light: Some(&light), hole: true, ..Worn::default() });
-    solid.wall(&surf, &inner, [-REAR_SUNK, 0.0], mul(col, 0.8), mat::HULL, true, &every);
-    solid.groove(&surf, &inner[1..inner.len() - 1], 0.03, -REAR_SUNK, Some(&light));
-    set_back(solid, &surf, &inner, &light);
+    // (The pods' bays open at it either side: the rim in two, over them and under them.)
+    let mouth = mouth(flank);
+    let (foot, head) = (mouth[0][1] / up[1], mouth[mouth.len() - 1][1] / up[1]);
+    let ([out_port, _, out_star], [in_port, _, in_star]) = (parted(&all, foot), parted(&inner, foot));
+    let ([_, out_over, _], [_, in_over, _]) = (parted(&all, head), parted(&inner, head));
+    let back = |line: &[P2]| line.iter().rev().copied().collect::<Vec<P2>>();
+    for rim in [[out_star, out_port, back(&in_port), back(&in_star)].concat(), [out_over, back(&in_over)].concat()] {
+        solid.shaded(&surf, &plain(&rim), 0.0, col, mat::HULL, &light, REAR_CELL);
+    }
+    let rim = [&in_port[..], &in_over, &in_star].concat();
+    let kept = |i: usize| {
+        let v = (rim[i][1] + rim[(i + 1) % rim.len()][1]) / 2.0;
+        v < foot || v > head
+    };
+    solid.worn(&surf, &rim, 0.0, col, Worn { light: Some(&light), hole: true, keep: Some(&kept), ..Worn::default() });
+    solid.wall(&surf, &rim, [-REAR_SUNK, 0.0], mul(col, 0.8), mat::HULL, true, &kept);
+    for line in [&in_port[1..], &in_over, &in_star[..in_star.len() - 1]] {
+        solid.groove(&surf, line, 0.03, -REAR_SUNK, Some(&light));
+    }
+    // (Set back it lies a little higher: straight along the ship, the mouths are as high there.)
+    let higher = -REAR_SUNK * e.rear_out[1];
+    let sunk = mouth.iter().map(|[x, y]| [*x, (y - higher) / up[1]]).collect::<Vec<P2>>();
+    let ([port, _, star], [_, over, _]) = (parted(&inner, sunk[0][1]), parted(&inner, sunk[sunk.len() - 1][1]));
+    let notch = &sunk[1..sunk.len() - 1];
+    let other = back(notch).iter().map(|[x, v]| [-x, *v]).collect::<Vec<P2>>();
+    set_back(solid, &surf, &plain(&[&port[..], notch, &over, &other, &star].concat()), &light);
+    jambs(solid, hull, &mouth, [in_over[0][0], in_port[in_port.len() - 1][0]]);
     ramp(door_mesh, s, &light);
     // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.
     let low = door()[0][1];
@@ -109,6 +133,50 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     solid.rod([-wide - 0.01, high, far], [wide + 0.01, high, far], 0.014, mul(col, 1.15), mat::DECK);
     for post in HINGE_POSTS {
         solid.slab(&surf, post, 0.0, 0.05, mul(col, 0.9), mat::HULL, None);
+    }
+}
+/// A line that goes up and comes down again, over and under so high: what of it is under that on its way up, over it, under it on its way down.
+fn parted(line: &[P2], v: f64) -> [Vec<P2>; 3] {
+    let mut out: [Vec<P2>; 3] = Default::default();
+    let mut on = 0;
+    for (i, &p) in line.iter().enumerate() {
+        let above = p[1] > v;
+        if above != (on == 1) {
+            if let Some(q) = i.checked_sub(1).map(|k| line[k]) {
+                let cut = [q[0] + ((p[0] - q[0]) * (v - q[1])) / (p[1] - q[1]), v];
+                out[on].push(cut);
+                out[(on + 1).min(2)].push(cut);
+            }
+            on = (on + 1).min(2);
+        }
+        out[on].push(p);
+    }
+    // (A corner just at that height, once.)
+    out.map(|mut part| {
+        part.dedup_by(|a, b| length([a[0] - b[0], a[1] - b[1]]) < 1e-6);
+        part
+    })
+}
+/// The edges of the pods' bays' mouths, straight along the ship from the rim, or by the door from what is set back. `inner`: how far across the
+/// rim's inner edge is at their head and at their foot.
+fn jambs(solid: &Mesh, hull: &Hull, mouth: &[P2], inner: P2) {
+    let col = colour(mat::HULL);
+    let sunk = REAR_SUNK / -hull.e.rear_out[2];
+    for side in [1.0, -1.0] {
+        let wall = |a: P2, b: P2, from: f64, n: V3, k: f64| {
+            let at = |[x, y]: P2, by: f64| [side * x, y, hull.e.rear_at(y) + by];
+            solid.flat(&[at(a, from), at(b, from), at(b, MOUTH_DEEP), at(a, MOUTH_DEEP)], n, mul(col, k), mat::HULL);
+        };
+        let (last, up, down) = (mouth.len() - 1, [0.0, 1.0, 0.0], [0.0, -1.0, 0.0]);
+        for (edge, x, n, k) in [([mouth[0], mouth[1]], inner[1], up, 1.0), ([mouth[last], mouth[last - 1]], inner[0], down, 0.6)] {
+            let step = [x, edge[0][1]];
+            wall(edge[0], step, 0.0, n, k);
+            wall(step, edge[1], sunk, n, k);
+        }
+        for w in mouth[1..last].windows(2) {
+            let l = length([w[1][0] - w[0][0], w[1][1] - w[0][1]]);
+            wall(w[0], w[1], sunk, [(side * (w[1][1] - w[0][1])) / l, -(w[1][0] - w[0][0]) / l, 0.0], 0.8);
+        }
     }
 }
 /// The rear, set back, the doorway cut in it, a dark line where the door's edge comes; the shapes cut beside the door; the band and the hexagon

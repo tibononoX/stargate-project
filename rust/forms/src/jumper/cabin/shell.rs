@@ -49,7 +49,7 @@ pub(super) fn shell(rooms: &Rooms, s: &Shape, half: &[Round], glass: &[P2]) -> S
     // Its rear wall, the doorway cut in it; the doorway's sides and head, from the rear's face in to it.
     let v = |y: f64| (y - rear.at(0.0, 0.0, -REAR_IN)[1]) / (rear.at(0.0, 1.0, 0.0)[1] - rear.at(0.0, 0.0, 0.0)[1]);
     let way = doorway(v(floor));
-    let mut wall: Vec<P2> = pts.iter().map(|&[x, y]| [x, v(y)]).collect();
+    let mut wall: Vec<P2> = beside_the_bays(&pts).iter().map(|&[x, y]| [x, v(y)]).collect();
     wall.push(way[0]);
     wall.extend(way[2..].iter().rev());
     wall.push(way[1]);
@@ -75,7 +75,7 @@ pub(super) fn shell(rooms: &Rooms, s: &Shape, half: &[Round], glass: &[P2]) -> S
     let level = Surface::new(move |x, z, h| [x, floor + h, z], |_, _| [0.0, 1.0, 0.0], Vec::new());
     let (za, xw, xf) = (e.rear_at(floor) - REAR_IN / e.rear_out[2], way[1][0], pts[0][0].abs());
     let zf = least([front + (-deep - (floor - s.lip) * out[1]) / out[2], e.chin_at(floor) - WALL_IN]);
-    // (Cut back under the bench where a pod's piston goes down into its well.)
+    // (Cut back under the bench where a pod's arm slides back into its well.)
     let [bays_out, bays_to] = BAYS;
     let port = [
         [xw, hinge()[1]],
@@ -92,6 +92,18 @@ pub(super) fn shell(rooms: &Rooms, s: &Shape, half: &[Round], glass: &[P2]) -> S
     let all: Vec<P2> = port.iter().copied().chain(port.iter().rev().map(|&[x, z]| [-x, z])).collect();
     fore.laid(&level, &all, 0.0, colour(mat::FLOOR), mat::FLOOR, false, None);
     Shell { surf, flare, behind_face, behind_rear, za, zf, pts }
+}
+/// Its rear wall's outline: no further out than its floor beside the pods' bays, which are open at the hull's rear, up to over their heads.
+fn beside_the_bays(pts: &[P2]) -> Vec<P2> {
+    const OVER: f64 = 1.3;
+    let [out, _] = BAYS;
+    let half: Vec<P2> = pts.iter().copied().filter(|p| p[0] > -1e-9).collect();
+    let Some(k) = half.iter().position(|p| p[1] > OVER) else { return pts.to_vec() };
+    let (a, b) = (half[k - 1], half[k]);
+    let mut port = vec![[out, half[0][1]], [out, OVER], [a[0] + ((b[0] - a[0]) * (OVER - a[1])) / (b[1] - a[1]), OVER]];
+    port.extend(&half[k..]);
+    let star = port.iter().rev().filter(|p| p[0] > 1e-9).map(|&[x, y]| [-x, y]).collect::<Vec<P2>>();
+    [port, star].concat()
 }
 /// Its skin's inside alone, dark, from the rear wall to the face.
 pub(super) fn skin(fore: &Mesh, pts: &[P2], behind_face: &Half, za: f64, zf: f64) {

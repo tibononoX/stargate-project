@@ -30,6 +30,10 @@ pub(crate) fn edges_of(surf: &Surface, o: &Opening) -> Edges {
     let floor = surf.at(0.0, o.low, -SIDE_DEEP);
     Edges { floor: floor[1], floor_out: floor[0] }
 }
+/// How high the top of the arm's last stage is.
+pub(crate) fn arm_top(edges: &Edges) -> f64 {
+    edges.floor + ARM_THICK.iter().sum::<f64>()
+}
 /// A bar between two corners, its six faces.
 fn bar(mesh: &Mesh, [x0, x1]: P2, [y0, y1]: P2, [z0, z1]: P2, col: V3) {
     let q = |a: V3, b: V3, c: V3, d: V3, n: V3| mesh.flat(&[a, b, c, d], n, col, mat::BELLY);
@@ -90,7 +94,8 @@ pub fn weapon_bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
         let c = line.map(|(u, r, back)| Corner { p: at(u, r, back), n, l: None, lit: Some(if back { 0.22 } else { 0.8 }) });
         mesh.poly(&c, dark, mat::BELLY, How::facing(n));
     };
-    let strips: Vec<Strip> = flank.windows(2).filter_map(|w| o.open_at(w[0].s, w[1].s).map(|open| Strip { lo: w[0].s, hi: w[1].s, aft: open.aft, fore: open.fore })).collect();
+    let strips: Vec<Strip> =
+        flank.windows(2).filter_map(|w| o.open_at(w[0].s, w[1].s).and_then(|open| Some(Strip { lo: w[0].s, hi: w[1].s, aft: open.aft?, fore: open.fore }))).collect();
     for (k, &Strip { lo, hi, aft, fore }) in strips.iter().enumerate() {
         face([(aft[0], lo, false), (aft[1], hi, false), (aft[1], hi, true), (aft[0], lo, true)], aft_way(at(aft[0], lo, true), at(aft[1], hi, true), 1.0));
         face([(fore[0], lo, false), (fore[1], hi, false), (fore[1], hi, true), (fore[0], lo, true)], aft_way(at(fore[0], lo, true), at(fore[1], hi, true), -1.0));
