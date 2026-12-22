@@ -80,3 +80,40 @@ fn the_viewer_s_low_cacti_are_the_world_s_and_stand_apart() {
         }
     }
 }
+
+/// The Column cacti and Low cacti tabs make what the game makes: the world's cacti from forms as tried are its own maker's (`trees_of_in`), its
+/// own column and low ones among them, another form grown from the same tables; the world's own, nothing tried; their rows their family's.
+#[test]
+fn the_cacti_tabs_make_what_the_game_makes() {
+    use ascended::families::cacti::read_in;
+    use ascended::families::cacti_forms::{ColumnCacti, LowCacti};
+    use ascended::families::cacti_low::lows_of;
+    use ascended::families::family::Family;
+    use forms::flora::ribbed::ColumnForm;
+    let pool = base::jobs::Pool::for_this_computer();
+    let mapped = world::worlds::Mapped::new(std::sync::Arc::new(world::worlds::Facts::new(world::worlds::Which::gate(66)).expect("world 66")), world::map::crew::Crew(Some(&pool)));
+    let own = read(&mapped).expect("world 66 grows");
+    let same = read_in(&mapped, &world::saved::CODE).expect("world 66 grows");
+    assert!(own.own == same.own && own.low == same.low, "nothing tried, the world's own");
+    let mut tried = world::saved::Saved::default();
+    assert!(tried.lay("column-cacti", "woolly column", &[("tall".into(), vec![6.0, 9.0])]).is_empty());
+    assert!(tried.lay("column-cacti", "saguaro", &[("stems".into(), vec![3.0, 5.0])]).is_empty());
+    assert!(tried.lay("low-cacti", "cholla", &[("parts".into(), vec![30.0, 50.0])]).is_empty());
+    let r = read_in(&mapped, &tried).expect("world 66 grows");
+    let f = &mapped.facts;
+    let forms = world::numbers::own_forms::forms_of(66);
+    let game = world::numbers::trees::trees_of_in(&mapped.map, forms, 66, (&f.env, &f.system, &f.body), &tried).expect("its trees");
+    let woolly = whole_of(&r, ColumnForm::Woolly);
+    assert!(game.wholes.contains(&woolly), "its own column, the game's from the forms as tried");
+    let before = whole_of(&own, ColumnForm::Woolly).genes.tall;
+    println!("its woolly column {before:.1} m, {:.1} m tried taller", woolly.genes.tall);
+    assert!(woolly.genes.tall > before);
+    let lows = lows_of(&r, 0);
+    assert!(game.low.iter().all(|k| lows.contains(k)), "its own low ones, the game's from the forms as tried");
+    let seed = r.own.as_ref().map_or(r.seed, |o| o.1.seed);
+    let want = forms::species::Want::a(forms::species::Sort::Ribbed);
+    let saguaro = forms::flora::ribbed::whole_in(seed, &r.place, &r.world, want, Some(ColumnForm::Saguaro), &tried.columns);
+    assert!(whole_of(&r, ColumnForm::Saguaro) == saguaro, "another form from the same tables");
+    assert!(ColumnCacti::ROWS == world::saved::rows_of(ColumnCacti::FAMILY) && LowCacti::ROWS == world::saved::rows_of(LowCacti::FAMILY));
+    assert!([ColumnCacti::FAMILY, LowCacti::FAMILY].iter().all(|f| world::saved::FAMILIES.iter().any(|(n, _)| n == f)));
+}

@@ -1,5 +1,6 @@
 //! What a world's rules are told of it, once: the one block that all of them read, on the card and by the processor.
 pub mod cacti;
+pub mod cacti_rows;
 pub mod covers;
 pub mod grass;
 pub mod kinds;
@@ -16,7 +17,7 @@ use rules::system::{PlanetBody, StarSystem};
 use self::covers::covers_of;
 use self::grass::{WorldGrass, grass_for, rows_of};
 use self::kinds::{CROWN, KINDS, NEVER_DEAD};
-use self::trees::{WorldTrees, roles_by, trees_by, trees_of};
+use self::trees::{WorldTrees, roles_by, trees_by_in, trees_of_in};
 use crate::given::World_;
 use crate::map::GlobeMap;
 use crate::map::climate::sunward_of;
@@ -110,7 +111,7 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let covers = covers_of(map);
     let forms = own_forms::forms_of(world.seed);
-    let trees = trees_by(&roles_by(map, forms, &covers), (map, forms), world.seed, world.env, world.system, world.body);
+    let trees = trees_by_in(&roles_by(map, forms, &covers), (map, forms), world.seed, (world.env, world.system, world.body), world.saved);
     with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -183,7 +184,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.
 pub fn trees(world: &Whose, map: &GlobeMap) -> Option<WorldTrees> {
-    trees_of(map, own_forms::forms_of(world.seed), world.seed, world.env, world.system, world.body)
+    trees_of_in(map, own_forms::forms_of(world.seed), world.seed, (world.env, world.system, world.body), world.saved)
 }
 /// A world's own grass (none where nothing grows), which its block tells of by `WorldGrass::rows`.
 pub fn grass(world: &Whose, map: &GlobeMap) -> Option<WorldGrass> {

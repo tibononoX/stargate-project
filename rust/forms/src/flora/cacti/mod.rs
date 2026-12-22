@@ -77,6 +77,9 @@ impl LowForm {
     }
 }
 
+/// A table of the four forms' ranges, in `LOW_FORMS`' order: the code's (`RANGES`), or as the Ascended Editor saved them (`world::saved`).
+pub type Lows = [Ranges; 4];
+
 /// The spines' colours a world may give: yellow, red, white, grey, black.
 pub const SPINE_COLOURS: [V3; 5] = [[0.86, 0.76, 0.42], [0.62, 0.27, 0.18], [0.9, 0.88, 0.82], [0.62, 0.6, 0.56], [0.2, 0.17, 0.15]];
 const YELLOW: usize = 0;
@@ -92,6 +95,7 @@ const BLACK: usize = 4;
 /// radians; its kinds' coldest hours, °C, the hardiest's and the tenderest's; the straw in its green under the Sun; which of a world's flowers'
 /// colours its flowers take (the cups', the globes'); its spines' colours, liked first to last; its fruit's colour; the moment of its year it
 /// flowers in (0 its spring's equinox), its fruit the next, so much of it kept the one after.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ranges {
     pub tall: [f64; 2],
     pub part: [f64; 2],
@@ -112,7 +116,7 @@ pub struct Ranges {
 /// The table (F169 to F178): barrels 0.3 to 3 m, old ones 2 to 6 times as tall as wide, 13 to 28 ribs, *F. wislizeni*'s −10 °C, its yellow fruit
 /// kept all winter; *Mammillaria* heads 5 to 20 cm in mounds of 3 to 100, a hedgehog's 4 to 26 ribs; chollas 0.3 to 4 m, joints of 6 to 30 cm, a
 /// silver or golden halo; prickly pears of 15 to 30 cm pads, *O. fragilis*'s −29 °C, purple-red fruit.
-pub const RANGES: [Ranges; 4] = [
+pub const RANGES: Lows = [
     Ranges {
         tall: [0.35, 3.0],
         part: [0.25, 0.8],
@@ -232,13 +236,17 @@ pub struct LowCactus {
 /// hardiest lives through the coldest hours; then its warmth and rain), `room` at most and never over four, no two of a form; none where it is too
 /// cold for every form.
 pub fn low_cacti(seed: u32, place: &TreePlace, world: &TreeWorld, room: usize) -> Vec<LowCactus> {
+    low_cacti_in(seed, place, world, room, &RANGES)
+}
+/// The same, its forms' ranges from `table` (as saved, `world::saved`).
+pub fn low_cacti_in(seed: u32, place: &TreePlace, world: &TreeWorld, room: usize, table: &Lows) -> Vec<LowCactus> {
     let frost = place.coldest() - FROST;
     let mut w = Stream::new(seed, WORLD);
     let draws: [f64; 4] = core::array::from_fn(|_| w.share());
     let (dry, warm) = (clamp(1.0 - place.moist() / 0.6), clamp((place.mean() - 5.0) / 20.0));
     // (How well each form fits the place: barrels where warm and dry, globes small and many anywhere, chollas warm, pads hardiest and in the less dry.)
     let fit = [(0.3 + 0.7 * warm) * (0.5 + 0.5 * dry), 0.7 + 0.3 * dry, (0.2 + 0.8 * warm) * (0.4 + 0.6 * dry), 0.6 + 0.4 * (1.0 - dry)];
-    let can: Vec<usize> = (0..4).filter(|k| RANGES[*k].cold[0] <= frost).collect();
+    let can: Vec<usize> = (0..4).filter(|k| table[*k].cold[0] <= frost).collect();
     let mut chosen: Vec<usize> = can.iter().copied().filter(|k| draws[*k] < 0.35 + 0.5 * fit[*k]).collect();
     if chosen.is_empty()
         && let Some(best) = can.iter().copied().fold(None, |best: Option<usize>, k| if best.is_none_or(|b| fit[k] > fit[b]) { Some(k) } else { best })
@@ -248,7 +256,7 @@ pub fn low_cacti(seed: u32, place: &TreePlace, world: &TreeWorld, room: usize) -
     chosen.sort_by(|a, b| fit[*b].total_cmp(&fit[*a]).then(a.cmp(b)));
     chosen.truncate(room.min(MOST));
     chosen.sort_unstable();
-    chosen.into_iter().map(|k| LowCactus::drawn(LOW_FORMS[k].1, seed_in(seed_in(seed, NTH), k as u32), seed, place, world)).collect()
+    chosen.into_iter().map(|k| LowCactus::drawn(LOW_FORMS[k].1, (seed_in(seed_in(seed, NTH), k as u32), seed), place, world, &table[k])).collect()
 }
 
 /// The world's two spines' colours, by its seed.
@@ -262,12 +270,15 @@ impl LowCactus {
     /// A kind of a form asked for by name, whatever the place (the Nature Viewer's): drawn as a world's kind of it is, its seed its own; where the
     /// place is too cold for it, as hardy as its form allows.
     pub fn of(form: LowForm, seed: u32, place: &TreePlace, world: &TreeWorld) -> LowCactus {
-        LowCactus::drawn(form, seed, seed, place, world)
+        LowCactus::of_in(form, seed, place, world, form.ranges())
+    }
+    /// The same, its form's ranges `ranges` (as saved, `world::saved`).
+    pub fn of_in(form: LowForm, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> LowCactus {
+        LowCactus::drawn(form, (seed, seed), place, world, ranges)
     }
 
-    /// Its genes by its own seed within its form's ranges and its place; then its model made once, measured.
-    fn drawn(form: LowForm, own: u32, world_seed: u32, place: &TreePlace, w: &TreeWorld) -> LowCactus {
-        let f = form.ranges();
+    /// Its genes by its own seed within its form's ranges `f` and its place (its world's seed for its spines); then its model made once, measured.
+    fn drawn(form: LowForm, (own, world_seed): (u32, u32), place: &TreePlace, w: &TreeWorld, f: &Ranges) -> LowCactus {
         let g = pull(w.gravity);
         let (mut s, mut sh) = (Stream::new(own, SIZES), Stream::new(own, SHAPE));
         let dry = clamp(1.0 - place.moist() / 0.6);
@@ -352,13 +363,12 @@ impl LowCactus {
             year: year_of(f, flower),
             bloom: Some(bloom),
         };
-        k.measure(&k.made(), g);
+        k.measure(&k.made(), g, f);
         k
     }
 
     /// Its height and width from its model; its scale, its stands' sizes, its room and its ball by them.
-    fn measure(&mut self, p: &Plant, g: f64) {
-        let f = self.form.ranges();
+    fn measure(&mut self, p: &Plant, g: f64, f: &Ranges) {
         let (mut tall, mut reach) = (0f64, 0f64);
         for c in p.full.chunks_exact(STRIDE) {
             let (x, y, z) = (f64::from(c[0]), f64::from(c[1]), f64::from(c[2]));

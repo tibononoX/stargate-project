@@ -21,9 +21,9 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/tests/meshed.rs`
 - `forms/tests/ribbed.rs`
 
-**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `made`, `Ribbed` (`of`), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs).
+**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs).
 
-Door sum: `a12a9522`
+Door sum: `81966122`
 
 ## In and out
 

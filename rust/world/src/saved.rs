@@ -2,15 +2,21 @@
 //! a world is made (`Facts::saved`, from `Worlds::saved`), given to its makers as values. Read from `rust/saved/<family>/<thing>.json` by whoever
 //! starts the game (desk), which tells each thing's numbers here by name. Where nothing is saved, the code's; what is not one of the game's things,
 //! names or kinds is refused, each its words, never laid. A world held to today's game takes the code's alone (`Worlds::as_today`).
+use ::forms::flora::cacti::{Lows, RANGES};
+use ::forms::flora::ribbed::{Columns, FORMS as COLUMNS};
+
+use crate::numbers::cacti_rows::{COLUMN_NAMES, LOW_NAMES, column_numbers, column_with, low_numbers, low_with};
 use crate::numbers::grass::{FORMS, Forms, NAMES};
 
-/// Each family's things as they are made: the grass's forms.
+/// Each family's things as they are made: the grass's forms, the column cacti's, the low cacti's (A6).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Saved {
     pub grass: Forms,
+    pub columns: Columns,
+    pub lows: Lows,
 }
 /// The code's own, nothing saved over it.
-pub static CODE: Saved = Saved { grass: FORMS };
+pub static CODE: Saved = Saved { grass: FORMS, columns: COLUMNS, lows: RANGES };
 impl Default for Saved {
     fn default() -> Saved {
         CODE.clone()
@@ -21,11 +27,14 @@ pub fn file_of(thing: &str) -> String {
     thing.chars().filter(|c| *c != '\'').map(|c| if c == ' ' { '-' } else { c }).collect()
 }
 /// The families the game saves, and each one's things by name.
-pub const FAMILIES: [(&str, &[&str]); 1] = [("grass", &NAMES)];
-/// A family's rows, each number of its things in order (`Saved::of`'s): grass's forms' (`numbers::grass::FORM_ROWS`).
+pub const FAMILIES: [(&str, &[&str]); 3] = [("grass", &NAMES), ("column-cacti", &COLUMN_NAMES), ("low-cacti", &LOW_NAMES)];
+/// A family's rows, each number of its things in order (`Saved::of`'s): grass's forms' (`numbers::grass::FORM_ROWS`), the cacti's
+/// (`numbers::cacti_rows`).
 pub fn rows_of(family: &str) -> &'static [Row] {
     match family {
         "grass" => &crate::numbers::grass::FORM_ROWS,
+        "column-cacti" => &crate::numbers::cacti_rows::COLUMN_ROWS,
+        "low-cacti" => &crate::numbers::cacti_rows::LOW_ROWS,
         _ => &[],
     }
 }
@@ -76,6 +85,19 @@ impl Saved {
                     }
                 }
             }
+            "column-cacti" | "low-cacti" => {
+                let names: &[&str] = if family == "column-cacti" { &COLUMN_NAMES } else { &LOW_NAMES };
+                let Some(k) = names.iter().position(|n| *n == thing) else { return vec![format!("{family}: no form named {thing:?}")] };
+                for (name, v) in numbers {
+                    let laid = match family {
+                        "column-cacti" => column_with(&self.columns[k], name, v).map(|f| self.columns[k] = f),
+                        _ => low_with(&self.lows[k], name, v).map(|f| self.lows[k] = f),
+                    };
+                    if laid.is_none() {
+                        refused.push(format!("{family}, {thing}: {name} {v:?} is not one of its numbers as it has them"));
+                    }
+                }
+            }
             _ => refused.push(format!("{family}: not a family the game saves")),
         }
         refused
@@ -87,6 +109,8 @@ impl Saved {
                 let k = NAMES.iter().position(|n| *n == thing)?;
                 Some(crate::numbers::grass::Form::NUMBERS.into_iter().zip(self.grass[k].values()).collect())
             }
+            "column-cacti" => Some(column_numbers(&self.columns[COLUMN_NAMES.iter().position(|n| *n == thing)?])),
+            "low-cacti" => Some(low_numbers(&self.lows[LOW_NAMES.iter().position(|n| *n == thing)?])),
             _ => None,
         }
     }

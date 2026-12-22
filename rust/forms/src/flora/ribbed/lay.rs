@@ -5,7 +5,7 @@ use std::f64::consts::{PI, TAU};
 use base::stream::Stream;
 use base::sums::{asin, cos, exp, length, sin, smooth};
 
-use super::{FORMS, ColumnForm, Ribbed, Ribs, SALTS};
+use super::{ColumnForm, Ribbed, Ribs, SALTS};
 use crate::age::Age;
 use crate::flora::{V3, add, cross, dot, mul, sub, unit};
 use crate::place::lerp;
@@ -191,7 +191,7 @@ fn many(g: &Ribbed, age: Age, r: &mut Stream, tree: u32) -> u32 {
         (Age::Old, _) => n + 1.0 + (0.15 * n).round(),
         (Age::Ancient | Age::Relic, _) => n + 2.0 + (0.3 * n).round(),
     };
-    let k = k.min(f64::from(FORMS[g.form as usize].most));
+    let k = k.min(f64::from(g.most));
     (if g.form == ColumnForm::Woolly { k.max(1.0) } else { k }) as u32
 }
 /// A stem off another: from its middle so high (m along it), its way out (around, how steeply up), how far out, its elbow's radius, its top, m.
@@ -283,7 +283,7 @@ pub fn laid(g: &Ribbed, seed: u32, tree: u32, age: Age) -> Laid {
 }
 /// The same, `c` times coarser along (its elbows and its domes too): what a level is made at till it is within its triangles.
 pub(super) fn laid_at(g: &Ribbed, seed: u32, tree: u32, age: Age, c: f64) -> Laid {
-    let ribs = FORMS[g.form as usize].ribs;
+    let ribs = g.ribs;
     let mut stems: Vec<Stem> = Vec::new();
     for p in plans(g, seed, tree, age) {
         // (An arm or a stem has fewer ribs than its trunk where it leaves it.)

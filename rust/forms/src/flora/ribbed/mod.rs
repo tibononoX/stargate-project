@@ -43,7 +43,7 @@ pub const COLUMN_FORMS: [(&str, ColumnForm); 5] = [
 
 /// Its ribs by its girth, m round: so many at `at`, one more for each `each` m more of it, never fewer than `least` nor more than `most` (they rise one
 /// at a time as the stem widens, F170).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Ribs {
     pub at: f64,
     pub first: f64,
@@ -59,7 +59,7 @@ impl Ribs {
 /// A form's ranges: its height grown, m; its trunk's radius at its foot, m; its stems' (an arm's) against its trunk's; how high its stems part, m (a
 /// saguaro's lowest arm, a cardon's, an organ pipe's or a tree cactus's trunk; none for a woolly's, from the ground); its arms or stems grown (a woolly's
 /// all of them); the most it may have old; its ribs; its spines, m long; how deep its ribs against others'; how many worlds draw it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Range {
     pub tall: [f64; 2],
     pub trunk: [f64; 2],
@@ -74,7 +74,7 @@ pub struct Range {
 }
 /// By form (F38, F171, F173: the saguaro 3 to 16 m, its arms from 2.4 to 6 m up; the cardon 8 to 15 m on a short trunk to 1.5 m; the organ pipe 4 to 7 m,
 /// stems 12 to 18 cm across from a short trunk; a tree cactus 4 to 10 m, a crown of 5 to 10 stems on its trunk; a woolly 2 to 8 m, one stem or a few).
-pub const FORMS: [Range; 5] = [
+pub const FORMS: Columns = [
     Range {
         tall: [3.0, 16.0],
         trunk: [0.15, 0.32],
@@ -136,6 +136,8 @@ pub const FORMS: [Range; 5] = [
         odds: 0.15,
     },
 ];
+/// A table of the five forms' ranges, in `COLUMN_FORMS`' order: the code's (`FORMS`), or as the Ascended Editor saved them (`world::saved`).
+pub type Columns = [Range; 5];
 /// Each form's triangles grown, in full and at its middle level (plan 04, "Its aims"), held to as a most; the other ages by `LIMITS`' own ratio (`RATIO`).
 pub const AIMS: [[f64; 2]; 5] = [[4600.0, 500.0], [5000.0, 500.0], [4400.0, 500.0], [2600.0, 350.0], [3200.0, 300.0]];
 pub const RATIO: [f64; 7] = [0.3, 0.6, 1.0, 1.25, 1.25, 0.42, 0.58];
@@ -160,17 +162,24 @@ pub struct Ribbed {
     pub wool: f64,
     pub spines: f64,
     pub lean: f64,
+    /// Its form's most stems old, and its ribs by its girth, from the table it was drawn by (`Range`): what laying it out reads.
+    pub most: u32,
+    pub ribs: Ribs,
 }
 impl Ribbed {
     /// Its form by its seed, more woolly ones where it is cold, more tree cacti where it is less dry; its sizes by its seed, its rain a little, its
     /// world's pull (× g^(-1/3), its girth × g^(1/6)); `tall`: so many times as tall as its own (`Want`); `asked`: that form, whatever its seed
     /// would draw (its other genes drawn as they would be).
     pub fn of(seed: u32, p: &TreePlace, w: &TreeWorld, tall: f64, asked: Option<ColumnForm>) -> Ribbed {
+        Ribbed::of_in(seed, p, w, tall, asked, &FORMS)
+    }
+    /// The same, its forms' ranges from `forms` (as saved, `world::saved`).
+    pub fn of_in(seed: u32, p: &TreePlace, w: &TreeWorld, tall: f64, asked: Option<ColumnForm>, forms: &Columns) -> Ribbed {
         let asks = YearHere::of(p).asks();
         let cold = clamp((8.0 - p.coldest()) / 14.0);
         let wet = clamp(p.moist() / 0.6);
         let odds = COLUMN_FORMS.map(|(_, f)| {
-            FORMS[f as usize].odds
+            forms[f as usize].odds
                 * match f {
                     ColumnForm::Woolly => 1.0 + 3.0 * cold,
                     ColumnForm::Tree => (1.0 + 2.0 * wet) * (1.0 - 0.6 * cold),
@@ -183,7 +192,7 @@ impl Ribbed {
             left < 0.0
         });
         let form = asked.unwrap_or(form.map_or(ColumnForm::Woolly, |((_, f), _)| f));
-        let f = &FORMS[form as usize];
+        let f = &forms[form as usize];
         let mut r = Stream::new(seed, SALTS[1]);
         let [size, girth, stem, part, many, spine, lean, deep, wool]: [f64; 9] = std::array::from_fn(|_| r.share());
         let pull = w.gravity.max(0.05);
@@ -203,6 +212,8 @@ impl Ribbed {
             wool: if form == ColumnForm::Woolly { within(0.45 + 0.25 * cold + 0.1 * wool, 0.0, 0.8) } else { 0.25 * cold * wool },
             spines: lerp(f.spines[0], f.spines[1], spine),
             lean: 0.05 * lean + 0.03 * clamp(p.wind / 8.0),
+            most: f.most,
+            ribs: f.ribs,
         }
     }
 }
@@ -227,7 +238,11 @@ fn skin(seed: u32, g: &Ribbed, p: &TreePlace, w: &TreeWorld) -> (V3, bool, V3) {
 /// A column cactus whole (`Sort::Ribbed`; `asked`: of that form, else its seed's): its genes, its skin as its bark's colour (what the trees' shader
 /// paints mat 35 by), never bare; its sizes grown told as a tree's (`wide` all of it, `foot` its trunk's radius at the ground, or its stems' clump's).
 pub fn whole(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want, asked: Option<ColumnForm>) -> Whole {
-    let ribbed = Ribbed::of(seed, p, w, want.tall, asked);
+    whole_in(seed, p, w, want, asked, &FORMS)
+}
+/// The same, its forms' ranges from `forms` (as saved, `world::saved`).
+pub fn whole_in(seed: u32, p: &TreePlace, w: &TreeWorld, want: Want, asked: Option<ColumnForm>, forms: &Columns) -> Whole {
+    let ribbed = Ribbed::of_in(seed, p, w, want.tall, asked, forms);
     let mark = Mark::of(w, p);
     let here = YearHere::of(p);
     let (sun, waxed, col) = skin(seed, &ribbed, p, w);

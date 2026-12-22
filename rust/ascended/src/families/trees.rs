@@ -19,6 +19,7 @@ use world::numbers::trees::WorldTrees;
 
 use crate::families::rows::{LEVELS, REACHES, buttons, fact, number, pick, stepped, ticks, words};
 use crate::orbit::Aim;
+use crate::stood::Turn;
 use crate::tab::{Group, Host, Tab};
 use crate::view::Grown;
 
@@ -399,10 +400,14 @@ impl Tab for Trees {
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         self.followed(host);
-        if self.paged(ui, host) {
+        let turn = host.turn(Trees::NAME);
+        if turn == Turn::Taken {
+            self.moved();
+        }
+        if self.paged(ui, host, turn) {
             return;
         }
-        if let Some(view) = &mut host.views.trees {
+        if let Some(view) = host.views.trees.as_mut().filter(|_| turn != Turn::Anothers || self.trees.is_none()) {
             view.reach = REACHES[self.reach].1;
             view.level = LEVELS[self.level].1;
             self.beat(host.pool, view);
@@ -447,15 +452,13 @@ impl Tab for Trees {
 
 impl Trees {
     /// The page chosen; the grass's shown if it is (true). Its trees' rows let go of while the grass is shown, stood again as they come back.
-    fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) -> bool {
+    fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, turn: Turn) -> bool {
         let pages: Vec<String> = Side::ALL.iter().map(|p| p.name().to_string()).collect();
         let at = Side::ALL.iter().position(|p| *p == self.page).unwrap_or(0);
         if let Some(k) = pick(ui, ("nature page", "Page"), &pages, at, Trees::HELP.part("Page")) {
             self.page = Side::ALL[k];
             if let Some(view) = &mut host.views.trees {
-                view.stood.stand(&[]);
-                view.stood.clear_round(0.0);
-                view.flown.show_things(&[]);
+                view.cleared();
             }
             match (self.page, &mut self.cacti) {
                 (Side::Trees, _) => self.moved(),
@@ -473,7 +476,7 @@ impl Trees {
         if self.page == Side::Cacti {
             let kept = self.cacti_kept.take();
             let cacti = self.cacti.get_or_insert_with(|| crate::families::cacti::Cacti::opened(host, kept.as_ref()));
-            cacti.ui(ui, host, &Trees::HELP);
+            cacti.ui(ui, (host, turn), &Trees::HELP);
         }
         if self.page != Side::Grass {
             return self.page == Side::Cacti;

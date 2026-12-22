@@ -9,6 +9,8 @@ use crate::map::GlobeMap;
 use crate::map::climate::edge_of;
 use crate::map::covers::QuickBiome as Q;
 use ::forms::flora::cacti::LowCactus;
+
+use crate::saved::Saved;
 use ::forms::place::{Mark, TreePlace, TreeWorld, within};
 use ::forms::species::{Guise, Sort, Species, Want, Whole, seed_in, unlike, whole_of};
 
@@ -186,10 +188,24 @@ pub const LOW_AT: usize = 43;
 
 /// None where nothing grows.
 pub fn trees_of(map: &GlobeMap, forms: i32, seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
-    trees_by(&roles_of(map, forms), (map, forms), seed, env, system, body)
+    trees_of_in(map, forms, seed, (env, system, body), &crate::saved::CODE)
+}
+/// The same, its cacti's forms as the Ascended Editor saved them (`saved`).
+pub fn trees_of_in(map: &GlobeMap, forms: i32, seed: u32, (env, system, body): (&Environment, &StarSystem, &PlanetBody), saved: &Saved) -> Option<WorldTrees> {
+    trees_by_in(&roles_of(map, forms), (map, forms), seed, (env, system, body), saved)
 }
 /// The same, by the kinds its covers grow (`roles_of`) and its own forms (`own_forms`).
 pub fn trees_by(roles: &[(Kind, Role)], (map, forms): (&GlobeMap, i32), seed: u32, env: &Environment, system: &StarSystem, body: &PlanetBody) -> Option<WorldTrees> {
+    trees_by_in(roles, (map, forms), seed, (env, system, body), &crate::saved::CODE)
+}
+/// The same, its cacti's forms as the Ascended Editor saved them (`saved`: its column's ranges, its low ones').
+pub fn trees_by_in(
+    roles: &[(Kind, Role)],
+    (map, forms): (&GlobeMap, i32),
+    seed: u32,
+    (env, system, body): (&Environment, &StarSystem, &PlanetBody),
+    saved: &Saved,
+) -> Option<WorldTrees> {
     if map.kit.no_plants > 0.5 {
         return None;
     }
@@ -202,7 +218,7 @@ pub fn trees_by(roles: &[(Kind, Role)], (map, forms): (&GlobeMap, i32), seed: u3
         if kind == RIBBED_ON.0 && forms & RIBBED_ON.1 == 0 {
             continue;
         }
-        let own = picked(kind, want, most, seed, role, &t);
+        let own = picked((kind, want, most), seed, role, &t, saved);
         t.species.push((kind, own.told()));
         t.wholes.push(own);
         t.shares.push((kind, role.share));
@@ -235,13 +251,18 @@ pub fn trees_by(roles: &[(Kind, Role)], (map, forms): (&GlobeMap, i32), seed: u3
         }
     }
     // (Its low cacti by its desert's place, the column's role: none but with the cacti's form.)
-    t.low = super::cacti::low_of(seed, forms, role(Kind::ColumnCactus).map(|r| &r.place), &world);
+    t.low = super::cacti::low_of_in(seed, forms, role(Kind::ColumnCactus).map(|r| &r.place), &world, &saved.lows);
     Some(t)
 }
 /// The one of some drawn that fills its place best; never one red all year where it is many.
-fn picked(kind: Kind, want: Want, most: Most, seed: u32, role: &Role, t: &WorldTrees) -> Whole {
+fn picked((kind, want, most): (Kind, Want, Most), seed: u32, role: &Role, t: &WorldTrees, saved: &Saved) -> Whole {
     let among = if most == Most::Any { 1 } else { AMONG };
-    let wholes: Vec<Whole> = (0..among + SPARE).map(|k| whole_of(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32), &role.place, &t.world, want)).collect();
+    // (A column cactus by its forms' ranges as saved: the code's where none are.)
+    let made = |s: u32| match want.sort {
+        Sort::Ribbed => super::cacti::column_whole(s, (&role.place, &t.world), want, saved),
+        _ => whole_of(s, &role.place, &t.world, want),
+    };
+    let wholes: Vec<Whole> = (0..among + SPARE).map(|k| made(seed_in(seed.wrapping_add(1), (64 * kind as usize + k) as u32))).collect();
     let drawn: Vec<(usize, Species)> = wholes.iter().map(Whole::told).enumerate().collect();
     let green: Vec<(usize, Species)> = drawn.iter().filter(|(_, s)| role.share < RARE || s.guise != Guise::Red).copied().collect();
     let worth = |(_, s): &(usize, Species)| {
