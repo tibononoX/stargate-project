@@ -8,6 +8,7 @@ use base::stream::Stream;
 use base::sums::{cbrt, sqrt};
 
 use super::{COLDEST, Group, Lines, Niche, RINGS, TALL_BUNCH, TALL_RAIN, WET_FROM};
+use crate::saved::Row;
 
 /// The plant maker's salts for a kind's form, sizes, blades, heads and colours, with its own seed (docs/plant-maker-plan/01, "Seeds already drawn").
 const FORM: u32 = 6001;
@@ -389,6 +390,26 @@ const GIANT_RAIN: f64 = 1.2;
 /// The warm path's heads, a grass's: fingers, one-sided spikes, open panicles, spikes.
 const C4_HEADS: &[Head] = &[D::Fingers, D::OneSided, D::OpenPanicle, D::Spike];
 
+/// The form a kind drawn for niche `n` from `seed` took (`drawn`'s first draw), its place in `FORMS`: which form the Ascended Editor's Grass tab
+/// shows it under (`WorldGrass::form_of_kind`).
+pub fn form_drawn(n: &Niche, lines: &Lines, seed: u32) -> usize {
+    form_of(n, lines, Stream::new(seed, FORM).share())
+}
+/// Each number of a form as the Ascended Editor's bars try it and its Saved writes it (docs/ascended-editor-plan/03-tabs.md §3, §4), in the order of
+/// `Form::NUMBERS`: its bar's ends the genes' own ranges (what a kind's genes are held to when drawn), a stiffness's and a wetness's those the
+/// forms span with room; the families, habits, sections and heads stay the code's.
+pub const ROWS: [Row; 10] = [
+    Row::range("tall", "Height", "Its blades' usual height, before rain and gravity: each blade drawn 0.65 to 1.35 times it", [0.01, TALLEST], 0.005, "m"),
+    Row::range("thick", "Thickness", "How thick its tufts grow, 1 a meadow's", GENES.thick, 0.01, ""),
+    Row::range("shown", "Blades shown", "How many of a tuft's six blades show", GENES.shown, 0.1, "of six"),
+    Row::range("clumps", "Clumping", "How much of their ground its bunches hold: 0 an even sward", GENES.clumps, 0.01, ""),
+    Row::range("wide", "Width", "How wide its blades are, 1 a meadow's", GENES.wide, 0.01, ""),
+    Row::range("heads", "Seed heads", "The share of its tufts in flower", GENES.heads, 0.01, ""),
+    Row::range("awns", "Awns", "How long its heads' bristles are, 1 the longest", GENES.awns, 0.01, ""),
+    Row::range("dead", "Dead", "The share of its blades dead, before a dry place adds to it", GENES.dead, 0.005, ""),
+    Row::one("stiff", "Stiffness", "How stiff its blades stand, 1 a meadow's: the stiffer, the less they lean", [0.3, 3.0], 0.05, ""),
+    Row::one("wets", "Wet places", "How wet past its dry edge its places are as a rule, its blades taller the wetter (0: watered by its ground)", [0.0, 4.0], 0.1, ""),
+];
 /// The form a niche's kind takes, its place in `FORMS`, by its places first, then by `share`, its seed's draw.
 fn form_of(n: &Niche, lines: &Lines, share: f64) -> usize {
     let p = &n.place;
