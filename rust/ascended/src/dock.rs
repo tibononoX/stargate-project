@@ -90,6 +90,12 @@ impl Dock {
     pub fn has(&self, which: Which) -> bool {
         self.tree.tiles.find_pane(&which).is_some()
     }
+    /// A tab taken away (into a window of its own): its place given to the others.
+    pub fn remove(&mut self, which: Which) {
+        if let Some(id) = self.tree.tiles.find_pane(&which) {
+            self.tree.remove_recursively(id);
+        }
+    }
     /// A tab brought in front: where it is, or with the tabs of the column at the right (beside the last tab that is not the View nor the
     /// Helpbook, else the Helpbook's).
     pub fn show(&mut self, which: Which) {
@@ -117,11 +123,11 @@ impl Dock {
             }
         }
     }
-    /// Laid out over `ui`, each tab by `pane` (its rectangle, which tab); which were shut and which was clicked, told back.
-    pub fn ui(&mut self, ui: &mut Ui, titles: &[(Which, String)], pane: impl FnMut(&mut Ui, Which)) -> (Vec<Which>, Option<Which>) {
-        let mut b = Laid { pane, titles, shut: Vec::new(), clicked: None };
+    /// Laid out over `ui`, each tab by `pane` (its rectangle, which tab); what was done to the tabs, told back.
+    pub fn ui(&mut self, ui: &mut Ui, titles: &[(Which, String)], pane: impl FnMut(&mut Ui, Which)) -> Done {
+        let mut b = Laid { pane, titles, done: Done::default() };
         self.tree.ui(&mut b, ui);
-        (b.shut, b.clicked)
+        b.done
     }
 }
 
@@ -170,12 +176,19 @@ fn read_back(tiles: &Tiles<Which>, id: TileId) -> Kept {
     }
 }
 
+/// What was done to the tabs in a pass: those shut by their cross, the one clicked, the one asked to be taken out into a window of its own.
+#[derive(Default)]
+pub struct Done {
+    pub shut: Vec<Which>,
+    pub clicked: Option<Which>,
+    pub taken: Option<Which>,
+}
+
 /// The library's hooks, in the gate room's look: a tab's title from `titles`, its body by `pane`.
 struct Laid<'a, F> {
     pane: F,
     titles: &'a [(Which, String)],
-    shut: Vec<Which>,
-    clicked: Option<Which>,
+    done: Done,
 }
 
 impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
@@ -188,8 +201,18 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         egui::RichText::new(words).font(look::strong(0.82)).into()
     }
     fn on_tab_button(&mut self, tiles: &mut Tiles<Which>, id: TileId, r: egui::Response) -> egui::Response {
+        let which = tiles.get_pane(&id).copied();
         if r.clicked() || r.drag_started() {
-            self.clicked = tiles.get_pane(&id).copied();
+            self.done.clicked = which;
+        }
+        // (Its menu, the right button: any tab but the View taken out into a window of its own.)
+        if let Some(w) = which.filter(|w| *w != Which::View) {
+            r.context_menu(|ui| {
+                if ui.button(egui::RichText::new("Take out into a window").font(look::read(0.95))).clicked() {
+                    self.done.taken = Some(w);
+                    ui.close();
+                }
+            });
         }
         r
     }
@@ -197,7 +220,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         tiles.get_pane(&id).is_some_and(|w| *w != Which::View)
     }
     fn on_tab_close(&mut self, tiles: &mut Tiles<Which>, id: TileId) -> bool {
-        self.shut.extend(tiles.get_pane(&id).copied());
+        self.done.shut.extend(tiles.get_pane(&id).copied());
         true
     }
     fn simplification_options(&self) -> SimplificationOptions {

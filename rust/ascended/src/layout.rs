@@ -14,26 +14,104 @@ const SIDES: f32 = 0.7;
 /// The views' tabs' height over the view, units.
 const VIEWS: f32 = 2.6;
 
+/// A tab taken out into a window of its own (A3, step 4): which, where its window was and how big, pixels (none: where Windows puts it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Out {
+    pub which: Which,
+    pub at: Option<[i32; 2]>,
+    pub size: [u32; 2],
+}
+
+impl Out {
+    /// Its window's size at first, pixels.
+    pub const SIZE: [u32; 2] = [720, 880];
+    /// egui's viewport for its window: the same for the same tab, run after run.
+    pub fn viewport(&self) -> egui::ViewportId {
+        Out::viewport_of(self.which)
+    }
+    pub fn viewport_of(which: Which) -> egui::ViewportId {
+        egui::ViewportId::from_hash_of(("ascended-out", which.name()))
+    }
+    pub fn written(&self) -> serde_json::Value {
+        serde_json::json!({ "tab": self.which.name(), "at": self.at, "size": self.size })
+    }
+    /// None: not one written so, or the View (it stays in the editor's window).
+    pub fn read(v: &serde_json::Value) -> Option<Out> {
+        let which = Which::named(v.get("tab")?.as_str()?).filter(|w| *w != Which::View)?;
+        let pair = |key: &str| -> Option<[i64; 2]> { Some([v.get(key)?.get(0)?.as_i64()?, v.get(key)?.get(1)?.as_i64()?]) };
+        let at = pair("at").map(|[x, y]| [x as i32, y as i32]);
+        let size = pair("size").map_or(Out::SIZE, |[w, h]| [w.clamp(200, 8000) as u32, h.clamp(200, 8000) as u32]);
+        Some(Out { which, at, size })
+    }
+}
+
 pub struct Layout {
     /// The tab in front: the last one clicked.
     pub front: Which,
     pub dock: Dock,
+    /// The tabs taken out, each in a window of its own; one asked to be brought before the others (from the Windows menus).
+    pub out: Vec<Out>,
+    pub raise: Option<Which>,
     open: Vec<Open>,
     /// What each tab kept, read from the state file, given to it as it opens.
     kept: serde_json::Map<String, serde_json::Value>,
+    /// How many tabs were made, from the start: one moved keeps what it holds, never made again.
+    pub made: u32,
 }
 
 impl Layout {
-    pub fn new(front: Which, kept: serde_json::Map<String, serde_json::Value>, dock: Option<&serde_json::Value>) -> Layout {
+    pub fn new(front: Which, kept: serde_json::Map<String, serde_json::Value>, (dock, out): (Option<&serde_json::Value>, &[Out])) -> Layout {
         let mut dock = Dock::new(dock);
-        if front != Which::View {
+        let mut outs: Vec<Out> = Vec::new();
+        for o in out.iter().filter(|o| o.which != Which::View) {
+            if outs.iter().all(|k| k.which != o.which) {
+                dock.remove(o.which);
+                outs.push(*o);
+            }
+        }
+        if front != Which::View && outs.iter().all(|o| o.which != front) {
             dock.show(front);
         }
-        Layout { front, dock, open: Vec::new(), kept }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0 }
+    }
+
+    /// A tab taken out of the dock into a window of its own (all but the View): what it holds goes with it.
+    pub fn take_out(&mut self, which: Which) {
+        if which == Which::View || self.out.iter().any(|o| o.which == which) {
+            return;
+        }
+        self.dock.remove(which);
+        self.out.push(Out { which, at: None, size: Out::SIZE });
+    }
+    /// A window out shut: its tab back in the dock, as it was.
+    pub fn put_back(&mut self, which: Which) {
+        if let Some(k) = self.out.iter().position(|o| o.which == which) {
+            self.out.remove(k);
+            self.dock.show(which);
+        }
+    }
+
+    /// A window out's own pass, over `ui`, in our frame (`full`: it takes the whole screen); what its frame was asked for.
+    pub fn ui_out(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, which: Which, full: bool) -> Option<ui::chrome::Asked> {
+        host.front = self.front;
+        host.keyed = true;
+        let Layout { front, open, kept, made, .. } = self;
+        ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
+            if part == ui::chrome::Part::Body {
+                pane(ui, which, (open, kept, made), host);
+                if which != Which::Helpbook && ui.input(|i| i.pointer.any_pressed()) && ui.rect_contains_pointer(ui.max_rect()) {
+                    *front = which;
+                }
+            }
+        })
     }
 
     /// The whole window laid out over `ui`, in our own frame (`full`: it takes the whole screen); what the frame was asked for.
     pub fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, full: bool) -> Option<ui::chrome::Asked> {
+        // (Each window out declared to egui in this pass, or it forgets it: their passes are run by the host, one after another.)
+        for o in &self.out {
+            ui.ctx().show_viewport_deferred(o.viewport(), egui::ViewportBuilder::default().with_title(o.which.name()), |_, _| {});
+        }
         ui::chrome::window(ui, ("ASCENDED EDITOR", full, SIDES), |ui, part| match part {
             ui::chrome::Part::Heading => self.menu(ui, host),
             ui::chrome::Part::Body => self.body(ui, host),
@@ -50,23 +128,26 @@ impl Layout {
         for v in host.views.each() {
             v.rect = None;
         }
-        let Layout { front, dock, open, kept } = self;
+        let Layout { front, dock, open, kept, made, .. } = self;
         host.front = *front;
         let mut pressed = None;
-        let (shut, clicked) = child(ui, docked, "dock", |ui| {
+        let done = child(ui, docked, "dock", |ui| {
             dock.ui(ui, &titles, |ui, which| {
                 host.keyed = which == *front;
-                pane(ui, which, (open, kept), host);
+                pane(ui, which, (open, kept, made), host);
                 if ui.rect_contains_pointer(ui.max_rect()) && ui.input(|i| i.pointer.any_pressed()) {
                     pressed = Some(which);
                 }
             })
         });
-        if let Some(w) = clicked.or(pressed).filter(|w| *w != Which::Helpbook) {
+        if let Some(w) = done.clicked.or(pressed).filter(|w| *w != Which::Helpbook) {
             *front = w;
         }
-        for w in shut {
+        for w in done.shut {
             self.shut(w, host);
+        }
+        if let Some(w) = done.taken {
+            self.take_out(w);
         }
         crate::strip::ui(ui, strip, host.views.seen());
     }
@@ -98,12 +179,18 @@ impl Layout {
                 }
                 ui.menu_button(egui::RichText::new(g.name()).font(look::strong(0.9)).color(look::TEXT), |ui| {
                     for w in tabs {
-                        let r = ui.selectable_label(self.dock.has(w), egui::RichText::new(w.name()).font(look::read(0.95)));
+                        let out = self.out.iter().any(|o| o.which == w);
+                        let r = ui.selectable_label(self.dock.has(w) || out, egui::RichText::new(w.name()).font(look::read(0.95)));
                         if r.hovered() {
                             look::tell(ui, w.name(), w.help().about);
                         }
                         if r.clicked() {
-                            self.dock.show(w);
+                            // (One out: its window brought before the others.)
+                            if out {
+                                self.raise = Some(w);
+                            } else {
+                                self.dock.show(w);
+                            }
                             if w != Which::Helpbook {
                                 self.front = w;
                             }
@@ -146,10 +233,11 @@ impl Layout {
 
 /// A tab's body over `ui`'s rectangle, opened if it is not: the View under its views' tabs (once there are two); the others on the glass, in
 /// a column that scrolls.
-fn pane(ui: &mut egui::Ui, which: Which, (open, kept): (&mut Vec<Open>, &serde_json::Map<String, serde_json::Value>), host: &mut Host<'_>) {
+fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &serde_json::Map<String, serde_json::Value>, &mut u32), host: &mut Host<'_>) {
     let k = match open.iter().position(|o| o.which() == which) {
         Some(k) => k,
         None => {
+            *made += 1;
             open.push(which.open(host, kept.get(which.name())));
             open.len() - 1
         }

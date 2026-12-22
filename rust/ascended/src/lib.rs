@@ -8,6 +8,7 @@ pub mod helpbook;
 pub mod host;
 pub mod layout;
 pub mod orbit;
+pub mod outs;
 pub mod overlaid;
 pub mod state;
 pub mod stood;

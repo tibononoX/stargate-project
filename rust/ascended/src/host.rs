@@ -33,7 +33,8 @@ pub struct Opened {
     pub shot: Option<PathBuf>,
     /// `--open`: that world opened in place once the first is shown (the Worlds tab's door, tried), the shot waiting for it.
     pub open: Option<world::worlds::Which>,
-    pub proxy: winit::event_loop::EventLoopProxy<()>,
+    /// Wakes the loop with the viewport a repaint was asked for (`outs::redraws`).
+    pub proxy: winit::event_loop::EventLoopProxy<egui::ViewportId>,
 }
 
 struct Screen {
@@ -65,6 +66,9 @@ pub struct Program {
     screen: Option<Screen>,
     views: Option<Views>,
     layout: Layout,
+    /// The tabs' windows out, and whether the editor's own window has the focus (the world runs while one of them has it).
+    outs: crate::outs::Outs,
+    main_focused: bool,
     ctx: egui::Context,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -82,13 +86,15 @@ pub struct Program {
     pub failed: Option<String>,
 }
 
-fn context(proxy: &winit::event_loop::EventLoopProxy<()>) -> egui::Context {
+fn context(proxy: &winit::event_loop::EventLoopProxy<egui::ViewportId>) -> egui::Context {
     let ctx = egui::Context::default();
     ui::look::set(&ctx);
+    // (A window out is a window of ours, its pass run by us: never one of egui's drawn inside the editor's.)
+    ctx.set_embed_viewports(false);
     let proxy = proxy.clone();
     ctx.set_request_repaint_callback(move |asked| {
         if asked.delay.is_zero() {
-            proxy.send_event(()).ok();
+            proxy.send_event(asked.viewport_id).ok();
         }
     });
     ctx
@@ -103,7 +109,9 @@ impl Program {
             window: None,
             screen: None,
             views: None,
-            layout: Layout::new(state.front, state.kept, state.dock.as_ref()),
+            layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)),
+            outs: Default::default(),
+            main_focused: true,
             ctx,
             events: Vec::new(),
             modifiers: Modifiers::NONE,
@@ -139,6 +147,7 @@ impl Program {
             }
         }
         self.o.reports.card(&screen.card);
+        self.outs.again(&screen.card, screen.config.format)?;
         self.screen = Some(screen);
         self.ctx = context(&self.o.proxy);
         self.layout.again();
@@ -150,6 +159,7 @@ impl Program {
         if self.screen.as_ref().is_some_and(|s| s.card.lost()) {
             self.lost()?;
         }
+        self.synced(events)?;
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
         // (The Tree viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
         if views.wanted {
@@ -239,6 +249,76 @@ impl Program {
         Ok(())
     }
 
+    /// A window for each tab out, those put back shut; the one asked brought before the others.
+    fn synced(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        if let (Some(w), Some(s)) = (&self.window, &self.screen) {
+            self.outs.sync(events, &self.layout, w, (&s.card, s.config.format))?;
+        }
+        self.layout.raise = None;
+        // (`--shot`: the windows out drawn every frame too, each pictured beside the editor's.)
+        if self.o.shot.is_some() {
+            self.outs.redraw_all();
+        }
+        Ok(())
+    }
+
+    /// A window out's pass: its tab laid out in our frame, drawn on its surface by the painter.
+    fn draw_out(&mut self, id: WindowId) -> Result<(), String> {
+        let (Some(s), Some(views)) = (&mut self.screen, &mut self.views) else { return Ok(()) };
+        let ppp = ui::look::pixels_per_point([s.config.width, s.config.height]);
+        let Some(w) = self.outs.find(id) else { return Ok(()) };
+        let raw = w.input(&s.card.device, ppp, self.start.elapsed().as_secs_f64());
+        let (which, full) = (w.which, w.window.is_maximized());
+        let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
+        let ctx = self.ctx.clone();
+        let mut asked = None;
+        let mut out = ctx.run_ui(raw, |ui| {
+            let mut host = Host { views, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
+            asked = layout.ui_out(ui, &mut host, which, full);
+        });
+        let prims = ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+        self.out.clear();
+        ui::shapes::fill(&mut self.out, &prims, &out.textures_delta, out.pixels_per_point);
+        out.textures_delta.clear();
+        if let Some(to) = self.o.shot.as_ref().filter(|_| self.shown.0 + 30 > SHOT_AFTER) {
+            let to = to.with_extension(format!("{}.rgba", which.name().replace(' ', "-")));
+            pictured(s, &self.out, w.size(), &to)?;
+        }
+        let delay = out.viewport_output.get(&crate::layout::Out::viewport_of(which)).map_or(Duration::MAX, |v| v.repaint_delay);
+        w.present((&s.card, &mut s.painter), &self.out, (out.platform_output.cursor_icon, delay));
+        w.asked(asked, &mut self.layout);
+        Ok(())
+    }
+
+    /// An event of a window out: drawn, or given to it; the world runs while one of the editor's windows has the focus.
+    fn out_event(&mut self, events: &ActiveEventLoop, id: WindowId, event: &WindowEvent) {
+        if matches!(event, WindowEvent::RedrawRequested) {
+            if let Err(e) = self.draw_out(id) {
+                self.o.reports.failed(&e);
+                self.failed = Some(e);
+                events.exit();
+            }
+            return;
+        }
+        if let WindowEvent::ModifiersChanged(m) = event {
+            let s = m.state();
+            self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
+        }
+        let ppp = self.ppp();
+        let Some(w) = self.outs.find(id) else { return };
+        if w.event(event, (ppp, self.modifiers), &mut self.layout) {
+            w.window.request_redraw();
+        }
+        if let (WindowEvent::Focused(_), Some(vs)) = (event, &mut self.views) {
+            let on = self.main_focused || self.outs.focused() || self.o.shot.is_some();
+            vs.each().for_each(|v| v.focus(on));
+        }
+        // (One shut: the editor's window drops it and puts its tab back.)
+        if let (WindowEvent::CloseRequested, Some(main)) = (event, &self.window) {
+            main.request_redraw();
+        }
+    }
+
     /// What our frame was asked for done to the window (`whole`: it takes the whole screen); true: to shut.
     fn framed(&mut self, asked: Option<ui::chrome::Asked>, whole: bool) -> bool {
         use ui::chrome::Asked;
@@ -260,12 +340,12 @@ impl Program {
 
     fn quit(&mut self) {
         let (front, kept, dock) = (self.layout.front, self.layout.kept(), Some(self.layout.dock.kept().written()));
-        crate::state::write(&self.o.root, &crate::state::State { front, kept, dock });
+        crate::state::write(&self.o.root, &crate::state::State { front, kept, dock, out: self.layout.out.clone() });
     }
 }
 
 /// The window cleared to the ground's colour: the painter lays over what is there.
-fn cleared(encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView) {
+pub(crate) fn cleared(encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView) {
     let g = ui::look::GROUND;
     let clear = wgpu::Color { r: f64::from(g.r()) / 255.0, g: f64::from(g.g()) / 255.0, b: f64::from(g.b()) / 255.0, a: 1.0 };
     drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -297,6 +377,18 @@ fn offscreen(s: &mut Screen, encoder: &mut wgpu::CommandEncoder, size: [u32; 2],
     cleared(encoder, &into);
     s.painter.draw(&s.card.device, &s.card.queue, encoder, &into, size, out);
     t
+}
+
+/// `shapes` drawn into a picture `size` px and written to `to` (`--shot`, a window out's).
+fn pictured(s: &mut Screen, shapes: &Shapes, size: [u32; 2], to: &std::path::Path) -> Result<(), String> {
+    let mut encoder = s.card.device.create_command_encoder(&Default::default());
+    let p = offscreen(s, &mut encoder, size, shapes);
+    s.card.queue.submit([encoder.finish()]);
+    let rgba = draw::pictures::read(&s.card.device, &s.card.queue, &p)?;
+    let rgba = if s.config.format.remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm { bgra_to_rgba(rgba) } else { rgba };
+    std::fs::write(to, rgba).map_err(|e| format!("{}: {e}", to.display()))?;
+    println!("{}: {} x {}", to.display(), size[0], size[1]);
+    Ok(())
 }
 
 /// A key, to the view while it has the keys and no field types; else to egui.
@@ -347,7 +439,7 @@ fn sizing_edge(window: Option<&Window>, s: Option<&Screen>, [x, y]: [f64; 2]) ->
 }
 
 /// Our frame's edge, as the window library names it.
-fn resize(e: ui::chrome::Edge) -> winit::window::ResizeDirection {
+pub(crate) fn resize(e: ui::chrome::Edge) -> winit::window::ResizeDirection {
     use ui::chrome::Edge as E;
     use winit::window::ResizeDirection as R;
     match e {
@@ -369,7 +461,7 @@ fn bgra_to_rgba(mut v: Vec<u8>) -> Vec<u8> {
     v
 }
 
-fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
+pub(crate) fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
     use winit::window::CursorIcon as W;
     match c {
         egui::CursorIcon::PointingHand => W::Pointer,
@@ -384,7 +476,7 @@ fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
     }
 }
 
-impl ApplicationHandler for Program {
+impl ApplicationHandler<egui::ViewportId> for Program {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -410,13 +502,22 @@ impl ApplicationHandler for Program {
         }
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, (): ()) {
-        if let Some(w) = &self.window {
+    /// A repaint asked of egui: the editor's window, and the windows out it reaches (`outs::redraws`).
+    fn user_event(&mut self, _: &ActiveEventLoop, asked: egui::ViewportId) {
+        if let (Some(w), true) = (&self.window, asked == egui::ViewportId::ROOT) {
             w.request_redraw();
+        }
+        for v in crate::outs::redraws(asked, &self.layout.out) {
+            if let Some(w) = self.outs.windows.iter().find(|w| crate::layout::Out::viewport_of(w.which) == v) {
+                w.window.request_redraw();
+            }
         }
     }
 
-    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, events: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        if self.window.as_ref().is_some_and(|w| w.id() != id) {
+            return self.out_event(events, id, &event);
+        }
         match event {
             WindowEvent::CloseRequested => {
                 self.quit();
@@ -437,7 +538,8 @@ impl ApplicationHandler for Program {
         let Some(views) = &mut self.views else { return };
         // (A `--shot` run keeps beating its world without the focus: the desktop's owner may be at work in another window meanwhile.)
         if let WindowEvent::Focused(on) = event {
-            let on = on || self.o.shot.is_some();
+            self.main_focused = on;
+            let on = on || self.outs.focused() || self.o.shot.is_some();
             views.each().for_each(|v| v.focus(on));
         }
         let view = views.shown();
@@ -525,9 +627,10 @@ impl ApplicationHandler for Program {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        self.outs.due();
         let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|vs| &vs.world)) else { return };
         if !v.focused && self.o.shot.is_none() {
-            events.set_control_flow(ControlFlow::Wait);
+            events.set_control_flow(self.outs.next().map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
             return;
         }
         // (The player's frame limit, as the game keeps it.)
