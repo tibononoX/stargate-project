@@ -38,8 +38,14 @@ stays at the angle its clock gives it, so its sun, its seasons and its day are a
 What it gives, 4,000 seeds (`rules/tests/orbits.rs`): from 4 planets up, the medians within some 25 % under the rule (8 planets 0.043, the rule's 0.048);
 in systems of 2 and 3 they are held well under it by their neighbours (0.14 for 0.25, 0.11 for 0.16), our systems' planets lying closer together (1.45 to 2.1
 times farther each) than the radial-velocity pairs the rule was read from. The median tilt from the gate's world's plane 2.2° (the Sun's planets from the
-ecliptic, 1.8°); no system flat. A body goes round its ellipse evenly in angle, as the game's calendar counts the year; Kepler's pace, faster
-near its sun, waits in the backlog.
+ecliptic, 1.8°); no system flat.
+
+**Kepler's pace** (the owner, 2026-12-22: "Do Kepler's pace", the gate's calendar free to move as every gate will be reseeded): every body goes round its
+ellipse quicker near its sun, by Kepler's equation (`orbits::ahead_of_even`), sweeping equal areas in equal times. The gate's world too, its sun where that
+puts it (`Sunward`), and its calendar with it: a year carries its orbit (`Year::round`), its phase the sun's true place along its year, so its seasons, the
+sun's height and the sky's tones follow the sky to a millionth of a radian, where an even calendar would be up to twice its eccentricity off (radians). Its
+summer is short where it comes near its sun. Another world's year too, by its own orbit. A world that keeps one face to its sun goes round on a circle: the
+tides that held it have made its way round.
 
 The climate's nearest season is where the world's sun stands over its northern tropic (the axis's lean along the orbit's plane), walked round to the orbit's
 nearest point; the Earth's comes out 193°, its perihelion of 3 January after its June solstice.

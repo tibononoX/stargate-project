@@ -163,8 +163,28 @@ fn most_oval(share: f64, out: f64) -> f64 {
     lo
 }
 
+/// How far ahead of an even pace a body on an orbit this oval is (its true anomaly less its mean, radians), so far round from its nearest point at an
+/// even pace (`mean`, radians): Kepler's equation, the body faster near its sun. Exactly 0 on a round one.
+pub fn ahead_of_even(mean: f64, e: f64) -> f64 {
+    if e <= 0.0 {
+        return 0.0;
+    }
+    let m = mean - TURN * (mean / TURN + 0.5).floor();
+    // (Newton's way to its eccentric anomaly, from the far point where it is very oval.)
+    let mut big = if e > 0.8 { core::f64::consts::PI.copysign(m) } else { m + e * sin(m) };
+    for _ in 0..50 {
+        let step = (big - e * sin(big) - m) / (1.0 - e * cos(big));
+        big -= step;
+        if step.abs() < 1e-15 {
+            break;
+        }
+    }
+    let half = big / 2.0;
+    2.0 * (sqrt(1.0 + e) * sin(half)).atan2(sqrt(1.0 - e) * cos(half)) - m
+}
+
 /// When along its year a world is nearest its sun, radians of its year from its northern summer's solstice, as it goes round on `lie`'s way
-/// (its angle round evenly, as the game's calendar does) with this pole; the climate's.
+/// with this pole; the climate's, and its calendar's (`Year::round`).
 pub fn nearest_season(lie: &Lie, axis: Vec3) -> f64 {
     // (Its summer's solstice: where its sun is most to the north, it then on the far side of it from its pole.)
     let n = lie.north();

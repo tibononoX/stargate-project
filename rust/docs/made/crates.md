@@ -10,10 +10,10 @@ Made from the code by `tools docs`, never by hand.
 | `forms` | `base`, `rules` | `today` | 158 | 26669 |
 | `make` |  |  | 13 | 2112 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 72 | 14344 |
+| `rules` | `base` | `today` | 72 | 14461 |
 | `sim` | `base`, `rules`, `forms` | `today` | 95 | 17299 |
 | `sound` | `base`, `rules` |  | 24 | 4465 |
 | `today` | `base` |  | 1 | 162 |
 | `tools` | `draw`, `make` |  | 86 | 9507 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 26 | 7660 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 135 | 22112 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 135 | 22145 |

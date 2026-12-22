@@ -14,7 +14,7 @@ pub use colors::Colors;
 pub use hour::{BodyLight, Giant, Hour, LightOf, Sun, SunOther, ViewedMoon};
 
 use base::sums::{atan2, length, pow, sqrt};
-use rules::calendar::year_of;
+use rules::calendar::{Year, year_of};
 use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
 use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
@@ -136,6 +136,9 @@ impl Sky {
         // (From its gate, its system as its gate's world makes it where it stands; from another, as its seed does.)
         let map = facts.bodies_of(if gated { env } else { &facts.home });
         let home_bodies = facts.bodies_of(&facts.home);
+        // (Its calendar at its orbit's pace, Kepler's: the gate's world's by its system's bodies, another's as its own year tells.)
+        let year = year_of(env, facts.seed);
+        let year = Year { round: if gated { map.round_of(map.gate()) } else { year.round }, ..year };
         let moon = if let Body::Moon(id) = facts.which.body { Some(id.of(&home_bodies)?) } else { None };
         let seat = match facts.which.body {
             Body::Gate => Seat::Gate,
@@ -188,7 +191,7 @@ impl Sky {
             skies: Skies::of(env, facts.seed, planet_body(env, facts.seed).gravity),
             tones: Tones::new(env, facts.seed),
             dry: p.mapped.map.kit.no_water > 0.5,
-            env: Environment { year: Some(year_of(env, facts.seed)), ..env.clone() },
+            env: Environment { year: Some(year), ..env.clone() },
             body: facts.body.clone(),
             air_everywhere: air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius),
             air,

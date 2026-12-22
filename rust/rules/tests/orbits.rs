@@ -3,7 +3,8 @@
 
 use rules::bodies::{Role, SystemBodies, system_bodies};
 use rules::environment::seeded_planet;
-use rules::orbits::{Lie, around_both_oval, orbits_of};
+use rules::calendar::{Year, year_of};
+use rules::orbits::{Lie, ahead_of_even, around_both_oval, orbits_of};
 use rules::sky::system_motion;
 use rules::solar::earth_environment;
 use rules::system::{StarSystem, star_system};
@@ -88,11 +89,13 @@ fn bodies_go_round_on_their_orbits() {
                 assert!(length3(rules::vec3::sub3(own, on)) <= 1e-9 * o.distance.max(1e-6), "seed {seed}: {} off its way", b.id);
                 assert!(dot3(unit3(own), unit3(rules::vec3::cross3(o.p, o.q))).abs() < 1e-9, "seed {seed}: {} off its plane", b.id);
             }
-            // (The gate's world, or its giant, where the gate's clock has it: its sun and seasons as they were.)
+            // (The gate's world, or its giant, where the gate's clock has it at Kepler's pace.)
             let gate = map.gate();
             let home = map.parent(gate).filter(|p| p.role == Role::Planet).unwrap_or(gate);
             let at = map.place(home, now);
-            let want = motion.gate_at(now).rem_euclid(TURN);
+            let o = home.orbit.as_ref().unwrap();
+            let even = motion.gate_at(now);
+            let want = (even + ahead_of_even(even - o.p[1].atan2(o.p[0]), o.e)).rem_euclid(TURN);
             let got = at[1].atan2(at[0]).rem_euclid(TURN);
             let off = (got - want).abs().min(TURN - (got - want).abs());
             assert!(off < 1e-9, "seed {seed}: the gate's world {got} round, its clock {want}");
@@ -163,4 +166,64 @@ fn the_rule_s_draw_is_steady() {
     for seed in [1, 42, 2026] {
         assert_eq!(of(seed).1, of(seed).1);
     }
+}
+
+#[test]
+fn kepler_s_equation_holds() {
+    for e in [0.0, 0.0167, 0.1, 0.3, 0.6, 0.9] {
+        for k in -50..=50 {
+            let mean = f64::from(k) * 0.0631;
+            let ahead = ahead_of_even(mean, e);
+            if e == 0.0 {
+                assert_eq!(ahead, 0.0);
+                continue;
+            }
+            // (Back from where it is to its even pace: E - e sin E.)
+            let true_anomaly = mean + ahead;
+            let big = 2.0 * (((1.0 - e) / (1.0 + e)).sqrt() * (true_anomaly / 2.0).tan()).atan();
+            let back = big - e * big.sin();
+            let off = (back - mean).rem_euclid(TURN);
+            assert!(off.min(TURN - off) < 1e-11, "e {e}, mean {mean}: back at {back}");
+        }
+    }
+    // (Quicker near its sun: as many times as the square of how much nearer, the same area swept each moment.)
+    let e = 0.3;
+    let pace = |m: f64| (ahead_of_even(m + 1e-6, e) - ahead_of_even(m - 1e-6, e)) / 2e-6 + 1.0;
+    let ratio = pace(0.0) / pace(std::f64::consts::PI - 1e-3);
+    assert!((ratio - ((1.0 + e) / (1.0 - e)).powi(2)).abs() < 1e-3, "{ratio}");
+}
+
+#[test]
+fn the_calendar_s_sun_is_the_sky_s() {
+    let mut told = 0;
+    for seed in (0..SEEDS).step_by(29) {
+        let env = seeded_planet(seed);
+        let map = system_bodies(&star_system(&env, seed), &env, seed);
+        let gate = map.gate();
+        let home = map.parent(gate).filter(|p| p.role == Role::Planet).unwrap_or(gate);
+        let o = home.orbit.as_ref().unwrap();
+        let year = Year { round: map.round_of(gate), ..year_of(&env, seed) };
+        if env.day.locked.is_some() && map.system.giant.is_none() {
+            assert_eq!(o.e, 0.0, "seed {seed}: a world locked to its sun goes round on a circle");
+        }
+        if year.tilt < 1.0 || o.e < 0.02 {
+            continue;
+        }
+        let (mut worst, mut even_worst) = (0f64, 0f64);
+        let even = Year { round: (0.0, 0.0), ..year };
+        for k in 0..400 {
+            let now = f64::from(k) / 400.0 * year.hours * 3.6e6 + 1.765e12;
+            // (Its sun's height over its equator as its sky has it, and as its calendar tells: sin δ = sin ε sin λ.)
+            let sun = scale3(unit3(o.place(now)), -1.0);
+            let seen = dot3(sun, gate.axis).asin();
+            let told_by = |y: &Year| ((y.tilt.to_radians()).sin() * (TURN * y.phase(now)).sin()).asin();
+            worst = worst.max((told_by(&year) - seen).abs());
+            even_worst = even_worst.max((told_by(&even) - seen).abs());
+        }
+        assert!(worst < 1e-6, "seed {seed}: its calendar's sun {worst} rad off its sky's");
+        assert!(even_worst > 1e-4, "seed {seed}: an even calendar as near, {even_worst}");
+        told += 1;
+    }
+    println!("{told} calendars held to their sun");
+    assert!(told > 30);
 }

@@ -29,6 +29,14 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
     (p, sky)
 }
 
+/// A world of these facts with its gate placed as drawn, and its sky.
+#[allow(dead_code)]
+pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
+    let sky = Sky::new(&p).unwrap();
+    (p, sky)
+}
+
 /// Where each name of a block is in it: today's rules of WGSL, as tools/today/cards.mjs has them. Its place, how many, its columns, its rows, whether whole.
 pub type Place = (usize, usize, usize, usize, bool);
 pub fn places() -> BTreeMap<String, Place> {

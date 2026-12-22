@@ -147,3 +147,20 @@ fn pictures(at: &Path, view: &Value, sky: &Sky, hour: &Hour, galaxy: &GalaxySky,
         wrong.push("u_starCells".into());
     }
 }
+
+/// Its sky's calendar goes at its orbit's pace, Kepler's, as its system's bodies have it (docs/planet-plan/03-orbits.md); held to today's, evenly.
+#[test]
+fn its_seasons_go_at_its_orbit_s_pace() {
+    use world::worlds::Facts;
+    let pool = Pool::new(4);
+    let which = Which::gate(3000);
+    let seen = |facts: Facts| {
+        let (p, sky) = frame::drawn_with(facts, &pool);
+        (sky.env.year.unwrap().round, p)
+    };
+    let (round, p) = seen(Facts::new(which).unwrap());
+    let map = p.mapped.facts.bodies_of(&p.gate.env);
+    assert_eq!(round, map.round_of(map.gate()));
+    assert!(round.0 > 0.0, "{round:?}");
+    assert_eq!(seen(Facts::new(which).unwrap().with_today_s_orbits()).0.0, 0.0);
+}

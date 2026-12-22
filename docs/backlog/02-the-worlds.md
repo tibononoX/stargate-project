@@ -87,8 +87,7 @@ Waits on: the owner.
   are still to be settled. Nothing built.
 
 ### Orbits: what the shapes of 2026-12-22 left (docs/planet-plan/03-orbits.md)
-- **Kepler's pace**: a body goes round its ellipse evenly in angle, as the gate's world's calendar counts its year; a real one goes faster near its sun. The
-  calendar (`Year::phase`, the sun's declination, the seasons) would count the year by Kepler's equation, the bodies' ways too (`Way::Planet`, `Way::Pair`).
-  The owner allows the gate's calendar and day to move for it (2026-12-22: all gates will be reseeded).
 - **The gate's sky's card** (`GateSky`, rise times, altitudes) still places the other planets by the old flat sky (`system_sky`, each a few degrees off by its
-  own `PlanetMotion::tilt`), not by their bodies' orbits as the scene draws them: up to some degrees apart. To read them from the bodies.
+  own `PlanetMotion::tilt`), not by their bodies' orbits as the scene draws them: up to some degrees apart; and its clock (`sky_clock` of the bodies'
+  environment) counts the gate's year evenly, where the scene's sky goes at Kepler's pace (`Year::round`): its sun's times up to some degrees of its year
+  off on an oval orbit. To read both from the bodies.

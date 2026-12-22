@@ -1,5 +1,6 @@
 //! A world's first stage: what it is, before it has a map.
 use rules::bodies::{SystemBodies, system_bodies, system_bodies_as_today};
+use rules::calendar::Year;
 use rules::environment::{Environment, seeded_planet};
 use rules::limits::SurvivalProblem;
 use rules::system::{PlanetBody, StarSystem, star_system};
@@ -39,10 +40,12 @@ impl Facts {
         let OwnWorld { seed, env, body, orbit } = world_of(which.body, &home, &system, which.seed)?;
         Some(Facts { which, seed, env, body, orbit, home, system, ranges: true, orbits: true })
     }
-    /// The same, its orbits today's (`orbits`).
+    /// The same, its orbits today's (`orbits`): its seasons at an even pace.
     pub fn with_today_s_orbits(self) -> Facts {
         let orbit = MapOrbit { round: today_s_round(self.seed), ..self.orbit };
-        Facts { orbits: false, orbit, ..self }
+        let mut env = self.env.clone();
+        env.year = env.year.map(|y| Year { round: (0.0, 0.0), ..y });
+        Facts { orbits: false, orbit, env, ..self }
     }
     /// Its system's bodies as its gate's world `env` makes them, its orbits as it has them (`orbits`).
     pub fn bodies_of(&self, env: &Environment) -> SystemBodies {

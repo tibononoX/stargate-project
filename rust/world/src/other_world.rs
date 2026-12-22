@@ -231,7 +231,9 @@ pub fn own_world(among: &Among, index: usize, map: &World, motion: &SystemMotion
     let orbit_days = 365.25 * (power(planet.distance, 3.0) / 1e-3f64.max(host)).sqrt();
     let minutes = map.day.map_or(hours * 60.0, |day| (day / 24.0) * gate.day.minutes);
     let day = Day { minutes, offset, latitude: 0.0, locked: map.day.is_none().then_some(0.0) };
-    let year = Year { hours, tilt: map.tilt, offset: ((motion.planets[index].start / TURN) % 1.0 + 1.0) % 1.0 };
+    // (Its seasons at its orbit's pace, Kepler's.)
+    let round = bodies.by_id(&planet.id).map_or((0.0, 0.0), |b| bodies.round_of(b));
+    let year = Year { hours, tilt: map.tilt, offset: ((motion.planets[index].start / TURN) % 1.0 + 1.0) % 1.0, round };
     let mut env = plain(map.atmosphere, &system.star, planet.insolation, day, year, planet.radius);
     env.moons = neighbour_moons(planet, map, seed, index, &system.star, host).shown.len().min(3) as u32;
     env.biome = biome_of(map, surface_temperature(&env), roll);
@@ -326,7 +328,7 @@ fn moon_world(among: &Among, moon: &SystemBody) -> Option<OwnWorld> {
     let host = host_of(system, false);
     let orbit_days = there.map_or(365.25, |p| 365.25 * (power(p.distance, 3.0) / 1e-3f64.max(host)).sqrt());
     let day = Day { minutes: (map.day.unwrap_or(round * 24.0) / 24.0) * gate.day.minutes, offset: 0.0, latitude: 0.0, locked: None };
-    let year = Year { hours: orbit_days * 24.0, tilt: map.tilt, offset: 0.0 };
+    let year = Year { hours: orbit_days * 24.0, tilt: map.tilt, offset: 0.0, round: bodies.round_of(moon) };
     let radius = map.radius_km / EARTH_KM;
     let mut env = plain(map.atmosphere, &system.star, map.insolation, day, year, radius);
     let (biome, variant) = moon_ground(moon.surface.unwrap_or(MoonSurface::Rock));
