@@ -1,7 +1,8 @@
-//! The editor's one view of the world (docs/ascended-editor-plan/02-the-program.md §4-5): the game's own world (`desk::flown::Flown`), beaten
-//! through the game's own frame door (`desk::played`), drawn with no screen into its picture, the game's overlays (the address book, the aim,
-//! the compass, the seated hints) drawn by the game's own screens into a picture of their own laid over it; heard as the game is. It opens
-//! flying, the game's free camera; F6 puts one on foot. Its input is taken only over its rectangle.
+//! A view of the world (docs/ascended-editor-plan/02-the-program.md §4-5): the game's own world (`desk::flown::Flown`), beaten through the
+//! game's own frame door (`desk::played`), drawn with no screen into its picture, the game's overlays (the address book, the aim, the compass,
+//! the seated hints) drawn by the game's own screens into a picture of their own laid over it. The world's view is heard as the game is and
+//! opens flying, the game's free camera, F6 putting one on foot; a viewer's (`crate::views`) is silent, its eye turned round a spot
+//! (`crate::orbit`). Its input is taken only over its rectangle.
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -16,9 +17,10 @@ use desk::screened::Screened;
 use desk::skyward::Skyward;
 use draw::scene::Scene;
 
-/// egui's ids of the two pictures lent: the world's, its overlays'.
+/// egui's ids of the two pictures lent by the world's view: the world's, its overlays'; a viewer's the two next.
 pub const WORLD: u64 = 1;
 pub const OVER: u64 = 2;
+const VIEWER: [u64; 2] = [3, 4];
 /// The view's size is snapped to so many pixels, and the scene made anew once it has held still so long.
 const SNAP: u32 = 8;
 const SETTLE: Duration = Duration::from_millis(300);
@@ -30,6 +32,12 @@ pub struct View {
     pub held: Held,
     pub(crate) grounds: Skyward,
     pub screened: Screened,
+    /// A tab's trees stood in it (the Tree viewer's).
+    pub stood: crate::stood::Stood,
+    /// A viewer's: its eye turned round a spot.
+    pub orbit: Option<crate::orbit::Orbit>,
+    /// egui's ids of its two pictures.
+    pub ids: [u64; 2],
     heard: Option<desk::heard::Heard>,
     watch: desk::watch::Watch,
     pads: desk::pads::Pads,
@@ -57,8 +65,15 @@ pub struct View {
 }
 
 impl View {
-    /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes).
-    pub fn open(card: &Card, pool: &Pool, told: &desk::told::Told, root: &Path, (size, format): ([u32; 2], wgpu::TextureFormat)) -> Result<View, String> {
+    /// A world of `told` opened on `card`, its scene at `size`, flying over it (the game's free camera, even when it resumes); a viewer's,
+    /// `orbit`: silent, its eye turned round a spot.
+    pub fn open(
+        card: &Card,
+        pool: &Pool,
+        (told, root): (&desk::told::Told, &Path),
+        (size, format): ([u32; 2], wgpu::TextureFormat),
+        orbit: Option<crate::orbit::Aim>,
+    ) -> Result<View, String> {
         let which = told.world.ok_or("no world to open (--world=3000)")?;
         let trust = desk::open::trust(card, told.by, &root.join("cache"));
         let (mut flown, mut scene) = Flown::new(card, pool, which, &told.from, (size, format), trust)?;
@@ -66,14 +81,14 @@ impl View {
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
         screened.applied(Some(&mut flown), Some(&mut scene));
-        if let Some(r) = &told.resumed {
+        if let Some(r) = told.resumed.as_ref().filter(|_| orbit.is_none()) {
             r.put(&mut flown, &mut screened);
         }
         // (Flying first, always: the character is put down by F6.)
         if flown.walks {
             flown.walk();
         }
-        let mut heard = (!told.quiet).then(|| desk::heard::Heard::open(root));
+        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::open(root));
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -85,6 +100,9 @@ impl View {
             held: Held::default(),
             grounds: Skyward::default(),
             screened,
+            stood: Default::default(),
+            ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
+            orbit: orbit.map(crate::orbit::Orbit::new),
             heard,
             watch: desk::watch::Watch::new(root, folder),
             pads: Default::default(),
@@ -108,6 +126,7 @@ impl View {
         let size = self.scene.size();
         self.scene = self.flown.again(card, pool, (size, format), desk::open::trust(card, by, &root.join("cache")))?;
         self.screened.lost();
+        self.stood.again();
         (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
         Ok(())
     }
@@ -143,11 +162,18 @@ impl View {
         }
         self.pads.read(&mut self.screened.input.pad);
         self.pads.shown(&mut self.screened.input.pads);
-        // (The controllers only while the editor has the focus and the view the keys: gilrs reads them whatever window has it.)
-        if self.keyed {
+        // (The controllers only while the editor has the focus and the view the keys: gilrs reads them whatever window has it; a viewer's none.)
+        if self.keyed && self.orbit.is_none() {
             self.held.pads.clone_from(&self.pads.list);
         } else {
             self.held.pads.clear();
+        }
+        self.stood.beat(card, &mut self.scene, &mut self.flown);
+        if let Some(o) = &mut self.orbit {
+            if let Some(framed) = self.stood.framing.take() {
+                o.asked = framed;
+            }
+            o.place(&mut self.flown);
         }
         self.fly.on();
         let width = self.scene.size()[0];
@@ -183,8 +209,8 @@ impl View {
         if self.lent == Some(size) || self.over.is_none() {
             return;
         }
-        painter.lend(device, WORLD, Some(self.scene.picture()), false);
-        painter.lend(device, OVER, self.over.as_ref(), false);
+        painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
+        painter.lend(device, self.ids[1], self.over.as_ref(), false);
         self.lent = Some(size);
     }
 

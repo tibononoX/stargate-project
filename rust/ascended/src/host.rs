@@ -19,6 +19,7 @@ use winit::window::{Window, WindowId};
 use crate::layout::Layout;
 use crate::tab::Host;
 use crate::view::View;
+use crate::views::{Shown, Views};
 
 /// `--shot` is taken so many frames after the world is first shown: its land in, its edges smoothed.
 const SHOT_AFTER: u32 = 600;
@@ -60,7 +61,7 @@ pub struct Program {
     o: Opened,
     window: Option<Arc<Window>>,
     screen: Option<Screen>,
-    view: Option<View>,
+    views: Option<Views>,
     layout: Layout,
     ctx: egui::Context,
     events: Vec<Event>,
@@ -73,8 +74,8 @@ pub struct Program {
     out: Shapes,
     paced: Instant,
     again: Option<Instant>,
-    /// Frames drawn since the world was shown, for `--shot`.
-    shown: u32,
+    /// Frames drawn since the view shown was, for `--shot`; which it was.
+    shown: (u32, Shown),
     pub failed: Option<String>,
 }
 
@@ -98,7 +99,7 @@ impl Program {
             o,
             window: None,
             screen: None,
-            view: None,
+            views: None,
             layout: Layout::new(front, kept),
             ctx,
             events: Vec::new(),
@@ -110,7 +111,7 @@ impl Program {
             out: Shapes::default(),
             paced: Instant::now(),
             again: None,
-            shown: 0,
+            shown: (0, Shown::World),
             failed: None,
         }
     }
@@ -128,8 +129,10 @@ impl Program {
         let Some(window) = &self.window else { return Ok(()) };
         self.screen = None;
         let screen = Screen::new(self.o.told.by, window)?;
-        if let Some(v) = &mut self.view {
-            v.again(&screen.card, &self.o.pool, &self.o.root, self.o.told.by, screen.config.format)?;
+        if let Some(vs) = &mut self.views {
+            for v in vs.each() {
+                v.again(&screen.card, &self.o.pool, &self.o.root, self.o.told.by, screen.config.format)?;
+            }
         }
         self.o.reports.card(&screen.card);
         self.screen = Some(screen);
@@ -143,7 +146,19 @@ impl Program {
         if self.screen.as_ref().is_some_and(|s| s.card.lost()) {
             self.lost()?;
         }
-        let (Some(window), Some(s), Some(view)) = (&self.window, &mut self.screen, &mut self.view) else { return Ok(()) };
+        let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
+        // (The Tree viewer's view, asked for: a second copy of the world, opened before the frame; a while, once.)
+        if views.wanted {
+            views.wanted = false;
+            let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
+            match View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), Some(at)) {
+                Ok(v) => views.trees = Some(v),
+                Err(e) => {
+                    self.o.reports.failed(&format!("the Tree viewer's view: {e}"));
+                    views.shown = Shown::World;
+                }
+            }
+        }
         use wgpu::CurrentSurfaceTexture as T;
         let frame = match s.surface.get_current_texture() {
             T::Success(t) | T::Suboptimal(t) => t,
@@ -163,13 +178,16 @@ impl Program {
         raw.viewport_id = ViewportId::ROOT;
         raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
         raw.time = Some(self.start.elapsed().as_secs_f64());
-        raw.focused = view.focused;
+        raw.focused = views.world.focused;
         raw.events = std::mem::take(&mut self.events);
-        view.screened.input.time = self.start.elapsed().as_secs_f64();
+        let time = self.start.elapsed().as_secs_f64();
+        for v in views.each() {
+            v.screened.input.time = time;
+        }
         let (layout, pool, root, toast) = (&mut self.layout, &self.o.pool, &self.o.root, &mut self.toast);
         let ctx = self.ctx.clone();
         let mut full = ctx.run_ui(raw, |ui| {
-            let mut host = Host { view, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
+            let mut host = Host { views, pool, toast, keyed: true, ctx: &ctx, root, front: layout.front };
             layout.ui(ui, &mut host);
         });
         let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
@@ -177,21 +195,29 @@ impl Program {
         ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);
         full.textures_delta.clear();
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
-        view.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
-        view.lend(&mut s.painter, &s.card.device);
+        for v in views.each() {
+            v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
+            v.lend(&mut s.painter, &s.card.device);
+        }
         let into = frame.texture.create_view(&Default::default());
         cleared(&mut encoder, &into);
         s.painter.draw(&s.card.device, &s.card.queue, &mut encoder, &into, size, &self.out);
-        let shot = self.o.shot.clone().filter(|_| self.shown > SHOT_AFTER);
+        let shot = self.o.shot.clone().filter(|_| self.shown.0 > SHOT_AFTER);
         let picture = shot.as_ref().map(|_| offscreen(s, &mut encoder, size, &self.out));
         s.card.queue.submit([encoder.finish()]);
-        view.sent();
+        for v in views.each() {
+            v.sent();
+        }
         s.card.queue.present(frame);
         window.set_cursor(cursor(full.platform_output.cursor_icon));
+        let view = views.shown();
         self.caught.wanted = view.catches();
         self.caught.keep(window, false);
-        if view.lent.is_some() {
-            self.shown += 1;
+        if self.shown.1 != views.shown {
+            self.shown = (0, views.shown);
+        }
+        if views.seen().lent.is_some() {
+            self.shown.0 += 1;
         }
         // (`--shot`: some frames after the world is shown, its edges smoothed and its land in.)
         if let (Some(to), Some(p)) = (shot, picture) {
@@ -244,6 +270,24 @@ fn offscreen(s: &mut Screen, encoder: &mut wgpu::CommandEncoder, size: [u32; 2],
     t
 }
 
+/// A key, to the view while it has the keys and no field types; else to egui.
+fn keyed(view: &mut View, (events, modifiers): (&mut Vec<Event>, Modifiers), wants_keys: bool, event: winit::event::KeyEvent) {
+    let down = event.state == ElementState::Pressed;
+    let PhysicalKey::Code(code) = event.physical_key else { return };
+    if view.keyed && !wants_keys {
+        if !event.repeat || !down {
+            view.key(code, down, event.text.as_deref());
+        }
+        return;
+    }
+    if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
+        events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers });
+    }
+    if let Some(text) = event.text.filter(|t| down && !modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
+        events.push(Event::Text(text.to_string()));
+    }
+}
+
 fn bgra_to_rgba(mut v: Vec<u8>) -> Vec<u8> {
     for p in v.chunks_exact_mut(4) {
         p.swap(0, 2);
@@ -276,12 +320,12 @@ impl ApplicationHandler for Program {
             .and_then(|w| Screen::new(self.o.told.by, &w).map(|s| (w, s)))
             .and_then(|(w, s)| {
                 let size = [s.config.width * 3 / 4 / 8 * 8, s.config.height * 9 / 10 / 8 * 8];
-                let v = View::open(&s.card, &self.o.pool, &self.o.told, &self.o.root, (size, s.config.format))?;
+                let v = View::open(&s.card, &self.o.pool, (&self.o.told, &self.o.root), (size, s.config.format), None)?;
                 self.o.reports.card(&s.card);
                 Ok((w, s, v))
             });
         match made {
-            Ok((w, s, v)) => (self.window, self.screen, self.view) = (Some(w), Some(s), Some(v)),
+            Ok((w, s, v)) => (self.window, self.screen, self.views) = (Some(w), Some(s), Some(Views::new(v))),
             Err(e) => {
                 self.failed = Some(e);
                 events.exit();
@@ -313,7 +357,11 @@ impl ApplicationHandler for Program {
         }
         let ppp = self.ppp();
         let wants_keys = self.ctx.egui_wants_keyboard_input();
-        let Some(view) = &mut self.view else { return };
+        let Some(views) = &mut self.views else { return };
+        if let WindowEvent::Focused(on) = event {
+            views.each().for_each(|v| v.focus(on));
+        }
+        let view = views.shown();
         match event {
             WindowEvent::Resized(size) => {
                 if let Some(s) = &mut self.screen {
@@ -321,7 +369,7 @@ impl ApplicationHandler for Program {
                     s.surface.configure(&s.card.device, &s.config);
                 }
             }
-            WindowEvent::Focused(on) => view.focus(on),
+            WindowEvent::Focused(_) => {}
             WindowEvent::CursorMoved { position, .. } => {
                 self.at = Some([position.x, position.y]);
                 view.pointed(self.at);
@@ -368,23 +416,7 @@ impl ApplicationHandler for Program {
                 self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
                 self.events.push(Event::ModifiersChanged(self.modifiers));
             }
-            WindowEvent::KeyboardInput { event, .. } => {
-                let down = event.state == ElementState::Pressed;
-                let PhysicalKey::Code(code) = event.physical_key else { return };
-                // (The view's while it has the keys and no field types; else egui's.)
-                if view.keyed && !wants_keys {
-                    if !event.repeat || !down {
-                        view.key(code, down, event.text.as_deref());
-                    }
-                } else {
-                    if let Some(key) = ui::input::key_of(&format!("{code:?}")) {
-                        self.events.push(Event::Key { key, physical_key: Some(key), pressed: down, repeat: event.repeat, modifiers: self.modifiers });
-                    }
-                    if let Some(text) = event.text.filter(|t| down && !self.modifiers.ctrl && t.chars().all(|c| !c.is_control())) {
-                        self.events.push(Event::Text(text.to_string()));
-                    }
-                }
-            }
+            WindowEvent::KeyboardInput { event, .. } => keyed(view, (&mut self.events, self.modifiers), wants_keys, event),
             WindowEvent::DroppedFile(path) => {
                 self.layout.dropped(&path);
             }
@@ -396,10 +428,10 @@ impl ApplicationHandler for Program {
     }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, event: DeviceEvent) {
-        if let (Some(v), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.view, event)
+        if let (Some(vs), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.views, event)
             && self.caught.on
         {
-            v.moved(x, y);
+            vs.shown().moved(x, y);
         }
     }
 
@@ -408,7 +440,7 @@ impl ApplicationHandler for Program {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        let (Some(w), Some(v)) = (&self.window, &self.view) else { return };
+        let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|vs| &vs.world)) else { return };
         if !v.focused && self.o.shot.is_none() {
             events.set_control_flow(ControlFlow::Wait);
             return;

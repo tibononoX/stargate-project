@@ -22,7 +22,7 @@ What the web's Tree maker (`/tools/trees`) offers, and what the Rust viewer make
 | The world: the Earth, a real world by its seed, or one's own (7 bars: gravity 0.4 to 2.5 g, oxygen 0.10 to 0.33, CO₂ 150 to 6,000 ppm, air 0.4 to 3 bar, star 2,600 to 9,000 K, sunlight 0.3 to 1.7, flares 0 to 1), under each what it did | the world AE runs (any planet, W2: by `--world`, where it was or through the gate; from the Worlds tab after A3), or the Earth's numbers; its 7 numbers as tries (B), each with a line of what it did (`said_of`, new) | A2 |
 | Where it grows: 5 climates (mild, wet, cold, dry, meadow) or a place of one's own (summer and winter warmth, summer and winter rain, wind, trees apart) | the world's own places: each of its 28 roles with its climate from the map (`trees_of`); or the 5 climates; or a place of one's own, as tries (B; `place_from`, new) | A2 |
 | Which of its species, ‹ › | the same; by 12 on the sheet of species | A2 |
-| Shown: one tree, its seven ages, twelve trees of it, twelve species of the place, a patch of forest | the first four; the patch later (§8) | A2, later |
+| Shown: one tree, its seven ages, twelve trees of it, twelve species of the place, a patch of forest | the five: the world's species all, in rows of seven; the patch one of the world's own woods (W15) | A2 |
 | Ground: flat, hills, a mountain side | the world's own ground where the trees stand | never as such |
 | Age: young, half-grown, grown, old, ancient, dead, ancient dead | the same (`forms::age::AGES`) | A2 |
 | Time of its year, 0 to 1, "{season}: {°C} °C, rain {m} m a year", the year's chart (warmth, rain, leaves) | the same: `YearHere::of`, `LeafYear`, 96 steps; the chart drawn by egui; the season's word new | A2 |
@@ -32,7 +32,7 @@ What the web's Tree maker (`/tools/trees`) offers, and what the Rust viewer make
 | The list: names, shape, figures, triangles, time to grow, the check's verdict | the same, from what `forms` gives (names, shape and reasons new) | A2 |
 | A patch's measures: trees a hectare, under others, old and dead, evenness, crowns in another, beside their own kind | with the patch | later |
 | A click in the view: a tree of a sheet shown alone; in a patch, the ground there the middle | the same in AE's view | A2 |
-| Its camera: turned by a drag, slid by a right drag, nearer and farther by the wheel | AE's view turned round the trees (Orbit, §4) | A2 |
+| Its camera: turned by a drag, slid by a right drag, nearer and farther by the wheel | its own view turned round the trees (§4): a button held and the mouse moved, the wheel, W A S D slide it | A2 |
 | Its light from the eye, 35° to its left and 48° up; a grey gradient behind | the world's light (W6), or AE's lamp turned with the eye (part 02 §6); the world's sky behind | A2; the lamp A4 |
 | A red cylinder 1.8 m high for scale | the game's own person, stood by them while one flies or orbits (the scene holds one person: on foot, one is he; part 02 §2) | A2 |
 | All it shows kept in its address | kept in AE's state file, out of git | A2 |
@@ -60,17 +60,20 @@ Each new function of `forms` is tested by what must be true of it, never against
 
 ## 4. How it shows them in AE
 
-- **In AE's one view of the world opened** (part 02 §5): the trees stand on the world's own ground at a spot, at first 20 m ~ ahead of where the view looks; a
-  click on the ground moves the spot. The host adds the land's height and gives them to the forest (part 02 §2, trees stood from outside): merged into the world's own
-  lists (`Stood`), culled by the sight in the same loop, in the sun's maps as the world's trees are. Past the near reach (some 60 to 90 m at 1280 pixels across, by
-  the view's width) they stay at the middle level ~: they have no pictures from afar yet (§8).
-- **Twelve in a row**, as far apart as 1.5 times the widest crown ~; the seven ages in a row; the person standing by, while one flies or orbits: the scene holds one
-  person, so on foot one is he, and walks to them for scale (his door, part 02 §2: culled at his own feet, casting his shadow).
-- **The world's own trees round the spot**: kept, or cleared within 30 m ~ (left out of the forest's lists, drawn and shaded), a switch; past the near reach those
-  there are the world's pictures and dots, left as they are ~.
-- **"Look at it"**: the view turns round the spot (Orbit): a drag turns it (0.007 rad a pixel at first), a right drag slides it, the wheel brings it nearer or farther
-  (1.5 to 260 m ~), the eye never under 1.6 m over the ground; Esc gives the free camera back. The eye is written from the orbit each frame
-  (`At::on_chart(&chart, [x, z], y, yaw, pitch, radius)`, its last the planet's radius), no keys passed to the game's flight ~.
+- **In a view of its own** (W15, the owner, 2026-12-22: "in its own render winder, showing a patch of forest with options to view trees, like the current webgl
+  does"): a second copy of the world AE runs (`crate::views`, made when the Tree viewer is first opened, a few seconds; silent; its pictures lent apart), chosen by
+  tabs over the view ("World", "Tree viewer"); the one shown alone is beaten and drawn. It stands at a **patch of the world's woods** near its gate: the thickest
+  places within 1,200 m, counted on the woods' own tiles (40 m cells, 160 m apart at least, 24 at most; `families/patch.rs`), ‹ › going from one to the next.
+- **Shown** as the web's: one tree, its seven ages, twelve of it, the world's species (all of them, 27 on World 3000), in rows of seven at most (twelve in two of
+  six), 2 m between crowns, the first row nearest; or **a patch of forest**: the patch alone, as the game stands it, the eye in it (the web's: 0.7 round, 0.12
+  up, 30 m off, 5.2 m high). The rows are given to the forest (part 02 §2, trees stood from outside): merged into its lists, culled by the sight in the same loop,
+  in the sun's near map; past the middle level they stay at it (they have no pictures).
+- **The world's own trees round the rows**: kept, or cleared (a switch, cleared at first) as far as the eye framed on them and 12 m more, so that none stands between:
+  the near ones left out of the forest's lists, the far ones out of its pictures (`Afield::cleared`); dots past the pictures' reach are left.
+- **"Look at it"**: the view turns round the spot: a mouse button held over it and the mouse moved turns it (0.005 rad a pixel), the wheel brings it nearer or
+  farther (2 to 400 m), W A S D slide the spot over the ground, the arrows turn; it follows what is asked a little behind (sticky, not rigid); the eye never under
+  1.6 m over the ground. Framed once the rows stand, as the web frames them. The eye is written from the orbit each frame (`At::on_chart`), no keys passed to the
+  game's flight.
 - **Its shadows**: the sun's maps follow the eye (the near one 90 m round it while flying, the far one 170 m): in Orbit their middle is the spot, so a tree 200 m
   from the eye keeps its shadow (part 02 §6).
 - **Its year**: the time-of-year bar tells the trees their look (`tree_told`: nothing made again); the world's clock is set to the same share of its own year ~,
@@ -111,7 +114,7 @@ Each row its "?" where its name is not enough; its keys hinted in its bottom rig
 ## 8. Day one, later, never
 
 - **A2, day one**: the rows of §2 marked A2; §4 to §7.
-- **Later**: a patch of forest, its cast and its measures (`cast_of`, `elders_of`, `standing_share`: none in Rust yet), a click on its ground moving there; from afar by
+- **Later**: a patch's measures (trees a hectare, under others, ancient and dead, evenness, as the web's; none in Rust yet), a click on its ground moving there; from afar by
   the trees' pictures (the `Afar` block's three lists widened past 217, AE's own picture layers, some 100 MB ~); "Try it in this world": a try grown again at its seven
   ages in the world's own pool and seen in its woods, saved nowhere; a tree of the world clicked in the view, opened in the viewer; the tree as it was, beside.
 - **Never**: the web's hand-made trees and "Beside Stargate Galaxy's own"; the 90 kinds of `kinds.ts` as trees; the flat, hill and mountain grounds (the world's ground

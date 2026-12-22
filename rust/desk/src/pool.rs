@@ -67,7 +67,8 @@ fn three(v: [f64; 3]) -> V3<f32> {
 fn four(v: &[f64]) -> V4<f32> {
     V4::new(v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32)
 }
-fn numbers_of(p: &Packed) -> Tree {
+/// A tree's numbers on the card from its model, but for its year's look (`Grown::looks`): the editor's trees take them so too.
+pub fn numbers_of(p: &Packed) -> Tree {
     let none = [V4::new(1.0, 1.0, 1.0, 0.0); 2];
     Tree {
         u_bark: three(p.bark),

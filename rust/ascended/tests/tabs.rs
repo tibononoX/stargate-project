@@ -40,7 +40,7 @@ fn every_key_hinted_is_in_the_helpbook() {
 
 fn world(card: &Card, pool: &Pool, root: &std::path::Path) -> ascended::view::View {
     let told = Told::of(["--world=3000", "--quiet", "--hour=12", "--now=0"].into_iter().map(String::from)).unwrap();
-    ascended::view::View::open(card, pool, &told, root, ([320, 184], wgpu::TextureFormat::Rgba8Unorm)).expect("a world")
+    ascended::view::View::open(card, pool, (&told, root), ([320, 184], wgpu::TextureFormat::Rgba8Unorm), None).expect("a world")
 }
 
 /// The view opens flying over the world, draws it into its picture and the game's overlays into theirs, and on foot the game's aim lies over it.

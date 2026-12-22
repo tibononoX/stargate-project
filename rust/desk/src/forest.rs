@@ -29,7 +29,27 @@ const ROUND: f64 = 8.0;
 /// Past its middle level a tree is drawn by its pictures, till it is a dot: from so far, over so much (today's `DOTS`).
 const PICTURED: [f64; 2] = [400.0, 80.0];
 
+/// A tree stood from outside the world's woods (the Ascended Editor's Tree viewer): its slot on the card (`Scene::tree`), where it stands on the
+/// gate's chart and its foot's height, m; its size, its turn; its model's ball in its own frame, and whether it lies.
+#[derive(Clone, Copy, Debug)]
+pub struct Shown {
+    pub slot: usize,
+    pub at: [f64; 2],
+    pub foot: f64,
+    pub size: f64,
+    pub turn: f64,
+    pub centre: [f64; 3],
+    pub radius: f64,
+    pub lies: bool,
+}
+
 pub struct Forest {
+    /// Trees stood from outside, listed with the world's own, culled by the same sight, in the sun's near map; while near the gate (its chart's).
+    shown: Vec<Shown>,
+    /// A clearing among the world's own trees, on the gate's chart: its middle and its reach, m.
+    cleared: Option<([f64; 2], f64)>,
+    /// A number that changes as those stood from outside do: what stands in the sun's maps is drawn again then.
+    shown_told: u64,
     /// Its last beat's parts, what each took.
     pub parts: Vec<(&'static &'static str, Instant, Duration)>,
     from: Instant,
@@ -94,7 +114,7 @@ impl Forest {
         }
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), tops: (usize::MAX, Arc::from([])), parts: Vec::new(), from: Instant::now() }
+        Forest { shown: Vec::new(), cleared: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::new(), runs: Vec::new(), lists: Vec::new(), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), tops: (usize::MAX, Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -102,8 +122,17 @@ impl Forest {
     }
     /// A number that changes as its trees come (their models, their tiles near and far): what stands in the sun's maps is drawn again then.
     pub fn stood(&self) -> u64 {
-        self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64
+        self.grown.there() as u64 * 1_000_000 + self.made * 4096 + self.afield.there() as u64 + (self.shown_told << 40)
     }
+    /// Trees stood from outside, and a clearing round a spot among the world's own (on the gate's chart): drawn from the next beat.
+    pub fn show(&mut self, shown: &[Shown], cleared: Option<([f64; 2], f64)>) {
+        self.shown.clear();
+        self.shown.extend_from_slice(shown);
+        self.cleared = cleared;
+        self.afield.cleared = cleared;
+        self.shown_told += 1;
+    }
+
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
     /// the far one with the tiles of trees in it.
     fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
@@ -119,12 +148,19 @@ impl Forest {
             for t in self.woods.standing().filter(|_| d.shines) {
                 let Some((which, m)) = self.grown.model(t.tree) else { continue };
                 let ([x, z], lean) = t.on(p, chart);
-                if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND {
+                if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND || clears(self.cleared, chart, [x, z]) {
                     continue;
                 }
                 let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
                 let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
                 lists.push((which, Stood { place, how: [t.turn as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32 }));
+            }
+            for s in self.shown.iter().filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
+                let how2 = [if s.lies { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
+                lists.push((
+                    s.slot,
+                    Stood { place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32], how: [s.turn as f32, 1.0, 0.0, 1.0], how2, which: s.slot as u32 },
+                ));
             }
             lists.sort_unstable_by_key(|l| l.0);
             stood.clear();
@@ -223,6 +259,9 @@ impl Forest {
         for t in self.woods.standing() {
             let Some((which, m)) = self.grown.model(t.tree) else { continue };
             let ([x, z], lean) = t.on(p, chart);
+            if clears(self.cleared, chart, [x, z]) {
+                continue;
+            }
             let (c, s) = (t.turn.cos(), t.turn.sin());
             let middle = [x + (m.centre[0] * c - m.centre[2] * s) * t.size, t.foot + m.centre[1] * t.size, z + (m.centre[0] * s + m.centre[2] * c) * t.size];
             let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
@@ -237,16 +276,10 @@ impl Forest {
                 how2: [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32],
                 which: which as u32,
             };
-            // (One level, or two through a fade: the one going and the one coming take the other's pixels.)
-            let fades = |k: usize| ((far - (LEVEL_AT[k] - FADE_OVER[k] / 2.0)) / FADE_OVER[k]).clamp(0.0, 1.0);
-            let (full, mid) = (fades(0), fades(1));
-            if full < 1.0 {
-                lists.push((which, false, stood(full, 1.0)));
-            }
-            if full > 0.0 && mid < 1.0 {
-                lists.push((which, true, stood(if full < 1.0 { 0.0 } else { mid }, if full < 1.0 { full } else { 1.0 })));
-            }
+            levelled(&mut lists, which, far, stood);
         }
+        // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
+        listed(&self.shown, &mut lists, (chart, sight), eye, zoom);
         lists.sort_unstable_by_key(|l| (l.0, l.1));
         self.stood.clear();
         self.runs.clear();
@@ -291,4 +324,43 @@ impl Forest {
         self.parts.push((name, self.from, self.from.elapsed()));
         self.from = Instant::now();
     }
+}
+
+/// Those stood from outside (the Ascended Editor's), near the gate: listed as the world's, culled by the same sight; past their middle level they
+/// stay at it, having no pictures.
+fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], zoom: f64) {
+    for s in shown.iter().filter(|_| chart.at_gate) {
+        let (c, sn) = (s.turn.cos(), s.turn.sin());
+        let middle = [s.at[0] + (s.centre[0] * c - s.centre[2] * sn) * s.size, s.foot + s.centre[1] * s.size, s.at[1] + (s.centre[0] * sn + s.centre[2] * c) * s.size];
+        let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
+        if !sight.shows(middle, s.radius * s.size) {
+            continue;
+        }
+        // (They have no pictures: past their middle level they stay at it.)
+        let far = (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[1] - FADE_OVER[1]);
+        let how2 = [if s.lies { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
+        let stood = |from: f64, to: f64| Stood {
+            place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
+            how: [s.turn as f32, 1.0, from as f32, to as f32],
+            how2,
+            which: s.slot as u32,
+        };
+        levelled(lists, s.slot, far, stood);
+    }
+}
+/// A standing tree listed at one level, or two through a fade (the one going and the one coming take the other's pixels): `far`, how far it is
+/// in its own sizes.
+fn levelled(lists: &mut Vec<(usize, bool, Stood)>, which: usize, far: f64, stood: impl Fn(f64, f64) -> Stood) {
+    let fades = |k: usize| ((far - (LEVEL_AT[k] - FADE_OVER[k] / 2.0)) / FADE_OVER[k]).clamp(0.0, 1.0);
+    let (full, mid) = (fades(0), fades(1));
+    if full < 1.0 {
+        lists.push((which, false, stood(full, 1.0)));
+    }
+    if full > 0.0 && mid < 1.0 {
+        lists.push((which, true, stood(if full < 1.0 { 0.0 } else { mid }, if full < 1.0 { full } else { 1.0 })));
+    }
+}
+/// Whether a world's tree there is left out, in a clearing: only on the gate's chart, whose the clearing's place is.
+fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> bool {
+    cleared.is_some_and(|(c, r)| chart.at_gate && (x - c[0]).hypot(z - c[1]) < r)
 }
