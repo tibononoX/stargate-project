@@ -37,6 +37,7 @@ pub mod hud_flight;
 pub mod hud_modes;
 pub mod hud_painter;
 pub mod hud_holo;
+pub mod hud_land;
 pub mod hud_display;
 pub mod hud_dock;
 pub mod hud_orbit;

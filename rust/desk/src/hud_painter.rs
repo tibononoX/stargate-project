@@ -19,8 +19,8 @@ pub const WHITE: [f32; 3] = rgb(0xee, 0xf6, 0xfb);
 const fn rgb(r: u8, g: u8, b: u8) -> [f32; 3] {
     [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0]
 }
-/// How dark the edge round every mark is (the research: a dark edge on every mark, against snow as against the night).
-const DARK: f32 = 0.6;
+/// How strong the light round every mark is, its own colour (the owner, 2026-12-22: no dark edge, the colours luminescent, as Elite Dangerous's).
+const HALO: f32 = 1.0;
 
 /// How a line is drawn, in the second round's points: its colour and how much of it there is, its width, its dark edge's, its glow's.
 #[derive(Clone, Copy, Debug)]
@@ -97,7 +97,7 @@ impl Painter {
             [a[0] as f32, a[1] as f32, b[0] as f32, b[1] as f32],
             [half as f32, (pen.edge * u) as f32, (pen.glow * u) as f32, if soft { 1.0 } else { 0.0 }],
             Self::colour(pen.colour, pen.alpha),
-            [0.0, DARK, na as f32, nb as f32],
+            [0.0, HALO, na as f32, nb as f32],
         ];
         self.push(m);
     }
@@ -181,7 +181,7 @@ impl Painter {
                     [corner[0] as f32, corner[1] as f32, f32::from(g.size[0]), f32::from(g.size[1])],
                     [f32::from(g.at[0]), f32::from(g.at[1]), 0.0, 0.0],
                     colour,
-                    [1.0, DARK, 0.0, 0.0],
+                    [1.0, HALO, 0.0, 0.0],
                 ];
                 n += 1;
             }
@@ -215,12 +215,12 @@ fn joined(a: f64, b: f64) -> f64 {
 /// A figure written where nothing asks for memory: so many letters at the most.
 #[derive(Clone, Copy)]
 pub struct Words {
-    bytes: [u8; 40],
+    bytes: [u8; 56],
     len: usize,
 }
 impl Default for Words {
     fn default() -> Words {
-        Words { bytes: [0; 40], len: 0 }
+        Words { bytes: [0; 56], len: 0 }
     }
 }
 impl Write for Words {
@@ -242,7 +242,7 @@ impl Words {
         self.len = 0;
     }
     /// A whole number with its thousands parted by commas.
-    fn grouped(&mut self, v: f64) {
+    pub fn grouped(&mut self, v: f64) {
         let n = v.abs().round() as u64;
         if v < 0.0 && n > 0 {
             let _ = self.write_str("-");

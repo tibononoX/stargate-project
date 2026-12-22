@@ -11,11 +11,13 @@ the places and the path they tell of ([places](the-jumpers-hud-places.md), [in s
 
 - `desk/src/hud_display.rs`
 - `desk/src/hud_rows.rs`
+- `desk/src/hud_land.rs`
 
 **Door**: `desk::hud_display`: `Displays` (`call`, `next`, `point`, `by_itself`, `lay`, `hurry`; `mode`, `out`, `kept`, `rows`), `Shown` (`title`,
-`called`), `calls`, `Row` (`of`), `Kind`, `To`, `Kept`, `SOON`; `desk::hud_rows`: `rows`, `Told`.
+`called`), `calls`, `Row` (`of`; `bars`), `Kind` (`Bars`), `BARS`, `To`, `Kept`, `SOON`; `desk::hud_rows`: `rows`, `Told`; `desk::hud_land`: `Facts` (`of`),
+`Now`, `rows`, `cover_name` (THE LAND's own rows).
 
-Door sum: `131d44f9`
+Door sum: `9867ac7f`
 
 ## In and out
 
@@ -32,7 +34,10 @@ off the rail 2.8 m up the glass (its reckoning), its name underlined gold, what 
 
 **Rows** (`hud_rows.rs`): ORBIT its apoapsis and periapsis (amber, "under the ground", where it is), how fast at the lowest it comes (as the stars see
 it), and where it meets the ground and how soon, to pick; SYSTEM the system's bodies nearest first, six at most; THE LAND its places nearest the jumper
-within 2,000 km, three, each with its fact (phase 7 adds the land's own rows). A pick: a node on the spine, its line to an arrow, its name over the line,
+within 2,000 km, three, each with its fact; with its own rows first (`hud_land.rs`, phase 7): what covers the ground under it (the cover that has
+the most of it, or the sea), its air there (hPa at that ground, the pull in g, its haze), its rock and climate (rain a year, summers' warmth), the
+ground ahead over 20 km against its height (a bar a km, each its share of the way from the lowest up to it, amber higher), the river nearest under it on
+the map (the most flow within two cells where it flows on, which way, of eight, as the chart's compass has it), then one place, not a river's mouth. A pick: a node on the spine, its line to an arrow, its name over the line,
 its fact and how far under it.
 
 **Picked**: the use key held with a display out frees the cursor; a row under it is lit, its line runs on dashed to its place on the glass; let go there,

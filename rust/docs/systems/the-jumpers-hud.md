@@ -29,10 +29,10 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 (`begin`, `tree`, `told`, `mark`), `see`, `NEAR`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
 `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
 `desk::hud_painter`: `Painter` (`begin`, `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`), `Pen`
-(`of`, `glowing`, `faded`), `Ink`, `Align`, `Words`, `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
+(`of`, `glowing`, `faded`), `Ink`, `Align`, `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `WHITE`). `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `e350be2a`
+Door sum: `4f695153`
 
 ## In and out
 
@@ -66,9 +66,9 @@ height eased as a whole; all else and the gate's ring as lit solids of their for
 it is, a lit solid over all.
 
 **On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
-instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its half width, its dark edge and its glow, mitred where a path's pieces meet; a
+instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its half width and the light round it, mitred where a path's pieces meet; a
 letter its box; a triangle its three. Each corner is put back onto the pane's plane for its depth and its place on the glass; a pixel off the glass's
-outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, 2 px edged.
+outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, their 2 px edge the light round them. No dark edge: each mark lit in its own colour, its core laid over what is behind, the light round it added (the owner, 2026-12-22, of Elite Dangerous's).
 The hologram's picture (`holo.rs`, a pass of its own before the frame, as the sun's maps): the ground's depth and the solids (`holoflat`), then the trees
 by their middle level's corners, cut as the sun's near map cuts them (`holotrees`), lit by their turn; laid as a mark, read between four pixels.
 

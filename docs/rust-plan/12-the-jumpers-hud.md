@@ -23,7 +23,7 @@ it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had sa
 4. **No memory asked in a frame.** desk lays it out each frame into lists kept from frame to frame, told the card in one write; its letters are a picture made
    once (again when the window or the view's width changes) from the game's faces by `ui`; figures written a digit at a time. No egui each frame.
 5. **Sizes by angle.** The second round's pictures are 1,584 px wide at 91.5° (771 px a radian): a point there is 1/771 of a radian here. Letters 20′ at least.
-6. **Readable** (14-hud's research): a dark edge round every mark; a colour a meaning (gold the jumper and destinations, white names, cyan the land and what
+6. **Readable**: lit in its own colour, no dark edge, as Elite Dangerous's (the owner, 2026-12-22; 14-hud's research had a dark edge); a colour a meaning (gold the jumper and destinations, white names, cyan the land and what
    displays show, blue the frame, amber danger only); its brightness eased in and out.
 
 ## The phases
@@ -39,7 +39,7 @@ HUD plan".
 | 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h. **Built** 2026-12-22, its tests run ([part 3](12-the-jumpers-hud/03-space.md)); the owner's look from the seat to come |
 | 5 | **Places and destinations**: the land's places (far from where one looks a diamond, near it a name and one fact), a destination docked on the rail when out of sight, the target kept | world 3000's places marked; the gate docked when behind | 3 to 4 h. **Built** 2026-12-22, its tests run ([part 4](12-the-jumpers-hud/04-places.md)); the target kept moves to phase 6 |
 | 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h. **Built** 2026-12-22, its tests run ([part 5](12-the-jumpers-hud/05-displays.md)), with the target kept; the dimmer waits for the cockpit's |
-| 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h |
+| 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h. **Built** 2026-12-22, its tests run ([part 6](12-the-jumpers-hud/06-the-land.md)), with the HUD lit with no dark edge |
 | 8 | **The polish** (the owner, 2026-12-22, on phase 2: "a good start, we'll have polish pass at the end of plan"): what the owner sees from the seat in every mode, mended together | the owner's OK | as the owner's look asks |
 
 **In all 17 to 27 h**, and the polish.
@@ -53,6 +53,7 @@ How each phase was built and checked:
 | [03-space.md](12-the-jumpers-hud/03-space.md) | Phase 4: the path in space, where it meets the ground, its apses; what is out of sight docked on the glass's edge |
 | [04-places.md](12-the-jumpers-hud/04-places.md) | Phase 5: the land's places, the destinations bracketed or docked; the units (m, km, ls, ly; c) |
 | [05-displays.md](12-the-jumpers-hud/05-displays.md) | Phase 6: the displays out of the pillar, their rows, the cursor and the target kept, the orbit's by itself |
+| [06-the-land.md](12-the-jumpers-hud/06-the-land.md) | Phase 7: THE LAND's own rows from the planet's making; the marks lit with no dark edge |
 
 ## Risks
 

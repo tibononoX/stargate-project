@@ -21,6 +21,8 @@ pub struct Told<'a> {
     pub places: &'a Places,
     pub bodies: &'a [Body],
     pub from: &'a From<'a>,
+    /// The land under it, for THE LAND's own rows (`hud_land.rs`).
+    pub land: Option<(&'a crate::hud_land::Facts, &'a crate::hud_land::Now<'a>)>,
 }
 
 /// A display's rows this frame, in `rows`.
@@ -103,11 +105,23 @@ fn system(rows: &mut Vec<Row>, t: &Told<'_>) {
     }
 }
 
-/// The land's places nearest the jumper, within 2,000 km: what each is and its fact, how far.
+/// The land's own rows, then its places nearest the jumper, within 2,000 km: what each is and its fact, how far.
 fn land(rows: &mut Vec<Row>, t: &Told<'_>) {
+    // (With the land's own rows, one place, not a river's mouth: the river nearest is said with them.)
+    let own = t.land.is_some();
+    if let Some((facts, now)) = t.land {
+        crate::hud_land::rows(rows, facts, now);
+        // (How far to each place they pick.)
+        for r in rows.iter_mut() {
+            if let Some(To::At(at)) = r.to {
+                distance(length(t.from.way(at)), &mut r.far);
+            }
+        }
+    }
     let r0 = t.from.radius;
-    let mut near = [(f64::INFINITY, 0usize); PICKS / 2];
-    for (k, q) in t.places.list.iter().enumerate() {
+    let mut near = [(f64::INFINITY, 0usize); PICKS / 3];
+    let near = &mut near[..if own { 1 } else { PICKS / 3 }];
+    for (k, q) in t.places.list.iter().enumerate().filter(|(_, q)| !own || q.what != "River mouth") {
         let far = length(t.from.way(scale(q.way, r0 + q.high)));
         if far < NEAR
             && let Some(worst) = near.iter_mut().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|w| w.0 > far)

@@ -20,7 +20,7 @@ const WARNED: f64 = 1.5;
 /// Where it hangs: its top so high up the glass (m, its reckoning); its spine so far into the glass from the rail, its words so far past the spine
 /// where it is farthest in, its rows' arrows so far past where its words begin (points); looked at while its middle is within so much of the window's
 /// width of its middle.
-const TOP: f64 = 2.8;
+const TOP: f64 = 2.9;
 const SPINE: f64 = 64.0;
 const WORDS: f64 = 34.0;
 const ARROWS: f64 = 200.0;
@@ -69,14 +69,18 @@ pub enum To {
     At([f64; 3]),
     Body(u32),
 }
-/// A row's kind: the display's first words, big; a line said; a figure with its label; a row that can be picked, its name and how far.
+/// A row's kind: the display's first words, big; a line said; a figure with its label; a row that can be picked, its name and how far; bars, the
+/// ground ahead against its height.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Head,
     Said,
     Pair,
     Pick,
+    Bars,
 }
+/// So many bars a row of them.
+pub const BARS: usize = 20;
 /// A row: its kind, its label (a pair's), its words (a pick's name, over its line), its figure or how far (a pick's, under its line at its end), a
 /// pick's fact under its line (none: empty), its colour, where its line runs.
 #[derive(Clone, Copy)]
@@ -86,12 +90,14 @@ pub struct Row {
     pub name: Words,
     pub far: Words,
     pub fact: Words,
+    /// Bars' heights, each a share of the height of the line over them.
+    pub bars: [f32; BARS],
     pub colour: [f32; 3],
     pub to: Option<To>,
 }
 impl Row {
     pub fn of(kind: Kind, colour: [f32; 3]) -> Row {
-        Row { kind, label: "", name: Words::default(), far: Words::default(), fact: Words::default(), colour, to: None }
+        Row { kind, label: "", name: Words::default(), far: Words::default(), fact: Words::default(), bars: [0.0; BARS], colour, to: None }
     }
     /// How far down from the row before, points.
     fn step(&self) -> f64 {
@@ -100,6 +106,7 @@ impl Row {
             Kind::Said => 22.0,
             Kind::Pair => 30.0,
             Kind::Pick => 42.0,
+            Kind::Bars => 52.0,
         }
     }
 }
@@ -364,6 +371,22 @@ fn laid_row(p: &mut Painter, row: &Row, (sx, tx, xr, y, dir): (f64, f64, f64, f6
             let x = tx + dir * 30.0 * u;
             let w = p.word([x, y], row.name.as_str(), &ink(HEAD, row.colour), start);
             p.word([x + dir * (w + 4.0 * u), y], row.far.as_str(), &ink(SMALL, row.colour), start);
+        }
+        Kind::Bars => {
+            // (The line over them its height, gold, dashed; under the ground's share of it, a bar each, amber where higher.)
+            let (top, high) = (y - 30.0 * u, 30.0 * u);
+            let wide = (xr - tx) * dir;
+            dashed(p, [tx, top], [xr, top], &Pen::of(GOLD, a, 1.3));
+            p.triangle([[tx - dir * 9.0 * u, top - 4.0 * u], [tx - dir * 2.0 * u, top], [tx - dir * 9.0 * u, top + 4.0 * u]], GOLD, a);
+            let each = wide / BARS as f64;
+            for (k, b) in row.bars.iter().enumerate() {
+                let (x0, x1) = (tx + dir * (k as f64 * each + 0.8 * u), tx + dir * ((k + 1) as f64 * each - 0.8 * u));
+                let h = (f64::from(*b) * high).max(1.5 * u);
+                let colour = if *b > 1.0 { AMBER } else { row.colour };
+                p.triangle([[x0, y], [x1, y], [x1, y - h]], colour, 0.8 * a);
+                p.triangle([[x0, y], [x1, y - h], [x0, y - h]], colour, 0.8 * a);
+            }
+            p.word([tx, y + 14.0 * u], row.far.as_str(), &ink(SMALL, PALE), start);
         }
         Kind::Pick => {
             let c = row.colour;

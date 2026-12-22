@@ -9,9 +9,9 @@ use world::worlds::Ground;
 use crate::hud_display::{Displays, To};
 use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
-use crate::hud_orbit::{POINTS, Path};
 use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
+use crate::hud_orbit::{POINTS, Path};
 use crate::hud_painter::Painter;
 use crate::hud_relief::{RADII, Relief};
 use crate::hud_stands::{Near, Room, around};
@@ -37,8 +37,9 @@ pub struct ByMode {
     meet: Option<[f64; 3]>,
     /// The land's places and the destinations (`hud_places.rs`).
     pub places: crate::hud_places::Places,
-    /// The displays called out of the pillar (`hud_display.rs`).
+    /// The displays called out of the pillar (`hud_display.rs`), and what THE LAND's keeps of its world (`hud_land.rs`).
     pub displays: Displays,
+    facts: crate::hud_land::Facts,
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
@@ -79,7 +80,21 @@ impl ByMode {
             kept: self.displays.kept.and_then(|k| if let To::Body(id) = k.to { Some(id) } else { None }),
         };
         self.places.lay(painter, &here);
-        self.displays(painter, (laid, edged), (&here, flight.mode));
+        // (Where it is, for THE LAND's own rows: the way to it, the way it goes along the ground, how high it is.)
+        let now = (self.displays.out == Some(crate::hud_display::Shown::Land)).then(|| {
+            self.facts.of(land.place);
+            let up = land.chart.way([b.at[0], b.at[2]], land.radius);
+            let frame = land.chart.frame(at.up);
+            let going = flight.going.and_then(|g| {
+                let w = [0, 1, 2].map(|k| g[0] * frame[0][k] + g[1] * frame[1][k] + g[2] * frame[2][k]);
+                let k = w[0] * up[0] + w[1] * up[1] + w[2] * up[2];
+                let t = [w[0] - k * up[0], w[1] - k * up[1], w[2] - k * up[2]];
+                let l = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
+                (l > 1e-3).then(|| t.map(|c| c / l))
+            });
+            crate::hud_land::Now { place: land.place, under, up, going, high: b.at[1], air: pilot.air(), gravity: pilot.gravity() }
+        });
+        self.displays(painter, (laid, edged), (&here, flight.mode), now.as_ref());
         if flight.mode == Mode::Space {
             if let Some(path) = self.path.as_ref() {
                 crate::hud_space::space(painter, glass, &from, path, &mut self.line);
@@ -125,11 +140,11 @@ impl ByMode {
         }
     }
     /// The displays this frame: the orbit's out by itself where the path meets the ground soon; the one out, its rows; the place kept as the target.
-    fn displays(&mut self, painter: &mut Painter, (laid, edged): (&Laid<'_>, &Edged), (here, mode): (&crate::hud_places::Here<'_>, Mode)) {
+    fn displays(&mut self, painter: &mut Painter, (laid, edged): (&Laid<'_>, &Edged), (here, mode): (&crate::hud_places::Here<'_>, Mode), now: Option<&crate::hud_land::Now<'_>>) {
         let d = &mut self.displays;
         d.by_itself(mode, self.path.as_ref().and_then(|p| p.meets).map(|m| m.after));
         if let Some(shown) = d.out {
-            let told = crate::hud_rows::Told { path: self.path.as_ref(), places: &self.places, bodies: here.bodies, from: here.from };
+            let told = crate::hud_rows::Told { path: self.path.as_ref(), places: &self.places, bodies: here.bodies, from: here.from, land: now.map(|n| (&self.facts, n)) };
             crate::hud_rows::rows(&mut d.rows, shown, &told);
         }
         let (lens, glass, from) = (here.glass.lens, here.glass, here.from);
