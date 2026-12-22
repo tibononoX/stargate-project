@@ -30,7 +30,7 @@ PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no w
 F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
-baked, the page that gives most: violet the first level's squares, blue the second's, cyan their quarters, white their sixteenths";
+baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.

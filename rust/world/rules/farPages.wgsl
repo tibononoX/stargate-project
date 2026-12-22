@@ -22,9 +22,10 @@ struct Page_ {
 // sphere is seen there, as `px` is on smooth ground, but never the mesh's (whose slopes step as its detail does, and would step the page read with them). What
 // is read there in `out_`; how much of the pixel it is, 0 to 1.
 const BAKED_SIDE_: f32 = 128.0;
-// (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's begins: in bakedGround.)
-const BAKED_FADES_: i32 = 72792;
-const BAKED_PIXEL_: i32 = 73304;
+// (Where how far each page has come in begins in its table; where the pixel's width is: afar.rs. Where each level's places begin, the finest's first.)
+const BAKED_FADES_: i32 = 1178712;
+const BAKED_PIXEL_: i32 = 1179224;
+const BAKED_BEGINS_: array<i32, 6> = array<i32, 6>(293976, 72792, 17496, 3672, 216, 0);
 
 fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
   if (fr.u_globe.w < 1.5) {
@@ -49,7 +50,7 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
     st = vec2f(select(-q.x, q.x, q.z > 0.0), -q.y) / a.z;
   }
   // (How wide a point of the finest pages is here, m: less towards the face's edges and corners, as the cube's are; how many times as wide the pixel is, log 2.)
-  let finest: f32 = world_.R_ * 2.0 / (96.0 * BAKED_SIDE_) * pow(1.0 + dot(st, st), -0.75);
+  let finest: f32 = world_.R_ * 2.0 / (384.0 * BAKED_SIDE_) * pow(1.0 + dot(st, st), -0.75);
   let size: f32 = log2(max(px, 1e-3) / finest);
   if (size < 0.0) {
     return 0.0;
@@ -58,18 +59,17 @@ fn bakedGround(d: vec3f, out_: ptr<function, Page_>) -> f32 {
   var sum: Page_;
   var left: f32 = 1.0;
   bakedMost_ = 0.0;
-  // (The sixteenths of the second level's squares, their quarters, those squares, then the first level's: 96, 48, 24 and 6 pages along a face.)
-  for (var level: i32 = 0; level < 4; level++) {
+  // (384 pages along a face, 192, 96, 48, 24 and 6.)
+  for (var level: i32 = 0; level < 6; level++) {
     // (How many times as coarse as the finest, log 2; its pages along a face; where its rows begin.)
-    let finer: f32 = select(f32(level), 4.0, level == 3);
-    let n: f32 = 96.0 * exp2(-finer);
-    let begins: i32 = select(select(select(0, 216, level == 2), 3672, level == 1), 17496, level == 0);
+    let finer: f32 = select(f32(level), 6.0, level == 5);
+    let n: f32 = 384.0 * exp2(-finer);
     let lod: f32 = size - finer;
     if (lod < -0.75) {
       continue;
     }
     let ij: vec2i = min(vec2i(st * n), vec2i(i32(n) - 1));
-    let e: u32 = fetch_u_bakedOf(begins + (face * i32(n) + ij.y) * i32(n) + ij.x);
+    let e: u32 = fetch_u_bakedOf(BAKED_BEGINS_[level] + (face * i32(n) + ij.y) * i32(n) + ij.x);
     if (e == 0u) {
       continue;
     }
@@ -190,10 +190,10 @@ fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec
 // The levels coloured (the owner, 2026-12-22, of the shelves that change on the way down: "have colored lods to differenciate"; the developer's panel,
 // F4, which raises `fr.u_globe.w` by 8, from high up alone): each pixel of the far land tinted by where it comes from. Drawn live: by the finest of the
 // map's levels that holds it (the base map's alone grey, the first level green, the second yellow, the third orange, the fourth red); baked, by the
-// page that gives most of it (the first level's squares violet, the second's blue, their quarters cyan, their sixteenths white), a share baked mixing
+// page that gives most of it (6 a face violet, then blue, cyan, white, pink and, the finest, 384, dark green), a share baked mixing
 // the two. Its own colours under the tint, as bright as they are.
 const LIVE_TINTS_: array<vec3f, 5> = array<vec3f, 5>(vec3f(0.5, 0.5, 0.5), vec3f(0.1, 0.9, 0.1), vec3f(1.0, 0.9, 0.0), vec3f(1.0, 0.45, 0.0), vec3f(1.0, 0.0, 0.0));
-const BAKED_TINTS_: array<vec3f, 4> = array<vec3f, 4>(vec3f(1.0, 1.0, 1.0), vec3f(0.0, 0.9, 1.0), vec3f(0.1, 0.3, 1.0), vec3f(0.7, 0.1, 1.0));
+const BAKED_TINTS_: array<vec3f, 6> = array<vec3f, 6>(vec3f(0.0, 0.35, 0.15), vec3f(1.0, 0.4, 0.7), vec3f(1.0, 1.0, 1.0), vec3f(0.0, 0.9, 1.0), vec3f(0.1, 0.3, 1.0), vec3f(0.7, 0.1, 1.0));
 // (The page that gave most of what bakedGround read, and how much: its loop's level, 0 the finest.)
 var<private> bakedLevel_: i32 = 0;
 var<private> bakedMost_: f32 = 0.0;

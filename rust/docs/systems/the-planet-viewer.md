@@ -21,7 +21,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "a modernized, up to date 
 
 **Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet::fiery` (`drawn`, `under`, `ground`, `kind_of`, `KEY` and its colours), `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Step::seasonal`, `Step::finer`, `Step::staged`, `Step::levelled`, `Key`, `Here`, `coloured`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::painted` (`painted`, `told`, `stages`: its map made again stage by stage, `world::map::globe_steps`, `When`, `at_moment`, `here_of`, `plated`, `rivers`, `covers`, `most_flow`), `ascended::planet::near` (`near`, `Asked`, `Made`, `Kept`, `level_for`, `pixel_km`, `key_of`, `read`, `size_of`, `MOST`, `KEPT`), `ascended::planet::levels` (`coloured`, `whole`, `shares`, `high`, `told`, `also`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `degrees`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`, `Viewed::level`, `Viewed::moment`, `RIVERS_FROM`), `ascended::planet::tried` (`Tried`, `Tried::of`, `Tried::facts`, `Tried::made`, `Tried::bounded`, `REGIMES`, `AGE`, `RADIUS`, `DAY`, `ECCENTRICITY`), `Viewed::try_numbers`, `Viewed::own_map`, `Viewed::making`, `Viewed::own_facts`, `ascended::tools::planet` (`Planet`, `shown_of`, `shown_as`).
 
-Door sum: `c479c13c`
+Door sum: `424fdfce`
 
 ## In and out
 

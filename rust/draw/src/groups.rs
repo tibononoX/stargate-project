@@ -46,7 +46,7 @@ pub struct Source<'a> {
     pub draws: Option<&'a wgpu::Buffer>,
     /// The frame's numbers and the lattices of a piece being made, in the place of the view's.
     pub own: Option<[&'a wgpu::Buffer; 2]>,
-    /// Numbers in the place of those by that name: another world's (its `world_` and its frame), its ground baked from afar.
+    /// Numbers in the place of those by that name: another world's (its `world_` and its frame), its ground baked from afar; a list too (`u_where`).
     pub numbers: &'a [(&'a str, &'a wgpu::Buffer)],
     /// A picture in the place of the one by that name: what draws into one may not have it bound.
     pub but: &'a [(&'a str, &'a wgpu::TextureView)],
@@ -91,7 +91,7 @@ impl<'a> Source<'a> {
                         size: wgpu::BufferSize::new(size_of::<made::Draw>() as u64),
                     }),
                     What::List(_) => {
-                        made_by_a_pass(b.name).map_or_else(|| self.data.buffers.get(b.name), |r| self.pictures.and_then(|p| p.lists.get(&r))).ok_or(missing(b))?.as_entire_binding()
+                        made_by_a_pass(b.name).map_or_else(|| self.numbers(b.name), |r| self.pictures.and_then(|p| p.lists.get(&r))).ok_or(missing(b))?.as_entire_binding()
                     }
                     What::Sampler(_) => wgpu::BindingResource::Sampler(self.data.samplers.get(b.name).ok_or(missing(b))?),
                     What::Picture(..) => wgpu::BindingResource::TextureView(self.view(b.name).ok_or(missing(b))?),

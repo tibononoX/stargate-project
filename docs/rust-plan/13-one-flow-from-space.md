@@ -240,3 +240,22 @@ drawn before the far rules went; no trees from 250 km up):
 height" said too much). The map is read there from its second level, cells of 7.4 km, each a mean: a cell half shelf and half deep sea is drawn deep. The third level (1.9 km)
 only reaches 280 km from the eye, and the card's list of squares has no room for more (a byte a square). Step 3's pages, baked from the finest truth and read from lower, mend it. The other
 part over 3 at 400 km is broad rivers in a corner, told by the finest level alone. The flight down and back finds no pop, before or after. Not measured: 1,100 km with these pages, 3,000 km.
+
+**Step 3, done 2026-12-22** (the owner: "Yes let it finish the space to ground plan"; [the land baked for afar](../../rust/docs/systems/the-land-baked-for-afar.md)):
+- **Six levels of pages** where there were four, down to 0.24 km a point, from the map's third and finest levels, in a room of squares of their own.
+- **A page is a piece of the land**: each place worked out by the pieces' own rule. Before, by the far rules': its coasts frayed, its rivers and its salt missing.
+- **Two faults of the far rules mended with it**: their climate read where the map is not (up to 114 km aside), so covers changed their borders on the way down; and
+  no valley, ridge or sunny side in their covers.
+- **No finer than 0.24 km**: below, the near rules draw the same land live, within the aim at every height (the table), and the walker's rings paint it from 128 m.
+  Pages down to some metres would be for speed alone, some 300 m up; they wait for the speed pass, with its figures (N1).
+- **Not made once a world and saved**: the coarse are baked as they are seen, some 6 s of flight for a whole view (386 beats), over a land that is already right without them.
+
+| km | 3 | 10 | 37 | 100 | 250 | 400 | 700 |
+|---|---|---|---|---|---|---|---|
+| the parts' means; their points | 0.06; 0.45 | 0.07; 0.42 | 0.26; 0.47 | 0.32; 0.54 | 0.47; 1.00 | 0.43; 1.15 | 0.28; 1.14 |
+| parts over 3 | 0 | 0 | 0 | 0 | 3 | 5 | 3 |
+
+The shelf's outer edge is now where the finest map has it. The parts still over 3 (4.3 at the worst) are coasts and rivers the reference's own mesh draws from points some
+2 km apart (its land is read finely, its mesh is not), which the pages have finer: a river whole where the reference has pieces of it. The pop flight, 3,000 km to standing and
+back: nothing over the shelf nor on world 66; by the gate of world 3000 one part by 4 of 255 at 55 km, and under 300 m the clearing's own pops (BUGS.md, before this step).
+Not tried: a flight by night (it ran out of time beside the tests).

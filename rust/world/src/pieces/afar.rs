@@ -5,42 +5,55 @@
 //! page. The card does as told (draw's `afar.rs`).
 use std::sync::atomic::Ordering;
 
-use crate::map::ways::{V3, dot, face_point, face_way, long, unit, way_face};
+use super::nodes::Node;
+use crate::map::ways::{V3, aside, dot, face_point, face_way, long, unit, way_face};
 use crate::tiles::{TILE, TileKey, finest, level_size};
 use crate::worlds::{Placed, Squares};
 
 /// Points along a page's side; pages held (some 134 MB on the card with their half sizes: twelve bytes a point, farPages.wgsl `Page_`).
 pub const SIDE: u32 = 128;
 pub const PAGES: usize = 512;
-/// Its levels, each with its pages along a face of the cube: a square of the map's first level; one of its second; a quarter of one of those; a
-/// sixteenth (as wide as one of its third level's).
-pub const ACROSS: [u32; 4] = [6, 24, 48, 96];
-/// The map's level each is baked from.
-const FROM: [u32; 4] = [1, 2, 2, 2];
-/// How many of the rules' places each way a point of a page is the mean of, by its level: as far apart as half the finest's points (some 0.6 km on a
-/// world of 7,600 km, as wide as a pixel of its land drawn from 754 km, 2560 pixels across, where the finest pages begin to be read: so that what they
-/// hold is what the land drawn live shows there); 3.9 km on the first level's, whose map is too coarse for more.
-pub const READS: [u32; 4] = [4, 8, 4, 2];
+/// Its levels, each with its pages along a face of the cube: a square of the map's first level; one of its second; a quarter of one of those; one of its
+/// third; a quarter of one of those; one of its fourth (a point some 0.24 km wide on a world of 7,600 km).
+pub const ACROSS: [u32; LEVELS] = [6, 24, 48, 96, 192, 384];
+pub const LEVELS: usize = 6;
+/// The depth of the land's pieces as wide as each level's pages (`Leaf::node`).
+const DEPTHS: [u8; LEVELS] = [1, 3, 4, 5, 6, 7];
+/// The map's level each is baked from, or the finest its world has: from its third, whose cells are twice their points, at 48 and 96 a face (rust-plan/13,
+/// step 3): from its second, a cell 7.4 km wide on such a world, half of it shelf and half deep sea, was all drawn deep, a shelf's outer edge some 5 km
+/// short of its place.
+const FROM: [u32; LEVELS] = [1, 2, 3, 3, 3, 4];
+/// How many of the land's places each way a point of a page is the mean of, by its level: each worked out by the pieces' own rule, as wide as they are apart
+/// (some 60 m on the finest level's of a world of 7,600 km, 1 km on the second's, 4 km on the first's). (8 each way on the second's took the card three
+/// times longer than as many readings of the others: too few points at once.)
+pub const READS: [u32; LEVELS] = [4, 4, 4, 2, 2, 2];
 /// Where each level's pages begin in the table the card reads them by; then each page's own row, how far it has come in (0 to 255); then how wide a
 /// pixel is in the middle of the view, radians (an f32's bits): `TABLE` of them in all. farPages.wgsl reads them by these numbers.
-const BEGINS: [usize; 4] = [0, 6 * 36, 6 * (36 + 576), 6 * (36 + 576 + 2304)];
-const PLACES: usize = 6 * (36 + 576 + 2304 + 9216);
+const BEGINS: [usize; LEVELS] = [begins(0), begins(1), begins(2), begins(3), begins(4), begins(5)];
+const PLACES: usize = begins(LEVELS);
+const fn begins(level: usize) -> usize {
+    if level == 0 { 0 } else { begins(level - 1) + 6 * (ACROSS[level - 1] * ACROSS[level - 1]) as usize }
+}
 const PIXEL: usize = PLACES + PAGES;
 pub const TABLE: usize = PIXEL + 1;
-/// How many of the rules' readings a beat may bake (some 10 ns each on the owner's card, 2026-12-22: 2.7 ms): a page of the third level's, or four of the
-/// finest; a quarter of one of the second level's, its 128 by 128 points of 8 by 8 reads, whose rows are baked over beats, so that no beat takes more.
-const A_BEAT: u32 = SIDE * SIDE * 16;
-/// How many of the map's squares it may ask for at once.
-pub const ASKS: usize = 48;
+/// How many times a beat's bakes may work out the land (`Leaf::reads`; some 1 to 2.5 ms on the owner's card, 2026-12-22): a page of the three finest levels', two
+/// fifths of a coarser one's, whose rows are baked over beats, so that no beat takes more.
+const A_BEAT: u32 = SIDE * SIDE * 8;
+/// How many of the map's squares it may ask for at once (`worlds::squares::BAKED` holds them all).
+pub const ASKS: usize = 112;
 /// For which pixels a page of each level is wanted, by how many times as wide as its points they are, log 2: from as wide as its points, where the
 /// finer is wanted (the finest's from half as wide, to be there by the time a pixel is as wide as its points, where it is first read: farPages.wgsl
 /// `bakedGround`), to twice as wide, where the coarser's points are as wide as the pixel (the second level's to 4 times, the first level's points being 4 times
 /// as wide; the first level's always, which stands in for all). So a place has one level's page, but where a page reaches past the next level's.
-const WANTED: [(f64, f64); 4] = [(-0.5, f64::INFINITY), (0.0, 2.0), (0.0, 1.0), (-1.0, 1.0)];
+const WANTED: [(f64, f64); LEVELS] = [(-0.5, f64::INFINITY), (0.0, 2.0), (0.0, 1.0), (0.0, 1.0), (0.0, 1.0), (-1.0, 1.0)];
 /// Room for the places wanted before the farthest past `PAGES` are let go, and for what a beat bakes, lays in and tells: never more in a beat,
 /// so that a beat asks for no memory (desk's memory tests).
 const ROOM: usize = 8 * PAGES;
 const A_FEW: usize = 64;
+/// How many parts a side of a page is cut in, to tell which of the map's squares it is baked from.
+const OVER: u32 = 4;
+/// Pages laid into their coarser ones in a beat, but those of a page just baked.
+const LAID: usize = 4;
 /// How long a page takes to come in over what stood for it, s.
 const FADE: f64 = 0.6;
 /// As high as land stands, m: what is past the horizon may still be seen over it.
@@ -65,14 +78,31 @@ impl Leaf {
         let n = ACROSS[self.level as usize] as usize;
         BEGINS[self.level as usize] + (self.face as usize * n + self.j as usize) * n + self.i as usize
     }
-    /// The map's square it is baked from.
-    pub fn from(self) -> TileKey {
-        let by = u32::from(self.level.saturating_sub(1));
-        TileKey { level: FROM[self.level as usize], face: u32::from(self.face), i: u32::from(self.i) >> by, j: u32::from(self.j) >> by }
+    /// The map's squares of a level (`from_level`) it is baked from, some of them told more than once: those its map is read in, which is read aside of its
+    /// place (`aside`, as the shaders' `asideOf`: up to 0.015 radii, some three of the fourth level's squares). By ways over it a quarter of it apart, and
+    /// those as far round each as half the way to the next and a little more, as wide as that reading may stretch them.
+    pub fn from(self, level: u32, radius_km: f64, mut put: impl FnMut(TileKey)) {
+        let (n, across) = (f64::from(level_size(level) / TILE), f64::from(ACROSS[self.level as usize]));
+        let round = 1.1 * n / across / f64::from(OVER);
+        for (a, b) in (0..=OVER).flat_map(|b| (0..=OVER).map(move |a| (a, b))) {
+            let at = |of: u16, k: u32| (f64::from(of) + f64::from(k) / f64::from(OVER)) / across;
+            let (face, s, t) = way_face(aside(face_way(self.face as usize, at(self.i, a), at(self.j, b)), radius_km));
+            for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+                put(there_past(TileKey { level, face: face as u32, i: 0, j: 0 }, [s * n + round * x, t * n + round * y].map(|v| v.floor() as i64)));
+            }
+        }
     }
-    /// How many of the rules' readings its bake takes.
+    /// The piece of land as wide as it: its level's pages are as many along a face as its depth's pieces.
+    pub fn node(self) -> Node {
+        Node { face: self.face, depth: DEPTHS[self.level as usize], i: self.i.into(), j: self.j.into() }
+    }
+    /// The map's level it is baked from, of a world whose finest is `finest`.
+    pub fn from_level(self, finest: u32) -> u32 {
+        FROM[self.level as usize].min(finest)
+    }
+    /// How many times its bake works out the land: at each of its points' reads, and four times more for its slope.
     pub fn reads(self) -> u32 {
-        SIDE * SIDE * READS[self.level as usize].pow(2)
+        SIDE * SIDE * (READS[self.level as usize].pow(2) + 4)
     }
 }
 
@@ -96,6 +126,8 @@ pub struct Bake {
     pub leaf: Leaf,
     pub rows: [u32; 2],
     pub whole: bool,
+    /// The map's level it is baked from.
+    pub from: u32,
 }
 
 /// A page begun, its rows baked so far, counted from 1; whether it is new (shown and come in once whole) or baked again (shown as it was meanwhile).
@@ -103,16 +135,17 @@ pub struct Bake {
 struct Begun {
     page: u16,
     leaf: Leaf,
+    from: u32,
     next: u32,
     new: bool,
 }
-/// A page of the second level's laid into its first level's (its size a quarter of a quarter: 32 points a side), at that place of it: so that the coarser
-/// page shows what the finer map has, where that has been baked.
+/// A page laid into the coarser one it is in, its half size as wide as its part of it: which part, along and down, of `by` each way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Laid {
     pub from: u16,
     pub to: u16,
     pub at: [u32; 2],
+    pub by: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -122,6 +155,8 @@ struct Held {
     seen: u64,
     came: f64,
     season: u32,
+    /// Whether it is laid into its coarser one as it is now.
+    laid: bool,
 }
 
 pub struct Afar {
@@ -183,6 +218,12 @@ impl Afar {
     pub fn pages(&self) -> usize {
         self.held.iter().flatten().count()
     }
+    /// How many it holds of each level, the coarsest first; how many it wants now.
+    pub fn many(&self) -> ([usize; LEVELS], usize) {
+        let mut many = [0; LEVELS];
+        self.held.iter().flatten().for_each(|h| many[h.leaf.level as usize] += 1);
+        (many, self.wanted.len())
+    }
     /// Whether it is at work: a page baked this beat, or a square it asked for being made. Squares that find no room are not waited for.
     pub fn waits(&self) -> bool {
         !self.bakes.is_empty() || self.coming > 0
@@ -215,7 +256,8 @@ impl Afar {
             return;
         }
         let radius = p.globe.radius + p.globe.land[0];
-        let levels = if finest(p.globe.radius / 1000.0) >= 2 { 4 } else { 1 };
+        let finest = finest(p.globe.radius / 1000.0);
+        let levels = if finest >= 2 { LEVELS as u8 } else { 1 };
         self.wanted.clear();
         let look = Look { eye, radius, sides, pixel, levels };
         for face in 0..6u8 {
@@ -246,16 +288,19 @@ impl Afar {
             self.rows_of(b, &mut budget, now);
         }
         for n in 0..self.wanted.len() {
+            // (All it may ask for asked for: the rest in their turn.)
+            if self.asks.len() == ASKS {
+                break;
+            }
             let leaf = self.wanted[n].1;
             let page = self.of[leaf.index()];
             if page != 0 && self.held[page as usize - 1].is_some_and(|h| h.season == self.season) || self.begun.is_some_and(|b| b.leaf == leaf) {
                 continue;
             }
-            // (Its square and those round it, which its map is read aside into: wanted till it is baked.)
-            let key = leaf.from();
+            // (The squares its map is read in: wanted till it is baked.)
             let mut all = true;
-            round_of(key, |k| {
-                if squares.get(k).is_none() {
+            leaf.from(leaf.from_level(finest), p.globe.radius / 1000.0, |k| {
+                if squares.baked(k).is_none() {
                     all = false;
                 }
                 if self.asks.len() < ASKS && !self.asks.contains(&k) {
@@ -268,10 +313,11 @@ impl Afar {
             }
             let new = page == 0;
             let Some(page) = (if new { self.take(leaf, now) } else { Some(page) }) else { continue };
-            self.held[page as usize - 1].as_mut().expect("held").season = self.season;
-            self.rows_of(Begun { page, leaf, next: 0, new }, &mut budget, now);
+            let held = self.held[page as usize - 1].as_mut().expect("held");
+            (held.season, held.laid) = (self.season, false);
+            self.rows_of(Begun { page, leaf, from: leaf.from_level(finest), next: 0, new }, &mut budget, now);
         }
-        self.lay();
+        self.lay(now);
         self.coming = self.asks.iter().filter(|k| squares.coming(**k)).count();
         // (How far each page has come in, while any is coming.)
         self.coming_in = self.held.iter().flatten().any(|h| now - h.came < FADE + 0.1);
@@ -283,11 +329,11 @@ impl Afar {
     }
     /// As many of a page's rows as are left of the beat's reads, at least one; once it is whole, a new page shown and come in from now.
     fn rows_of(&mut self, b: Begun, budget: &mut u32, now: f64) {
-        let row = SIDE * READS[b.leaf.level as usize].pow(2);
+        let row = b.leaf.reads() / SIDE;
         let to = (b.next + (*budget / row).max(1)).min(SIDE);
         *budget = budget.saturating_sub((to - b.next) * row);
         let whole = to == SIDE;
-        self.bakes.push(Bake { page: b.page - 1, leaf: b.leaf, rows: [b.next, to], whole });
+        self.bakes.push(Bake { page: b.page - 1, leaf: b.leaf, rows: [b.next, to], whole, from: b.from });
         self.begun = (!whole).then_some(Begun { next: to, ..b });
         if whole && b.new {
             self.table[b.leaf.index()] = u32::from(b.page);
@@ -310,41 +356,57 @@ impl Afar {
         if self.begun.is_some_and(|b| usize::from(b.page) == k + 1) {
             self.begun = None;
         }
-        self.held[k] = Some(Held { leaf, seen: self.beat, came: now, season: self.season });
+        self.held[k] = Some(Held { leaf, seen: self.beat, came: now, season: self.season, laid: false });
         self.of[leaf.index()] = k as u16 + 1;
         Some(k as u16 + 1)
     }
-    /// Each page of the second level's baked laid into its first level's; each of the first level's baked, all its second level's held laid in.
-    fn lay(&mut self) {
+    /// Each page's finer ones laid into it, their half sizes in its points' place, so that a coarser page shows what the finest land has wherever that
+    /// was baked: as it is baked, all those held; after, each finer one once it has come in whole, when nothing of the coarser one is seen there any
+    /// more, a few a beat. What is laid in goes on up by the same way.
+    fn lay(&mut self, now: f64) {
         for b in 0..self.bakes.len() {
             let Bake { page, leaf, whole, .. } = self.bakes[b];
-            if !whole {
+            let Some(by) = finer(leaf.level).filter(|_| whole) else { continue };
+            for (a, c) in (0..by).flat_map(|c| (0..by).map(move |a| (a, c))) {
+                let down = Leaf { level: leaf.level + 1, i: leaf.i * by + a, j: leaf.j * by + c, ..leaf };
+                let Some(from) = self.of[down.index()].checked_sub(1) else { continue };
+                if self.table[down.index()] != 0 && self.held[from as usize].is_some_and(|h| h.season == self.season) {
+                    self.laid.push(Laid { from, to: page, at: [u32::from(a), u32::from(c)], by: u32::from(by) });
+                }
+            }
+        }
+        let mut few = 0;
+        for k in 0..self.held.len() {
+            let Some(h) = self.held[k].filter(|h| !h.laid && h.leaf.level > 0 && h.season == self.season && now - h.came > FADE) else { continue };
+            if self.table[h.leaf.index()] == 0 || self.begun.is_some_and(|b| usize::from(b.page) == k + 1) {
                 continue;
             }
-            match leaf.level {
-                1 => {
-                    let up = Leaf { level: 0, i: leaf.i / 4, j: leaf.j / 4, ..leaf };
-                    // (Once it is whole: till then, laid in as it is made so.)
-                    if let Some(to) = self.of[up.index()].checked_sub(1)
-                        && self.table[up.index()] != 0
-                    {
-                        self.laid.push(Laid { from: page, to, at: [u32::from(leaf.i % 4) * SIDE / 4, u32::from(leaf.j % 4) * SIDE / 4] });
-                    }
+            let by = finer(h.leaf.level - 1).unwrap_or(1);
+            let up = Leaf { level: h.leaf.level - 1, i: h.leaf.i / by, j: h.leaf.j / by, ..h.leaf };
+            // (None to lay it in, or not of this season yet: laid as that one is baked.)
+            let to = self.of[up.index()].checked_sub(1).filter(|to| self.table[up.index()] != 0 && self.held[*to as usize].is_some_and(|u| u.season == self.season));
+            if let Some(to) = to {
+                if few == LAID {
+                    break;
                 }
-                0 => {
-                    for (a, c) in (0..4u16).flat_map(|c| (0..4u16).map(move |a| (a, c))) {
-                        let down = Leaf { level: 1, i: leaf.i * 4 + a, j: leaf.j * 4 + c, ..leaf };
-                        let Some(from) = self.of[down.index()].checked_sub(1) else { continue };
-                        // (Laid in already, if it was made whole this beat too; not if it is not whole yet.)
-                        if !self.bakes.iter().any(|b| b.leaf == down) && self.table[down.index()] != 0 {
-                            self.laid.push(Laid { from, to: page, at: [u32::from(a) * SIDE / 4, u32::from(c) * SIDE / 4] });
-                        }
-                    }
+                few += 1;
+                let at = [u32::from(h.leaf.i % by), u32::from(h.leaf.j % by)];
+                self.laid.push(Laid { from: k as u16, to, at, by: u32::from(by) });
+                if let Some(u) = &mut self.held[to as usize] {
+                    u.laid = false;
                 }
-                _ => {}
+            }
+            if let Some(h) = &mut self.held[k] {
+                h.laid = true;
             }
         }
     }
+}
+
+/// How many times as fine the next level's pages are, along a side; none finer than the finest.
+fn finer(level: u8) -> Option<u16> {
+    let l = usize::from(level);
+    Some((ACROSS.get(l + 1)? / ACROSS[l]) as u16)
 }
 
 /// What an eye sees of the pages.
@@ -391,7 +453,8 @@ impl Look<'_> {
         // (Its finer pages, if any of it is near enough for them: theirs are four times, then twice, as fine.)
         let (by, step) = match l {
             0 if self.levels > 1 => (4, 2.0),
-            1 | 2 => (2, 1.0),
+            0 => return,
+            _ if l + 1 < LEVELS => (2, 1.0),
             _ => return,
         };
         if size(near) + step > WANTED[l + 1].1 {
@@ -403,17 +466,15 @@ impl Look<'_> {
     }
 }
 
-/// A square of the map and the eight round it, past its face's edges too: those its map is read aside into (`asideOf`: some 0.015 radii, less than one
-/// of the second level's squares).
-fn round_of(key: TileKey, mut put: impl FnMut(TileKey)) {
-    let n = level_size(key.level) / TILE;
-    let at = |v: f64| ((v * f64::from(n)).floor().max(0.0) as u32).min(n - 1);
-    for (a, b) in (-1..=1).flat_map(|b| (-1..=1).map(move |a| (a, b))) {
-        let (s, t) = ((f64::from(key.i) + 0.5 + f64::from(a)) / f64::from(n), (f64::from(key.j) + 0.5 + f64::from(b)) / f64::from(n));
-        let (face, s, t) = if (0.0..1.0).contains(&s) && (0.0..1.0).contains(&t) { (key.face as usize, s, t) } else { way_face(unit(face_point(key.face as usize, s, t))) };
-        let k = TileKey { level: key.level, face: face as u32, i: at(s), j: at(t) };
-        put(k);
+/// The square at a place along and down a face, past its edges too: there, the next face's.
+fn there_past(of: TileKey, [i, j]: [i64; 2]) -> TileKey {
+    let n = level_size(of.level) / TILE;
+    if [i, j].iter().all(|v| (0..i64::from(n)).contains(v)) {
+        return TileKey { i: i as u32, j: j as u32, ..of };
     }
+    let at = |v: f64| ((v * f64::from(n)).floor().max(0.0) as u32).min(n - 1);
+    let (face, s, t) = way_face(unit(face_point(of.face as usize, (i as f64 + 0.5) / f64::from(n), (j as f64 + 0.5) / f64::from(n))));
+    TileKey { level: of.level, face: face as u32, i: at(s), j: at(t) }
 }
 
 #[cfg(test)]
@@ -433,6 +494,14 @@ mod tests {
         assert!(there(&table, face_way(4, 0.1, 0.1)).is_none() && there(&table, face_way(1, 0.42, 0.52)).is_none());
     }
 
+    /// Each level's pages are the land's own pieces of a depth.
+    #[test]
+    fn a_page_is_a_piece() {
+        for (across, depth) in ACROSS.iter().zip(DEPTHS) {
+            assert_eq!(*across, crate::pieces::nodes::across(depth.into()));
+        }
+    }
+
     #[test]
     fn each_place_has_its_own_row() {
         let mut rows = vec![false; PLACES];
@@ -450,35 +519,47 @@ mod tests {
     fn the_far_land_reads_the_table_as_it_is() {
         let rules = include_str!("../../rules/farPages.wgsl");
         // (Read finest first there: its levels' pages along a face each half as many as the one before, the coarsest a sixteenth.)
-        assert_eq!([3, 2, 1, 0].map(|l| (ACROSS[3] / ACROSS[l]).ilog2()), [0, 1, 2, 4]);
-        assert!(ACROSS.iter().all(|n| ACROSS[3].is_multiple_of(*n)));
+        assert_eq!([5, 4, 3, 2, 1, 0].map(|l| (ACROSS[5] / ACROSS[l]).ilog2()), [0, 1, 2, 3, 4, 6]);
+        assert!(ACROSS.iter().all(|n| ACROSS[5].is_multiple_of(*n)));
         for said in [
-            format!("let begins: i32 = select(select(select({}, {}, level == 2), {}, level == 1), {}, level == 0);", BEGINS[0], BEGINS[1], BEGINS[2], BEGINS[3]),
+            format!("const BAKED_BEGINS_: array<i32, 6> = array<i32, 6>({}, {}, {}, {}, {}, {});", BEGINS[5], BEGINS[4], BEGINS[3], BEGINS[2], BEGINS[1], BEGINS[0]),
             format!("const BAKED_FADES_: i32 = {PLACES};"),
             format!("const BAKED_PIXEL_: i32 = {PIXEL};"),
-            "let finer: f32 = select(f32(level), 4.0, level == 3);".into(),
-            format!("let n: f32 = {}.0 * exp2(-finer);", ACROSS[3]),
-            format!("world_.R_ * 2.0 / ({}.0 * BAKED_SIDE_)", ACROSS[3]),
+            "let finer: f32 = select(f32(level), 6.0, level == 5);".into(),
+            format!("let n: f32 = {}.0 * exp2(-finer);", ACROSS[5]),
+            format!("world_.R_ * 2.0 / ({}.0 * BAKED_SIDE_)", ACROSS[5]),
             format!("const BAKED_SIDE_: f32 = {SIDE}.0;"),
         ] {
             assert!(rules.contains(&said), "farPages.wgsl lacks: {said}");
         }
     }
 
+    /// Every place of a page, its map read aside as the shaders read it, is in one of the squares it asks for: by its face's edge too, at every level.
     #[test]
-    fn a_square_and_the_eight_round_it_past_its_face() {
-        let mut round = Vec::new();
-        round_of(TileKey { level: 2, face: 0, i: 0, j: 5 }, |k| round.push(k));
-        assert_eq!(round.len(), 9);
-        let mut faces: Vec<u32> = round.iter().map(|k| k.face).collect();
-        faces.sort_unstable();
-        faces.dedup();
-        assert_eq!(faces.len(), 2, "{round:?}");
-        // (Its own face's to its right, the next face's to its left, each one of its own.)
-        assert!(round.contains(&TileKey { level: 2, face: 0, i: 1, j: 5 }));
-        let mut keys = round.clone();
-        keys.sort_unstable_by_key(|k| (k.face, k.i, k.j));
-        keys.dedup();
-        assert_eq!(keys.len(), 9);
+    fn a_page_s_squares_hold_all_its_map_is_read_in() {
+        let (mut most, mut asked) = (0, 0);
+        for (level, across) in ACROSS.iter().enumerate() {
+            for (face, i, j) in (0..6u8).flat_map(|f| [(0, 0), (across / 2, across / 3), (across - 1, across / 5)].map(|(i, j)| (f, i as u16, j as u16))) {
+                let leaf = Leaf { level: level as u8, face, i, j };
+                let from = leaf.from_level(4);
+                let mut keys = Vec::new();
+                leaf.from(from, 7600.0, |k| {
+                    if !keys.contains(&k) {
+                        keys.push(k);
+                    }
+                });
+                (most, asked) = (keys.len().max(most), asked + 1);
+                let n = f64::from(level_size(from) / TILE);
+                for (a, b) in (0..=64).flat_map(|a| (0..=64).map(move |b| (f64::from(a) / 64.0, f64::from(b) / 64.0))) {
+                    let (f, s, t) = way_face(aside(face_way(face as usize, (f64::from(i) + a) / f64::from(*across), (f64::from(j) + b) / f64::from(*across)), 7600.0));
+                    let of = |v: f64| ((v * n) as u32).min(n as u32 - 1);
+                    let k = TileKey { level: from, face: f as u32, i: of(s), j: of(t) };
+                    assert!(keys.contains(&k), "{leaf:?} at {a}, {b}: {k:?} not of {keys:?}");
+                }
+            }
+        }
+        // (All of any page's asked for at once, and what a beat may ask for has its room.)
+        assert!(asked == 108 && 2 * most <= ASKS && ASKS <= crate::worlds::BAKED, "{most}");
+        println!("{most} squares at the most");
     }
 }

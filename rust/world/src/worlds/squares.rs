@@ -22,6 +22,8 @@ pub const NONE: f64 = 0.85;
 const SEEN: f64 = 6.0;
 /// So much of the room is kept for what is wanted besides.
 const BESIDES: usize = 24;
+/// Room for so many of those the land baked for afar is baked from.
+pub const BAKED: usize = 128;
 
 /// Whoever looks at a world: the way to them from its middle, in radii (the map's frame), how high over its ground, m; how far each level reaches, times its own.
 #[derive(Clone, Copy, Debug)]
@@ -39,10 +41,13 @@ pub type Worth = f32;
 
 pub struct Squares {
     cache: Cache<TileKey, TileNumbers>,
-    /// What it lacks, the best of it.
-    best: Option<Worth>,
+    /// Those the land baked for afar is baked from, in a room of their own (`BAKED`), so that neither waits for the other's: a page's are held only
+    /// till it is baked.
+    baked: Cache<TileKey, TileNumbers>,
+    /// What each lacks, the best of it.
+    best: [Option<Worth>; 2],
     also: Vec<TileKey>,
-    /// Wanted for the land baked for afar (`pieces::afar`), the most first: the least wanted of all, in what room the rest leaves.
+    /// Wanted for the land baked for afar (`pieces::afar`), the most first: made after all the rest.
     afar: Vec<TileKey>,
     round: Vec<(f64, TileKey)>,
     /// Held whatever the eye (`pin`): none, as it is played; a view's squares, for the reference drawing (rust-plan/13, step 0).
@@ -54,7 +59,8 @@ impl Squares {
     pub fn new(room: usize) -> Squares {
         Squares {
             cache: Cache::new("squares", room),
-            best: None,
+            baked: Cache::new("squares baked from", BAKED),
+            best: [None; 2],
             also: Vec::with_capacity(BESIDES),
             afar: Vec::with_capacity(crate::pieces::afar::ASKS),
             round: Vec::with_capacity(8 * room),
@@ -65,6 +71,14 @@ impl Squares {
     pub fn get(&self, key: TileKey) -> Option<&TileNumbers> {
         if let Found::Own(v) = self.cache.get(key) { Some(v) } else { None }
     }
+    /// The same of those the land baked for afar is baked from.
+    pub fn baked(&self, key: TileKey) -> Option<&TileNumbers> {
+        if let Found::Own(v) = self.baked.get(key) { Some(v) } else { None }
+    }
+    /// All of those there are, each with its slot.
+    pub fn baked_held(&self) -> impl Iterator<Item = (usize, TileKey, &TileNumbers)> {
+        self.baked.held()
+    }
     /// The best there is for a square: itself, or a coarser one over the same ground.
     pub fn best(&self, key: TileKey) -> Found<'_, TileKey, TileNumbers> {
         self.cache.get(key)
@@ -73,9 +87,9 @@ impl Squares {
     pub fn held(&self) -> impl Iterator<Item = (usize, TileKey, &TileNumbers)> {
         self.cache.held()
     }
-    /// Whether a square has its room and is being made, or waits for a hand.
+    /// Whether a square the land baked for afar wants has its room and is being made, or waits for a hand.
     pub fn coming(&self, key: TileKey) -> bool {
-        self.cache.slot(key).is_some() && self.get(key).is_none()
+        self.baked.slot(key).is_some() && self.baked(key).is_none()
     }
     pub fn told(&self) -> Told {
         self.cache.told()
@@ -87,22 +101,34 @@ impl Squares {
     }
     /// A square made: kept, if it is still wanted; what is then of no use, given back for its room.
     pub(super) fn made(&mut self, key: TileKey, tile: Option<TileNumbers>) -> Option<TileNumbers> {
+        // (Wanted by both: the land's first, the other's made for it in its turn.)
+        let lands = self.cache.has(key) && self.get(key).is_none();
         match tile {
-            Some(t) if self.cache.has(key) => self.cache.made(key, t),
+            Some(t) if lands => {
+                self.cache.made(key, t);
+                if self.baked.has(key) && self.baked(key).is_none() {
+                    self.baked.failed(key);
+                }
+            }
+            Some(t) if self.baked.has(key) => self.baked.made(key, t),
             Some(t) => return Some(t),
-            None => self.cache.failed(key),
+            None if lands => self.cache.failed(key),
+            None => self.baked.failed(key),
         }
         None
     }
     pub(super) fn old(&mut self) -> Option<TileNumbers> {
-        self.cache.old()
+        self.cache.old().or_else(|| self.baked.old())
     }
     pub(super) fn most_wanted(&self) -> Option<Worth> {
-        self.best
+        self.best[0].or(self.best[1])
     }
+    /// The land's own first; then what it is baked from.
     pub(super) fn begin(&mut self) -> Option<TileKey> {
-        let key = self.cache.to_make();
-        self.best = self.cache.worth_waiting();
+        let lands = self.best[0].is_some();
+        let cache = if lands { &mut self.cache } else { &mut self.baked };
+        let key = cache.to_make();
+        self.best[usize::from(!lands)] = cache.worth_waiting();
         key
     }
     /// Wanted besides, the next beat: what pieces of the land wait for, past what is round an eye.
@@ -144,10 +170,12 @@ impl Squares {
         for k in &self.pinned[..pinned] {
             self.cache.want(*k, worth(LEVELS + 3, 0.0));
         }
-        // (Under the coarsest round an eye at its farthest: never in the place of what is.)
+        // (Under the coarsest round an eye at its farthest, whichever world's.)
+        self.baked.beat();
         for (n, k) in self.afar.iter().enumerate().filter(|_| pinned == 0) {
-            self.cache.want(*k, worth(0, 1.0) - 1.0 - n as Worth / self.afar.capacity() as Worth);
+            self.baked.want(*k, worth(0, 1.0) - 1.0 - n as Worth / self.afar.capacity() as Worth);
         }
+        self.baked.settle();
         let radius_km = p.globe.radius / 1000.0;
         for eye in eyes {
             // (As its map is read: a little aside.)
@@ -170,7 +198,7 @@ impl Squares {
             }
         }
         self.cache.settle();
-        self.best = self.cache.worth_waiting();
+        self.best = [self.cache.worth_waiting(), self.baked.worth_waiting()];
     }
 }
 /// `off`: how far it is of its level's reach. A finer level's farthest comes after a coarser one's nearest, so that there is always land to stand in for it.

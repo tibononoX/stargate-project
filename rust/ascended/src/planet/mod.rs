@@ -175,7 +175,7 @@ impl Step {
                 "Its land, its shallows and its shelves as a level's cells have them, one by one, not smoothed: with Its level, the same view at each. Below its key, how much of the view each is at every level: its land nearly the same at all of them, since a cell is the mean of the next level's in it (`tiles::levels`); a shelf narrower than a level's cells is lost among its deeper water."
             }
             Step::Fine => {
-                "The land seen from afar is drawn from pages, each baked once from the rules its near land goes by, a point the mean of up to 64 of their readings: 128 by 128 points a page, four sizes of page. Its colour: the finest page made there. They are made as the world's view sees them from high up: fly there in it first, then look again (`pieces::afar`)."
+                "The land seen from afar is drawn from pages, each baked once from the rules its near land goes by, a point the mean of up to 64 of their readings: 128 by 128 points a page, six sizes of page, the finest where its view is near enough to show it. Its colour: the finest page made there. They are made as the world's view sees them from high up: fly there in it first, then look again (`pieces::afar`)."
             }
             Step::Lies => {
                 "What its pages keep of its ground: the colour of what lies there, its snow, its sand, its sea with its bed seen through, as much of the ground as its woods let be seen; how much of it is water, under the pointer. Dark: its woods hide it all, or no page is made."
@@ -208,7 +208,7 @@ impl Step {
             Step::Added => Key::Scale(&levels::ADDED, "m"),
             Step::Coast => Key::Kinds(&levels::COAST),
             Step::Fine => Key::Kinds(&pages::FINE),
-            Step::Lies | Step::Stands => Key::Kinds(&[([170, 150, 110], "its own colour, as shown"), (pages::FINE[4].0, "none there")]),
+            Step::Lies | Step::Stands => Key::Kinds(&[([170, 150, 110], "its own colour, as shown"), (pages::NONE, "none there")]),
             Step::Hidden => Key::Scale(&pages::HIDDEN, "of the ground"),
         }
     }

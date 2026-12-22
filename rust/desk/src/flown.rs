@@ -410,7 +410,7 @@ impl Flown {
         scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (The land baked for afar: this beat's pages, its table.)
-        scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, &self.over.land.afar)?;
+        scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }

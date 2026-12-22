@@ -149,6 +149,7 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
         f.over.follow(&mut f.at);
         drawn(card, pool, f, scene, (0.0, 8, 400))?;
         let as_drawn = bench::picture(card, scene)?;
+        let (pages, most) = (f.over.land.afar.many(), f.over.land.afar.most);
         let written = seen.map(|to| ["drawn", "reference"].map(|which| format!("{to}-{high}-{which}.rgba")));
         let kept = written.as_ref().filter(|_| again).map(|w| std::fs::read(&w[1]).map_err(|e| format!("{}: {e}", w[1]))).transpose()?;
         let (reference, drawn_by, squares) = match kept.filter(|k| k.len() == as_drawn.len()) {
@@ -173,13 +174,15 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
         let over = parts.iter().filter(|p| p[1] > AIM).count();
         let px = 2.0 * high * 1000.0 * f64::from(f.wide) / w as f64;
         out += &format!(
-            "{high:>7.0} km ({px:.0} m a pixel): {:5.2} by the parts' means, {:5.2} by their points; the worst part at {},{} by {:5.2}; {over:3} parts over {AIM}; {drawn_by} drawings, {squares} squares, {:.0} s\n",
+            "{high:>7.0} km ({px:.0} m a pixel): {:5.2} by the parts' means, {:5.2} by their points; the worst part at {},{} by {:5.2}; {over:3} parts over {AIM}; {drawn_by} drawings, {squares} squares, {:.0} s; pages held {:?}, {} wanted ({most} at the most)\n",
             mean(0),
             mean(1),
             worst % PARTS[0],
             worst / PARTS[0],
             parts[worst][1],
-            began.elapsed().as_secs_f64()
+            began.elapsed().as_secs_f64(),
+            pages.0,
+            pages.1
         );
     }
     Ok(out)
