@@ -53,6 +53,8 @@ pub struct View {
     pub stood: crate::stood::Stood,
     /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
     pub sown: crate::families::sown::Sown,
+    /// Its land's pages for afar read back, for the Planet Viewer.
+    pub paged: crate::planet::pages::Paged,
     /// A viewer's: its eye turned round a spot.
     pub orbit: Option<crate::orbit::Orbit>,
     /// A viewer's: how far round its spot the world's trees are drawn, m, its land a little farther (`bounded::ground`); past it, and its sky,
@@ -145,6 +147,7 @@ impl View {
             screened,
             stood: Default::default(),
             sown: Default::default(),
+            paged: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
             reach: None,
@@ -206,6 +209,7 @@ impl View {
 
     /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
     pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
+        self.paged.beat(card, &self.scene, &self.flown.over.land.afar);
         // (One not shown beats while a world is opened in it, or it would never come: the seed changed with the Nature Viewer in front.)
         if (self.rect.is_none() && self.flown.loading().is_none()) || !self.focused {
             return Ok(());

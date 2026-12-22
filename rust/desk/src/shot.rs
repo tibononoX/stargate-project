@@ -71,7 +71,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         return Ok(());
     }
     if let Some(heights) = &t.reference {
-        println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
+        println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, (t.shot.as_deref(), t.again))?);
         return Ok(());
     }
     if let Some(n) = t.pops_finer {

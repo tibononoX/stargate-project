@@ -13,6 +13,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "a modernized, up to date 
 - `ascended/src/planet/painted.rs`
 - `ascended/src/planet/levels.rs`
 - `ascended/src/planet/near.rs`
+- `ascended/src/planet/pages.rs`
 - `ascended/src/planet/tried.rs`
 - `ascended/src/planet/viewed.rs`
 - `ascended/src/tools/planet.rs`
@@ -20,7 +21,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "a modernized, up to date 
 
 **Door**: in the editor, Windows › Tools › Planet Viewer: its tab, and "Planet" over the View. In the crate: `ascended::planet::fiery` (`drawn`, `under`, `ground`, `kind_of`, `KEY` and its colours), `ascended::planet` (`Step`, `Step::ALL`, `Step::name`, `Step::how`, `Step::key`, `Step::seasonal`, `Step::finer`, `Step::staged`, `Step::levelled`, `Key`, `Here`, `coloured`, `way_at`, `scaled`, `covered`, `WIDE`, `HIGH`), `ascended::planet::painted` (`painted`, `told`, `stages`: its map made again stage by stage, `world::map::globe_steps`, `When`, `at_moment`, `here_of`, `plated`, `rivers`, `covers`, `most_flow`), `ascended::planet::near` (`near`, `Asked`, `Made`, `Kept`, `level_for`, `pixel_km`, `key_of`, `read`, `size_of`, `MOST`, `KEPT`), `ascended::planet::levels` (`coloured`, `whole`, `shares`, `high`, `told`, `also`), `ascended::planet::drawn` (`Look`, `mesh`, `drawn_at`, `under`, `turned`, `flat`, `globe`, `degrees`, `NEAR`), `ascended::planet::viewed` (`Viewed`, `Viewed::beat`, `Viewed::ui`, `Viewed::told`, `Viewed::home`, `Viewed::painting`, `Viewed::level`, `Viewed::moment`, `RIVERS_FROM`), `ascended::planet::tried` (`Tried`, `Tried::of`, `Tried::facts`, `Tried::made`, `Tried::bounded`, `REGIMES`, `AGE`, `RADIUS`, `DAY`, `ECCENTRICITY`), `Viewed::try_numbers`, `Viewed::own_map`, `Viewed::making`, `Viewed::own_facts`, `ascended::tools::planet` (`Planet`, `shown_of`, `shown_as`).
 
-Door sum: `bcb1ab66`
+Door sum: `c479c13c`
 
 ## In and out
 
@@ -40,6 +41,11 @@ In: the map the game made for the world the editor's view is on (`Placed::mapped
 
 **Drawn** (`drawn.rs`) by egui's meshes, no shader of its own: flat, twice as wide as high, scrolled round its longitudes by the mouse held (two pieces, split where they go round); a globe, a sphere of 64 by 128 squares carrying the picture, its far side left out, turned by the mouse held as its surface follows it, nearer by the wheel (1 to 8 times). What is under the pointer is found back from where it is drawn (`under`, `drawn_at`): its place, its cell, and what each step left there, the step's own first, its covers made once on the pool.
 
+**Its land from afar** (`pages.rs`; rust-plan/13, step 2), four steps, "From afar: …": how fine the page of each place is (`FINE`), what lies there, what stands there,
+how much of the ground its woods hide. Read back from the card as the world's view holds them (`Scene::afar_read`, at 32 points a page), when the step is shown and as
+pages come in ("Pages made"): a planet not seen from afar yet has few or none, drawn dark. Not shown: the reference and how far the view is from it, place by
+place (`desk --reference` tells them); the heights' spread, which no page keeps ([the land baked for afar](the-land-baked-for-afar.md)).
+
 ## What is modular
 
 - **A step**: its line in `Step` and `Step::ALL`, its name, its "?" (`how`), its key, its colour in `painted` and its line in `told`.
@@ -54,6 +60,7 @@ In: the map the game made for the world the editor's view is on (`Placed::mapped
 - Its rivers' lines go from land to its next cell down, where 300 m³/s and more flow (100 in the test): `its_rivers_run_downhill_where_much_flows`.
 - Near, it is drawn from its map's finer tiles at the level asked, at most `MOST` of them, as much sea as at its first level: `near_it_is_drawn_from_its_finer_tiles`.
 - Its levels are one land there too: over world 3000's shelf, as much of the view land, shallows and shelves at a level as at the next (within 5 % of it), a third level's cells their parent's height on the mean: `its_levels_are_one_land`.
+- A page is told back as it was kept, its colours undone: `a_page_is_told_back_as_it_was_kept`.
 - How it is shown is kept and read again the same, within its bounds: `how_the_planet_is_shown_is_kept`.
 - A map made by hand from the world's own numbers is the world's to the bit; its size sets its radius and gravity, another seed another land, a dead crust no plates, every number within its bounds: `a_map_made_by_hand_is_the_game_s_with_its_numbers`.
 

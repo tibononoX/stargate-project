@@ -62,6 +62,10 @@ impl Tab for Planet {
                 name: "In view by level",
                 does: "For its coast by level: how much of the view is land, its sea under 25 m deep, its shelves to 200 m and deeper, at each level to the one shown, side by side.",
             },
+            Part {
+                name: "Pages made",
+                does: "For its land from afar: how many of its pages the world's view has made, by size from the coarsest (six along a face of its cube) to the finest (96). They are made as that view sees them from high up, 512 at most at once.",
+            },
             Part { name: "Its key", does: "What the step's colours mean." },
             Part {
                 name: "Its numbers by hand",
@@ -129,13 +133,19 @@ impl Tab for Planet {
         if planet.step.seasonal() {
             moment(ui, planet);
         }
-        if planet.step.finer() {
+        if planet.step.finer() && !planet.step.paged() {
             levelled(ui, planet, mapped.map.radius_km);
         }
         let level = planet.level();
         let km = world::tiles::cell_km(level, mapped.map.radius_km);
         let finer = if level == 0 { format!("its map's cells, {km:.0} km") } else { format!("its level {level}'s cells, {km:.1} km") };
-        fact(ui, "Shown at", &finer, if level == 0 { look::TEXT } else { look::CYAN });
+        match planet.pages.as_ref().filter(|_| planet.step.paged()) {
+            Some(pages) => {
+                let each = pages.many().iter().zip(world::pieces::afar::ACROSS).map(|(n, across)| format!("{n} of {}", 6 * across * across)).collect::<Vec<_>>();
+                fact(ui, "Pages made", &each.join(" · "), if pages.many() == [0; 4] { look::AMBER } else { look::TEXT });
+            }
+            None => fact(ui, "Shown at", &finer, if level == 0 { look::TEXT } else { look::CYAN }),
+        }
         buttons(ui, |ui| {
             if look::button(ui, "Back to its gate", true, false).clicked() {
                 planet.home();

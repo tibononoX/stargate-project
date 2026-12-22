@@ -462,6 +462,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   open = among(among(open, soil, tundra_), fr.u_floor, floor_);
   // (Its crowns' colour, and their light in litGround, the near land's own for this pixel, worked out already (glTrial.ts farLand): a second copy of either had made the land's
   // programs 80 % longer to compile. Where the near land has no wood, its canopy's leaves.)
+  farCrowns(warm, field, north);
   var c: vec3f = among(open, select(leaf, crown_, crownedBy_ > 0.0), woods);
   let stone: vec3f = fr.u_rock * 0.98;
   // Its bare rock and its ice as covers, as near one (glTrial.ts farLand); what fire laid.
@@ -594,7 +595,7 @@ fn litGround(d: vec3f, q: vec3f, high: f32, n_in: vec3f, px: f32, home: f32, m: 
   if (canopyFar_ > 0.0 && canopy_ > 0.0 && fr.u_dust.z <= 0.0) {
     light = mix(light, crownLit_, canopyFar_);
   }
-  var c: vec3f = reflects(g.xyz) * light;
+  var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;

@@ -81,15 +81,20 @@ pub fn size_of(r: Rect) -> [usize; 2] {
     [((r.width() * k) as usize).max(1), ((r.height() * k) as usize).max(1)]
 }
 
-/// A near picture: the ways of its pixels, the tiles they fall in (made where not kept: at a coarser level if more than `MOST`), their colours.
-pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbers>>, crew: world::map::crew::Crew<'_>) -> Made {
-    let (seed, radius) = (mapped.facts.seed, mapped.map.radius_km);
+/// A near picture's size, and the way under each of its pixels, rows from its top; none where the planet is not.
+pub fn ways_of(asked: &Asked, seed: u32) -> ([usize; 2], Vec<Option<V3>>) {
     let size = size_of(asked.rect);
     let at = |p: usize| {
         let (x, y) = ((p % size[0]) as f32 + 0.5, (p / size[0]) as f32 + 0.5);
         Pos2::new(asked.rect.left() + x * asked.rect.width() / size[0] as f32, asked.rect.top() + y * asked.rect.height() / size[1] as f32)
     };
-    let ways: Vec<Option<V3>> = (0..size[0] * size[1]).map(|p| under(seed, asked.look, asked.rect, at(p))).collect();
+    (size, (0..size[0] * size[1]).map(|p| under(seed, asked.look, asked.rect, at(p))).collect())
+}
+
+/// A near picture: the ways of its pixels, the tiles they fall in (made where not kept: at a coarser level if more than `MOST`), their colours.
+pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbers>>, crew: world::map::crew::Crew<'_>) -> Made {
+    let (seed, radius) = (mapped.facts.seed, mapped.map.radius_km);
+    let (size, ways) = ways_of(&asked, seed);
     let tiled = !matches!(asked.step, Step::Plates | Step::Meet | Step::Continents | Step::Raw);
     // (The level asked, or coarser till its tiles are no more than `MOST`.)
     let keys_at = |level: u32| {

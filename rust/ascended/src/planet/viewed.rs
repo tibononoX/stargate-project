@@ -59,6 +59,8 @@ pub struct Viewed {
     near: Option<(near::Asked, TextureHandle)>,
     nearing: Option<Asked<Made>>,
     tiles: near::Kept,
+    /// Its land's pages for afar as they were last read back from the world's view.
+    pub pages: Option<Arc<super::pages::Pages>>,
     rect: Option<Rect>,
     rests: Option<(Look, Rect, Instant)>,
     /// The way on the map under the pointer.
@@ -92,6 +94,7 @@ impl Default for Viewed {
             near: None,
             nearing: None,
             tiles: HashMap::new(),
+            pages: None,
             rect: None,
             rests: None,
             pointed: None,
@@ -102,7 +105,7 @@ impl Default for Viewed {
 impl Viewed {
     /// Each frame: the world's map taken again once it is another world's (looking at its gate), its step's picture asked for, what came put on
     /// the card; its near picture asked once the view rests.
-    pub fn beat(&mut self, ctx: &egui::Context, pool: &Pool, world: &crate::view::View) {
+    pub fn beat(&mut self, ctx: &egui::Context, pool: &Pool, world: &mut crate::view::View) {
         let which = world.flown.which();
         if self.of != Some(which) {
             let place = world.flown.over.place();
@@ -115,7 +118,9 @@ impl Viewed {
         self.took(ctx);
         let Some(mapped) = self.mapped.clone() else { return };
         let of = self.of_now();
-        if self.step.staged() && self.stages.is_none() {
+        if self.step.paged() {
+            self.paged(pool, (of, mapped.facts.seed), world);
+        } else if self.step.staged() && self.stages.is_none() {
             if self.staging.is_none() {
                 let m = mapped.clone();
                 self.staging = Some(pool.ask(Need::UnderTheFeet, move |_| super::painted::stages(&m)));
@@ -134,12 +139,25 @@ impl Viewed {
         }
         self.ask_near(pool, &mapped);
     }
+    /// A step of its land's pages for afar: read back from the world's view once they are not as they were read, painted once they are.
+    fn paged(&mut self, pool: &Pool, (of, seed): (Of, u32), world: &mut crate::view::View) {
+        world.paged.want(&world.flown.over.land.afar);
+        let Some(got) = world.paged.got.clone() else { return };
+        if self.pages.as_ref().is_none_or(|p| !Arc::ptr_eq(p, &got)) {
+            self.pictures.retain(|(step, _), _| !step.paged());
+            (self.pages, self.near) = (Some(got.clone()), None);
+        }
+        if self.painting.is_none() && !self.pictures.contains_key(&of) {
+            self.painting = Some((of, pool.ask(Need::UnderTheFeet, move |_| super::pages::painted(of.0, seed, &got))));
+        }
+    }
     /// All it made of its map let go of: another map is shown.
     fn fresh(&mut self) {
         (self.covers, self.lines, self.pointed) = (None, None, None);
         (self.pictures, self.painting, self.covering, self.lining, self.near, self.nearing) = (HashMap::new(), None, None, None, None, None);
         (self.stages, self.staging) = (None, None);
         self.tiles.clear();
+        self.pages = None;
     }
     /// A map made by hand asked for: the world's facts with these numbers (`Tried`), made on the pool, shown once made.
     pub fn try_numbers(&mut self, pool: &Pool, t: Tried) {
@@ -223,6 +241,11 @@ impl Viewed {
         if !rested || level == 0 || !self.step.finer() || shown || self.nearing.is_some() {
             return;
         }
+        if let Some(pages) = self.pages.clone().filter(|_| self.step.paged()) {
+            let seed = mapped.facts.seed;
+            self.nearing = Some(pool.ask(Need::UnderTheFeet, move |_| super::pages::near(asked, seed, &pages)));
+            return;
+        }
         let (m, kept) = (mapped.clone(), self.tiles.clone());
         self.nearing = Some(pool.ask(Need::UnderTheFeet, move |_| near::near(asked, &m, &kept, world::map::crew::Crew(None))));
     }
@@ -245,6 +268,9 @@ impl Viewed {
     pub fn told(&self) -> Option<Vec<(String, String)>> {
         let (mapped, covers, d) = (self.mapped.as_ref()?, self.covers.as_ref()?, self.pointed?);
         let mut lines = super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref()));
+        if let Some(pages) = self.pages.as_ref().filter(|_| self.step.paged()) {
+            lines.splice(2..2, super::pages::told(pages, d, mapped.map.radius_km));
+        }
         if self.step.levelled() {
             lines.splice(2..2, super::levels::told(mapped, &self.tiles, d));
         }

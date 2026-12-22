@@ -37,9 +37,9 @@ pub struct Slot {
 }
 
 /// The programs a view needs: asked for on the pool, each drawn with once it is there.
-/// What the land baked for afar is drawn into, a page at a time (`afar.rs`, its `COLOUR` and `MORE`): what it reflects and how much of it is water;
-/// how much of it is the crowns of woods, and how wooded it is.
-pub const BAKED: [wgpu::TextureFormat; 2] = [wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rg8Unorm];
+/// What the land baked for afar is drawn into, a page at a time (`afar.rs`; fromHigh.wgsl `Page_`): what lies there and how much of it is water; what
+/// stands there and how much of it is seen; its woods' numbers. The first two's colours kept as they are shown, the dark ones finely.
+pub const BAKED: [wgpu::TextureFormat; 3] = [wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rgba8Unorm];
 
 pub struct Programs {
     pub slots: Vec<Slot>,

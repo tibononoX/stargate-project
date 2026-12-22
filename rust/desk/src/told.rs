@@ -42,7 +42,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     --shot=out/scales, each height's picture
   --reference=250,400,1100   the land as drawn against its reference: straight down at so many heights (km), over the place --at names or by
                     the gate, the same view drawn again 4 x 4 as fine from its map's finest level everywhere, no page baked; ΔE part by part, a line a
-                    height (rust-plan/13, step 0); with --shot=out/ref, each height's two pictures
+                    height (rust-plan/13, step 0); with --shot=out/ref, each height's two pictures; with --again too, its references read from
+                    there, as they were written before, not drawn again (minutes each)
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -104,6 +105,8 @@ pub struct Told {
     pub scales: Option<Vec<f64>>,
     /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
     pub reference: Option<Vec<f64>>,
+    /// `--again`: its references read from where `--shot` wrote them before.
+    pub again: bool,
     pub before_air: bool,
     /// The look from high up as today's game had it, not part 11's (the game's own since 2026-12-21).
     pub old_look: bool,
@@ -192,6 +195,7 @@ impl Told {
                 "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
+                "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {

@@ -162,6 +162,12 @@ const HIGH = [
   // (9b, y: the land baked for afar, read by the far land at its pixel's size where its pages hold it: fromHigh.wgsl farGround.)
   ['  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);\n',
    '  grazes_ = clamp(dot(n, look), 0.0, 1.0);\n  let g: vec4f = farGround(d, q, high, n, px, home, m, w);\n'],
+  // (rust-plan/13, step 2: its pages keep what lies there and what stands there apart, each lit as itself; its woods in their own trees' colours there
+  // too, worked out by the bake alone: fromHigh.wgsl pageLit, farCrowns.)
+  ['  var c: vec3f = among(open, select(leaf, crown_, crownedBy_ > 0.0), woods);\n',
+   '  farCrowns(warm, field, north);\n  var c: vec3f = among(open, select(leaf, crown_, crownedBy_ > 0.0), woods);\n'],
+  ['    light = mix(light, crownLit_, canopyFar_);\n  }\n  var c: vec3f = reflects(g.xyz) * light;\n',
+   '    light = mix(light, crownLit_, canopyFar_);\n  }\n  var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);\n'],
   // (Its tracts: the jungle's rule told where it is, bamboo.wgsl.)
   ['jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets)', 'jungleOf(u, f32(h3 >> 24u) / 256.0, warm, wets, q)'],
   // (A bamboo's culms, the plant maker's slice 3: painted by culms.wgsl, near and in their pictures.)

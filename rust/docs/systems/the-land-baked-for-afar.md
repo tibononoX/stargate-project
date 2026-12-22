@@ -14,16 +14,16 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 
 Its reader is the far land's: `fromHigh.wgsl` `bakedGround`, `farGround` (`litGround` asks for it in the place of `groundAt`: `tools/today/lean.mjs`).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `ab89cb3a`
+Door sum: `52e806b6`
 
 ## In and out
 
 In: each beat, the eye in the map's frame, its sides and how wide its pixels are (`Land::beat`), the squares held, whether the card can bake. Out: the
 pages to bake this beat and where, the finer laid into the coarser, the squares asked for the next beat (the least wanted of all, `Squares::afar`), the
 table the shaders read the pages by (each place's page, how far each page has come in, the pixel's width), its rows that changed: `u_baked`,
-`u_bakedMore`, `u_bakedOf`.
+`u_bakedMore`, `u_bakedWoods`, `u_bakedOf`.
 
 ## How it is built
 
@@ -39,6 +39,13 @@ table the shaders read the pages by (each place's page, how far each page has co
   as wide as they are apart (its map, its relief, its coasts finer than its mesh, `groundAt`), its slope towards the next read each way, seen from
   straight above. So the three finer levels read the same places the same way, and one's point is the mean of the finer's: no step between them.
   What it reflects is averaged (`reflects`), and undone when it is read.
+- A point keeps three colours of four bytes (`Page_`, fromHigh.wgsl; rust-plan/13, step 2): what lies there, its ground, its snow, its water, what of it is
+  seen (`u_baked`; how much is water); what stands there, its woods' crowns, in their own trees' colours as the near land has them (`farCrowns`: worked out by
+  the bake alone), and how much they hide (`u_bakedMore`); its woods' numbers: how thick, how much of them firs, how much of the floor is the woods'
+  (`u_bakedWoods`). Read, the ground is lit as ground and the crowns as crowns (`pageLit`, crowns.wgsl `crownLight`), so its woods look the same from any height
+  and at any hour; before, a page lit its woods by the pixel's own near land, and drew them browner than they are.
+- Its heights' spread is not kept, though the plan has it: a page is baked again from the rules at each small turn of the season, so its snow line, its woods' line,
+  its sea's share and its shelf come out as exact means, which a spread only comes near; what would read it better than the bake is a tide, and nothing has one yet.
 - On the card: baked into a page of its own, copied into its place, halved down to one point; a page of the second level then laid into its first level's
   (its quarter of a quarter, 32 points), so the coarsest holds the finer map where that has been baked.
 - Read: the finest page there whose points are at most some 1.7 times the pixel, as it comes in (0.6 s) over the coarser, the land drawn live for what is
@@ -55,7 +62,7 @@ table the shaders read the pages by (each place's page, how far each page has co
 
 Its levels, sizes and reads: the constants of `world/src/pieces/afar.rs` (`ACROSS`, `READS`, `SIDE`, `PAGES`), read by `bakedGround` as numbers of its own
 (96 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a format
-more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take) and `pass/baked.wgsl`.
+more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take), its name in `draw/src/afar.rs` (`NAMES`), `Page_` and `pass/baked.wgsl`.
 
 ## What must hold
 
@@ -70,7 +77,7 @@ shrunk matched the 754 km view. Drawing finely and averaging is what holds, and 
 
 ## Cost
 
-Some 67 MB of the card's once a page is baked (512 pages, four bytes a point and two, with their half sizes). On the owner's card (RTX 4060 Ti,
+Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2). On the owner's card (RTX 4060 Ti,
 2026-12-22) its bakes take some 1.6 to 2.5 ms a beat on average while pages come in (1,158 and 1,728 ms over 703 beats on the pop flight at 2560
 by 1440, 489 pages wanted at most; 480 ms over 297 beats at 960 by 540), 4 ms a beat at most on a quiet card, some 9 ns a read; nothing once they are
 baked. A beat's took 92 ms once, when the land's own work before it took 60: the card busy with all else. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of

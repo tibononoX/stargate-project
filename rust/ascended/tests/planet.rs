@@ -22,7 +22,8 @@ fn every_step_of_a_planet_is_painted() {
     assert!(serde_json::to_string(&(&again.0, &again.1)).expect("a map") == serde_json::to_string(&(&m.map, &m.plan)).expect("a map"), "the world's own map");
     assert_eq!(again.2, stages);
     let mut seen: Vec<Vec<u8>> = Vec::new();
-    for step in Step::ALL {
+    // (Its land's pages for afar are not its map's: read back from a world's view, planet/pages.rs.)
+    for step in Step::ALL.into_iter().filter(|s| !s.paged()) {
         let from = std::time::Instant::now();
         let p = painted(step, &m, None, Some(&stages));
         let took = from.elapsed().as_secs_f64();

@@ -10,6 +10,7 @@ pub mod drawn;
 pub mod fiery;
 pub mod levels;
 pub mod near;
+pub mod pages;
 pub mod painted;
 pub mod tried;
 pub mod viewed;
@@ -44,6 +45,10 @@ pub enum Step {
     Covers,
     Added,
     Coast,
+    Fine,
+    Lies,
+    Stands,
+    Hidden,
 }
 
 /// What a step's colours mean: a scale from its lowest to its highest (its stops, its unit), or kinds each its colour.
@@ -53,7 +58,7 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 21] = [
+    pub const ALL: [Step; 25] = [
         Step::Cells,
         Step::Plates,
         Step::Meet,
@@ -75,6 +80,10 @@ impl Step {
         Step::Covers,
         Step::Added,
         Step::Coast,
+        Step::Fine,
+        Step::Lies,
+        Step::Stands,
+        Step::Hidden,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -99,6 +108,10 @@ impl Step {
             Step::Covers => "Its covers",
             Step::Added => "What a level adds",
             Step::Coast => "Its coast by level",
+            Step::Fine => "From afar: its pages",
+            Step::Lies => "From afar: what lies there",
+            Step::Stands => "From afar: what stands there",
+            Step::Hidden => "From afar: its woods' cover",
         }
     }
     /// How the map makes it, behind its "?".
@@ -161,6 +174,16 @@ impl Step {
             Step::Coast => {
                 "Its land, its shallows and its shelves as a level's cells have them, one by one, not smoothed: with Its level, the same view at each. Below its key, how much of the view each is at every level: its land nearly the same at all of them, since a cell is the mean of the next level's in it (`tiles::levels`); a shelf narrower than a level's cells is lost among its deeper water."
             }
+            Step::Fine => {
+                "The land seen from afar is drawn from pages, each baked once from the rules its near land goes by, a point the mean of up to 64 of their readings: 128 by 128 points a page, four sizes of page. Its colour: the finest page made there. They are made as the world's view sees them from high up: fly there in it first, then look again (`pieces::afar`)."
+            }
+            Step::Lies => {
+                "What its pages keep of its ground: the colour of what lies there, its snow, its sand, its sea with its bed seen through, as much of the ground as its woods let be seen; how much of it is water, under the pointer. Dark: its woods hide it all, or no page is made."
+            }
+            Step::Stands => {
+                "What its pages keep of its woods: the colour of their crowns all together, brighter as they hide more of the ground, lit as crowns are when drawn, apart from the ground under them. How thick they stand and how many are firs, under the pointer."
+            }
+            Step::Hidden => "How much of the ground its woods' crowns hide from above, 0 to 1, as its pages have it: the share of each point drawn as woods.",
         }
     }
     pub fn key(self) -> Key {
@@ -184,6 +207,9 @@ impl Step {
             Step::Covers => Key::Kinds(&[([60, 120, 50], "a colour a cover: its name under the pointer")]),
             Step::Added => Key::Scale(&levels::ADDED, "m"),
             Step::Coast => Key::Kinds(&levels::COAST),
+            Step::Fine => Key::Kinds(&pages::FINE),
+            Step::Lies | Step::Stands => Key::Kinds(&[([170, 150, 110], "its own colour, as shown"), (pages::FINE[4].0, "none there")]),
+            Step::Hidden => Key::Scale(&pages::HIDDEN, "of the ground"),
         }
     }
     /// Whether it is shown at a moment of its year.
@@ -194,6 +220,10 @@ impl Step {
     pub fn staged(self) -> bool {
         matches!(self, Step::Zonal | Step::Worn)
     }
+    /// Whether it is of its land's pages for afar, read back from the world's view (`pages`), not of its map.
+    pub fn paged(self) -> bool {
+        matches!(self, Step::Fine | Step::Lies | Step::Stands | Step::Hidden)
+    }
     /// Whether it is of its map's levels, each cell as it is.
     pub fn levelled(self) -> bool {
         matches!(self, Step::Added | Step::Coast)
@@ -201,7 +231,7 @@ impl Step {
     /// Whether it is drawn finer nearer: from its finer tiles (`near`), or worked out again from its plates at each pixel.
     pub fn finer(self) -> bool {
         let (plates, map) = (matches!(self, Step::Plates | Step::Meet | Step::Continents | Step::Raw), matches!(self, Step::Sea | Step::Mountains | Step::Warmth | Step::Rain | Step::Water));
-        plates || map || self.levelled()
+        plates || map || self.levelled() || self.paged()
     }
 }
 

@@ -134,8 +134,9 @@ fn shrunk(big: &[u8], [w, h]: [usize; 2]) -> Vec<u8> {
 }
 
 /// Straight down over `o`, at so many heights (km): each view as drawn and as its reference, compared; their pictures written to `seen`-<km>-drawn.rgba
-/// and -reference.rgba (the window's size, raw), if told.
-pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut Scene, heights: &[f64], seen: Option<&str>) -> Result<String, String> {
+/// and -reference.rgba (the window's size, raw), if told. `again`: the references are read from there, as such a measure wrote them before, not drawn
+/// (minutes each): for what is drawn otherwise since, the land's truth and its rules up close as they were.
+pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mut Scene, heights: &[f64], (seen, again): (Option<&str>, bool)) -> Result<String, String> {
     let size = scene.size();
     let [w, h] = size.map(|v| v as usize);
     let mut out = format!(
@@ -148,18 +149,23 @@ pub fn measured(card: &Card, pool: &Pool, (f, o): (&mut Flown, Over), scene: &mu
         f.over.follow(&mut f.at);
         drawn(card, pool, f, scene, (0.0, 8, 400))?;
         let as_drawn = bench::picture(card, scene)?;
-        let stood = (f.moment.stood.at, f.moment.stood.axes, f.moment.stood.wide);
-        scene.resize(&card.device, &card.queue, size.map(|v| v * TIMES as u32))?;
-        let made = reference(card, pool, f, scene, (&stood, o));
-        f.reference = false;
-        f.made.pin(&[]);
-        scene.resize(&card.device, &card.queue, size)?;
-        let (big, drawn_by, squares) = made?;
-        let reference = shrunk(&big, [w, h]);
-        if let Some(to) = seen {
-            for (name, bytes) in [(format!("{to}-{high}-drawn.rgba"), &as_drawn), (format!("{to}-{high}-reference.rgba"), &reference)] {
-                std::fs::write(&name, bytes).map_err(|e| format!("{name}: {e}"))?;
+        let written = seen.map(|to| ["drawn", "reference"].map(|which| format!("{to}-{high}-{which}.rgba")));
+        let kept = written.as_ref().filter(|_| again).map(|w| std::fs::read(&w[1]).map_err(|e| format!("{}: {e}", w[1]))).transpose()?;
+        let (reference, drawn_by, squares) = match kept.filter(|k| k.len() == as_drawn.len()) {
+            Some(k) => (k, 0, 0),
+            None => {
+                let stood = (f.moment.stood.at, f.moment.stood.axes, f.moment.stood.wide);
+                scene.resize(&card.device, &card.queue, size.map(|v| v * TIMES as u32))?;
+                let made = reference(card, pool, f, scene, (&stood, o));
+                f.reference = false;
+                f.made.pin(&[]);
+                scene.resize(&card.device, &card.queue, size)?;
+                let (big, drawn_by, squares) = made?;
+                (shrunk(&big, [w, h]), drawn_by, squares)
             }
+        };
+        for (name, bytes) in written.iter().flatten().zip([&as_drawn, &reference]) {
+            std::fs::write(name, bytes).map_err(|e| format!("{name}: {e}"))?;
         }
         let parts = compared(&as_drawn, &reference, [w, h]);
         let mean = |k: usize| parts.iter().map(|p| p[k]).sum::<f64>() / parts.len() as f64;
