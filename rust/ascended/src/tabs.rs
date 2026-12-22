@@ -7,6 +7,7 @@ crate::tabs! {
     Worlds = editor::worlds::Worlds,
     Helpbook = helpbook::Helpbook,
     Trees = families::trees::Trees,
+    Grass = families::family::Of<families::grass_forms::GrassForms>,
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
 }

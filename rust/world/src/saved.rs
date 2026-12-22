@@ -22,6 +22,44 @@ pub fn file_of(thing: &str) -> String {
 }
 /// The families the game saves, and each one's things by name.
 pub const FAMILIES: [(&str, &[&str]); 1] = [("grass", &NAMES)];
+/// A family's rows, each number of its things in order (`Saved::of`'s): grass's forms' (`numbers::grass::FORM_ROWS`).
+pub fn rows_of(family: &str) -> &'static [Row] {
+    match family {
+        "grass" => &crate::numbers::grass::FORM_ROWS,
+        _ => &[],
+    }
+}
+
+/// A number of a thing as the Ascended Editor's bars try it and its Saved writes it (docs/ascended-editor-plan/03-tabs.md §3): its key (the
+/// file's), its name and its "?", its bar's ends, its step, its unit; whether it is a range (two numbers, lowest first) or one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Row {
+    pub key: &'static str,
+    pub name: &'static str,
+    pub help: &'static str,
+    pub ends: [f64; 2],
+    pub step: f64,
+    pub unit: &'static str,
+    pub range: bool,
+}
+impl Row {
+    pub const fn range(key: &'static str, name: &'static str, help: &'static str, ends: [f64; 2], step: f64, unit: &'static str) -> Row {
+        Row { key, name, help, ends, step, unit, range: true }
+    }
+    pub const fn one(key: &'static str, name: &'static str, help: &'static str, ends: [f64; 2], step: f64, unit: &'static str) -> Row {
+        Row { key, name, help, ends, step, unit, range: false }
+    }
+    /// A figure within its ends and on its step, as it is written (no float's tail: 0.30000000000000004 is 0.3).
+    pub fn snapped(&self, v: f64) -> f64 {
+        let on = (v.clamp(self.ends[0], self.ends[1]) / self.step).round() * self.step;
+        (on * 1e6).round() / 1e6
+    }
+    /// Its numbers as they may be: as many as it has, finite, on its step within its ends, a range lowest first.
+    pub fn holds(&self, v: &[f64]) -> bool {
+        let on = |x: f64| x.is_finite() && x >= self.ends[0] - 1e-9 && x <= self.ends[1] + 1e-9 && (self.snapped(x) - x).abs() < 1e-6;
+        v.len() == if self.range { 2 } else { 1 } && v.iter().all(|x| on(*x)) && (!self.range || v[0] <= v[1])
+    }
+}
 
 impl Saved {
     /// A thing's numbers laid over: its family, its name, each number by its name (a range two numbers, lowest first; the others one). What is

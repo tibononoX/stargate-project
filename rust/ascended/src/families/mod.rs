@@ -1,6 +1,9 @@
-//! The families' tabs, each with the plant maker's slice that builds it in the game: the Nature Viewer, its trees and its grass.
+//! The families' tabs, each with the plant maker's slice that builds it in the game: the Nature Viewer, its trees and its grass; the frame every
+//! family's tab shares (`family`), the Grass family's.
 pub mod biomes;
+pub mod family;
 pub mod grass;
+pub mod grass_forms;
 pub mod listed;
 pub mod measures;
 pub mod nature_help;

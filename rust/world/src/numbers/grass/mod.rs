@@ -12,7 +12,7 @@ use base::stream::Stream;
 use base::sums::{log, round, smooth};
 
 use self::forms::drawn;
-pub use self::forms::{FORMS, Form, Forms, NAMES};
+pub use self::forms::{FORMS, Form, Forms, NAMES, ROWS as FORM_ROWS, form_drawn};
 use super::RANGES;
 use super::covers::{COVERS, Cover, beside, cell_areas};
 use crate::map::climate::edge_of;
@@ -500,6 +500,13 @@ fn slots_of(niches: &[Niche], r: &Read, lines: &Lines) -> ([[Option<Slot>; 4]; 3
 }
 
 impl WorldGrass {
+    /// The form kind `k` was drawn from (its place in `FORMS`), the world's `seed` given: its own niche found by its seed among `picked`'s draws.
+    /// None past its kinds. What the Ascended Editor's Grass tab lists a world's kinds by; nothing made reads it.
+    pub fn form_of_kind(&self, k: usize, seed: u32) -> Option<usize> {
+        let g = self.kinds.get(k)?;
+        let own = |n: &&Niche| (0..AMONG).any(|j| seed_in(seed, ROOM * n.id() + j) == g.seed);
+        self.niches.iter().filter(|n| n.kind == k).find(own).map(|n| form_drawn(n, &self.lines, g.seed))
+    }
     /// What the world's block holds of it: how many kinds; each kind's eight rows; each cover's four slots (its kind and 1, its share, its summers
     /// from and to, °C); each cover's kind under trees and 1, four covers a row (`world/rules/world.wgsl`, `grassMany_` to `grassShade_`).
     pub fn rows(&self) -> (f32, [[f32; 4]; MOST * ROWS], [[f32; 4]; 128], [[f32; 4]; 8]) {

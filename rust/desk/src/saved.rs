@@ -64,6 +64,19 @@ mod tests {
         assert!(refused.is_empty(), "{refused:?}");
     }
 
+    /// Every number saved is within its row's ends and on its step (`world::saved::Row`), as the Ascended Editor writes it: a file written by
+    /// hand past a bar's end is caught here.
+    #[test]
+    fn every_saved_number_is_within_its_row() {
+        for (family, file, text) in FILES {
+            let rows = world::saved::rows_of(family);
+            for (name, v) in numbers_of(text).expect("numbers") {
+                let row = rows.iter().find(|r| r.key == name).unwrap_or_else(|| panic!("{family}/{file}.json: {name} has no row"));
+                assert!(row.holds(&v), "{family}/{file}.json: {name} {v:?} not within {:?} on {}", row.ends, row.step);
+            }
+        }
+    }
+
     /// A file is read by its family and its name, its numbers laid over the code's; one not the game's, or not numbers, is said and left out.
     #[test]
     fn a_thing_saved_is_read_again_the_same() {

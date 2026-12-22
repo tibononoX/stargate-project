@@ -8,7 +8,7 @@ use rules::system::star_system;
 use world::map::{gate_orbit, globe_plan};
 use world::numbers::covers::covers_of;
 use world::numbers::grass::{FORMS, Form, NAMES, grass_of, grass_with};
-use world::saved::{CODE, FAMILIES, Saved};
+use world::saved::{CODE, FAMILIES, Saved, rows_of};
 
 /// Nothing saved, the code's: the same table, the same world's grass to the bit. A form saved lies over its own numbers alone, by name; what is
 /// not the game's (a family, a form, a number's name, as many numbers, finite, a range the right way up) is refused and laid nowhere.
@@ -62,4 +62,30 @@ fn a_world_s_grass_is_made_from_its_forms() {
     let (a, b): (f64, f64) = (own.kinds.iter().map(|g| g.tall).sum(), taller.kinds.iter().map(|g| g.tall).sum());
     println!("{} kinds, {a:.2} m of blades, {b:.2} with every form saved half again as tall", own.kinds.len());
     assert!(b > 1.1 * a, "{a} and {b}");
+    // (Each kind's form, as the Ascended Editor's Grass tab lists them: one of its family, its habit one the form has.)
+    for (k, g) in own.kinds.iter().enumerate() {
+        let f = own.form_of_kind(k, seed).unwrap_or_else(|| panic!("kind {k}: no form found"));
+        assert!(FORMS[f].family == g.family && FORMS[f].habits.contains(&g.habit), "kind {k}: {} has no {:?} {:?}", NAMES[f], g.family, g.habit);
+        println!("kind {k}: {}", NAMES[f]);
+    }
+    assert_eq!(own.form_of_kind(own.kinds.len(), seed), None);
+}
+
+/// Each family's rows are its things' numbers, in order, the code's own within their ends and on their steps, a range's ends the right way up: a
+/// thing Saved untouched writes the code's numbers as they are.
+#[test]
+fn each_family_s_rows_are_its_things_numbers() {
+    for (family, things) in FAMILIES {
+        let rows = rows_of(family);
+        for thing in things {
+            let numbers = CODE.of(family, thing).unwrap();
+            assert_eq!(numbers.iter().map(|(n, _)| *n).collect::<Vec<_>>(), rows.iter().map(|r| r.key).collect::<Vec<_>>(), "{family} {thing}");
+            for (row, (_, v)) in rows.iter().zip(&numbers) {
+                assert!(row.holds(v), "{family} {thing}: {} {v:?} not within {:?} on {}", row.key, row.ends, row.step);
+            }
+        }
+    }
+    let r = rows_of("grass")[0];
+    assert_eq!((r.snapped(0.1 + 0.2), r.snapped(-1.0), r.snapped(9.0)), (0.3, r.ends[0], r.ends[1]));
+    assert!(!r.holds(&[0.3]) && !r.holds(&[0.5, 0.3]) && !r.holds(&[0.3, 0.3001]));
 }
