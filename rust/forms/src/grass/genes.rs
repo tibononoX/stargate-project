@@ -47,8 +47,9 @@ pub enum Head {
 /// A kind of grass: its family and habit, its path (C4 or C3), whether it is the shade's under trees; its blades' usual height (m), how thick it
 /// grows (a meadow's 32 tufts a m² its 1), how many of a tuft's six blades show, how much of it stands in bunches; its blades' width (today's drawn
 /// blade its 1), section, how much they roll when dry, the share of their length that narrows, their twist (turns), how far they lean (today's
-/// meadow its 1); the share of its blades seed stems, their heads, how much they are awned; the share dead, straw; its tint (on its cover's plants'
-/// tone), its straw cured, its heads' colour; its own seed, its pictures' draws.
+/// meadow its 1); the share of its blades seed stems, their heads, how much they are awned; the share dead, straw; its tint (what its cover's plants'
+/// tone is times on it: its green over its home cover's grass), its own green under its star in its summer (docs/plant-maker-plan/14-colours.md),
+/// its straw cured, its heads' colour; its own seed, its pictures' draws.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Grass {
     pub seed: u32,
@@ -71,13 +72,17 @@ pub struct Grass {
     pub awns: f64,
     pub dead: f64,
     pub tint: [f64; 3],
+    pub green: [f64; 3],
     pub straw: [f64; 3],
     pub head_tone: [f64; 3],
 }
 
-/// The tallest a kind's blades stand on the whole, m: with its seed stems (some 2.0 times it, ×1.06 by the tuft) its heads stay under the thigh's
-/// 0.9 m (the owner: LOOK_RULES, "To the thigh").
-pub const TALLEST: f64 = 0.45;
+/// The most a kind's tint is on its cover's plants: its green over its home cover's grass, which other kinds share.
+pub const TINTED: f64 = 8.0;
+/// The tallest a kind's blades stand on the whole, m: with its seed stems (some 2.0 times it) its plumes 4 m up, as elephant grass's and pampas's
+/// on the Earth, no world's taller whatever its gravity (the owner, 2026-12-22: "make grass as tall as it could get in real life, and depending on
+/// the conditions of the planet"; it was the thigh's 0.45 m).
+pub const TALLEST: f64 = 2.0;
 /// The most kinds a world has, and a kind's rows in its block.
 pub const MOST: usize = 16;
 pub const ROWS: usize = 8;
@@ -99,7 +104,7 @@ pub struct Ranges {
     pub dead: [f64; 2],
 }
 pub const RANGES: Ranges = Ranges {
-    tall: [[0.05, 0.45], [0.03, 0.45], [0.01, 0.06], [0.01, 0.08]],
+    tall: [[0.05, TALLEST], [0.03, TALLEST], [0.01, 0.06], [0.01, 0.08]],
     thick: [0.15, 1.5],
     shown: [3.0, 6.0],
     clumps: [0.0, 0.9],
@@ -108,7 +113,7 @@ pub const RANGES: Ranges = Ranges {
     taper: [0.15, 0.5],
     twist: [0.0, 0.5],
     lean: [0.45, 1.8],
-    heads: [0.0, 0.2],
+    heads: [0.0, 0.6],
     awns: [0.0, 1.0],
     dead: [0.0, 0.2],
 };
@@ -150,7 +155,8 @@ impl Grass {
             && inside(self.heads, r.heads)
             && inside(self.awns, r.awns)
             && inside(self.dead, r.dead)
-            && self.tint.iter().chain(&self.straw).chain(&self.head_tone).all(|c| (0.0..=1.5).contains(c))
+            && self.tint.iter().all(|c| (0.0..=TINTED).contains(c))
+            && self.green.iter().chain(&self.straw).chain(&self.head_tone).all(|c| (0.0..=1.0).contains(c))
     }
 }
 
@@ -181,7 +187,8 @@ mod tests {
             head: Head::SedgeSpike,
             awns: 0.0,
             dead: 0.05,
-            tint: [0.4, 0.5, 0.3],
+            tint: [0.9, 1.1, 0.8],
+            green: [0.3, 0.42, 0.18],
             straw: [0.6, 0.55, 0.38],
             head_tone: [0.2, 0.15, 0.1],
         };
@@ -189,6 +196,6 @@ mod tests {
         let r = g.rows([[0.6, 0.4], [0.5, 0.5], [0.7, 0.3]]);
         assert_eq!(r[0], [0.3, 0.9, 0.4, 1.1]);
         assert_eq!((r[4][3], r[5][0], r[5][3], r[7][2], r[7][3]), (7.0, 3.0, 1.0, 1.0, 0.0));
-        assert!(!Grass { tall: 0.5, ..g }.within(), "over the thigh");
+        assert!(!Grass { tall: 2.1, ..g }.within(), "over elephant grass");
     }
 }

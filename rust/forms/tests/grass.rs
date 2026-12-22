@@ -6,7 +6,7 @@ use forms::grass::genes::{Family, Grass, Habit, Head, Section};
 use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_pictures, seen_of, todays};
 
 /// Today's nine as the game showed them far off (`grassy.wgsl` `SEEN0_` to `SEEN2_`, from `grassSeen.ts`, read on screen on 2026-12-16): how much
-/// of their ground's colour and of straw, at each of `SLANTS`; `GRASSES`' order.
+/// of their ground's colour and of straw, at each of `SLANTS`; `GRASSES`' order; and today's straw.
 const TODAY_SEEN: [[[f64; 2]; 3]; 9] = [
     [[0.636, 0.384], [0.628, 0.391], [0.675, 0.355]],
     [[0.809, 0.184], [0.792, 0.207], [0.828, 0.187]],
@@ -21,6 +21,7 @@ const TODAY_SEEN: [[[f64; 2]; 3]; 9] = [
 /// How far today's nine as genes may be seen from today's, either share at any slant: the measure finds today's own pictures within 0.028 of it,
 /// today's own painter with seeds other than its own as far as 0.06 (the savanna's straw), which each kind's seed now is.
 const NEAR_TODAY: f64 = 0.04;
+const STRAW: [f64; 3] = [0.6, 0.55, 0.38];
 /// The most a kind's 32 pictures may take on one thread, ms (part 02: some 16).
 const PAINTED_IN: f64 = 16.0;
 
@@ -67,16 +68,21 @@ fn uneven(pictures: &[u8]) -> f64 {
     }
     sum / (3 * EACH) as f64
 }
-/// How much of a kind's cover is high up its blades, in its pictures of one row: that of their texels from 0.6 to 0.9 of the way up over that from
-/// 0.1 to 0.4 (blades lower down hide behind each other, and lean apart higher up: only a kind's against another's tells).
+/// How much of a kind's cover is high up its blades, in its pictures of one row (their feet at its foot: a texel's row, the way up): that of their
+/// texels from 0.6 to 0.9 of the way up over that from 0.1 to 0.4 (blades lower down hide behind each other, and lean apart higher up: only a
+/// kind's against another's tells).
 fn even_up(pictures: &[u8]) -> f64 {
     let (mut high, mut low) = (0.0, 0.0);
-    for t in pictures[..EACH * WIDE * HIGH * 4].chunks_exact(4).filter(|t| t[3] > 0) {
-        let up = f64::from(t[1]) / f64::from(t[3]);
-        if (0.6..0.9).contains(&up) {
-            high += f64::from(t[3]);
-        } else if (0.1..0.4).contains(&up) {
-            low += f64::from(t[3]);
+    let top = |p: &[u8]| (0..WIDE * HIGH).filter(|i| p[i * 4 + 3] > 0).map(|i| i / WIDE).max().unwrap_or(1).max(1) as f64;
+    for p in pictures[..EACH * WIDE * HIGH * 4].chunks_exact(WIDE * HIGH * 4) {
+        let tallest = top(p);
+        for (i, t) in p.chunks_exact(4).enumerate().filter(|(_, t)| t[3] > 0) {
+            let up = (i / WIDE) as f64 / tallest;
+            if (0.6..0.9).contains(&up) {
+                high += f64::from(t[3]);
+            } else if (0.1..0.4).contains(&up) {
+                low += f64::from(t[3]);
+            }
         }
     }
     high / low
@@ -162,18 +168,22 @@ fn thirty_two_pictures_a_kind_are_painted_quickly() {
 
 #[test]
 fn today_s_nine_as_genes_are_seen_as_today() {
+    // (As a colour far off, on a meadow's green: today's its ground's share of it and straw; ours its ground's and its straw and heads, these its
+    // own colour (the owner, 2026-12-22: far off as near), which today's painted as straw made brighter.)
+    const GREEN: [f64; 3] = [0.3, 0.45, 0.16];
     let kinds = todays();
     let mut worst = (0.0, "");
     for (k, g) in kinds.iter().enumerate() {
         let seen = seen_of(g, &card_pictures(std::slice::from_ref(g), 0, PER_KIND));
+        let far: [f64; 3] = std::array::from_fn(|c| g.straw[c] + (g.head_tone[c] - g.straw[c]) * g.heads / (g.heads + g.dead).max(1e-4));
         let mut line = format!("{:9}", GRASSES[k].name);
         for (s, (ours, theirs)) in seen.iter().zip(&TODAY_SEEN[k]).enumerate() {
-            let off = [f64::from(ours[0]) - theirs[0], f64::from(ours[1]) - theirs[1]];
-            line += &format!("  at {}: {:.3} {:.3} ({:+.3} {:+.3})", SLANTS[s], ours[0], ours[1], off[0], off[1]);
-            for o in off {
-                if o.abs() > worst.0 {
-                    worst = (o.abs(), GRASSES[k].name);
-                }
+            let ours: [f64; 3] = std::array::from_fn(|c| GREEN[c] * f64::from(ours[0]) + far[c] * f64::from(ours[1]));
+            let theirs: [f64; 3] = std::array::from_fn(|c| GREEN[c] * theirs[0] + STRAW[c] * theirs[1]);
+            let off = (0..3).map(|c| ours[c] - theirs[c]).fold(0f64, |most, o| if o.abs() > most.abs() { o } else { most });
+            line += &format!("  at {}: {:.3?} ({:+.3})", SLANTS[s], ours, off);
+            if off.abs() > worst.0 {
+                worst = (off.abs(), GRASSES[k].name);
             }
         }
         println!("{line}");

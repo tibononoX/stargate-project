@@ -189,7 +189,8 @@ impl Sky {
             winds: SpaceWeather::of(&around, seed),
             by_giant: around.giant.is_some(),
             skies: Skies::of(env, facts.seed, planet_body(env, facts.seed).gravity),
-            tones: Tones::new(env, facts.seed),
+            // (Its covers' plants made from what grows on them: its grass, made once more here, some milliseconds.)
+            tones: Tones::new(env, facts.seed, p.mapped.grass().as_ref()),
             dry: p.mapped.map.kit.no_water > 0.5,
             env: Environment { year: Some(year), ..env.clone() },
             body: facts.body.clone(),

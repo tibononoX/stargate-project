@@ -38,10 +38,11 @@ fn main_() {
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
   let gust: f32 = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
   var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
-  // (Trodden down where someone stands.)
-  let from_: vec2f = p - fr.u_whoAt.xz;
-  let near: f32 = (1.0 - smoothstep(0.12, 0.5, length(from_))) * step(abs(y - fr.u_whoAt.y), 0.4);
-  lean += normalize(from_ + 1e-3) * near * 1.6;
+  // (Pushed aside by whoever walks through it, and where they went these last seconds, standing again by and by: short grass trodden down
+  // underfoot, tall grass parted round their body: `trodden_`.)
+  let pushed: vec3f = trodden_(p, y, a_form.x);
+  let near: f32 = pushed.z * (1.0 - smoothstep(0.3, 0.9, a_form.x));
+  lean += pushed.xy * 1.6;
   // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
   // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
   // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
@@ -59,7 +60,7 @@ fn main_() {
   tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));
   let bend: f32 = up * up * tall;
   // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
-  let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain), head), stem);
+  let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain) * headWide_(i32(grassRow(kind, 4).w + 0.5)), head), stem);
   // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists.)
   let twist: f32 = max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up)));
   v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 1.5 * grassRow(kind, 2).w) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
@@ -85,6 +86,47 @@ fn main_() {
   v_orange = t2_;
   // (None of it there, or a blade past those of the six its kind shows: left out.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), v_fade > 0.0 && a_blade.z * 6.0 + 0.5 < k1.w);
+}
+
+// How wide a head of its form is near, of an open panicle's, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender,
+// a plume wide.
+fn headWide_(form: i32) -> f32 {
+  switch form {
+    case 2, 5: { return 0.58; }
+    case 3: { return 0.42; }
+    case 4: { return 0.73; }
+    case 6: { return 1.23; }
+    case 7: { return 0.5; }
+    case 8: { return 0.69; }
+    default: { return 1.0; }
+  }
+}
+
+// How a tuft at `p` on its ground `y` high, its blades some `tall` m, is pushed by whoever walks through it and where they went these last seconds
+// (tufts.wgsl `trodden`): the way and how far its blades lean away (a body's width parting it, wider for grass that meets them higher), and how
+// much (0 to 1). A place left behind lets it stand again within some seconds, tall grass sooner, as it springs back; short grass trodden flat stays
+// so longer (the owner, 2026-12-22: "walk through that grass by pushing it away").
+fn trodden_(p: vec2f, y: f32, tall: f32) -> vec3f {
+  let first: vec4f = trodden.at[0];
+  if (first.w < 0.0 || length(p - first.xz) > 12.0) {
+    return vec3f(0.0);
+  }
+  let reach: f32 = 0.3 + 0.25 * smoothstep(0.3, 1.2, tall);
+  let back: f32 = mix(5.0, 1.5, smoothstep(0.2, 0.8, tall));
+  var push: vec2f = vec2f(0.0);
+  var most: f32 = 0.0;
+  for (var k: i32 = 0; k < 16; k++) {
+    let t: vec4f = trodden.at[k];
+    if (t.w < 0.0) {
+      break;
+    }
+    let from_: vec2f = p - t.xz;
+    let by: f32 = (1.0 - smoothstep(0.4 * reach, reach, length(from_))) * step(abs(y - t.y), 0.6) * exp(-t.w / back);
+    push += normalize(from_ + 1e-3) * by;
+    most = max(most, by);
+  }
+  let l: f32 = length(push);
+  return vec3f(select(vec2f(0.0), push / max(l, 1e-4) * most, l > 1e-4), most);
 }
 
 // A corner: where its blade stands round its tuft (x, z), its own turn; its side, how far up it, which blade, its chance.

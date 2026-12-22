@@ -42,6 +42,8 @@ pub const GRASSES: [Row; 9] = [
 ];
 /// A tuft's straw and its seed heads' tone, as the near blades have them (`pass_blades_corners.wgsl`).
 const STRAW: [f64; 3] = [0.6, 0.55, 0.38];
+/// Today's meadow's green, as its blades are painted on the sheets.
+const GREEN: [f64; 3] = [0.3, 0.45, 0.16];
 const HEAD_TONE: [f64; 3] = [0.78, 0.74, 0.6];
 
 impl Row {
@@ -70,6 +72,7 @@ impl Row {
             awns: 0.0,
             dead: self.dead,
             tint: [1.0; 3],
+            green: GREEN,
             straw: STRAW,
             head_tone: HEAD_TONE,
         }

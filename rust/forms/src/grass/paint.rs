@@ -36,22 +36,28 @@ const LINES: usize = 2;
 const BLADE_TONE: [f64; 2] = [0.74, 1.22];
 const TONE_MOST: f64 = 2.0;
 const CARD_TONE: f64 = 0.94;
-/// How straw a dead blade is, a seed stem's stalk at its top; a head, by its form (`Head`'s order), and how much brighter: a sedge's spike and a
-/// rush's cluster dark, cotton white.
-const DRY: [f64; 2] = [0.7, 0.25];
-const HEAD_DRY: [f64; 10] = [0.0, 0.95, 0.9, 0.9, 0.9, 0.85, 0.95, 0.8, 0.9, 0.85];
-const HEAD_LIGHT: [f64; 10] = [1.0, 1.3, 1.25, 1.2, 1.2, 1.2, 1.45, 0.55, 0.7, 1.75];
+/// How straw a dead blade is; how much of its heads' colour a seed stem's stalk takes at its top, and a head (the near blades' own:
+/// `blade_corners.wgsl`, a stem's head 0.9 its kind's heads' colour, its stalk up to 0.25). A head's brightness its colour's, as near, not a blade's
+/// tip's: the channel a picture's second (`y`) holds how much of a texel is heads, so that far off a kind's heads are its own colour, as near
+/// (the owner, 2026-12-22: "grass tips colored close to the camera but white afar"); till then they were straw made brighter.
+const DRY: f64 = 0.7;
+const STALK_HEAD: f64 = 0.25;
+const HEAD: f64 = 0.9;
+const HEAD_TONE: f64 = 1.0 / 1.22;
 /// A seed stem's stalk, of its blade's half width; how much of a texel a head's awns cover, a plume's hairs.
 const STALK: f64 = 0.35;
 const HAIRS: f64 = 0.3;
 const PLUME: f64 = 0.55;
+/// How much of a fully awned spike's head is its awns over its ear.
+const EAR_AWNS: f64 = 0.45;
 /// The plant maker's salts for the grass's pictures (docs/plant-maker-plan/01): where a picture's tufts and blades stand, which its blades are;
 /// its kind's own (its heads' fingers).
 const SALTS: [u32; 3] = [6010, 6011, 6012];
 
 /// The pictures from `first` to `end` of these kinds, one after another: each kind's `PER_KIND`, its rings' kinds and their `EACH`, drawn with its
-/// own seed; rows from the ground up, four bytes a texel: its blades' brightness (over `TONE_MOST`), how far up its blade it is, how straw, each
-/// times how much of the texel is covered, and that cover. Each as bright on the whole.
+/// own seed; rows from the ground up, four bytes a texel: its blades' brightness (over `TONE_MOST`), how much of it is its kind's heads' colour,
+/// how much straw, each times how much of the texel is covered, and that cover (the rest of it its green: `card_pixels.wgsl`). Each as bright on
+/// the whole.
 pub fn card_pictures(kinds: &[Grass], first: usize, end: usize) -> Vec<u8> {
     let each = WIDE * HIGH * 4;
     let mut out = vec![0u8; (end - first) * each];
@@ -114,9 +120,9 @@ fn painted(lines: &mut [f32], s: &Stem, sh: &Shape) {
         let tone = (BLADE_TONE[0] + (BLADE_TONE[1] - BLADE_TONE[0]) * t) * s.shade;
         let row = &mut lines[l * WIDE * 4..(l + 1) * WIDE * 4];
         if !seed {
-            span(row, middle, half * face * (1.0 - sh.along * t).min((1.0 - t) * sh.narrows), [tone, t, if dead { DRY[0] } else { 0.0 }], 1.0);
+            span(row, middle, half * face * (1.0 - sh.along * t).min((1.0 - t) * sh.narrows), [tone, 0.0, if dead { DRY } else { 0.0 }], 1.0);
         } else if t < from {
-            span(row, middle, half * face * STALK, [tone, t, if dead { DRY[0] } else { DRY[1] * t }], 1.0);
+            span(row, middle, half * face * STALK, [tone, STALK_HEAD * t, if dead { DRY } else { 0.0 }], 1.0);
         } else {
             head_line(row, (middle, half * face, (t - from) / (1.0 - from)), s.side, sh, [tone, t]);
         }
@@ -124,8 +130,7 @@ fn painted(lines: &mut [f32], s: &Stem, sh: &Shape) {
 }
 /// A seed stem's line on its head (`u` from its foot to its top; `half`, its blade's there): its awns about its outline first, then the head.
 fn head_line(row: &mut [f32], (middle, half, u): (f64, f64, f64), side: f64, sh: &Shape, [tone, t]: [f64; 2]) {
-    let n = sh.head as usize;
-    let v = [tone * HEAD_LIGHT[n], t, HEAD_DRY[n]];
+    let v = [tone * HEAD_TONE, HEAD, 0.0];
     let bell = 4.0 * u * (1.0 - u);
     // (Its outline there: how far aside its middle, how wide, how much of a texel it covers.)
     let (off, wide, cover) = match sh.head {
@@ -141,6 +146,18 @@ fn head_line(row: &mut [f32], (middle, half, u): (f64, f64, f64), side: f64, sh:
         Head::OneSided => (0.9 * side, 1.5, 1.0),
         Head::RushCluster => (0.9 * side, if u < 0.35 { 1.8 * 4.0 * (u / 0.35) * (1.0 - u / 0.35) } else { 0.0 }, 1.0),
     };
+    // (An awned spike, wheat's or barley's: a slender ear, its awns going on over it, thin, fanning a little; the owner, 2026-12-22: "Long
+    // spikes like wheat".)
+    if sh.head == Head::Spike && sh.awns > 0.0 {
+        let ear = 1.0 - EAR_AWNS * sh.awns.min(1.0);
+        if u < ear {
+            span(row, middle, wide * half * ((ear - u) / ear * 6.0).clamp(0.5, 1.0), v, 1.0);
+        } else {
+            let a = (u - ear) / (1.0 - ear);
+            span(row, middle, (0.5 + AWNS * sh.awns * a) * half, v, HAIRS * sh.awns.min(1.0) * (1.0 - 0.5 * a));
+        }
+        return;
+    }
     if sh.awns > 0.0 && wide > 0.0 {
         span(row, middle + off * half, (wide + AWNS * sh.awns) * half, v, HAIRS * sh.awns.min(1.0));
     }
@@ -162,14 +179,14 @@ fn head_line(row: &mut [f32], (middle, half, u): (f64, f64, f64), side: f64, sh:
         }
         // (A brown cluster on its side some way under the tip, the stem going on green above it.)
         Head::RushCluster => {
-            span(row, middle, STALK * half, [tone, t, DRY[1] * t], 1.0);
+            span(row, middle, STALK * half, [tone, STALK_HEAD * t, 0.0], 1.0);
             span(row, middle + off * half, wide * half, v, 1.0);
         }
         _ => span(row, middle, wide * half, v, cover),
     }
 }
 /// A line's texels covered by a stretch from `middle - half` to `middle + half` (texels), each as much as it is, times `cover`: its brightness,
-/// how far up its blade, how straw laid over what is there.
+/// how much heads, how much straw laid over what is there.
 fn span(row: &mut [f32], middle: f64, half: f64, [tone, up, dry]: [f64; 3], cover: f64) {
     let (lo, hi) = (middle - half, middle + half);
     if half <= 0.0 || hi <= 0.0 || lo >= WIDE as f64 {

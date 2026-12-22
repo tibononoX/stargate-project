@@ -5,6 +5,7 @@ mod meadow;
 mod place;
 pub mod suns;
 mod things;
+pub mod trodden;
 mod under;
 
 use std::sync::Arc;

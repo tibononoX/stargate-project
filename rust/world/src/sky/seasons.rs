@@ -11,6 +11,7 @@ use super::colors::of;
 use crate::map::covers::QuickBiome as Q;
 use crate::map::kit::{GroundKind, ground_kind, rust_of};
 use crate::numbers::covers::{COVERS, Cover};
+use crate::numbers::grass::{CoverGrass, GRASSY, WorldGrass};
 
 const N: usize = COVERS.len();
 /// Three a cover: its open ground's plants, its woods' canopy, its soil; the north's covers, then the south's.
@@ -127,6 +128,31 @@ fn straw_of(c: Cover) -> Option<[f64; 4]> {
         _ => return None,
     })
 }
+/// How far each season has dried a cover's plants as the land paints them (`plants`, its four seasons'): how far each has gone from its first towards
+/// straw, the least of them none.
+fn dried(plants: [V3; 4]) -> [f64; 4] {
+    let (to, from) = (hex(STRAW), plants[0]);
+    let way: V3 = core::array::from_fn(|i| to[i] - from[i]);
+    let long = way.iter().map(|v| v * v).sum::<f64>().max(1e-6);
+    let gone = plants.map(|p| (0..3).map(|i| (p[i] - from[i]) * way[i]).sum::<f64>() / long);
+    let least = gone.iter().fold(f64::INFINITY, |a, b| a.min(*b));
+    gone.map(|g| (g - least).clamp(0.0, 1.0))
+}
+/// Its plants made from what grows on it (docs/plant-maker-plan/14-colours.md): its grass, dried towards its kinds' own straw as far as each season
+/// dries its plants (its own straw by season where it has one), its season's looks laid on; mixed with the land's by how much of it grass takes
+/// (`GRASSY`: a meadow's all, a heath's half, its heather kept).
+fn grown(four: &mut [[V3; 3]; 4], cover: Cover, grass: CoverGrass, grassy: f64) {
+    if grassy <= 0.0 {
+        return;
+    }
+    let dry = straw_of(cover).unwrap_or_else(|| dried(four.map(|s| s[0])));
+    let year = year_of_plants(cover);
+    for (k, season) in four.iter_mut().enumerate() {
+        let own = mix(grass.green, grass.straw, dry[k]);
+        let own: V3 = core::array::from_fn(|i| own[i] * year.map_or(1.0, |y| y[k][i]));
+        season[0] = mix(season[0], own, grassy);
+    }
+}
 /// Its plants in each season, times these.
 fn year_of_plants(c: Cover) -> Option<[V3; 4]> {
     Some(match c {
@@ -171,7 +197,8 @@ fn autumn_of(seed: u32) -> V3 {
     mix([0.96, 1.05, 0.98], [1.06, 0.92, 0.98], random.share())
 }
 
-/// A world's covers' tones in summer, autumn, winter and spring. `env`: where its gate stands.
+/// A world's covers' tones in summer, autumn, winter and spring. `env`: where its gate stands; `grass`: what grows on its covers, which their
+/// plants are made of (none: the land's own, as a world without grass has them).
 pub struct Tones {
     of: Vec<[[V3; 3]; 4]>,
     /// How much later in its year its south is: half of it, or nothing where there are no seasons.
@@ -180,10 +207,20 @@ pub struct Tones {
     summer: Box<Now>,
 }
 impl Tones {
-    pub fn new(env: &Environment, seed: u32) -> Tones {
+    pub fn new(env: &Environment, seed: u32, grass: Option<&WorldGrass>) -> Tones {
         let autumn = autumn_of(seed);
         let still = season_at(env, seed, 0.0).is_none();
-        let of = COVERS.iter().map(|c| seasons_of(env, seed, *c, autumn)).collect();
+        let of = COVERS
+            .iter()
+            .enumerate()
+            .map(|(c, cover)| {
+                let mut four = seasons_of(env, seed, *cover, autumn);
+                if let Some(g) = grass.and_then(|g| g.covers.get(c).copied().flatten()) {
+                    grown(&mut four, *cover, g, GRASSY[c]);
+                }
+                four
+            })
+            .collect();
         let mut out = Tones { of, later: if still { 0.0 } else { 0.5 }, still, summer: Box::new([[0.0; 3]; 2 * N * 3]) };
         let mut summer = Box::new([[0.0; 3]; 2 * N * 3]);
         out.now(0.0, &mut summer);
@@ -260,4 +297,31 @@ fn seasons_of(env: &Environment, seed: u32, cover: Cover, autumn: V3) -> [[V3; 3
         let own = [plants, canopy, soil];
         tint.map_or(own, |t| core::array::from_fn(|n| core::array::from_fn(|i| own[n][i] * t[n][i])))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A meadow's plants are its grass: its green in its greenest season, dried towards its kinds' straw as far as the land's seasons dry it; a
+    /// cover grass takes half of, half its own; its trees' and its soil's tones its own.
+    #[test]
+    fn a_cover_s_plants_are_its_grass() {
+        let grass = CoverGrass { green: [0.3, 0.4, 0.2], straw: [0.7, 0.6, 0.4] };
+        let to = hex(STRAW);
+        let land: [V3; 4] = [[0.2, 0.5, 0.1], mix([0.2, 0.5, 0.1], to, 0.5), mix([0.2, 0.5, 0.1], to, 0.8), [0.2, 0.5, 0.1]];
+        let four = || land.map(|p| [p, [0.1; 3], [0.3; 3]]);
+        let mut meadow = four();
+        grown(&mut meadow, Cover::Map(Q::Meadows), grass, 1.0);
+        let near = |a: V3, b: V3| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-9);
+        assert!(near(meadow[0][0], grass.green) && near(meadow[3][0], grass.green));
+        assert!(near(meadow[1][0], mix(grass.green, grass.straw, 0.5)) && near(meadow[2][0], mix(grass.green, grass.straw, 0.8)));
+        assert!(meadow.iter().all(|s| s[1] == [0.1; 3] && s[2] == [0.3; 3]));
+        let mut half = four();
+        grown(&mut half, Cover::Map(Q::Steppe), grass, 0.5);
+        assert!(near(half[0][0], mix(land[0], grass.green, 0.5)));
+        let mut none = four();
+        grown(&mut none, Cover::Map(Q::Jungle), grass, 0.0);
+        assert_eq!(none, four());
+    }
 }

@@ -33,14 +33,16 @@ const DRAWS: usize = 64;
 pub fn seen_of(g: &Grass, its: &[u8]) -> [[f32; 2]; 3] {
     let each = WIDE * HIGH * 4;
     let ring = &its[RING * EACH * each..(RING + 1) * EACH * each];
-    // (Its texels past the cut, by how far up their blades: how many, their brightness not straw, and straw.)
+    // (Its texels past the cut, by how far up its picture (its rows from the bottom; its blades' tops the sward's): how many, their brightness not
+    // straw nor heads, and straw and heads, which far off are seen as straw.)
     let mut by = [[0f64; 3]; UPS];
-    for t in ring.chunks_exact(4) {
+    for (i, t) in ring.chunks_exact(4).enumerate() {
         if f64::from(t[3]) < CUT * 255.0 {
             continue;
         }
         let of = |c: u8| f64::from(c) / f64::from(t[3]);
-        let (b, up, d) = (2.0 * of(t[0]), of(t[1]), of(t[2]));
+        let (b, d) = (2.0 * of(t[0]), (of(t[1]) + of(t[2])).min(1.0));
+        let up = (i % (WIDE * HIGH) / WIDE) as f64 / HIGH as f64;
         let at = &mut by[((up * UPS as f64) as usize).min(UPS - 1)];
         at[0] += 1.0;
         at[1] += (1.0 - d) * b;

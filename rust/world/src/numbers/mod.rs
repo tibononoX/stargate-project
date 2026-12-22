@@ -13,7 +13,7 @@ use rules::environment::Environment;
 use rules::system::{PlanetBody, StarSystem};
 
 use self::covers::covers_of;
-use self::grass::{WorldGrass, grass_of, rows_of};
+use self::grass::{WorldGrass, grass_for, rows_of};
 use self::kinds::{CROWN, KINDS, NEVER_DEAD};
 use self::trees::{WorldTrees, roles_by, trees_by, trees_of};
 use crate::given::World_;
@@ -99,7 +99,7 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
 pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     let covers = covers_of(map);
     let trees = trees_by(&roles_by(map, own_forms::forms_of(world.seed), &covers), map, world.seed, world.env, world.system, world.body);
-    with(world, map, trees.as_ref(), grass_of(map, &covers, world.seed, world.body.gravity).as_ref())
+    with(world, map, trees.as_ref(), grass_for(map, &covers, world).as_ref())
 }
 /// The same, its trees and its grass known.
 pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Option<&WorldGrass>) -> World_ {
@@ -162,5 +162,5 @@ pub fn trees(world: &Whose, map: &GlobeMap) -> Option<WorldTrees> {
 }
 /// A world's own grass (none where nothing grows), which its block tells of by `WorldGrass::rows`.
 pub fn grass(world: &Whose, map: &GlobeMap) -> Option<WorldGrass> {
-    grass_of(map, &covers_of(map), world.seed, world.body.gravity)
+    grass_for(map, &covers_of(map), world)
 }

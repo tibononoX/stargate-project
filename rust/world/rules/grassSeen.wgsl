@@ -19,9 +19,15 @@ struct GrassSeen {
   by: vec2f,
   straw: vec3f,
 }
+// What a kind's straw far off is: its dead blades' straw and its heads' own colour, by how many of its blades are dead and how many seed stems (its
+// row 1), as its pictures count both (forms::grass::seen): its heads far off its own colour, as near (the owner, 2026-12-22).
+fn grassFarStraw(kind: i32) -> vec3f {
+  let k1: vec4f = world_.grassKinds_[kind * 8 + 1];
+  return mix(world_.grassKinds_[kind * 8 + 3].xyz, world_.grassKinds_[kind * 8 + 4].xyz, k1.y / max(k1.y + k1.z, 1e-4));
+}
 fn kindGrassSeen(kind: i32, up: f32) -> GrassSeen {
   let seen: vec2f = grassSeenOf(kind, up);
-  return GrassSeen(seen, seen.y * world_.grassKinds_[kind * 8 + 3].xyz);
+  return GrassSeen(seen, seen.y * grassFarStraw(kind));
 }
 fn coverGrassSeen(cover: i32, up: f32, summer: f32) -> GrassSeen {
   var by: vec2f = vec2f(0.0);

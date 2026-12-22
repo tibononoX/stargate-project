@@ -9,11 +9,18 @@ fn main_() {
   if (pic_.w * v_fade < crd.u_cut) {
     discard;
   }
-  v_thin_cards = mix(0.33, pic_.y / pic_.w, v_grain);
+  // (Thinner the higher up its picture: its blades' tips.)
+  v_thin_cards = mix(0.33, v_card.y, v_grain);
   let n: vec3f = normalize(v_out);
-  // (Its kind's straw: its layer is its kind's 32 and one of them.)
-  let straw: vec3f = grassRow(i32(v_card.z + 0.5) / 32, 3).xyz;
-  var c: vec3f = mix(v_color * v_seen.x + straw * v_seen.y, mix(v_color, straw, pic_.z / pic_.w) * 2.00 * pic_.x / pic_.w, v_grain);
+  // (Its kind's straw and its heads' colour, as its near blades have them: its layer is its kind's 32 and one of them. How much of a texel is
+  // heads, its picture's second channel; straw, its third.)
+  let kind_: i32 = i32(v_card.z + 0.5) / 32;
+  let straw: vec3f = grassRow(kind_, 3).xyz;
+  let heads: vec3f = grassRow(kind_, 4).xyz;
+  let h_: f32 = pic_.y / pic_.w;
+  let s_: f32 = min(pic_.z / pic_.w, 1.0 - h_);
+  let far_: vec3f = grassFarStraw(kind_);
+  var c: vec3f = mix(v_color * v_seen.x + far_ * v_seen.y, (v_color * (1.0 - h_ - s_) + straw * s_ + heads * h_) * 2.00 * pic_.x / pic_.w, v_grain);
   let off: f32 = length(fr.u_eyeAt - v_at);
   let px: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
