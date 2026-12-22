@@ -183,6 +183,14 @@ impl Flown {
             scene.through_anew(&card.queue, &self.over);
         }
     }
+    /// The far land coloured by its levels, or not (F4, `--levels`): the sky's and the globe's alike.
+    pub fn tint_levels(&mut self, on: bool) {
+        self.over.place().globe.tinted.store(on, std::sync::atomic::Ordering::Relaxed);
+        self.over.light.sky.tinted = on;
+    }
+    pub fn levels_tinted(&self) -> bool {
+        self.over.light.sky.tinted
+    }
     /// So many hours of its clock later.
     pub fn later(&mut self, hours: f64) {
         self.when.time += hours / 24.0 * self.over.place().gate.env.day.minutes * 60_000.0;

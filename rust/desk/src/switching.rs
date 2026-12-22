@@ -165,6 +165,7 @@ impl Flown {
         // (The look from high up as it was told, today's kept with --old-look.)
         let was_drawn = std::mem::replace(scene, next);
         self.look_from_high(old.light.sky.from_high, card, scene);
+        self.tint_levels(old.light.sky.tinted);
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);

@@ -14,9 +14,9 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
 
-**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe`, `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
 
-Door sum: `a3d4d3c7`
+Door sum: `cfb5ae20`
 
 ## In and out
 

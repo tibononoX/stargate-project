@@ -614,6 +614,7 @@ fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>
   var sum: vec4f = vec4f(0.0);
   var more: vec2f = vec2f(0.0);
   var left: f32 = 1.0;
+  bakedMost_ = 0.0;
   // (The sixteenths of the second level's squares, their quarters, those squares, then the first level's: 96, 48, 24 and 6 pages along a face.)
   for (var level: i32 = 0; level < 4; level++) {
     // (How many times as coarse as the finest, log 2; its pages along a face; where its rows begin.)
@@ -631,6 +632,10 @@ fn bakedGround(d: vec3f, out_: ptr<function, vec4f>, woods: ptr<function, vec2f>
     }
     let p: vec3f = vec3f(st * n - vec2f(ij), f32(e - 1u));
     let k: f32 = left * f32(fetch_u_bakedOf(BAKED_FADES_ + i32(e) - 1)) / 255.0 * smoothstep(-0.75, -0.25, lod);
+    if (k > bakedMost_) {
+      bakedMost_ = k;
+      bakedLevel_ = level;
+    }
     sum += k * look_u_baked(p, max(lod, 0.0));
     more += k * look_u_bakedMore(p, max(lod, 0.0)).xy;
     left -= k;
@@ -660,6 +665,9 @@ fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec
   var baked: vec4f;
   var woods: vec2f;
   let k: f32 = bakedGround(d, &baked, &woods);
+  if (fr.u_globe.w >= 8.0) {
+    return levelsTinted(d, q, high, n, px, home, m, w, k, baked);
+  }
   if (k >= 0.999) {
     canopyFar_ = woods.x;
     woodsFar_ = woods.y;
@@ -672,4 +680,65 @@ fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec
   canopyFar_ = mix(canopyFar_, woods.x, k);
   woodsFar_ = mix(woodsFar_, woods.y, k);
   return mix(g, baked, k);
+}
+
+// The levels coloured (the owner, 2026-12-22, of the shelves that change on the way down: "have colored lods to differenciate"; the developer's panel,
+// F4, which raises `fr.u_globe.w` by 8, from high up alone): each pixel of the far land tinted by where it comes from. Drawn live: by the finest of the
+// map's levels that holds it (the base map's alone grey, the first level green, the second yellow, the third orange, the fourth red); baked, by the
+// page that gives most of it (the first level's squares violet, the second's blue, their quarters cyan, their sixteenths white), a share baked mixing
+// the two. Its own colours under the tint, as bright as they are.
+const LIVE_TINTS_: array<vec3f, 5> = array<vec3f, 5>(vec3f(0.5, 0.5, 0.5), vec3f(0.1, 0.9, 0.1), vec3f(1.0, 0.9, 0.0), vec3f(1.0, 0.45, 0.0), vec3f(1.0, 0.0, 0.0));
+const BAKED_TINTS_: array<vec3f, 4> = array<vec3f, 4>(vec3f(1.0, 1.0, 1.0), vec3f(0.0, 0.9, 1.0), vec3f(0.1, 0.3, 1.0), vec3f(0.7, 0.1, 1.0));
+// (The page that gave most of what bakedGround read, and how much: its loop's level, 0 the finest.)
+var<private> bakedLevel_: i32 = 0;
+var<private> bakedMost_: f32 = 0.0;
+
+fn levelsTinted(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f, k: f32, baked: vec4f) -> vec4f {
+  let g: vec4f = select(groundAt(d, q, high, n, px, home, m, w), baked, k >= 0.999);
+  let c: vec4f = mix(g, baked, k);
+  let bright: f32 = 0.25 + 0.75 * sqrt(dot(c.xyz, vec3f(0.2126, 0.7152, 0.0722)));
+  let tint: vec3f = mix(LIVE_TINTS_[levelHeld(d)], BAKED_TINTS_[bakedLevel_], step(0.5, k));
+  return vec4f(mix(c.xyz, tint * bright, 0.6), c.w);
+}
+
+// The finest of the map's levels that holds the way d fully (mapAt's weights), 0 for the base map's alone.
+fn levelHeld(d: vec3f) -> i32 {
+  let q: vec3f = asideOf(fr.u_toMap * d);
+  let off: f32 = length(q - fr.u_mapFocus);
+  if (fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x) {
+    return 0;
+  }
+  let a: vec3f = abs(q);
+  var face: i32;
+  var st: vec2f;
+  if (a.x >= a.y && a.x >= a.z) {
+    face = select(1, 0, q.x > 0.0);
+    st = vec2f(select(q.z, -q.z, q.x > 0.0), -q.y) / a.x;
+  } else if (a.y >= a.z) {
+    face = select(3, 2, q.y > 0.0);
+    st = vec2f(q.x, select(-q.z, q.z, q.y > 0.0)) / a.y;
+  } else {
+    face = select(5, 4, q.z > 0.0);
+    st = vec2f(select(-q.x, q.x, q.z > 0.0), -q.y) / a.z;
+  }
+  st = st * 0.5 + 0.5;
+  var held: i32 = 0;
+  for (var l: i32 = 0; l < 4; l++) {
+    let r: f32 = fr.u_levelReach[l];
+    let w_: f32 = select(0.0, (1.0 - smoothstep(0.55 * r, 0.85 * r, off)) * fr.u_levelSeen[l], r > 0.0);
+    if (w_ <= 0.0) {
+      break;
+    }
+    let size: f32 = 96.0 * exp2(2.0 * f32(l + 1));
+    let tile: vec2i = clamp(vec2i(floor((st * size - 0.5) / 64.0)), vec2i(0), vec2i(i32(size) / 64 - 1));
+    let slot: u32 = fetch_u_where(vec3i(tile, l * 6 + face), 0).x;
+    if (slot == 0u) {
+      continue;
+    }
+    let s_: i32 = i32(slot) - 1;
+    if (w_ * fr.u_fade[s_ >> 2u][s_ & 3] > 0.5) {
+      held = l + 1;
+    }
+  }
+  return held;
 }

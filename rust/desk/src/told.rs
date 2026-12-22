@@ -50,6 +50,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --clear           without clouds, fog or rain, at any hour
+  --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
   --size=1280x720   the picture's size
@@ -98,6 +99,8 @@ pub struct Told {
     pub before_air: bool,
     /// The look from high up as today's game had it, not part 11's (the game's own since 2026-12-21).
     pub old_look: bool,
+    /// `--levels`: the far land coloured by its levels from the start (F4).
+    pub levels: bool,
     pub from: From,
     pub weigh: Option<String>,
     pub size: Option<[u32; 2]>,
@@ -202,6 +205,7 @@ impl Told {
                     t.lights = Some([a.parse().map_err(|_| wrong())?, b.parse().map_err(|_| wrong())?]);
                 }
                 "--clear" => t.from.clear = true,
+                "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),

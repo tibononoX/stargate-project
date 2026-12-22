@@ -22,6 +22,8 @@ pub enum Do {
     Times,
     /// The graphics card lost on purpose (F9).
     Lose,
+    /// The far land coloured by its map's levels and baked pages, or not (F4).
+    Levels,
 }
 
 /// A line of the panel: a group's heading, a figure, its name and its value, or a small graph of the figure over it, its last values oldest
@@ -34,7 +36,7 @@ pub enum DevLine {
 }
 
 /// Its buttons, short, with their keys.
-const BUTTONS: [(Do, &str); 7] = [
+const BUTTONS: [(Do, &str); 8] = [
     (Do::Walk, "F6 foot/fly"),
     (Do::Later, "PgUp +1 h"),
     (Do::Sooner, "PgDn -1 h"),
@@ -42,6 +44,7 @@ const BUTTONS: [(Do, &str); 7] = [
     (Do::Waits, "F10 wait"),
     (Do::Times, "F8 times"),
     (Do::Lose, "F9 lose card"),
+    (Do::Levels, "F4 levels"),
 ];
 
 /// Its width and its words' size.

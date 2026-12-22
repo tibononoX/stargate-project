@@ -38,20 +38,26 @@ pub fn finest_of(plan: &MapPlan, t: &Tile_) -> Option<Tile_> {
     Some(fine)
 }
 
-/// Its cells under its sea (`land`: height, m, four numbers a cell; `water`: its surface first, 0 the sea's) made the finest level's mean there, its
-/// land as none deep and its sea no deeper than `DEEPEST`, `READS` by `READS` reads of it across the cell; never above the sea: a cell of the sea stays one.
+/// No higher than so much, m, a cell of a coarser level's land by its sea may hold the finest level's sea: on world 3000 at 0.71 N, 41.05 W, a
+/// lowland of a few metres that the second level had dry and the third under a shelf's sea some 80 km wide (the owner's video of 2026-12-22,
+/// 13-48-48: dry from some 400 km up, the sea below 300).
+pub const LOW: f32 = 30.0;
+
+/// Its cells by its sea (`land`: height, m, four numbers a cell; `water`: its surface first, 0 where the sea reaches, whose cells are its own where
+/// their ground lies under it) given the finest level's mean height there, `READS` by `READS` reads of it across each: its sea's floor as deep as
+/// `DEEPEST` at most, its land as none under the sea. So a coarser level's coast and shelves lie where the finest level's do, on the whole. A cell of
+/// the open sea, all deeper than `DEEPEST`, keeps its own, as do land higher than `LOW`, and land under the sea's level where it does not reach (a
+/// hollow) or that has none of it.
 pub fn shelves(t: &Tile_, s: &mut State<'_>, land: &mut [f32], water: &[f32]) {
     let g = t.G;
     let at = [t.tile.z * 64 - 1, t.tile.w * 64 - 1].map(|v| v as f32);
     for c in 0..CELLS {
-        if !(land[4 * c] < 0.0 && water[4 * c] == 0.0) {
-            continue;
-        }
-        if land[4 * c] < -OPEN {
+        let h = land[4 * c];
+        if !(water[4 * c] == 0.0 && h > -OPEN && h < LOW) {
             continue;
         }
         let (a, b) = ((c % SIDE) as f32, (c / SIDE) as f32);
-        let mut sum = 0.0;
+        let (mut sum, mut wet) = (0.0, 0);
         for half in 0..READS * READS / 8 {
             let k = |n: usize| half * 8 + n;
             let x = f32::lanes(|n| 2.0 * ((at[0] + a + ((k(n) % READS) as f32 + 0.5) / READS as f32) / g) - 1.0);
@@ -60,11 +66,17 @@ pub fn shelves(t: &Tile_, s: &mut State<'_>, land: &mut [f32], water: &[f32]) {
             let way = s.faceVec(on, i32::lanes(|_| t.tile.y), x, y);
             let d = s.unit(on, way);
             s.groundAt(on, d);
-            sum += s.g_h.array().iter().map(|h| h.clamp(-DEEPEST, 0.0)).sum::<f32>();
+            for (h, still) in s.g_h.array().into_iter().zip(s.g_still.array()) {
+                let sea = still == 0.0 && h < 0.0;
+                sum += if sea { h.max(-DEEPEST) } else { h.max(0.0) };
+                wet += usize::from(sea);
+            }
         }
         let mean = sum / (READS * READS) as f32;
-        if mean > -DEEPEST {
-            land[4 * c] = ((mean * 10.0).round() / 10.0).min(-0.1);
+        if mean <= -DEEPEST || h < 0.0 && wet == 0 {
+            continue;
         }
+        let round = (mean * 10.0).round() / 10.0;
+        land[4 * c] = if wet > 0 && mean < 0.0 { round.min(-0.1) } else { round.max(0.1) };
     }
 }

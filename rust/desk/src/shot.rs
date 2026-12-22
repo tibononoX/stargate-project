@@ -28,6 +28,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     flown.bare = t.bare;
     flown.before_air = t.before_air;
     flown.look_from_high(!t.old_look, &card, &scene);
+    flown.tint_levels(t.levels);
     flown.over.suns.reach = t.sunmap;
     flown.over.light.still = t.lights;
     scene.smoothing().edges = t.edges.unwrap_or_default();
