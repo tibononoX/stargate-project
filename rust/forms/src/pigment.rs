@@ -33,7 +33,7 @@ fn dot(a: V3, b: V3) -> f64 {
 }
 /// A green painted for the Sun's light, as its world's plants have it. A leaf's: each channel by as much as its plants' differ from ours. A pale one's: as much
 /// pigment and as much straw as it is made of, its own world's pigment in it, or a red dwarf's pale leaves were hot pink.
-fn in_world(green: V3, w: &TreeWorld) -> V3 {
+pub(crate) fn in_world(green: V3, w: &TreeWorld) -> V3 {
     let (ours, theirs) = (plants_of(5778.0, 1.0), plants_of(w.star, w.sun));
     let deep = in_pigment(rgb(255.0 * green[0], 255.0 * green[1], 255.0 * green[2]), plant_color(w.star, w.sun));
     // (The pigment and the straw nearest that green, by least squares.)

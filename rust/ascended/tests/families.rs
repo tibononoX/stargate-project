@@ -60,7 +60,7 @@ fn the_grass_tab_makes_what_the_game_makes() {
 }
 
 /// A bar moved sets its row's number on its step within its ends, a range's other end pushed along; every row is one of the forms' numbers,
-/// told in the Helpbook under the tab's page.
+/// told in the Helpbook under the tab's page; each family tab's rows its family's (grass, the column cacti, the low cacti).
 #[test]
 fn the_grass_rows_are_its_maker_s_numbers() {
     assert_eq!(FORM_ROWS.map(|r| r.key), world::numbers::grass::Form::NUMBERS);
@@ -71,10 +71,11 @@ fn the_grass_rows_are_its_maker_s_numbers() {
     assert!(tall.holds(&v) && v[1] == 0.5, "{v:?}");
     let stiff = FORM_ROWS.iter().find(|r| !r.range).expect("a row of one");
     assert!(stiff.holds(&moved(stiff, &[1.0], 0, 0.5)));
-    // (The Helpbook's table under the Grass tab's page: its rows, each its ends and its step; no other tab's.)
+    // (The Helpbook's table under each family tab's page: its family's rows, each its ends and its step; no other tab's.)
     use ascended::tabs::Which;
-    assert_eq!(Which::Grass.rows(), &FORM_ROWS[..]);
-    assert!(Which::ALL.iter().filter(|w| **w != Which::Grass).all(|w| w.rows().is_empty()));
+    let families = [(Which::Grass, "grass"), (Which::ColumnCacti, "column-cacti"), (Which::LowCacti, "low-cacti")];
+    assert!(families.iter().all(|(w, f)| w.rows() == world::saved::rows_of(f) && !w.rows().is_empty()));
+    assert!(Which::ALL.iter().filter(|w| families.iter().all(|(f, _)| f != *w)).all(|w| w.rows().is_empty()));
     let said = ascended::helpbook::row_said(&tall);
     assert!(said.starts_with(tall.help) && said.contains("From 0.01 to 2 m, by 0.005") && said.contains("a range"), "{said}");
 }
@@ -100,4 +101,25 @@ fn a_form_saved_is_read_again_as_the_game_reads_it() {
     assert_eq!((read.grass[k].tall, read.grass[k].stiff), ([0.3, 0.62], 1.45), "on their steps");
     assert!((0..FORMS.len()).filter(|j| *j != k).all(|j| read.grass[j] == FORMS[j]), "the others the code's");
     assert_eq!(text, text_again);
+}
+
+/// Every cactus form Saved, all its numbers moved to their rows' ends, is read again as the game reads it: the same table, none refused.
+#[test]
+fn a_cactus_saved_is_read_again_as_the_game_reads_it() {
+    let root = std::env::temp_dir().join(format!("ascended-saved-cacti-{}", std::process::id()));
+    let mut tried = Saved::default();
+    for (family, things) in world::saved::FAMILIES.iter().filter(|f| f.0 != "grass") {
+        for thing in *things {
+            let ends: Vec<(String, Vec<f64>)> =
+                world::saved::rows_of(family).iter().map(|r| (r.key.to_string(), if r.range { r.ends.to_vec() } else { vec![r.ends[1]] })).collect();
+            assert!(tried.lay(family, thing, &ends).is_empty(), "{family} {thing}");
+            ascended::saved::write(&root, family, thing, &tried).expect("written");
+        }
+    }
+    let there = |f: &str| root.join("saved").join(f).is_file();
+    let named = there("column-cacti/organ-pipe.json") && there("low-cacti/pads.json");
+    let (read, refused) = ascended::saved::on_disk(&root);
+    std::fs::remove_dir_all(&root).ok();
+    assert!(named && refused.is_empty(), "{refused:?}");
+    assert!(tried != CODE && read == tried, "the same table");
 }

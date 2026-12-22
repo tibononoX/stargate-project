@@ -1,10 +1,12 @@
 //! The plants that grow among the trees and the stones (bushes, ferns, flowers, mushrooms, shrubs, tussocks, reeds), made by code as today's game
 //! makes them (the flora's makers, `trees/make.ts`, moved line for line: the forest's own trees are grown another way, `grow`). A plant is made twice,
 //! in full and at its middle level, from the same draws. Held to today's to the last place: `tests/plants.rs`.
+pub mod cacti;
 pub mod kinds;
 pub mod makers;
 pub mod more;
 pub mod parts;
+pub mod ribbed;
 pub mod year;
 
 use base::sums::length;
@@ -57,6 +59,9 @@ pub mod mat {
     pub const OAK_BARK: f64 = 28.0;
     pub const RINGS: f64 = 32.0;
     pub const BUD: f64 = 34.0;
+    /// A ribbed cactus's skin (a crest at each whole uv.x), a pad's or a tubercle's (dotted, uv in metres).
+    pub const CACTUS: f64 = 35.0;
+    pub const PADS: f64 = 36.0;
     pub const EARTH: f64 = 37.0;
     pub const STRAP: f64 = 38.0;
     pub const BLADE: f64 = 39.0;

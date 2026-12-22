@@ -1,5 +1,6 @@
-// Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, sums, world
+// Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
+// from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
+//! uses: bound, fromHigh, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -114,7 +115,7 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
     return select(kind, 22, k < 0.7);
   }
   if (kind == 0 && cover == 9) {
-    return 24;
+    return cactusOf(24, k);
   }
   if (kind == 0 && cover == 8) {
     return select(27, 26, k < 0.5);
@@ -123,7 +124,7 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
     return 28;
   }
   if (kind == 13 && (cover == 9 || cover == 16 || cover == 18 || cover == 19 || (cover == 7 && k < 0.5))) {
-    return 25;
+    return select(25, cactusOf(25, k), cover == 9);
   }
   if (kind == 13 && cover == 2) {
     return select(25, 29, k < 0.5);
@@ -152,7 +153,12 @@ fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
   return kind;
 }
 
-fn keptAt(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+  // (A world's own low cacti: a big one kept as the grey shrub it takes the place of, so that no other moves; a small one by its own.)
+  if (kind_in >= CACTUS_AT_ && cactusRow(kind_in, 1).z < 0.5) {
+    return cactusKept(kind_in, q, summer, rock, cover);
+  }
+  let kind: i32 = select(kind_in, 24, kind_in >= CACTUS_AT_);
   if (isBare() > 0.5 && (kind == 0 || kind == 9 || kind == 10 || kind == 14 || kind == 15 || kind == 16 || kind == 17 || kind == 18 || kind == 19 || kind == 20 || kind == 21 || kind == 22 || kind == 23 || kind == 24 || kind == 25 || kind == 26 || kind == 27 || kind == 28 || kind == 29 || kind == 30 || kind == 31 || kind == 32 || kind == 33 || kind == 34 || kind == 35 || kind == 36 || kind == 37 || kind == 38 || kind == 39 || kind == 40 || kind == 41 || kind == 42)) {
     return 0.0;
   }
@@ -241,6 +247,14 @@ fn keptAt(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, 
   if (kind == 28) {
     return select(0.0, 0.15 * (1.0 - isBare()), cover == 16);
   }
+  return keptOnSoil(kind, q, wooded, grows, cover, wets);
+}
+
+// (Its last kinds, by its soil: keptAt's, cut from it to keep it under a hundred lines.)
+fn keptOnSoil(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, wets: f32) -> f32 {
+  let evergreen_: bool = cover == 20;
+  let med_: bool = cover == 21;
+  let heath_: bool = cover == 22;
   let soil: f32 = grows * soilOf_(cover);
   let patches_: f32 = mix(0.4, 1.6, smoothstep(0.3, 0.7, lookAt_(13, LOOK13_, q, 43)));
   if (kind == 35) {
@@ -269,6 +283,61 @@ fn sizeIn(kind: i32, r: f32, grows: f32) -> f32 {
     return (1.9 * r * r * r + 2.2 * pow_(r, 16.0)) / 4.1;
   }
   return select(r, (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - 0.3, kind == 0);
+}
+
+// A world's own low cacti (the plant maker's slice 2, docs/plant-maker-plan/04-cacti.md), the things' kinds from 43 on: two rows each of its block's
+// lowKinds_ (world/src/numbers/cacti.rs `rows_of`), none where its lowMany_ is 0 (today's game).
+const CACTUS_AT_: i32 = 43;
+fn cactusRow(kind: i32, k: i32) -> vec4f {
+  return world_.lowKinds_[2 * clamp(kind - CACTUS_AT_, 0, 3) + k];
+}
+fn cactusSized(kind: i32) -> vec2f {
+  return cactusRow(kind, 0).yz;
+}
+fn cactusRoom(kind: i32) -> f32 {
+  return cactusRow(kind, 0).w;
+}
+// The warmth of the coldest season it lives through, °C.
+fn cactusLimit(kind: i32) -> f32 {
+  return cactusRow(kind, 1).x;
+}
+
+// Which of them a desert's grey shrub is (24, a big thing's cell) or its tussock (25, a small one's): by a number of its cell's own, 0 to 1 (ofCover's,
+// which no other of a desert's reads), each kind of its size its share of them; past their shares, what it was.
+fn cactusOf(kind: i32, k: f32) -> i32 {
+  let big: f32 = select(0.0, 1.0, kind == 24);
+  var out: i32 = kind;
+  var at: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let r: vec4f = world_.lowKinds_[2 * i + 1];
+    if (out == kind && f32(i) < world_.lowMany_ && r.z == big) {
+      at += r.y;
+      if (k < at) {
+        out = CACTUS_AT_ + i;
+      }
+    }
+  }
+  return out;
+}
+
+// The warmth of the coldest season where a thing may lie, °C, as its cell keeps it (pass_grown: its year's mean moved by its choosing field, in
+// eighths of a degree from -64, less half its swing in eighths): its summer's (keptAt's), its climate read again where it is (thingUp_).
+fn cactusWinter(q: vec3f, summer: f32) -> f32 {
+  let k: vec3f = look_u_climate(asideOf(fr.u_toMap * thingUp_), 0.0).xyz;
+  let warm: f32 = summer - k.x;
+  let field: f32 = choiceAt(q, 0.0) + farField(thingUp_, 0.0);
+  let mean: u32 = u32(clamp(floor((warm + 1.5 * (field - 2.0 * farField(thingUp_, 0.0)) - -64.0) * 8.0 + 0.5), 0.0, 1023.0));
+  let half_: u32 = u32(clamp(floor(k.x * 8.0 + 0.5), 0.0, 255.0));
+  return f32(mean) / 8.0 - 64.0 - f32(half_) / 8.0;
+}
+
+// How many of a small low kind's cells keep one (the tussocks' it stands for, which a world with the cacti has none of): none on a world without
+// life, off a desert, nor where its coldest season is colder than it lives through.
+fn cactusKept(kind: i32, q: vec3f, summer: f32, rock: f32, cover: i32) -> f32 {
+  if (isBare() > 0.5 || cover != 9) {
+    return 0.0;
+  }
+  return select(0.0, 0.6 * (1.0 - rock), cactusWinter(q, summer) >= cactusLimit(kind));
 }
 
 // Which of wet ground's trees (treePlaces.ts wetTreeOf: the same).

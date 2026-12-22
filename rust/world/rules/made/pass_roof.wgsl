@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/treePlacesGlsl, made/treeStands, placeLists
+//! uses: made/blocks, made/treeStands, placeLists, treePlaces
 
 fn main_() {
   let t: vec2i = vec2i(gl_FragCoord.xy) + 5;

@@ -1,3 +1,4 @@
-// Made from the game's shaders by tools/today/modules.mjs.
+// How big each thing grows: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole from
+// tools/today/modules.mjs's made text (today's things.glsl).
 
 const SIZED: array<vec2f, 43> = array<vec2f, 43>(vec2f(0.3, 1.0), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.25, 4.1), vec2f(0.55, 0.8), vec2f(0.35, 0.4), vec2f(0.1, 0.4), vec2f(0.1, 0.4), vec2f(0.24, 0.24), vec2f(0.2, 0.14), vec2f(0.2, 0.14), vec2f(0.18, 0.12), vec2f(0.08, 0.09), vec2f(0.15, 0.25), vec2f(0.05, 0.08), vec2f(0.04, 0.1), vec2f(0.4, 0.8), vec2f(0.9, 2.5), vec2f(1.0, 2.5), vec2f(0.6, 1.4), vec2f(0.35, 0.5), vec2f(1.5, 3.9), vec2f(0.6, 1.4), vec2f(0.4, 0.8), vec2f(0.3, 0.3), vec2f(0.3, 0.4), vec2f(0.15, 0.3), vec2f(0.5, 0.7), vec2f(0.7, 0.8), vec2f(0.2, 0.3), vec2f(0.75, 1.5), vec2f(0.15, 0.2), vec2f(0.05, 0.03), vec2f(1.5, 1.5), vec2f(1.3, 1.0), vec2f(2.4, 1.8), vec2f(0.6, 0.5), vec2f(0.12, 0.1));

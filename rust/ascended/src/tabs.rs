@@ -8,6 +8,8 @@ crate::tabs! {
     Helpbook = helpbook::Helpbook,
     Trees = families::trees::Trees,
     Grass = families::family::Of<families::grass_forms::GrassForms>,
+    ColumnCacti = families::family::Of<families::cacti_forms::ColumnCacti>,
+    LowCacti = families::family::Of<families::cacti_forms::LowCacti>,
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
 }

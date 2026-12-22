@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/crowns, made/treePlacesGlsl
+//! uses: made/blocks, made/crowns, treePlaces
 
 fn lowAge(h2: u32) -> u32 {
   return select(0u, 1u, f32((h2 >> 16u) & 255u) / 256.0 < 0.35);

@@ -36,6 +36,14 @@ pub struct Host<'a> {
     pub front: crate::tabs::Which,
 }
 
+impl Host<'_> {
+    /// Whether the Nature Viewer's view is `who`'s (a tab's name) to stand its rows and things in, asked each frame it is seen (`stood::Turn`).
+    pub fn turn(&mut self, who: &'static str) -> crate::stood::Turn {
+        let front = self.front.name() == who;
+        self.views.trees.as_mut().map_or(crate::stood::Turn::Its, |v| v.turn(who, front))
+    }
+}
+
 pub trait Tab: Sized {
     /// Its tab's title, its line in the Windows menu, its Helpbook page's title.
     const NAME: &'static str;

@@ -3,10 +3,10 @@
 //! apart: where it is, which kind, how big, how its ground lies, its cover, its year's warmth.
 use std::f64::consts::PI;
 
-use forms::things;
-
+use crate::given::World_;
 use crate::map::ways::V3;
 use crate::moment::Chart;
+use crate::numbers::cacti;
 use crate::patch::stand::{Cell, Maker};
 use crate::patch::trees::{BLOCK, CELL, TILE, Tile, What};
 use crate::tiles::{Lists, TileKey, TileNumbers};
@@ -48,7 +48,8 @@ pub struct Lying {
     pub chance: f64,
 }
 impl Lying {
-    fn of(c: &Cell, t: Tile) -> Lying {
+    /// Its world's own kinds' sizes from its block (`numbers::cacti`), today's others by their tables.
+    fn of(c: &Cell, t: Tile, block: &World_) -> Lying {
         // (Its place across its block of cells, a tree's way: of its own lattice's, the small ones' four times finer.)
         let fine = f64::from(t.what.fine());
         let across = |w: u32, tile: i32| (f64::from(tile.div_euclid(BLOCK / TILE)) + ((f64::from(w) + 0.5) / 32768.0 - 1.0 + 1.0) / 2.0) * f64::from(BLOCK) / fine;
@@ -64,7 +65,7 @@ impl Lying {
             cell: [across(c.x & 65535, t.i), across(c.x >> 16, t.j)],
             foot: f64::from(f32::from_bits(c.y)),
             kind,
-            size: things::size_of(kind, own),
+            size: cacti::size_of(block, kind, own),
             cover: ((own >> 13) & 31) as u8,
             south: (own >> 18) & 1 == 1,
             warm: [f64::from((own >> 19) & 1023) / WARMTH.1 + WARMTH.0, f64::from(half) / WARMTH.1],
@@ -227,10 +228,10 @@ impl Strewn {
         let (r, small) = (p.globe.radius, t.what == What::Small);
         let keeps = |l: &Lying| {
             let d = l.way(p);
-            let room = if small { SMALL_ROOM } else { things::room(l.kind).unwrap_or(0.5) * l.size };
+            let room = if small { SMALL_ROOM } else { cacti::room_of(&p.numbers, l.kind).unwrap_or(0.5) * l.size };
             !gated || d[1] <= 0.0 || clear_by(d[0] * r, d[2] * r, room)
         };
-        lying.extend(self.cells.iter().filter(|c| c.w != 0).map(|c| Lying::of(c, t)).filter(keeps));
+        lying.extend(self.cells.iter().filter(|c| c.w != 0).map(|c| Lying::of(c, t, &p.numbers)).filter(keeps));
     }
     /// How many tiles are held, and which is the last: a number that changes as they are made.
     pub fn held(&self) -> (usize, Option<Tile>) {

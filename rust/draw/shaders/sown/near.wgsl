@@ -1,0 +1,54 @@
+//! uses: bound, made/blocks, made/flora, sown/kinds
+
+// A thing of a world's own kind by its model's corners, as today's plants are (made/pass_plant_corners): its scale, its ball and how it is turned
+// its kind's as its world made them (`sownKinds`), not a table's of today's kinds; painted and lit by today's plants' pixels (pass/plant).
+var<private> v_at: vec3f;
+
+fn main_() {
+  let kind: i32 = i32(a_own.x + 0.5);
+  let i: i32 = sownOf(kind);
+  let ball: vec4f = sownKinds.balls[i];
+  let where_: i32 = i32(a_own.y + 0.5);
+  let south: f32 = f32((where_ >> 5u) & 1);
+  let cover: i32 = where_ & 31;
+  let now: f32 = warmNow(a_own.z, a_own.w, south);
+  let snow: f32 = snowOn(cover, now, where_ >> 6u);
+  let to: mat3x3f = sownLaid(i, a_how.x);
+  let at: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x) + a_place.xyz;
+  let px: f32 = 2.0 * ball.w * a_place.w * fr.u_focal / max(length(a_place.xyz + to * ball.xyz * a_place.w - fr.u_eyeAt), 0.01);
+  v_local = a_at;
+  v_normal = a_normal;
+  v_colour = a_colour;
+  v_mat = i32(a_mat.x + 0.5);
+  v_uv = a_mat.yz;
+  // (Each leaf's own number, as the forest's: forest.ts meshVs.)
+  v_k_plant = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
+  v_h = i32(south);
+  var t1_: f32;
+  if (fr.u_focal > 0.0) {
+    t1_ = givenWay(kind, px);
+  } else {
+    t1_ = 0.0;
+  }
+  // (Its spin, as its pixels light it: the turn it was laid by, not its own share.)
+  v_how = vec4f(atan2(to[0].z, to[0].x), a_how.y, t1_, 1.0);
+  v_at = at;
+  round__plant(at);
+  v_leaf = fr.u_leaves[12];
+  // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)
+  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && v_how.z < 1.0 && thereNow(kind, snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));
+}
+
+var<private> a_at: vec3f;
+
+var<private> a_place: vec4f;
+
+var<private> a_how: vec4f;
+
+var<private> a_own: vec4f;
+
+var<private> a_normal: vec3f;
+
+var<private> a_colour: vec3f;
+
+var<private> a_mat: vec3f;

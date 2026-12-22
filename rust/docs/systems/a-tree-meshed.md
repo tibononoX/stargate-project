@@ -15,11 +15,15 @@ A grown tree's corners, in full and at its middle level, as today's game makes t
 - `forms/src/mesh/leaves.rs`
 - `forms/src/mesh/fronds.rs`
 - `forms/src/mesh/packed.rs`
+- `forms/src/flora/ribbed/mod.rs`
+- `forms/src/flora/ribbed/lay.rs`
+- `forms/src/flora/ribbed/tube.rs`
 - `forms/tests/meshed.rs`
+- `forms/tests/ribbed.rs`
 
-**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md)), `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers).
+**Door**: `mesh::tree`: `made`, `made_in` (the game's: its boughs sagging by its world's gravity, [a tree grown](a-tree-grown.md); a column cactus its own maker's), `LIMITS`, `Made` (`packed`; `foot`: its trunk's radius at its foot, its first joint's, for whoever walks into it), `tree_from`, `Tree`; `mesh::packed`: `Packed`, `Level`, `CORNER`; `mesh`: `STRIDE`, `mat` (the materials' numbers). The column cacti (`flora::ribbed`, plant-maker-plan/04): `whole` (a `Whole` of `Sort::Ribbed`, of a form asked or its seed's), `whole_in` (the same from a table of the forms' ranges given, as the Ascended Editor saved it: `Columns`), `made`, `Ribbed` (`of`, `of_in`; its `most` and `ribs` from the table it was drawn by, what laying it out reads), `ColumnForm`, `COLUMN_FORMS` (each by its name), `FORMS` (`Range`, `Ribs`), `AIMS`, `RATIO`, `most_triangles`, `laid` (`Laid`, `Stem`, `Ring`: its stems' rings and their ribs).
 
-Door sum: `96d3e297`
+Door sum: `81966122`
 
 ## In and out
 
@@ -56,5 +60,7 @@ Some 76 ms a tree on one thread, growing and both levels together (measured over
 ## State
 
 2026-12-22: the plank roots are the Rust game's own, no longer today's (the owner: "their trunk's base is doubled and spiky", "reshape the plank roots in Rust"): stood round the trunk's own middle (round the model's, they met beside a trunk that stands off it, two of them a pointed cone), some 4.5 m high at the most (7.5), a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`). A tree on plank roots is meshed otherwise than today's since.
+
+2026-12-22: the column cacti (kind 12) are made here, nothing grown: five forms (saguaro, cardon, organ pipe, tree cactus, woolly), each a ribbed tube of rings whose ribs follow its girth one at a time, spines a fin on the crests (mat 35), its middle level a painted smooth tube, a dead one a cage of its ribs' wood; each age within its form's aim (`ribbed.rs`).
 
 Written on 2026-12-20. Not yet called by the game: the trees' shaders, their drawing and their pictures from afar come next (plan, part 06, steps d to g).

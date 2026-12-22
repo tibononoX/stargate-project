@@ -19,6 +19,7 @@ use world::numbers::trees::WorldTrees;
 
 use crate::families::rows::{LEVELS, REACHES, buttons, fact, number, pick, stepped, ticks, words};
 use crate::orbit::Aim;
+use crate::stood::Turn;
 use crate::tab::{Group, Host, Tab};
 use crate::view::Grown;
 
@@ -87,10 +88,11 @@ pub struct Facts {
     pub took: f64,
 }
 
-/// One tree of `whole`, by its number, at an age: grown and meshed as the game's pool grows them (`desk::pool`), measured, packed for the card.
-pub fn grown(whole: &Whole, tree: u32, age: usize) -> (Facts, Packed) {
+/// One tree of `whole`, by its number, at an age, on a world of so much gravity (g): grown and meshed as the game's pool grows them
+/// (`desk::pool`: its broad boughs sagging, `made_in`), measured, packed for the card.
+pub fn grown(whole: &Whole, tree: u32, age: usize, gravity: f64) -> (Facts, Packed) {
     let from = Instant::now();
-    let made = forms::mesh::tree::made(whole, tree, AGES[age.min(AGES.len() - 1)]);
+    let made = forms::mesh::tree::made_in(whole, tree, AGES[age.min(AGES.len() - 1)], gravity);
     let took = from.elapsed().as_secs_f64() * 1000.0;
     let corners = forms::mesh::STRIDE * 3;
     let reach = made.tree.full.chunks_exact(forms::mesh::STRIDE).map(|c| f64::from(c[0]).hypot(f64::from(c[2]))).fold(0.0, f64::max);
@@ -133,13 +135,15 @@ impl Shows {
 pub enum Side {
     Trees,
     Grass,
+    Cacti,
 }
 impl Side {
-    pub const ALL: [Side; 2] = [Side::Trees, Side::Grass];
+    pub const ALL: [Side; 3] = [Side::Trees, Side::Grass, Side::Cacti];
     pub fn name(self) -> &'static str {
         match self {
             Side::Trees => "Trees",
             Side::Grass => "Grass",
+            Side::Cacti => "Cacti",
         }
     }
 }
@@ -208,6 +212,8 @@ pub struct Trees {
     page: Side,
     grass: Option<crate::families::grass::Grasses>,
     grass_kept: Option<serde_json::Value>,
+    cacti: Option<crate::families::cacti::Cacti>,
+    cacti_kept: Option<serde_json::Value>,
 }
 
 impl Trees {
@@ -319,6 +325,7 @@ impl Trees {
         }
         // (New asks drop those before: an `Asked` dropped is not begun, or told it is not wanted.)
         let wholes = self.wholes().to_vec();
+        let gravity = self.trees.as_ref().and_then(Option::as_ref).map_or(1.0, |t| t.world.gravity);
         self.asked = row
             .into_iter()
             .filter_map(|(k, want)| {
@@ -326,7 +333,7 @@ impl Trees {
                 whole.genes = want.genes;
                 let (tree, age) = (want.tree, want.age);
                 let need = if k == chosen { Need::UnderTheFeet } else { Need::Ahead };
-                Some((k, want, pool.ask(need, move |_| grown(&whole, tree, age))))
+                Some((k, want, pool.ask(need, move |_| grown(&whole, tree, age, gravity))))
             })
             .collect();
     }
@@ -378,22 +385,29 @@ impl Tab for Trees {
             page: Side::ALL.into_iter().find(|p| kept.and_then(|v| v.get("page")?.as_str()) == Some(p.name())).unwrap_or(Side::Trees),
             grass: None,
             grass_kept: kept.and_then(|v| v.get("grass")).cloned(),
+            cacti: None,
+            cacti_kept: kept.and_then(|v| v.get("cacti")).cloned(),
         }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
         let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
+        let cacti = self.cacti.as_ref().map(crate::families::cacti::Cacti::kept).or_else(|| self.cacti_kept.clone());
         Some(
-            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "page": self.page.name(), "grass": grass, "reach": self.reach, "level": self.level, "open": self.open }),
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "page": self.page.name(), "grass": grass, "cacti": cacti, "reach": self.reach, "level": self.level, "open": self.open }),
         )
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         self.followed(host);
-        if self.paged(ui, host) {
+        let turn = host.turn(Trees::NAME);
+        if turn == Turn::Taken {
+            self.moved();
+        }
+        if self.paged(ui, host, turn) {
             return;
         }
-        if let Some(view) = &mut host.views.trees {
+        if let Some(view) = host.views.trees.as_mut().filter(|_| turn != Turn::Anothers || self.trees.is_none()) {
             view.reach = REACHES[self.reach].1;
             view.level = LEVELS[self.level].1;
             self.beat(host.pool, view);
@@ -438,17 +452,18 @@ impl Tab for Trees {
 
 impl Trees {
     /// The page chosen; the grass's shown if it is (true). Its trees' rows let go of while the grass is shown, stood again as they come back.
-    fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) -> bool {
+    fn paged(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>, turn: Turn) -> bool {
         let pages: Vec<String> = Side::ALL.iter().map(|p| p.name().to_string()).collect();
         let at = Side::ALL.iter().position(|p| *p == self.page).unwrap_or(0);
         if let Some(k) = pick(ui, ("nature page", "Page"), &pages, at, Trees::HELP.part("Page")) {
             self.page = Side::ALL[k];
             if let Some(view) = &mut host.views.trees {
-                view.stood.stand(&[]);
-                view.stood.clear_round(0.0);
+                view.cleared();
             }
-            if self.page == Side::Trees {
-                self.moved();
+            match (self.page, &mut self.cacti) {
+                (Side::Trees, _) => self.moved(),
+                (Side::Cacti, Some(c)) => c.moved(),
+                _ => {}
             }
         }
         if host.views.shown != crate::views::Shown::Nature {
@@ -458,8 +473,13 @@ impl Trees {
                 }
             });
         }
+        if self.page == Side::Cacti {
+            let kept = self.cacti_kept.take();
+            let cacti = self.cacti.get_or_insert_with(|| crate::families::cacti::Cacti::opened(host, kept.as_ref()));
+            cacti.ui(ui, (host, turn), &Trees::HELP);
+        }
         if self.page != Side::Grass {
-            return false;
+            return self.page == Side::Cacti;
         }
         let kept = self.grass_kept.take();
         let grass = self.grass.get_or_insert_with(|| crate::families::grass::Grasses::opened(host, kept.as_ref()));

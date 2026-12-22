@@ -273,6 +273,10 @@ impl Forest {
         self.grown.canopy().told()
     }
     /// What lies among its trees: for whoever walks.
+    /// Its things, to be told what is shown apart (`Lying::sow_shown`, `Lying::show_things`).
+    pub fn things_mut(&mut self) -> &mut crate::lying::Lying {
+        &mut self.things
+    }
     pub fn things(&self) -> &crate::lying::Lying {
         &self.things
     }

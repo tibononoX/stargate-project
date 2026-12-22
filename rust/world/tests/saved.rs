@@ -71,6 +71,47 @@ fn a_world_s_grass_is_made_from_its_forms() {
     assert_eq!(own.form_of_kind(own.kinds.len(), seed), None);
 }
 
+/// A world's cacti made from the code's tables are the same as before; a column form's and the low forms' heights saved higher, its own column
+/// and its low cacti are taller; a cactus number laid by name, refused where it is not one of its.
+#[test]
+fn a_world_s_cacti_are_made_from_their_forms() {
+    use world::numbers::cacti_rows::{COLUMN_NAMES, LOW_NAMES};
+    use world::numbers::trees::{trees_of, trees_of_in};
+    assert_eq!((CODE.columns, CODE.lows), (forms::flora::ribbed::FORMS, forms::flora::cacti::RANGES));
+    let seed = 66;
+    let env = seeded_planet(seed);
+    let system = star_system(&env, seed);
+    let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
+    let forms = world::numbers::own_forms::forms_of(seed);
+    let own = trees_of(&map, forms, seed, &env, &system, &system.planet).expect("world 66's trees");
+    let same = trees_of_in(&map, forms, seed, (&env, &system, &system.planet), &CODE).unwrap();
+    assert!(own.wholes == same.wholes && own.low == same.low, "the code's tables, the same world");
+    let column = |t: &world::numbers::trees::WorldTrees| t.wholes.iter().find(|w| matches!(w.build, forms::species::Build::Ribbed { .. })).map(|w| w.genes.tall);
+    let tall = column(&own).expect("world 66's own column");
+    assert!(!own.low.is_empty(), "world 66's own low cacti");
+    let mut saved = Saved::default();
+    for name in COLUMN_NAMES {
+        assert!(saved.lay("column-cacti", name, &[("tall".into(), vec![20.0, 24.0])]).is_empty());
+    }
+    for (k, name) in LOW_NAMES.iter().enumerate() {
+        let [lo, hi] = forms::flora::cacti::RANGES[k].tall;
+        assert!(saved.lay("low-cacti", name, &[("tall".into(), vec![1.5 * lo, 1.5 * hi])]).is_empty());
+    }
+    let taller = trees_of_in(&map, forms, seed, (&env, &system, &system.planet), &saved).unwrap();
+    let low = |t: &world::numbers::trees::WorldTrees| t.low.iter().map(|k| k.tall).sum::<f64>();
+    println!("its column {tall:.1} m, {:.1} saved taller; its low ones {:.2} m, {:.2}", column(&taller).unwrap_or(0.0), low(&own), low(&taller));
+    assert!(column(&taller).is_some_and(|t| t > 1.5 * tall), "its column taller");
+    assert!(low(&taller) > 1.15 * low(&own), "its low ones taller");
+    // (Laid by name; refused where not one of its.)
+    let mut s = Saved::default();
+    assert!(s.lay("column-cacti", "cardon", &[("ribs".into(), vec![14.0]), ("stems".into(), vec![2.0, 6.0])]).is_empty());
+    assert_eq!((s.columns[1].ribs.first, s.columns[1].stems), (14.0, [2, 6]));
+    assert!(s.lay("low-cacti", "pads", &[("ribs".into(), vec![2.0, 1.0])]).len() == 1, "a range upside down");
+    assert!(s.lay("low-cacti", "saguaro", &[("tall".into(), vec![1.0, 2.0])]).len() == 1, "not a low form");
+    assert!(s.lay("column-cacti", "saguaro", &[("cold".into(), vec![1.0, 2.0])]).len() == 1, "not a column's number");
+    assert_eq!(s.of("low-cacti", "pads").map(|n| n.len()), Some(11));
+}
+
 /// Each family's rows are its things' numbers, in order, the code's own within their ends and on their steps, a range's ends the right way up: a
 /// thing Saved untouched writes the code's numbers as they are.
 #[test]

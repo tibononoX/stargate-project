@@ -282,7 +282,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "specks" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "specks" | "sownFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "hud") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -315,7 +315,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "gateshade" | "dhdshade" | "personshade" | "shipSun" | "shipShade") {
+            } else if matches!(self.base, "shade" | "shady" | "shadow" | "rockshade" | "plantshade" | "sownShade" | "gateshade" | "dhdshade" | "personshade" | "shipSun" | "shipShade") {
                 let stencil = wgpu::StencilState::default();
                 Some(wgpu::DepthStencilState {
                     format: crate::shade::FORMAT,
