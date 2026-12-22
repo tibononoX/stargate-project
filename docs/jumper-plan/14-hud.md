@@ -114,7 +114,7 @@ ahead and the orbit sketch's planet are samples.
   gold, outside the clear middle. Where it goes, and the nose.
 - **By mode**: hover, the ground's relief as a mesh hologram on a beam out of the sill's middle notch, brighter where higher, too steep to set down hatched amber
   (never colour alone), the gate on it where it is; flight, the horizon on the land out of the pillar's level tick, the heading under where it goes, the ground
-  under its path as chevrons every 15 s, the minute named with its distance; space, where it goes docked on the view's edge, its path down to where it meets the
+  under its path as a flat line across it every 15 s, the minute named with its distance; space, where it goes docked on the view's edge, its path down to where it meets the
   ground, amber.
 - **Places** (the planet's making): far from where one looks, a bare mark; near the middle, or when it matters, its name and one fact; dangers and destinations
   never fold; while a display is out, names only.

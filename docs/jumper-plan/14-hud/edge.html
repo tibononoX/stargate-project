@@ -253,13 +253,14 @@ const horizonLine = (from, to = 700) => {
   // Its heading, on the horizon under where it goes.
   s += `<path d="M792,${HZ + 12} l-4,6 h8 z" fill="${CYAN}"/>` + t(792, HZ + 34, `${HEADING}`, { size: 14, fill: PALE, anchor: 'middle' });
   return s; };
-// The ground under its path, 80 m wide, drawn on the land: from a distance d, it is atan(616 m / d) under the horizon (level flight; the land taken as level).
+// The ground under its path, a flat line across it every 15 s, 120 m wide, drawn on the land: from a distance d, it is atan(616 m / d) under the horizon
+// (level flight; the land taken as level).
 const track = () => {
   const yAt = (d) => HZ + Math.atan(RADIO / d) * 180 / Math.PI * PX_DEG, hw = (d) => (60 / d) * 180 / Math.PI * PX_DEG;
   let s = '';
   for (const sec of [45, 60, 75, 120]) { const d = SPEED * sec, y = yAt(d), w = hw(d), o = sec === 60 ? 0.95 : sec === 120 ? 0.45 : 0.6;
-    s += `<path d="M${f1(792 - w)},${f1(y + w * 0.35)} L792,${f1(y)} L${f1(792 + w)},${f1(y + w * 0.35)}" fill="none" stroke="${CYAN}" stroke-width="${sec === 60 ? 2 : 1.5}" opacity="${o}"/>`;
-    if (sec === 60) s += t(f1(792 + w + 12), f1(y + 9), `1 min · ${(d / 1000).toFixed(1)} km`, { size: 13, fill: PALE });
+    s += ln(f1(792 - w), f1(y), f1(792 + w), f1(y), CYAN, sec === 60 ? 2 : 1.5, `opacity="${o}"`);
+    if (sec === 60) s += t(f1(792 + w + 12), f1(y + 5), `1 min · ${(d / 1000).toFixed(1)} km`, { size: 13, fill: PALE });
     if (sec === 120) s += t(f1(792 + w + 10), f1(y + 5), '2 min', { size: 12, fill: PALE, op: 0.75 }); }
   return s; };
 const flightCommon = (displayOut) => `${rail({ mode: 'FLIGHT', levelAt: sAtY(HZ), displayOut })}
