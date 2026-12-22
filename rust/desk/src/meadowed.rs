@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Asked, Need, Pool, State};
 use draw::meadow::{ACROSS, CELLS, RINGS, each, first};
 use draw::scene::Scene;
-use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, WIDE, card_sizes, todays};
+use forms::grass::{EACH, HIGH, KINDS, PER_KIND, WIDE, card_sizes, seen_of};
 use world::moment::Chart;
 use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
@@ -36,8 +36,8 @@ struct Cell {
 pub struct Meadowed {
     turf: Turf,
     chart: Option<Chart>,
-    /// Its pictures, painted on a job's thread, till they are given.
-    pictures: Option<Asked<Vec<Vec<u8>>>>,
+    /// Its pictures, painted on a job's thread, till they are given: each size's, and what each of its world's kinds is seen as far off.
+    pictures: Option<Asked<Painted>>,
     pictured: bool,
     /// Each ring's cells, each kept where its place in rows, round and round, puts it.
     rings: Vec<Vec<Option<Cell>>>,
@@ -49,6 +49,20 @@ pub struct Meadowed {
     cards: Vec<f32>,
     work: Vec<[u32; 2]>,
     runs: Vec<[u32; 2]>,
+}
+/// A world's kinds of grass painted: their pictures with their smaller ones, and what each is seen as far off at three slants, measured on them.
+struct Painted {
+    sizes: Vec<Vec<u8>>,
+    seen: Vec<[[f32; 2]; 3]>,
+}
+fn painted(kinds: &[forms::grass::genes::Grass]) -> Painted {
+    if kinds.is_empty() {
+        return Painted { sizes: Vec::new(), seen: Vec::new() };
+    }
+    let sizes = card_sizes(kinds);
+    let each = PER_KIND * WIDE * HIGH * 4;
+    let seen = kinds.iter().enumerate().map(|(k, g)| seen_of(g, &sizes[0][k * each..(k + 1) * each])).collect();
+    Painted { sizes, seen }
 }
 fn slot((i, j): (i32, i32)) -> usize {
     let a = ACROSS as i32;
@@ -62,8 +76,10 @@ impl Meadowed {
         Meadowed {
             turf: Turf::new(p.mapped.map.size),
             chart: None,
-            // (Today's nine as genes, till each world's own kinds are made: the plant maker's slice 1.)
-            pictures: Some(pool.ask(Need::Ahead, |_| card_sizes(&todays()))),
+            pictures: Some(pool.ask(Need::Ahead, {
+                let mapped = p.mapped.clone();
+                move |_| painted(&mapped.grass().map(|g| g.kinds).unwrap_or_default())
+            })),
             pictured: false,
             rings: (0..RINGS).map(|_| vec![None; CELLS]).collect(),
             steps,
@@ -80,11 +96,16 @@ impl Meadowed {
         match asked.take() {
             State::Waiting => {}
             State::Failed => self.pictures = None,
-            State::Done(sizes) => {
+            State::Done(Painted { sizes, seen }) => {
                 self.pictures = None;
+                // (A world where no grass grows has none: its grass is never drawn.)
+                if seen.is_empty() {
+                    return;
+                }
                 let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
-                let layers = (GRASSES.len() * PER_KIND) as u32;
+                let layers = (seen.len() * PER_KIND) as u32;
                 self.pictured = scene.meadow_pictured(&card.device, &card.queue, (WIDE as u32, HIGH as u32, layers), &sizes).is_ok();
+                scene.grass_seen(&card.queue, &seen);
             }
         }
     }

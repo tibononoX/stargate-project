@@ -131,6 +131,24 @@ impl crate::scene::Scene {
         self.data.pictures.insert(PICTURES.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         self.regroup(device)
     }
+    /// Each of its world's kinds of grass's seen shares at three slants, measured on its pictures (forms::grass), written into its rows of the
+    /// world's block (6 and 7: `forms::grass::genes::Grass::rows`), on the card and in the scene's own copy; past the block's kinds, none.
+    pub fn grass_seen(&mut self, queue: &wgpu::Queue, seen: &[[[f32; 2]; 3]]) {
+        // (A kind's rows in the block: forms::grass::genes `ROWS`.)
+        const ROWS: usize = 8;
+        let w = &mut self.given.world;
+        for (k, s) in seen.iter().enumerate().take(w.grassKinds_.len() / ROWS) {
+            for (row, v) in [[s[0][0], s[0][1], s[1][0], s[1][1]], [s[2][0], s[2][1], w.grassKinds_[k * ROWS + 7].z, w.grassKinds_[k * ROWS + 7].w]].into_iter().enumerate() {
+                let r = &mut w.grassKinds_[k * ROWS + 6 + row];
+                (r.x, r.y, r.z, r.w) = (v[0], v[1], v[2], v[3]);
+            }
+        }
+        if let Some(b) = self.data.buffers.get("world_") {
+            let at = std::mem::offset_of!(world::given::World_, grassKinds_);
+            let rows = &w.grassKinds_[..(seen.len() * ROWS).min(w.grassKinds_.len())];
+            queue.write_buffer(b, at as u64, bytemuck::cast_slice(rows));
+        }
+    }
     /// A cell's cards told.
     pub fn meadow_cell(&self, queue: &wgpu::Queue, of: (usize, usize), cards: &[f32]) {
         self.meadow.cell(queue, &self.data, of, cards);
