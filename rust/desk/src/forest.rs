@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
-use draw::trees::{Run, Stood};
+use draw::trees::{RUNS, Run, Stood};
 use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
 use world::moment::{At, Chart};
 use world::woods::Woods;
@@ -164,6 +164,10 @@ impl Forest {
             }
             lists.sort_unstable_by_key(|l| l.0);
             stood.clear();
+            // (Made as large as they may be once, then kept: a beat asks for no memory.)
+            if runs.capacity() < RUNS {
+                runs.reserve(RUNS);
+            }
             runs.clear();
             for (which, s) in lists.iter().copied() {
                 match runs.last_mut() {
@@ -290,6 +294,9 @@ impl Forest {
         listed(&self.shown, &mut lists, (chart, sight), eye, zoom);
         lists.sort_unstable_by_key(|l| (l.0, l.1));
         self.stood.clear();
+        if self.runs.capacity() < RUNS {
+            self.runs.reserve(RUNS);
+        }
         self.runs.clear();
         for (which, mid, s) in lists.iter().copied() {
             match self.runs.last_mut() {

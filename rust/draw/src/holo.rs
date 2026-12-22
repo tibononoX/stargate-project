@@ -5,7 +5,7 @@
 use base::bytemuck::{self, Pod, Zeroable};
 
 use crate::programs::Made;
-use crate::trees::{Run, Stood};
+use crate::trees::{RUNS, Run, Stood};
 
 /// Its block and its picture, as the shaders name them.
 pub const BLOCK: &str = "holo";
@@ -31,9 +31,6 @@ pub struct Block {
     pub room: [f32; 4],
     pub eye: [f32; 4],
 }
-
-/// So many runs of trees at the most.
-const RUNS: usize = 1024;
 
 /// Its picture and its depth, so large; its flat corners and the trees standing on it, kept on the card; what it is to draw this frame (how much of its
 /// picture, how many flat corners, the trees' runs), none once drawn.
