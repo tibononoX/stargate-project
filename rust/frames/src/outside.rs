@@ -5,28 +5,52 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use crate::decode::WORKERS;
 use crate::names::frame_name;
 use crate::page::VIDEOS;
 use crate::probe::{Tools, Video};
 use crate::{Msg, Sent};
 
-/// Saves frames into a folder (made if it isn't there), one after the other, named short (`names::frame_name`, with the tags picked).
-pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, tags: Vec<String>, sent: &Sent) {
+/// The frames as PNG files in `folder`, named short (`names::frame_name`), the job `job` told of each made (`Msg::Step`). Then
+/// `Msg::Saved`.
+pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, tags: Vec<String>, job: u32, sent: &Sent) {
     let (tools, video, sent) = (tools.clone(), video.clone(), sent.clone());
     std::thread::spawn(move || {
-        if let Err(e) = std::fs::create_dir_all(&folder) {
-            return sent(Msg::Saved(Err(format!("Not saved: {e}"))));
-        }
-        let mut done = 0;
-        for f in &frames {
-            let out = folder.join(frame_name(&video.name(), &video.path.to_string_lossy(), video.rate.time_of(*f), &tags));
-            let made = tools.command("ffmpeg").args(png_arguments(&video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-            if made.is_ok_and(|s| s.success()) {
-                done += 1;
-            }
-        }
-        sent(Msg::Saved(if done == frames.len() { Ok(format!("Saved {done} in {}", folder.display())) } else { Err(format!("Saved {done} of {}", frames.len())) }));
+        let n = frames.len();
+        let done = std::fs::create_dir_all(&folder).map_err(|e| format!("Not saved: {e}")).map(|()| {
+            let files: Vec<(u64, PathBuf)> =
+                frames.iter().map(|f| (*f, folder.join(frame_name(&video.name(), &video.path.to_string_lossy(), video.rate.time_of(*f), &tags)))).collect();
+            pngs(&tools, &video, &files, &|i| sent(Msg::Step(job, i, n))).iter().filter(|m| **m).count()
+        });
+        sent(Msg::Step(job, n, n));
+        sent(Msg::Saved(match done {
+            Ok(d) if d == n => Ok(format!("Saved {d} in {}", folder.display())),
+            Ok(d) => Err(format!("Saved {d} of {n}")),
+            Err(e) => Err(e),
+        }));
     });
+}
+
+/// Frames made by ffmpeg as PNG files, each `(frame, file)`, `WORKERS` at once (the background held meanwhile, they go fast): whether
+/// each was made, in their order; `step` told how many are done as each one is.
+pub fn pngs(tools: &Tools, video: &Video, files: &[(u64, PathBuf)], step: &(dyn Fn(usize) + Sync)) -> Vec<bool> {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
+    let made: Vec<AtomicBool> = files.iter().map(|_| AtomicBool::new(false)).collect();
+    std::thread::scope(|s| {
+        for _ in 0..WORKERS.min(files.len()) {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some((f, out)) = files.get(i) else { break };
+                    let ok = tools.command("ffmpeg").args(png_arguments(video, *f, out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+                    made[i].store(ok.is_ok_and(|s| s.success()), Ordering::Relaxed);
+                    step(done.fetch_add(1, Ordering::Relaxed) + 1);
+                }
+            });
+        }
+    });
+    made.iter().map(|m| m.load(Ordering::Relaxed)).collect()
 }
 
 /// ffmpeg's arguments for one frame as a PNG, at the size it is shown.

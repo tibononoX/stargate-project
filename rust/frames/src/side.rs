@@ -4,7 +4,7 @@
 use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::app::{Choice, FrameTiles, Seen, TILE};
+use crate::app::{Choice, FrameTiles, Job, Seen, TILE};
 use crate::outside;
 use crate::page::HELP;
 use crate::spacing::{Rate, THRESHOLD, time_written};
@@ -183,6 +183,7 @@ fn chosen(ui: &mut Ui, app: &mut FrameTiles) {
             }
         });
     });
+    progress(ui, app, Job::SAVING);
     let to = app.folder.clone().or_else(|| app.video.as_ref().map(outside::first_folder));
     if let Some(f) = to {
         place(ui, "Saved in", &f);
@@ -254,6 +255,18 @@ fn tags(ui: &mut Ui, app: &mut FrameTiles) {
                 app.tag_frames(app.chosen.iter().copied().collect());
             }
         });
+    }
+    progress(ui, app, Job::KEEPING);
+}
+
+/// How far the frames being kept or saved (`what`) are, a job a line: its words, then a bar cut in segments, amber (the owner,
+/// 2026-12-22: "add a progress bar to it as well").
+fn progress(ui: &mut Ui, app: &FrameTiles, what: &str) {
+    for j in app.jobs.values().filter(|j| j.what == what) {
+        let s = if j.total == 1 { "" } else { "s" };
+        ui.label(egui::RichText::new(format!("{what} {} of {} frame{s}", j.done, j.total)).font(look::read(1.0)).color(look::AMBER));
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 0.75 * UNIT), egui::Sense::hover());
+        segments(ui, r, j.done as f32 / j.total.max(1) as f32, look::AMBER);
     }
 }
 

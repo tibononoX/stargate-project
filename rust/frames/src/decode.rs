@@ -5,8 +5,10 @@
 //! again. While nothing is asked, every other tile of the video (`plan`), the nearest after those in view first, then before; a process
 //! making those stops at its next frame for what is asked when none is free. Tiles are decoded without H.264's deblocking
 //! (`-skip_loop_filter all`: some 30 % faster, not seen at a tile's size); the large view's frames with it, as are those saved. ffmpeg
-//! decodes what the browser can't (HEVC, MPEG-2, AVI): every file it reads. Dropped, it waits for nothing: its threads end on their own,
-//! each at its next frame, and its tiles on disk are removed in a thread.
+//! decodes what the browser can't (HEVC, MPEG-2, AVI): every file it reads. While frames are kept or saved, the background is held
+//! (`hold`): they go first (the owner, 2026-12-22: "that workload should take priority to finish the tagging and saving as soon as
+//! possible"). Dropped, it waits for nothing: its threads end on their own, each at its next frame, and its tiles on disk are removed in a
+//! thread.
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
@@ -70,6 +72,8 @@ struct Queue {
     idle: usize,
     /// Processes making tiles in the background to stop for what is asked: as many as runs asked wait beyond those idle.
     stops: usize,
+    /// No tile made in the background: frames are kept or saved meanwhile.
+    held: bool,
     closed: bool,
 }
 
@@ -121,6 +125,16 @@ impl Decoder {
         q.plan = Some(Plan { frames, size, focus });
         drop(q);
         self.shared.1.notify_all();
+    }
+
+    /// The background held, those making it stopping at their next frame (frames kept or saved go first), or let go on.
+    pub fn hold(&self, on: bool) {
+        let mut q = queue(&self.shared);
+        if q.held != on {
+            q.held = on;
+            drop(q);
+            self.shared.1.notify_all();
+        }
     }
 
     /// The frame of the first tile in view.
@@ -178,7 +192,7 @@ fn asked(q: &mut Queue) -> Option<Run> {
 /// and those before it. None once all are made, or the disk holds no more.
 fn background(q: &mut Queue, store: &Store) -> Option<Run> {
     let p = q.plan.as_ref()?;
-    if store.full() {
+    if q.held || store.full() {
         return None;
     }
     // (Never one asked: what is asked goes first, to processes of its own.)
@@ -267,9 +281,9 @@ fn work(shared: &Shared, tools: &Tools, video: &Video, sent: &Sent, id: u32, sto
             if q.closed {
                 false
             } else if back {
-                // (A process stops for what is asked when none is free: one for each run waiting.)
-                let stop = q.stops > 0;
-                q.stops = q.stops.saturating_sub(1);
+                // (A process stops for what is asked when none is free: one for each run waiting; all of them while frames are kept.)
+                let stop = q.held || q.stops > 0;
+                q.stops = q.stops.saturating_sub(usize::from(!q.held));
                 !stop
             } else {
                 left.iter().any(|f| q.wanted.contains(&(*f, run.view)))

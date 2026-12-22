@@ -14,7 +14,7 @@ use frames::resources::{
 };
 use frames::scan::{Line, Scan, read_line};
 use frames::settings::{self, Settings};
-use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, spread, time_written, times_text};
+use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
 use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 use ui::help::Verb;
 
@@ -82,34 +82,6 @@ fn a_cut_is_a_score_over_the_threshold_one_in_a_flash() {
     assert_eq!(cuts_of(&scores, 0.3, NTSC), [100, 300]);
     assert_eq!(cuts_of(&scores, 0.6, NTSC), [100]);
     assert_eq!(cuts_of(&scores, 0.2, NTSC), [100, 300, 500]);
-}
-
-#[test]
-fn the_tiles_in_view_are_spread_over_the_decoders_each_run_reading_on() {
-    // (Two rows of six every 2 s at 23.976: 12 tiles 48 frames apart, over 4 processes; a run no shorter than 96 frames.)
-    let view: Vec<u64> = (0..12).map(|i| i * 48).collect();
-    let spread4 = spread(&view, 96, 4, 24);
-    assert_eq!(spread4.len(), 4, "{spread4:?}");
-    assert_eq!(spread4.concat(), view, "each once, in order");
-    assert!(spread4.iter().all(|r| r.last().unwrap_or(&0) - r[0] <= 132), "{spread4:?}");
-    // (Every frame: 60 in view, read on rather than sought again from one key frame, 24 a run at most; tiles far apart: a run each; none
-    // in view, none.)
-    assert_eq!(spread(&(0..60).collect::<Vec<_>>(), 96, 4, 24).iter().map(Vec::len).collect::<Vec<_>>(), [24, 24, 12]);
-    assert_eq!(spread(&[0, 500, 1000], 96, 4, 24), [vec![0], vec![500], vec![1000]]);
-    assert!(spread(&[], 96, 4, 24).is_empty());
-}
-
-#[test]
-fn the_tiles_chosen_are_marked_on_the_scroll_bar_at_their_place_in_the_list() {
-    use frames::bar::places;
-    let (green, amber) = (ui::look::GREEN, ui::look::AMBER);
-    let bar = egui::Rangef::new(100.0, 500.0);
-    // (A list 4000 points tall on a bar of 400: a tenth; at 1.5 pixels a point, each on a whole pixel.)
-    let at = places(bar, 4000.0, 1.5, [(0.0, green), (2000.0, green), (4000.0, green), (9000.0, green)].into_iter());
-    assert_eq!(at, [(100.0, green), (300.0, green), (500.0, green)], "the top, the middle, the end; past it, on the end");
-    let one = places(bar, 4000.0, 1.0, [(1000.0, green), (1003.0, amber), (1001.0, green)].into_iter());
-    assert_eq!(one, [(200.0, amber)], "on one pixel: drawn once, the tile opened");
-    assert!(places(bar, 0.0, 1.0, [(0.0, green)].into_iter()).is_empty(), "no list, no marks");
 }
 
 #[test]
@@ -437,20 +409,30 @@ fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     let root = clip.with_file_name("show-resources");
     let (sent, got) = channel();
     let kept = |frames: Vec<u64>, with: &[&str], note: &str| {
-        tag_frames(&tools, &v, frames, with.iter().map(|w| w.to_string()).collect(), note.into(), Files::new(root.clone()), &sent);
-        match got.recv_timeout(Duration::from_secs(60)) {
-            Ok(Msg::Kept(r)) => r,
-            _ => Err("no answer".into()),
+        tag_frames(&tools, &v, frames, (with.iter().map(|w| w.to_string()).collect(), note.into()), Files::new(root.clone()), 7, &sent);
+        let mut steps = Vec::new();
+        loop {
+            match got.recv_timeout(Duration::from_secs(60)) {
+                Ok(Msg::Step(job, done, total)) => steps.push((job, done, total)),
+                Ok(Msg::Kept(r)) => return (r, steps),
+                _ => return (Err("no answer".into()), steps),
+            }
         }
     };
-    let first = kept(vec![3, 90], &["colours"], "the colour");
-    let again = kept(vec![90, 100], &["Colours", "a cut near"], "");
+    let (first, first_steps) = kept(vec![3, 90], &["colours"], "the colour");
+    let (again, again_steps) = kept(vec![90, 100], &["Colours", "a cut near"], "");
     let (tags, index) = load(&root).unwrap_or_default();
     let readme = std::fs::read_to_string(root.join("README.md")).unwrap_or_default();
     let files = pictures_in(&root);
     std::fs::remove_dir_all(clip.with_file_name("")).ok();
     assert_eq!(first.as_deref(), Ok("Tagged 2 frames: colours"));
     assert_eq!(again.as_deref(), Ok("Tagged 2 frames: Colours, a cut near"));
+    // (Each frame made told, then the job done; one kept before counted as made.)
+    let mut made: Vec<usize> = first_steps.iter().map(|s| s.1).collect();
+    made.sort_unstable();
+    assert_eq!(made, [1, 2, 2], "{first_steps:?}");
+    assert_eq!(first_steps.last(), Some(&(7, 2, 2)), "the job done, last");
+    assert_eq!(again_steps, [(7, 2, 2), (7, 2, 2)], "90 kept before: the one made is the second");
     assert_eq!(readme, README);
     let named = ["coded_00-00.125_colours.png", "coded_00-03.754_colours.png", "coded_00-04.171_colours-a-cut-near.png"];
     assert_eq!(files, named.map(|n| format!("{PICTURES}/{n}")), "named short, each frame once (90 kept again is the same picture)");

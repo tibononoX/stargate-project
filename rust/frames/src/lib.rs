@@ -41,6 +41,8 @@ pub enum Msg {
     Scores(u32, Vec<spacing::Score>),
     /// How far the scan of this number is, 0 to 1.
     Scanned(u32, f32),
+    /// Frames kept or saved, of the job of this number: so many made of so many (all: it is done, the background goes on).
+    Step(u32, usize, usize),
     Saved(Result<String, String>),
     /// Frames or pictures tagged in the show's resources, or why not.
     Kept(Result<String, String>),
