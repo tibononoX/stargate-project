@@ -19,7 +19,7 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 
 **Door**: `climate`: `swings_in`, `sunward_of`, `orbit_of` and `real_orbit` (a seed's orbit, a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `fa492d3f`
+Door sum: `4bdc6233`
 
 ## In and out
 
@@ -57,6 +57,9 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 
 - A sweep is worked out where it is asked, the four of a coast kept with it (`Coast`): today's kept all of them by their way, in a list a cell.
 - The rings are all made at once, 721 of them: each cell then reads without waiting.
+- A land's winter half keeps only 0.55 of its sun's swing where its world has the Earth's sea and air, an ice sheet's summer half 0.35
+  (`HELD`, fix 2 of docs/terrain/4.10, 2026-12-22): the swing alike both ways left the Earth's land winters 5.9 °C too cold, its ice sheets'
+  summers 18 too warm. A dry world, or one of thin air, keeps its whole winter: `a_land_s_winter_is_held_by_its_sea_s_air`.
 - A planet of the Sun goes round on its real orbit (its eccentricity from the ephemeris, its nearest approach in its season, `nearest_season`);
   a seed's world on its seed's (`orbit_of`), as today's; the map is told which (`MapOrbit::round`).
 - What today's climate tells and nothing but its viewer's panels reads (its aridity, its clouds, its contrast, its belts by latitude alone) is not moved.

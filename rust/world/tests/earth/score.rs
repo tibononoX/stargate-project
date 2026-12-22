@@ -12,7 +12,7 @@ use world::map::ways::{Grid, beside, cell_of, unit};
 use super::given::{Earth, Seasons, lat_lon, letter, ours_of};
 
 /// The worst seed's main letter and full class right, %, as first measured less a point.
-pub const FLOOR: (f64, f64) = (64.1, 37.6);
+pub const FLOOR: (f64, f64) = (65.1, 39.2);
 /// The sea under ice where its moment is under so many °C; the land under snow (docs/terrain/4.9, rule 7).
 const SEA_ICE: f64 = -3.2;
 const SNOW: f64 = -1.0;

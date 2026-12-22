@@ -138,6 +138,10 @@ fn the_solar_system_s_warmth() {
     for m in all.iter().filter(|m| m.pressure > 0.003) {
         assert!((m.ours - m.real).abs() < 8.0, "{}: {:.1} °C by our rules, {:.1} as it is", m.name, m.ours, m.real);
     }
+    println!("Mars, its land flat and dry: latitude, Ls 90, 180, 270, 0, the year (°C)");
+    for (lat, s, year) in solar::mars_by_latitude() {
+        println!("{lat:5.0}  {:7.1} {:7.1} {:7.1} {:7.1}  {year:7.1}", s[0], s[1], s[2], s[3]);
+    }
     let earth = solar::light_of("earth").unwrap();
     assert!((earth - earth_environment().star.insolation).abs() < 0.01, "the Earth's light: {earth} by the Sun and its distance");
 }
