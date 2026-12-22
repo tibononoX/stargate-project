@@ -19,7 +19,7 @@ A world's year, cell by cell: its warmth, its rain, its seasons, its driest mome
 
 **Door**: `climate`: `swings_in`, `sunward_of`, `orbit_of` and `real_orbit` (a seed's orbit, a planet of the Sun's), `past_noon`, `edge_of`, `Winds`, `Bands`, `jet_at`, `Koppen`; `year`'s `climate_of` is the map's, and the Earth's check's, which gives it a land whole (its door through `map`'s, with `warmth`'s `years_by_latitude`).
 
-Door sum: `4bdc6233`
+Door sum: `8f14e837`
 
 ## In and out
 
@@ -51,7 +51,8 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
   each pass gets wrong: docs/terrain/4.10-the-earth-check.md at the root of the repository). It prints the score; its pictures go to `out/earth/`.
   Its sunlight is the Sun's light over its distance squared, its orbit the Earth's real one (`real_orbit`).
 - The solar system's bodies with air are each within 8 °C of their real mean by the air's rule: `the_solar_system_s_warmth` (the owner's
-  benchmark, 2026-12-22).
+  benchmark, 2026-12-22). In the same test Mars on its real land (MOLA's, `world/tests/given/mars`), its heights over its areoid, is within
+  8 °C of its real mean by the map; over its lowest place, as the map has a dry world's, it is 23 °C too cold (docs/terrain/4.10).
 
 ## Why so
 

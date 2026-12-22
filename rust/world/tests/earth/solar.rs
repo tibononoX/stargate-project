@@ -59,9 +59,9 @@ pub fn report(all: &[Made]) -> String {
     out
 }
 
-/// Mars's climate as the map makes it from Mars's own facts, its land flat and dry: (latitude, its four moments' mean warmth, Ls 90, 180, 270,
-/// 0, °C) every 10°.
-pub fn mars_by_latitude() -> Vec<(f64, [f64; 4], f64)> {
+/// Mars as the map makes it from Mars's own facts and the land given (its heights over where its air has its pressure), dry: its rows every 10° of
+/// latitude (latitude, its four moments' mean warmth, Ls 90, 180, 270, 0, its year, °C) and its whole year's mean, by area.
+pub fn mars_by_latitude(above: &[f32]) -> (Vec<(f64, [f64; 4], f64)>, f64) {
     use rules::calendar::Year;
     use rules::geology::lapse_rate;
     use world::map::climate::{real_orbit, tropics_of};
@@ -75,13 +75,13 @@ pub fn mars_by_latitude() -> Vec<(f64, [f64; 4], f64)> {
     let mut env = bare_environment(w.atmosphere, light, sun().temperature);
     env.year = Some(Year { hours: year_days * 24.0, tilt: w.tilt, offset: 0.0 });
     let grid = Grid::new(FACE, Crew(None));
-    let (above, ocean) = (vec![0.0f32; grid.len()], vec![0u8; grid.len()]);
+    let ocean = vec![0u8; grid.len()];
     let round = real_orbit("mars").unwrap();
     let zonal = years_by_latitude(&env, 0, (day, 0.0), round.0, false);
     let radius = w.radius_km / 6371.0;
     let facts = ClimateFacts {
         grid: &grid,
-        above: &above,
+        above,
         ocean: &ocean,
         lapse: sums::round(lapse_rate(&env, w.gravity) * 100.0) / 100.0,
         zonal: &zonal,
@@ -101,7 +101,7 @@ pub fn mars_by_latitude() -> Vec<(f64, [f64; 4], f64)> {
         seed: 0,
     };
     let climate = climate_of(&facts, Crew(None));
-    (-8..=8)
+    let rows = (-8..=8)
         .map(|k| {
             let lat = f64::from(k) * 10.0;
             let cells: Vec<usize> = (0..grid.len()).filter(|c| (super::given::lat_lon(grid.ways[*c]).0 - lat).abs() < 5.0).collect();
@@ -109,5 +109,7 @@ pub fn mars_by_latitude() -> Vec<(f64, [f64; 4], f64)> {
             let s: [f64; 4] = core::array::from_fn(|m| cells.iter().map(|c| f64::from(climate.seasons[*c][m])).sum::<f64>() / n);
             (lat, s, cells.iter().map(|c| f64::from(climate.warmth[*c])).sum::<f64>() / n)
         })
-        .collect()
+        .collect();
+    let mean = (0..grid.len()).map(|c| grid.area(c) * f64::from(climate.warmth[c])).sum::<f64>() / grid.total;
+    (rows, mean)
 }

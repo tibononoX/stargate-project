@@ -62,6 +62,8 @@ fn sea_share(grid: &Grid, ocean: &[u8]) -> f64 {
 
 /// The Earth's sea, its air's year by latitude, both halves together, every 5° from the equator to 85° (docs/terrain/4.9, [S221]).
 const EARTH_SEA_YEAR: [f64; 18] = [26.7, 26.6, 26.4, 25.1, 23.8, 21.4, 19.0, 15.5, 12.0, 8.3, 4.6, 1.6, -2.2, -5.9, -8.2, -12.4, -12.2, -13.3];
+/// Mars's mean warmth at the ground, °C: some 210 K (NASA's fact sheet [S256]).
+const MARS_MEAN: f64 = -63.0;
 /// The Earth's mean warmth at the ground, 1991-2020, °C [S253].
 const EARTH_MEAN: f64 = 14.5;
 /// How far the map takes its sea's year from the world's mean, of its latitude's (year.rs `SEAS.even`).
@@ -138,10 +140,26 @@ fn the_solar_system_s_warmth() {
     for m in all.iter().filter(|m| m.pressure > 0.003) {
         assert!((m.ours - m.real).abs() < 8.0, "{}: {:.1} °C by our rules, {:.1} as it is", m.name, m.ours, m.real);
     }
-    println!("Mars, its land flat and dry: latitude, Ls 90, 180, 270, 0, the year (°C)");
-    for (lat, s, year) in solar::mars_by_latitude() {
-        println!("{lat:5.0}  {:7.1} {:7.1} {:7.1} {:7.1}  {year:7.1}", s[0], s[1], s[2], s[3]);
+    let grid = Grid::new(FACE, Crew(None));
+    let mola = given::mars(&grid).expect("Mars's heights: tests/given/mars, made by scripts/earth/coarse.mjs");
+    let lowest = mola.iter().fold(f32::INFINITY, |a, b| a.min(*b));
+    let lands = [
+        ("flat", vec![0.0; grid.len()]),
+        ("its land over its areoid", mola.clone()),
+        ("its land over its lowest place, as the map has a dry world's", mola.iter().map(|h| h - lowest).collect()),
+    ];
+    let mut means = Vec::new();
+    for (name, above) in lands {
+        let (rows, mean) = solar::mars_by_latitude(&above);
+        means.push(mean);
+        println!("Mars, {name}: its year's mean {mean:.1} °C (the real {MARS_MEAN}); latitude, Ls 90, 180, 270, 0, the year (°C)");
+        for (lat, s, year) in rows {
+            println!("{lat:5.0}  {:7.1} {:7.1} {:7.1} {:7.1}  {year:7.1}", s[0], s[1], s[2], s[3]);
+        }
     }
+    // (Its land over its areoid, where its air has the pressure it is given: within so many °C of its real mean. Over its lowest place, as the map
+    // has a dry world's, it is some 23 °C colder: docs/terrain/4.10, "Mars on its own land".)
+    assert!((means[1] - MARS_MEAN).abs() < 8.0, "Mars on its land: {:.1} °C by the map, {MARS_MEAN} as it is", means[1]);
     let earth = solar::light_of("earth").unwrap();
     assert!((earth - earth_environment().star.insolation).abs() < 0.01, "the Earth's light: {earth} by the Sun and its distance");
 }
