@@ -16,7 +16,7 @@ use world::map::climate::{EARTH_YEAR, real_orbit, tropics_of};
 use world::map::crew::Crew;
 use world::map::water::oceans_of;
 use world::map::ways::Grid;
-use world::map::{Climate, ClimateFacts, FACE, climate_of, years_by_latitude};
+use world::map::{Climate, ClimateFacts, FACE, climate_of, ground_of, years_by_latitude};
 
 use given::Earth;
 use score::Score;
@@ -50,6 +50,7 @@ fn made(grid: &Grid, earth: &Earth, seed: u32, trial: Trial, crew: Crew<'_>) -> 
         liquid: true,
         plants: true,
         tropics: tropics_of(body.day_hours, body.radius),
+        ground: ground_of(grid, &earth.above, &ocean),
         radius_km: body.radius_km,
         seed,
     };
@@ -157,9 +158,10 @@ fn the_solar_system_s_warmth() {
             println!("{lat:5.0}  {:7.1} {:7.1} {:7.1} {:7.1}  {year:7.1}", s[0], s[1], s[2], s[3]);
         }
     }
-    // (Its land over its areoid, where its air has the pressure it is given: within so many °C of its real mean. Over its lowest place, as the map
-    // has a dry world's, it is some 23 °C colder: docs/terrain/4.10, "Mars on its own land".)
-    assert!((means[1] - MARS_MEAN).abs() < 8.0, "Mars on its land: {:.1} °C by the map, {MARS_MEAN} as it is", means[1]);
+    // (On its land, its heights over its lowest place as the map has a dry world's: within so many °C of its real mean. Its air has its pressure at
+    // its mean ground whatever its heights' zero (`ground_of`): before, it was 23 °C colder; docs/terrain/4.10, "Mars on its own land".)
+    assert!((means[2] - MARS_MEAN).abs() < 8.0, "Mars on its land: {:.1} °C by the map, {MARS_MEAN} as it is", means[2]);
+    assert!((means[2] - means[1]).abs() < 0.1, "Mars's heights' zero moves its warmth: {:.1} °C over its lowest place, {:.1} over its areoid", means[2], means[1]);
     let earth = solar::light_of("earth").unwrap();
     assert!((earth - earth_environment().star.insolation).abs() < 0.01, "the Earth's light: {earth} by the Sun and its distance");
 }

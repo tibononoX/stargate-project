@@ -539,7 +539,8 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   A. Dufour, Z. Zeng, X. Jiang, A. van Dijk and D. Miralles, "High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6
   projections", Scientific Data 10, 724 (2023), https://doi.org/10.1038/s41597-023-02549-6; data https://figshare.com/articles/dataset/21789074,
   CC BY 4.0 by the words of its page (https://www.gloh2o.org/koppen/, "for both commercial and non-commercial purposes"), though that page's
-  link goes to CC BY-NC 4.0 and figshare's record names no licence (version 2, 2026-01-14); unsettled, 2026-12-22. The Earth check (4.10) keeps coarse copies of its 1991-2020 map (half a degree) and of its monthly warmth and rain (a degree, as four
+  link goes to CC BY-NC 4.0 and figshare's record names no licence (version 2, 2026-01-14); unsettled, 2026-12-22 (the owner does not know).
+  Either allows the credited copies of a non-commercial project; were the game ever sold, ask Beck or take them out. The Earth check (4.10) keeps coarse copies of its 1991-2020 map (half a degree) and of its monthly warmth and rain (a degree, as four
   seasons), in rust/world/tests/given/earth.
 - [S252] The Earth's heights and its sea's depths: ETOPO1, its ice surface, a minute of arc (C. Amante and B. Eakins, NOAA National Geophysical Data
   Center, 2009, https://doi.org/10.7289/V5C8276M), read every quarter degree from NOAA's ERDDAP (`etopo180`); free to use and give on. The Earth check

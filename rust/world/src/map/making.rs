@@ -138,6 +138,7 @@ impl World<'_> {
             liquid: self.kit.water,
             plants: self.kit.plants,
             tropics,
+            ground: super::year::ground_of(grid, above, ocean),
             radius_km: body.radius_km,
             seed: self.seed,
         }

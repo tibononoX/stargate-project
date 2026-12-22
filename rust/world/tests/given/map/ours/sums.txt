@@ -99,8 +99,8 @@
 114 plan.water.order.i32 3939b20551480325
 114 plan.water.runoff.f32 4b72ef3a91480325
 114 plan.water.silt.f32 e94db27131480325
-41 map.cells.f32 c6a6669010b9a325
-41 map.climate.f32 f1e3e5e650b9a325
+41 map.cells.f32 a8036871b0b9a325
+41 map.climate.f32 87f3c15ab0b9a325
 41 plan.summers.f32 f600f4d61e020dbf
 6 map.cells.f32 b3058fb710b9a325
 6 map.climate.f32 3d54c1bbf0b9a325
@@ -170,7 +170,7 @@
 86 plan.water.longest.f32 eeb6831251480325
 86 plan.water.runoff.f32 375bf929f1480325
 86 plan.water.silt.f32 1819e78d31480325
-161 map.cells.f32 2c73efaf70b9a325
+161 map.cells.f32 b38edf99b0b9a325
 161 map.climate.f32 f5d2f1db30b9a325
 161 plan.summers.f32 9b6578195e020dbf
 107 map.cells.f32 6053193370b9a325

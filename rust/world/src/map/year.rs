@@ -111,6 +111,13 @@ const CYCLONES_FROM: f64 = 5.0;
 /// The dry edge where no plant grows, m a year: over any rain.
 const BARREN: f64 = 20.0;
 
+/// Where a world's air has the pressure it is given, m over its heights' zero: its sea's level, 0, where it has one; else its ground's mean, by area.
+pub fn ground_of(grid: &Grid, above: &[f32], ocean: &[u8]) -> f64 {
+    match ocean.iter().any(|o| *o != 0) {
+        true => 0.0,
+        false => (0..grid.len()).map(|c| grid.area(c) * f64::from(above[c])).sum::<f64>() / grid.total,
+    }
+}
 /// What a climate is worked out from: each cell's height over its sea, m, 1 where it is its ocean's; how fast its air cools with height, °C a km; its year's
 /// mean warmth at its sea by latitude, every tenth of a degree; its year, days; its tilt, degrees; its spin, hours; its size, Earth's radii; its air, bar.
 pub struct ClimateFacts<'a> {
@@ -132,6 +139,9 @@ pub struct ClimateFacts<'a> {
     pub liquid: bool,
     pub plants: bool,
     pub tropics: f64,
+    /// Where its air has the pressure it is given, m over its heights' zero: its sea's level, 0; a dry world's mean ground (`ground_of`, docs/terrain/4.10,
+    /// fix 6: Mars over its lowest place was 23 °C too cold).
+    pub ground: f64,
     pub radius_km: f64,
     pub seed: u32,
 }
@@ -139,8 +149,13 @@ impl ClimateFacts<'_> {
     pub fn land(&self, c: usize) -> bool {
         self.ocean[c] == 0
     }
+    /// How high it lies over where its air has its pressure, m: over its sea, its floor taken as its level; on a dry world, under its mean ground
+    /// less (warmer, its air thicker).
     pub fn high(&self, c: usize) -> f64 {
-        f64::from(self.above[c]).max(0.0)
+        match self.ground {
+            0.0 => f64::from(self.above[c]).max(0.0),
+            g => f64::from(self.above[c]) - g,
+        }
     }
     /// A smooth wandering the way d, -0.5 to 0.5, its swirls some km across, one more for each `other`.
     pub fn wander(&self, d: V3, km: f64, other: f64) -> f64 {
@@ -593,5 +608,20 @@ mod tests {
         assert_eq!(winter_kept(0.0, 1.0), 1.0, "a dry world keeps all its winter");
         assert!(winter_kept(0.71, 0.006) > 0.99, "nor does a thin air hold it: {}", winter_kept(0.71, 0.006));
         assert!(winter_kept(0.3, 1.0) > earth && winter_kept(0.3, 1.0) < 1.0);
+    }
+
+    /// A dry world's air has its pressure at its mean ground, whatever its heights' zero; a world with a sea, at its sea.
+    #[test]
+    fn a_dry_world_s_air_stands_on_its_mean_ground() {
+        let grid = Grid::new(8, super::super::crew::Crew(None));
+        let above: Vec<f32> = (0..grid.len()).map(|c| 1000.0 + 3000.0 * grid.ways[c][1] as f32).collect();
+        let dry = vec![0u8; grid.len()];
+        let mean = (0..grid.len()).map(|c| grid.area(c) * f64::from(above[c])).sum::<f64>() / grid.total;
+        assert!((ground_of(&grid, &above, &dry) - mean).abs() < 1e-6);
+        let raised: Vec<f32> = above.iter().map(|h| h + 7500.0).collect();
+        assert!((ground_of(&grid, &raised, &dry) - mean - 7500.0).abs() < 1e-3, "its heights' zero moves its ground with it");
+        let mut sea = dry.clone();
+        sea[0] = 1;
+        assert_eq!(ground_of(&grid, &above, &sea), 0.0, "a world with a sea has its air's pressure at its sea");
     }
 }

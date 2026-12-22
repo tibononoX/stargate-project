@@ -67,7 +67,7 @@ pub fn mars_by_latitude(above: &[f32]) -> (Vec<(f64, [f64; 4], f64)>, f64) {
     use world::map::climate::{real_orbit, tropics_of};
     use world::map::crew::Crew;
     use world::map::ways::Grid;
-    use world::map::{ClimateFacts, FACE, climate_of, years_by_latitude};
+    use world::map::{ClimateFacts, FACE, climate_of, ground_of, years_by_latitude};
     let mars = solar_bodies().into_iter().find(|b| b.id == "mars").unwrap();
     let w = mars.world().unwrap().clone();
     let light = light_of("mars").unwrap();
@@ -97,6 +97,7 @@ pub fn mars_by_latitude(above: &[f32]) -> (Vec<(f64, [f64; 4], f64)>, f64) {
         liquid: false,
         plants: false,
         tropics: tropics_of(day, radius),
+        ground: ground_of(&grid, above, &ocean),
         radius_km: w.radius_km,
         seed: 0,
     };
