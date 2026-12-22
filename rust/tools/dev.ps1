@@ -11,8 +11,10 @@ param(
     [switch]$Fresh,
     [switch]$Slow,
     [switch]$WithGame,
-    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Told = @()
+    [Parameter(ValueFromRemainingArguments = $true)][object[]]$Told = @()
 )
+# (An option told bare with commas, --at=22.7,40.9, comes as a list: joined again by its commas, not by spaces, as the game reads it.)
+$Told = @($Told | ForEach-Object { if ($_ -is [array]) { ($_ | ForEach-Object { [string]$_ }) -join ',' } else { [string]$_ } })
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root

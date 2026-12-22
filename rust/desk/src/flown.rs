@@ -377,6 +377,8 @@ impl Flown {
             self.forest.taken(card, scene);
             std::thread::sleep(Duration::from_millis(1));
         }
+        // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
+        let from = Instant::now();
         let mut still = 0;
         self.whole = true;
         while still < 40 {
@@ -391,11 +393,21 @@ impl Flown {
             if afield {
                 std::thread::sleep(Duration::from_millis(5));
             }
-            let waits = afield
-                || !there || self.made.waits() || self.over.land.waiting() > 0 || self.over.back.light.is_none() || self.over.back.read.is_none() || self.over.back.ground.is_none();
-            still = if waits { 0 } else { still + 1 };
+            let back = &self.over.back;
+            let waiting = [
+                (afield, "its far trees' tiles"),
+                (!self.bare && self.forest.waits(), "its trees, growing"),
+                (!there, "its frame, not drawn"),
+                (self.made.waits(), "the worlds being made"),
+                (self.over.land.waiting() > 0, "its land's pieces"),
+                (back.light.is_none(), "its light, read back"),
+                (back.read.is_none(), "what is seen, read back"),
+                (back.ground.is_none(), "its ground, read back"),
+            ];
+            still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {
-                return Err(format!("{} pieces still wait", self.over.land.waiting()));
+                let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
+                return Err(format!("not settled in {} s: {} still wait ({} pieces)", LONG.as_secs(), what.join(", "), self.over.land.waiting()));
             }
         }
         self.whole = false;
