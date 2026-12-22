@@ -1,5 +1,6 @@
 //! What the HUD's modes lay past its edge (rust/docs/systems/the-jumpers-hud.md): in flight its horizon and its track on the land (`hud_flight.rs`,
-//! `hud_track.rs`), in hover its relief under it (`hud_relief.rs`); what they keep from frame to frame, and their one reader of the land.
+//! `hud_track.rs`), in hover its relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame
+//! to frame, and their one reader of the land.
 use sim::ship::{Body, matrix_of, out_of};
 use sim::views::ways_in;
 use world::moment::At;
@@ -7,8 +8,10 @@ use world::worlds::Ground;
 
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
 use crate::hud_flight::{Seen, compass};
+use crate::hud_holo::Shown;
 use crate::hud_painter::Painter;
-use crate::hud_relief::{Relief, Shown};
+use crate::hud_relief::{RADII, Relief};
+use crate::hud_stands::{Near, Room, around};
 use crate::hud_track::{Land, Track};
 
 /// What the modes keep from frame to frame: the track on the land, the relief under it, and one reader of the land for both (made the first time
@@ -17,13 +20,23 @@ use crate::hud_track::{Land, Track};
 pub struct ByMode {
     pub track: Track,
     pub relief: Relief,
+    /// The jumper's room on the ground, as last laid in hover; the hologram's lists, kept.
+    pub room: Room,
+    holo: crate::hud_holo::Kept,
     ground: Option<Ground>,
 }
 impl ByMode {
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
     /// jumper's body and its radio height: in flight the horizon and the track on the land, north on the chart at the eye (the planet's pole, its map's
-    /// up); in hover the relief under it, as wide as its height asks, the gate on it.
-    pub fn lay(&mut self, painter: &mut Painter, (laid, edged, flight): (&Laid<'_>, &Edged, &Flight), land: &Land<'_>, (at, b, high): (&At, &Body, Option<f64>)) {
+    /// up); in hover the relief under it, as wide as its height asks, what stands on it (of the forest round: its trees, what lies among them), the
+    /// gate on it, whether it may set down.
+    pub fn lay(
+        &mut self,
+        painter: &mut Painter,
+        (laid, edged, flight): (&Laid<'_>, &Edged, &Flight),
+        (land, forest): (&Land<'_>, &crate::forest::Forest),
+        (at, b, high): (&At, &Body, Option<f64>),
+    ) {
         let Some(squares) = land.squares else { return };
         let place = land.place;
         let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
@@ -36,18 +49,28 @@ impl ByMode {
             }
             Mode::Hover => {
                 let (chart, radius, sea) = (land.chart, land.radius, land.sea);
+                // (Its ground's height there, raised to the sea, and whether it is the sea.)
                 let mut read = |c: [f64; 2]| {
                     let way = chart.way(c, radius);
-                    reader.hold(place, way, |key| squares.get(key)).then(|| sea.map_or_else(|| reader.bed(place, way), |s| reader.bed(place, way).max(s)))
+                    reader.hold(place, way, |key| squares.get(key)).then(|| {
+                        let bed = reader.bed(place, way);
+                        sea.map_or((bed, false), |s| (bed.max(s), bed < s))
+                    })
                 };
                 let k = Relief::radius_for(high.unwrap_or(0.0));
-                self.relief.beat((place.mapped.facts.which, *chart, k), [b.at[0], b.at[2]], &mut read);
+                let spot = [b.at[0], b.at[2]];
+                self.relief.beat((place.mapped.facts.which, *chart, k), spot, &mut read);
                 let nose = ways_in(b.q)[2];
                 let level = nose[0].hypot(nose[2]);
                 let ahead = if level > 1e-6 { [nose[0] / level, nose[2] / level] } else { [0.0, -1.0] };
                 let gate = chart.flat(place.globe.from_map(place.gate.place.up), radius);
-                let shown = Shown { at: [b.at[0], b.at[2]], ahead, high: high.unwrap_or(0.0), gate };
-                crate::hud_relief::relief(painter, laid, edged.sign, &self.relief, &shown);
+                // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them.)
+                let room = Room { at: spot, ahead };
+                self.room = room;
+                let near = Near::of(place, chart, spot, (RADII[k] * core::f64::consts::SQRT_2 + 8.0, self.relief.share()));
+                self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate), &near, out));
+                let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate, landing: self.relief.landing(&room) };
+                crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
             }
             Mode::Space => {}
         }

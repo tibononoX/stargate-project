@@ -160,7 +160,7 @@ impl crate::flown::Flown {
             sea: under.sea(),
             sight: (!self.bare).then_some(&self.sight),
         };
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), &land, (&self.at, b, p.high));
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high));
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
@@ -191,6 +191,11 @@ impl crate::flown::Flown {
     /// At how many points of its relief in hover the land's height is read.
     pub fn hud_relief(&self) -> usize {
         self.hud.modes.relief.held()
+    }
+    /// What its relief shows standing (the tallest of each of its cells), and whether the jumper may set down where it is.
+    pub fn hud_landing(&self) -> (usize, Option<crate::hud_relief::Landing>) {
+        let r = &self.hud.modes.relief;
+        (r.kept(), r.landing(&self.hud.modes.room))
     }
 }
 

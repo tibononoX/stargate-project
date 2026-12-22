@@ -127,7 +127,50 @@ pictures by the gate on world 3000: 2.7 m up, a plate of 25 m, the gate on its l
 are read in 10 frames. Laid from its slots, the relief takes some 60 % of the edge's own time more (1,100 marks against 400); the longest frame hovering,
 the land read, 0.50 ms for the whole HUD, no longer than one in flight (0.40 to 0.52 ms), timed beside other sessions' work (the processor at 93 to 100 %).
 
+### Phase 3, what stands on it, in 3D
+
+The owner, 2026-12-22, on phase 3: "a much simplified and generic version of the trees shows on the hover hologram. It'll need to show future structures too
+so make it future proof, so it can seamlessly show what's around no matter what it is, and it needs to make it clearer if the jumper can land there or not.
+Also, the "icon" representing the ship on it, should be a simplified jumper cylinder shape, matching the actual size ratio regarding its surrounding". On
+the first pictures: "This is unreadable, make the trees plain not hollow, and make them actual 3d shapes like the jumper should, that hud hologram part
+shouldn't be flat 2d but a 3d simplified representation of what's directly below the jumper", with a terrain hologram for reference ("More in line with
+this, but with our own artstyle"). Built:
+
+- **Whatever stands, told one way** (`desk/src/hud_stands.rs`): each thing as its foot and one of three forms, a crown on a trunk (trees: their model's
+  leaves' box, its trunk), round (rocks, bushes, a fallen tree: their kind's ball), or a block turned so (what is built), with the word a landing is refused
+  by. Its sources are listed in `around` alone: the trees near, the big things lying, the gate and its DHD. A thing of a new kind (a building, a ruin) is
+  told there, and the hologram shows it and counts it.
+- **Read without a frame slowed**: of the tiles near alone, a quarter of them a frame, kept to those near by their cells on the planet's lattice (over a
+  face's edge, by their way); the tallest of each cell kept, on a grid half as fine as the heights' (some 100 on the block). The heights read as far as the
+  block's corners (13 cells round, 529 points, 32 a frame).
+- **The block** (`desk/src/hud_holo.rs`), as the reference: the land under the jumper cut out square, turned with its heading, seen in perspective from
+  behind and over it (26°), fixed to the glass on the beam out of the sill's middle notch. Its top the ground on a 16-cell grid, each face lit by its turn
+  (dark blue, too steep amber, the sea blue), its grid's lines bright cyan; its front wall gridded down to its floor, its floor's corners lit. Heights true
+  to its width, eased past 60 points. No contour lines (the owner's rule against wavy contour patterns).
+- **Solids** (`desk/src/hud_solids.rs`), lit, light cyan: a crown on a trunk (a cone when much taller than wide), a dome, a box; amber in the jumper's room.
+  The gate's ring, gold. The jumper, gold, a cylinder as long, wide and tall as it is (9.11 by 3.61 by 2.75 m), its section a rounded box, lower at its
+  nose, laid over all else so it is never hidden.
+- **Faces in order**: the pass draws a filled triangle as a mark of its own (`draw/src/hud.rs`, its marks now 8,192 at most); faces and lines are laid far
+  first, sorted each frame (`Kept`), a face turned away from the eye not at all, the grid's lines over the nearer of the faces beside them.
+- **Can it set down?** Its room: something over 0.4 m in it (what is hard within a metre of its outline; leaves within its outline, a crown over its roof
+  and half a metre not), ground over 15° or the sea refuses it. Its room drawn on the ground cyan or amber, and its word beside the beam: CLEAR TO LAND, or
+  NO LANDING and why (TREES, ROCKS, BUSHES, THE GATE, TOO STEEP, WATER); none until all is told.
+
+**Checked**: a tree, a rock, a block in its room refuse it, one beside it does not, nor a crown over its roof; the sea, a slope; the tallest of a cell kept;
+the block as the jumper heads; a face turned away not drawn, the far first; a solid of each form; the jumper as wide as a dome as wide, a quarter as wide on
+a block four times wider; pictures hovering low by the gate (clear to land at its own spot) and 31 m up; no memory asked hovering among trees; the
+hologram 0.3 ms a frame (its block 0.1, what stands 0.1, its sort 0.07). **Asked next** (the owner): the trees' own models in it, under a hologram's look
+(a pass of its own; see the risks). **By the owner**: in the window.
+
 ## Risks
+
+- **The trees' own models in the hologram** (the owner, 2026-12-22: "They should technically be already in memory ... the hud hologram would just need a
+  "mask" to make it look holographic ... or maybe each models should have a dedicated simplified model for holo display?"): not by the HUD's marks (a tree
+  at its middle level is thousands of corners; the marks are made one triangle each on the CPU, 8,192 at most). A pass of its own would: the block's camera
+  drawing the trees standing on it at their middle level (already on the card; the sun's near map draws them a second time already) and the block's ground,
+  into a small picture with its own depth (some 600 by 400, 2 MB), in a hologram's colours (lit by their turn, the leaves' cut-out kept), laid on the
+  glass by the HUD's pass. Some 0.3 to 0.6 ms of the card a frame (a guess: 120 trees at their middle level cost 1.34 ms full screen at 2560 by 1440),
+  less of the CPU than now; some 6 to 10 h. On a wide block (200 to 400 m) a tree is a few pixels: their pictures, or the simple solids, there.
 
 - The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
 - Letters stand upright on the screen, not laid slant on the glass: a little off where the glass is seen at a slant.

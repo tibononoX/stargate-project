@@ -1,7 +1,7 @@
 //! uses: hud
 
 // A mark's pixel: off the glass, none; a line's by how far it is from its middle (its core, its glow, its dark edge), a letter's by its cover and its edge
-// in the letters' picture; as bright as the HUD is now. Premultiplied, laid over the view.
+// in the letters' picture, a triangle's its colour; as bright as the HUD is now. Premultiplied, laid over the view.
 @fragment
 fn pixels(in: HudSeen) -> @location(0) vec4f {
   if (!onGlass_(in.plate)) {
@@ -22,10 +22,12 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     let glow = select(0.0, 0.45 * pow(clamp(1.0 - (d - m1.x) / m1.z, 0.0, 1.0), 2.0), m1.z > 0.0);
     cover = max(core, glow) * select(1.0, clamp(0.5 - past, 0.0, 1.0), soft);
     dark = clamp(m1.x + m1.y - d + 0.5, 0.0, 1.0) * select(1.0, clamp(m1.y + 0.5 - past, 0.0, 1.0), soft);
-  } else {
+  } else if (m3.x < 1.5) {
     let t = textureLoad(u_hudLetters, vec2i(in.local), 0);
     cover = t.r;
     dark = t.g;
+  } else {
+    cover = 1.0;
   }
   let a = cover * c.a;
   let under = (1.0 - a) * dark * m3.y;

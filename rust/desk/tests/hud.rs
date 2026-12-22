@@ -52,10 +52,11 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
         f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
     }
     let hover = pictured(card, pool, (f, s), "hover");
-    let (hovered, relief) = (f.hud_track().2, f.hud_relief());
+    let (hovered, relief, (kept, landing)) = (f.hud_track().2, f.hud_relief(), f.hud_landing());
     let b = f.ship.as_ref().unwrap().flying.ship;
-    println!("hovering {:.1} m up, its relief read at {relief} points", f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN));
+    println!("hovering {:.1} m up, its relief read at {relief} points, {kept} standing on it; landing {landing:?}", f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN));
     assert!(!b.flies && relief > 200, "in hover, its relief read: {relief} points");
+    assert!(landing.is_some(), "whether it may set down is known");
     // (Higher, still hovering: the plate wider, more of the land on it.)
     let mut k = 0;
     while k < 3000 && f.ship.as_ref().unwrap().high.is_none_or(|h| h < 30.0) {
@@ -66,12 +67,14 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
         f.step(&sat);
     }
     pictured(card, pool, (f, s), "hover-high");
+    let (kept, landing) = f.hud_landing();
     println!(
-        "hovering {:.1} m up after {k} beats, its relief read at {} points; the HUD laid in {:?}",
+        "hovering {:.1} m up after {k} beats, its relief read at {} points, {kept} standing on it, landing {landing:?}; the HUD laid in {:?}",
         f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN),
         f.hud_relief(),
         f.hud_track().2
     );
+    assert!(kept > 0, "what stands round shown from high");
     // (Down again where it was, for the flight as before.)
     let mut k = 0;
     while k < 3000 && f.ship.as_ref().unwrap().high.is_some_and(|h| h > 3.0) {

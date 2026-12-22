@@ -54,6 +54,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] The Rust game, world 3000 at -45.952,-43.094 by night: at some 1,480 km the whole night side's glow changes at once from brown to purple (`--pops=30 --at=...`, 144 parts by up to 400 of 255 going up) · *found by a helper's pop flight, 2026-12-22, not looked into*
 - [ ] The Rust game, over the gate's clearing at 9 to 32 m: 259 frames of pops, 2,598 parts (`--pops=30`), no pictures kept · *found by a helper's pop flight, 2026-12-22, not looked into*
 - [ ] The Rust game, world 3000 at -45.952,-43.094 from 75 km: one lake frozen on one side of a straight diagonal line and open on the other (lake ice by each piece's depth?) · *found by a helper's pop flight, 2026-12-22*
+- [ ] The Rust game asks for memory as one boards the jumper by the gate, 20 to 26 times (desk `memory` `a_beat_at_the_jumper_asks_for_no_memory`): each tree's trunk near whoever walks is a new list (`sim::met::round_solid`'s outline, by `Forest::trunks`, since bd7c8892) · *2026-12-22, seen by the jumper's HUD session*
 
 ## To confirm
 
