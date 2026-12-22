@@ -43,6 +43,11 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] The moon view drawn 113 of 255 apart from today's picture, nearly every pixel (planet-3000-3-moon-3, desk `whole`) · *2026-12-21*
 - [ ] The suns view drawn 48 of 255 apart from today's picture, every pixel (world 69 at 9 h, 900 m up, desk `whole`) · *2026-12-21*
 
+**The Rust game, found by reading** (by the Ascended Editor's research, 2026-12-22; not seen in play, not run)
+- [ ] Through the gate to another system's world (or one opened in place), the night sky stays the first world's: its stars carried over (desk/src/switching.rs:119-122), a seed's stars asked once (desk/src/made.rs:26, 74-81) · *2026-12-22, found by reading*
+- [ ] The shadows of what stands, switched off mid-run, would freeze: `Suns::give` returns when off and only ever writes `u_shaded` 1 (world/src/moment/suns.rs:125-134); latent while `--bare` is set at start alone · *2026-12-22, found by reading*
+- [ ] The star map's pointing hand never shows: egui's cursor (`set_cursor_icon`, ui/src/map/galaxy.rs:218, system.rs:312) is never read by the window · *2026-12-22, found by reading*
+
 ## To confirm
 
 Mended; the owner has yet to see them right in the game.
