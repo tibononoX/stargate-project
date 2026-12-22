@@ -2,7 +2,7 @@
 
 ## Job
 
-The tabs of the Ascended Editor where a family of what the game grows is tried and Saved, a thing at a time (its plan, [part 03](../../../docs/ascended-editor-plan/03-tabs.md) §3 and §4; phase A5 on): one frame for all of them, and each family's own part. Grass first, its things the grass maker's 20 forms.
+The tabs of the Ascended Editor where a family of what the game grows is tried and Saved, a thing at a time (its plan, [part 03](../../../docs/ascended-editor-plan/03-tabs.md) §3 and §4; phase A5 on): one frame for all of them, and each family's own part. Grass first, its things the grass maker's 20 forms; then the cacti (A6), shown first in the Nature Viewer ([the editor's page](the-ascended-editor.md)).
 **Not its job**: making what grows (the game's makers: [grass](grass.md), [a world's numbers](a-worlds-numbers.md) for what is saved over them); the Nature Viewer, a viewer where nothing is saved (W12, on [the editor's page](the-ascended-editor.md)).
 
 ## Owns
@@ -50,4 +50,4 @@ The world's grass made again and its pictures painted on the pool: 0.11 s on wor
 
 ## State
 
-A5 built (2026-12-22): the frame, Saved, the Grass tab, a Saved read again by a running copy and after a lost card, the rows in the Helpbook; `card_pictures` took its grasses as a value already. Left: the owner seeing a form Saved in its world.
+A5 built (2026-12-22): the frame, Saved, the Grass tab, a Saved read again by a running copy and after a lost card, the rows in the Helpbook; `card_pictures` took its grasses as a value already. Left: the owner seeing a form Saved in its world. A6 begun the same day: the Nature Viewer's column cacti; left, its low cacti stood (a door in `desk`), the Cacti tab with its rows and Saved (the makers' tables by value), both asked of the plant generator.

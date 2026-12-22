@@ -134,13 +134,15 @@ impl Shows {
 pub enum Side {
     Trees,
     Grass,
+    Cacti,
 }
 impl Side {
-    pub const ALL: [Side; 2] = [Side::Trees, Side::Grass];
+    pub const ALL: [Side; 3] = [Side::Trees, Side::Grass, Side::Cacti];
     pub fn name(self) -> &'static str {
         match self {
             Side::Trees => "Trees",
             Side::Grass => "Grass",
+            Side::Cacti => "Cacti",
         }
     }
 }
@@ -209,6 +211,8 @@ pub struct Trees {
     page: Side,
     grass: Option<crate::families::grass::Grasses>,
     grass_kept: Option<serde_json::Value>,
+    cacti: Option<crate::families::cacti::Cacti>,
+    cacti_kept: Option<serde_json::Value>,
 }
 
 impl Trees {
@@ -380,13 +384,16 @@ impl Tab for Trees {
             page: Side::ALL.into_iter().find(|p| kept.and_then(|v| v.get("page")?.as_str()) == Some(p.name())).unwrap_or(Side::Trees),
             grass: None,
             grass_kept: kept.and_then(|v| v.get("grass")).cloned(),
+            cacti: None,
+            cacti_kept: kept.and_then(|v| v.get("cacti")).cloned(),
         }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
         let grass = self.grass.as_ref().map(crate::families::grass::Grasses::kept).or_else(|| self.grass_kept.clone());
+        let cacti = self.cacti.as_ref().map(crate::families::cacti::Cacti::kept).or_else(|| self.cacti_kept.clone());
         Some(
-            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "page": self.page.name(), "grass": grass, "reach": self.reach, "level": self.level, "open": self.open }),
+            serde_json::json!({ "species": self.species, "age": self.age, "tree": self.tree, "shows": self.shows.name(), "around": self.around, "grown": [self.grown.trees, self.grown.grass, self.grown.things], "patch": self.patch, "biome": self.biome, "place": self.place, "page": self.page.name(), "grass": grass, "cacti": cacti, "reach": self.reach, "level": self.level, "open": self.open }),
         )
     }
 
@@ -449,8 +456,10 @@ impl Trees {
                 view.stood.stand(&[]);
                 view.stood.clear_round(0.0);
             }
-            if self.page == Side::Trees {
-                self.moved();
+            match (self.page, &mut self.cacti) {
+                (Side::Trees, _) => self.moved(),
+                (Side::Cacti, Some(c)) => c.moved(),
+                _ => {}
             }
         }
         if host.views.shown != crate::views::Shown::Nature {
@@ -460,8 +469,13 @@ impl Trees {
                 }
             });
         }
+        if self.page == Side::Cacti {
+            let kept = self.cacti_kept.take();
+            let cacti = self.cacti.get_or_insert_with(|| crate::families::cacti::Cacti::opened(host, kept.as_ref()));
+            cacti.ui(ui, host, &Trees::HELP);
+        }
         if self.page != Side::Grass {
-            return false;
+            return self.page == Side::Cacti;
         }
         let kept = self.grass_kept.take();
         let grass = self.grass.get_or_insert_with(|| crate::families::grass::Grasses::opened(host, kept.as_ref()));

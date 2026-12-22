@@ -47,7 +47,7 @@ pub const HELP: Page = Page {
             name: "Measured",
             does: "From the tree grown: how high, its trunk at its foot, the tries its check took, its triangles in full and at the middle level, the time to grow it.",
         },
-        Part { name: "Page", does: "Its trees or its grass: what the viewer shows and tries, in the same view." },
+        Part { name: "Page", does: "Its trees, its grass or its cacti: what the viewer shows and tries, in the same view." },
         Part {
             name: "Patch size",
             does: "How much of the world round the spot its view draws, by how wide it is across: past it, and where its sky would be, a plain backdrop, as the web's tree maker has it; or the whole world, to its horizon.",
@@ -68,6 +68,18 @@ pub const HELP: Page = Page {
         Part {
             name: "Grass: its numbers",
             does: "Its numbers tried within the ranges every kind is drawn in, or another seed of it: painted and shown in the view at once, never saved; amber while tried.",
+        },
+        Part {
+            name: "Cacti: the form",
+            does: "One of the five column cacti (saguaro, cardon, organ pipe, tree cactus, woolly column), grown on the world as it grows its own: on its column's place, its seed and its gravity. The world's own form, where it has one, is its own species.",
+        },
+        Part {
+            name: "Cacti: shown",
+            does: "One cactus, its seven ages or twelve of its form, in rows 60 m south of the gate, the world's own trees and things cleared 30 m round them; in the world's light.",
+        },
+        Part {
+            name: "Cacti: low ones",
+            does: "The world's own low cacti (barrel, globes, cholla, prickly pear pads, four at most), on a world with the cacti's form and a desert warm enough for them: their size and parts.",
         },
     ],
     keys: &[
