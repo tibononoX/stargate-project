@@ -826,7 +826,8 @@ function Get-Options($row) {
     $last = $null
     foreach ($line in ($Matches[1] -replace '\\"', '"' -split "`r?`n" | Select-Object -Skip 1)) {
         if ($line -match '^\s{2}(--\S.*?)\s{2,}(\S.*)$') {
-            $names = @($Matches[1] -split ',\s*' | Where-Object { $_ -like '--*' })
+            # (Names part at a comma and a space: a value's own commas have none, --gate=0.1,0.9,0.2,4.7.)
+            $names = @($Matches[1] -split ',\s+' | Where-Object { $_ -like '--*' })
             $words = @($Matches[2] -split ';\s*')
             $last = @()
             for ($k = 0; $k -lt $names.Count; $k++) {
@@ -855,8 +856,64 @@ function Switch-Told($o) {
     else { $words += $o.Shown; $script:added = $o }
     $options.Text = $words -join ' '
 }
+# Its value in the box: none when it is not there, '' when it is there bare.
+function Get-ToldValue([string]$flag) {
+    foreach ($w in @($options.Text -split '\s+')) {
+        if ($w -eq $flag) { return '' }
+        if ($w.StartsWith("$flag=")) { return $w.Substring($flag.Length + 1) }
+    }
+    return $null
+}
+# Put in with that value, where it was or at the end; an empty value takes it out. (No spaces: the box is cut at them.)
+function Set-ToldValue($o, [string]$value) {
+    $value = $value -replace '\s', ''
+    $words = New-Object System.Collections.Generic.List[string]
+    $put = $false
+    foreach ($w in @($options.Text -split '\s+' | Where-Object { $_ })) {
+        if ($w -eq $o.Flag -or $w.StartsWith("$($o.Flag)=")) { if ($value -and -not $put) { $words.Add("$($o.Flag)=$value") }; $put = $true }
+        else { $words.Add($w) }
+    }
+    if ($value -and -not $put) { $words.Add("$($o.Flag)=$value") }
+    $options.Text = $words -join ' '
+    $script:added = $null
+}
 
-# A list of them, of the chosen row's build: a click puts one in the options or takes it out; its value is then chosen in the box, to be typed over.
+# A row of the list shown as the box now has it: the value it holds (the help's, faint, when it is not in it).
+function Update-Told($l, [int]$i) {
+    $o = $l.Rows[$i].Tag
+    if ($o.Value -and -not $o.Given) {
+        $v = Get-ToldValue $o.Flag
+        $cell = $l.Rows[$i].Cells['Value']
+        $cell.Value = $(if ($v) { $v } else { $o.Value })
+        $cell.Style.ForeColor = $(if ($null -ne $v) { $C.Text } else { $C.Second })
+    }
+    $l.InvalidateRow($i)
+}
+
+# A value changed in place: a box of ours over its cell. Enter keeps it, Esc leaves it as it was, a click elsewhere keeps it if it was changed.
+function Start-ToldEdit($l, [int]$i) {
+    $o = $l.Rows[$i].Tag
+    if ($o.Given -or -not $o.Value) { return }
+    $l.CurrentCell = $l.Rows[$i].Cells['Option']
+    $r = $l.GetCellDisplayRectangle($l.Columns['Value'].Index, $i, $false)
+    $box = $script:editBox
+    $box.Bounds = New-Object Drawing.Rectangle(($r.Left + 2), ($r.Top + [int](($r.Height - 30) / 2)), ($r.Width - 10), 30)
+    $v = Get-ToldValue $o.Flag
+    $script:edit.Text = $(if ($v) { $v } else { $o.Value })
+    $script:editAt = $i; $script:editWas = $script:edit.Text; $script:editing = $true
+    $box.Visible = $true; $box.BringToFront()
+    $null = $script:edit.Focus(); $script:edit.SelectAll()
+}
+function Stop-ToldEdit($l, [bool]$keep) {
+    if (-not $script:editing) { return }
+    $script:editing = $false
+    $script:editBox.Visible = $false
+    if ($keep -or $script:edit.Text -ne $script:editWas) { Set-ToldValue $l.Rows[$script:editAt].Tag $script:edit.Text }
+    Update-Told $l $script:editAt
+    $null = $l.FindForm().Controls[2].Controls[3].Controls[0].Controls[0].Focus()
+}
+
+# A list of them, of the chosen row's build: a click puts one in the options or takes it out, a click on its value changes it there; one with no value, a switch.
 function Show-Options {
     $row = if ($grid.CurrentRow -and $script:rows.Count) { $script:rows[$grid.CurrentRow.Index] } else { $null }
     $all = @(Get-Options $row)
@@ -899,7 +956,7 @@ function Show-Options {
     Set-GridLook $list
     $list.AutoSizeRowsMode = 'AllCells'
     $list.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 7, 8, 7)
-    foreach ($col in @(@('On', '', 34), @('Option', 'OPTION', 260), @('What', 'WHAT IT DOES', 400))) {
+    foreach ($col in @(@('On', '', 34), @('Option', 'OPTION', 190), @('Value', 'VALUE', 210), @('What', 'WHAT IT DOES', 400))) {
         $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
         $column.Name = $col[0]; $column.HeaderText = $col[1]; $column.Width = $col[2]; $column.SortMode = 'NotSortable'
         $null = $list.Columns.Add($column)
@@ -907,29 +964,73 @@ function Show-Options {
     $list.Columns['What'].AutoSizeMode = 'Fill'
     $list.Columns['Option'].DefaultCellStyle.ForeColor = $C.Cyan
     $list.Columns['What'].DefaultCellStyle.ForeColor = $C.Second
+    $list.Columns['Value'].DefaultCellStyle.ForeColor = $C.Second
     foreach ($o in $all) {
-        $n = $list.Rows.Add('', $o.Shown, $(if ($o.Given) { $o.What + '  (given at each start already)' } else { $o.What }))
+        $n = $list.Rows.Add('', $o.Flag, $o.Value, $(if ($o.Given) { $o.What + '  (given at each start already)' } else { $o.What }))
         $list.Rows[$n].Tag = $o
         if ($o.Given) { $list.Rows[$n].Cells['Option'].Style.ForeColor = $C.Second }
+        Update-Told $list $n
     }
-    # (Its square: filled when it is in the options; none for those given already.)
+    # (Its square: filled when it is in the options; none for those given already. An option with no value: a switch, false or true.)
+    $script:smallFont = New-Font $read 8.5 'Bold'
     $list.Add_CellPainting({
             param($s, $e)
-            if ($e.RowIndex -lt 0 -or $s.Columns[$e.ColumnIndex].Name -ne 'On') { return }
-            $e.PaintBackground($e.CellBounds, $true)
+            if ($e.RowIndex -lt 0) { return }
+            $name = $s.Columns[$e.ColumnIndex].Name
             $o = $s.Rows[$e.RowIndex].Tag
-            if (-not $o.Given) {
-                $x = $e.CellBounds.Left + 11; $y = $e.CellBounds.Top + 13
-                $e.Graphics.DrawRectangle((New-Object Drawing.Pen($C.Frame)), $x, $y, 11, 11)
-                if (Test-Told $o.Flag) { $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Cyan)), $x + 3, $y + 3, 6, 6) }
+            if ($name -eq 'On') {
+                $e.PaintBackground($e.CellBounds, $true)
+                if (-not $o.Given) {
+                    $x = $e.CellBounds.Left + 11; $y = $e.CellBounds.Top + [int](($e.CellBounds.Height - 12) / 2)
+                    $e.Graphics.DrawRectangle((New-Object Drawing.Pen($C.Frame)), $x, $y, 11, 11)
+                    if (Test-Told $o.Flag) { $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Cyan)), $x + 3, $y + 3, 6, 6) }
+                }
+                $e.Handled = $true
+            } elseif ($name -eq 'Value' -and -not $o.Value) {
+                $e.PaintBackground($e.CellBounds, $true)
+                if (-not $o.Given) {
+                    $on = Test-Told $o.Flag
+                    $y = $e.CellBounds.Top + [int](($e.CellBounds.Height - 22) / 2)
+                    $x = $e.CellBounds.Left + 4
+                    foreach ($half in @(@('false', -not $on), @('true', $on))) {
+                        $r = New-Object Drawing.Rectangle($x, $y, 56, 22)
+                        if ($half[1]) {
+                            $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Cyan)), $r)
+                            [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $half[0], $script:smallFont, $r, $C.Ground, 'HorizontalCenter, VerticalCenter')
+                        } else {
+                            $e.Graphics.DrawRectangle((New-Object Drawing.Pen($C.Frame)), $x, $y, 55, 21)
+                            [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $half[0], $script:smallFont, $r, $C.Second, 'HorizontalCenter, VerticalCenter')
+                        }
+                        $x += 56
+                    }
+                }
+                $e.Handled = $true
             }
-            $e.Handled = $true
         })
-    $list.Add_CellClick({ param($s, $e) if ($e.RowIndex -ge 0) { Switch-Told $s.Rows[$e.RowIndex].Tag; $s.InvalidateRow($e.RowIndex) } })
+    # (A click on a value changes it; on a switch, or anywhere else on the row, puts the option in or takes it out.)
+    $list.Add_CellClick({
+            param($s, $e)
+            if ($e.RowIndex -lt 0) { return }
+            $o = $s.Rows[$e.RowIndex].Tag
+            if ($s.Columns[$e.ColumnIndex].Name -eq 'Value' -and $o.Value) { Start-ToldEdit $s $e.RowIndex; return }
+            Switch-Told $o; Update-Told $s $e.RowIndex
+        })
+    # (The box a value is changed in: as the options' own.)
+    $script:editBox = New-Object Windows.Forms.Panel
+    $script:editBox.BackColor = $C.Cyan; $script:editBox.Padding = New-Object Windows.Forms.Padding(1); $script:editBox.Visible = $false
+    $editIn = New-Object Windows.Forms.Panel
+    $editIn.BackColor = $C.Glass; $editIn.Dock = 'Fill'; $editIn.Padding = New-Object Windows.Forms.Padding(7, 5, 7, 0)
+    $script:edit = New-Object Windows.Forms.TextBox
+    $script:edit.BackColor = $C.Glass; $script:edit.ForeColor = $C.Text; $script:edit.BorderStyle = 'None'; $script:edit.Dock = 'Fill'
+    $editIn.Controls.Add($script:edit); $script:editBox.Controls.Add($editIn)
+    $list.Controls.Add($script:editBox)
+    $script:editing = $false
+    $script:edit.Add_LostFocus({ Stop-ToldEdit $this.FindForm().Controls['list'] $false })
     $list.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and -not $s.Rows[$e.RowIndex].Tag.Given) { $s.Cursor = 'Hand' } else { $s.Cursor = 'Default' } })
     # (No scroll bar of Windows': the wheel moves the rows, as in the builds' list.)
     $list.Add_MouseWheel({
             param($s, $e)
+            Stop-ToldEdit $s $false
             $i = $s.FirstDisplayedScrollingRowIndex
             if ($i -lt 0) { return }
             $next = if ($e.Delta -lt 0) { $s.Rows.GetNextRow($i, 'Visible') } else { $s.Rows.GetPreviousRow($i, 'Visible') }
@@ -938,6 +1039,7 @@ function Show-Options {
     $find.Add_TextChanged({
             $t = $this.Text.Trim()
             $l = $this.FindForm().Controls['list']
+            Stop-ToldEdit $l $false
             $l.CurrentCell = $null
             foreach ($r in $l.Rows) { $r.Visible = (-not $t) -or $r.Tag.Shown.IndexOf($t, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or $r.Tag.What.IndexOf($t, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
             $first = $l.Rows.GetFirstRow('Visible')
@@ -951,7 +1053,7 @@ function Show-Options {
     $done.Size = New-Object Drawing.Size(120, 32); $done.Anchor = 'Bottom,Right'
     $keys = New-Object Windows.Forms.FlowLayoutPanel
     $keys.AutoSize = $true; $keys.WrapContents = $false; $keys.Location = New-Object Drawing.Point(0, 18)
-    foreach ($pair in @(@('Click', 'put in or take out'), @('Enter', 'the one chosen'), @('Esc', 'done'))) {
+    foreach ($pair in @(@('Click', 'put in or take out'), @('Click its value', 'change it'), @('Enter', 'change the one chosen'), @('Del', 'take it out'), @('Esc', 'done'))) {
         $k = New-Object Windows.Forms.Label
         $k.Text = $pair[0]; $k.BackColor = $C.Cyan; $k.ForeColor = $C.Ground; $k.AutoSize = $true; $k.Padding = New-Object Windows.Forms.Padding(5, 1, 5, 1)
         $k.Margin = New-Object Windows.Forms.Padding(0, 0, 5, 0); $k.Font = New-Font $read 9 'Bold'
@@ -962,22 +1064,39 @@ function Show-Options {
     $foot.Controls.AddRange(@($keys, $done))
     $foot.Add_Resize({ $b = $this.Controls[1]; $b.Location = New-Object Drawing.Point(($this.ClientSize.Width - $b.Width), 12) })
     $d.Controls.AddRange(@($list, $foot, $head))
-    # (The words typed go to Find; the arrows move in the list; Enter puts the chosen one in or takes it out.)
+    # (The words typed go to Find; the arrows move in the list; Enter changes the chosen one's value, or flips its switch; Del takes it out.
+    # A value being changed: Enter keeps it, Esc leaves it.)
     $d.Add_KeyDown({
             param($s, $e)
             $l = $s.Controls['list']
+            if ($script:editing) {
+                if ($e.KeyCode -in 'Enter', 'Escape') { Stop-ToldEdit $l ($e.KeyCode -eq 'Enter'); $e.Handled = $true; $e.SuppressKeyPress = $true }
+                elseif ($e.KeyCode -in 'Up', 'Down') { Stop-ToldEdit $l $false }
+                else { return }
+            }
+            if ($e.Handled) { return }
             if ($e.KeyCode -eq 'Escape') { $s.Close(); $e.Handled = $true }
+            elseif ($e.KeyCode -eq 'Delete' -and $l.CurrentRow -and -not $s.Controls[2].Controls[3].Controls[0].Controls[0].Text) {
+                $o = $l.CurrentRow.Tag
+                if ((Test-Told $o.Flag) -and -not $o.Given) { Switch-Told $o; Update-Told $l $l.CurrentRow.Index }
+                $e.Handled = $true
+            }
             elseif ($e.KeyCode -in 'Up', 'Down' -and $l.CurrentRow) {
                 $i = $l.CurrentRow.Index
                 $next = if ($e.KeyCode -eq 'Down') { $l.Rows.GetNextRow($i, 'Visible') } else { $l.Rows.GetPreviousRow($i, 'Visible') }
                 if ($next -ge 0) { $l.CurrentCell = $l.Rows[$next].Cells['Option'] }
                 $e.Handled = $true
-            } elseif ($e.KeyCode -eq 'Enter' -and $l.CurrentRow) { Switch-Told $l.CurrentRow.Tag; $l.InvalidateRow($l.CurrentRow.Index); $e.Handled = $true; $e.SuppressKeyPress = $true }
+            } elseif ($e.KeyCode -eq 'Enter' -and $l.CurrentRow) {
+                $o = $l.CurrentRow.Tag
+                if ($o.Value) { Start-ToldEdit $l $l.CurrentRow.Index } else { Switch-Told $o; Update-Told $l $l.CurrentRow.Index }
+                $e.Handled = $true; $e.SuppressKeyPress = $true
+            }
         })
     $d.Add_Shown({ $this.Controls[2].Controls[3].Controls[0].Controls[0].Focus() })
     $null = $d.ShowDialog($form)
     $d.Dispose()
-    # (The value of the last one put in, chosen in the box: typed over at once.)
+    $script:editing = $false
+    # (The value of the last one put in by its square, its help's, chosen in the box: typed over at once.)
     $o = $script:added
     if ($o -and $o.Value) {
         $at = $options.Text.LastIndexOf($o.Shown)
