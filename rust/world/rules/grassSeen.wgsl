@@ -13,38 +13,48 @@ fn grassSeenOf(kind: i32, up: f32) -> vec2f {
 }
 
 // What a cover's grass is seen as: its slots' kinds by their shares at this summer (as its tufts pick them, their patches taken as their mean;
-// past every slot's summers its slot of the largest share), less its open ground's own; and its straw, by how much of it is seen.
+// past every slot's summers its slot of the largest share), less its open ground's own; and its straw, by how much of it is seen. A kind's rows
+// read only where its slot's summers hold this one (its slots are one after another from the first: none past an empty one).
 struct GrassSeen {
   by: vec2f,
   straw: vec3f,
+}
+fn kindGrassSeen(kind: i32, up: f32) -> GrassSeen {
+  let seen: vec2f = grassSeenOf(kind, up);
+  return GrassSeen(seen, seen.y * world_.grassKinds_[kind * 8 + 3].xyz);
 }
 fn coverGrassSeen(cover: i32, up: f32, summer: f32) -> GrassSeen {
   var by: vec2f = vec2f(0.0);
   var straw: vec3f = vec3f(0.0);
   var all: f32 = 0.0;
   var most: f32 = 0.0;
-  var best: GrassSeen = GrassSeen(vec2f(0.0), vec3f(0.0));
+  var best: i32 = -1;
   for (var s: i32 = 0; s < 4; s++) {
     let slot: vec4f = world_.grassSlots_[cover * 4 + s];
     if (slot.x < 0.5) {
-      continue;
+      break;
     }
     let kind: i32 = i32(slot.x + 0.5) - 1;
-    let seen: vec2f = grassSeenOf(kind, up);
-    let hue: vec3f = world_.grassKinds_[kind * 8 + 3].xyz;
-    let w: f32 = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, summer) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, summer));
-    by += w * seen;
-    straw += w * seen.y * hue;
-    all += w;
     if (slot.y > most) {
       most = slot.y;
-      best = GrassSeen(seen - vec2f(1.0, 0.0), seen.y * hue);
+      best = kind;
+    }
+    let w: f32 = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, summer) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, summer));
+    if (w > 0.0) {
+      let k: GrassSeen = kindGrassSeen(kind, up);
+      by += w * k.by;
+      straw += w * k.straw;
+      all += w;
     }
   }
-  if (all <= 0.0) {
-    return best;
+  if (all > 0.0) {
+    return GrassSeen(by / all - vec2f(1.0, 0.0), straw / all);
   }
-  return GrassSeen(by / all - vec2f(1.0, 0.0), straw / all);
+  if (best < 0) {
+    return GrassSeen(vec2f(0.0), vec3f(0.0));
+  }
+  let k: GrassSeen = kindGrassSeen(best, up);
+  return GrassSeen(k.by - vec2f(1.0, 0.0), k.straw);
 }
 
 // The grass seen so far, `g`, and a cover's, as much as there is of it (`share`).

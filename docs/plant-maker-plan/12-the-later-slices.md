@@ -166,16 +166,20 @@ each): to be aligned with the rework by its session.
 
 ## Where every slice is timed
 
-Written in slice 0 (2026-12-22), the same flags before and after each slice, with part 08's `-Fresh ... --clear --full
---who="Plant generator, timing"`; the eye where `--walk` puts it, turned as it starts. The places: the middle of a stretch of the cover where the
-map's cells round it are all of it (5 × 5), found on the Rust's own map; the hilly one its roughest such cell of woods.
+Written in slice 0 (2026-12-22), mended in slice 1 the same day: the same flags before and after each slice, with part 08's `-Fresh ... --clear
+--who="Plant generator, timing"`, each run alone. **The eye flown, not walked**: on foot from the start the player falls through the land before
+its ground there has come and is drawn from under it (docs/BUGS.md); flown, it is held at eye height over the ground once it is there, so each
+place is flown at `-9999` m (`--from=<east>,<south>,-9999,<left>,6`: 1.7 m over it, 6° down). **Check before reading**: the window's title says
+how high the eye is (`1.7 m up`) and its size (`2560 x 1440`); `--full` is undone by the saved settings as the window opens (docs/BUGS.md), F11
+does it. The places: the middle of a stretch of a cover whose cells round it are all of it (5 × 5), found on the Rust's own map, at an hour of
+daylight there; slice 0's woods (snow in December) and walked places are dropped.
 
 | Place | Flags |
 |---|---|
-| World 3000 by the gate: a meadow | `--world=3000 --walk --now=1765000000000 --hour=14` |
-| World 3000, hilly woods (448 m up, 797 m between the cells round it) | `--world=3000 --at=-42.404,61.805 --walk --now=1765000000000 --hour=14` |
-| A savanna, world 12 (314 m up) | `--world=12 --at=37.961,33.730 --walk --now=1765000000000 --hour=14` |
-| A steppe, world 66 (1,298 m up) | `--world=66 --at=-44.047,72.469 --walk --now=1765000000000 --hour=14` |
+| World 3000 by the gate: a forest floor, no grass (the other passes, the far land) | `--world=3000 --from=0,12,-9999,0,6 --now=1765000000000 --hour=14` |
+| A savanna, world 3000: dense green bunches | `--world=3000 --at=6.403,-38.142 --from=0,0,-9999,0,6 --now=1765000000000 --hour=19` |
+| A savanna, world 12: sparse dry bunches, evening | `--world=12 --at=37.961,33.730 --from=0,0,-9999,0,6 --now=1765000000000 --hour=2` |
+| A steppe, world 66: stony where one stands, its grassy hills far off | `--world=66 --at=-44.047,72.469 --from=0,0,-9999,0,6 --now=1765000000000 --hour=14` |
 
 With `--suns-timed` the sun's maps are drawn every beat and F8 tells their last drawing's card times beside the frame's.
 
@@ -184,4 +188,5 @@ With `--suns-timed` the sun's maps are drawn every beat and F8 tells their last 
 Nothing built. Written 2026-12-21; bushes, small plants and climbers added on 2026-12-22 (parts 09 to 11), mended against the code, then
 rewritten the same day for the owner's full rework: each family made anew and replacing today's whole, by modules of our own; slice 0 down to the
 sun's maps' flag and the places; the questions the rework answers closed. The owner's OK and answers the same day; slice 0 built (the flag,
-its card times, the places above).
+its card times, the places above). Slice 1, the grass, built the same day (rust/docs/systems/grass.md): timed at the places above, mended
+that day after slice 0's walked eyes were found under the ground; waiting for the owner's OK before slice 2.

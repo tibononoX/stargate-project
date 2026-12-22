@@ -122,9 +122,10 @@ can (fewer cards' layers on most worlds, middle levels). The owner may set other
    is timing, wait till it is closed; the card idle (`nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader`). Nothing saved while it
    runs: the runner rebuilds and restarts on a save.
 2. From `rust/`: `.\tools\dev.ps1 -Fresh <the place's flags> --clear --full --who="Plant generator, timing"` (`-Fresh`: each start as told,
-   never resumed, `tools/dev.ps1` l.64).
+   never resumed, `tools/dev.ps1` l.64). **Read nothing before the window's title says the eye is on the ground (`1.7 m up`) at full size
+   (`2560 x 1440`)**: `--full` is undone as the window opens (F11 does it), and one walked from the start may fall under the land (part 12).
 3. **A place is whole flags**, written in slice 0 and kept for every slice after: `--world=<seed>`; `--at=<lat>,<lon>` or
-   `--from=<e>,<s>,<up>,<left>,<down>` (m from the gate; turns, degrees); `--walk` or not; `--now=<ms>` (held: the same day, season and snow)
+   `--from=<e>,<s>,-9999,<left>,<down>` (m from the gate; turns, degrees; flown at eye height over the ground, never `--walk`); `--now=<ms>` (held: the same day, season and snow)
    and `--hour=<h>`. The four places, written in slice 0: part 12, "Where every slice is timed" (b9d73259's hilly view was never
    written as flags: another in its place). A slice's own places are written in its commit.
 4. At each place, still, once the land has come: **F8** tells the last 20 ms and the card's times of the frame it answered for
