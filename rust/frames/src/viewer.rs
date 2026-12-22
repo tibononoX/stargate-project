@@ -1,13 +1,13 @@
 //! One frame large, over the tiles: stepped a frame or a second at a time, or to the tile before or after; chosen, saved, its time copied.
 //! The frames round it are decoded at the view's size as it opens (a few behind, more ahead, as many as its share of the tool's budget
-//! holds), so a step is shown at once. Its keys read only while the tool has them; hinted from its help page's (`page::HELP`).
+//! holds), so a step is shown at once. Its keys read only while the tool has them; hinted from its help page's (`page::VIEW_KEYS`; the tiles' too, `tile_hints`).
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use egui::{Align2, Color32, Key, Painter, Rect, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use crate::decode::{Picture, Run};
-use crate::page::HELP;
+use crate::page::{TILE_KEYS, VIEW_KEYS};
 use crate::probe::Video;
 use crate::spacing::{Tiles, time_written};
 
@@ -175,15 +175,31 @@ pub fn view(ui: &mut Ui, r: Rect, view: &mut View, video: &Video, tiles: &Tiles,
             });
         }
     });
+    draw_hints(ui.painter(), r, &hints, &rows);
+    asked
+}
+
+/// The hints laid in `rows`, from the bottom right corner of `r`.
+fn draw_hints(p: &Painter, r: Rect, hints: &[(&str, &str, String)], rows: &[Vec<usize>]) {
     for (i, row) in rows.iter().enumerate() {
         let mut x = r.right() - UNIT;
         let y = r.bottom() - HINT_ROW / 2.0 - i as f32 * HINT_ROW;
         for &k in row {
             let (verb, key, does) = &hints[k];
-            x = look::hinted(ui.painter(), pos2(x, y), verb, key, does, HINT) - 1.2 * UNIT;
+            x = look::hinted(p, pos2(x, y), verb, key, does, HINT) - 1.2 * UNIT;
         }
     }
-    asked
+}
+
+/// The tiles' keys hinted in the bottom right of `r` (the owner, 2026-12-22: "Put the keys in the bottom-right hints"), as many rows as
+/// its width asks; what is left above them.
+pub fn tile_hints(ui: &Ui, r: Rect) -> Rect {
+    let hints: Vec<_> = TILE_KEYS.iter().rev().map(|k| (k.verb.word(), k.key, k.does.to_string())).collect();
+    let rows = laid(ui.painter(), &hints, r.width() - 2.0 * UNIT);
+    let h = (rows.len() as f32 * HINT_ROW).min(r.height() / 2.0);
+    let under = Rect::from_min_max(pos2(r.left(), r.bottom() - h), r.max);
+    draw_hints(&ui.painter().with_clip_rect(under.intersect(ui.clip_rect())), under, &hints, &rows);
+    Rect::from_min_max(r.min, pos2(r.right(), under.top()))
 }
 
 /// The lines the bar takes under `ONE_LINE`: its words', then its buttons'.
@@ -267,14 +283,13 @@ fn keys(ui: &Ui, view: &mut View, video: &Video, tiles: &Tiles) -> Option<Asked>
 
 /// The keys hinted, from the help page's, right to left: (the verb, the key, what it does); F's words the tags it gives.
 pub fn hinted(tags: &[String]) -> Vec<(&'static str, &'static str, String)> {
-    HELP.keys
+    VIEW_KEYS
         .iter()
         .rev()
         .map(|k| {
             let does = match k.key {
                 "F" if tags.is_empty() => "keep, no tag".to_string(),
                 "F" => format!("tag {}", tags.join(", ")),
-                "Esc" => "the tiles".to_string(),
                 _ => k.does.to_string(),
             };
             (k.verb.word(), k.key, does)

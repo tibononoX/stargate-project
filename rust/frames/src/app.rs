@@ -17,8 +17,9 @@ use crate::grid::{self, Clicked, Kept};
 use crate::probe::{Tools, Video, probe};
 use crate::resources::{self, Shelf};
 use crate::scan::Scan;
+use crate::select::Clicks;
 use crate::settings::{self, Keeping, Settings, Started};
-use crate::spacing::{Rate, Score, Spacing, THRESHOLD, Tiles, cuts_of, run_of, times_text};
+use crate::spacing::{Rate, Score, Spacing, THRESHOLD, Tiles, cuts_of, times_text};
 use crate::transfer;
 use crate::viewer::{self, Asked, View};
 use crate::{Msg, Sent, outside, side};
@@ -78,10 +79,8 @@ pub struct FrameTiles {
     pub(crate) kept: Kept,
     view: Option<View>,
     pub(crate) chosen: BTreeSet<u64>,
-    /// The tile last chosen or opened: Shift+click chooses from it.
-    anchor: Option<u64>,
-    /// The tile a click last chose or let go: a double click there undoes it.
-    toggled: Option<u64>,
+    /// Where a run of tiles starts, what a double click undoes (`select`).
+    clicks: Clicks<u64>,
     pub(crate) folder: Option<PathBuf>,
     /// The show's resources: their tags, those picked, what is typed.
     pub(crate) shelf: Shelf,
@@ -142,8 +141,7 @@ impl FrameTiles {
             kept: Kept::default(),
             view: None,
             chosen: BTreeSet::new(),
-            anchor: None,
-            toggled: None,
+            clicks: Clicks::default(),
             folder: None,
             shelf: Shelf::new(PathBuf::new()),
             seen: Seen::Video,
@@ -183,8 +181,8 @@ impl FrameTiles {
         }
         self.decoder = None;
         self.scan = None;
-        (self.video, self.problem, self.scanned, self.view, self.focus, self.focused, self.rate_picked, self.anchor, self.last_frame) =
-            (None, None, None, None, None, None, None, None, None);
+        (self.video, self.problem, self.scanned, self.view, self.focus, self.focused, self.rate_picked, self.last_frame) = (None, None, None, None, None, None, None, None);
+        self.clicks.reset();
         self.keeping.resume = None;
         self.scores.clear();
         self.chosen.clear();
@@ -565,20 +563,9 @@ impl FrameTiles {
             if keyed && escaped(ui) {
                 g.chosen.clear();
             }
-            match g.ui(ui, r, self.tile, &self.shelf) {
-                Some(gallery::Clicked::Choose(f)) => {
-                    if !g.chosen.remove(&f) {
-                        g.chosen.insert(f);
-                    }
-                }
-                // (A double click's first click chose it: let go again.)
-                Some(gallery::Clicked::Open(f)) => {
-                    if !g.chosen.remove(&f) {
-                        g.chosen.insert(f.clone());
-                    }
-                    g.open(&f);
-                }
-                None => {}
+            let r = viewer::tile_hints(ui, r);
+            if let Some(f) = g.ui(ui, r, self.tile, &self.shelf) {
+                g.open(&f);
             }
             return;
         }
@@ -605,7 +592,7 @@ impl FrameTiles {
                 }
                 Some(Asked::Choose(f)) => {
                     toggle(&mut self.chosen, f);
-                    self.anchor = Some(tiles.from(f + 1).saturating_sub(1));
+                    self.clicks.at(tiles.from(f + 1).saturating_sub(1));
                 }
                 Some(Asked::Save(f)) => self.save(vec![f]),
                 Some(Asked::Tag(f)) => self.tag_frames(vec![f]),
@@ -613,29 +600,20 @@ impl FrameTiles {
                 None => {}
             }
         } else {
+            let r = viewer::tile_hints(ui, r);
             let (clicked, wanted) = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
             runs.extend(wanted);
             if keyed && escaped(ui) {
                 self.chosen.clear();
             }
             match clicked {
+                // (Its first click chose it, or let it go: undone.)
                 Some(Clicked::Open(i)) => {
-                    // (Its first click chose it, or let it go: undone.)
-                    if self.toggled == Some(i) {
-                        toggle(&mut self.chosen, tiles.frame_of(i));
-                    }
+                    self.clicks.opened(&mut self.chosen, i);
                     self.view = Some(View::new(tiles.frame_of(i), shares(self.budget).1));
-                    (self.anchor, self.toggled, self.last_frame) = (Some(i), None, Some(tiles.frame_of(i)));
+                    self.last_frame = Some(tiles.frame_of(i));
                 }
-                Some(Clicked::Choose(i, f)) => {
-                    toggle(&mut self.chosen, f);
-                    (self.anchor, self.toggled) = (Some(i), Some(i));
-                }
-                Some(Clicked::Range(i)) => {
-                    let from = self.anchor.unwrap_or(i);
-                    self.chosen.extend(run_of(from, i).map(|k| tiles.frame_of(k)));
-                    (self.anchor, self.toggled) = (Some(i), None);
-                }
+                Some(Clicked::Choose(i, held)) => self.clicks.click(&mut self.chosen, i, held, |k| (k < tiles.count()).then(|| tiles.frame_of(k))),
                 None => {}
             }
         }

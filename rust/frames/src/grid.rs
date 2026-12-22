@@ -7,6 +7,7 @@ use ui::look::{self, UNIT};
 
 use crate::decode::{MOST, NEAR, Picture, Run};
 use crate::probe::Video;
+use crate::select::Held;
 use crate::spacing::{Tiles, runs, time_written};
 
 /// Between tiles, and the line under each, points.
@@ -98,14 +99,12 @@ impl Kept {
 }
 
 /// What a click on a tile asked (the owner, 2026-12-22: "selecting a frame can be done by clicking anywhere on its tile [...], and double
-/// clicking should open the frame instead of single click").
+/// clicking should open the frame instead of single click"); what it does to the frames chosen: `select`.
 pub enum Clicked {
-    /// A tile to see large, by its index (a double click: its first click chose it).
+    /// A tile to see large, by its index (a double click).
     Open(u64),
-    /// A frame chosen, or let go if it was, by its tile's index and its frame (a click anywhere on it, Ctrl held or not).
-    Choose(u64, u64),
-    /// The tiles from the one last clicked to this one chosen (Shift+click).
-    Range(u64),
+    /// A click anywhere on a tile, by its index, and the keys held.
+    Choose(u64, Held),
 }
 
 /// The grid in `r`: what was clicked, and the frames to decode, the most wanted first. `focus`: a tile to scroll to now, and the one to mark.
@@ -205,16 +204,5 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
     if response.double_clicked() {
         return Some(Clicked::Open(i));
     }
-    if !response.clicked() {
-        return None;
-    }
-    // (The keys held at the click itself: egui keeps those at the frame's end, gone if let go within it.)
-    let held = ui.input(|i| {
-        i.events
-            .iter()
-            .rev()
-            .find_map(|e| if let egui::Event::PointerButton { button: egui::PointerButton::Primary, modifiers, .. } = e { Some(*modifiers) } else { None })
-            .unwrap_or(i.modifiers)
-    });
-    Some(if held.shift { Clicked::Range(i) } else { Clicked::Choose(i, frame) })
+    response.clicked().then(|| Clicked::Choose(i, Held::at_click(ui)))
 }

@@ -15,7 +15,7 @@ use frames::resources::{
 use frames::scan::{Line, Scan, read_line};
 use frames::settings::{self, Settings};
 use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
-use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, VIDEOS, is_video};
+use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 use ui::help::Verb;
 
 const NTSC: Rate = Rate { num: 24000, den: 1001 };
@@ -280,12 +280,14 @@ fn a_video_is_known_by_its_kind() {
 }
 
 #[test]
-fn the_help_page_says_every_part_and_every_key_of_the_large_view() {
+fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tiles() {
     for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Large view"] {
         assert!(!HELP.part(part).is_empty(), "{part} has its words");
     }
-    let keys: Vec<&str> = HELP.keys.iter().map(|k| k.key).collect();
-    assert_eq!(keys, ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
+    let keys = |k: &[ui::help::Key]| k.iter().map(|k| k.key).collect::<Vec<_>>();
+    assert_eq!(keys(VIEW_KEYS), ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
+    assert_eq!(keys(TILE_KEYS), ["Click, Ctrl + Click", "Shift + Click", "Ctrl + Shift + Click", "Double click", "Esc"]);
+    assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
     assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
     assert!(HELP.about.len() < 300, "two lines at most");
     assert!(HELP.part("Tags").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
@@ -711,20 +713,36 @@ fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_ope
     let one = t.chosen();
     click(&mut t, 0, egui::Modifiers::NONE, 1);
     let none = t.chosen();
+    let (ctrl, shift) = (egui::Modifiers::CTRL, egui::Modifiers::SHIFT);
     click(&mut t, 0, egui::Modifiers::NONE, 1);
-    click(&mut t, 2, egui::Modifiers::SHIFT, 1);
+    click(&mut t, 2, shift, 1);
     let run = t.chosen();
+    click(&mut t, 2, shift, 1);
+    let run_again = t.chosen();
+    click(&mut t, 3, ctrl, 1);
+    click(&mut t, 0, ctrl, 1);
+    click(&mut t, 2, ctrl | shift, 1);
+    let added = t.chosen();
+    click(&mut t, 2, ctrl, 1);
+    click(&mut t, 3, shift, 1);
+    let in_place = t.chosen();
     let esc = vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }];
-    drawn(&ctx, &mut t, r, esc.clone(), |_| true);
+    let hinted = words(&drawn(&ctx, &mut t, r, esc.clone(), |_| true));
     let cleared = t.chosen();
     let opened = click(&mut t, 2, egui::Modifiers::NONE, 2);
     let after_double = t.chosen();
     drop(t);
     std::fs::remove_dir_all(&dir).ok();
     std::fs::remove_dir_all(clip.with_file_name("")).ok();
-    // (Every 2 s of a clip at 23.976 frames a second: the tiles are frames 0, 48, 95…)
+    // (Every 2 s of a clip of 6 s at 23.976 frames a second: the tiles are frames 0, 48, 95, 143.)
     assert_eq!((one, none), (vec![0], vec![]), "a click chooses, a click again lets go");
     assert_eq!(run, [0, 48, 95], "Shift+click: from the one last clicked");
+    assert_eq!(run_again, Vec::<u64>::new(), "Shift+click on a run all chosen: let go");
+    assert_eq!(added, [0, 48, 95, 143], "Ctrl+click: one more, the others kept; Ctrl+Shift+click: the run from it added");
+    assert_eq!(in_place, [95, 143], "Shift+click: the run from the last clicked without Shift, in place of the others");
     assert_eq!(cleared, Vec::<u64>::new(), "Esc lets all go");
+    for k in TILE_KEYS {
+        assert!(hinted.contains(k.key) && hinted.contains(k.does), "{} hinted: {hinted}", k.key);
+    }
     assert!(words(&opened).contains("frame 95") && after_double.is_empty(), "a double click opens it, choosing nothing: {after_double:?}");
 }

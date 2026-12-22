@@ -13,6 +13,7 @@ use ui::look::{self, UNIT};
 
 use crate::probe::Tools;
 use crate::resources::{self, Shelf};
+use crate::select::{Clicks, Held};
 use crate::{Msg, Sent};
 
 /// The pictures' size as read, pixels: each fitted in it, the rest clear.
@@ -102,16 +103,18 @@ fn read(tools: &Tools, path: &std::path::Path) -> Option<Vec<u8>> {
     (out.stdout.len() == (w * h * 4) as usize).then_some(out.stdout)
 }
 
-/// What a click asked of the gallery.
-pub enum Clicked {
-    Choose(String),
-    Open(String),
+/// What a click asked of a picture: what it does to those chosen, `select`.
+enum Clicked {
+    Choose(Held),
+    Open,
 }
 
 pub struct Gallery {
     pub root: PathBuf,
     pub files: Vec<String>,
     pub chosen: BTreeSet<String>,
+    /// Where a run starts, what a double click undoes.
+    clicks: Clicks<String>,
     /// Only the pictures with no tag.
     pub bare: bool,
     /// Only the pictures with every tag picked.
@@ -135,6 +138,7 @@ impl Gallery {
             root,
             files: Vec::new(),
             chosen: BTreeSet::new(),
+            clicks: Clicks::default(),
             bare: false,
             only_picked: false,
             pictures: HashMap::new(),
@@ -156,6 +160,7 @@ impl Gallery {
         self.files = files;
         let files: BTreeSet<&String> = self.files.iter().collect();
         self.chosen.retain(|c| files.contains(c));
+        self.clicks.reset();
         self.pictures.retain(|f, _| files.contains(f));
         self.seen.retain(|f| files.contains(f));
         self.failed.clear();
@@ -209,8 +214,8 @@ impl Gallery {
         self.fit();
     }
 
-    /// The gallery in `r`, tiles `tile` wide; what was clicked.
-    pub fn ui(&mut self, ui: &mut Ui, r: Rect, tile: f32, shelf: &Shelf) -> Option<Clicked> {
+    /// The gallery in `r`, tiles `tile` wide; the pictures chosen by its clicks (`select`), the one to open by a double click.
+    pub fn ui(&mut self, ui: &mut Ui, r: Rect, tile: f32, shelf: &Shelf) -> Option<String> {
         let shown = self.shown(shelf);
         let gap = 0.6 * UNIT;
         let tile = tile.min(r.width() - 2.0 * gap).max(UNIT);
@@ -232,7 +237,7 @@ impl Gallery {
                         let Some(file) = shown.get(row * cols + c) else { break };
                         let at = Rect::from_min_size(pos2(line.left() + gap / 2.0 + c as f32 * (tile + gap), line.top()), vec2(tile, tile_h));
                         if let Some(k) = self.one(ui, at, file, shelf.tags_of(file), under) {
-                            clicked = Some(k);
+                            clicked = Some(((row * cols + c) as u64, k));
                         }
                         // (No more in view read than the card keeps: those read would let go of those in view, read again.)
                         in_view += 1;
@@ -247,7 +252,17 @@ impl Gallery {
             self.reader.want(wanted.clone());
             self.asked = wanted;
         }
-        clicked
+        match clicked {
+            Some((i, Clicked::Choose(held))) => {
+                self.clicks.click(&mut self.chosen, i, held, |k| usize::try_from(k).ok().and_then(|k| shown.get(k).cloned()));
+                None
+            }
+            Some((i, Clicked::Open)) => {
+                self.clicks.opened(&mut self.chosen, i);
+                usize::try_from(i).ok().and_then(|i| shown.get(i).cloned())
+            }
+            None => None,
+        }
     }
 
     fn one(&mut self, ui: &mut Ui, r: Rect, file: &str, tags: &[String], under: f32) -> Option<Clicked> {
@@ -287,9 +302,9 @@ impl Gallery {
         let name = file.rsplit('/').next().unwrap_or(file);
         line(name, r.bottom() + 0.2 * UNIT + under / 2.0, look::read(0.75), look::SECOND);
         if seen.double_clicked() {
-            Some(Clicked::Open(file.to_string()))
+            Some(Clicked::Open)
         } else if seen.clicked() {
-            Some(Clicked::Choose(file.to_string()))
+            Some(Clicked::Choose(Held::at_click(ui)))
         } else {
             None
         }

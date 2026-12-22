@@ -11,6 +11,7 @@ mod page;
 pub mod probe;
 pub mod resources;
 pub mod scan;
+pub mod select;
 pub mod settings;
 mod side;
 pub mod spacing;
@@ -21,7 +22,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use app::{BUDGET, Choice, FrameTiles, TALL, TILE, WIDE, shares};
-pub use page::{HELP, VIDEOS, is_video};
+pub use page::{HELP, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 
 /// What the threads beside the window send the tool; each wakes the window.
 pub enum Msg {
