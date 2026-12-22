@@ -35,7 +35,10 @@ Play (or its number, 1 to 9; Enter the one chosen; a double click) starts that w
 
 A worktree whose game is open is brought to the front instead; one whose runner is building is left to it. With "Close the one I left" ticked, playing another closes the one this window started
 before: the game asked to close (it writes where it is), then its runner. Close (Del) does the same for a row; a copy someone else opened (a session's, by its `--who`) is asked about first.
-Closing a game by its own cross leaves the others alone, and its runner keeps watching.
+The game closed by the player (the owner, 2026-12-22: "When clicking Quit on the main menu of the game, it should close the game and its related command shell window, and focus back on
+the launcher"): its menu's Quit or its window's cross ends its runner, whose window goes with it, and the launcher comes to the front; the others are left alone. A runner given `-WithGame`
+(a `dev.ps1` since this one) ends itself as its game closes; an older one is ended by the launcher, once its game is gone and is not being opened again rebuilt (5 s at most). A game that
+failed (its exit code not nought) leaves its runner open, showing why. Windows gives the launcher the front when the game had it; if the owner was in another program by then, it stays there.
 
 It never writes in another worktree, nor switches a branch: it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
 builds into that worktree's `target` and `out/`.

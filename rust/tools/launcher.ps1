@@ -166,7 +166,7 @@ function New-Row {
     [pscustomobject]@{
         Key = $(if ($Dir) { $Dir } else { "branch:$Branch" }); Dir = $Dir; Branch = $Branch; Name = $name; Session = $Session
         Sha = $sha; When = $when; Subject = $subject; Past = $Past; Changed = $Changed
-        Build = $Build; State = $State; Playable = $Playable; KnowsWho = $Who; Said = ''
+        Build = $Build; State = $State; Playable = $Playable; KnowsWho = $Who; KnowsEnd = $false; Said = ''
     }
 }
 
@@ -195,6 +195,8 @@ function Get-Tree([string]$dir, [string]$branch, $commit, $sessions) {
     $row = New-Row -Dir $dir -Branch $branch -Session $session -Commit $commit -Past (Get-Past $dir 'HEAD') -Changed $changed `
         -Build $build -State $state -Playable (Test-Path $dev) -Who $who
     $row.Said = $word
+    # (A runner that ends with its game by itself: its -WithGame. An older one is ended by this window: Test-Ended.)
+    $row.KnowsEnd = (Test-Path $dev) -and ([IO.File]::ReadAllText($dev).Contains('$WithGame'))
     return $row
 }
 
@@ -271,7 +273,7 @@ function Get-CopiesText($open) {
 
 # ---- Playing one, closing one ----
 
-$Started = @{}   # the runners this window started: worktree -> process id
+$Started = @{}   # the runners this window started: worktree -> its process
 
 function Start-Build($row, $open, [string]$options, [bool]$fresh) {
     $rust = Join-Path $row.Dir 'rust'
@@ -282,13 +284,16 @@ function Start-Build($row, $open, [string]$options, [bool]$fresh) {
     $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
     $parts = @()
     if ($fresh) { $parts += '-Fresh' }
+    if ($row.KnowsEnd) { $parts += '-WithGame' }
     foreach ($o in ($options -split '\s+' | Where-Object { $_ })) { $parts += (& $q $o) }
     if ($row.KnowsWho) { $parts += (& $q "--who=$whoTold") }
     # (Its own window, titled; a build dir another shell set is not this worktree's: dev.ps1 runs what is in its own target.)
     $cmd = '$Host.UI.RawUI.WindowTitle = ' + (& $q "Dev runner: $who") + '; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; ' +
         'try { & ' + (& $q $dev) + ' ' + ($parts -join ' ') + ' } catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Enter to close'' }'
     $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', $cmd) -WorkingDirectory $rust -PassThru
-    $Started[$row.Dir] = $p.Id
+    # (Whether it ends with its game, as it was started: its dev.ps1 may learn -WithGame while it runs.)
+    $p | Add-Member -NotePropertyName Ends -NotePropertyValue ([bool]$row.KnowsEnd)
+    $Started[$row.Dir] = $p
     return $p
 }
 
@@ -304,6 +309,52 @@ function Stop-Build($row, $open) {
     }
     foreach ($r in $mine.Runners) { & taskkill.exe /PID $r.Id /T /F 2>&1 | Out-Null }
     $Started.Remove($row.Dir)
+    $Watched.Remove($row.Dir)
+}
+
+# ---- A game closed by the player (its Quit, its window's cross): its runner ends with it, and this window comes back ----
+
+$Watched = @{}   # worktree -> the game its runner opened, as last seen, and since when it is gone
+
+# (Seen every 3 s, in Show-Open: only an older runner's game, which does not end its runner itself.)
+function Watch-Games($open) {
+    foreach ($dir in @($Started.Keys)) {
+        $row = $script:rows | Where-Object { $_.Dir -eq $dir } | Select-Object -First 1
+        if (-not $row -or $Started[$dir].Ends) { continue }
+        $copy = (Get-OpenOf $row $open).Copies | Select-Object -First 1
+        if (-not $copy -or ($Watched[$dir] -and $Watched[$dir].Game.Id -eq $copy.Id)) { continue }
+        $g = Get-Process -Id $copy.Id -ErrorAction SilentlyContinue
+        if (-not $g) { continue }
+        # (Its handle held now: once it has ended, how it ended is read from it.)
+        $null = $g.Handle
+        $Watched[$dir] = @{ Game = $g; Gone = $null }
+    }
+}
+
+# Every quarter of a second.
+function Test-Ended {
+    $back = $false
+    foreach ($dir in @($Started.Keys)) {
+        if ($Started[$dir].HasExited) { $Started.Remove($dir); $Watched.Remove($dir); $back = $true; continue }
+        $w = $Watched[$dir]
+        if (-not $w -or -not $w.Game.HasExited) { continue }
+        # (Failed: its runner stays open, showing why.)
+        if ($w.Game.ExitCode -ne 0) { $Watched.Remove($dir); continue }
+        # (Rebuilt since it was opened: its runner closed it to open the new one, a moment after. Five seconds without one: closed by the player.)
+        $built = Join-Path $dir 'rust\target\live\desk.exe'
+        if ((Test-Path $built) -and [IO.File]::GetLastWriteTime($built) -gt $w.Game.StartTime) {
+            if (-not $w.Gone) { $w.Gone = Get-Date }
+            $row = $script:rows | Where-Object { $_.Dir -eq $dir } | Select-Object -First 1
+            if ($row -and (Get-OpenOf $row (Get-Open)).Copies.Count) { $Watched.Remove($dir); continue }
+            if (((Get-Date) - $w.Gone).TotalSeconds -lt 5) { continue }
+        }
+        & taskkill.exe /PID $Started[$dir].Id /T /F 2>&1 | Out-Null
+        $Started.Remove($dir); $Watched.Remove($dir); $back = $true
+    }
+    if ($back) {
+        [Builds.Native]::Front($form.Handle)
+        Show-Open
+    }
 }
 
 # ---- The desktop shortcut ----
@@ -362,6 +413,28 @@ namespace Builds {
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w, int msg, IntPtr a, IntPtr b);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+        [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr w);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, IntPtr pid);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+        [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+        /// <summary>Brought to the front though another program has it: Windows lets a window take it only from the one that has it, or after a key.</summary>
+        public static void Front(IntPtr w) {
+            if (IsIconic(w)) ShowWindow(w, 9);
+            IntPtr f = GetForegroundWindow();
+            if (f == w) return;
+            uint them = GetWindowThreadProcessId(f, IntPtr.Zero), me = GetCurrentThreadId();
+            bool joined = f != IntPtr.Zero && them != me && AttachThreadInput(me, them, true);
+            BringWindowToTop(w);
+            SetForegroundWindow(w);
+            if (joined) AttachThreadInput(me, them, false);
+            if (GetForegroundWindow() == w) return;
+            keybd_event(0x12, 0, 0, UIntPtr.Zero);
+            keybd_event(0x12, 0, 2, UIntPtr.Zero);
+            SetForegroundWindow(w);
+        }
     }
     public class Frame : Form {
         public int Grip = 8;
@@ -731,6 +804,7 @@ $script:open = $null
 
 function Show-Open {
     $script:open = Get-Open
+    Watch-Games $script:open
     foreach ($g in $grid.Rows) {
         $r = $script:rows[$g.Index]
         $mine = Get-OpenOf $r $script:open
@@ -866,6 +940,7 @@ $fast.Interval = 250
 $script:ticks = 0
 $fast.Add_Tick({
         Wait-Looking
+        Test-Ended
         $script:ticks++
         if ($script:ticks % 120 -eq 0) { Start-Looking } elseif ($script:ticks % 12 -eq 0 -and $script:rows.Count) { Show-Open }
     })
