@@ -80,6 +80,27 @@ fn a_viewer_s_view_turns_round_its_spot() {
     assert!(!v.catches(), "let go, freed");
     frames(&mut v, 60);
     assert!((v.flown.at.yaw - (aim.round - 1.0)).abs() < 0.05, "turned round: {}", v.flown.at.yaw);
+    // (The right button held slides its spot over the ground, the ground following the mouse; where it was framed stays.)
+    let was = v.orbit.as_ref().unwrap().asked.at;
+    v.clicked(false, true);
+    assert!(v.catches(), "the right button held catches the mouse");
+    v.moved(-100.0, 0.0);
+    v.clicked(false, false);
+    let o = v.orbit.as_ref().unwrap();
+    let slid = (o.asked.at[0] - was[0]).hypot(o.asked.at[1] - was[1]);
+    assert!(slid > 1.0 && o.middle == aim.at, "slid {slid} m, its middle kept: {:?}", o.middle);
+    // (Its year bar moves the world's date, the hour kept.)
+    let hour = v.here().hour.unwrap();
+    for to in [0.6, 0.1] {
+        v.set_year(to);
+        frames(&mut v, 3);
+        assert!((v.year() - to).abs() < 0.02, "its time of year {} for {to}", v.year());
+        assert!((v.here().hour.unwrap() - hour).abs() < 0.1, "its hour kept: {:?} for {hour}", v.here().hour);
+    }
+    // (The haze and fog unticked: none of the ground's fog and dust in its light.)
+    v.flown.over.light.clear_air = true;
+    frames(&mut v, 2);
+    assert_eq!(v.flown.over.light.hour.mist, [0.0; 4], "no fog nor dust");
 }
 
 fn bare() -> forms::species::Genes {
@@ -115,4 +136,23 @@ fn every_species_has_its_names() {
         }
     }
     assert!(worlds >= 2, "trees on {worlds} of the worlds tried");
+}
+
+/// A viewer's view is framed only through its orbit's own doors (`jump`, `home`, `sent`), which set where it was framed with it: a spot set
+/// alone left the patch cut round where the view first stood (the owner's patch of forest all backdrop, 2026-12-22). (An orbit's fields are
+/// never `self`'s outside it.)
+#[test]
+fn a_viewer_s_view_is_framed_through_its_doors() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![src.clone()];
+    let mut set = Vec::new();
+    while let Some(p) = files.pop() {
+        if p.is_dir() {
+            files.extend(std::fs::read_dir(&p).unwrap().map(|e| e.unwrap().path()));
+        } else if p.extension().is_some_and(|e| e == "rs") && p.file_name().is_some_and(|n| n != "orbit.rs") {
+            let text = std::fs::read_to_string(&p).unwrap();
+            set.extend(text.lines().filter(|l| (l.contains(".asked = ") || l.contains(".middle = ")) && !l.contains("self.")).map(|l| format!("{}: {}", p.display(), l.trim())));
+        }
+    }
+    assert!(set.is_empty(), "set outside the orbit's doors:\n{}", set.join("\n"));
 }

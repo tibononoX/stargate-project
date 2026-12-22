@@ -18,9 +18,9 @@ What grows on a world, from its seed: each species that fills a kind's place the
 - `forms/src/age.rs`
 - `forms/src/names.rs`
 
-**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`; `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort`, `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `names_of`, `traits_of`, `Name`, `STEMS`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
+**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort`, `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`; `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `names_of`, `traits_of`, `Name`, `STEMS`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
 
-Door sum: `104563b2`
+Door sum: `34e10ff2`
 
 ## In and out
 

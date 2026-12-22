@@ -299,4 +299,15 @@ impl View {
             self.flown.later((hour - now + 12.0).rem_euclid(24.0) - 12.0);
         }
     }
+    /// Where its trees are in their year, 0 their spring's equinox, a quarter their summer's middle, as the forest tells them (desk::flown `year`):
+    /// its north's, half a year on in its south.
+    pub fn year(&self) -> f64 {
+        let l = &self.flown.over.light;
+        let south = self.here().on.is_some_and(|o| o[0] < 0.0);
+        (l.hour.season + 0.25 + if south { l.sky.tones.later() } else { 0.0 }).rem_euclid(1.0)
+    }
+    /// Its trees' time of year set to `phase` (`families::year::set`).
+    pub fn set_year(&mut self, phase: f64) {
+        crate::families::year::set(self, phase);
+    }
 }

@@ -212,6 +212,7 @@ impl Layout {
                     }
                 });
             }
+            self.settings.weather_menu(ui);
             self.settings.menu(ui);
         });
     }

@@ -232,6 +232,7 @@ impl Program {
         full.textures_delta.clear();
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         for v in views.each() {
+            v.flown.over.light.clear_air = !self.layout.settings.haze;
             v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
             v.lend(&mut s.painter, &s.card.device);
         }

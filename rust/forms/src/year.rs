@@ -16,7 +16,7 @@ const HOLDS: f64 = 0.15;
 pub type Steps = [f64; STEPS];
 
 /// A smooth year through its four moments, step by step, from its spring's equinox.
-fn through(v: &Four) -> Steps {
+pub fn through(v: &Four) -> Steps {
     let mean = (v[0] + v[1] + v[2] + v[3]) / 4.0;
     std::array::from_fn(|k| {
         let a = 2.0 * PI * (k as f64 / STEPS as f64 - 0.25);

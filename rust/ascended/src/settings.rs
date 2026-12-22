@@ -14,11 +14,13 @@ pub struct Settings {
     pub interface: f32,
     /// The size its bar is being dragged to: shown, then taken once the mouse is let go (taken at once, the bar would move under the mouse).
     dragged: Option<f32>,
+    /// The Weather menu's: the ground's haze and fog shown in the views (the game's own weather), or left out, the rest of the weather kept.
+    pub haze: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { interface: 1.0, dragged: None }
+        Settings { interface: 1.0, dragged: None, haze: true }
     }
 }
 
@@ -26,10 +28,11 @@ impl Settings {
     /// As kept; a size out of its bounds brought within them.
     pub fn read(v: Option<&serde_json::Value>) -> Settings {
         let interface = v.and_then(|v| v.get("interface")?.as_f64()).map_or(1.0, |s| (s as f32).clamp(SIZES[0], SIZES[1]));
-        Settings { interface, dragged: None }
+        let haze = v.and_then(|v| v.get("haze")?.as_bool()).unwrap_or(true);
+        Settings { interface, dragged: None, haze }
     }
     pub fn written(&self) -> serde_json::Value {
-        serde_json::json!({ "interface": self.interface })
+        serde_json::json!({ "interface": self.interface, "haze": self.haze })
     }
     /// A size the bar was dragged to, taken once the mouse is let go: whether it was.
     pub fn taken(&mut self, held: bool) -> bool {
@@ -40,6 +43,19 @@ impl Settings {
             }
             None => false,
         }
+    }
+
+    /// The Weather menu, in the menus' row (the owner, 2026-12-22: "Add an weather menu placeholder, and a single "show haze/fog" option"):
+    /// what the views show of the world's weather; more to come.
+    pub fn weather_menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button(RichText::new("Weather").font(look::strong(0.9)).color(look::TEXT), |ui| {
+            ui.set_min_width(20.0 * look::UNIT);
+            look::heading(ui, "In the views");
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.haze, RichText::new("Show haze/fog").font(look::read(0.95)).color(look::TEXT));
+                look::help(ui, "The world's fog and dust near the ground, as its weather has them now; unticked, left out of both views, its clouds and rain kept. Kept in the state file. The rest of the weather comes to this menu later.");
+            });
+        });
     }
 
     /// The Settings menu, in the menus' row.

@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 use base::jobs::{Asked, Need, State};
 use forms::age::AGES;
 use forms::mesh::packed::Packed;
+use forms::names::Name;
+use forms::place::TreePlace;
 use forms::species::{Genes, Whole};
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
@@ -19,6 +21,19 @@ use crate::families::rows::{REACHES, buttons, fact, number, pick, stepped, ticks
 use crate::orbit::Aim;
 use crate::tab::{Group, Host, Tab};
 use crate::view::Grown;
+
+/// A world's species read: its trees, their names, the place each grows in.
+type Read = (WorldTrees, Vec<Name>, Vec<TreePlace>);
+/// A world's species, their names and their places, on the pool; none where nothing grows.
+fn read(mapped: &world::worlds::Mapped) -> Option<Read> {
+    let trees = mapped.trees()?;
+    let seed = mapped.facts.seed;
+    let roles = world::numbers::trees::roles_of(&mapped.map, world::numbers::own_forms::forms_of(seed));
+    let mean = TreePlace { warmth: [15.0; 4], rain: [1.0; 4], drying: 1.0, wind: 3.0, open: 0.3 };
+    let places = trees.species.iter().map(|(kind, _)| roles.iter().find(|(k, _)| k == kind).map_or(mean, |(_, r)| r.place)).collect();
+    let names = forms::names::names_of(&trees.wholes.iter().collect::<Vec<_>>(), seed);
+    Some((trees, names, places))
+}
 
 /// A change is grown once it has rested so long.
 const REST: Duration = Duration::from_millis(180);
@@ -60,9 +75,10 @@ pub const GENES: [(&str, fn(&mut Genes) -> &mut f64); 22] = [
 /// What a tree made measures.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Facts {
-    /// How high it stands, m; its trunk's radius at its foot, m.
+    /// How high it stands, m; its trunk's radius at its foot, m; how far across its crown reaches, m.
     pub tall: f64,
     pub foot: f64,
+    pub across: f64,
     /// How many tries its check took.
     pub tries: u32,
     /// Its triangles in full and at the middle level.
@@ -77,7 +93,9 @@ pub fn grown(whole: &Whole, tree: u32, age: usize) -> (Facts, Packed) {
     let made = forms::mesh::tree::made(whole, tree, AGES[age.min(AGES.len() - 1)]);
     let took = from.elapsed().as_secs_f64() * 1000.0;
     let corners = forms::mesh::STRIDE * 3;
-    let facts = Facts { tall: made.tall, foot: made.foot, tries: made.tries, triangles: [made.tree.full.len() / corners, made.tree.mid.len() / corners], took };
+    let reach = made.tree.full.chunks_exact(forms::mesh::STRIDE).map(|c| f64::from(c[0]).hypot(f64::from(c[2]))).fold(0.0, f64::max);
+    let facts =
+        Facts { tall: made.tall, foot: made.foot, across: 2.0 * reach, tries: made.tries, triangles: [made.tree.full.len() / corners, made.tree.mid.len() / corners], took };
     (facts, made.packed())
 }
 
@@ -132,8 +150,13 @@ struct Want {
 pub struct Trees {
     /// The world its species are of: the world's view's, read again when that one opens another (the Worlds tab).
     of: world::worlds::Which,
-    world: Option<Asked<Option<WorldTrees>>>,
+    world: Option<Asked<Option<Read>>>,
     trees: Option<Option<WorldTrees>>,
+    /// Its species' names (`forms::names`), and the place each grows in (its kind's, `roles_of`), in their order.
+    names: Vec<Name>,
+    places: Vec<TreePlace>,
+    /// The year of the species chosen where it grows, made once it is chosen.
+    year: Option<(usize, crate::families::year::Year)>,
     /// The patches of the world's woods near its gate, the thickest first, as they are counted.
     counting: Option<Asked<Vec<([f64; 2], usize)>>>,
     patches: Vec<([f64; 2], usize)>,
@@ -155,11 +178,11 @@ pub struct Trees {
     reframe: bool,
     /// What is being grown: its place in the rows, what was asked.
     asked: Vec<(usize, Want, Asked<(Facts, Packed)>)>,
-    /// What was last grown of the tree chosen: what was asked, what it measured.
-    facts: Option<(Want, Facts)>,
-    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: measured, its numbers.
+    /// What was last grown of each tree of the rows: its place in them, what was asked, what it measured.
+    facts: Vec<(usize, Want, Facts)>,
+    /// How much of the world round the spot its view draws (`rows::REACHES`); its sections open: its year, the list, its numbers.
     reach: usize,
-    open: [bool; 2],
+    open: [bool; 3],
     /// Its page shown, and its grass's, made the first time it is.
     page: Side,
     grass: Option<crate::families::grass::Grasses>,
@@ -212,7 +235,11 @@ impl Trees {
         if let Some(a) = &mut self.world
             && let State::Done(t) = a.take()
         {
-            (self.trees, self.world) = (Some(t), None);
+            let (trees, names, places) = match t {
+                Some((t, n, p)) => (Some(t), n, p),
+                None => (None, Vec::new(), Vec::new()),
+            };
+            (self.trees, self.names, self.places, self.world, self.year) = (Some(trees), names, places, None, None);
             self.moved();
         }
         if let Some(a) = &mut self.counting
@@ -229,9 +256,8 @@ impl Trees {
                 State::Failed => drop(self.asked.swap_remove(k)),
                 State::Done((f, p)) => {
                     let (at, want, _) = self.asked.swap_remove(k);
-                    if at == chosen {
-                        self.facts = Some((want, f));
-                    }
+                    self.facts.retain(|(k, ..)| *k != at);
+                    self.facts.push((at, want, f));
                     view.stood.model(at, p);
                 }
             }
@@ -254,7 +280,7 @@ impl Trees {
         if std::mem::take(&mut self.reframe) {
             match (rows, &mut view.orbit) {
                 (true, _) => view.stood.reframe(),
-                (false, Some(o)) => o.asked = Aim { at: spot, ..IN_PATCH },
+                (false, Some(o)) => o.home(Aim { at: spot, ..IN_PATCH }),
                 (false, None) => {}
             }
         }
@@ -297,6 +323,10 @@ impl Tab for Trees {
                 does: "Round one tree, its ages, twelve of it or the species: nothing but the ground (the rows alone); the world's own trees and things cleared 30 m round them; or standing as the game stands them.",
             },
             Part { name: "Patch", does: "Which patch of the world's woods near its gate the view is in: the thickest first, each 160 m from the others at least." },
+            Part {
+                name: "Its year",
+                does: "Where the species chosen grows: its time of year (0 its spring, a quarter its summer), which moves the world's date, the hour kept; its season, its warmth and rain then; its year's warmth, rain and leaves, a line where it is now.",
+            },
             Part { name: "Its numbers", does: "Its species' numbers, tried from a quarter to four times its own: grown at once, never saved; amber while tried." },
             Part {
                 name: "Measured",
@@ -342,6 +372,9 @@ impl Tab for Trees {
             of: host.views.world.flown.which(),
             world,
             trees: None,
+            names: Vec::new(),
+            places: Vec::new(),
+            year: None,
             counting,
             patches: Vec::new(),
             patch: n("patch") as usize,
@@ -355,9 +388,9 @@ impl Tab for Trees {
             changed: None,
             reframe: true,
             asked: Vec::new(),
-            facts: None,
+            facts: Vec::new(),
             reach: kept.and_then(|v| v.get("reach")?.as_u64()).map_or(3, |r| (r as usize).min(REACHES.len() - 1)),
-            open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 2]),
+            open: kept.and_then(|v| serde_json::from_value(v.get("open")?.clone()).ok()).unwrap_or([true; 3]),
             page: Side::ALL.into_iter().find(|p| kept.and_then(|v| v.get("page")?.as_str()) == Some(p.name())).unwrap_or(Side::Trees),
             grass: None,
             grass_kept: kept.and_then(|v| v.get("grass")).cloned(),
@@ -395,11 +428,15 @@ impl Tab for Trees {
         if count == 0 {
             return;
         }
-        let names: Vec<String> = trees.species.iter().zip(&trees.wholes).map(|((kind, _), w)| format!("{} · seed {}", words(&format!("{kind:?}")), w.seed)).collect();
         self.species = self.species.min(count - 1);
+        let names: Vec<String> = (0..count).map(|k| self.plain(k)).collect();
+        self.said(ui);
         self.shown(ui);
         self.tree(ui, &names);
-        self.measured(ui);
+        if let Some(view) = &mut host.views.trees {
+            self.year_of(ui, view);
+        }
+        self.list(ui);
         self.numbers(ui);
     }
 }
@@ -435,10 +472,10 @@ impl Trees {
         true
     }
     /// The world's species and its patches near its gate, asked of the pool.
-    fn asked(host: &Host<'_>) -> (Option<Asked<Option<WorldTrees>>>, Option<Asked<Vec<([f64; 2], usize)>>>) {
+    fn asked(host: &Host<'_>) -> (Option<Asked<Option<Read>>>, Option<Asked<Vec<([f64; 2], usize)>>>) {
         let place = host.views.world.flown.over.place().clone();
         let (p, q) = (place.clone(), place);
-        (Some(host.pool.ask(Need::Ahead, move |_| p.mapped.trees())), Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q))))
+        (Some(host.pool.ask(Need::Ahead, move |_| read(&p.mapped))), Some(host.pool.ask(Need::Ahead, move |_| crate::families::patch::patches(&q))))
     }
     /// Another world opened in the world's view: its species read again, its patches counted again, its own view made again of it.
     fn followed(&mut self, host: &mut Host<'_>) {
@@ -447,7 +484,8 @@ impl Trees {
             return;
         }
         (self.world, self.counting) = Trees::asked(host);
-        (self.of, self.trees, self.patches, self.patch, self.species, self.tried, self.facts) = (now, None, Vec::new(), 0, 0, None, None);
+        (self.of, self.trees, self.patches, self.patch, self.species, self.tried, self.year) = (now, None, Vec::new(), 0, 0, None, None);
+        self.facts.clear();
         self.asked.clear();
         self.reframe = true;
         host.views.trees = None;
@@ -504,7 +542,7 @@ impl Trees {
     fn tree(&mut self, ui: &mut egui::Ui, species: &[String]) {
         look::heading(ui, "The tree");
         if let Some(k) = pick(ui, ("nature species", "Species"), species, self.species, Trees::HELP.part("Species")) {
-            (self.species, self.tried, self.facts) = (k, None, None);
+            (self.species, self.tried) = (k, None);
             self.change();
         }
         let ages: Vec<String> = AGES.iter().map(|a| words(&format!("{a:?}"))).collect();
@@ -518,25 +556,73 @@ impl Trees {
         }
     }
 
-    fn measured(&mut self, ui: &mut egui::Ui) {
-        if !look::section(ui, "Measured", &mut self.open[0]) {
+    /// A species' plain name; its kind's, while names are read.
+    fn plain(&self, k: usize) -> String {
+        match (self.names.get(k), &self.trees) {
+            (Some(n), _) => n.plain.clone(),
+            (None, Some(Some(t))) => t.species.get(k).map_or_else(String::new, |(kind, _)| words(&format!("{kind:?}"))),
+            _ => String::new(),
+        }
+    }
+
+    /// What the world's numbers that are not the Earth's do to the species chosen where it grows.
+    fn said(&self, ui: &mut egui::Ui) {
+        let (Some(Some(t)), Some(place)) = (&self.trees, self.places.get(self.species)) else { return };
+        for s in crate::families::said::said_of(&t.world, place) {
+            fact(ui, &s.what, &s.did, look::SECOND);
+        }
+    }
+
+    /// The species chosen's year where it grows: its time of year, which moves the world's date; its season and its chart.
+    fn year_of(&mut self, ui: &mut egui::Ui, view: &mut crate::view::View) {
+        let (Some(Some(t)), Some(place)) = (&self.trees, self.places.get(self.species)) else { return };
+        if self.year.as_ref().is_none_or(|(k, _)| *k != self.species) {
+            self.year = Some((self.species, crate::families::year::Year::of(place, &t.wholes[self.species])));
+        }
+        if !look::section(ui, "Its year", &mut self.open[0]) {
             return;
         }
-        let Some((want, f)) = &self.facts else {
-            fact(ui, "Tree", "growing…", look::AMBER);
-            return;
-        };
-        let chosen = self.row().into_iter().find(|(k, _)| *k == self.chosen()).map(|(_, w)| w);
-        let fresh = chosen.as_ref() == Some(want) && !self.asked.iter().any(|(k, ..)| *k == self.chosen());
-        let colour = if fresh { look::CYAN } else { look::AMBER };
-        fact(ui, "Height", &format!("{:.1} m", f.tall), colour);
-        fact(ui, "Trunk at its foot", &format!("{:.2} m across", f.foot * 2.0), colour);
-        fact(ui, "Tries of its check", &f.tries.to_string(), colour);
-        fact(ui, "Triangles", &format!("{} in full\n{} at the middle level", f.triangles[0], f.triangles[1]), colour);
-        fact(ui, "Grown in", &format!("{:.0} ms, one thread", f.took), colour);
-        if !fresh {
-            fact(ui, "Tree", "growing…", look::AMBER);
+        let Some((_, year)) = &self.year else { return };
+        let when = view.year();
+        if let Some(to) = number(ui, "Time of its year", (&format!("{when:.2}"), "0 its spring, a quarter its summer", look::TEXT), when) {
+            view.set_year(to);
         }
+        ui.add(egui::Label::new(egui::RichText::new(year.told(when)).font(look::read(0.85)).color(look::SECOND)).wrap());
+        crate::families::year::chart(ui, year, when);
+        look::help(ui, Trees::HELP.part("Its year"));
+    }
+
+    /// The list: each tree shown, its names, what it is, its figures; one clicked chosen.
+    fn list(&mut self, ui: &mut egui::Ui) {
+        let Some(Some(t)) = &self.trees else { return };
+        if !look::section(ui, "The list", &mut self.open[1]) {
+            return;
+        }
+        use crate::families::listed::{Entry, about, figures};
+        let rows = self.row();
+        let chosen = self.chosen();
+        let entries: Vec<Entry> = rows
+            .iter()
+            .map(|(at, want)| {
+                let latin = self.names.get(want.species).map(|n| n.latin.clone()).filter(|_| matches!(self.shows, Shows::One | Shows::Species | Shows::Patch));
+                let title = match self.shows {
+                    Shows::Ages => words(&format!("{:?}", AGES[want.age])),
+                    Shows::Twelve => format!("Tree {}", want.tree),
+                    _ => self.plain(want.species),
+                };
+                let figures = self.facts.iter().find(|(k, w, _)| k == at && w == want).map(|(.., f)| figures(f));
+                Entry { title, latin, here: None, about: about(&t.wholes[want.species]), figures, chosen: *at == chosen }
+            })
+            .collect();
+        let Some(k) = crate::families::listed::ui(ui, &entries) else { return };
+        let want = &rows[k].1;
+        match self.shows {
+            Shows::Ages => self.age = want.age,
+            Shows::Twelve => self.tree = want.tree,
+            Shows::Species => (self.species, self.tried) = (want.species, None),
+            Shows::One | Shows::Patch => return,
+        }
+        self.change();
     }
 
     fn numbers(&mut self, ui: &mut egui::Ui) {
