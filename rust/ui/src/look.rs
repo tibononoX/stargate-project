@@ -350,6 +350,20 @@ pub fn button(ui: &mut Ui, text: &str, lesser: bool, on: bool) -> egui::Response
 /// A key's hint, flat: "Press", the key in dark letters on a filled cyan rectangle, what it does. Laid from `right`, its right edge, leftwards;
 /// gives its left edge.
 pub fn hint(p: &egui::Painter, right: Pos2, key: &str, does: &str, size: f32) -> f32 {
+    hinted(p, right, "Press", key, does, size)
+}
+
+/// How wide a hint is (`hinted`'s), points.
+pub fn hint_width(p: &egui::Painter, verb: &str, key: &str, does: &str, size: f32) -> f32 {
+    let (font, w) = (read(size), |g: std::sync::Arc<egui::Galley>| g.size().x);
+    w(p.layout_no_wrap(does.into(), font.clone(), TEXT))
+        + w(p.layout_no_wrap(key.into(), strong(size * 0.9), ON_CYAN))
+        + w(p.layout_no_wrap(verb.into(), font, SECOND))
+        + 1.8 * UNIT
+}
+
+/// A hint whose verb is another than "Press" (a key held, a wheel turned: `ui::help::Verb`).
+pub fn hinted(p: &egui::Painter, right: Pos2, verb: &str, key: &str, does: &str, size: f32) -> f32 {
     let font = read(size);
     let words = p.layout_no_wrap(does.into(), font.clone(), TEXT);
     let mut x = right.x - words.size().x;
@@ -359,7 +373,7 @@ pub fn hint(p: &egui::Painter, right: Pos2, key: &str, does: &str, size: f32) ->
     p.rect_filled(k, 2.0, CYAN);
     p.galley(k.center() - keyed.size() / 2.0, keyed, ON_CYAN);
     x = k.left() - 0.5 * UNIT;
-    let press = p.layout_no_wrap("Press".into(), font, SECOND);
+    let press = p.layout_no_wrap(verb.into(), font, SECOND);
     x -= press.size().x;
     p.galley(pos2(x, right.y - press.size().y / 2.0), press, SECOND);
     x

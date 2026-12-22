@@ -285,13 +285,13 @@ fn a_video_is_known_by_its_kind() {
 #[test]
 fn the_help_page_says_every_part_and_every_key_of_the_large_view() {
     for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Large view"] {
-        assert!(HELP.part(part).is_some_and(|p| !p.does.is_empty()), "{part} has its words");
+        assert!(!HELP.part(part).is_empty(), "{part} has its words");
     }
     let keys: Vec<&str> = HELP.keys.iter().map(|k| k.key).collect();
     assert_eq!(keys, ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
-    assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()), "each pressed, as `look::hint` hints it");
+    assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
     assert!(HELP.about.len() < 300, "two lines at most");
-    assert!(HELP.part("Tags").is_some_and(|p| p.does.contains(r"D:\Stargate\ShowRefs")), "where the resources are");
+    assert!(HELP.part("Tags").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
 }
 
 #[test]
