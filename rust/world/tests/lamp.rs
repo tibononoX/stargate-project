@@ -1,0 +1,166 @@
+//! The Ascended Editor's lamp and switches over a world's moment (docs/ascended-editor-plan/02-the-program.md §6, phase A4): what the frame is told
+//! of a lamp over the world's light, of its shadows switched off and on, of the hills' shadow and the northern lights left out.
+#![allow(clippy::unwrap_used)]
+
+use std::time::{Duration, Instant};
+
+use base::jobs::{Need, Pool};
+use rules::environment::time_at;
+use rules::weather::WeatherKind;
+use world::moment::{At, Chart, Moment, Over, View, When};
+use world::pieces::{Detail, Land};
+use world::worlds::{Eye, Stand, Which, Worlds};
+
+/// World 3000's gate at an hour, its land's pieces chosen and its light's table told as a card would (a flat one): its worlds, its moment over it, where
+/// the eye stands (on foot, by the gate) and how it sees.
+fn at_the_gate(pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
+    let mut worlds = Worlds::new(1, 128, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, pool).unwrap();
+    let from = Instant::now();
+    while !worlds.get(id).unwrap().ready() {
+        worlds.beat(&[], pool);
+        std::thread::sleep(Duration::from_millis(1));
+        assert!(from.elapsed() < Duration::from_secs(60));
+    }
+    let p = worlds.get(id).unwrap().placed().unwrap().clone();
+    let at = At::on_chart(&Chart::default(), [0.0, 20.0], 1.7, 0.0, 0.0, p.globe.radius);
+    let on = Eye { at: p.globe.to_map(at.up).map(|v| v * (1.0 + at.y / p.globe.radius)), high: at.y, reach: 4.2353 };
+    while worlds.get(id).unwrap().squares.told().waiting > 0 || worlds.get(id).unwrap().squares.told().ready < 12 {
+        worlds.beat(&[(id, on)], pool);
+        std::thread::sleep(Duration::from_millis(1));
+        assert!(from.elapsed() < Duration::from_secs(60));
+    }
+    let mut over = Over::new(p.clone(), Land::new(&p, Detail::default())).unwrap();
+    over.back.light = Some(rules::light::sky_light::SkyLight { values: vec![[0.05; 3]; 64 * 16], top: 1.0 });
+    let v = View { walks: true, wide: 0.6, tall: 0.5625, across: 1280 };
+    over.land.beat(&p, &worlds.get(id).unwrap().squares, &over.seen(&at, &v), 0.0, 16);
+    let time = time_at(&p.gate.env.day, hour, 0.0, 1_797_000_000_000.0);
+    (worlds, over, at, v, time)
+}
+/// A beat of it, `since` s after the last, the weather held clear; what the frame was told.
+fn beat(worlds: &mut Worlds, over: &mut Over, (at, v, time): (&At, &View, f64), m: &mut Moment) {
+    // (Asked again, the world already there: its own.)
+    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &Pool::for_this_computer()).unwrap();
+    over.suns.on = over.light.casts();
+    over.at(at, v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, m);
+}
+/// A frame's three numbers.
+macro_rules! three {
+    ($v:expr) => {{
+        let v = $v;
+        [v.x, v.y, v.z].map(f64::from)
+    }};
+}
+
+/// A lamp lights the land as told (the Ascended Editor's, A4): from its way, a unit long, its colour times its strength as strong as the eye is
+/// open; its sky's light its own share of it; at night as by day, the eye opening to it.
+#[test]
+fn a_lamp_lights_as_told() {
+    use world::moment::{LAMP_SKY, Lamp};
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    let lamp = Lamp { way: [1.0, 1.0, 0.0], colour: [1.0, 0.5, 0.25], strength: 2.0, sky: true, shadows: false };
+    over.light.lamp = Some(lamp);
+    for _ in 0..60 {
+        beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+    }
+    let (to, direct, ambient) = (three!(m.frame.u_sunTo), three!(m.frame.u_direct), three!(m.frame.u_ambient));
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    assert!((to[0] - half).abs() < 1e-5 && (to[1] - half).abs() < 1e-5 && to[2].abs() < 1e-5, "its way: {to:?}");
+    assert!((direct[1] / direct[0] - 0.5).abs() < 1e-4 && (direct[2] / direct[0] - 0.25).abs() < 1e-4, "its colour: {direct:?}");
+    assert!((ambient[0] / direct[0] - LAMP_SKY).abs() < 1e-4, "its sky's light, its own: {ambient:?} against {direct:?}");
+    // (Twice as strong, twice as much at the same opening of the eye; which then closes some.)
+    let (by_day, open) = (direct[0], m.opened);
+    over.light.lamp = Some(Lamp { strength: 4.0, ..lamp });
+    beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+    let twice = f64::from(m.frame.u_direct.x) / m.opened / (by_day / open);
+    assert!((twice - 2.0).abs() < 0.01, "twice at the same opening: {twice}");
+    // (At midnight, the eye settled to it: as bright on the land as by day, within a half.)
+    let (mut worlds, mut over, at, v, night) = at_the_gate(&pool, 1.0);
+    over.light.lamp = Some(lamp);
+    for _ in 0..400 {
+        beat(&mut worlds, &mut over, (&at, &v, night), &mut m);
+    }
+    let at_night = f64::from(m.frame.u_direct.x);
+    println!("its direct light, red: {by_day:.4} by day, {at_night:.4} at night");
+    assert!(at_night > 0.5 * by_day && at_night < 2.0 * by_day, "at night as by day: {at_night} against {by_day}");
+}
+
+/// A lamp with shadows has the hills' shadow and the sun's maps drawn from its way, not the sun's.
+#[test]
+fn a_lamp_casts_its_own_shadows() {
+    use world::moment::Lamp;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    let sun = three!(m.frame.u_sunTo);
+    let way = [-sun[0], sun[1], -sun[2]];
+    over.light.lamp = Some(Lamp { way, colour: [1.0; 3], strength: 1.0, sky: false, shadows: true });
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    let near = over.suns.draws[0].as_ref().expect("its near map drawn again, its way turned");
+    // (The light's way is the map's third row, backwards: `seen_by`.)
+    let back = [near.see[2], near.see[6], near.see[10]].map(|c| -f64::from(c) * near.deep);
+    let n = (back.iter().map(|c| c * c).sum::<f64>()).sqrt();
+    let to = three!(m.frame.u_sunTo);
+    assert!((0..3).all(|k| (back[k] / n - to[k]).abs() < 1e-3), "its map seen from its way {to:?}: {back:?}");
+    assert!(m.frame.u_shaded == 1.0, "its shadows read");
+}
+
+/// A lamp without shadows has neither the sun's maps nor the hills' shadow read, nor drawn.
+#[test]
+fn a_lamp_without_shadows_reads_no_map() {
+    use world::moment::Lamp;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    assert!(m.frame.u_shaded == 1.0, "the sun's shadows read first");
+    over.light.lamp = Some(Lamp { way: [0.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
+    for _ in 0..3 {
+        beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+        assert!(m.frame.u_shaded == 0.0 && m.frame.u_landShaded == 0.0, "none read");
+        assert!(over.suns.draws.iter().all(Option::is_none), "none drawn");
+    }
+}
+
+/// Under a lamp the sky keeps its sun: its own pass is told the world's light, and its disc where it is.
+#[test]
+fn the_sky_keeps_its_sun_under_a_lamp() {
+    use world::moment::Lamp;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    let (sky, disc, open) = ((three!(m.sky.u_sunTo), three!(m.sky.u_direct)), m.sun, m.opened);
+    over.light.lamp = Some(Lamp { way: [1.0, 0.3, 0.0], colour: [0.2, 0.4, 1.0], strength: 3.0, sky: true, shadows: false });
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    assert!(three!(m.frame.u_sunTo) != sky.0, "the land lit by the lamp");
+    assert_eq!(three!(m.sky.u_sunTo), sky.0, "the sky's sun's way");
+    // (As strong, at the eye's opening, which the lamp closed some.)
+    let direct = three!(m.sky.u_direct).map(|c| c / m.opened * open);
+    assert!((0..3).all(|k| (direct[k] - sky.1[k]).abs() <= 1e-3 * sky.1[k].abs().max(1e-6)), "the sky's sun's light: {direct:?} against {:?}", sky.1);
+    assert_eq!(m.sun, disc, "its disc");
+}
+
+/// Shadows switched off in a run are gone at once, not frozen as they were (the sun's maps once read stayed read), and come back when on; the hills'
+/// shadow and the northern lights likewise.
+#[test]
+fn shadows_switched_off_are_gone() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    assert!(m.frame.u_shaded == 1.0);
+    over.suns.on = false;
+    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
+    assert!(m.frame.u_shaded == 0.0, "gone");
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    assert!(m.frame.u_shaded == 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
+    over.light.no_hills = true;
+    over.light.no_northern = true;
+    beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
+    assert!(m.frame.u_landShaded == 0.0 && m.frame.u_auroraOn.x == 0.0 && m.frame.u_auroraOn.y == 0.0, "the hills' shadow and the northern lights left out");
+}

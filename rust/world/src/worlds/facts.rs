@@ -1,4 +1,6 @@
 //! A world's first stage: what it is, before it has a map.
+use std::sync::Arc;
+
 use rules::bodies::{SystemBodies, system_bodies, system_bodies_as_today};
 use rules::calendar::Year;
 use rules::environment::{Environment, seeded_planet};
@@ -9,6 +11,7 @@ use crate::map::place::dangers_of;
 use crate::map::climate::today_s_round;
 use crate::map::{MapOrbit, gate_orbit};
 use crate::other_world::{Body, OwnWorld, Which, system_of_planet, world_of};
+use crate::saved::Saved;
 
 /// What a world is, before it has a map.
 pub struct Facts {
@@ -27,6 +30,8 @@ pub struct Facts {
     /// Its system's orbits oval and tilted (docs/planet-plan/03-orbits.md), the game's own; none, today's round and flat ones and its year as today's
     /// climate drew it (`today_s_round`), for what is held to today's game (`Worlds::as_today`, `--old-look`).
     pub orbits: bool,
+    /// What its makers read where the Ascended Editor saved over the code's numbers (`world::saved`): the code's alone unless told.
+    pub saved: Arc<Saved>,
 }
 impl Facts {
     /// None where there is no world to stand on: a giant, a body its system has not.
@@ -35,10 +40,10 @@ impl Facts {
         let system = star_system(&home, which.seed);
         if which.body == Body::Gate {
             let (env, body, orbit) = (home.clone(), system.planet.clone(), gate_orbit(&home, which.seed));
-            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system, ranges: true, orbits: true });
+            return Some(Facts { which, seed: which.seed, env, body, orbit, home, system, ranges: true, orbits: true, saved: Arc::default() });
         }
         let OwnWorld { seed, env, body, orbit } = world_of(which.body, &home, &system, which.seed)?;
-        Some(Facts { which, seed, env, body, orbit, home, system, ranges: true, orbits: true })
+        Some(Facts { which, seed, env, body, orbit, home, system, ranges: true, orbits: true, saved: Arc::default() })
     }
     /// The same, its orbits today's (`orbits`): its seasons at an even pace.
     pub fn with_today_s_orbits(self) -> Facts {

@@ -33,6 +33,7 @@ fn here() -> Here {
         toast: None,
         fits: Some(MapLevel::Ground),
         compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)) }),
+        loading: None,
     }
 }
 
@@ -44,10 +45,8 @@ fn dev() -> Vec<ui::DevLine> {
     vec![Head("FRAMES"), Row("Frames", "60 a second, longest 17.9 ms".into()), Head("WORLD"), Row("World", "3000, Gate".into()), Head("ON FOOT"), Row("Speed", "1.4 m/s, 5 km/h".into())]
 }
 
-#[test]
-fn every_screen_is_drawn() {
-    let Some(card) = card(false) else { return };
-    let format = wgpu::TextureFormat::Rgba8Unorm;
+/// A picture to draw the screens into, and a buffer it is read back by.
+fn target(card: &desk::card::Card, format: wgpu::TextureFormat) -> (wgpu::Texture, wgpu::Buffer) {
     let texture = card.device.create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d { width: SIZE[0], height: SIZE[1], depth_or_array_layers: 1 },
@@ -59,13 +58,35 @@ fn every_screen_is_drawn() {
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
-    let view = texture.create_view(&Default::default());
     let read = card.device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
         size: u64::from(SIZE[0] * SIZE[1] * 4),
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
+    (texture, read)
+}
+/// The picture drawn, read back from the card.
+fn read_back(card: &desk::card::Card, mut encoder: wgpu::CommandEncoder, (texture, read): (&wgpu::Texture, &wgpu::Buffer)) -> Vec<u8> {
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo { texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+        wgpu::TexelCopyBufferInfo { buffer: read, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIZE[0] * 4), rows_per_image: None } },
+        wgpu::Extent3d { width: SIZE[0], height: SIZE[1], depth_or_array_layers: 1 },
+    );
+    card.queue.submit([encoder.finish()]);
+    read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("read"));
+    card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+    let pixels = read.slice(..).get_mapped_range().expect("there").to_vec();
+    read.unmap();
+    pixels
+}
+
+#[test]
+fn every_screen_is_drawn() {
+    let Some(card) = card(false) else { return };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (texture, read) = target(&card, format);
+    let view = texture.create_view(&Default::default());
     let mut painter = draw::screens::Screens::new(&card.device, format);
     let mut mapper = draw::map::Mapper::new(&card.device, format);
     let screens = [
@@ -81,15 +102,23 @@ fn every_screen_is_drawn() {
         ("galaxy", Shown::Map(MapLevel::Galaxy)),
         // (The address book, over the game with no menu: its key's.)
         ("book", Shown::Paused),
+        // (A world being opened, no menu: its loading screen over all the view, `desk::opening`.)
+        ("loading", Shown::Paused),
     ];
     let mut s = Screens::new(Default::default(), true);
 
     let here = here();
     let booked = Here { book: Some(book()), aim: true, ..here.clone() };
+    let world = world::worlds::Which::gate(3001);
+    let loading = Here { loading: Some(desk::loading::shown(desk::loading::Loading { which: world, step: desk::loading::ROUND, within: 0.4 })), ..here.clone() };
     let mut t = 0.0;
     std::fs::create_dir_all("../out").expect("out");
     for (name, shown) in screens {
-        let (shown, here) = if name == "book" { (None, &booked) } else { (Some(shown), &here) };
+        let (shown, here) = match name {
+            "book" => (None, &booked),
+            "loading" => (None, &loading),
+            _ => (Some(shown), &here),
+        };
         s.show(shown);
         s.dev.0 = name == "paused";
         let mut encoder = card.device.create_command_encoder(&Default::default());
@@ -119,20 +148,18 @@ fn every_screen_is_drawn() {
                 assert_eq!(shapes.map.is_some(), spaced, "{name}: its map drawn in the game's view");
             }
         }
-        encoder.copy_texture_to_buffer(
-            wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-            wgpu::TexelCopyBufferInfo { buffer: &read, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIZE[0] * 4), rows_per_image: None } },
-            wgpu::Extent3d { width: SIZE[0], height: SIZE[1], depth_or_array_layers: 1 },
-        );
-        card.queue.submit([encoder.finish()]);
-        read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("read"));
-        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-        let pixels = read.slice(..).get_mapped_range().expect("there").to_vec();
-        read.unmap();
+        let pixels = read_back(&card, encoder, (&texture, &read));
         std::fs::write(format!("../out/screens-{name}.rgba"), &pixels).expect("written");
         let near = |c: [u8; 3], d: i32| pixels.chunks_exact(4).filter(|p| (0..3).all(|k| (i32::from(p[k]) - i32::from(c[k])).abs() <= d)).count();
         let (teal, cyan) = (near([0x12, 0x80, 0x9b], 6), near([0x7f, 0xe9, 0xff], 10));
         println!("{name}: {teal} px of the frame's teal, {cyan} of cyan");
+        // (The loading screen: its letters and its bar, over all the view, its corner the ground's black; none of play's over it, its compass
+        // nor its hints, told as they are.)
+        if name == "loading" {
+            let corner = &pixels[((SIZE[1] - 4) * SIZE[0] * 4 + 8) as usize..][..3];
+            assert!(cyan > 500 && corner == [0x01, 0x07, 0x0d], "{name}: {cyan} px of cyan, its corner {corner:?}");
+            continue;
+        }
         assert!(teal > 1200 && cyan > 500, "{name}: its frame and its letters (the pause menu's, the smallest: 1600 px)");
         // (The far bottom left corner is the view's, under the vignette alone: a little darker, never covered; behind the star map, space.)
         let corner = &pixels[((SIZE[1] - 4) * SIZE[0] * 4 + 8) as usize..][..4];

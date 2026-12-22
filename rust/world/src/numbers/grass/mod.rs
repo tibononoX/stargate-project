@@ -12,6 +12,7 @@ use base::stream::Stream;
 use base::sums::{log, round, smooth};
 
 use self::forms::drawn;
+pub use self::forms::{FORMS, Form, Forms, NAMES};
 use super::RANGES;
 use super::covers::{COVERS, Cover, beside, cell_areas};
 use crate::map::climate::edge_of;
@@ -172,11 +173,15 @@ pub struct WorldGrass {
 
 /// A world's grass (`grass_of`), its world to living things its own (its gravity, air and star, as its trees': `TreeWorld::of`).
 pub fn grass_for(map: &GlobeMap, covers: &[Option<Q>], world: &super::Whose) -> Option<WorldGrass> {
-    grass_of(map, covers, world.seed, &TreeWorld::of(world.env, world.system, world.body))
+    grass_with(map, covers, world.seed, &TreeWorld::of(world.env, world.system, world.body), &world.saved.grass)
 }
 /// A world's grass, from its map, its cells' covers (`covers_of`), its seed and its world as its trees see it (its gravity, g; its star's pigment
 /// and light, its flares: `TreeWorld::of`); none where nothing grows.
 pub fn grass_of(map: &GlobeMap, covers: &[Option<Q>], seed: u32, world: &TreeWorld) -> Option<WorldGrass> {
+    grass_with(map, covers, seed, world, &FORMS)
+}
+/// The same from forms of its own (`Forms`: the code's with those saved laid over).
+pub fn grass_with(map: &GlobeMap, covers: &[Option<Q>], seed: u32, world: &TreeWorld, forms: &Forms) -> Option<WorldGrass> {
     if map.kit.no_water > 0.5 || map.kit.no_plants > 0.5 {
         return None;
     }
@@ -191,10 +196,10 @@ pub fn grass_of(map: &GlobeMap, covers: &[Option<Q>], seed: u32, world: &TreeWor
         let takers: Vec<usize> = (0..kinds.len()).filter(|k| may_take(&kinds[*k], homes[*k], n)).collect();
         if n.share >= OWN || takers.is_empty() {
             n.kind = kinds.len();
-            kinds.push(picked(n, (&lines, world), seed, &kinds));
+            kinds.push(picked(n, (&lines, world, forms), seed, &kinds));
             homes.push((n.group, n.cold));
         } else {
-            let own = drawn(n, (&lines, world), seed_in(seed, ROOM * n.id()));
+            let own = drawn(n, (&lines, world, forms), seed_in(seed, ROOM * n.id()));
             n.kind = likest(&own, &takers, &kinds);
         }
     }
@@ -413,7 +418,7 @@ pub fn unlike(a: &Grass, b: &Grass) -> f64 {
     sizes + shares + forms + other(a.c4 == b.c4, 0.3) + 2.0 * far(a.green, b.green) + far(a.straw, b.straw) + 0.5 * far(a.head_tone, b.head_tone)
 }
 /// Of some drawn for a niche, the most unlike those taken (the first where none is).
-fn picked(n: &Niche, world: (&Lines, &TreeWorld), seed: u32, kinds: &[Grass]) -> Grass {
+fn picked(n: &Niche, world: (&Lines, &TreeWorld, &Forms), seed: u32, kinds: &[Grass]) -> Grass {
     let nearest = |g: &Grass| kinds.iter().fold(f64::INFINITY, |least, k| least.min(unlike(g, k)));
     let first = drawn(n, world, seed_in(seed, ROOM * n.id()));
     (1..AMONG).map(|k| drawn(n, world, seed_in(seed, ROOM * n.id() + k))).fold(first, |best, g| if nearest(&g) > nearest(&best) { g } else { best })
@@ -572,7 +577,7 @@ mod tests {
         let mut niches: Vec<Niche> = (0..MOST + 4).map(niche).collect();
         // (An Earth's: its gravity, air and Sun.)
         let earth = TreeWorld { gravity: 1.0, pressure: 1.0, mass: 29.0, oxygen: 0.21, co2: 420.0, star: 5778.0, sun: 1.0, harsh: 0.0 };
-        let mut kinds: Vec<Grass> = niches.iter().map(|n| drawn(n, (&lines, &earth), seed_in(7, n.kind as u32))).collect();
+        let mut kinds: Vec<Grass> = niches.iter().map(|n| drawn(n, (&lines, &earth, &FORMS), seed_in(7, n.kind as u32))).collect();
         let mut homes = vec![(Group::Meadow, false); kinds.len()];
         fewer(&mut kinds, &mut homes, &mut niches);
         assert_eq!((kinds.len(), homes.len()), (MOST, MOST));

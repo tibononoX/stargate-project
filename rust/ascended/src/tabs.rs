@@ -8,4 +8,5 @@ crate::tabs! {
     Helpbook = helpbook::Helpbook,
     Trees = families::trees::Trees,
     FrameTiles = tools::frames::Frames,
+    Planet = tools::planet::Planet,
 }

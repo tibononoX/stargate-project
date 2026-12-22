@@ -196,3 +196,32 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(at(&mut s, [60.0, 1030.0], 4), "its bottom left corner is the panel's");
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
+
+/// A world being opened: its loading screen drawn over all the view, its bar's pulse moving, play given no keys, Esc's menu still opening over
+/// it; gone once it is not told, play's keys its own again.
+#[test]
+fn a_world_being_opened_has_its_loading_screen() {
+    use ui::loading::Opening;
+    let mut s = Screens::new(Settings::default(), false);
+    let steps: &'static [&'static str] = &["Generating its maps", "Placing its gate", "Loading the land in view"];
+    let loading = Here { loading: Some(Opening { name: "World 3001".into(), steps, step: 2, within: 0.4 }), ..Here::default() };
+    let mut i = Input { size: [1920, 1080], time: 1.0, ..Input::default() };
+    let (shapes, asked) = s.frame(&mut i, &loading);
+    assert!(!shapes.runs.is_empty() && asked.holds, "drawn, the keys its own");
+    let o = loading.loading.as_ref().expect("told");
+    assert!((o.done() - 2.4 / 3.0).abs() < 1e-9, "{}", o.done());
+    // (Its bar's pulse sweeps it from left to right, so the same screen is coloured otherwise a moment later; held still with less motion.)
+    let coloured = |s: &mut Screens, time: f64| s.frame(&mut Input { size: [1920, 1080], time, ..Input::default() }, &loading).0.colours.clone();
+    assert_ne!(coloured(&mut s, 1.2), coloured(&mut s, 1.6), "its pulse moves");
+    let mut still = Settings::default();
+    still.game.motion = 0.0;
+    let mut held = Screens::new(still, false);
+    coloured(&mut held, 1.0);
+    assert_eq!(coloured(&mut held, 1.2), coloured(&mut held, 1.6), "still, with less motion");
+    let mut i = Input { size: [1920, 1080], time: 1.1, keys: vec![(Key::of("Escape"), true), (Key::of("Escape"), false)], ..Input::default() };
+    s.frame(&mut i, &loading);
+    assert_eq!(s.shown, Some(Shown::Paused), "Esc's menu over it");
+    pressed(&mut s, "Escape", 1.2);
+    let (_, asked) = idle(&mut s, 5.0);
+    assert!(!asked.holds, "gone, play's keys its own");
+}

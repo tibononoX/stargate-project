@@ -122,6 +122,9 @@ not measured; our frameless windows snapped by Windows, to try; `frames` not mer
 
 ## A4. Layers and the lamp
 
+**Done** 2026-12-22: `draw/src/layers.rs` (16 layers, a bit each, `Scene::hide`); the northern lights, the hills' shadow and the lamp in `world::moment` (`Lamp`, the eye opened to it alone: `Sky::opened_by_lamp`), the shadows a flag of `Flown` and `Suns::give` writing 0, the weather held clear (`When::hold_clear`); AE's `editor/lit.rs` and its tab. Its lamp's `from_eye` is AE's (`Lamped`), the way told each frame; its world tests in `world/tests/lamp.rs`, not `moment.rs` (a file's systems). The rows of part 02 §6 left: the air's light and haze, the woods painted from afar and the grass under the cards not yet hidden (a number each in a block).
+
+
 `draw/src/layers.rs`, the frame's switches (northern lights, the weather held clear, shadows, the hills' shadow), the shadows' switch a flag of `Flown` and writing
 0, the lamp and its shadows (part 02 §6), in the Light and layers tab. **Done when** each layer goes and comes, and the lamp lights from any way, with or without its
 shadows. **Tests**: in `desk`, `the_shadows_stay_off_across_beats`; in `draw`, `every_program_of_the_frame_has_its_layer_or_none`, against the card a layer hidden
@@ -130,6 +133,8 @@ changing only what it drew, the land hidden leaving the sky; in `world` (`tests/
 eye at night. **Cost** ~: 260 lines in the game's crates, 150 in AE, 200 of tests; one session.
 
 ## A5 to A12. The families, each with its slice
+
+**A5 begun** 2026-12-22: the game reads what is saved (`rust/saved/`, built in by `desk/build.rs`, `desk::saved`, `world::saved`, on each world's facts), the grass maker's 20 forms one table by name given as a value (`numbers::grass::FORMS`, `Form::NUMBERS`), a form the thing saved; AE's Grass tab, its Saved and the shared frame to come.
 
 Each in the slice of the plant maker's plan that builds it in the game ([PLANT_MAKER_PLAN](../PLANT_MAKER_PLAN.md), part 08), in its order (its O1: grass, cacti,
 bamboo, mushrooms, stones proposed); bushes, small plants, vines and lianas each a part and a slice of their own after stones, when the owner asks (its O12, whose

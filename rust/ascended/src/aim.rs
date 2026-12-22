@@ -60,7 +60,8 @@ impl View {
 
     /// The pointer over the window, px from its top left; none, out of it. Gives whether it is over the view.
     pub fn pointed(&mut self, at: Option<[f64; 2]>) -> bool {
-        let inside = at.zip(self.rect).filter(|([x, y], [l, t, w, h])| *x >= f64::from(*l) && *y >= f64::from(*t) && *x < f64::from(l + w) && *y < f64::from(t + h));
+        let within = |[x, y]: [f64; 2], [l, t, w, h]: [u32; 4]| x >= f64::from(l) && y >= f64::from(t) && x < f64::from(l + w) && y < f64::from(t + h);
+        let inside = at.zip(self.rect).filter(|(p, r)| within(*p, *r) && self.corner.is_none_or(|c| !within(*p, c)));
         self.pointer = inside.map(|([x, y], [l, t, ..])| [(x - f64::from(l)) as f32, (y - f64::from(t)) as f32]);
         if let (Some([x, y]), Some([.., w, h])) = (self.pointer, self.rect)
             && let Some(g) = self.flown.gated.as_mut()

@@ -29,11 +29,11 @@ What the web's Tree maker (`/tools/trees`) offers, and what the Rust viewer make
 | Ground: flat, hills, a mountain side | the world's own ground where the trees stand | never as such |
 | Age: young, half-grown, grown, old, ancient, dead, ancient dead | the same (`forms::age::AGES`) | A2 |
 | Time of its year, 0 to 1, "{season}: {°C} °C, rain {m} m a year", the year's chart (warmth, rain, leaves) | the same: `YearHere::of`, `LeafYear`, 96 steps; the chart drawn by egui; the season's word new | A2 |
-| Level: in full, middle, from afar, by how far | in full and middle; from afar and by how far later (the far pictures' lists stop at 217) | A2, later |
+| Level: in full, middle, from afar, by how far | in full, middle, and by how far (as the game); from afar later (the far pictures' lists stop at 217) | A2; by how far done 2026-12-22; from afar later |
 | Which of its trees, ‹ › | the same | A2 |
 | Its 23 numbers by hand, each with its "?", "Back to its own" | tries, never saved (B); none under A | A2 |
 | The list: names, shape, figures, triangles, time to grow, the check's verdict | the same, from what `forms` gives (names, shape and reasons new) | A2 |
-| A patch's measures: trees a hectare, under others, old and dead, evenness, crowns in another, beside their own kind | with the patch | later |
+| A patch's measures: trees a hectare, under others, old and dead, evenness, crowns in another, beside their own kind | with the patch: of the world's own trees as the forest stands them (one storey: under a taller one's crown measured), each species' count | done 2026-12-22 |
 | A click in the view: a tree of a sheet shown alone; in a patch, the ground there the middle | the same in AE's view | A2 |
 | Its camera: turned by a drag, slid by a right drag, nearer and farther by the wheel | its own view turned round the trees (§4): a button held and the mouse moved, the wheel, W A S D slide it | A2 |
 | Its light from the eye, 35° to its left and 48° up; a grey gradient behind | the world's light (W6), or AE's lamp turned with the eye (part 02 §6); the world's sky behind | A2; the lamp A4 |
@@ -107,6 +107,7 @@ In the gate room's look, one column, so it fits a narrow dock column as well as 
 |---|---|
 | The world | the world opened (its name, seed, body) or the Earth, or why it has no trees (no life, no land where trees stand); its 7 numbers (tries under B), under each a line of what it did |
 | Where | its role and that role's climate, or one of the 5 climates, or a place of one's own (6 numbers, tries under B) |
+| By biome | added 2026-12-22 (the owner: "listing you the biomes of the chosen planet and showing the nature of a specific biome when selected"): the world's biomes, the most of its land first; its places, their trees counted, a wood's thickest first; how much a wood, its grass's kinds; the view sent there, done (`families/biomes.rs`) |
 | The trees | species ‹ ›, shown (one, ages, twelve, twelve species), age, which tree ‹ ›, level; the world's trees round the spot kept or cleared |
 | The year | its bar, the season's word, the chart: warmth, rain, leaves |
 | Its numbers | the 23, tries under B, each changed one amber with "Back to its own" |
@@ -117,7 +118,7 @@ Each row its "?" where its name is not enough; its keys hinted in its bottom rig
 ## 8. Day one, later, never
 
 - **A2, day one**: the rows of §2 marked A2; §4 to §7.
-- **Later**: a patch's measures (trees a hectare, under others, ancient and dead, evenness, as the web's; none in Rust yet), a click on its ground moving there; from afar by
+- **Later**: a patch's measures (done 2026-12-22, `families/measures.rs`), a click on its ground moving there; from afar by
   the trees' pictures (the `Afar` block's three lists widened past 217, AE's own picture layers, some 100 MB ~); "Try it in this world": a try grown again at its seven
   ages in the world's own pool and seen in its woods, saved nowhere; a tree of the world clicked in the view, opened in the viewer; the tree as it was, beside.
 - **Never**: the web's hand-made trees and "Beside Stargate Galaxy's own"; the 90 kinds of `kinds.ts` as trees; the flat, hill and mountain grounds (the world's ground

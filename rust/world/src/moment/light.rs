@@ -1,7 +1,7 @@
 //! What is over an eye: its sky at the time, the light that comes down, how far the eye has opened to it.
 use std::sync::Arc;
 
-use base::num::V4;
+use base::num::{V2, V4};
 use rules::galaxy::GalaxySky;
 use rules::light::air::air_mass_table;
 use rules::light::{V3, lum};
@@ -31,18 +31,79 @@ pub struct Light {
     pub room: Option<Room>,
     /// The ground's fog and dust left out, the rest of the weather as it is (the Ascended Editor's Weather menu); never in the game.
     pub clear_air: bool,
+    /// The Ascended Editor's Light and layers, never in the game: its lamp over the world's light; the northern lights, the hills' shadow left out.
+    pub lamp: Option<Lamp>,
+    pub no_northern: bool,
+    pub no_hills: bool,
+    /// The world's own light on its land this beat, under a lamp: what its sky's own pass is told.
+    own: Option<LandLight>,
     northern: [f64; 2],
     opened: Opened,
     stars: f64,
     tones: Box<Now>,
     around: V3,
 }
+/// The Ascended Editor's lamp (its phase A4; docs/ascended-editor-plan/02-the-program.md §6), a development light laid over the world's on its land,
+/// only the frame's numbers changed: the way to it in the land's frame (as `LandLight::from`, up its second), its colour (white 1), its strength (1,
+/// its star's light above its air), whether the sky's light on the land is its own (`LAMP_SKY` of it) or the world's, whether it casts shadows (the
+/// hills' and the sun's maps by its way; else none read). The sky, its sun's disc, the air's light stay the world's; the eye meters it as a lamp
+/// round it (`Round::lamps`), so that it opens to it at night as by day. Never in the game.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lamp {
+    pub way: V3,
+    pub colour: V3,
+    pub strength: f64,
+    pub sky: bool,
+    pub shadows: bool,
+}
+/// How much of a lamp's light its own sky gives the land.
+pub const LAMP_SKY: f64 = 0.25;
+/// The lowest a lamp stands, its way's up: 5° (the shaders take light from above the horizon).
+pub const LAMP_LOWEST: f64 = 0.0872;
+
+impl Lamp {
+    /// Its way, a unit long, no lower than `LAMP_LOWEST`.
+    pub fn from(&self) -> V3 {
+        let flat = self.way[0].hypot(self.way[2]);
+        let up = (self.way[1] / self.way.iter().map(|c| c * c).sum::<f64>().sqrt().max(1e-9)).clamp(LAMP_LOWEST, 1.0);
+        let side = (1.0 - up * up).sqrt();
+        if flat < 1e-9 { [0.0, 1.0, 0.0] } else { [self.way[0] / flat * side, up, self.way[2] / flat * side] }
+    }
+    /// Its light, by colour, as a star's is (the Sun's from the Earth 1), `star` its world's.
+    pub fn light(&self, star: V3) -> V3 {
+        let k = self.strength * lum(star);
+        self.colour.map(|c| c * k)
+    }
+    /// The world's light on its land with it laid over: from its way, its light as strong as the eye is open (`open`, as `land_light` takes it).
+    pub fn over(&self, world: &LandLight, star: V3, open: f64) -> LandLight {
+        let light = self.light(star).map(|c| c * open / core::f64::consts::PI);
+        let ambient = if self.sky { light.map(|c| c * LAMP_SKY) } else { world.ambient };
+        LandLight { from: self.from(), direct: light, ambient }
+    }
+    /// What the eye meters of it, on the land round it.
+    fn round(&self, star: V3) -> V3 {
+        let light = self.light(star);
+        let share = self.from()[1] + if self.sky { LAMP_SKY } else { 0.0 };
+        light.map(|c| c * share)
+    }
+}
+
 /// What an eye looks through, when: the server's ms, the seconds since it was last told, a weather chosen by hand.
 #[derive(Clone, Copy, Debug)]
 pub struct When {
     pub time: f64,
     pub since: f64,
     pub forced: Option<WeatherKind>,
+}
+
+impl When {
+    /// Its weather held clear, or as its world has it (the Ascended Editor's Light and layers).
+    pub fn hold_clear(&mut self, clear: bool) {
+        self.forced = clear.then_some(WeatherKind::Clear);
+    }
+    pub fn held_clear(&self) -> bool {
+        self.forced == Some(WeatherKind::Clear)
+    }
 }
 
 impl Light {
@@ -57,6 +118,10 @@ impl Light {
             still: None,
             room: None,
             clear_air: false,
+            lamp: None,
+            no_northern: false,
+            no_hills: false,
+            own: None,
             northern: [0.0; 2],
             opened: Opened::default(),
             stars: 1.0,
@@ -89,9 +154,12 @@ impl Light {
         self.sky.tones.now(self.hour.season, &mut self.tones);
         self.look_round(here);
         if let Some(t) = &back.light {
-            let round = Round { reflects: lum(self.around), lamps: [0.0; 3], sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
+            let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
+            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
             let want = self.sky.wanted(&self.hour, e, t, back.read, &round);
-            self.opened = self.opened.settled(want.open, self.room, when.since);
+            // (Under a lamp, no wider than to a land lit by it alone: at night as by day, not opened by the dark sky.)
+            let open = self.lamp.map_or(want.open, |l| want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high)));
+            self.opened = self.opened.settled(open, self.room, when.since);
             self.stars = want.stars;
         }
         let [adapt, open] = self.open();
@@ -101,6 +169,9 @@ impl Light {
         self.northern[0] += when.since;
         self.northern[1] += when.since.min(0.25) * (1.0 + 2.0 * self.hour.aurora.as_ref().map_or(0.0, |a| a.now.dance));
         self.sky.give_aurora(&self.hour, e, open, self.still.unwrap_or(self.northern), f);
+        if self.no_northern {
+            f.u_auroraOn = V2::new(0.0, 0.0);
+        }
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
@@ -108,14 +179,24 @@ impl Light {
             None => give_first_crowns(f),
         }
         let land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
+        // (Under a lamp, the world's kept for its sky's own pass.)
+        self.own = land.filter(|_| self.lamp.is_some());
+        let land = land.map(|l| self.lamp.map_or(l, |lamp| lamp.over(&l, self.sky.star, open)));
         if let Some(l) = &land {
             give_light(l, self.around, f);
         }
         (land, seen)
     }
-    /// What the sky's own pass is told otherwise.
+    /// What the sky's own pass is told otherwise: under a lamp, the world's own light.
     pub fn give_own(&self, e: &Eye, seen: &Seen, f: &mut Frame) {
         self.sky.give_own(&self.hour, e, seen, f);
+        if let Some(l) = &self.own {
+            give_light(l, self.around, f);
+        }
+    }
+    /// Whether what stands casts shadows on its land: under a lamp, as it is told.
+    pub fn casts(&self) -> bool {
+        self.lamp.is_none_or(|l| l.shadows)
     }
     /// What the ground under the eye gives back of its light.
     fn look_round(&mut self, here: &Here) {

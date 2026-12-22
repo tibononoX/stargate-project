@@ -12,9 +12,9 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
 
-**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, [a world on the card](a-world-on-the-card.md); `again`, `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things` and its `far_things`: [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things` and its `far_things`: [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
 
-Door sum: `fb616190`
+Door sum: `b94b7737`
 
 ## In and out
 

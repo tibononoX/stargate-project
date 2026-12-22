@@ -146,6 +146,12 @@ impl Sky {
         }
         Wanted { open, stars, in_space }
     }
+    /// How far the eye would open to a land lit by a lamp alone (the Ascended Editor's, `moment::Lamp`): its light on the land as `Round::lamps`
+    /// has it, a share of the Sun's; the sky as bright as the land, as a room's walls are metered.
+    pub fn opened_by_lamp(&self, light: V3, high: f64) -> f64 {
+        let lit = (self.exposure * 0.25 * lum(light)) / PI;
+        eye_for(&Metered { sky: lit, land: lit, ..Metered::default() }, high, SUN_CD / self.exposure)
+    }
     /// A planet's or a moon's, as bright as its day side is on the whole.
     fn disc(&self, p: &SkyPlanet) -> f64 {
         (self.exposure * lum(self.by_star(p.light))) / (PI * pow(sin(p.wide), 2.0)) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide)

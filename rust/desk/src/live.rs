@@ -26,6 +26,7 @@ fn seen(scene: &Scene) -> Seen {
 pub fn made(card: &Card, pool: &Pool, scene: &mut Scene, which: Which, gate: Stand) -> Result<(), String> {
     let from = Instant::now();
     let mut worlds = Worlds::new(1, SQUARES, pool.threads());
+    worlds.saved = crate::saved::built();
     let id = worlds.ask_at(which, gate, Need::Ahead, pool).ok_or("no room for a world")?;
     while !worlds.get(id).is_some_and(|w| w.ready()) {
         worlds.beat(&[], pool);

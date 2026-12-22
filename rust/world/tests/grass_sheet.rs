@@ -93,7 +93,7 @@ fn varied() -> (Vec<Grown>, Vec<(usize, usize)>) {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
         let map = globe_plan(&env, seed, &system.planet, system.star.age, SIZE, &gate_orbit(&env, seed), None).0;
-        let Some(g) = grass_for(&map, &covers_of(&map), &Whose { seed, env: &env, system: &system, body: &system.planet }) else { continue };
+        let Some(g) = grass_for(&map, &covers_of(&map), &Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED }) else { continue };
         let summer = summer_of(&Tones::new(&env, seed, Some(&g)));
         worlds.push(Grown { seed, star: env.star.temperature, grass: g, summer });
     }

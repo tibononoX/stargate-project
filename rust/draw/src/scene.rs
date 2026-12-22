@@ -86,6 +86,8 @@ pub struct Scene {
     pub(crate) sun_seen: crate::sunseen::SunSeen,
     /// Whether the sun's light through what stands is drawn this frame; whether anything of the sun in the eye is laid.
     pub(crate) sun_laid: [bool; 2],
+    /// The layers hidden (`layers.rs`): none in the game.
+    pub(crate) hidden: crate::layers::Layers,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -168,6 +170,7 @@ impl Scene {
             land_whole: true,
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: [false; 2],
+            hidden: crate::layers::Layers::ALL,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.eye = Some((first, s.given.size));
@@ -176,9 +179,9 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size, marks, edges) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges);
+        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
-        (s.marks, s.aside.smooth.edges) = (marks, edges);
+        (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -291,6 +294,13 @@ impl Scene {
     }
 
     /// The numbers the view was given with; how its nearest part was seen.
+    /// Its layers hidden from the next frame (`layers.rs`; the Ascended Editor's Light and layers), and which are.
+    pub fn hide(&mut self, hidden: crate::layers::Layers) {
+        self.hidden = hidden;
+    }
+    pub fn hidden(&self) -> crate::layers::Layers {
+        self.hidden
+    }
     pub fn numbers(&self) -> &made::Frame {
         &self.given.frame
     }

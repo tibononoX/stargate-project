@@ -13,6 +13,8 @@ const FIGURE: f32 = 4.2;
 
 /// How wide the viewer's patch is across (`View::reach`, its half): the world's trees in it alone, its land a little wider (`bounded::ground`),
 /// past it a plain backdrop. The owner, 2026-12-22: "make the patch larger too, at least 2/3 times larger" (than 250 m across, all cut there).
+/// The levels a viewer's trees are drawn at (`View::level`): each by how far it is, as the game draws them; all in full; all at their middle level.
+pub const LEVELS: [(&str, Option<bool>); 3] = [("By how far each is, as in the game", None), ("All in full", Some(false)), ("All at their middle level", Some(true))];
 pub const REACHES: [(&str, Option<f64>); 7] = [
     ("80 m across", Some(40.0)),
     ("160 m across", Some(80.0)),

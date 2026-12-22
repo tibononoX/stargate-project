@@ -43,7 +43,7 @@ impl Made {
         TreeWorld { gravity, ..TreeWorld::of(&self.env, &self.system, &self.system.planet) }
     }
     fn whose(&self) -> Whose<'_> {
-        Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet }
+        Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet, saved: &world::numbers::UNSAVED }
     }
 }
 

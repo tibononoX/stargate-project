@@ -6,10 +6,13 @@ use ui::look;
 
 use crate::tab::{Group, Host, Tab};
 
-pub struct Seen;
+pub struct Seen {
+    /// The world's seed in its top right corner.
+    seed: crate::editor::seed::Seed,
+}
 
 /// The keys hinted in the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 3] = [FLYING, ON_FOOT, ROUND];
+pub const HINTED: [&[Key]; 4] = [FLYING, ON_FOOT, ROUND, PLANET];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -24,6 +27,8 @@ pub const ROUND: &[Key] = &[
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
     Key { key: "W A S D", verb: Verb::Press, does: "Move over the ground" },
 ];
+/// The Planet Viewer's planet's.
+const PLANET: &[Key] = &[Key { key: "Left mouse", verb: Verb::Hold, does: "Turn it round" }, Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" }];
 const ON_FOOT: &[Key] = &[
     Key { key: "Click", verb: Verb::Press, does: "Catch the mouse" },
     Key { key: "Esc", verb: Verb::Press, does: "Free it" },
@@ -40,6 +45,10 @@ impl Tab for Seen {
             Part {
                 name: "Its views",
                 does: "The world's, and the Nature Viewer's own once it is open: a second copy of the world round a patch of its woods. The one shown alone runs.",
+            },
+            Part {
+                name: "Its seed",
+                does: "In its top right corner: the world it runs, as --world takes it. Typed over, Enter opens that world in place; Roll new, a world drawn at random, not while one opens. Over the view meanwhile, its steps and a bar, till its land, its trees and its light are in. Every tab follows it.",
             },
             Part { name: "The picture", does: "The game's own scene, drawn by its passes into a picture of the view's size, settled 0.3 s after a resize." },
             Part { name: "The overlays", does: "The game's own: the address book over the dial, the aim and the compass on foot, the seated hints." },
@@ -66,7 +75,7 @@ impl Tab for Seen {
     };
 
     fn opened(_: &mut Host<'_>, _: Option<&serde_json::Value>) -> Seen {
-        Seen
+        Seen { seed: crate::editor::seed::Seed::default() }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
@@ -77,9 +86,26 @@ impl Tab for Seen {
         let (r, strip) = (Rect::from_min_max(whole.min, pos2(whole.right(), whole.bottom() - day)), Rect::from_min_max(pos2(whole.left(), whole.bottom() - day), whole.max));
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
         for v in host.views.each() {
-            v.rect = None;
+            (v.rect, v.corner) = (None, None);
+        }
+        host.views.follow();
+        let lit = host.views.lit;
+        for v in host.views.each() {
+            lit.told(v);
+        }
+        // (The Planet Viewer's planet, in place of a world's view: the whole of it, no day bar.)
+        if host.views.shown == crate::views::Shown::Planet {
+            let crate::views::Views { planet, world, .. } = &mut *host.views;
+            if let Some(planet) = planet {
+                planet.beat(ui.ctx(), host.pool, world);
+                planet.ui(ui, whole);
+                hints(&ui.painter_at(whole), whole, PLANET);
+                let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+                return;
+            }
         }
         let making = host.views.shown == crate::views::Shown::Nature && host.views.trees.is_none();
+        let loading = host.views.loading();
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);
@@ -92,9 +118,12 @@ impl Tab for Seen {
                 p.image(egui::TextureId::User(view.ids[1]), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             }
             None => {
-                let words = if making { "OPENING THE TREE VIEWER'S VIEW…" } else { "MAKING THE WORLD…" };
-                p.text(r.center(), Align2::CENTER_CENTER, words, look::titled(0.9), look::SECOND);
+                p.text(r.center(), Align2::CENTER_CENTER, "MAKING THE WORLD…", look::titled(0.9), look::SECOND);
             }
+        }
+        if let Some(l) = loading {
+            ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));
+            ui.ctx().request_repaint();
         }
         let keys = if view.orbits() {
             ROUND
@@ -103,11 +132,14 @@ impl Tab for Seen {
         } else {
             FLYING
         };
-        // (Seated, the game's own hints are drawn by its overlays.)
-        if !view.flown.seated {
+        // (Seated, the game's own hints are drawn by its overlays; none over a world being opened.)
+        if !view.flown.seated && loading.is_none() {
             hints(&p, r, keys);
         }
+        let c = crate::editor::seed::corner(r);
+        view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
         crate::editor::day::ui(ui, strip, view);
+        let _ = self.seed.ui(ui, (host.views, host.pool), r);
     }
 }
 

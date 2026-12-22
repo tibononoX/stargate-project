@@ -198,3 +198,30 @@ fn a_viewer_s_trees_are_dressed_for_their_year() {
         assert!((f64::from(on) - look.leaves).abs() < 1e-3, "as its species' look then: {on} for {}", look.leaves);
     }
 }
+
+/// A patch's measures on known stands: a lattice 5 m apart is 400 a hectare and even (R near 2.15), clumps under 1; a small tree under a tall one's
+/// crown is under it, its crown in the other's; kin beside kin, by halves, against chance; each kind counted, the most first.
+#[test]
+fn a_patch_s_measures_are_as_its_trees_stand() {
+    use ascended::families::measures::{Stand, lap_of, measured};
+    let tree = |x: f64, z: f64, kind: usize| Stand { at: [x, z], reach: 2.0, top: 10.0, kind, age: 2 };
+    let radius = 100.0;
+    let lattice: Vec<Stand> = (-20..20)
+        .flat_map(|i| (-20..20).map(move |j| (f64::from(i) * 5.0 + 2.5, f64::from(j) * 5.0 + 2.5)))
+        .filter(|(x, z)| x.hypot(*z) < radius)
+        .map(|(x, z)| tree(x, z, usize::from(x < 0.0)))
+        .collect();
+    let m = measured(&lattice, radius);
+    assert!((m.many - 400.0).abs() < 15.0, "400 a hectare: {}", m.many);
+    assert!(m.r > 1.9, "evenly apart: R {}", m.r);
+    assert!(m.kin > 90.0 && (m.chance - 50.0).abs() < 3.0, "kin by halves {}, chance {}", m.kin, m.chance);
+    assert_eq!(m.kinds.iter().map(|k| k.1).sum::<usize>(), lattice.len());
+    let clumps: Vec<Stand> = (-3..3)
+        .flat_map(|i| (-3..3).flat_map(move |j| (0..6).map(move |k| tree(f64::from(i) * 25.0 + f64::from(k % 3) * 0.8, f64::from(j) * 25.0 + f64::from(k / 3) * 0.8, 0))))
+        .collect();
+    assert!(measured(&clumps, radius).r < 0.5, "in clumps: R {}", measured(&clumps, radius).r);
+    let pair = [Stand { reach: 8.0, top: 30.0, ..tree(0.0, 0.0, 0) }, tree(1.0, 0.0, 1)];
+    let m = measured(&pair, radius);
+    assert!((m.under - 50.0).abs() < 1e-9 && (m.stacked - 50.0).abs() < 1e-9, "one of two under the other, its crown in it: {m:?}");
+    assert!((lap_of(3.0, 3.0, 0.0) - 1.0).abs() < 1e-9 && lap_of(3.0, 3.0, 7.0) == 0.0);
+}

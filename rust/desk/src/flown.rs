@@ -101,6 +101,8 @@ pub struct Flown {
     pub(crate) whole: bool,
     /// Its land alone, no tree on it: for what is told of the land.
     pub bare: bool,
+    /// The shadows of what stands on its land, the sun's maps drawn and read; the Ascended Editor's switch (on in the game).
+    pub shadows: bool,
     /// Its woods' colours from afar were given (a view's): its own trees' are not told over them.
     pub crowns_told: bool,
     /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
@@ -122,9 +124,9 @@ pub struct Flown {
     pub(crate) opening: crate::opening::Opening,
 }
 
-fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
-    let mut scene = open::opened(card, pool, Given::empty(window.0, kind), window.1, trust)?;
+    let mut scene = open::opened_told(card, pool, Given::empty(window.0, kind), window.1, trust, told)?;
     scene.over(&card.device, &card.queue, over)?;
     Ok(scene)
 }
@@ -149,11 +151,26 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
+        Flown::new_told(card, pool, which, from, window, trust, &mut |_| {})
+    }
+    /// The same, the step it is at told as it goes, again and again (`loading::STEPS`, its first four: its maps, its gate, its sky and its land,
+    /// its shaders): a loading screen drawn meanwhile (the game's start).
+    pub fn new_told(
+        card: &Card,
+        pool: &Pool,
+        which: Which,
+        from: &From,
+        window: ([u32; 2], wgpu::TextureFormat),
+        trust: Trust,
+        told: &mut dyn FnMut(usize),
+    ) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
-        let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, pool)?;
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, (pool, told))?;
+        told(2);
         let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        let scene = scene_of(card, pool, &over, window, trust.clone())?;
+        told(3);
+        let scene = scene_of(card, pool, &over, window, (trust.clone(), &mut || told(3)))?;
         let start = (from.place, None);
         let mut at = started((from.place, from.at), over.radius());
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
@@ -165,14 +182,14 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, reference: false, before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
-        let mut scene = scene_of(card, pool, &self.over, window, trust)?;
+        let mut scene = scene_of(card, pool, &self.over, window, (trust, &mut || {}))?;
         if let Some(g) = &self.over.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
         }
@@ -230,9 +247,25 @@ impl Flown {
     pub fn grass_shown(&mut self, on: bool) {
         self.forest.grass_shown(on);
     }
+    /// Its weather held clear, or as its world has it (the Ascended Editor's Light and layers): from the next beat.
+    pub fn hold_clear(&mut self, clear: bool) {
+        self.when.hold_clear(clear);
+    }
+    /// Whether its weather is held clear.
+    pub fn held_clear(&self) -> bool {
+        self.when.held_clear()
+    }
+    /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
+    pub fn trees_at(&mut self, level: Option<bool>) {
+        self.forest.drawn_at(level);
+    }
     /// Its own world's squares, once they are there: what its land is drawn from (the Ascended Editor reads its height by them).
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
+    }
+    /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
+    pub fn forest(&self) -> &crate::forest::Forest {
+        &self.forest
     }
     /// The tangent of half its view's width.
     pub fn wide(&self) -> f32 {
@@ -325,7 +358,7 @@ impl Flown {
         }
         self.when.since = s;
         // (The sun's maps of its trees: drawn again as they come.)
-        (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
+        (self.over.suns.on, self.over.suns.stood) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });

@@ -58,3 +58,25 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     println!("he came within {nearest:.3} m of its middle, and stood {stood:.3} m from it; its trunk and he {want:.3} m");
     assert!(stood > want - 0.03 && stood < want + 0.3 && nearest > want - 0.2, "stopped at its trunk as drawn: {stood:.3} m from its middle, {nearest:.3} at the nearest, {want:.3} wanted");
 }
+
+/// The shadows of what stands switched off (the Ascended Editor's Light and layers) stay off beat after beat, the sun's maps neither drawn nor
+/// read, though each beat sets their switch again; on again, they are drawn and read.
+#[test]
+fn the_shadows_stay_off_across_beats() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    assert!(f.moment.frame.u_shaded == 1.0, "read in the game");
+    f.shadows = false;
+    for k in 0..20 {
+        f.step(&Asked { yaw: 0.05 * f64::from(k), ..Asked::default() });
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        assert!(f.moment.frame.u_shaded == 0.0 && f.over.suns.draws.iter().all(Option::is_none), "beat {k}: none drawn nor read");
+    }
+    f.shadows = true;
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    assert!(f.moment.frame.u_shaded == 1.0, "read again");
+}

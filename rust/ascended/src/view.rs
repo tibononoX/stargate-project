@@ -59,6 +59,8 @@ pub struct View {
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
+    /// A viewer's: the level all its trees are drawn at, in full (false) or their middle level (true); none, each by how far it is (its Level).
+    pub level: Option<bool>,
     /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
     kept: Option<Kept>,
     /// egui's ids of its two pictures.
@@ -69,6 +71,8 @@ pub struct View {
     profiler: Profiler,
     /// Its rectangle in the window, px: left, top, width, height; none while it is not shown.
     pub rect: Option<[u32; 4]>,
+    /// The part of it the seed's corner covers (`editor::seed`), px as `rect`: the pointer there is the corner's, not the view's.
+    pub corner: Option<[u32; 4]>,
     /// The size asked and since when, till the scene takes it.
     wanted: Option<([u32; 2], Instant)>,
     /// The overlays' picture, the view's size.
@@ -133,12 +137,14 @@ impl View {
             reach: None,
             bounded: None,
             grown: Grown::ALL,
+            level: None,
             kept: None,
             heard,
             watch: desk::watch::Watch::new(root, folder),
             pads: Default::default(),
             profiler: Profiler::new(1024),
             rect: None,
+            corner: None,
             wanted: None,
             over: None,
             lent: None,
@@ -185,7 +191,8 @@ impl View {
 
     /// One frame of the world into `encoder`: its beat by the game's door, its scene drawn into its picture, the game's overlays into theirs.
     pub fn frame(&mut self, (card, pool, reports): (&Card, &Pool, &Reports), encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
-        if self.rect.is_none() || !self.focused {
+        // (One not shown beats while a world is opened in it, or it would never come: the seed changed with the Nature Viewer in front.)
+        if (self.rect.is_none() && self.flown.loading().is_none()) || !self.focused {
             return Ok(());
         }
         self.sized(card)?;
@@ -242,6 +249,7 @@ impl View {
             self.flown.keep_within(now);
         }
         self.flown.grass_shown(self.grown.grass);
+        self.flown.trees_at(self.level);
     }
 
     fn counted(&mut self) {

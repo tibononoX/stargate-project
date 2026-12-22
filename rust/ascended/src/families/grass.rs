@@ -25,8 +25,8 @@ pub const IN_GRASS: Aim = Aim { at: [0.0, 0.0], high: 0.2, round: 0.7, lift: 0.3
 /// How many places it grows in are looked for.
 pub const PLACES: usize = 8;
 /// The hour set where it grows once the eye is there, a moment after it went (the light from the side, as the game's look rules have it).
-const HOUR: f64 = 15.0;
-const SETTLED: Duration = Duration::from_millis(600);
+pub const HOUR: f64 = 15.0;
+pub const SETTLED: Duration = Duration::from_millis(600);
 /// The brown ground a kind's pictures are shown over.
 const GROUND: [f64; 3] = [0.24, 0.19, 0.14];
 

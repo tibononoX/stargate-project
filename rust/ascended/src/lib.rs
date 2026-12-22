@@ -11,6 +11,7 @@ pub mod layout;
 pub mod orbit;
 pub mod outs;
 pub mod overlaid;
+pub mod planet;
 pub mod settings;
 pub mod state;
 pub mod stood;

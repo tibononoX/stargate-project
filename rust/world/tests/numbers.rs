@@ -32,7 +32,7 @@ impl Made {
         Made { seed, env, system, map }
     }
     fn whose(&self) -> Whose<'_> {
-        Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet }
+        Whose { seed: self.seed, env: &self.env, system: &self.system, body: &self.system.planet, saved: &world::numbers::UNSAVED }
     }
 }
 
