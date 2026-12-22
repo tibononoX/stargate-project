@@ -134,6 +134,10 @@ impl Controls {
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
         Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [fx, fz], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, map: held.map }
     }
+    /// The throttle's setting, 0 to 1 (none out of flight mode).
+    pub(crate) fn throttle(&self) -> f64 {
+        self.throttle.set
+    }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
         (self.ramps, self.stick, self.was, self.leave) = ([0.0; 6], [0.0; 2], (0, false), 0.0);

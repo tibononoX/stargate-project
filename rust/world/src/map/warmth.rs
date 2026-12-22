@@ -34,10 +34,8 @@ impl Warmths {
         let by = if let Some(s) = sunward {
             By::Locked(Locked::new(mean, env.atmosphere.pressure / body.gravity, day_side(grid, sea, s).0))
         } else {
-            let mut upright = Box::new(env.clone());
-            upright.day.locked = None;
-            let apart = by_air(&upright, tilt, 0.0) - by_air(&upright, tilt, 90.0);
-            By::Turning(Zonal::new(mean, apart, body.day_hours, share, w.seed, w.kit.water), upright)
+            let (zonal, upright) = turning(env, (tilt, mean), (body.day_hours, share), w.orbit.round.0, w.kit.water);
+            By::Turning(zonal, upright)
         };
         let seasons = if sunward.is_some() { 0.0 } else { swings_in(2.0 * SWINGS.coast, w.orbit.year_days).0 / (2.0 * SWINGS.coast) };
         let lats = grid.ways.iter().map(|d| latitude_of(*d, sunward)).collect();
@@ -69,6 +67,20 @@ impl Warmths {
     pub fn cold(&self, c: usize) -> f64 {
         if self.sunward.is_some() { 90.0 - self.lats[c] } else { self.lats[c].abs() }
     }
+}
+/// A world that turns: its year's warmth by latitude from what its air makes it, its spin and its sea.
+fn turning(env: &Environment, (tilt, mean): (f64, f64), (day_hours, share): (f64, f64), e: f64, water: bool) -> (Zonal, Box<Environment>) {
+    let mut upright = Box::new(env.clone());
+    upright.day.locked = None;
+    let apart = by_air(&upright, tilt, 0.0) - by_air(&upright, tilt, 90.0);
+    (Zonal::new(mean, apart, day_hours, share, e, water), upright)
+}
+/// A turning world's year's warmth at its sea by latitude, °C, every tenth of a degree from the south pole, as its map has it: for a land given whole (the
+/// Earth's check), with its spin, hours, its share of sea, its orbit's eccentricity, whether it has water.
+pub fn years_by_latitude(env: &Environment, seed: u32, (day_hours, share): (f64, f64), e: f64, water: bool) -> Vec<f32> {
+    let (tilt, mean) = (year_of(env, seed).tilt, surface_temperature(env));
+    let (zonal, upright) = turning(env, (tilt, mean), (day_hours, share), e, water);
+    (0..1801).map(|k| zonal.at(by_air(&upright, tilt, -90.0 + f64::from(k) / 10.0)) as f32).collect()
 }
 /// What its air alone makes a latitude, °C.
 fn by_air(env: &Environment, tilt: f64, latitude: f64) -> f64 {

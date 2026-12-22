@@ -35,5 +35,10 @@ struct World_ {
   // Its mountains' ranges (9b, i): how high their ridges stand over their valleys between, m where its map says all mountains; 0 in today's game,
   // whose blocks end before it.
   ranges_: f32,
+  // Its glaciers (9b, o): how thick their ice stands at most over their valley's floor, m; 0 in today's game, whose blocks end before it.
+  glaciers_: f32,
+  // Its warm seas' banks, reefs and tidal flats (9b, p): how deep its banks' tops lie at the most under its surface, m; 0 in today's game, whose
+  // blocks end before it.
+  shallows_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

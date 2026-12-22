@@ -52,6 +52,10 @@ impl Piloting {
         let flying = Flying::new(Body::parked([x, high, z], yaw));
         Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0 }
     }
+    /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
+    pub(crate) fn spin(&self) -> [f64; 3] {
+        self.here.as_ref().map_or([0.0; 3], |h| h.spin)
+    }
     /// The pull where it is, m/s².
     pub fn gravity(&self) -> f64 {
         self.here.as_ref().map_or(G, |h| h.gravity)
@@ -89,6 +93,10 @@ impl Piloting {
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
         self.cockpit = Some(followed(self.cockpit.as_ref(), &self.flying.ship, [1.0, 0.0, 0.0, 0.0], here.gravity, step, &COCKPIT, self.motion));
+    }
+    /// The sky's bodies told again as they are from its world now: the switch's beat, over to another (`Flown::over_to`).
+    pub fn told_again(&mut self, over: &Over) {
+        told(&over.light.sky.system, &over.light.hour.heavens, over.radius(), &mut self.bodies, &mut self.grounds);
     }
     /// Over to another world of its system (`to`, among the bodies it was last told; `axes`: the sky's it leaves), whose frame is its own from
     /// now on: `over`, that world's, its hour told already. False: it is not in space, where alone another world takes it.

@@ -1,0 +1,108 @@
+# 12. The jumper's HUD, built into its glass
+
+Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-21: "a better UI and a HUD better built into the Jumper itself"; the pick and its second round in
+[jumper-plan/14-hud.md](../jumper-plan/14-hud.md) (its pictures `edge-*`); 2026-12-22, on the second round with the path's lines made flat: "Alright start building
+it!". It is phase 8's HUD ([06](06-the-phases.md), row 8), which the plan had said would "stay as they are" until the owner reopened it. Hours are guesses.
+
+## What there is
+
+- **Today's** (WebGL): five panes on the dashboard before each pilot's seat (`jumperHud.ts`, `hudPicture.ts`, `glHudPane.ts`), the target marked on the glass as
+  Elite's (`navMark.ts`, `glNavMark.ts`). The pick leaves them on purpose: the HUD moves onto the glass and its edge.
+- **The Rust game**: no HUD (`rust/docs/systems/play.md`, "Not yet"). It has what one is built on: the frame's passes after the smoothing (`draw/src/list.rs`),
+  the cockpit drawn into the depth, the glass's outline (`forms::jumper::windshield::glass`), the eye from the seat (`desk/src/piloting.rs`), the flight's figures
+  (`sim::ship::Body`, `sim::flying::Flying`, `sim::aloft::apses_of`, used by no screen yet), the game's two faces (`ui/src/look.rs`).
+
+## How it is drawn, in every phase
+
+1. **A pass of its own**, `hud`, onto the view after the sun's light through what stands (`shafts`): crisp, never smoothed over frames nor kept in their
+   history, never spread as the sun's shafts.
+2. **On the glass.** Every mark lies where its way from the eye meets the pane's plane, at that depth: what is nearer than the glass (the pillar, the dash) hides
+   it as it hides the land, and each pixel is cut where the glass ends (its outline, as today's nav mark is), whichever way one looks.
+3. **Collimated.** What marks the world (where it goes, the nose, the horizon, places, the path) is placed by the view's turn alone, so it stays on what it marks as
+   the head and the seat move; what belongs to the frame (the rail, the tab, the displays) is fixed to the glass.
+4. **No memory asked in a frame.** desk lays it out each frame into lists kept from frame to frame, told the card in one write; its letters are a picture made
+   once (again when the window or the view's width changes) from the game's faces by `ui`; figures written a digit at a time. No egui each frame.
+5. **Sizes by angle.** The second round's pictures are 1,584 px wide at 91.5° (771 px a radian): a point there is 1/771 of a radian here. Letters 20′ at least.
+6. **Readable** (14-hud's research): a dark edge round every mark; a colour a meaning (gold the jumper and destinations, white names, cyan the land and what
+   displays show, blue the frame, amber danger only); its brightness eased in and out.
+
+## The phases
+
+One at a time, each with its tests, then the owner's eyes; the next only on their OK.
+
+| | Phase | Ends when | Time |
+|---|---|---|---|
+| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h. **Built** 2026-12-22, its tests run (rust/docs/systems/the-jumpers-hud.md); the owner's look from the seat to come |
+| 2 | **Flight**: the horizon on the land out of the pillar's level tick, the heading under where it goes; the ground under its path every 15 s, the minute named with its distance | flown over world 3000 beside `edge-flight` | 2 to 3 h. **Built** 2026-12-22, its tests run (below); the owner's look from the seat to come |
+| 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h |
+| 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h |
+| 5 | **Places and destinations**: the land's places (far from where one looks a diamond, near it a name and one fact), a destination docked on the rail when out of sight, the target kept | world 3000's places marked; the gate docked when behind | 3 to 4 h |
+| 6 | **Displays**: H calls one out of the pillar, its rows on its spine; F held picks a row and runs its line to the world; the orbit's comes by itself, warned in amber first; the key, the dimmer | beside `edge-flight-display`, `edge-space-display`, `edge-flow` | 3 to 5 h |
+| 7 | **The land's information** from the planet's making, in the rows (rock, cover, water, air) | the rows from world 3000's own numbers | 2 to 3 h |
+
+**In all 17 to 27 h.**
+
+## Phase 1
+
+Built on 2026-12-22: [the jumper's HUD](../../rust/docs/systems/the-jumpers-hud.md). Its pictures are drawn by `desk/tests/hud.rs` from the pilot's seat (`out/hud-*.rgba`).
+
+- **draw**: the pass after `shafts` reading the depth; the program `hud` (one instance a line or a letter, widened on the screen, put back on the pane's plane
+  for its depth and its place on the glass; a soft edge and a dark one; the letters from their picture); the block, the list and the glass's outline;
+  `Scene::hud_put` when the letters are made, `Scene::hud_told` each frame.
+- **ui**: the letters' picture, Chakra Petch (its semi-bold, the game's; the mockups' HUD is drawn in it alone) at the sizes asked, with a table of where each letter is and how wide.
+- **desk**: each frame from the pilot's seat (none from the chase view, other seats or the power off): the eye in the jumper's frame, the glass's edge and the
+  marks projected, the figures written, the lists told.
+- **Docs**: a page, `rust/docs/systems/the-jumpers-hud.md`; MAP's jumper row; `play.md` and `the-jumper.md` point to it.
+
+**Checked by itself**: the pass's place and its reads (the frame list's tests), the sight's guard (a pass of no land), no memory asked flying powered
+(`desk/tests/memory.rs`, a new case seated at the controls), a mark at infinity landing where the frame's own matrix puts that way, the glass's edge inside the
+glass, the figures' words, the letters' table. **By the owner**: how it looks from the seat, in each mode.
+
+## Phase 2
+
+The owner, 2026-12-22: "Start phase 2". In flight mode only (hover and space have theirs, phases 3 and 4); as `edge-flight` shows it (`edge.html`, `horizonLine`,
+`track`), its numbers measured on the real view rather than on a picture's.
+
+- **The horizon**: the level through the eye, square to the planet's up there (an artificial horizon: the land's own edge lies √(2h/R) under it, 1.4° at 2 km
+  on 3000's world); a straight line on the window at any bank, cyan, 1.4 points; from 20 points past where it meets the near rail (a tick there, 18 points
+  into the glass) into the glass to the window's far edge, turned so whatever the bank, upside down too; broken 92 points either side of the heading with a
+  tick of 12 across each end, and across the speed and height by the nose where it meets them (no tick there); as bright as the mockup's gradient along it,
+  .3 by the rail, .85 from .42 to .58 of its way, .2 at its far end.
+- **The heading**: where the level part of its way meets the horizon, a cyan triangle 12 points under it and the heading in degrees from north, three
+  figures, 34 under. North is the planet's pole (`Globe::from_map`), on the chart at the eye. Ticks every 10° where those ways are on the horizon
+  (collimated: E is east), 4 points long, 8 under N, E, S and W with the letter 21 under the line; none in a break.
+- **Its track on the land**: where it will be every 15 s up to 2 min, along its way over the land now, bent by how it turns now (the body's turn about the
+  up), a line 120 m long across its way lying on the land: the land's own height there (a `world::worlds::Ground` of the HUD's own, raised to the sea), placed
+  on the planet's ball as the frame draws the land. The minutes (1 min .95, 2 points wide, with "1 min · 1.8 km"; 2 min .45 with "2 min"); the quarters
+  between at .6 only where 30 points from the line drawn nearer and from the next minute's. None where its ground is not held finely (no line off the
+  land), behind the planet's edge, behind the hills and woods the sight knows (6.5 km round; a line as wide as it is long, no higher than its ground),
+  past half a turn at the turn it makes now (the track would come back on itself), on the speed and height by the nose, or under the heading's figures: at
+  speed the far minutes lie a few points under the horizon, where the heading is said. Where the first minute is not drawn, the farthest line before it is
+  named instead ("15 s · 4.6 km").
+
+**Checked by itself**: the horizon on the window is the level, a level way on it at any bank (`the_horizon_is_the_level`); it runs from the rail into the
+glass from either seat at any bank, upside down too (`the_horizon_runs_into_the_glass_at_any_bank`, which fails with the line left unturned); a heading of
+90° is east, north leans to the pole and east is to its right (`a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`); a
+line lies on the ball as the frame draws the land, 36 km off where the ball's own angles put it (`a_mark_lies_on_the_ball_as_the_land_is_drawn`); the
+quarters chosen as the mockup's for its numbers (`the_quarters_are_chosen_as_the_second_round_s`); a turn bends the track the way it turns
+(`a_turn_bends_the_track_the_way_it_turns`); a place past the planet's edge is hidden (`what_is_past_the_planet_s_edge_is_hidden`); no memory asked in flight
+mode, its track read on the land in the frames told (`a_frame_at_the_jumper_s_controls_asks_for_no_memory`); pictures flown fast, slow and in a gentle turn
+(`it_shows_from_the_pilot_s_seat_in_each_mode`, with the HUD's time a frame). **By the owner**: flown over world 3000 beside `edge-flight`.
+
+Built on 2026-12-22 (`desk/src/hud_flight.rs`, `hud_track.rs`). Its pictures at 2 km over world 3000: at 304 m/s the lines past the first ridge are hidden
+and the 15 s one named; at 41 m/s the quarters and "1 min · 2.5 km"; in a turn of 0.74°/s the track bent to its right over the two minutes. Flown low (45 to 127 m) toward hills at 200 to 290 m/s, in the memory test, every
+line is hidden behind nearer rises, its ground still read. Laying the HUD
+took 0.17 to 0.45 ms a frame in flight against 0.11 hovering, timed beside another session's work (not alone).
+
+## Risks
+
+- The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
+- Letters stand upright on the screen, not laid slant on the glass: a little off where the glass is seen at a slant.
+- Shared files with the phase 9 sessions (`desk/src/flown.rs`, `draw/src/list.rs`, `draw/src/programs.rs`, MAP): small edits, merged often.
+- Phase 2: a line's ground is read by the land's exact rule at a point (`bedAt`), not on its triangles as drawn, and far land is drawn coarser: a line may sit
+  a few metres off it, under a pixel at its distance. Each of the eight points reads another tile: two are read anew a frame, in turn, and one at once where
+  it has moved 200 m or was not held; between, its height is kept.
+- Phase 2: in fast flight low over the land the first minute's line lies under the heading's figures and is left out (the farthest line before it named):
+  for the owner's look, as the mockup never shows that case.
+- No way to start in the pilot's seat from the command line: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`); in the
+  window, by hand.

@@ -5,12 +5,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use crate::names::frame_name;
+use crate::page::VIDEOS;
 use crate::probe::{Tools, Video};
-use crate::spacing::file_name;
 use crate::{Msg, Sent};
 
-/// Saves frames into a folder (made if it isn't there), one after the other.
-pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, sent: &Sent) {
+/// Saves frames into a folder (made if it isn't there), one after the other, named short (`names::frame_name`, with the tags picked).
+pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, tags: Vec<String>, sent: &Sent) {
     let (tools, video, sent) = (tools.clone(), video.clone(), sent.clone());
     std::thread::spawn(move || {
         if let Err(e) = std::fs::create_dir_all(&folder) {
@@ -18,7 +19,7 @@ pub fn save(tools: &Tools, video: &Video, frames: Vec<u64>, folder: PathBuf, sen
         }
         let mut done = 0;
         for f in &frames {
-            let out = folder.join(file_name(&video.name(), video.rate.time_of(*f), *f));
+            let out = folder.join(frame_name(&video.name(), &video.path.to_string_lossy(), video.rate.time_of(*f), &tags));
             let made = tools.command("ffmpeg").args(png_arguments(&video, *f, &out)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
             if made.is_ok_and(|s| s.success()) {
                 done += 1;
@@ -48,9 +49,11 @@ pub fn first_folder(video: &Video) -> PathBuf {
 
 /// Windows' dialog to open a video, then `Msg::Opened`.
 pub fn pick_video(sent: &Sent) {
-    let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; \
-                  $d.Filter = 'Videos|*.mkv;*.mp4;*.avi;*.m4v;*.mov;*.webm;*.ts;*.vob;*.mpg;*.wmv|All files|*.*'; \
-                  if ($d.ShowDialog() -eq 'OK') { $d.FileName }";
+    let kinds = VIDEOS.map(|v| format!("*.{v}")).join(";");
+    let script = format!(
+        "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; \
+         $d.Filter = 'Videos|{kinds}|All files|*.*'; if ($d.ShowDialog() -eq 'OK') {{ $d.FileName }}"
+    );
     asked(script, sent, Msg::Opened);
 }
 
@@ -58,17 +61,17 @@ pub fn pick_video(sent: &Sent) {
 pub fn pick_folder(sent: &Sent) {
     let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
                   $d.Description = 'Where the chosen frames are saved'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }";
-    asked(script, sent, Msg::Folder);
+    asked(script.into(), sent, Msg::Folder);
 }
 
 /// Windows' dialog to pick the folder the show's resources are kept in, then `Msg::Resources`.
 pub fn pick_resources(sent: &Sent) {
     let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
                   $d.Description = 'Where the show resources are kept (the pictures, their tags)'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }";
-    asked(script, sent, Msg::Resources);
+    asked(script.into(), sent, Msg::Resources);
 }
 
-fn asked(script: &'static str, sent: &Sent, then: fn(Option<PathBuf>) -> Msg) {
+fn asked(script: String, sent: &Sent, then: fn(Option<PathBuf>) -> Msg) {
     let sent = sent.clone();
     std::thread::spawn(move || {
         let out = powershell().args(["-STA", "-Command", &format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {script}")]).stdin(Stdio::null()).output();

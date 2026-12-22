@@ -1,13 +1,14 @@
 //! The tool's one door, `FrameTiles`: its state and its screen (the video opened, the spacing and the tiles' size, the shots' scores, the
 //! frames chosen, the large view), laid out as the gate room's computer (`ui::look`): the header, the settings down the left, the tiles, the
-//! figures along the bottom. Whatever window holds it, its runner or the editor to come, only calls `ui`: its threads wake that window
-//! through egui (`Context::request_repaint`), and what they sent is taken in at the next frame.
+//! figures along the bottom; under its least size, all in one column that scrolls. Whatever window holds it, its runner or the editor to
+//! come (docs/ascended-editor-plan, part 03 §5), only calls `ui`, inside the rect it is given: its threads wake that window through egui
+//! (`Context::request_repaint`), and what they sent is taken in at the next frame. No frame waits: the disk and ffmpeg are the threads'.
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
-use egui::{Align2, Rect, Ui, UiBuilder, pos2, vec2};
+use egui::{Rect, Sense, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use crate::decode::{Decoder, Run};
@@ -16,7 +17,10 @@ use crate::grid::{self, Clicked, Kept};
 use crate::probe::{Tools, Video, probe};
 use crate::resources::{self, Shelf};
 use crate::scan::Scan;
-use crate::spacing::{Rate, Score, Spacing, THRESHOLD, Tiles, cuts_of, run_of, times_text};
+use crate::select::Clicks;
+use crate::settings::{self, Keeping, Settings, Started};
+use crate::spacing::{Rate, Score, Spacing, THRESHOLD, Tiles, cuts_of, times_text};
+use crate::transfer;
 use crate::viewer::{self, Asked, View};
 use crate::{Msg, Sent, outside, side};
 
@@ -36,8 +40,18 @@ pub enum Seen {
     Resources,
 }
 
-/// Tiles' widths, points.
+/// Tiles' widths, points: the least, the most, the first.
 pub const TILE: (f32, f32, f32) = (80.0, 520.0, 220.0);
+/// The pixels its pictures take on the card at most, unless the window holding it gives another budget (`set_budget`): some 512 MB.
+pub const BUDGET: u64 = 128_000_000;
+/// Its least size for the settings beside the tiles, points; under it, one column that scrolls.
+pub const WIDE: f32 = 40.0 * UNIT;
+pub const TALL: f32 = 28.0 * UNIT;
+
+/// A budget shared: the tiles', the large view's, the resources' pictures'.
+pub fn shares(budget: u64) -> (u64, u64, u64) {
+    (budget / 2, budget / 4, budget / 4)
+}
 
 pub struct FrameTiles {
     pub(crate) tools: Tools,
@@ -65,8 +79,8 @@ pub struct FrameTiles {
     pub(crate) kept: Kept,
     view: Option<View>,
     pub(crate) chosen: BTreeSet<u64>,
-    /// The tile last chosen or opened: Shift+click chooses from it.
-    anchor: Option<u64>,
+    /// Where a run of tiles starts, what a double click undoes (`select`).
+    clicks: Clicks<u64>,
     pub(crate) folder: Option<PathBuf>,
     /// The show's resources: their tags, those picked, what is typed.
     pub(crate) shelf: Shelf,
@@ -77,13 +91,25 @@ pub struct FrameTiles {
     /// The tile to scroll to (the one last seen large).
     focus: Option<u64>,
     focused: Option<u64>,
+    /// The frame last seen large, kept for next time.
+    last_frame: Option<u64>,
+    /// Its settings as kept, and what waits for them.
+    keeping: Keeping,
+    /// The pixels its pictures may take on the card.
+    budget: u64,
     /// What the threads sent, not taken in yet.
     received: Receiver<Msg>,
 }
 
 impl FrameTiles {
-    /// The tool for the window of this context (its look set by `ui::look::set`); a video to open at once, or none.
+    /// The tool for the window of this context (its look set by `ui::look::set`); a video to open, or none (then the last one, if it is
+    /// still there). Returns at once: its settings and its resources' tags are read by a thread, and the video opened after.
     pub fn new(ctx: &egui::Context, tools: Tools, first: Option<PathBuf>) -> FrameTiles {
+        FrameTiles::kept_in(ctx, tools, first, settings::file())
+    }
+
+    /// The tool keeping its settings in `file`; none: nothing read or written (its tests).
+    pub fn kept_in(ctx: &egui::Context, tools: Tools, first: Option<PathBuf>, file: Option<PathBuf>) -> FrameTiles {
         let (to, received) = mpsc::channel();
         let wake = ctx.clone();
         let sent: Sent = Arc::new(move |m| {
@@ -91,7 +117,9 @@ impl FrameTiles {
                 wake.request_repaint();
             }
         });
-        let mut app = FrameTiles {
+        let writer = settings::writer(file.clone(), &sent);
+        settings::start(file, &sent);
+        FrameTiles {
             tools,
             sent,
             opening: None,
@@ -113,28 +141,49 @@ impl FrameTiles {
             kept: Kept::default(),
             view: None,
             chosen: BTreeSet::new(),
-            anchor: None,
+            clicks: Clicks::default(),
             folder: None,
-            shelf: Shelf::new(resources::first_folder()),
+            shelf: Shelf::new(PathBuf::new()),
             seen: Seen::Video,
             gallery: None,
             note: String::new(),
             focus: None,
             focused: None,
+            last_frame: None,
+            keeping: Keeping { written: None, writer, first, given: false, resume: None },
+            budget: BUDGET,
             received,
-        };
-        if let Some(p) = first {
-            app.open(p);
         }
-        app
     }
 
-    /// A video to open: read by ffprobe beside the window.
+    /// Its pictures on the card held under this many pixels, at once and from now on (the editor's budget: some 16 million beside a world).
+    pub fn set_budget(&mut self, pixels: u64) {
+        self.budget = pixels;
+        self.limit();
+    }
+
+    fn limit(&mut self) {
+        let (tiles, view, pictures) = shares(self.budget);
+        self.kept.limit(tiles);
+        if let Some(v) = &mut self.view {
+            v.budget = view;
+        }
+        if let Some(g) = &mut self.gallery {
+            g.limit(pictures);
+        }
+    }
+
+    /// A video to open: read by ffprobe beside the window (once the settings say where ffprobe is).
     pub fn open(&mut self, path: PathBuf) {
+        if self.keeping.written.is_none() {
+            self.keeping.first = Some(path);
+            return;
+        }
         self.decoder = None;
         self.scan = None;
-        (self.video, self.problem, self.scanned, self.view, self.focus, self.focused, self.rate_picked, self.folder, self.anchor) =
-            (None, None, None, None, None, None, None, None, None);
+        (self.video, self.problem, self.scanned, self.view, self.focus, self.focused, self.rate_picked, self.last_frame) = (None, None, None, None, None, None, None, None);
+        self.clicks.reset();
+        self.keeping.resume = None;
         self.scores.clear();
         self.chosen.clear();
         self.kept.clear();
@@ -145,24 +194,93 @@ impl FrameTiles {
         std::thread::spawn(move || sent(Msg::Probed(probe(&tools, &path))));
     }
 
-    /// The show's resources kept in this folder, in place of the owner's database (`resources::HOME`).
+    /// The show's resources kept in this folder, in place of the one remembered (`--resources`, for one run; or one chosen).
     pub fn set_resources(&mut self, folder: PathBuf) {
+        self.keeping.given = true;
         self.shelf = Shelf::new(folder);
         self.gallery = None;
-        if self.seen == Seen::Resources {
-            self.see(Seen::Resources);
-        }
+        self.reread();
     }
 
     /// The video's frames, or the resources (listed again).
     pub(crate) fn see(&mut self, s: Seen) {
         self.seen = s;
         if s == Seen::Resources {
-            self.shelf.read();
-            match &mut self.gallery {
-                Some(g) => g.scan(),
-                None => self.gallery = Some(Gallery::new(&self.tools, self.shelf.files.root.clone(), &self.sent)),
+            self.reread();
+        }
+    }
+
+    /// The resources' tags read again, and their pictures listed again if they are seen; in threads.
+    pub(crate) fn reread(&mut self) {
+        if !self.shelf.ready() {
+            return;
+        }
+        resources::read(&self.shelf.files, &self.sent);
+        if self.seen == Seen::Resources {
+            match &self.gallery {
+                Some(g) => g.list(&self.sent),
+                None => {
+                    let mut g = Gallery::new(&self.tools, self.shelf.files.root.clone(), &self.sent);
+                    g.limit(shares(self.budget).2);
+                    self.gallery = Some(g);
+                }
             }
+        }
+    }
+
+    /// What it opens with, read: its settings applied (those given to it kept: where ffmpeg is, the resources' folder), its resources'
+    /// tags, then the video given, or the last one, back at its frame.
+    fn started(&mut self, s: Started) {
+        let Started { settings: k, resources, shelf } = s;
+        if self.tools.folder.is_none() {
+            self.tools.folder.clone_from(&k.ffmpeg);
+        }
+        if self.folder.is_none() {
+            self.folder.clone_from(&k.frames);
+        }
+        self.choice = k.spacing.unwrap_or(self.choice);
+        self.every_frames = k.every_frames.unwrap_or(self.every_frames);
+        self.every_seconds = k.every_seconds.unwrap_or(self.every_seconds);
+        self.threshold = k.threshold.unwrap_or(self.threshold);
+        self.tile = k.tile.unwrap_or(self.tile);
+        if !self.keeping.given {
+            self.shelf = Shelf::new(resources);
+            self.shelf.took(shelf);
+            if self.seen == Seen::Resources {
+                self.reread();
+            }
+        }
+        self.keeping.written = Some(k.clone());
+        if let Some(p) = self.keeping.first.take() {
+            self.open(p);
+        } else if self.opening.is_none()
+            && let Some(v) = k.video
+        {
+            self.open(v);
+            (self.keeping.resume, self.last_frame) = (k.frame, k.frame);
+        }
+    }
+
+    /// The frames chosen, in order.
+    pub fn chosen(&self) -> Vec<u64> {
+        self.chosen.iter().copied().collect()
+    }
+
+    /// Its settings as they are now, as they are kept.
+    pub fn settings(&self) -> Settings {
+        let was = self.keeping.written.as_ref();
+        Settings {
+            ffmpeg: self.tools.folder.clone(),
+            frames: self.folder.clone(),
+            resources: None,
+            spacing: Some(self.choice),
+            every_frames: Some(self.every_frames),
+            every_seconds: Some(self.every_seconds),
+            threshold: Some(self.threshold),
+            tile: Some(self.tile),
+            // (A video being opened, or that can't be, leaves the last one read.)
+            video: self.video.as_ref().map(|v| v.path.clone()).or_else(|| was.and_then(|w| w.video.clone())),
+            frame: self.view.as_ref().map(|v| v.frame).or(self.last_frame),
         }
     }
 
@@ -231,17 +349,30 @@ impl FrameTiles {
         }
         let folder = self.folder.clone().unwrap_or_else(|| outside::first_folder(&v));
         self.note = format!("Saving {} frame{}", frames.len(), if frames.len() == 1 { "" } else { "s" });
-        outside::save(&self.tools, &v, frames, folder, &self.sent);
+        outside::save(&self.tools, &v, frames, folder, self.shelf.picked(), &self.sent);
+    }
+
+    /// Whether the resources can be tagged now; else why not, said.
+    fn shelf_ok(&mut self) -> bool {
+        if !self.shelf.ready() {
+            self.note = "Reading the resources…".into();
+            return false;
+        }
+        if self.shelf.moving {
+            self.note = "Moving the resources…".into();
+            return false;
+        }
+        if let Some(p) = &self.shelf.problem {
+            self.note = p.clone();
+            return false;
+        }
+        true
     }
 
     /// Frames kept in the show's resources with the tags picked.
     pub(crate) fn tag_frames(&mut self, frames: Vec<u64>) {
         let Some(v) = self.read() else { return };
-        if frames.is_empty() {
-            return;
-        }
-        if let Some(p) = &self.shelf.problem {
-            self.note = p.clone();
+        if frames.is_empty() || !self.shelf_ok() {
             return;
         }
         self.note = format!("Keeping {} frame{}", frames.len(), if frames.len() == 1 { "" } else { "s" });
@@ -256,34 +387,32 @@ impl FrameTiles {
             self.note = if files.is_empty() { "Choose pictures first: click them".into() } else { "Pick the tags to take".into() };
             return;
         }
-        if let Some(p) = &self.shelf.problem {
-            self.note = p.clone();
-            return;
+        if self.shelf_ok() {
+            resources::retag(files, self.shelf.picked(), take, self.shelf.note.clone(), self.shelf.files.clone(), &self.sent);
         }
-        resources::retag(files, self.shelf.picked(), take, self.shelf.note.clone(), self.shelf.files.clone(), &self.sent);
     }
 
     /// The picture on the clipboard, or the picture files copied, kept with the tags picked.
     pub(crate) fn paste(&mut self) {
-        if let Some(p) = &self.shelf.problem {
-            self.note = p.clone();
-            return;
+        if self.shelf_ok() {
+            self.note = "Pasting".into();
+            resources::paste(self.shelf.picked(), self.shelf.note.clone(), self.shelf.files.clone(), &self.sent);
         }
-        self.note = "Pasting".into();
-        resources::paste(self.shelf.picked(), self.shelf.note.clone(), self.shelf.files.clone(), &self.sent);
     }
 
     /// The resources' folder in Explorer, to put pictures in by hand.
     pub(crate) fn show_folder(&mut self) {
-        if let Err(e) = resources::show(&self.shelf.files.root) {
-            self.note = format!("Not opened: {e}");
+        if self.shelf.ready() {
+            resources::show(self.shelf.files.root.clone(), &self.sent);
         }
     }
 
-    /// The tag typed added, and picked.
+    /// The tag typed added, and picked (once written).
     pub(crate) fn add_tag(&mut self) {
-        if let Err(e) = self.shelf.add() {
-            self.note = e;
+        if self.shelf.new_tag.trim().is_empty() {
+            self.note = "Type the tag's name".into();
+        } else if self.shelf_ok() {
+            resources::add(self.shelf.files.clone(), self.shelf.new_tag.clone(), self.shelf.about.clone(), &self.sent);
         }
     }
 
@@ -298,13 +427,8 @@ impl FrameTiles {
     fn taken(&mut self, ctx: &egui::Context) {
         while let Ok(msg) = self.received.try_recv() {
             match msg {
-                Msg::Probed(Ok(v)) if Some(&v.path) == self.opening.as_ref() => {
-                    self.video = Some(v);
-                    self.restart();
-                    if self.choice == Choice::Shots {
-                        self.start_scan();
-                    }
-                }
+                Msg::Started(s) => self.started(*s),
+                Msg::Probed(Ok(v)) if Some(&v.path) == self.opening.as_ref() => self.probed(v),
                 Msg::Probed(Err(e)) => self.problem = Some(e),
                 Msg::Probed(Ok(_)) => {}
                 Msg::Picture(id, _) | Msg::Missing(id, ..) if id != self.decoders => {}
@@ -326,14 +450,23 @@ impl FrameTiles {
                 Msg::Saved(r) => self.note = r.unwrap_or_else(|e| e),
                 Msg::Kept(r) => {
                     self.note = r.unwrap_or_else(|e| e);
-                    self.shelf.read();
-                    if let Some(g) = &mut self.gallery {
-                        g.scan();
-                    }
+                    self.reread();
                 }
                 Msg::Thumb(file, rgba) => {
                     if let Some(g) = &mut self.gallery {
                         g.take(ctx, file, rgba);
+                    }
+                }
+                Msg::Shelf(root, r) if root == self.shelf.files.root => self.shelf.took(r),
+                Msg::Shelf(..) => {}
+                Msg::Added(Ok(name)) => {
+                    self.shelf.picked.insert(name);
+                    (self.shelf.new_tag, self.shelf.about) = (String::new(), String::new());
+                }
+                Msg::Added(Err(e)) | Msg::Note(e) => self.note = e,
+                Msg::Listed(root, files) => {
+                    if let Some(g) = self.gallery.as_mut().filter(|g| g.root == root) {
+                        g.listed(files);
                     }
                 }
                 Msg::Opened(Some(p)) => self.open(p),
@@ -341,13 +474,21 @@ impl FrameTiles {
                     self.note = format!("Frames go to {}", p.display());
                     self.folder = Some(p);
                 }
-                Msg::Resources(Some(p)) => {
-                    let kept = resources::settings_file().map(|s| resources::remember(&s, &p));
-                    self.note = match kept {
-                        Some(Err(e)) => format!("Resources in {}, not remembered: {e}", p.display()),
-                        _ => format!("Resources in {}", p.display()),
-                    };
-                    self.set_resources(p);
+                // (Those already kept go with them: `transfer`.)
+                Msg::Resources(Some(p)) if self.shelf.ready() && !self.shelf.moving => {
+                    self.shelf.moving = true;
+                    self.note = format!("Moving the resources to {}…", p.display());
+                    transfer::start(self.shelf.files.clone(), p, &self.sent);
+                }
+                Msg::Resources(Some(p)) => self.note = format!("Not moved to {}: the resources are being read or moved", p.display()),
+                Msg::Moved(to, Ok(said)) => {
+                    self.keeping.chose(&to);
+                    self.set_resources(to);
+                    self.note = said;
+                }
+                Msg::Moved(_, Err(e)) => {
+                    self.shelf.moving = false;
+                    self.note = e;
                 }
                 Msg::Opened(None) | Msg::Folder(None) | Msg::Resources(None) => {}
                 Msg::Copied(ok) => self.note = if ok { "Copied".into() } else { "Not copied".into() },
@@ -355,63 +496,103 @@ impl FrameTiles {
         }
     }
 
-    /// The whole tool, over the rect `ui` is given; the frame round it is the window's (its runner's, or the editor's tab).
-    pub fn ui(&mut self, ui: &mut Ui) {
+    /// The video opened, read: decoded, scanned if its shots are the tiles, back at the frame last seen.
+    fn probed(&mut self, v: Video) {
+        self.video = Some(v);
+        self.restart();
+        if self.choice == Choice::Shots {
+            self.start_scan();
+        }
+        if let (Some(f), Some(t)) = (self.keeping.resume.take(), self.tiles()) {
+            let i = t.from(f + 1).saturating_sub(1);
+            (self.focus, self.focused) = (Some(i), Some(i));
+        }
+    }
+
+    /// The whole tool, inside the rect `ui` is given (no frame nor title of its own: the window's, or the editor's tab); its keys read
+    /// only if `keyed` (the window or the tab in front is its own). Its settings kept as they change.
+    pub fn ui(&mut self, ui: &mut Ui, keyed: bool) {
         self.taken(ui.ctx());
+        self.limit();
         let inner = ui.max_rect();
+        ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
+            ui.set_clip_rect(inner.intersect(ui.clip_rect()));
+            if inner.width() >= WIDE && inner.height() >= TALL {
+                self.two_columns(ui, inner, keyed);
+            } else {
+                self.one_column(ui, inner, keyed);
+            }
+        });
+        let now = self.settings();
+        self.keeping.keep(now);
+    }
+
+    /// The header, the settings down the left, the tiles at their right, the figures along the bottom.
+    fn two_columns(&mut self, ui: &mut Ui, inner: Rect, keyed: bool) {
         let head = Rect::from_min_size(inner.min, vec2(inner.width(), 2.6 * UNIT));
-        let strip = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 4.2 * UNIT), inner.max);
+        let strip = Rect::from_min_max(pos2(inner.left(), inner.bottom() - side::strip_height(inner.width(), self)), inner.max);
         let side = Rect::from_min_max(pos2(inner.left(), head.bottom() + UNIT), pos2(inner.left() + 17.0 * UNIT, strip.top() - UNIT));
         let main = Rect::from_min_max(pos2(side.right() + 1.5 * UNIT, side.top()), pos2(inner.right(), side.bottom()));
         side::head(ui, head, self);
         ui.scope_builder(UiBuilder::new().max_rect(side), |ui| side::settings(ui, self));
         side::strip(ui, strip, self);
-        self.main(ui, main);
+        self.main(ui, main, keyed);
     }
 
-    fn main(&mut self, ui: &mut Ui, r: Rect) {
+    /// All one under the other, scrolled: the header, the tiles (the rest of the rect), the settings, the figures.
+    fn one_column(&mut self, ui: &mut Ui, inner: Rect, keyed: bool) {
+        egui::ScrollArea::vertical().id_salt("one column").auto_shrink(false).show(ui, |ui| {
+            let w = ui.available_width();
+            side::head_column(ui, self);
+            ui.add_space(0.6 * UNIT);
+            let used = ui.min_rect().height();
+            let (main, _) = ui.allocate_exact_size(vec2(w, (inner.height() - used - 0.6 * UNIT).max(14.0 * UNIT)), Sense::hover());
+            self.main(ui, main, keyed);
+            ui.add_space(UNIT);
+            side::all(ui, self);
+            ui.add_space(UNIT);
+            let (strip, _) = ui.allocate_exact_size(vec2(w, side::strip_height(w, self)), Sense::hover());
+            side::strip(ui, strip, self);
+        });
+    }
+
+    fn main(&mut self, ui: &mut Ui, r: Rect, keyed: bool) {
         ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, look::faded(look::LINE, 0.25)), egui::StrokeKind::Inside);
         if self.seen == Seen::Resources {
             let Some(g) = &mut self.gallery else { return };
-            match g.ui(ui, r, self.tile, &self.shelf) {
-                Some(gallery::Clicked::Choose(f)) => {
-                    if !g.chosen.remove(&f) {
-                        g.chosen.insert(f);
-                    }
-                }
-                // (A double click's first click chose it: let go again.)
-                Some(gallery::Clicked::Open(f)) => {
-                    if !g.chosen.remove(&f) {
-                        g.chosen.insert(f.clone());
-                    }
-                    g.open(&f);
-                }
-                None => {}
+            if keyed && escaped(ui) {
+                g.chosen.clear();
+            }
+            let r = viewer::tile_hints(ui, r);
+            if let Some(f) = g.ui(ui, r, self.tile, &self.shelf) {
+                g.open(&f);
             }
             return;
         }
         let (Some(v), Some(tiles)) = (self.read(), self.tiles()) else {
-            let words = match (&self.problem, &self.opening) {
-                (Some(p), _) => format!("This file can't be read: {p}"),
-                (None, Some(_)) => "Reading the video…".into(),
-                (None, None) => "Open a video, or drop it on this window".into(),
+            let words = match (&self.problem, &self.opening, &self.keeping.first) {
+                (Some(p), ..) => format!("This file can't be read: {p}"),
+                (None, Some(_), _) | (None, None, Some(_)) => "Reading the video…".into(),
+                (None, None, None) => "Open a video, or drop it on this window".into(),
             };
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, words, look::read(1.1), look::SECOND);
+            let shown = ui.painter().layout(words, look::read(1.1), look::SECOND, r.width() - 2.0 * UNIT);
+            ui.painter().galley(r.center() - shown.size() / 2.0, shown, look::SECOND);
             return;
         };
         let mut runs = Vec::new();
         if let Some(view) = &mut self.view {
-            let asked = viewer::view(ui, r, view, &v, &tiles, &self.chosen, &self.shelf.picked());
+            let asked = viewer::view(ui, r, view, &v, &tiles, &self.chosen, &self.shelf.picked(), keyed);
             runs.extend(view.wanted(&v));
             match asked {
                 Some(Asked::Close(frame)) => {
                     self.focus = Some(tiles.from(frame + 1).saturating_sub(1));
                     self.focused = self.focus;
+                    self.last_frame = Some(frame);
                     self.view = None;
                 }
                 Some(Asked::Choose(f)) => {
                     toggle(&mut self.chosen, f);
-                    self.anchor = Some(tiles.from(f + 1).saturating_sub(1));
+                    self.clicks.at(tiles.from(f + 1).saturating_sub(1));
                 }
                 Some(Asked::Save(f)) => self.save(vec![f]),
                 Some(Asked::Tag(f)) => self.tag_frames(vec![f]),
@@ -419,22 +600,20 @@ impl FrameTiles {
                 None => {}
             }
         } else {
+            let r = viewer::tile_hints(ui, r);
             let (clicked, wanted) = grid::grid(ui, r, &tiles, &mut self.kept, &v, self.tile, &self.chosen, (self.focus.take(), self.focused));
             runs.extend(wanted);
+            if keyed && escaped(ui) {
+                self.chosen.clear();
+            }
             match clicked {
+                // (Its first click chose it, or let it go: undone.)
                 Some(Clicked::Open(i)) => {
-                    self.view = Some(View::new(tiles.frame_of(i)));
-                    self.anchor = Some(i);
+                    self.clicks.opened(&mut self.chosen, i);
+                    self.view = Some(View::new(tiles.frame_of(i), shares(self.budget).1));
+                    self.last_frame = Some(tiles.frame_of(i));
                 }
-                Some(Clicked::Choose(i, f)) => {
-                    toggle(&mut self.chosen, f);
-                    self.anchor = Some(i);
-                }
-                Some(Clicked::Range(i)) => {
-                    let from = self.anchor.unwrap_or(i);
-                    self.chosen.extend(run_of(from, i).map(|k| tiles.frame_of(k)));
-                    self.anchor = Some(i);
-                }
+                Some(Clicked::Choose(i, held)) => self.clicks.click(&mut self.chosen, i, held, |k| (k < tiles.count()).then(|| tiles.frame_of(k))),
                 None => {}
             }
         }
@@ -445,6 +624,21 @@ impl FrameTiles {
             self.asked = runs;
         }
     }
+
+    /// The pictures it holds on the card: the tiles', the large view's, the resources', in pixels and in pictures.
+    pub fn held(&self) -> (u64, usize) {
+        let view = self.view.as_ref().map_or(0, View::count);
+        let pictures = self.gallery.as_ref().map_or(0, Gallery::count);
+        let (vw, vh) = self.view.as_ref().map_or((0, 0), |v| (u64::from(v.size()[0]), u64::from(v.size()[1])));
+        let [tw, th] = gallery::THUMB;
+        let pixels = self.kept.pixels() + view as u64 * vw * vh + pictures as u64 * u64::from(tw) * u64::from(th);
+        (pixels, self.kept.count() + view + pictures)
+    }
+}
+
+/// Esc pressed, and not to a text being typed: what is chosen let go.
+fn escaped(ui: &Ui) -> bool {
+    !ui.ctx().text_edit_focused() && ui.input(|i| i.key_pressed(egui::Key::Escape))
 }
 
 fn toggle(set: &mut BTreeSet<u64>, f: u64) {

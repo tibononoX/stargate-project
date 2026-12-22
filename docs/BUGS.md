@@ -45,6 +45,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 - [ ] Covers not today's at over 1 % of places (world 161, 107, 41: lava plains, high ground, ice), and more stands at a seed alone than today's (world `worlds`) · *2026-12-21*
 - [ ] The moon view drawn 113 of 255 apart from today's picture, nearly every pixel (planet-3000-3-moon-3, desk `whole`) · *2026-12-21*
 - [ ] The suns view drawn 48 of 255 apart from today's picture, every pixel (world 69 at 9 h, 900 m up, desk `whole`) · *2026-12-21*
+- [ ] Five more failing on rust-conversion at 7960c615 (found by the Earth check's session, 2026-12-22, not looked into here): `one_comes_down_on_a_body_where_today_s_does` (world `bodies`), `the_numbers_of_a_world_are_today_s` (world `numbers`: a block of 976 bytes where today's is 992), `a_place_is_drawn_as_today_s` and `a_gate_s_place_is_drawn_by_its_seed_alone` (world `place`), `a_sky_at_any_hour_is_today_s` (world `sky_hours`) · *2026-12-22*
 - [x] From a moon, its planet never among the worlds near when it is the gate's: no way back to the gate's world by its own frame (`sim::near` was told it had no land) · *2026-12-21, mended the same day*
 - [x] A small moon's own reach (six of the world's radii) shorter than the one at which it took the jumper (its Hill sphere, by the sky's radius): its planet took it back at once, over and over, once the planet was near · *2026-12-21, mended the same day*
 - [x] Seed 107's smallest moon 180 km in its planet's sky, 162 km as its own world: one moon, two sizes · *2026-12-21; no fault, closed with a test, the owner's word, 2026-12-22: its land is 177.5 km from its middle on the mean, its craters' hollows in it; 162 km is its map's sphere at its lowest place (world/tests/rock.rs `a_small_moon_is_one_size_in_a_sky_and_as_its_own_world`)*
@@ -69,6 +70,7 @@ to "Not mended" if it is seen again. Only the owner's word moves one to "Done".
 
 Mended; the owner has yet to see them right in the game.
 
+- [x] The Rust game: a VIRPIL stick's axes, shown moving in the devices' list, never bound on the Controls page: an axis was taken only once moved more than half its whole way from where it rested, more than a stick goes from its middle to an end; now a quarter of its way, the one moved furthest, a hat from its middle · *the owner's words, 2026-12-22, mended 2026-12-22*
 - [x] The Rust game: one walked into the bigger trees, inside their trunks: an ancient tree's or a relic's post was half as thick as its trunk is drawn (today's numbers), and every post's eight sides stood inside its bark; now as thick as its model's trunk, its sides round it · *video 5, 0:09, 0:16, mended 2026-12-22*
 - [x] The Rust game: in the jumper's seats it is not flown from, the view turned only while Left Alt was held or after a tap; now the mouse looks round there always, its key the pilots' alone · *video 4, 0:23 to 0:31, mended 2026-12-22*
 - [x] The Rust game: the jumper's cabin white at night, its lamps far too bright: they were drawn full, not dimmed by the dark outside, and the eye not metered by the cabin; now both as today's · *video 4, 0:08 to 0:33, mended 2026-12-22*

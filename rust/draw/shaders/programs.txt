@@ -92,6 +92,8 @@ draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
+# The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
+draw hud pass/hud_corners pass/hud
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 run heights pass/make.heights world

@@ -88,7 +88,7 @@ pub struct Worlds {
     makers: Makers,
     /// How many squares each may keep.
     room: usize,
-    /// Their land as today's game had it, without its mountains' ranges (`as_today`).
+    /// Their land as today's game had it, without its mountains' ranges, its glaciers and its warm seas' shallows (`as_today`).
     today_s: bool,
 }
 impl Worlds {
@@ -96,7 +96,7 @@ impl Worlds {
     pub fn new(most: usize, room: usize, makers: usize) -> Worlds {
         Worlds { table: Table::new(most), all: Vec::with_capacity(most), makers: Makers::new(makers), room, today_s: false }
     }
-    /// The same, their land made as today's game made it, without its mountains' ranges (9b, i): what is held to today's game, and `--old-look`.
+    /// The same, their land made as today's game made it, without its mountains' ranges (9b, i), its glaciers (9b, o) and its warm seas' shallows (9b, p): what is held to today's game, and `--old-look`.
     pub fn as_today(self, today_s: bool) -> Worlds {
         Worlds { today_s, ..self }
     }
@@ -112,6 +112,9 @@ impl Worlds {
         }
         let mut facts = Facts::new(which)?;
         facts.ranges = !self.today_s;
+        if self.today_s {
+            facts = facts.with_today_s_orbits();
+        }
         let facts = Arc::new(facts);
         let f = facts.clone();
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));

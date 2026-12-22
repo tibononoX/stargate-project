@@ -79,7 +79,8 @@ impl Scene {
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
     pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
-        let runs = |s: &Scene, k: usize| s.runs[usize::from(screen.is_none())][k] && (FRAME[k].when != When::Climbing || s.climbed) && (!s.covered || FRAME[k].when == When::Shown);
+        let lane = if self.beside_only { 2 } else { usize::from(screen.is_none()) };
+        let runs = |s: &Scene, k: usize| s.runs[lane][k] && (FRAME[k].when != When::Climbing || s.climbed) && (!s.covered || FRAME[k].when == When::Shown);
         if !(0..FRAME.len()).all(|k| !runs(self, k) || self.programs.ready(&FRAME[k])) {
             return false;
         }
@@ -208,14 +209,9 @@ impl Scene {
                     self.trees.draw(p);
                 }
             }
-            "things" => {
+            "things" | "plant" => {
                 if self.with(p, base, None).is_some() {
-                    self.things.draw(p, false);
-                }
-            }
-            "plant" => {
-                if self.with(p, base, None).is_some() {
-                    self.things.draw(p, true);
+                    self.things.draw(p, base == "plant");
                 }
             }
             "afar" => {
@@ -273,6 +269,11 @@ impl Scene {
             "sunseen" => {}
             "over" if !self.northern => {}
             "rays" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
+            "hud" => {
+                if self.hud.drawn() && self.with(p, base, None).is_some() {
+                    self.hud.draw(p);
+                }
+            }
             _ => {
                 if self.with(p, base, None).is_some() {
                     p.set_stencil_reference(match base {

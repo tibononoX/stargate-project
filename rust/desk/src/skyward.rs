@@ -13,7 +13,7 @@ use crate::afar::{Afar, Ask, which_of};
 use crate::flown::Flown;
 
 /// So many px across a body is drawn, or more, its ground asked for; its finer one from, and let go under (world.ts GROUND_FROM, FINE_FROM, FINE_TO).
-const GROUND_FROM: f64 = 4.0;
+pub(crate) const GROUND_FROM: f64 = 4.0;
 pub(crate) const FINE_FROM: f64 = 250.0;
 const FINE_TO: f64 = 150.0;
 
@@ -53,7 +53,7 @@ impl Skyward {
         let seed = facts.which.seed;
         match &self.bodies {
             Some((s, b)) if *s == seed => b.clone(),
-            _ => self.bodies.insert((seed, Arc::new(rules::bodies::system_bodies(&facts.system, &facts.home, seed)))).1.clone(),
+            _ => self.bodies.insert((seed, Arc::new(facts.bodies_of(&facts.home)))).1.clone(),
         }
     }
     fn whiches(&mut self, f: &Flown) -> Vec<Option<Which>> {
