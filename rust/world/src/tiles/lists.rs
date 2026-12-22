@@ -6,7 +6,7 @@ use base::sums;
 use super::chords::{Chord, Cutter};
 use super::laid::{Laid, Reach};
 use super::twigs::{Memo, Spot, TRIBUTARIES, Twigs};
-use super::{Planes, SIDE, TILE, TileKey, cell_km, level_size};
+use super::{Planes, TILE, TileKey, cell_km, level_size};
 use crate::given::Tile_;
 use crate::map::climate::jet_at;
 use crate::map::plates::finer_for;
@@ -44,6 +44,8 @@ pub struct Lists {
     pieces: Vec<Texel>,
     cells: Memo<(u32, u32)>,
     boxes: [Vec<Box>; LEVELS],
+    /// What a tile held to its parents' is worked out in.
+    pub(super) room: super::levels::Room,
 }
 /// The cells of a face a tile's own may be in.
 #[derive(Clone, Copy, Debug)]
@@ -60,26 +62,30 @@ impl Box {
 
 /// A tile's numbers and its lists: `lists.texels` filled again.
 pub fn set_up(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists) -> Tile_ {
+    lay(plan, map, planes, key, lists, (1, false))
+}
+/// The same for so many cells all round it, with the small volcanoes that the next level shows, if asked (`tiles/levels.rs`).
+pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, (round, next): (u32, bool)) -> Tile_ {
     let ground = &plan.ground;
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
-    let streams = TRIBUTARIES.min(key.level - 1);
+    let streams = TRIBUTARIES.min(key.level - 1 + u32::from(next));
     let cut = Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0 };
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);
-    lists.reach(&cut, key, streams);
+    lists.reach(&cut, key, streams, round);
     let face_side = (PI / 2.0) * ground.radius_km * 1000.0;
     let ponds = if planes.ponds { NARROW * 0.3 * DISTRICT_SCALES[0] * (1.3 + LAKE_HOLDS[0]) + NARROW * LAKE_HOLDS[1] * cut.cell_m } else { 0.0 };
     for level in 0..LEVELS as u32 {
         lists.rivers(&cut, level, (ponds, face_side), &mut t);
     }
     let middle = face_way(key.face as usize, ((f64::from(key.i) + 0.5) * f64::from(TILE)) / g, ((f64::from(key.j) + 0.5) * f64::from(TILE)) / g);
-    let reach = (1.6 * f64::from(TILE)) / g;
+    let reach = (1.6 * f64::from(TILE)) / g * f64::from(TILE / 2 + round) / f64::from(TILE / 2 + 1);
     let cell_rad = km / ground.radius_km;
     let from = lists.texels.len();
     let close = |v: &&Volcano| angle(v.at, middle) < reach + v.wide.max(1.2 * cell_rad);
     plan.volcanoes.iter().filter(close).for_each(|v| lists.volcano(v));
-    planes.small(plan, middle, reach, km, |v| lists.volcano(v));
+    planes.small(plan, middle, reach, if next { cell_km(key.level + 1, ground.radius_km) } else { km }, |v| lists.volcano(v));
     plan.craters.iter().filter(close).for_each(|v| lists.volcano(v));
     t.volcanoes = lists.told(from, 3);
     let near = Reach { cut: &cut, middle, reach };
@@ -148,16 +154,17 @@ impl Lists {
         V2::new(from as i32, ((self.texels.len() - from) / each) as i32)
     }
     /// Which cells of each river level a tile's own may be in, once wandered aside, by face.
-    fn reach(&mut self, cut: &Cutter<'_>, key: TileKey, streams: u32) {
+    fn reach(&mut self, cut: &Cutter<'_>, key: TileKey, streams: u32, round: u32) {
         let g = f64::from(level_size(key.level));
         let tiles = level_size(key.level) / TILE;
         // (A tile within its face: its edge's cells alone, what they reach bounds what its inner cells reach. One at its face's edge: all of them, those
         // wandered across it too.)
         let inner = key.i > 0 && key.j > 0 && key.i < tiles - 1 && key.j < tiles - 1;
-        let at = |tile: u32, k: usize| (f64::from(tile * TILE) - 1.0 + k as f64 + 0.5) / g;
-        for b in 0..SIDE {
-            let step = if inner && b > 0 && b < SIDE - 1 { SIDE - 1 } else { 1 };
-            for a in (0..SIDE).step_by(step) {
+        let at = |tile: u32, k: usize| (f64::from(tile * TILE) - f64::from(round) + k as f64 + 0.5) / g;
+        let side = (TILE + 2 * round) as usize;
+        for b in 0..side {
+            let step = if inner && b > 0 && b < side - 1 { side - 1 } else { 1 };
+            for a in (0..side).step_by(step) {
                 let d = cut.warp(face_way(key.face as usize, at(key.i, a), at(key.j, b)));
                 for level in 0..=streams {
                     let p = Spot::of(cut.map.size, level, d);

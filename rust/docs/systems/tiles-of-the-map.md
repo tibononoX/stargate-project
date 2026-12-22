@@ -17,13 +17,13 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/rules/noise.wgsl`
 - `world/tests/tiles.rs`
 - `world/tests/tile_lists.rs`
-- `world/tests/shelves.rs`
+- `world/tests/levels.rs`
 - `world/tests/edges.rs`
 - `world/tests/common/tile.rs`
 
-**Door**: `Planes::new` once a world; `make` a tile, or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
+**Door**: `Planes::new` once a world; `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has.
 
-Door sum: `52296d9c`
+Door sum: `9888d5b9`
 
 ## In and out
 
@@ -36,7 +36,14 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
 2. `set_up`: which of the map's cells, and of its streams' cells, the tile's own may fall in once led aside; for each of those the pieces of river round it; the volcanoes, fans and mouths that reach the tile. All in one list, four numbers at a time, its beginnings in `Tile_`.
 3. Streams (`Twigs`): two levels under the map's rivers. A cell's sixteen children each send their water to the one beside it nearer their parent's rivers; none crosses another river; one that meets a river's source goes on as it.
 4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`), its heights over its lowest place.
-5. A world's own new land (`Facts::ranges`; not one held to today's): a coarser level's cells where the sea reaches (their water's surface 0), from 2,500 m under it to 30 m over (`LOW`), take the finest level's mean height over each, read 4 by 4 with the finest level's noises (`shelves.rs`): its sea's floor as deep as 300 m at most, its land as none under the sea; the cell is the sea's where that mean lies under it and some of it is sea. So a coarser level's coast and shelves lie where the finest level's do, on the whole. A cell of the open sea, all deeper than 300 m, keeps its own, as does a hollow under the sea's level that it does not reach. Each level is worked out on its own, its cells a point each, so the second (some 7 km on world 3000) and the third (1.7 km) put the depths a shelf's banks and reefs go by kilometres apart, and its banks grew some 10 km wider on the way down (the owner, 2026-12-22: "Store it in the levels").
+5. A world's own new land (`Facts::ranges`; not one held to today's) is one land at every level (`levels.rs`; rust-plan/13, step 1; the owner, 2026-12-22: "There is still that weird issue where coastlines changes A LOT from further away"): each cell is the mean of its sixteen of the next level.
+   - The second level is the root, the coarsest whose lists hold all its world's streams (`lay`'s `next`: a tile's lists with what the next level first shows). A cell is what its rule says at its middle, but where the land bends within it (a shelf's brink, a coast, a gorge: `BENDS`), whose middle is not its mean: there it is the mean of the third level's sixteen in it, each read finer in its turn where it bends.
+   - The first level is the mean of the second's, all of them worked out, once a world and only where it is drawn.
+   - The third and the fourth are worked out in the same way, then given what their parent has over their own mean (`hold`): first where they are steep, a quarter of a cell's step at most (`TAKES`), the rest laid over them smoothly, a parabola across each parent that meets the next one's (`SHARES`). A lake's cells take none at any level, nor at the finest the cells by a river's bed, less and less up to two and a half cells off it: those stand where the map has them. At an edge of the cube's faces nothing is taken, so the two faces' lands meet as their rule has them.
+   - What a cell is too wide to show stands in it as its mean (`Tile_::meant`): a loess's gullies, scablands' channels, inselbergs, a stepped slope's treads, a volcano's crater.
+   - A mean counts a metre under 300 m of sea as a hundredth (`told`): the sea looks the same from there down, and a trench by the metre dragged the shelf beside it under.
+   - The land's warmth and rain are worked out again at the height it ends with (`landHeld`); its water is its own rule's.
+   - The heights of the coarser levels' tiles are kept (`Levels`: all 216 of the first, 256 each of the second and the third, some 11 MB at most a world), for the tiles under them. A tile asked for by several threads is made by one, the others wait; a level waits only for a coarser one.
 6. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
 
 ## What is modular
@@ -48,8 +55,10 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 - A tile's numbers, its planes and its lists are today's to the bit, 76 tiles of the eight kept worlds: `a_tile_s_lists_are_today_s`.
 - A tile made from its seed is today's, within a metre but for 6 cells in 331,000: `a_tile_made_here_is_today_s`.
 - The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
-- A coarser level's shelf is its finest level's mean, as deep as 300 m at most: on world 3000's shelf, off it by 0.7 m on the second level (12.7 m on its own), by none on the third (3.0): `a_coarser_level_s_shelf_is_its_finest_level_s`.
-- The finest level's squares meet along their edges, their borders their neighbours' own to the bit, over world 3000's shelf (8 by 8 squares): `the_finest_squares_meet_along_their_edges` (rust-plan/13).
+- A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most): `a_level_averaged_is_its_parent`.
+- A tile told from its kept heights is the tile first made, to the bit, and so is one made by a world that kept none: `a_tile_kept_is_the_tile_made`.
+- Every level's squares meet along their edges, their borders their neighbours' own to the bit, over world 3000's shelf: `the_squares_meet_along_their_edges`.
+- Across the cube's edges a border is off its neighbour's own by no more than half as much again as by its rule alone (0.4 m rms at the finest level, where a cell is 6 off the next): `a_level_goes_on_across_the_cube_s_edges`.
 
 ## Why so
 
@@ -59,9 +68,10 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 
 ## Cost
 
-2026-12-17, seed 3000 at 96 cells a face, one core, a tile, lists and rule, by `how_long_a_tile_takes` (with `--nocapture`): level 1 0.3 and 4.7 ms, level 2 1.0 and 3.2, level 3 1.4 and 2.9, level 4 0.7 and 3.0. Its `Planes` 26 ms with the pool. A coarser level's shelves and low coasts, on world 3000's own map: level 2 from 6.0 ms a tile to 8.9, level 3 from 6.6 to 11.3 (2026-12-22, `how_long_shelves_take`).
+2026-12-17, seed 3000 at 96 cells a face, one core, a tile, lists and rule, by `how_long_a_tile_takes` (with `--nocapture`): level 1 0.3 and 4.7 ms, level 2 1.0 and 3.2, level 3 1.4 and 2.9, level 4 0.7 and 3.0. Its `Planes` 26 ms with the pool.
+Its levels as one land (2026-12-22, `how_far_a_level_is_moved`, worlds 3000 and 66): a tile whose parents are kept, 4 to 9 ms at the third and the finest level (3 to 5 by its rule alone), 28 to 44 at the second; one of the first, its second level's worked out for it, 56 to 170, once a world. World 3000 opened in 22.0 s for 21.2 before, and as many pops on the way down.
 No memory asked from the second time round over 300 tiles of all levels: counted by hand, held by no test (this crate may hold no `unsafe`).
 
 ## State
 
-Works. The rule lies 1.7 mm from today's on average; six cells of 331,000 lie over a metre off, 5.3 m at most: why was not looked for.
+Works. As one land since 2026-12-22, its finest level stands off its own rule by 6 to 18 m rms (half its cells under 0.4 m; the most in high mountains, some 300 m). The rule lies 1.7 mm from today's on average; six cells of 331,000 lie over a metre off, 5.3 m at most: why was not looked for.

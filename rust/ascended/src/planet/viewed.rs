@@ -32,6 +32,10 @@ pub struct Viewed {
     later: f64,
     /// Its rivers drawn as lines over every step.
     pub rivers: bool,
+    /// The level its near pictures are held at (none: as near as it is).
+    pub held: Option<u32>,
+    /// How much of its near picture is land, shallows, shelves and deeper, a level each (`Step::Coast`).
+    pub shares: Vec<[f64; 4]>,
     /// The world its map is of, the world's view's (the Worlds tab opens another), and its map.
     of: Option<world::worlds::Which>,
     pub mapped: Option<Arc<Mapped>>,
@@ -69,6 +73,8 @@ impl Default for Viewed {
             when: None,
             later: 0.5,
             rivers: false,
+            held: None,
+            shares: Vec::new(),
             of: None,
             mapped: None,
             own: None,
@@ -196,6 +202,7 @@ impl Viewed {
             }
             self.tiles.extend(made.tiles);
             let image = egui::ColorImage::from_rgba_unmultiplied(made.size, &made.rgba);
+            self.shares = made.shares;
             self.near = Some((made.asked, ctx.load_texture("planet near", image, TextureOptions::LINEAR)));
             self.nearing = None;
         }
@@ -208,9 +215,10 @@ impl Viewed {
             Some((look, rect, _)) if look == self.look && rect == r => {}
             _ => self.rests = Some((self.look, r, now)),
         }
-        let level = near::level_for(self.look, r, mapped.map.radius_km);
+        let radius = mapped.map.radius_km;
+        let level = self.held.map_or_else(|| near::level_for(self.look, r, radius), |l| l.min(world::tiles::finest(radius)));
         let rested = self.rests.is_some_and(|(.., since)| now - since >= RESTS);
-        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, rivers: self.rivers };
+        let asked = near::Asked { step: self.step, look: self.look, rect: r, when: self.moment(), level, wanted: level, rivers: self.rivers };
         let shown = self.near.as_ref().is_some_and(|(a, _)| *a == near::Asked { level: a.level, ..asked });
         if !rested || level == 0 || !self.step.finer() || shown || self.nearing.is_some() {
             return;
@@ -236,7 +244,11 @@ impl Viewed {
     /// What is told of the place under the pointer (`super::told`).
     pub fn told(&self) -> Option<Vec<(String, String)>> {
         let (mapped, covers, d) = (self.mapped.as_ref()?, self.covers.as_ref()?, self.pointed?);
-        Some(super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref())))
+        let mut lines = super::told(self.step, mapped, covers, d, (self.moment(), self.stages.as_deref()));
+        if self.step.levelled() {
+            lines.splice(2..2, super::levels::told(mapped, &self.tiles, d));
+        }
+        Some(lines)
     }
     /// The middle looked at taken back to its gate.
     pub fn home(&mut self) {
@@ -266,7 +278,10 @@ impl Viewed {
             None => drop(p.text(r.center(), Align2::CENTER_CENTER, "PAINTING THE PLANET…", look::titled(0.9), look::SECOND)),
         }
         // (Its near picture, while the view is as it was made for.)
-        let near = self.near.as_ref().filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment());
+        let near = self
+            .near
+            .as_ref()
+            .filter(|(a, _)| a.level > 0 && a.look == self.look && a.rect == r && a.step == self.step && a.when == self.moment() && self.held.is_none_or(|l| a.wanted == l));
         if let Some((_, t)) = near {
             p.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
         }

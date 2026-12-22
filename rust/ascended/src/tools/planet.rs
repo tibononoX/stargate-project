@@ -22,7 +22,7 @@ pub struct Planet {
 
 /// How the planet is shown, as kept: its step, flat or a globe, how near, its rivers' lines, its moment of the year.
 pub fn shown_of(p: &Viewed) -> serde_json::Value {
-    serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when })
+    serde_json::json!({ "step": p.step.name(), "globe": p.look.globe, "near": p.look.near, "rivers": p.rivers, "when": p.when, "level": p.held })
 }
 /// And shown so again, within its bounds.
 pub fn shown_as(p: &mut Viewed, k: &serde_json::Value) {
@@ -30,6 +30,7 @@ pub fn shown_as(p: &mut Viewed, k: &serde_json::Value) {
     p.look.globe = k.get("globe").and_then(serde_json::Value::as_bool).unwrap_or(true);
     p.look.near = k.get("near").and_then(serde_json::Value::as_f64).unwrap_or(1.0).clamp(crate::planet::drawn::NEAR[0], crate::planet::drawn::NEAR[1]);
     p.rivers = k.get("rivers").and_then(serde_json::Value::as_bool).unwrap_or(false);
+    p.held = k.get("level").and_then(serde_json::Value::as_u64).map(|l| l.clamp(1, 4) as u32);
     p.when = k.get("when").and_then(serde_json::Value::as_f64).map(|w| w.clamp(0.0, 0.999));
 }
 
@@ -52,6 +53,14 @@ impl Tab for Planet {
             Part {
                 name: "Shown at",
                 does: "Nearer, once it rests, it is drawn again from its map's own finer tiles (four levels, down to some half a km a cell) or its plates worked out again at each pixel: the level shown.",
+            },
+            Part {
+                name: "Its level",
+                does: "Which of its map's levels is drawn nearer: as fine as its pixels show, or one of the four held, the same view at each (more than 96 squares in view: a coarser one).",
+            },
+            Part {
+                name: "In view by level",
+                does: "For its coast by level: how much of the view is land, its sea under 25 m deep, its shelves to 200 m and deeper, at each level to the one shown, side by side.",
             },
             Part { name: "Its key", does: "What the step's colours mean." },
             Part {
@@ -120,6 +129,9 @@ impl Tab for Planet {
         if planet.step.seasonal() {
             moment(ui, planet);
         }
+        if planet.step.finer() {
+            levelled(ui, planet, mapped.map.radius_km);
+        }
         let level = planet.level();
         let km = world::tiles::cell_km(level, mapped.map.radius_km);
         let finer = if level == 0 { format!("its map's cells, {km:.0} km") } else { format!("its level {level}'s cells, {km:.1} km") };
@@ -136,6 +148,7 @@ impl Tab for Planet {
             ui.label(RichText::new("painting…").font(look::read(0.85)).color(look::AMBER));
         }
         keyed(ui, planet.step.key());
+        shared(ui, planet);
         look::heading(ui, "Under the pointer");
         match planet.told() {
             Some(lines) => lines.iter().for_each(|(a, b)| fact(ui, a, b, look::TEXT)),
@@ -206,6 +219,29 @@ impl Planet {
             ui.label(RichText::new("making its map…").font(look::read(0.85)).color(look::AMBER));
         }
         self.hand = Some((which, t.bounded()));
+    }
+}
+
+/// Which of its map's levels is drawn nearer.
+fn levelled(ui: &mut egui::Ui, planet: &mut Viewed, radius_km: f64) {
+    let km = |l: u32| world::tiles::cell_km(l, radius_km);
+    let mut names = vec!["As near as it is".to_string()];
+    names.extend((1..=world::tiles::finest(radius_km)).map(|l| format!("Level {l} · {:.1} km", km(l))));
+    let at = planet.held.map_or(0, |l| l as usize).min(names.len() - 1);
+    if let Some(k) = pick(ui, ("planet level", "Its level"), &names, at, Planet::HELP.part("Its level")) {
+        planet.held = (k > 0).then_some(k as u32);
+    }
+}
+/// How much of the view is land, shallows and shelves at each level, side by side.
+fn shared(ui: &mut egui::Ui, planet: &Viewed) {
+    if planet.step != Step::Coast || planet.shares.is_empty() || planet.level() == 0 {
+        return;
+    }
+    look::heading(ui, "In view by level");
+    let kinds = ["Land", "Under 25 m", "To 200 m", "Deeper"];
+    for (k, name) in kinds.into_iter().enumerate() {
+        let each: Vec<String> = planet.shares.iter().map(|s| format!("{:.1}", 100.0 * s[k])).collect();
+        fact(ui, name, &format!("{} %", each.join(" · ")), look::TEXT);
     }
 }
 

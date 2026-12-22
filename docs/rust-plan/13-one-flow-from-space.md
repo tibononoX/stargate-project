@@ -4,7 +4,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2026-12-22, after the shelves t
 on how games who did space to ground planets do their LODs transitions etc, look mostly for realistic games ... We need a proper 'flow' of the detail, from
 ground to space ... no land shifting around, no coastlines morphing etc, if a detail isn't drawn it should be because it's too small to see. All while making
 it efficient. And all while using our planet generation to feed it (that planet generation can change too ... there's no limit set in stone)". He asked
-whether baked normal maps or parallax could keep relief right as the sun moves. Researched the same day; nothing here is built. [Part 11](11-planets-from-space.md)'s
+whether baked normal maps or parallax could keep relief right as the sun moves. Researched the same day; steps 0 and 1 are built (below). [Part 11](11-planets-from-space.md)'s
 rule stands and this is how to keep it: **a thing keeps its place, width, height and mean colour at every distance; coming nearer only adds to it.**
 
 ## Why ours shifts (measured, 2026-12-22)
@@ -201,3 +201,21 @@ Here, since 947ad670, what is drawn is within the aim on the whole at every heig
 are the star's glint on the sea and, from 1,100 km, snow. Found with it: the finest level's squares meet along their edges to the bit (`world/tests/edges.rs`); held
 alone, the finest leave the mesh's pieces waiting for the coarser levels, and the coarsest pieces stand in with the base map's sea. Not measured: 3,000 km (some
 50,000 squares, an hour); a wide view's reference waits for pages that hold the finest truth (step 2).
+
+**Step 1, done 2026-12-22** (the owner: "Start step 1"; `world/src/tiles/levels.rs`, [tiles of the map](../../rust/docs/systems/tiles-of-the-map.md)): a cell of each level is the
+mean of its sixteen in the next one, so the planet has one land read at four sizes; `tiles/shelves.rs`, which only pulled the shelves together, is gone. The second
+level is the root: its cells its own rule read finer where the land bends; the first is their mean; the third and the finest are held to their parent, what is left
+over given to the steep cells first, where it shows least. Every world's land moves (the finest level 17.5 m rms on world 3000, half of it under 0.4 m). Against the
+same reference, the same place and size as step 0's:
+
+| km | 37 | 100 | 250 | 400 | 700 | 1,100 |
+|---|---|---|---|---|---|---|
+| the parts' means; their points, before | 0.05; 0.40 | 0.14; 0.49 | 0.67; 1.18 | 0.68; 1.37 | 0.68; 1.32 | 0.66; 1.42 |
+| the same, now | 0.06; 0.38 | 0.08; 0.39 | 0.15; 0.51 | 0.14; 0.55 | 0.47; 1.13 | 0.62; 1.35 |
+| parts over 3, before; now | 0; 0 | 0; 0 | 13; 0 | 9; 0 | 8; 5 | 13; 13 |
+
+From 250 to 400 km the error is under a quarter of what it was and no part stands out; the shelf is its reference's at every height. Higher it is less changed, and
+what is left is seen elsewhere in the pictures: at 700 km the star's glint on the sea, at 1,100 km a range's snow line and the woods under it, drawn browner than
+their truth, and some dry river beds (step 2's to look at, the glint step 5's). Not held: some of the finest level's cells by a river's bed, which stays where its rule puts it (161 parents
+of 6,144 on world 3000, 11.8 m off at most; 21 on world 66, 26.8 m). Checked by `world/tests/levels.rs`. In the Planet Viewer: "What a level adds" and "Its coast by
+level", any level held over the same view.

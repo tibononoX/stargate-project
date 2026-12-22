@@ -8,6 +8,7 @@ use world::map::ways::V3;
 
 pub mod drawn;
 pub mod fiery;
+pub mod levels;
 pub mod near;
 pub mod painted;
 pub mod tried;
@@ -41,6 +42,8 @@ pub enum Step {
     Marks,
     Ice,
     Covers,
+    Added,
+    Coast,
 }
 
 /// What a step's colours mean: a scale from its lowest to its highest (its stops, its unit), or kinds each its colour.
@@ -50,7 +53,7 @@ pub enum Key {
 }
 
 impl Step {
-    pub const ALL: [Step; 19] = [
+    pub const ALL: [Step; 21] = [
         Step::Cells,
         Step::Plates,
         Step::Meet,
@@ -70,6 +73,8 @@ impl Step {
         Step::Marks,
         Step::Ice,
         Step::Covers,
+        Step::Added,
+        Step::Coast,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -92,6 +97,8 @@ impl Step {
             Step::Marks => "Its marks",
             Step::Ice => "Its last ice age",
             Step::Covers => "Its covers",
+            Step::Added => "What a level adds",
+            Step::Coast => "Its coast by level",
         }
     }
     /// How the map makes it, behind its "?".
@@ -148,6 +155,12 @@ impl Step {
             }
             Step::Ice => "Its last ice age: the land its sea left dry as it fell, and the valleys its glaciers carved, as its history has them (`History`).",
             Step::Covers => "What covers each cell, from its warmth, its rain, its height and its water: ice, forest, grass, desert, moor... (`covers_of`), the game's own.",
+            Step::Added => {
+                "What a level of its map adds to the one before, m: each of its cells against that level's land read smoothly between its cells. A cell is the mean of the next level's sixteen in it, so what is added comes to about nothing around each (`tiles::levels`). Its first level is its second's mean, not its map's: there it shows how far its land goes from its map's cells. Whole, its map's own cells against themselves four times coarser. Under the pointer, its height at each level whose squares are at hand."
+            }
+            Step::Coast => {
+                "Its land, its shallows and its shelves as a level's cells have them, one by one, not smoothed: with Its level, the same view at each. Below its key, how much of the view each is at every level: its land nearly the same at all of them, since a cell is the mean of the next level's in it (`tiles::levels`); a shelf narrower than a level's cells is lost among its deeper water."
+            }
         }
     }
     pub fn key(self) -> Key {
@@ -169,6 +182,8 @@ impl Step {
             Step::Marks => Key::Kinds(&MARKS),
             Step::Ice => Key::Kinds(&ICE),
             Step::Covers => Key::Kinds(&[([60, 120, 50], "a colour a cover: its name under the pointer")]),
+            Step::Added => Key::Scale(&levels::ADDED, "m"),
+            Step::Coast => Key::Kinds(&levels::COAST),
         }
     }
     /// Whether it is shown at a moment of its year.
@@ -179,9 +194,14 @@ impl Step {
     pub fn staged(self) -> bool {
         matches!(self, Step::Zonal | Step::Worn)
     }
+    /// Whether it is of its map's levels, each cell as it is.
+    pub fn levelled(self) -> bool {
+        matches!(self, Step::Added | Step::Coast)
+    }
     /// Whether it is drawn finer nearer: from its finer tiles (`near`), or worked out again from its plates at each pixel.
     pub fn finer(self) -> bool {
-        matches!(self, Step::Plates | Step::Meet | Step::Continents | Step::Raw | Step::Sea | Step::Mountains | Step::Warmth | Step::Rain | Step::Water)
+        let (plates, map) = (matches!(self, Step::Plates | Step::Meet | Step::Continents | Step::Raw), matches!(self, Step::Sea | Step::Mountains | Step::Warmth | Step::Rain | Step::Water));
+        plates || map || self.levelled()
     }
 }
 

@@ -32,6 +32,8 @@ pub struct Asked {
     pub rect: Rect,
     pub when: Option<When>,
     pub level: u32,
+    /// The level it was asked at (`level`: the one it was made at).
+    pub wanted: u32,
     /// Its tiles' rivers painted over it.
     pub rivers: bool,
 }
@@ -41,6 +43,8 @@ pub struct Made {
     pub size: [usize; 2],
     pub rgba: Vec<u8>,
     pub tiles: Vec<(TileKey, Arc<TileNumbers>)>,
+    /// How much of it is land, shallows, shelves and deeper, a level each (`Step::Coast`).
+    pub shares: Vec<[f64; 4]>,
 }
 
 /// About how many km a pixel of the view is at its middle.
@@ -95,11 +99,12 @@ pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbe
         keys
     };
     let level = (1..=asked.level.max(1)).rev().find(|l| *l == 1 || keys_at(*l).len() <= MOST).unwrap_or(1);
-    let keys = if tiled { keys_at(level) } else { Vec::new() };
+    let mut keys = if tiled { keys_at(level) } else { Vec::new() };
     // (More than `MOST` even at its first finer level: its map's own cells are shown.)
     if keys.len() > MOST {
-        return Made { asked: Asked { level: 0, ..asked }, size: [1, 1], rgba: vec![0; 4], tiles: Vec::new() };
+        return Made { asked: Asked { level: 0, ..asked }, size: [1, 1], rgba: vec![0; 4], tiles: Vec::new(), shares: Vec::new() };
     }
+    super::levels::also(asked.step, level).for_each(|l| keys.extend(keys_at(l)));
     let wanted: Vec<TileKey> = keys.iter().filter(|k| !kept.contains_key(k)).copied().collect();
     let made: Vec<Option<Arc<TileNumbers>>> = crew.fill(wanted.len(), |k| {
         let (mut lists, mut out) = (Lists::default(), TileNumbers::default());
@@ -119,6 +124,7 @@ pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbe
             let [r, g, b] = plated(asked.step, &mapped.plan, d);
             [r, g, b, 255]
         }
+        Some(d) if asked.step.levelled() => super::levels::coloured(asked.step, mapped, &all, level, d).map_or([0; 4], |[r, g, b]| [r, g, b, 255]),
         Some(d) => {
             let (key, x, y) = key_of(d, level, radius);
             all.get(&key).map_or([0; 4], |t| {
@@ -132,7 +138,8 @@ pub fn near(asked: Asked, mapped: &Mapped, kept: &HashMap<TileKey, Arc<TileNumbe
             })
         }
     });
-    Made { asked: Asked { level, ..asked }, size, rgba: rgba.concat(), tiles }
+    let shares = if asked.step == Step::Coast { super::levels::shares(mapped, &all, level, &ways) } else { Vec::new() };
+    Made { asked: Asked { level, ..asked }, size, rgba: rgba.concat(), tiles, shares }
 }
 
 /// What a tile holds at a place, as `coloured` reads it: its land (height, warmth, rain, mountains) and its water (its surface, how much of it a river

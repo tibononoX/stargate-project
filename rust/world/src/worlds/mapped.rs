@@ -46,7 +46,7 @@ impl Mapped {
         }
     }
     pub fn gate(&self, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let mut under = Underfoot::new(&self.plan, &self.map, &self.planes);
+        let mut under = Underfoot::new(&self.plan, &self.map, &self.planes, self.facts.ranges);
         let place = places.draw(self.facts.seed, |d| off_fires(&self.map.fires, d, self.map.radius_km * 1000.0), Some(&mut under));
         (Gate { env: placed_environment(&self.facts.env, &place), place }, under.into_tiles())
     }
