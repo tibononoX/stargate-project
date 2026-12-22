@@ -216,7 +216,7 @@ impl Program {
         }
         let interface = self.layout.settings.interface;
         let (Some(window), Some(s), Some(views)) = (&self.window, &mut self.screen, &mut self.views) else { return Ok(()) };
-        trees_view(views, s, &self.o);
+        viewers(views, s, &self.o);
         use wgpu::CurrentSurfaceTexture as T;
         let frame = match s.surface.get_current_texture() {
             T::Success(t) | T::Suboptimal(t) => t,
@@ -456,23 +456,34 @@ fn keyed(view: &mut View, (events, modifiers): (&mut Vec<Event>, Modifiers), wan
     }
 }
 
-/// The Nature Viewer's view, asked for: a second copy of the world, opened before the frame; a while, once. Of the world the view runs now,
+/// A viewer's view, asked for: a second copy of the world, opened before the frame; a while, once. Of the world the view runs now,
 /// which the seed's corner or the Worlds tab may have opened in place; its land, its trees and its light waited for behind the loading
 /// screen, as a world opened in place's.
-fn trees_view(views: &mut Views, s: &Screen, o: &Opened) {
-    if !std::mem::take(&mut views.wanted) {
-        return;
+fn viewers(views: &mut Views, s: &Screen, o: &Opened) {
+    use world::worlds::Which;
+    if std::mem::take(&mut views.wanted) {
+        views.trees = viewer(views, views.world.flown.which(), (s, o));
     }
+    if std::mem::take(&mut views.models_wanted) {
+        // (What it shows stands by the gate: its system's gate's world.)
+        views.models = viewer(views, Which::gate(views.world.flown.which().seed), (s, o)).map(|mut v| {
+            v.ids = crate::view::MODELS;
+            v
+        });
+    }
+}
+fn viewer(views: &mut Views, which: world::worlds::Which, (s, o): (&Screen, &Opened)) -> Option<View> {
     let (size, at) = (views.world.scene.size(), crate::orbit::Aim { at: [0.0, 0.0], high: 6.0, round: 0.0, lift: 0.2, far: 40.0 });
-    let told = desk::told::Told { world: Some(views.world.flown.which()), resumed: None, ..o.told.clone() };
+    let told = desk::told::Told { world: Some(which), resumed: None, ..o.told.clone() };
     match View::open(&s.card, &o.pool, (&told, &o.root), (size, s.config.format), Some(at)) {
         Ok(mut v) => {
             v.flown.settle_anew();
-            views.trees = Some(v);
+            Some(v)
         }
         Err(e) => {
-            o.reports.failed(&format!("the Nature Viewer's view: {e}"));
+            o.reports.failed(&format!("a viewer's view: {e}"));
             views.shown = Shown::World;
+            None
         }
     }
 }

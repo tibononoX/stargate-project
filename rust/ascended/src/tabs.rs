@@ -9,4 +9,5 @@ crate::tabs! {
     Nature = families::nature::Nature,
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
+    Models = tools::models::Models,
 }

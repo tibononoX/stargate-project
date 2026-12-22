@@ -72,13 +72,9 @@ pub const OVER: &[P2] = &[
     [-0.64, 3.87],
     [-0.67, 3.84],
 ];
-/// Cut in the rear beside the door: to port one like a wedge high up, one along the rim, narrow low down; to starboard a tall narrow one, its foot aslant, and one along the rim, wide low down.
-pub const REAR_CUTS: &[&[P2]] = &[
-    &[[1.26, 2.24], [1.26, 1.645], [1.455, 1.9], [1.43, 1.955]],
-    &[[1.36, 1.5], [1.47, 1.66], [1.53, 1.6], [1.565, 1.4], [1.575, 1.2], [1.565, 0.9], [1.53, 0.6], [1.49, 0.46], [1.465, 0.5], [1.48, 0.94], [1.45, 1.06], [1.36, 1.17]],
-    &[[-1.15, 2.4], [-1.15, 1.12], [-1.277, 1.25], [-1.277, 2.22]],
-    &[[-1.47, 1.5], [-1.52, 1.6], [-1.55, 1.52], [-1.575, 1.2], [-1.565, 0.9], [-1.53, 0.6], [-1.47, 0.42], [-1.42, 0.35], [-1.3, 0.43], [-1.25, 0.79], [-1.47, 1.05]],
-];
+/// Cut in the rear beside the door: to port one like a wedge high up; to starboard a tall narrow one, its foot aslant. (Along the rim either side,
+/// where they cut one, the pods' bays are open.)
+pub const REAR_CUTS: &[&[P2]] = &[&[[1.26, 2.24], [1.26, 1.645], [1.455, 1.9], [1.43, 1.955]], &[[-1.15, 2.4], [-1.15, 1.12], [-1.277, 1.25], [-1.277, 2.22]]];
 /// A post at each end of the slot the ramp's root turns in, which holds its hinge.
 pub const HINGE_POSTS: &[&[P2]] = &[&[[-0.93, 0.05], [-0.87, 0.05], [-0.87, 0.185], [-0.93, 0.185]], &[[0.87, 0.05], [0.93, 0.05], [0.93, 0.185], [0.87, 0.185]]];
 /// The belly, on the fore plate (across, and forward from where the plates meet): down the middle a spine of a light metal, narrow at its fore end.

@@ -65,6 +65,7 @@ pub mod piloting;
 pub mod personed;
 pub mod pool;
 pub mod pops;
+pub mod posed;
 pub mod reference;
 pub mod quarry;
 pub mod specked;

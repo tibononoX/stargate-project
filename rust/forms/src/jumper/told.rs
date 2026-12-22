@@ -20,7 +20,7 @@ use super::ramp::{REAR_SUNK, door, hinge, ramp_at, rear_surface};
 use super::relief::{least, most};
 use super::shape::SHAPE;
 use super::trig::{cos, sin};
-use super::weapons::{weapon_moved, weapons_out};
+use super::weapons::weapon_moved;
 use super::windshield::{Glyph, glyph_outlines};
 use super::{P2, V3};
 use base::sums::length;
@@ -69,14 +69,13 @@ struct World {
     light: [f32; 16],
 }
 /// The room its drawings are told in, kept from one frame to the next: its program's uniforms (each list refilled, so that a frame asks for no
-/// memory), what its picture from the sun holds, what `prepare` was last given; the ways its pods and its weapon bays go, its door's corners on
+/// memory), what its picture from the sun holds, what `prepare` was last given; the ways its pods go, its door's corners on
 /// its ramp's inner side (`u_lid`, before the ramp is turned), worked out once.
 pub struct Room {
     table: Table,
     sun: Option<[f64; 8]>,
     world: Option<World>,
     ways: Ways,
-    reach: f64,
     lid: [V3; 6],
 }
 impl Default for Room {
@@ -88,7 +87,7 @@ impl Room {
     pub fn new() -> Room {
         let (rear, d) = (rear_surface(&SHAPE), door());
         let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));
-        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), reach: weapons_out(), lid }
+        Room { table: Vec::new(), sun: None, world: None, ways: Ways::new(), lid }
     }
     /// The list told by that name, emptied (made the first time).
     fn list(&mut self, name: &'static str) -> &mut Vec<f32> {
@@ -150,7 +149,7 @@ impl Room {
             self.pass(pass, Part::Leaf(k), sink);
         }
         for (k, w) in ship.weapons.iter().enumerate() {
-            self.tell("u_place", &moved(weapon_moved(self.reach, w.part, w.side, look.weapons)));
+            self.tell("u_place", &moved(weapon_moved(w.part, w.side, look.weapons)));
             self.pass(pass, Part::Weapon(k), sink);
         }
         self.tell("u_place", &here);

@@ -51,9 +51,9 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `desk/src/personed.rs`
 - `desk/tests/person.rs`
 
-**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast`; `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head`, `footing`, `stood`, `sat`, `beat`).
+**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast`; `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head`, `footing`, `stood`, `sat`, `beat`, `triangles`).
 
-Door sum: `6f63342c`
+Door sum: `60216909`
 
 ## In and out
 

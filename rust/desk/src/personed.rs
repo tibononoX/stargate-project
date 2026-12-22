@@ -24,6 +24,13 @@ pub struct Personed {
     told: Box<made::Person>,
 }
 impl Personed {
+    /// How many triangles his model is.
+    pub fn triangles(&self) -> usize {
+        match &self.model.triangles {
+            Triangles::Short(t) => t.len() / 3,
+            Triangles::Wide(t) => t.len() / 3,
+        }
+    }
     pub fn new() -> Result<Personed, String> {
         let model = read_model(MODEL)?;
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));

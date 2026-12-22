@@ -171,8 +171,12 @@ impl Light {
                 let lit = self.sky.wanted(&self.hour, e, t, back.read, &Round { lamps: core::array::from_fn(|k| lamps[k] + self.carried[k]), ..round });
                 want.open *= (lit.open / want.open).min(1.0).powf(CARRIED.0).max(1.0 / CARRIED.1);
             }
-            // (Under a lamp, no wider than to a land lit by it alone: at night as by day, not opened by the dark sky.)
-            let open = self.lamp.map_or(want.open, |l| want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high)));
+            // (Under a lamp, no wider than to a land lit by it alone: at night as by day, not opened by the dark sky; but by a room as much as it is
+            // what the eye sees, its lamps its own.)
+            let open = self.lamp.map_or(want.open, |l| {
+                let least = want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high));
+                least * (want.open / least).powf(self.room.map_or(0.0, |r| r.share.clamp(0.0, 1.0)))
+            });
             self.opened = self.opened.settled(open, self.room, when.since);
             self.stars = want.stars;
         }

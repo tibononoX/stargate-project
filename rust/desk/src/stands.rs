@@ -27,6 +27,7 @@ impl crate::flown::Flown {
         let size = scene.size();
         let now = self.when.time;
         let Some(gated) = gated else { return };
+        gated.footing = self.posed.unwrap_or_default().footing();
         let place = self.over.place().clone();
         if let (Some(squares), true) = (self.made.squares(), chart.at_gate) {
             let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
@@ -52,6 +53,7 @@ impl crate::flown::Flown {
             }
             gated.doing = dialled.beat(&dhd.keys, now, &mut dhd.look);
         }
+        crate::posed::gate_posed(self.posed, (&mut gated.doing, gated.dhd.as_mut()));
         scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
         let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
         gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));

@@ -159,7 +159,7 @@ impl Layout {
         crate::strip::ui(ui, strip, host.views.seen());
     }
 
-    /// A tab shut: what it keeps kept, all it made let go of; the Nature Viewer's own view with it.
+    /// A tab shut: what it keeps kept, all it made let go of; a viewer's own view with it.
     fn shut(&mut self, which: Which, host: &mut Host<'_>) {
         if let Some(k) = self.open.iter().position(|o| o.which() == which) {
             let o = self.open.swap_remove(k);
@@ -171,6 +171,9 @@ impl Layout {
         }
         if which == Which::Nature {
             (host.views.trees, host.views.wanted, host.views.shown) = (None, false, crate::views::Shown::World);
+        }
+        if which == Which::Models {
+            (host.views.models, host.views.models_wanted, host.views.shown) = (None, false, crate::views::Shown::World);
         }
         if self.front == which {
             self.front = Which::View;
@@ -206,6 +209,9 @@ impl Layout {
                             // (The Nature Viewer's own view comes with it.)
                             if w == Which::Nature {
                                 host.views.want_trees();
+                            }
+                            if w == Which::Models {
+                                host.views.want_models();
                             }
                             ui.close();
                         }
