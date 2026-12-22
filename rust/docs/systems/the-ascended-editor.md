@@ -27,12 +27,11 @@ The owner's own program that runs the Rust game inside, to see and set all it ma
 - `ascended/build.rs`
 - `ascended/tests/tabs.rs`
 - `ascended/tests/trees.rs`
-- `ui/src/help.rs`
 - `ui/src/input.rs`
 
-**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::strip` (`ui`), `ascended::state` (`read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`, `bar`), `ascended::families::trees` (`Trees`, `Facts`, `GENES`, `grown`), `ascended::HELP`. In the game's crates, for it: `desk::played` (on [a world flown over](a-world-flown-over.md)), `ui::help` (`Page`, `Part`, `Key`, `Verb`), `ui::input` (`key_of`, `modifiers`).
+**Door**: `ascended [told]`, from `rust/`: `.\tools\dev.ps1 -Program ascended --who="<whose copy>"` (rebuilt as its Rust is saved), or `cargo run --profile live -p ascended -- --world=3000`; `--help` for its options, the game's own where they are the same (`desk::told`), and `--shot=<file>`. In the crate: `ascended::tab` (`Tab`, `Host`, `Group`, `tabs!`), `ascended::tabs` (`Which`, `Open`), `ascended::view` (`View`, `WORLD`, `OVER`), `ascended::host` (`Program`, `Opened`), `ascended::layout` (`Layout`, `left_text`), `ascended::strip` (`ui`), `ascended::state` (`read`, `write`), `ascended::helpbook` (`Helpbook`, `page`), `ascended::editor::seen` (`Seen`, `HINTED`, `hints`), `ascended::editor::light` (`Light`, `bar`), `ascended::families::trees` (`Trees`, `Facts`, `GENES`, `grown`), `ascended::HELP`. In the game's crates, for it: `desk::played` (on [a world flown over](a-world-flown-over.md)), `ui::input` (`key_of`, `modifiers`).
 
-Door sum: `76cb0dff`
+Door sum: `5dc1ebd8`
 
 ## In and out
 

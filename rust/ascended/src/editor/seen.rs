@@ -80,7 +80,7 @@ impl Tab for Seen {
 pub fn hints(p: &egui::Painter, r: Rect, keys: &[Key]) {
     let mut at = pos2(r.right() - 1.2 * look::UNIT, r.bottom() - 1.4 * look::UNIT);
     for k in keys.iter().rev() {
-        look::hinted(p, at, (k.verb.word(), k.key), k.does, 0.85);
+        look::hinted(p, at, k.verb.word(), k.key, k.does, 0.85);
         at -= vec2(0.0, 1.7 * look::UNIT);
     }
 }

@@ -30,7 +30,7 @@ impl Tab for Light {
         let hour = here.hour;
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new("Hour").font(look::read(1.0)).color(look::TEXT));
-            look::help(ui, Light::HELP.part("Hour").map_or("", |p| p.does));
+            look::help(ui, Light::HELP.part("Hour"));
         });
         if let Some(to) = bar(ui, hour.map(|h| h / 24.0)) {
             host.view.set_hour(to * 24.0);
@@ -46,7 +46,7 @@ impl Tab for Light {
             if look::button(ui, "A day later ›", true, false).clicked() {
                 host.view.flown.later(24.0);
             }
-            look::help(ui, Light::HELP.part("Day").map_or("", |p| p.does));
+            look::help(ui, Light::HELP.part("Day"));
         });
     }
 }
