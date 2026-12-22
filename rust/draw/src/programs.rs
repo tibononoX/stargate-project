@@ -290,7 +290,7 @@ impl Order {
                 compilation_options: options(&a),
                 buffers: crate::laid::of(self.base),
             },
-            primitive: wgpu::PrimitiveState { topology: crate::shafts::topology(self.base, strip), ..Default::default() },
+            primitive: primitive(self.base, strip),
             depth_stencil: if matches!(self.base, "bake" | "bake_twigs" | "grouper" | "painter" | "sprigged") {
                 // (Its twigs as far as can be: drawn where the depth is still as it was begun.)
                 let solid = self.base != "bake_twigs";
@@ -367,6 +367,12 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
             (0..layers).map(move |_| one(format))
         })
         .collect()
+}
+
+/// How a program's triangles are laid. The jumper's glass is seen from its outside alone, as today's culls its back: from within, what is out there
+/// as it is outside. Its triangles turn the other way round here than in today's, the chart being a mirror of today's world: its front is culled.
+fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
 }
 
 /// How each program meets the depth and the marks already there.
