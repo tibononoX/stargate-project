@@ -35,13 +35,14 @@ cloudy, rain or snow, storm or blizzard; fog, mist, dust and ash on waves of the
   way with no speed, used only while the map is made (`map/climate.rs`:368); the sea glint's own belts, 4, 6 and 10 m/s by latitude as on the Earth
   (`glintBy`, `world/rules/fromHigh.wgsl`:281-291); the rules' `wind_at`, unused. Trees do not sway; the near sea has no wind waves.
 
-**What the climate map already gives** (`world/src/map`, [climate](../../rust/docs/systems/climate.md)): by cell (96 × 96 a face, six faces, some 120 km a cell on
-an Earth), the year's warmth and its swing, rain and its season, the driest share, the belts' rain; one number a world for the tropics' edge, the jets
+**What the climate map already gives** (`world/src/map`, [climate](../../rust/docs/systems/climate.md)): by cell (96 × 96 a face, six faces, some 96 km a cell on
+an Earth, from 59 to 133), the year's warmth and its swing, rain and its season, the driest share, the belts' rain; one number a world for the tropics' edge, the jets
 (`jet_count`, `jet_at`) and the backward spin; the winds' way by latitude (`Winds::at`). On the card (`u_map`, `u_water`, `u_climate`): the height, warmth, rain
 and mountains; the water; the warmest moment's excess, the rain's season, the driest share and the belts' rain (`map/mod.rs`:54-56). **Worked out and then
-dropped**, which the weather needs kept: Köppen's class (`making.rs`:224, kept only as `top.climate.cells`, :340), the warm seas that breed cyclones (`storms`,
+dropped**, which the weather needs kept: Köppen's class (`making.rs`:224, kept only as `top.climate.cells`, :340), the warm coasts that cyclones reach (`storms`,
 `year.rs`:473-484, only raises a coast's summer rain), the four moments of the year's warmth and rain, and a cloud by cell (`year.rs`:500). The tropics, jets
-and spin the card's rule needs go in `World_`, at its end, 0 meaning "as today" (`rust/docs/recipes/a-number.md`).
+and spin the card's rule needs go in `World_`, at its end, 0 meaning "as today" (`rust/docs/recipes/a-number.md`). All the weather takes from the map, and what
+it lacks (wind speed, cloud by layer, the storm belts by season, cyclone seas, thunderstorms, the day's swing, damp): [part 15](15-the-weather-on-the-climate-map.md).
 
 **What the renderer lacks for weather** (rust-plan [03](../rust-plan/03-the-drawing.md), [05](../rust-plan/05-fast-and-sound.md)):
 

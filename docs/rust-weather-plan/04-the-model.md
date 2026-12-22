@@ -11,7 +11,8 @@ player at the same moment on the same world sees the same sky, from the ground o
 was got.
 
 **The climate decides how often, the systems decide when and where.** Each place gets its climate's share of rain, cloud, fog and storm over a season; the
-weather systems decide which hours, so that neighbours get their rain from the same front passing.
+weather systems decide which hours, so that neighbours get their rain from the same front passing. **The climate is the climate map's**, never the weather's own:
+a field the weather needs and the map lacks is made in the map ([part 15](15-the-weather-on-the-climate-map.md)).
 
 **Only inputs every player shares**: the moment as whole world-hours from the epoch and a fraction; places as whole cells of a lattice fixed for the world and an
 offset in it; the land at one level made for the whole world from its seed (the climate map's own heights and slopes), never the tiles made round a player, so a
@@ -37,7 +38,7 @@ storm is the same seen from under it, from 300 km or from orbit. The tiles shape
   hour, fog's night) goes by the game's sun. **σ = sign(Ω sin φ)**: on a world turning backwards lows turn the other way, the trades blow the other way (the
   climate's `Winds` and currents already swap them), the warm boundary currents lie on the other edges.
 - **Its year** (8 to 840 rules-hours, 20 to 2,100 Earth days of physical time; `calendar.rs`): **every seasonal quantity a smooth function of the year's phase**
-  (the climate's four moments as two harmonics), never a table by season; episodes and look-backs capped at a share of a season; rates per physical time (the
+  (the climate's four moments, each read as its three-month season, as two harmonics: part 15), never a table by season; episodes and look-backs capped at a share of a season; rates per physical time (the
   Earth's 85 tropical storms a year become a rate per day of warm sea). The weather reads only `Year::phase` and the sun's declination: never the 2D game's
   seasons by biome (`season_at`, `season_now`, `seasonal_temperature`, `swing`, `SEASONAL_BIOMES`).
 - **Each period says what it is in**: the systems and their lives in the world's own days of its turn; convection, drying and cells in hours.
@@ -67,8 +68,9 @@ strength, the monsoon's spells, the tropics' slow wave** (30 to 60 days): hashed
 
 ### Systems: rings of slots under the storm tracks
 
-- **Lows**: each storm track (`jet_count`, `jet_at`) carries a ring of `n = round(2πa cos φ̄ / λ)` slots, fixed once a world from its mean latitude: 5 or 6 at 45°
-  on an Earth, some 4,700 to 5,700 km apart [W175]. Its angle `θ(t) = θ₀ + ω₀t + (ω₁/Ω_yr) sin(Ω_yr t + φ)` in 64-bit numbers, reduced round the circle:
+- **Lows**: each storm track (`jet_count`, `jet_at`) carries a ring of `n = round(2πa cos φ̄ / λ)` slots, their count fixed once a world at the storm belt's mean
+  latitude φ̄, their latitude following the belt through the year (part 15): 5 on an Earth at the map's 52°, some 4,900 km apart [D] (the Earth has 5 or 6 round a latitude [W175]).
+  Its angle `θ(t) = θ₀ + ω₀t + (ω₁/Ω_yr) sin(Ω_yr t + φ)` in 64-bit numbers, reduced round the circle:
   its speed changes with the year, never with a regime. On a world with no jet (a slow spinner, 100 to 250 days a turn), broad disturbances moving with the mean
   wind take the rings' place, and convection under the sun.
 - **Generations**: a slot gives birth every period `P` with a hashed jitter within a quarter of it; each low **moves from its birth point** at its own steady
@@ -76,10 +78,11 @@ strength, the monsoon's spells, the tropics' slow wave** (30 to 60 days): hashed
   upstream and equatorward. Lives of 2 to 6 of the world's days; the hour's list holds every low alive at any moment of the hour; offsets and drift bounded so
   that no two centres come within 0.8 R (a test). **Alive or not** by odds smooth in the year's phase (stronger in winter), by the regime, and by where it is born
   (warm boundary currents, the edge of land and sea: the climate map). A missing one leaves a ridge, a fair spell. Its strength rises to a peak at a third to a
-  half of its life, then it occludes and fills.
+  half of its life, then it occludes and fills. **Each low carries a depth** (hPa) with its strength: the systems' pressures summed give a sea-level pressure in
+  closed form, for the wind's swirl round them and the Earth check's tracker ([part 16](16-the-weather-against-the-earth.md)).
 - **Highs**: the ridges between lows; the climate's subtropical highs and the rain belt (the map's belts); blocks (above).
-- **Tropical cyclones**: basins found once at the world's making (warm sea, at least 5° of latitude from the equator, inside the tropics' edge `tropics_of`;
-  kept by cell with the map, part 05); births at a rate per physical time (the Earth's 85 a year, scaled by the warm sea's area and `s`), smooth in the year's
+- **Tropical cyclones**: basins found once at the world's making (warm sea, at least 5° of latitude from the equator, inside the tropics' edge `tropics_of`, a
+  weak shear; the map's cyclone potential by sea cell and season, part 15); births at a rate per physical time (the Earth's 85 a year, scaled by the warm sea's area and `s`), smooth in the year's
   phase; paths along the climate's `Winds::at` (with the trades, then poleward into the westerlies), each followed once (64 points) against the land and kept.
   Lives from about a day to over a month, about a week as a rule; size log-normal round 423 km (σ_ln some 0.36) [W17], times `Ω_E/Ω` at most for the whole
   world [D].
@@ -88,7 +91,7 @@ strength, the monsoon's spells, the tropics' slow wave** (30 to 60 days): hashed
   its vortices in the middle regime, bands in the fast one; a moon's eclipse in its giant's shadow, from its orbit; the giant's own bands and storms; none
   without air.
 
-**How many**: on an Earth, 2 rings of 5 or 6 slots, three generations at most, a few cyclone basins, the blocks: **under 64 systems at once**. The weak lows come
+**How many**: on an Earth, 2 rings of 5 slots, three generations at most, a few cyclone basins, the blocks: **under 64 systems at once**. The weak lows come
 from a noise turning as a solid body with each wind band, eased between bands, two phases crossfaded every few days (so it never shears into streaks).
 
 ### Fronts: the warmth twisted round each low
@@ -141,8 +144,9 @@ From the world's own land, the climate and the systems' answer:
    the comma head (rain 12 to 30 h ahead of the warm front); trade cumulus, decks over cold seas and convection from the place's own; **fog and dust by their own
    rules** (above), with no share cut. Each with a slow noise in its system's frame, sized so that wet and dry agree between places as real rain does: daily rain
    parting over some 45 km in Britain [W89], frontal bands 50 to 400 km wide with cells in them, showers 5 to 25 km.
-2. **Made even at each place**: when the world is made, a job samples the model itself over many years and keeps each field's quantiles by climate cell and year's
-   phase (some 16 knots), one table read by the processor and the card. Campbell's theorem [W91] gives the mean and spread only for shapes at random: on the
+2. **Made even at each place**: when the world is made, a job samples the model itself over many years and keeps each field's quantiles by place in the
+   circulation (the latitude from its ring, the distance past the favoured births, land or sea) and year's phase (some 16 knots), pooled over every cell alike: by
+   cell, a dry place's cut near 1 % of the hours would need some 800 simulated years [D on figures from memory, M]. Its error measured first (part 16); one table, read by processor and card. Campbell's theorem [W91] gives the mean and spread only for shapes at random: on the
    rings' even slots, simulated, a 1 % climate off the track rained 2.1 % of its hours, and places downstream of favoured births twice their share.
 3. **Cut by the climate's shares**: each layer's cover a ramp above its cut, whose mean over time is the climate's mean cover for that layer (some 67 % of the sky
    on an Earth, 10 to 30 % over deserts, 70 to 90 % in storm tracks, rain belts and over polar sea ice [W34]), so few, scattered and broken skies come in their

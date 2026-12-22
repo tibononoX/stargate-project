@@ -1,7 +1,7 @@
 # 14. Sources
 
 Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). Read 2026-12-22 by the research agents of this plan unless marked: **[S]** a summary or abstract only, **[M]** named from
-memory, not read. In the parts, **[D]** marks our own arithmetic on these, **[M]** a figure from memory. The research notes (each fact's mark) stay out of the repository.
+memory, not read. In the parts, **[D]** marks our own arithmetic on these, **[M]** a figure from memory. The research notes (each fact's mark) stay out of the repository. W179 on: [part 17](17-sources-from-w179.md).
 
 ## The Earth's weather and other worlds' (W1 to W60)
 
