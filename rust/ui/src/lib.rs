@@ -90,6 +90,8 @@ pub struct Here {
     pub toast: Option<Toast>,
     /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
     pub compass: Option<map::ground::Compass>,
+    /// A world being opened: its loading screen over the view (`loading`), under a menu; play gets no keys meanwhile.
+    pub loading: Option<loading::Opening>,
 }
 
 /// What the screens ask of the game this frame.
@@ -335,7 +337,14 @@ impl Screens {
         if here.toast != self.toasted.0 {
             self.toasted = (here.toast, input.time);
         }
-        let anything = self.drawn.is_some() || self.dev.0 || !here.hints.is_empty() || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
+        let anything = self.drawn.is_some()
+            || self.dev.0
+            || !here.hints.is_empty()
+            || here.toast.is_some()
+            || here.book.is_some()
+            || here.aim
+            || here.compass.is_some()
+            || here.loading.is_some();
         if !anything {
             input_cleared(input);
             return (&self.out, asked);
@@ -361,7 +370,7 @@ impl Screens {
             self.out.map = (!draws.is_empty()).then(|| packet::map::Map { cut: [c.min.x, c.min.y, c.width(), c.height()], scale: ppp, draws });
         }
         self.typing = ((here.book.is_some() && self.shown.is_none()) || matches!(self.shown, Some(Shown::Map(_) | Shown::Options(_)))) && ctx.egui_wants_keyboard_input();
-        asked.holds = self.holds();
+        asked.holds = self.holds() || here.loading.is_some();
         input_cleared(input);
         (&self.out, asked)
     }
@@ -406,6 +415,9 @@ impl Screens {
     fn drawn_ui(&mut self, ui: &mut egui::Ui, here: &Here, asked: &mut Asked) {
         look::glass(ui, self.settings.interface.glass);
         let screen = ui.max_rect();
+        if let Some(o) = &here.loading {
+            loading::drawn(ui.painter(), o, screen, (self.last, self.settings.game.motion <= 0.0));
+        }
         let words = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.open - OPENS as f32 / (OPENS + WORDS) as f32).max(0.0) * 3.0).min(1.0) };
         let slide = if self.settings.game.motion <= 0.0 { 1.0 } else { ((self.last - self.paged) / SLIDES).clamp(0.0, 1.0) as f32 };
         if self.drawn.is_some() {
@@ -436,10 +448,12 @@ impl Screens {
             }
             None => {}
         }
-        if let (None, Some(c)) = (self.drawn, &here.compass) {
+        // (Over a world being opened, none of play's: its compass, its aim, its hints.)
+        let playing = here.loading.is_none();
+        if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
             map::ground::compass(ui.painter(), screen, c, self.mapped.ground.picked);
         }
-        if self.drawn.is_none() {
+        if self.drawn.is_none() && playing {
             match &here.book {
                 Some(b) => asked.changed |= book::shown(ui, screen, b, &mut self.settings.book, &mut self.query, &mut asked.book),
                 None if here.aim => book::reticle(ui.painter(), screen, self.settings.interface.reticle),
@@ -469,7 +483,7 @@ impl Screens {
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
-        let game_hints = if self.shown.is_none() { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
+        let game_hints = if self.shown.is_none() && here.loading.is_none() { here.hints.iter().map(|(k, d)| (k.as_str(), *d)).collect() } else { Vec::new() };
         for (k, does) in menu_hints.iter().copied().chain(game_hints) {
             look::hint(p, pos2(right, y), k, does, 1.0);
             y -= 2.0 * look::UNIT;

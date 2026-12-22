@@ -167,8 +167,14 @@ impl Screened {
         }
         self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
+        // (A world being opened: its loading screen, nothing else of play's; none told where there is no world yet, `loading`.)
+        if let Some(f) = flown {
+            self.here.loading = f.loading().map(crate::loading::shown);
+        }
+        let loading = self.here.loading.is_some();
+        self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open.)
-        self.here.compass = flown.filter(|_| self.ui.shown.is_none()).and_then(crate::whereabouts::compass_of);
+        self.here.compass = flown.filter(|_| self.ui.shown.is_none() && !loading).and_then(crate::whereabouts::compass_of);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
@@ -200,6 +206,10 @@ impl Screened {
     }
 
     /// The build's word, a toast top right till another; none, nothing.
+    /// A world being opened before there is one (`Flown::new_told`): its loading screen, told outright.
+    pub fn loading(&mut self, l: Option<crate::loading::Loading>) {
+        self.here.loading = l.map(crate::loading::shown);
+    }
     pub fn building(&mut self, said: Option<ui::Toast>) {
         self.here.toast = said;
     }

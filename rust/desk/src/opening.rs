@@ -15,31 +15,17 @@ use crate::ahead::{Making, WorldId};
 use crate::card::Card;
 use crate::flown::Flown;
 use crate::gated::Gated;
+use crate::loading::{Loading, ROUND, STEPS};
 
 /// The one made ahead, among those its `Making` holds.
 const ID: u32 = 0;
 /// Where the eye is put over the world opened: the game's own start (`From::default`), on its gate's chart, east and south, m; how high, m;
 /// round and down, degrees.
 pub const START: [f64; 5] = [0.0, 12.0, 60.0, 0.0, 5.0];
-/// The steps of a world opened, as a loading screen says them (the owner, 2026-12-22: "more explicit like "Generating maps", "Compiling its
-/// shaders""): made aside (its map, its gate's place, its sky and land, its programs), then gone over to, round the eye (its land, its trees,
-/// its light read back).
-pub const STEPS: [&str; 7] =
-    ["Generating its maps", "Placing its gate", "Building its sky and its land", "Compiling its shaders", "Loading the land in view", "Growing its trees", "Measuring its light"];
-/// The first step round the eye.
-pub const ROUND: usize = 4;
 /// Settled once nothing has waited for so many beats in a row; or, whatever still waits, after so long.
 const QUIET: u32 = 30;
 const LONGEST: Duration = Duration::from_secs(120);
 
-/// How far a world opened has come: which world; the step it is at (`STEPS`, those before it done) and how far into it, 0 to 1, where that is
-/// counted (its land's pieces), else 0.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Loading {
-    pub which: Which,
-    pub step: usize,
-    pub within: f64,
-}
 /// Gone over to a world: when, how many beats nothing waited, the most of its land's pieces that waited at once.
 struct Settling {
     which: Which,
@@ -121,6 +107,8 @@ impl Flown {
         s.most = s.most.max(waits.map_or(0, |w| w.1));
         s.quiet = if waits.is_some() { 0 } else { s.quiet + 1 };
         if s.quiet >= QUIET || s.since.elapsed() > LONGEST {
+            let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
+            println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
             self.opening.settling = None;
         }
     }

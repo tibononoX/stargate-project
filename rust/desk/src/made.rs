@@ -22,7 +22,8 @@ pub struct Made {
 }
 impl Made {
     /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
-    pub fn new(which: Which, (gate, today_s): (Stand, bool), squares: usize, pool: &Pool) -> Result<(Made, Arc<Placed>), String> {
+    /// `told`: the step it is at, again and again while it waits (`loading::STEPS`: its maps, then its gate).
+    pub fn new(which: Which, (gate, today_s): (Stand, bool), squares: usize, (pool, told): (&Pool, &mut dyn FnMut(usize))) -> Result<(Made, Arc<Placed>), String> {
         let from = Instant::now();
         let mut worlds = Worlds::new(1 + OTHERS, squares, pool.threads()).as_today(today_s);
         // (What the Ascended Editor saved, over the code's numbers: none on land held to today's.)
@@ -30,6 +31,7 @@ impl Made {
         let id = worlds.ask_at(which, gate, Need::UnderTheFeet, pool).ok_or("there is no such world")?;
         let stars = Some(pool.ask(Need::Ahead, move |_| galaxy_sky(&Galaxy::new(), which.seed)));
         while !worlds.get(id).is_some_and(World::ready) {
+            told(usize::from(worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))));
             worlds.beat(&[], pool);
             std::thread::sleep(Duration::from_millis(1));
             if from.elapsed() > LONG {

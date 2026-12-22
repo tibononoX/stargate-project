@@ -76,14 +76,14 @@ impl Views {
     /// What the view shown waits for, if anything, its loading screen over it (`ui::loading`): the world's view's opening; the Nature
     /// Viewer's, while the world is made aside for the world's view (its own still the old one's), while its own copy is made again (none
     /// yet: from its first step), then its own.
-    pub fn loading(&self) -> Option<desk::opening::Loading> {
+    pub fn loading(&self) -> Option<desk::loading::Loading> {
         let world = self.world.flown.loading();
         match self.shown {
             Shown::World => world,
             Shown::Planet => None,
             Shown::Nature => match &self.trees {
-                _ if world.is_some_and(|l| l.step < desk::opening::ROUND) => world,
-                None => Some(desk::opening::Loading { which: self.world.flown.which(), step: 0, within: 0.0 }),
+                _ if world.is_some_and(|l| l.step < desk::loading::ROUND) => world,
+                None => Some(desk::loading::Loading { which: self.world.flown.which(), step: 0, within: 0.0 }),
                 Some(t) => t.flown.loading(),
             },
         }

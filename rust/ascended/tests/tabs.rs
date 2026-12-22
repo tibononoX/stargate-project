@@ -146,7 +146,7 @@ fn seed_s_corner() {
     pass(&mut views, click(roll.center()));
     assert_eq!(views.world.flown.opening(), Some(Which::gate(3001)), "Roll new refused while a world opens");
     // (Its steps told in order, made aside then round the eye, till all is in: the loading screen's, `editor::loading`.)
-    use desk::opening::{ROUND, STEPS};
+    use desk::loading::{ROUND, STEPS};
     let frame = |views: &mut ascended::views::Views| {
         let mut encoder = card.device.create_command_encoder(&Default::default());
         views.world.frame((&card, &pool, &reports), &mut encoder).unwrap();

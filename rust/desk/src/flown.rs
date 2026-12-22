@@ -121,9 +121,9 @@ pub struct Flown {
     pub(crate) opening: crate::opening::Opening,
 }
 
-fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
+fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), (trust, told): (Trust, &mut dyn FnMut())) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
-    let mut scene = open::opened(card, pool, Given::empty(window.0, kind), window.1, trust)?;
+    let mut scene = open::opened_told(card, pool, Given::empty(window.0, kind), window.1, trust, told)?;
     scene.over(&card.device, &card.queue, over)?;
     Ok(scene)
 }
@@ -148,11 +148,26 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
+        Flown::new_told(card, pool, which, from, window, trust, &mut |_| {})
+    }
+    /// The same, the step it is at told as it goes, again and again (`loading::STEPS`, its first four: its maps, its gate, its sky and its land,
+    /// its shaders): a loading screen drawn meanwhile (the game's start).
+    pub fn new_told(
+        card: &Card,
+        pool: &Pool,
+        which: Which,
+        from: &From,
+        window: ([u32; 2], wgpu::TextureFormat),
+        trust: Trust,
+        told: &mut dyn FnMut(usize),
+    ) -> Result<(Flown, Scene), String> {
         let began = Instant::now();
-        let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, pool)?;
+        let (made, place) = Made::new(which, (from.gate, from.today_s_land), SQUARES, (pool, told))?;
+        told(2);
         let mut over = Over::new(place.clone(), Land::new(&place, Detail::default())).ok_or("its system cannot say where it is")?;
         println!("its world in {:.2} s", began.elapsed().as_secs_f64());
-        let scene = scene_of(card, pool, &over, window, trust.clone())?;
+        told(3);
+        let scene = scene_of(card, pool, &over, window, (trust.clone(), &mut || told(3)))?;
         let start = (from.place, None);
         let mut at = started((from.place, from.at), over.radius());
         if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
@@ -171,7 +186,7 @@ impl Flown {
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
-        let mut scene = scene_of(card, pool, &self.over, window, trust)?;
+        let mut scene = scene_of(card, pool, &self.over, window, (trust, &mut || {}))?;
         if let Some(g) = &self.over.light.galaxy {
             scene.stars(&card.device, &card.queue, g)?;
         }

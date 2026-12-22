@@ -46,6 +46,7 @@ pub mod jumpered;
 pub mod kawooshed;
 pub mod meadowed;
 pub mod memory;
+pub mod loading;
 pub mod made;
 pub mod open;
 pub mod opening;

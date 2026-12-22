@@ -21,9 +21,13 @@ pub fn trust(card: &Card, by: By, folder: &Path) -> Trust {
 
 /// A view with all its programs, waited for: how long each took is told.
 pub fn opened(card: &Card, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
+    opened_told(card, pool, given, screen, trust, &mut || {})
+}
+/// The same, `told` again and again while its programs are compiled: a loading screen's frame drawn meanwhile (`Flown::new_told`).
+pub fn opened_told(card: &Card, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust, told: &mut dyn FnMut()) -> Result<Scene, String> {
     let from = Instant::now();
     let mut scene = Scene::new(&card.device, &card.queue, pool, given, screen, trust)?;
-    waited(&mut scene)?;
+    waited_told(&mut scene, told)?;
     println!("ready in {:.2} s", from.elapsed().as_secs_f64());
     for s in &scene.programs.slots {
         println!("  {:<18} {:>6.0} ms", s.program.name, s.took as f64 / 1e6);
@@ -32,7 +36,11 @@ pub fn opened(card: &Card, pool: &Pool, given: Given, screen: wgpu::TextureForma
 }
 
 pub fn waited(scene: &mut Scene) -> Result<(), String> {
+    waited_told(scene, &mut || {})
+}
+fn waited_told(scene: &mut Scene, told: &mut dyn FnMut()) -> Result<(), String> {
     loop {
+        told();
         let (_, wrong) = scene.programs.take();
         if !wrong.is_empty() {
             return Err(wrong.into_iter().map(|(_, e)| e).collect::<Vec<_>>().join("\n"));

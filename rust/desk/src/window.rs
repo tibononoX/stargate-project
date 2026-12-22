@@ -99,6 +99,29 @@ struct Running {
     grounds: crate::skyward::Skyward,
 }
 
+/// A frame of the loading screen alone, on black, before there is a world to draw (`Flown::new_told`).
+fn loading_frame(s: &Screen, screened: &mut Screened, l: crate::loading::Loading) {
+    use wgpu::CurrentSurfaceTexture as T;
+    let Some(surface) = &s.surface else { return };
+    let (T::Success(frame) | T::Suboptimal(frame)) = surface.get_current_texture() else { return };
+    let into = frame.texture.create_view(&Default::default());
+    let mut encoder = s.card.device.create_command_encoder(&Default::default());
+    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("loading"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: &into,
+            depth_slice: None,
+            resolve_target: None,
+            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+        })],
+        ..Default::default()
+    }));
+    screened.loading(Some(l));
+    let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
+    s.card.queue.submit([encoder.finish()]);
+    s.card.queue.present(frame);
+}
+
 /// What is the card's own, made anew when it is lost.
 struct Screen {
     card: Card,
@@ -136,8 +159,19 @@ impl Running {
         let screen = Screen::new(&o.told, &window)?;
         let trust = open::trust(&screen.card, o.told.by, &o.root.join("cache"));
         let size = [screen.config.width, screen.config.height];
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
         let (flown, mut scene) = if let Some(which) = o.told.world {
-            let (mut f, s) = Flown::new(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust)?;
+            // (Its loading screen while it is made, a frame at most every 30 ms; then till its land, its trees and its light are in.)
+            let mut last: Option<Instant> = None;
+            let mut told = |step: usize| {
+                if last.is_none_or(|t| t.elapsed() >= Duration::from_millis(30)) {
+                    last = Some(Instant::now());
+                    loading_frame(&screen, &mut screened, crate::loading::Loading { which, step, within: 0.0 });
+                }
+            };
+            let (mut f, s) = Flown::new_told(&screen.card, &o.pool, which, &o.told.from, (size, screen.config.format), trust, &mut told)?;
+            screened.loading(None);
+            f.settle_anew();
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.over.suns.every = o.told.suns_timed;
             if o.told.keep.is_some() {
@@ -155,7 +189,6 @@ impl Running {
             window.set_fullscreen(Some(Fullscreen::Borderless(None)));
         }
         println!("{}\n{KEYS}", screen.card.name);
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
         let mut flown = flown;
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {

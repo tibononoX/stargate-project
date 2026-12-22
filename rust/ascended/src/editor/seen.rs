@@ -122,8 +122,8 @@ impl Tab for Seen {
             }
         }
         if let Some(l) = loading {
-            let name = format!("World {}", desk::resume::named(l.which));
-            ui::loading::drawn(ui.painter(), &ui::loading::Opening { name: &name, steps: &desk::opening::STEPS, step: l.step, within: l.within }, r);
+            ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));
+            ui.ctx().request_repaint();
         }
         let keys = if view.orbits() {
             ROUND
