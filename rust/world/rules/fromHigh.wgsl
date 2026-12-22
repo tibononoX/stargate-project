@@ -1,4 +1,4 @@
-//! uses: bound, lattice, made/blocks, made/cover, made/look, world
+//! uses: bound, lattice, made/blocks, made/cover, made/look, relief, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -464,39 +464,44 @@ fn farLinesBy(px: f32) {
 
 // The ground's middle sizes (9b, l; the owner's even rule, 2026-12-22: each size from 1 to 32 km within 1.5 times its neighbours, no size standing
 // out, judged on the land's colour before the air). Seen from afar the land's colour was its covers' big patches (snow, rock, desert, woods) and
-// little between: its power doubled with each octave up, 1 to 32 km (desk --scales). What varies a ground's tone within a cover, its soil's
-// wetness and depth, its grass's vigour, its rock's kind and weathering, its snow's age and dust, is laid over its open ground, its rock and its
-// snow as a mosaic of 1, 2, 4, 8, 16 and 32 km, as much of each size (its power the same at each octave), each lost into its mean as a pixel grows too
-// wide for it, on the near land and the far alike (the same way from the planet's middle, the same pixel), and none under woods (their trees are
-// drawn near; their colour from afar is theirs) nor on water. Its tone a share up or down: so much on open ground and rock, less on snow.
-const MOSAIC_: f32 = 0.45;
-const MOSAIC_SNOW_: f32 = 0.15;
+// little between: its power doubled with each octave up, 1 to 32 km (desk --scales). What varies a ground's tone within a cover is laid over its open
+// ground, its rock and its snow, each size lost into its mean as a pixel grows too wide for it, on the near land and the far alike (the same place,
+// the same pixel), none under woods (their trees are drawn near; their colour from afar is theirs) nor on water. Its tone a share up or down: so much
+// on open ground and rock, less on snow, which saturates and looks soiled above that.
+// Tied to the land (9b, u; the owner, 2026-12-22, shown l's mosaic from 400 km, six value noises of 1 to 32 km, read as a noise laid evenly over the
+// land: "Tie it to the land"): by what the land's rules know there. Its hollows wetter and its rises drier, by the relief's own soft hills (the
+// lattices of 1,900 and 620 m the land's height is made of, relief.wgsl: what its light shows, darker and greener where it lies low); its soils, the
+// country's own (the look's cells of 7.3 and 26 km that its tides and its sea ice go by); and what its covers go by, the field that moves their
+// borders (choiceAt's 0.9 and 3 km, farField's 6.5, 24 and 80 km: where it plays cooler and wetter, darker, as the woods and the snow there go
+// further), so that the tone follows the patches of woods and the snow's edge, never across them. Weaker than l's, the slopes' own shade
+// (bandsOver) carrying more of the detail.
+const MOSAIC_: f32 = 0.30;
+const MOSAIC_SNOW_: f32 = 0.12;
+// (Where the land's tone is read: the planet's point a step from the eye, told where its covers are worked out, near and far.)
+var<private> toneQ_: vec3f = vec3f(0.0);
 
-// The mosaic at d (the way from the planet's middle), -1 to 1 at most, for a pixel so wide, m: six noises of cells 0.5 to 16 km, each most at twice
-// its cell (1 to 32 km), lost as a pixel grows as wide as that.
-fn mosaicAt(d: vec3f, px: f32) -> f32 {
-  let p: vec3f = fr.u_toMap * d * (world_.R_ / 500.0);
-  var sum: f32 = 0.0;
-  var size: f32 = 1000.0;
-  var k: f32 = 1.0;
-  for (var i: i32 = 0; i < 6; i++) {
-    // (The finest and the widest a little more: what each noise lays on its neighbours' sizes is missing from theirs below and above.)
-    let more: f32 = select(1.0, select(1.25, 1.35, i == 0), i == 0 || i == 5);
-    sum += more * (farNoise(p / k + vec3f(0.37, 0.61, 0.13) * f32(i), 7120 + i) - 0.5) * (1.0 - lost(px, size));
-    size *= 2.0;
-    k *= 2.03;
-  }
-  return clamp(sum, -1.0, 1.0);
+// The land's tone at q (d: the way from the planet's middle), -1 (wetter, cooler) to 1 (drier) at most, for a pixel so wide, m.
+fn landToneAt(q: vec3f, d: vec3f, px: f32) -> f32 {
+  // (Kept till a pixel is half as wide again as the relief keeps them, 3 times the pixel there, for its heights: only their tone is read here.)
+  let a: vec4f = softFrom_(latticeIf_(4, R_ALL_[4], SIZE_ALL_[4], q, 11, 0.5 * px, 0), 1900.0, 0.5 * px);
+  let b: vec4f = softFrom_(latticeIf_(5, R_ALL_[5], SIZE_ALL_[5], q, 12, 0.5 * px, 4), 620.0, 0.5 * px);
+  let high: f32 = (0.5 * (a.x - 0.5) + 0.5 * (b.x - 0.5)) * hilly_();
+  let soils: f32 = 0.35 * (mix(lookAt_(20, LOOK20_, q, 97), 0.5, smoothstep(2080.0, 7280.0, px)) - 0.5) + 0.65 * (mix(lookAt_(21, LOOK21_, q, 98), 0.5, smoothstep(584.0, 2044.0, px)) - 0.5);
+  let field: f32 = mix(choiceAt(q, px), 0.0, smoothstep(600.0, 2000.0, px)) + farField(d, px);
+  return clamp(TONE_HILLS_ * high + TONE_SOILS_ * soils + TONE_FIELD_ * field, -1.0, 1.0);
 }
+const TONE_HILLS_: f32 = 2.4;
+const TONE_SOILS_: f32 = 1.6;
+const TONE_FIELD_: f32 = 0.45;
 
-// A ground's colour c (what it reflects) with the mosaic over it: wooded, so much of it under woods.
+// A ground's colour c (what it reflects) with its tone: wooded, so much of it under woods; the wetter a little greener.
 fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
   if (fr.u_globe.w < 1.5) {
     return c;
   }
   let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
   let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
-  return c * (1.0 + a * mosaicAt(d, px));
+  return c * (1.0 + a * landToneAt(toneQ_, d, px) * vec3f(1.1, 0.9, 1.1));
 }
 
 // The land lit by its own form at every size a pixel shows (9b, s; the owner, 2026-12-22, asked whether the mountains' detail should come from the slopes'

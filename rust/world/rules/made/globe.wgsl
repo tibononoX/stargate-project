@@ -380,6 +380,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let was30_: f32 = cw30_;
   let was31_: f32 = cw31_;
   let lost_: f32 = smoothstep(600.0, 2000.0, px);
+  toneQ_ = q;
   let field: f32 = mix(choiceAt(q, px), 0.0, lost_) + farField(d, px);
   let growing: f32 = growingWarmth(warm, k.x);
   // (Its wet ground, by its lakes and on its quiet coasts: wetGround.ts, as the land near one has it.)

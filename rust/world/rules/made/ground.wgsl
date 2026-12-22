@@ -82,6 +82,7 @@ fn sunnyOf(n: vec3f) -> f32 {
 
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
+  toneQ_ = q;
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   let sr: vec2f = shiftedBy(own_.x - fr.u_land.z * high, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(n));
   let summer: f32 = sr.x;

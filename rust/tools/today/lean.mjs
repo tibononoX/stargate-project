@@ -124,6 +124,9 @@ const HIGH = [
   ['  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n', '  g_lie = vec3f(unpack2x16float(c.z), kz_.y);\n  finerLie_ = g_lie;\n  finerOn_ = true;\n'],
   ['coversHere(q_, v_at.y, mesh, px, normalize(v_way));', 'finerHere(v_q, px, mesh, n);\n  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));'],
   ['  lines_ = linesAt(q, v_at.y, n);\n', '  lines_ = linesAt(q, v_at.y + finerRise_, select(n, finerN_, finerOn_));\n'],
+  // (9b, u: the ground's tone tied to the land, read at the planet's point where its covers are worked out, near and far: fromHigh.wgsl landToneAt.)
+  ['  nearWay_ = way;\n', '  nearWay_ = way;\n  toneQ_ = q;\n'],
+  ['  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n', '  let lost_: f32 = smoothstep(600.0, 2000.0, px);\n  toneQ_ = q;\n'],
 ];
 export const leant = (text) =>
   HIGH.reduce((t, [was, now]) => (t.includes(now) ? t : t.replace(was, now)), text)
