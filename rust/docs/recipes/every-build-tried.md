@@ -25,13 +25,15 @@ What is open is looked at every 3 s; git and the builds every 30 s and at F5, ap
 
 ## Playing one
 
-Play (or its number, 1 to 9; Enter the one chosen; a double click) starts that worktree's `rust/tools/dev.ps1` in a PowerShell window of its own, titled "Dev runner: <whose>", with:
+One is on a single worktree at a time (the owner, 2026-12-22: "before being able to play on a branch, you have to switch to that branch first"), the launcher's own choice, marked lime
+at its row's left and kept with its window; no branch is ever switched in a checkout. The others have Switch where it has Play: Switch (or their number, 1 to 9; Enter the one chosen; a double
+click) makes it the one one is on, closing the game this window opened on the one left if "Close the one I left" is ticked. Its Play then starts that worktree's `rust/tools/dev.ps1` in a PowerShell window of its own, titled "Dev runner: <whose>", with:
 
 - `--who=<branch>, <session>`: the game's window title says whose build it is, its spaces no-break ones (a `dev.ps1` before this one passed `--who="a b"` as `--who=a`; it now quotes
   them). A build older than `--who` (before f70074db) would refuse it: it is left out there, and its title does not say.
 - the options typed at the top right, `--world=3000` at first (a first or fresh start needs a world, else the game stops: "no view 1km"), and `-Fresh` if ticked; otherwise the game resumes
   where that worktree's last run was (`resume.txt` is the worktree's own).
-- Browse, beside the options (or F1; the owner, 2026-12-22: "Add a way to browse the current available options"): those the chosen row's build knows, its `--help` read from its
+- Browse, beside the options (or F1; the owner, 2026-12-22: "Add a way to browse the current available options"): those the build one is on knows, its `--help` read from its
   `desk/src/told.rs` (a worktree's file, a branch's by git), so they are that build's own and none needs building. Find narrows them by name or words; a click on a row puts one in the
   options with the value its help gives, or takes it out (Del). Its value is changed in place (the owner, 2026-12-22: "add a way to modify the values directly and true/false thing too"):
   a click on it (Enter for the one chosen) opens it, Enter keeps it, Esc leaves it, emptied it takes the option out; the help's value is shown faint while the option is not in. One with
@@ -48,6 +50,16 @@ failed (its exit code not nought) leaves its runner open, showing why. Windows g
 It never writes in another worktree, nor switches a branch: it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
 builds into that worktree's `target` and `out/`.
 
+## Its tools
+
+The owner, 2026-12-22: "add shortcuts in the Launcher to start the tools like Frame tiles and the upcoming Ascended Editor". On a line over the keys, the tools of the worktree one is on
+(Ctrl+1 to 9): the members of its workspace with a program of their own (`src/main.rs`) that draw with egui themselves, the game aside, so a tool added later shows by itself (its name in
+`$ToolNames`, else its crate's): today Frame tiles (`frames`), and the Ascended Editor (`ascended`) where it is merged. Each is started from that worktree's folder, as its game: by its
+`dev.ps1 -Program <crate>` where that knows the program (rebuilt on save), else by `cargo run --profile live -p <crate>`, which shares what the game's build made. Its button says when it
+is building and when it is open; its window is brought to the front as it opens, the launcher's when it closes (its runner gone with it). A build that fails leaves its runner open, showing
+why. Its copies are among those open at the bottom, and a copy timing is asked about first, as for the game. Frame tiles' first build in a worktree whose game was built: 2 min 37 s; after,
+1 s from the button to its window.
+
 ## Cost
 
 A first build of a worktree, `cargo build --profile live -p desk` from nothing: 2 min 24 s from Play to the game open on this machine (2026-12-21, the launcher's own worktree, beside other sessions' work),
@@ -58,5 +70,8 @@ and 2.2 GB of `target`. After that a change in `desk` takes about 10 s, a deeper
 The gate room's computer ([docs/UI_STYLE.md](../../../docs/UI_STYLE.md)): its colours and its two typefaces, read from `ui/src/fonts`; a PowerShell window (Windows Forms), not egui, so it needs no
 build of its own, is open in 1.2 s (its list some 1.5 s after) and cannot be stale against the branch it is run from. Ours from edge to edge (the owner, 2026-12-21: "Get rid of the
 normal window UI, I want our own style applied fully"): no title bar nor border of Windows', none of its scroll bars, check boxes or message boxes; moved by its heading (twice: the whole
-screen), sized by its edges, its corners cut. The shortcut finds the launcher when clicked: that of the worktree on `rust-conversion`, else the newest
+screen), sized by its edges, its corners cut. Its list scrolls within it (the owner, 2026-12-22: "make the launcher size remembered and persitent, have the list scrollable instead of
+extending the window's height"): a bar of ours at its right, dragged, or a click above or below its thumb a page, and the wheel; where it was scrolled is kept as the list is read again. Its
+size and place, whether it held the whole screen, and the worktree one is on are kept in `%LOCALAPPDATA%\Stargate Galaxy Launcher\window.json` (this computer's, out of the repository),
+written as it is moved, sized or switched and as it closes, read as it opens if still on a screen. The shortcut finds the launcher when clicked: that of the worktree on `rust-conversion`, else the newest
 copy.

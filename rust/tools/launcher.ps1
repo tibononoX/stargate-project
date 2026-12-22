@@ -166,7 +166,32 @@ function New-Row {
     [pscustomobject]@{
         Key = $(if ($Dir) { $Dir } else { "branch:$Branch" }); Dir = $Dir; Branch = $Branch; Name = $name; Session = $Session
         Sha = $sha; When = $when; Subject = $subject; Past = $Past; Changed = $Changed
-        Build = $Build; State = $State; Playable = $Playable; KnowsWho = $Who; KnowsEnd = $false; Said = ''
+        Build = $Build; State = $State; Playable = $Playable; KnowsWho = $Who; KnowsEnd = $false; Said = ''; Tools = @()
+    }
+}
+
+# The tools a worktree holds: the members of its workspace with a program of their own (src/main.rs) that draw with egui themselves, the game
+# aside (the command line's `tools` has no egui). A tool added later shows by itself: its name here, else its crate's. Run by dev.ps1 where it
+# knows the program (its -Program), rebuilt on save; else by cargo, once.
+$ToolNames = @{ frames = 'Frame tiles'; ascended = 'Ascended Editor' }
+function Get-Tools([string]$rust) {
+    $ws = Join-Path $rust 'Cargo.toml'
+    if (-not (Test-Path $ws)) { return @() }
+    $m = [regex]::Match([IO.File]::ReadAllText($ws), '(?s)members\s*=\s*\[(.*?)\]')
+    if (-not $m.Success) { return @() }
+    $set = ''
+    $dev = Join-Path $rust 'tools\dev.ps1'
+    if (Test-Path $dev) {
+        $v = [regex]::Match([IO.File]::ReadAllText($dev), 'ValidateSet\(([^)]*)\)\]\[string\]\$Program')
+        if ($v.Success) { $set = $v.Groups[1].Value }
+    }
+    foreach ($crate in @([regex]::Matches($m.Groups[1].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })) {
+        if ($crate -eq 'desk') { continue }
+        $toml = Join-Path $rust "$crate\Cargo.toml"
+        if (-not (Test-Path (Join-Path $rust "$crate\src\main.rs")) -or -not (Test-Path $toml)) { continue }
+        if ([IO.File]::ReadAllText($toml) -notmatch '(?m)^egui\s*=') { continue }
+        $title = if ($ToolNames.ContainsKey($crate)) { $ToolNames[$crate] } else { $crate }
+        [pscustomobject]@{ Crate = $crate; Title = $title; ByDev = $set -match "'$crate'" }
     }
 }
 
@@ -197,6 +222,7 @@ function Get-Tree([string]$dir, [string]$branch, $commit, $sessions) {
     $row.Said = $word
     # (A runner that ends with its game by itself: its -WithGame. An older one is ended by this window: Test-Ended.)
     $row.KnowsEnd = (Test-Path $dev) -and ([IO.File]::ReadAllText($dev).Contains('$WithGame'))
+    $row.Tools = @(Get-Tools $rust)
     return $row
 }
 
@@ -212,26 +238,41 @@ function Get-WhoOf([string]$line) {
     return ''
 }
 
+# The tools' crates looked for among the programs running: those named, and those found since (Show-All).
+$ToolCrates = New-Object 'System.Collections.Generic.HashSet[string]'
+foreach ($k in $ToolNames.Keys) { $null = $ToolCrates.Add($k) }
+
 function Get-Open {
-    $f = "Name LIKE 'desk%.exe' OR Name LIKE 'ascended%.exe' OR Name = 'Stargate 3D Dev.exe' OR ((Name = 'powershell.exe' OR Name = 'pwsh.exe') AND CommandLine LIKE '%dev.ps1%')"
+    $named = @($ToolCrates | ForEach-Object { "Name LIKE '$_%.exe'" }) -join ' OR '
+    $f = "Name LIKE 'desk%.exe' OR $named OR Name = 'Stargate 3D Dev.exe' OR ((Name = 'powershell.exe' OR Name = 'pwsh.exe') AND CommandLine LIKE '%dev.ps1%')"
     $all = @(Get-CimInstance Win32_Process -Filter $f -ErrorAction SilentlyContinue)
     $copies = New-Object System.Collections.Generic.List[object]
     $runners = New-Object System.Collections.Generic.List[object]
+    $tools = New-Object System.Collections.Generic.List[object]
+    $toolRunners = New-Object System.Collections.Generic.List[object]
     foreach ($p in $all) {
         $line = [string]$p.CommandLine
-        # (The Ascended Editor draws the game's world on the same card: a copy too.)
-        if ($p.Name -like 'desk*.exe' -or $p.Name -like 'ascended*.exe') {
+        $crate = @($ToolCrates | Where-Object { $p.Name -like "$_*.exe" }) | Select-Object -First 1
+        if ($crate) {
+            # (A tool's own program; not a test of its crate, nor what builds it.)
+            $exe = [string]$p.ExecutablePath
+            if ($exe -match '\\(deps|build)\\') { continue }
+            $tools.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'Tool'; Crate = $crate; Path = $exe; Who = (Get-WhoOf $line) })
+        } elseif ($p.Name -like 'desk*.exe') {
             $exe = [string]$p.ExecutablePath
             if ($exe -match '\\deps\\') { continue } # (A test of the desk crate, not the game.)
             $copies.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'Rust'; Path = $exe; Who = (Get-WhoOf $line) })
         } elseif ($p.Name -eq 'Stargate 3D Dev.exe') {
             if ($line -match '--type=') { continue } # (Electron's own helpers.)
             $copies.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'WebGL'; Path = [string]$p.ExecutablePath; Who = (Get-WhoOf $line) })
+        } elseif ($line -match '-Program\s+[''"]?(\w+)' -and $Matches[1] -ne 'desk') {
+            # (A dev runner of a tool's, dev.ps1 -Program ascended: not the game's.)
+            $toolRunners.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Crate = $Matches[1]; Line = $line })
         } else {
             $runners.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Line = $line })
         }
     }
-    return [pscustomobject]@{ Copies = $copies; Runners = $runners }
+    return [pscustomobject]@{ Copies = $copies; Runners = $runners; Tools = $tools; ToolRunners = $toolRunners }
 }
 
 # A worktree's own: the copies built in its target, the runners started on its dev.ps1 (or the parents of its copies).
@@ -258,17 +299,27 @@ function Get-OpenText($row, $mine) {
     return ''
 }
 
+# Every copy open: the game's and the tools'.
+function Get-Every($open) {
+    $all = New-Object System.Collections.Generic.List[object]
+    foreach ($c2 in $open.Copies) { $all.Add($c2) }
+    foreach ($c2 in $open.Tools) { $all.Add($c2) }
+    return $all
+}
+
 function Get-CopiesText($open) {
-    if (-not $open.Copies.Count) { return 'No copy of the game open.' }
-    $each = $open.Copies | ForEach-Object {
+    if (-not $open.Copies.Count -and -not $open.Tools.Count) { return 'No copy of the game open.' }
+    # (The tools too: the Ascended Editor draws the game's world on the same card.)
+    $each = Get-Every $open | ForEach-Object {
         $w = if ($_.Who) { $_.Who } else { 'nobody named' }
+        if ($_.Kind -eq 'Tool') { $w = $(if ($ToolNames.ContainsKey($_.Crate)) { $ToolNames[$_.Crate] } else { $_.Crate }) + $(if ($_.Who) { ", $($_.Who)" } else { '' }) }
         $where = if ($_.Kind -eq 'WebGL') { 'Stargate 3D Dev' }
         elseif ($_.Path -match '\\worktrees\\([^\\]+)\\rust\\target\\') { $Matches[1] }
         else { ($_.Path -split '\\' | Select-Object -Last 4) -join '\' }
         "$w ($where)"
     }
     $t = "Open now: " + ($each -join ';  ')
-    if (@($open.Copies | Where-Object { $_.Who -match ', timing$' }).Count) { $t += '.  One is timing: open no other until it is closed.' }
+    if (@(Get-Every $open | Where-Object { $_.Who -match ', timing$' }).Count) { $t += '.  One is timing: open no other until it is closed.' }
     return $t
 }
 
@@ -311,6 +362,58 @@ function Stop-Build($row, $open) {
     foreach ($r in $mine.Runners) { & taskkill.exe /PID $r.Id /T /F 2>&1 | Out-Null }
     $Started.Remove($row.Dir)
     $Watched.Remove($row.Dir)
+}
+
+# ---- The tools: a worktree's own, started from its folder ----
+
+$ToolsStarted = @{}   # "<worktree>|<crate>" -> the runner this window started, and whether the tool's window was brought to the front
+
+# A tool of a worktree as it is now: its window open, or being built (its runner open without it).
+function Get-ToolOpen($row, $tool, $open) {
+    $copy = $null; $runner = $null
+    if ($open) {
+        $target = (Join-Path $row.Dir 'rust\target') + '\'
+        $dev = Join-Path $row.Dir 'rust\tools\dev.ps1'
+        $copy = @($open.Tools | Where-Object { $_.Crate -eq $tool.Crate -and $_.Path -and $_.Path.StartsWith($target, 'OrdinalIgnoreCase') }) | Select-Object -First 1
+        $runner = @($open.ToolRunners | Where-Object { $_.Crate -eq $tool.Crate -and $_.Line.IndexOf($dev, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) | Select-Object -First 1
+    }
+    $mine = $ToolsStarted["$($row.Dir)|$($tool.Crate)"]
+    $building = ($runner -or ($mine -and -not $mine.Runner.HasExited)) -and -not $copy
+    return [pscustomobject]@{ Copy = $copy; Building = [bool]$building }
+}
+
+function Start-Tool($row, $tool) {
+    $rust = Join-Path $row.Dir 'rust'
+    $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
+    $who = $row.Name + $(if ($row.Session) { ', ' + ($row.Session -replace ' \(archived\)$', '') } else { '' })
+    if ($tool.ByDev) {
+        $parts = @('-Program', $tool.Crate)
+        if ($row.KnowsEnd) { $parts += '-WithGame' }
+        if ($row.KnowsWho) { $parts += (& $q ('--who=' + $who.Replace(' ', [string][char]0xA0))) }
+        $run = '& ' + (& $q (Join-Path $rust 'tools\dev.ps1')) + ' ' + ($parts -join ' ')
+    } else {
+        # (Built as the game is, so what it built is shared; the window closes with the tool, and stays open on a failure, to show why.)
+        $run = "cargo run --profile live -p $($tool.Crate); if (`$LASTEXITCODE) { Read-Host 'Enter to close' }"
+    }
+    $cmd = '$Host.UI.RawUI.WindowTitle = ' + (& $q "$($tool.Title): $who") + '; Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue; ' +
+        'try { ' + $run + ' } catch { Write-Host $_ -ForegroundColor Red; Read-Host ''Enter to close'' }'
+    $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', $cmd) -WorkingDirectory $rust -PassThru
+    $ToolsStarted["$($row.Dir)|$($tool.Crate)"] = [pscustomobject]@{ Runner = $p; Dir = $row.Dir; Crate = $tool.Crate; Fronted = $false }
+}
+
+# Every quarter of a second: a tool's window come up is brought to the front, once; its runner gone (the tool closed), this window comes back.
+function Test-Tools {
+    $back = $false
+    foreach ($k in @($ToolsStarted.Keys)) {
+        $t = $ToolsStarted[$k]
+        if ($t.Runner.HasExited) { $ToolsStarted.Remove($k); $back = $true; continue }
+        if ($t.Fronted) { continue }
+        $target = (Join-Path $t.Dir 'rust\target') + '\'
+        $w = Get-Process -Name "$($t.Crate)*" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith($target, 'OrdinalIgnoreCase') -and $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+        if ($w) { [Builds.Native]::Front($w.MainWindowHandle); $t.Fronted = $true; Show-Open }
+    }
+    if ($back) { [Builds.Native]::Front($form.Handle); Show-Open }
 }
 
 # ---- A game closed by the player (its Quit, its window's cross): its runner ends with it, and this window comes back ----
@@ -391,6 +494,7 @@ if ($List) {
         Write-Host $(if ($r.Session) { "  ($($r.Session))" } else { ' ' })
         Write-Host ("    {0} {1}  {2}  {3}" -f $r.Sha, $when, $past, (Get-Changed $r))
         Write-Host ("    {0}  {1}" -f $r.Build, (Get-OpenText $r $mine))
+        if (@($r.Tools).Count) { Write-Host ("    tools: " + (@($r.Tools | ForEach-Object { $_.Title }) -join ', ')) }
         if ($r.Dir) { Write-Host "    $($r.Dir)" -ForegroundColor DarkGray }
     }
     Write-Host (Get-CopiesText $open)
@@ -464,6 +568,8 @@ namespace Builds {
             Native.ReleaseCapture();
             Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero);
         }
+        /// <summary>Where it is when not the whole screen: what is kept between runs.</summary>
+        public Rectangle Normal { get { return Full ? was : Bounds; } }
         /// <summary>The whole of its screen but the taskbar, or back.</summary>
         public void Toggle() {
             if (Full) { Full = false; Bounds = was; }
@@ -588,7 +694,7 @@ function New-Corner([string]$what, [scriptblock]$does) {
 }
 $corners = @(
     (New-Corner 'away' { $form.WindowState = 'Minimized' }),
-    (New-Corner 'full' { $form.Toggle(); foreach ($c2 in $corners) { $c2.Invalidate() } }),
+    (New-Corner 'full' { $form.Toggle(); foreach ($c2 in $corners) { $c2.Invalidate() }; Save-Place }),
     (New-Corner 'close' { $form.Close() }))
 $top.Controls.AddRange($corners)
 
@@ -631,8 +737,12 @@ $place = {
     foreach ($c2 in @($corners)[2..0]) { $x -= $c2.Width; $c2.Location = New-Object Drawing.Point($x, 0) }
     # (The options on the heading's line, left of the three; the choices under them.)
     if ($browse) { $browse.Location = New-Object Drawing.Point(($x - $browse.Width - 24), 2); $x = $browse.Left + 16 }
+    # (Narrower where the window is: the box down to 170 px, then its label left out, never under the heading.)
+    $room = $x - 24 - ($heading.Right + 24)
+    $optBox.Width = [Math]::Max(170, [Math]::Min(260, $room - $optLabel.Width - 8))
     $optBox.Location = New-Object Drawing.Point(($x - $optBox.Width - 24), 2)
     $optLabel.Location = New-Object Drawing.Point(($optBox.Left - $optLabel.Width - 8), 6)
+    $optLabel.Visible = $optLabel.Left -ge $heading.Right + 24
     $leave.Location = New-Object Drawing.Point(($w - $leave.Width), 58)
     $fresh.Location = New-Object Drawing.Point(($leave.Left - $fresh.Width - 22), 58)
 }
@@ -690,6 +800,39 @@ $grid.Add_CellPainting({
         param($s, $e)
         if ($e.RowIndex -lt 0) { return }
         $name = $grid.Columns[$e.ColumnIndex].Name
+        if ($name -eq 'Key') {
+            # (The row one is on: a lime mark at its left, as the heading's square.)
+            if ($e.RowIndex -lt $script:rows.Count -and $script:rows[$e.RowIndex].Key -eq $script:on) {
+                $e.Paint($e.CellBounds, [Windows.Forms.DataGridViewPaintParts]::All)
+                $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Lime)), $e.CellBounds.Left, $e.CellBounds.Top + 6, 4, $e.CellBounds.Height - 12)
+                $e.Handled = $true
+            }
+            return
+        }
+        if ($name -eq 'Commit') {
+            # (Drawn in pieces: how long ago in the accent (the owner, 2026-12-22: "Make the "last commit xx min/hour ago" highligted with accent color"), the rest faint.)
+            if ($e.RowIndex -ge $script:rows.Count -or -not $script:rows[$e.RowIndex].Sha) { return }
+            $r = $script:rows[$e.RowIndex]
+            $sel = ($e.State -band [Windows.Forms.DataGridViewElementStates]::Selected) -ne 0
+            $e.PaintBackground($e.CellBounds, $true)
+            $font = $e.CellStyle.Font
+            $faint = if ($sel) { $C.Text } else { $C.Second }
+            $flags = [Windows.Forms.TextFormatFlags]'NoPadding, SingleLine, EndEllipsis'
+            $b = $e.CellBounds
+            $lh = $font.Height
+            $x = $b.Left + 4; $y = $b.Top + [int](($b.Height - 2 * $lh) / 2); $right = $b.Right - 8
+            $rest = $(if ($r.Past -and $r.Past -ne '0') { ",  $($r.Past) past $Trunk" } else { '' }) + $(if ($r.Changed) { ',  ' + (Get-Changed $r) } else { '' })
+            foreach ($piece in @(@("$($r.Sha)  ", $faint), @((Get-Ago $r.When), $C.Cyan), @($rest, $faint))) {
+                if (-not $piece[0] -or $x -ge $right) { continue }
+                $w = [Windows.Forms.TextRenderer]::MeasureText($e.Graphics, $piece[0], $font, (New-Object Drawing.Size(9999, $lh)), $flags).Width
+                $box = New-Object Drawing.Rectangle($x, $y, [Math]::Min($w + 1, $right - $x), $lh)
+                [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $piece[0], $font, $box, $piece[1], $flags)
+                $x += $w
+            }
+            [Windows.Forms.TextRenderer]::DrawText($e.Graphics, [string]$r.Subject, $font, (New-Object Drawing.Rectangle(($b.Left + 4), ($y + $lh), ($b.Width - 12), $lh)), $faint, $flags)
+            $e.Handled = $true
+            return
+        }
         if ($name -ne 'Play' -and $name -ne 'Close') { return }
         $chosen = ($e.State -band [Windows.Forms.DataGridViewElementStates]::Selected) -ne 0
         $back = if ($chosen) { $C.Glass } else { $C.Ground }
@@ -704,7 +847,7 @@ $grid.Add_CellPainting({
                 (New-Object Drawing.Point(($x + $w - $cut), ($y + $h))), (New-Object Drawing.Point($x, ($y + $h))), (New-Object Drawing.Point($x, ($y + $cut))))
             $e.Graphics.SmoothingMode = 'AntiAlias'
             $box = New-Object Drawing.Rectangle($x, $y, $w, $h)
-            if ($name -eq 'Play') {
+            if ($name -eq 'Play' -and $text -ne 'Switch') {
                 $e.Graphics.FillPolygon((New-Object Drawing.SolidBrush($(if ($chosen) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
                 [Windows.Forms.TextRenderer]::DrawText($e.Graphics, $text, $script:buttonFont, $box, $C.Ground, 'HorizontalCenter, VerticalCenter')
             } else {
@@ -719,11 +862,12 @@ $grid.Add_MouseWheel({
         if (-not $grid.Rows.Count) { return }
         $i = $grid.FirstDisplayedScrollingRowIndex - [Math]::Sign($e.Delta)
         $grid.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($grid.Rows.Count - 1, $i))
+        if ($bar) { $bar.Invalidate() }
     })
 $grid.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and $grid.Columns[$e.ColumnIndex].Name -in 'Play', 'Close' -and $grid.Rows[$e.RowIndex].Cells[$e.ColumnIndex].Value) { $grid.Cursor = 'Hand' } else { $grid.Cursor = 'Default' } })
 
 $bottom = New-Object Windows.Forms.Panel
-$bottom.Dock = 'Bottom'; $bottom.Height = 54
+$bottom.Dock = 'Bottom'; $bottom.Height = 92
 $copies = New-Object Windows.Forms.Label
 $copies.ForeColor = $C.Second; $copies.AutoSize = $false; $copies.Dock = 'Top'; $copies.Height = 24
 $hints = New-Object Windows.Forms.FlowLayoutPanel
@@ -739,14 +883,73 @@ function Add-Hint([string]$key, [string]$what) {
 $press = New-Object Windows.Forms.Label
 $press.Text = 'Press'; $press.ForeColor = $C.Text; $press.AutoSize = $true; $press.Margin = New-Object Windows.Forms.Padding(0, 1, 0, 0)
 $hints.Controls.Add($press)
-Add-Hint '1-9' 'play that one'
-Add-Hint 'Enter' 'play the one chosen'
+Add-Hint '1-9' 'switch to that one, then play'
+Add-Hint 'Enter' 'the one chosen'
 Add-Hint 'Del' 'close it'
 Add-Hint 'F5' 'look again'
 Add-Hint 'F1' "the game's options"
-$bottom.Controls.AddRange(@($hints, $copies))
+Add-Hint 'Ctrl+1-9' 'its tools'
+# (The tools of the row one is on, a line of their own over the keys: built from its folder, as its game is.)
+$toolsBar = New-Object Windows.Forms.FlowLayoutPanel
+$toolsBar.Dock = 'Top'; $toolsBar.Height = 36; $toolsBar.WrapContents = $false; $toolsBar.Padding = New-Object Windows.Forms.Padding(0, 2, 0, 0)
+$toolsLabel = New-Object Windows.Forms.Label
+$toolsLabel.Font = New-Font $titled 7.5; $toolsLabel.ForeColor = $C.Head; $toolsLabel.AutoSize = $true; $toolsLabel.Margin = New-Object Windows.Forms.Padding(0, 9, 6, 0)
+$toolsBar.Controls.Add($toolsLabel)
+$bottom.Controls.AddRange(@($hints, $toolsBar, $copies))
 
-$form.Controls.AddRange(@($grid, $bottom, $top))
+# The list's scroll bar, ours (none of Windows'): a thin track and its thumb, dragged, or a click above or below it a page; drawn only when the rows
+# are more than the window shows. The wheel moves them too.
+$bar = New-Object Windows.Forms.Panel
+$bar.Dock = 'Right'; $bar.Width = 14; $bar.Tag = @{ Grab = -1; Lit = $false }
+$bar.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($bar, $true, $null)
+function Get-Scroll {
+    $total = $grid.Rows.GetRowCount('Visible')
+    $shown = [Math]::Max(1, $grid.DisplayedRowCount($false))
+    $top = $grid.ColumnHeadersHeight + 2
+    $track = [Math]::Max(1, $bar.ClientSize.Height - $top - 2)
+    $max = $total - $shown
+    $thumb = if ($total) { [Math]::Max(28, [int]($track * $shown / $total)) } else { $track }
+    $first = [Math]::Max(0, $grid.FirstDisplayedScrollingRowIndex)
+    $y = $top + $(if ($max -gt 0) { [int](($track - $thumb) * [Math]::Min($first, $max) / $max) } else { 0 })
+    return [pscustomobject]@{ Max = $max; Top = $top; Track = $track; Thumb = $thumb; Y = $y; Shown = $shown; First = $first }
+}
+function Set-Scroll([int]$first) {
+    $sc = Get-Scroll
+    if ($sc.Max -le 0) { return }
+    $grid.FirstDisplayedScrollingRowIndex = [Math]::Max(0, [Math]::Min($sc.Max, $first))
+    $bar.Invalidate()
+}
+$bar.Add_Paint({
+        param($s, $e)
+        $sc = Get-Scroll
+        if ($sc.Max -le 0) { return }
+        $x = [int](($s.Width - 4) / 2)
+        $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Line)), $x + 1, $sc.Top, 2, $sc.Track)
+        $lit = $s.Tag.Lit -or $s.Tag.Grab -ge 0
+        $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($(if ($lit) { $C.Cyan } else { $C.Frame }))), $x, $sc.Y, 4, $sc.Thumb)
+    })
+$bar.Add_MouseDown({
+        param($s, $e)
+        $sc = Get-Scroll
+        if ($sc.Max -le 0) { return }
+        if ($e.Y -ge $sc.Y -and $e.Y -lt $sc.Y + $sc.Thumb) { $s.Tag.Grab = $e.Y - $sc.Y; $s.Capture = $true }
+        elseif ($e.Y -lt $sc.Y) { Set-Scroll ($sc.First - $sc.Shown) }
+        else { Set-Scroll ($sc.First + $sc.Shown) }
+    })
+$bar.Add_MouseMove({
+        param($s, $e)
+        if ($s.Tag.Grab -lt 0) { return }
+        $sc = Get-Scroll
+        if ($sc.Track -le $sc.Thumb) { return }
+        Set-Scroll ([int][Math]::Round(($e.Y - $s.Tag.Grab - $sc.Top) * $sc.Max / ($sc.Track - $sc.Thumb)))
+    })
+$bar.Add_MouseUp({ param($s, $e) $s.Tag.Grab = -1; $s.Capture = $false; $s.Invalidate() })
+$bar.Add_MouseEnter({ $this.Tag.Lit = $true; $this.Invalidate() })
+$bar.Add_MouseLeave({ $this.Tag.Lit = $false; $this.Invalidate() })
+$grid.Add_Scroll({ $bar.Invalidate() })
+$grid.Add_Resize({ $bar.Invalidate() })
+
+$form.Controls.AddRange(@($grid, $bar, $bottom, $top))
 
 # A button of the gate room's: cyan, dark letters, two corners cut; the lesser one its frame alone, lit where pointed at.
 function New-Button([string]$text, [bool]$main, [scriptblock]$does) {
@@ -914,9 +1117,10 @@ function Stop-ToldEdit($l, [bool]$keep) {
     $null = $l.FindForm().Controls[2].Controls[3].Controls[0].Controls[0].Focus()
 }
 
-# A list of them, of the chosen row's build: a click puts one in the options or takes it out, a click on its value changes it there; one with no value, a switch.
+# A list of them, of the build one is on: a click puts one in the options or takes it out, a click on its value changes it there; one with no value, a switch.
 function Show-Options {
-    $row = if ($grid.CurrentRow -and $script:rows.Count) { $script:rows[$grid.CurrentRow.Index] } else { $null }
+    # (The options of the build one is on: the one that plays.)
+    $row = $script:rows | Where-Object { $_.Key -eq $script:on } | Select-Object -First 1
     $all = @(Get-Options $row)
     $script:added = $null
     $d = New-Object Builds.Frame
@@ -1105,10 +1309,59 @@ function Show-Options {
     }
 }
 
+# ---- The chosen row's tools, as buttons ----
+
+$script:toolsOf = $null
+function Show-Tools {
+    $row = $script:rows | Where-Object { $_.Key -eq $script:on } | Select-Object -First 1
+    $tools = @(if ($row -and $row.Dir) { $row.Tools })
+    $key = if ($row) { $row.Key + '|' + (@($tools | ForEach-Object { $_.Crate }) -join ',') } else { '' }
+    if ($key -ne $script:toolsOf) {
+        $script:toolsOf = $key
+        foreach ($b in @($toolsBar.Controls | Select-Object -Skip 1)) { $toolsBar.Controls.Remove($b); $b.Dispose() }
+        $toolsLabel.Text = $(if (-not $row) { '' } elseif ($tools.Count) { 'TOOLS OF ' + $row.Name.ToUpperInvariant() } else { 'NO TOOLS IN ' + $row.Name.ToUpperInvariant() })
+        for ($n = 0; $n -lt $tools.Count; $n++) {
+            $b = New-Button $tools[$n].Title $false { Invoke-Tool $this.Tag.Index }
+            $b.Tag.Index = $n
+            $b.Margin = New-Object Windows.Forms.Padding(8, 0, 0, 0)
+            $toolsBar.Controls.Add($b)
+        }
+    }
+    for ($n = 0; $n -lt $tools.Count; $n++) {
+        $b = $toolsBar.Controls[$n + 1]
+        $st = Get-ToolOpen $row $tools[$n] $script:open
+        $text = $tools[$n].Title + $(if ($st.Copy) { ': open' } elseif ($st.Building) { ': building...' } else { '' })
+        if ($b.Tag.Text -ne $text) { $b.Tag.Text = $text; $b.Invalidate() }
+        $b.Size = New-Object Drawing.Size(([Windows.Forms.TextRenderer]::MeasureText($text, $form.Font).Width + 34), 30)
+    }
+}
+
+# A tool of the row one is on: brought to the front if open, left to its runner while it builds, else started.
+function Invoke-Tool([int]$n) {
+    $row = $script:rows | Where-Object { $_.Key -eq $script:on } | Select-Object -First 1
+    if (-not $row -or -not $row.Dir -or $n -lt 0 -or $n -ge @($row.Tools).Count) { return }
+    $tool = @($row.Tools)[$n]
+    $open = Get-Open
+    $st = Get-ToolOpen $row $tool $open
+    if ($st.Copy) {
+        $p = Get-Process -Id $st.Copy.Id -ErrorAction SilentlyContinue
+        if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { [Builds.Native]::Front($p.MainWindowHandle) }
+        return
+    }
+    if ($st.Building) { return }
+    # (The owner's rule, CLAUDE.md: one game at a time when anything is timed; a tool on the same card counts.)
+    $timing = @(Get-Every $open | Where-Object { $_.Who -match ', timing$' })
+    if ($timing.Count) {
+        if (-not (Show-Ask "$($timing[0].Who) is timing something: a tool on the same card would make its figures wrong. Open it anyway?" 'Open it')) { return }
+    }
+    Start-Tool $row $tool
+    $script:open = $open
+    Show-Tools
+}
+
 # ---- Filling it ----
 
 $script:rows = @()
-$script:held = 0
 $script:open = $null
 
 function Show-Open {
@@ -1121,10 +1374,11 @@ function Show-Open {
         $g.Cells['Open'].Value = $text
         $g.Cells['Open'].Style.ForeColor = $(if ($text -like 'playing*') { $C.Lime } elseif ($text -like 'build failed*') { $C.Amber } elseif ($text) { $C.Amber } else { $C.Second })
         # (None while its runner builds: it opens the game itself.)
-        $g.Cells['Play'].Value = $(if (-not $r.Playable) { '' } elseif ($mine.Copies.Count) { 'To front' } elseif ($mine.Runners.Count) { '' } else { 'Play' })
+        $g.Cells['Play'].Value = $(if (-not $r.Playable) { '' } elseif ($r.Key -ne $script:on) { 'Switch' } elseif ($mine.Copies.Count) { 'To front' } elseif ($mine.Runners.Count) { '' } else { 'Play' })
         $g.Cells['Close'].Value = $(if ($mine.Copies.Count -or $mine.Runners.Count) { 'Close' } else { '' })
     }
     $copies.Text = Get-CopiesText $script:open
+    Show-Tools
     $copies.ForeColor = $(if ($copies.Text -match 'timing') { $C.Amber } else { $C.Second })
 }
 
@@ -1157,7 +1411,10 @@ function Show-All($found) {
     $form.Cursor = 'WaitCursor'
     try {
         $chosen = if ($grid.CurrentRow) { $script:rows[$grid.CurrentRow.Index].Key } else { $null }
+        $was = $grid.FirstDisplayedScrollingRowIndex
         $script:rows = $found
+        foreach ($r in $found) { foreach ($t in @($r.Tools)) { $null = $ToolCrates.Add($t.Crate) } }
+        if (-not @($found | Where-Object { $_.Key -eq $script:on -and $_.Playable }).Count) { $script:on = @($found | Where-Object { $_.Playable } | ForEach-Object { $_.Key }) | Select-Object -First 1 }
         $grid.Rows.Clear()
         $i = 0
         foreach ($r in $script:rows) {
@@ -1171,23 +1428,34 @@ function Show-All($found) {
             if ($r.Key -eq $chosen) { $grid.CurrentCell = $g.Cells['Whose'] }
         }
         Show-Open
-        # (Grown to hold its rows when there are more than before, within its screen: it has no scroll bar.)
-        if ($grid.Rows.Count -gt $script:held -and -not $form.Full) {
-            $script:held = $grid.Rows.Count
-            $short = $grid.ColumnHeadersHeight + $grid.Rows.Count * $grid.RowTemplate.Height + 2 - $grid.ClientSize.Height
-            if ($short -gt 0) {
-                $area = [Windows.Forms.Screen]::FromControl($form).WorkingArea
-                $form.Height = [Math]::Min($area.Height, $form.Height + $short)
-                if ($form.Bottom -gt $area.Bottom) { $form.Top = [Math]::Max($area.Top, $area.Bottom - $form.Height) }
-            }
-        }
+        # (Where it was scrolled to, kept: it is filled again every 30 s.)
+        if ($was -gt 0 -and $grid.Rows.Count) { $grid.FirstDisplayedScrollingRowIndex = [Math]::Min($was, $grid.Rows.Count - 1) }
+        $bar.Invalidate()
     } finally { $form.Cursor = 'Default' }
+}
+
+# The worktree one is on (the owner, 2026-12-22: "before being able to play on a branch, you have to switch to that branch first"): the launcher's
+# own choice, kept with its window; never a branch switched in a checkout. Its row alone plays, and its tools are those shown.
+function Invoke-Switch([int]$i) {
+    if ($i -lt 0 -or $i -ge $script:rows.Count) { return }
+    $r = $script:rows[$i]
+    if (-not $r.Playable -or $r.Key -eq $script:on) { return }
+    # (Leaving one: the game this window opened there closed, as the toggle says.)
+    if ($leave.Tag) {
+        $open = Get-Open
+        foreach ($other in @($script:rows | Where-Object { $_.Dir -and $_.Dir -ne $r.Dir -and $Started.ContainsKey($_.Dir) })) { Stop-Build $other $open }
+    }
+    $script:on = $r.Key
+    Save-Place
+    Show-Open
+    $grid.InvalidateColumn($grid.Columns['Key'].Index)
 }
 
 function Invoke-Play([int]$i) {
     if ($i -lt 0 -or $i -ge $script:rows.Count) { return }
     $r = $script:rows[$i]
     if (-not $r.Playable) { return }
+    if ($r.Key -ne $script:on) { Invoke-Switch $i; return }
     $open = Get-Open
     $mine = Get-OpenOf $r $open
     $front = $mine.Copies | Select-Object -First 1
@@ -1225,6 +1493,7 @@ function Invoke-Close([int]$i) {
     Show-Open
 }
 
+$grid.Add_SelectionChanged({ if ($script:open) { Show-Tools } })
 $grid.Add_CellClick({
         param($s, $e)
         if ($e.RowIndex -lt 0 -or $e.ColumnIndex -lt 0 -or -not $grid.Rows[$e.RowIndex].Cells[$e.ColumnIndex].Value) { return }
@@ -1236,7 +1505,9 @@ $form.Add_KeyDown({
         param($s, $e)
         if ($options.Focused) { return }
         $k = [int]$e.KeyCode
-        if ($k -ge 49 -and $k -le 57) { Invoke-Play ($k - 49); $e.Handled = $true }
+        if ($e.Control -and $k -ge 49 -and $k -le 57) { Invoke-Tool ($k - 49); $e.Handled = $true }
+        elseif ($e.Control -and $k -ge 97 -and $k -le 105) { Invoke-Tool ($k - 97); $e.Handled = $true }
+        elseif ($k -ge 49 -and $k -le 57) { Invoke-Play ($k - 49); $e.Handled = $true }
         elseif ($k -ge 97 -and $k -le 105) { Invoke-Play ($k - 97); $e.Handled = $true }
         elseif ($e.KeyCode -eq 'Enter' -and $grid.CurrentRow) { Invoke-Play $grid.CurrentRow.Index; $e.Handled = $true; $e.SuppressKeyPress = $true }
         elseif ($e.KeyCode -eq 'Delete' -and $grid.CurrentRow) { Invoke-Close $grid.CurrentRow.Index; $e.Handled = $true }
@@ -1251,10 +1522,39 @@ $script:ticks = 0
 $fast.Add_Tick({
         Wait-Looking
         Test-Ended
+        Test-Tools
         $script:ticks++
         if ($script:ticks % 120 -eq 0) { Start-Looking } elseif ($script:ticks % 12 -eq 0 -and $script:rows.Count) { Show-Open }
     })
 # (Shown as it is meant, whatever way the PowerShell that runs it was started: Windows gives its first window the console's.)
-$form.Add_Shown({ $form.WindowState = 'Normal'; $form.Activate(); & $place; Start-Looking; $fast.Start(); $null = $grid.Focus() })
+# Its size and place, and whether it held the whole screen, kept between runs: written as it is moved or sized and as it closes, read as it opens
+# if they are still on a screen. Out of the repository: this computer's own.
+$Kept = Join-Path $env:LOCALAPPDATA 'Stargate Galaxy Launcher\window.json'
+function Save-Place {
+    if ($form.WindowState -ne 'Normal') { return }
+    $b = $form.Normal
+    try {
+        $null = New-Item -ItemType Directory -Force (Split-Path -Parent $Kept)
+        [IO.File]::WriteAllText($Kept, (@{ X = $b.X; Y = $b.Y; W = $b.Width; H = $b.Height; Full = $form.Full; On = $script:on } | ConvertTo-Json -Compress))
+    } catch { }
+}
+$script:fullAtStart = $false
+$script:on = $null
+try {
+    if (Test-Path $Kept) {
+        $k = [IO.File]::ReadAllText($Kept) | ConvertFrom-Json
+        if ($k.PSObject.Properties['On']) { $script:on = [string]$k.On }
+        $r = New-Object Drawing.Rectangle([int]$k.X, [int]$k.Y, [Math]::Max([int]$k.W, $form.MinimumSize.Width), [Math]::Max([int]$k.H, $form.MinimumSize.Height))
+        $seen = @([Windows.Forms.Screen]::AllScreens | Where-Object { $in = [Drawing.Rectangle]::Intersect($_.WorkingArea, $r); $in.Width -ge 200 -and $in.Height -ge 100 })
+        if ($seen.Count) { $form.StartPosition = 'Manual'; $form.Bounds = $r; $script:fullAtStart = [bool]$k.Full }
+    }
+} catch { }
+$form.Add_ResizeEnd({ Save-Place })
+$form.Add_Shown({
+        $form.WindowState = 'Normal'; $form.Activate()
+        if ($script:fullAtStart) { $form.Toggle(); foreach ($c2 in $corners) { $c2.Invalidate() } }
+        & $place; Start-Looking; $fast.Start(); $null = $grid.Focus()
+    })
+$form.Add_FormClosing({ Save-Place })
 $form.Add_FormClosed({ $fast.Stop() })
 [void]$form.ShowDialog()
