@@ -16,8 +16,8 @@ use crate::programs::{Made, Programs};
 
 /// What it reflects (the mean of the light it gives back, kept as its colour is shown) and how much of it is water; how much of it is the crowns of
 /// woods, and how wooded it is.
-pub const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
-pub const MORE: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
+pub const COLOUR: wgpu::TextureFormat = crate::programs::BAKED[0];
+pub const MORE: wgpu::TextureFormat = crate::programs::BAKED[1];
 pub const NAMES: [&str; 2] = ["u_baked", "u_bakedMore"];
 pub const TABLE: &str = "u_bakedOf";
 /// Its sizes: `SIDE` points a side down to one.
@@ -29,8 +29,9 @@ const BLOCK: u64 = 256;
 /// A beat whose bakes take longer on the card, ms, is told.
 const LONG: f64 = 8.0;
 
-pub fn targets() -> Vec<Option<wgpu::ColorTargetState>> {
-    [COLOUR, MORE].map(|f| Some(f.into())).into()
+/// What its pages are drawn into, halved as baked.
+fn targets() -> [Option<wgpu::ColorTargetState>; 2] {
+    [COLOUR, MORE].map(|f| Some(f.into()))
 }
 
 /// Each point the mean of the four under it, in a page given as the draw's first, of its two pictures.

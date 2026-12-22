@@ -96,6 +96,9 @@ draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
 draw hud pass/hud_corners pass/hud
+# Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then what stands by its models: draw/src/holo.rs.
+draw holoflat pass/holo_flat_corners pass/holo_flat
+draw holotrees pass/holo_trees_corners pass/holo_trees
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 run heights pass/make.heights world

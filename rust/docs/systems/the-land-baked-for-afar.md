@@ -14,9 +14,9 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 
 Its reader is the far land's: `fromHigh.wgsl` `bakedGround`, `farGround` (`litGround` asks for it in the place of `groundAt`: `tools/today/lean.mjs`).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `targets`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`; `Worlds::afar`; `Seen::pixel`.
 
-Door sum: `ee5db6b0`
+Door sum: `85757768`
 
 ## In and out
 
@@ -54,8 +54,8 @@ table the shaders read the pages by (each place's page, how far each page has co
 ## What is modular
 
 Its levels, sizes and reads: the constants of `world/src/pieces/afar.rs` (`ACROSS`, `READS`, `SIDE`, `PAGES`), read by `bakedGround` as numbers of its own
-(96 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a target
-more in `draw/src/afar.rs` and `pass/baked.wgsl`.
+(96 and how many times coarser each level is, the table's rows), held to them by `the_far_land_reads_the_table_as_it_is`. What a page keeps: a format
+more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take) and `pass/baked.wgsl`.
 
 ## What must hold
 

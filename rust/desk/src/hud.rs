@@ -162,6 +162,11 @@ impl crate::flown::Flown {
             sight: (!self.bare).then_some(&self.sight),
         };
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high));
+        // (The hologram's own picture, drawn first in the frame: its pass's.)
+        if let Some(pic) = h.modes.pictured() {
+            scene.holo_sized(&card.device, pic.size)?;
+            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, (&pic.stood, &pic.runs));
+        }
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
@@ -192,6 +197,11 @@ impl crate::flown::Flown {
     /// At how many points of its relief in hover the land's height is read.
     pub fn hud_relief(&self) -> usize {
         self.hud.modes.relief.held()
+    }
+    /// What its hologram's picture was told this frame, if it was: how many trees by their models, in how many draws, and how many corners of flat
+    /// faces.
+    pub fn hud_picture(&self) -> Option<(usize, usize, usize)> {
+        self.hud.modes.pictured().map(|p| (p.stood.len(), p.runs.len(), p.flat.len()))
     }
     /// What its relief shows standing (the tallest of each of its cells), and whether the jumper may set down where it is.
     pub fn hud_landing(&self) -> (usize, Option<crate::hud_relief::Landing>) {

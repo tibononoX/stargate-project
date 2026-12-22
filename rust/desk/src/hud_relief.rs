@@ -203,7 +203,7 @@ mod tests {
         (Which::gate(3000), Chart::default(), k)
     }
     fn tree(at: [f64; 2], middle: f64) -> Stands {
-        Stands { at, foot: 0.0, form: Form::Crown { low: middle - 2.0, high: middle + 2.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true }
+        Stands { at, foot: 0.0, form: Form::Crown { low: middle - 2.0, high: middle + 2.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None }
     }
 
     /// The grid is read so many points a frame, nearest the jumper first, each once while its cell is the same; moved by a cell, only the new points

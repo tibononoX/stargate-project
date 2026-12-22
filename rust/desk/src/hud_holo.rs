@@ -1,12 +1,15 @@
 //! The HUD's relief in hover drawn (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "a 3d simplified representation of what's
 //! directly below the jumper", a terrain hologram's block the reference): the land under the jumper cut out as a block, seen in perspective from behind
 //! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
-//! its walls gridded down to its floor, its corners lit; on it what stands, the gate and the jumper as solids (`hud_solids.rs`); its room on the ground
-//! and whether it may set down there. Faces and lines laid far first, each face lit by its turn. Laid from what `hud_relief.rs` keeps, each frame.
+//! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
+//! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
+//! not far ones"): the trees near by their models, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them. Then the jumper
+//! as a solid over all. Laid from what `hud_relief.rs` keeps, each frame.
 use draw::hud::{MOST, Mark};
 
 use crate::hud_edge::{Laid, inward};
 use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
+use crate::hud_pictured::{NEAR, Pictured};
 use crate::hud_relief::{Landing, RADII, Relief, STEEP};
 use crate::hud_stands::Room;
 
@@ -14,12 +17,12 @@ use crate::hud_stands::Room;
 pub type P3 = [f64; 3];
 
 /// The block, in points: half its side; how deep its walls go under its lowest ground at the least; its front's foot so far from the notch, the beam's.
-const SIDE: f64 = 120.0;
+pub const SIDE: f64 = 120.0;
 const WALL: f64 = 14.0;
 const FRONT: f64 = 36.0;
 const FOOT: f64 = 6.0;
 /// How far the land lifts or sinks it, eased past it (points).
-const EASE: f64 = 60.0;
+pub const EASE: f64 = 60.0;
 /// The eye it is seen from: so high over its middle (radians), so far from it (times its half side).
 const ABOVE: f64 = 0.46;
 const AWAY: f64 = 5.0;
@@ -48,12 +51,14 @@ pub struct Shown {
     pub landing: Option<Landing>,
 }
 
-/// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once).
+/// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once); what its
+/// picture is told.
 #[derive(Default)]
 pub struct Kept {
     depths: Vec<f32>,
     order: Vec<(f32, u32)>,
     again: Vec<Mark>,
+    pub picture: Pictured,
 }
 
 /// The block as the eye sees it: where its middle falls on the window (px), its ways right and up there (units), how many px a point is; how many points
@@ -100,43 +105,64 @@ impl View {
     pub fn at(&self, [a, b]: [f64; 2], rise: f64) -> P3 {
         [a * self.k, self.lift(rise), b * self.k]
     }
-    /// Where the eye is, in the block's frame.
-    fn eye(&self) -> P3 {
+    /// Where the eye is, in the block's frame; its height's sine and cosine and how far it is (points); how many px a point is.
+    pub fn eye(&self) -> P3 {
         [0.0, self.away * self.sin, -self.away * self.cos]
     }
-    /// Where a place of the block falls on the window (px) and how far it is from the eye (points); none, behind it.
-    pub fn seen(&self, q: P3) -> Option<([f64; 2], f64)> {
+    pub fn camera(&self) -> (f64, f64, f64) {
+        (self.sin, self.cos, self.away)
+    }
+    pub fn unit(&self) -> f64 {
+        self.unit
+    }
+    /// Where a place of the block falls as the eye sees it (points, across and up from its middle's way) and how far it is from the eye (points);
+    /// none, behind it.
+    pub fn projected(&self, q: P3) -> Option<([f64; 2], f64)> {
         let (s, c, w) = (self.sin, self.cos, self.away);
         let p = [q[0], q[1] - w * s, q[2] + w * c];
         let d = -p[1] * s + p[2] * c;
-        if d < 0.2 * w {
-            return None;
-        }
-        let (x, y) = (q[0] * w / d, (p[1] * c + p[2] * s) * w / d);
+        (d >= 0.2 * w).then(|| ([q[0] * w / d, (p[1] * c + p[2] * s) * w / d], d))
+    }
+    /// Where a place so seen falls on the window (px).
+    pub fn window(&self, [x, y]: [f64; 2]) -> [f64; 2] {
         let u = self.unit;
-        Some(([self.anchor[0] + (self.right[0] * x + self.up[0] * y) * u, self.anchor[1] + (self.right[1] * x + self.up[1] * y) * u], d))
+        [self.anchor[0] + (self.right[0] * x + self.up[0] * y) * u, self.anchor[1] + (self.right[1] * x + self.up[1] * y) * u]
+    }
+    /// Where a place of the block falls on the window (px) and how far it is from the eye (points); none, behind it.
+    pub fn seen(&self, q: P3) -> Option<([f64; 2], f64)> {
+        self.projected(q).map(|(w, d)| (self.window(w), d))
     }
 }
 
-/// What lays its faces and lines, each with its depth, to be laid far first.
+/// What lays its faces and lines, each with its depth, to be laid far first; or its faces into its picture, as lit (`pictured`).
 pub struct Sink<'a> {
     pub p: &'a mut Painter,
     depths: &'a mut Vec<f32>,
+    pub picture: &'a mut Pictured,
+    pub pictured: bool,
     pub view: &'a View,
     eye: P3,
     light: P3,
-    /// So much nearer all it lays is put (points): the jumper's, over all else.
-    pub over: f64,
 }
 impl<'a> Sink<'a> {
     /// Laying into a painter, its depths kept, for a view.
     pub fn new(p: &'a mut Painter, kept: &'a mut Kept, view: &'a View) -> Sink<'a> {
-        let light = scale(LIGHT_WAY, 1.0 / dot(LIGHT_WAY, LIGHT_WAY).sqrt());
-        Sink { p, depths: &mut kept.depths, view, eye: view.eye(), light, over: 0.0 }
+        Sink { p, depths: &mut kept.depths, picture: &mut kept.picture, pictured: false, view, eye: view.eye(), light: light() }
     }
     fn marked(&mut self, depth: f64, from: usize) {
         for _ in from..self.p.marks.len() {
-            self.depths.push((depth - self.over) as f32);
+            self.depths.push(depth as f32);
+        }
+    }
+    /// Corners in threes into its picture, of a colour as lit (premultiplied; none: their depth alone).
+    fn flat(&mut self, c: &[P3], colour: [f32; 4]) {
+        let corner = |q: P3| [[q[0] as f32, q[1] as f32, q[2] as f32, 1.0], colour];
+        let f = &mut self.picture.flat;
+        if f.len() + 6 <= draw::holo::FLATS {
+            f.extend([c[0], c[1], c[2]].map(corner));
+            if c.len() == 4 {
+                f.extend([c[0], c[2], c[3]].map(corner));
+            }
         }
     }
     /// A flat face (three or four corners), lit by its turn: its way out from a place inside what it bounds (none: two-sided, turned to the eye); none
@@ -154,6 +180,11 @@ impl<'a> Sink<'a> {
             return;
         }
         let lit = (SHADE + (1.0 - SHADE) * (dot(normal, self.light) / l).max(0.0)) as f32;
+        if self.pictured {
+            let a = alpha.clamp(0.0, 1.0);
+            self.flat(c, [colour[0] * lit * a, colour[1] * lit * a, colour[2] * lit * a, a]);
+            return;
+        }
         let mut on = [[0.0; 2]; 4];
         let mut depth = 0.0;
         for (k, q) in c.iter().enumerate() {
@@ -203,25 +234,38 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         kept.again.reserve(MOST);
     }
     kept.depths.clear();
-    let from = p.marks.len();
-    let mut sink = Sink::new(p, kept, &view);
-    block(&mut sink, r);
+    kept.picture.begin(&view, (light(), SHADE), (crate::hud_solids::THING, crate::hud_solids::IN_ROOM));
     let room = Room { at: shown.at, ahead: shown.ahead };
-    for s in r.stands_near(shown.at, view.radius * core::f64::consts::SQRT_2) {
-        crate::hud_solids::stands(&mut sink, r, (s, room.holds(s)));
+    let from = p.marks.len();
+    {
+        let mut sink = Sink::new(p, kept, &view);
+        block(&mut sink, r);
+        ground_room(&mut sink, r, &room);
+        // (What stands, into its picture: a tree near by its model, all else by a solid of its form.)
+        sink.pictured = true;
+        for s in r.stands_near(shown.at, view.radius * core::f64::consts::SQRT_2) {
+            let near = (s.at[0] - shown.at[0]).hypot(s.at[1] - shown.at[1]) <= NEAR;
+            match s.tree.filter(|_| near) {
+                Some(t) => sink.picture.tree(&view, (s, &t), r.height(s.at).unwrap_or(s.foot) - view.under, room.holds(s)),
+                None => crate::hud_solids::stands(&mut sink, r, (s, room.holds(s))),
+            }
+        }
+        crate::hud_solids::gate(&mut sink, r);
     }
-    crate::hud_solids::gate(&mut sink, r);
-    ground_room(&mut sink, r, &room);
+    far_first(p, from, kept);
+    kept.picture.told();
+    kept.picture.mark(p);
     // (The jumper over all else, seen through what stands before it: where one is is never hidden.)
-    sink.over = 1e6;
-    crate::hud_solids::jumper(&mut sink);
+    kept.depths.clear();
+    let from = p.marks.len();
+    crate::hud_solids::jumper(&mut Sink::new(p, kept, &view));
     far_first(p, from, kept);
     said(p, (foot, right, up), shown.landing);
 }
 
 /// Its marks from `from` on laid again far first.
 fn far_first(p: &mut Painter, from: usize, kept: &mut Kept) {
-    let Kept { depths, order, again } = kept;
+    let Kept { depths, order, again, .. } = kept;
     order.clear();
     order.extend(depths.iter().enumerate().map(|(i, d)| (*d, i as u32)));
     order.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
@@ -278,6 +322,8 @@ fn block(s: &mut Sink<'_>, r: &Relief) {
                 LAND
             };
             let middle = scale(add(add(a, b), add(c, d)), 0.25);
+            // (Its depth in the picture: what stands behind it is hidden there.)
+            s.flat(&[a, b, c, d], [0.0; 4]);
             let n = s.p.marks.len();
             s.face(&[a, b, c, d], look, Some([middle[0], middle[1] - 1000.0, middle[2]]));
             if s.p.marks.len() > n {
@@ -388,6 +434,11 @@ fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), land
     p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
 }
 
+/// Its light's way, a unit.
+fn light() -> P3 {
+    scale(LIGHT_WAY, 1.0 / dot(LIGHT_WAY, LIGHT_WAY).sqrt())
+}
+
 pub fn add(a: P3, b: P3) -> P3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
@@ -405,7 +456,7 @@ fn cross(a: P3, b: P3) -> P3 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     pub(crate) fn view(radius: f64) -> View {

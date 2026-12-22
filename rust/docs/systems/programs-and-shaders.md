@@ -24,9 +24,9 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 - `desk/src/watch.rs`
 - `desk/src/weigh.rs`
 
-**Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`; `Dxil`; `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
+**Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`, `BAKED` (the formats the land baked for afar is drawn into, [its page](the-land-baked-for-afar.md)); `Dxil`; `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
 
-Door sum: `930ebf47`
+Door sum: `5f53fed3`
 
 ## In and out
 

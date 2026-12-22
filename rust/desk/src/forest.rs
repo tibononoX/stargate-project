@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
-use draw::trees::{Run, Stood};
+use draw::trees::{RUNS, Run, Stood};
 use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
 use world::moment::{At, Chart};
 use world::woods::Woods;
@@ -164,6 +164,10 @@ impl Forest {
             }
             lists.sort_unstable_by_key(|l| l.0);
             stood.clear();
+            // (Made as large as they may be once, then kept: a beat asks for no memory.)
+            if runs.capacity() < RUNS {
+                runs.reserve(RUNS);
+            }
             runs.clear();
             for (which, s) in lists.iter().copied() {
                 match runs.last_mut() {
@@ -202,13 +206,13 @@ impl Forest {
     pub fn things(&self) -> &crate::lying::Lying {
         &self.things
     }
-    /// The trees standing near, by their tile (its woods' near tiles); the model of one of its pool once grown, and how thick its trunk is at its
-    /// foot (its radius, m at its size 1): for the jumper's HUD.
+    /// The trees standing near, by their tile (its woods' near tiles); which of its pool a tree is drawn as and its model once grown, and how thick its
+    /// trunk is at its foot (its radius, m at its size 1): for the jumper's HUD.
     pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
         self.woods.tiles()
     }
-    pub fn model(&self, tree: usize) -> Option<(&crate::pool::Model, f64)> {
-        self.grown.model(tree).map(|(_, m)| (m, world::woods::trunk_of(self.grown.feet(), tree)))
+    pub fn model(&self, tree: usize) -> Option<(usize, &crate::pool::Model, f64)> {
+        self.grown.model(tree).map(|(which, m)| (which, m, world::woods::trunk_of(self.grown.feet(), tree)))
     }
     /// The trunks of its trees standing within `reach` m of a place of the chart, for whoever walks (today's `glTrial.ts` `near`, its woods'
     /// part): each told `put` as a round post, where it stands, as thick as it is at its foot, and its foot's height; as its model is drawn,
@@ -290,6 +294,9 @@ impl Forest {
         listed(&self.shown, &mut lists, (chart, sight), eye, zoom);
         lists.sort_unstable_by_key(|l| (l.0, l.1));
         self.stood.clear();
+        if self.runs.capacity() < RUNS {
+            self.runs.reserve(RUNS);
+        }
         self.runs.clear();
         for (which, mid, s) in lists.iter().copied() {
             match self.runs.last_mut() {

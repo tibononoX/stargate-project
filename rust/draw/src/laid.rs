@@ -74,12 +74,15 @@ static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF
 // (A way to a point over the sun's disc: sunseen.rs.)
 const SPOT: [Attribute; 1] = attributes![0 => Float32x4];
 static SPOTS: [Laid; 1] = [laid(16, Vertex, &SPOT)];
+// (A flat face's corner of the hologram: its place, its colour: holo.rs `Flat`.)
+const FLAT: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
+static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
 
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
         "pack" | "pages" | "shade" => &PIECES,
-        "trees" | "trees_early" | "shady" => &TREES,
+        "trees" | "trees_early" | "shady" | "holotrees" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" => &TREES[1..],
         "dots" | "shadow" => &TILED,
@@ -87,6 +90,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "plant" | "plantshade" => &PLANTS,
         "specks" => &SPECKS,
         "sunseen" => &SPOTS,
+        "holoflat" => &FLATS,
         "blades" => &BLADES,
         "cards" => &CARDS,
         "painter" => &THINGS[..1],

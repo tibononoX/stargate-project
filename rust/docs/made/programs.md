@@ -106,7 +106,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sky | 1231 | bound, fromHigh, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
 | smooth | 99 | bound, pass/smooth, pass/window, piece |
 | keep | 9 | pass/keep, pass/window |
-| hud | 135 | hud, pass/hud, pass/hud_corners |
+| hud | 154 | hud, pass/hud, pass/hud_corners |
+| holoflat | 52 | holo, pass/holo_flat, pass/holo_flat_corners |
+| holotrees | 999 | bound, holo, made/blocks, made/flora, made/ground, made/groundPaint, made/pass_shady, made/pass_shady_corners, pass/holo_trees, pass/holo_trees_corners, trees |
 | show | 13 | pass/show, pass/window |
 | sort | 318 | bound, made/blocks, pass/sort, world |
 | heights.living | 2449 | bound, craters, fromHigh, glaciers, hash, kit, lattice, made/blocks, made/cover, made/crowns, made/fire, made/foot, made/globe, made/inputs, made/look, made/pass_maker, made/pieces, made/relief, made/riverBends, made/rivers, made/sky, made/turf, meres, pass/make, relief, shallows, sums_card, tables, world |

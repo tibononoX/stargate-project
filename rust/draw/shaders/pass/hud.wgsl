@@ -1,7 +1,22 @@
 //! uses: hud
 
+// The hologram's picture at a place of it (0 to 1 across and down), between its four nearest pixels.
+fn holoAt_(uv: vec2f) -> vec4f {
+  let size = vec2f(textureDimensions(u_holo));
+  let p = uv * size - 0.5;
+  let f = fract(p);
+  let at = vec2i(floor(p));
+  let most = vec2i(size) - 1;
+  let a = textureLoad(u_holo, clamp(at, vec2i(0), most), 0);
+  let b = textureLoad(u_holo, clamp(at + vec2i(1, 0), vec2i(0), most), 0);
+  let c = textureLoad(u_holo, clamp(at + vec2i(0, 1), vec2i(0), most), 0);
+  let d = textureLoad(u_holo, clamp(at + vec2i(1, 1), vec2i(0), most), 0);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 // A mark's pixel: off the glass, none; a line's by how far it is from its middle (its core, its glow, its dark edge), a letter's by its cover and its edge
-// in the letters' picture, a triangle's its colour; as bright as the HUD is now. Premultiplied, laid over the view.
+// in the letters' picture, a triangle's its colour, the hologram's its picture's (read between its four nearest pixels); as bright as the HUD is now.
+// Premultiplied, laid over the view.
 @fragment
 fn pixels(in: HudSeen) -> @location(0) vec4f {
   if (!onGlass_(in.plate)) {
@@ -26,8 +41,10 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     let t = textureLoad(u_hudLetters, vec2i(in.local), 0);
     cover = t.r;
     dark = t.g;
-  } else {
+  } else if (m3.x < 2.5) {
     cover = 1.0;
+  } else {
+    return holoAt_(in.local) * c.a * hud.bright;
   }
   let a = cover * c.a;
   let under = (1.0 - a) * dark * m3.y;
