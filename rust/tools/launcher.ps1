@@ -623,11 +623,13 @@ function New-Toggle([string]$text, [bool]$on) {
 $fresh = New-Toggle 'Fresh, not where it was' $false
 $leave = New-Toggle 'Close the one I left' $true
 $top.Controls.AddRange(@($optLabel, $optBox, $fresh, $leave))
+$browse = $null # (Made with the buttons, further down.)
 $place = {
     $w = $top.ClientSize.Width
     $x = $w
     foreach ($c2 in @($corners)[2..0]) { $x -= $c2.Width; $c2.Location = New-Object Drawing.Point($x, 0) }
     # (The options on the heading's line, left of the three; the choices under them.)
+    if ($browse) { $browse.Location = New-Object Drawing.Point(($x - $browse.Width - 24), 2); $x = $browse.Left + 16 }
     $optBox.Location = New-Object Drawing.Point(($x - $optBox.Width - 24), 2)
     $optLabel.Location = New-Object Drawing.Point(($optBox.Left - $optLabel.Width - 8), 6)
     $leave.Location = New-Object Drawing.Point(($w - $leave.Width), 58)
@@ -637,33 +639,37 @@ $top.Add_Resize($place)
 
 $grid = New-Object Windows.Forms.DataGridView
 $grid.Dock = 'Fill'
-$grid.BackgroundColor = $C.Ground
-$grid.BorderStyle = 'None'
-$grid.GridColor = $C.Line
-$grid.CellBorderStyle = 'SingleHorizontal'
-$grid.ColumnHeadersBorderStyle = 'None'
-$grid.EnableHeadersVisualStyles = $false
-$grid.RowHeadersVisible = $false
-$grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false
-$grid.ReadOnly = $true
-$grid.MultiSelect = $false
-$grid.SelectionMode = 'FullRowSelect'
-$grid.AutoSizeRowsMode = 'None'
-$grid.RowTemplate.Height = 42
-$grid.ScrollBars = 'None' # (Windows' own: the window grows to hold its rows instead, and the wheel moves them.)
-$grid.ColumnHeadersHeight = 30
-$grid.ColumnHeadersHeightSizeMode = 'DisableResizing'
-$grid.DefaultCellStyle.BackColor = $C.Ground
-$grid.DefaultCellStyle.ForeColor = $C.Text
-$grid.DefaultCellStyle.SelectionBackColor = $C.Glass
-$grid.DefaultCellStyle.SelectionForeColor = [Drawing.Color]::White
-$grid.DefaultCellStyle.WrapMode = 'True'
-$grid.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 2, 8, 2)
-$grid.ColumnHeadersDefaultCellStyle.BackColor = $C.Ground
-$grid.ColumnHeadersDefaultCellStyle.ForeColor = $C.Head
-$grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = $C.Ground
-$grid.ColumnHeadersDefaultCellStyle.Font = New-Font $titled 7.5
-$grid.ColumnHeadersDefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 0, 8, 0)
+# (The look of a list of the gate room's: shared by the builds' and the options'.)
+function Set-GridLook($grid) {
+    $grid.BackgroundColor = $C.Ground
+    $grid.BorderStyle = 'None'
+    $grid.GridColor = $C.Line
+    $grid.CellBorderStyle = 'SingleHorizontal'
+    $grid.ColumnHeadersBorderStyle = 'None'
+    $grid.EnableHeadersVisualStyles = $false
+    $grid.RowHeadersVisible = $false
+    $grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false
+    $grid.ReadOnly = $true
+    $grid.MultiSelect = $false
+    $grid.SelectionMode = 'FullRowSelect'
+    $grid.AutoSizeRowsMode = 'None'
+    $grid.RowTemplate.Height = 42
+    $grid.ScrollBars = 'None' # (Windows' own: the window grows to hold its rows instead, and the wheel moves them.)
+    $grid.ColumnHeadersHeight = 30
+    $grid.ColumnHeadersHeightSizeMode = 'DisableResizing'
+    $grid.DefaultCellStyle.BackColor = $C.Ground
+    $grid.DefaultCellStyle.ForeColor = $C.Text
+    $grid.DefaultCellStyle.SelectionBackColor = $C.Glass
+    $grid.DefaultCellStyle.SelectionForeColor = [Drawing.Color]::White
+    $grid.DefaultCellStyle.WrapMode = 'True'
+    $grid.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 2, 8, 2)
+    $grid.ColumnHeadersDefaultCellStyle.BackColor = $C.Ground
+    $grid.ColumnHeadersDefaultCellStyle.ForeColor = $C.Head
+    $grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = $C.Ground
+    $grid.ColumnHeadersDefaultCellStyle.Font = New-Font $titled 7.5
+    $grid.ColumnHeadersDefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 0, 8, 0)
+}
+Set-GridLook $grid
 foreach ($col in @(
         @('Key', '#', 30), @('Whose', 'WHOSE', 300), @('Commit', 'LAST COMMIT', 330), @('Build', 'BUILD', 290), @('Open', 'OPEN', 170))) {
     $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
@@ -736,6 +742,7 @@ Add-Hint '1-9' 'play that one'
 Add-Hint 'Enter' 'play the one chosen'
 Add-Hint 'Del' 'close it'
 Add-Hint 'F5' 'look again'
+Add-Hint 'F1' "the game's options"
 $bottom.Controls.AddRange(@($hints, $copies))
 
 $form.Controls.AddRange(@($grid, $bottom, $top))
@@ -752,9 +759,9 @@ function New-Button([string]$text, [bool]$main, [scriptblock]$does) {
             $g = $e.Graphics
             $g.Clear($C.Ground)
             $g.SmoothingMode = 'AntiAlias'
-            $w = $s.Width - 1; $h = $s.Height - 1; $c = 8
-            $pts = [Drawing.Point[]]@((New-Object Drawing.Point($c, 0)), (New-Object Drawing.Point($w, 0)), (New-Object Drawing.Point($w, ($h - $c))),
-                (New-Object Drawing.Point(($w - $c), $h)), (New-Object Drawing.Point(0, $h)), (New-Object Drawing.Point(0, $c)))
+            $w = $s.Width - 1; $h = $s.Height - 1; $bevel = 8  # (Not $c: names ignore case, and $C is the colours.)
+            $pts = [Drawing.Point[]]@((New-Object Drawing.Point($bevel, 0)), (New-Object Drawing.Point($w, 0)), (New-Object Drawing.Point($w, ($h - $bevel))),
+                (New-Object Drawing.Point(($w - $bevel), $h)), (New-Object Drawing.Point(0, $h)), (New-Object Drawing.Point(0, $bevel)))
             $box = New-Object Drawing.Rectangle(0, 0, $s.Width, $s.Height)
             if ($s.Tag.Main) {
                 $g.FillPolygon((New-Object Drawing.SolidBrush($(if ($s.Tag.Lit) { [Drawing.Color]::White } else { $C.Cyan }))), $pts)
@@ -766,6 +773,12 @@ function New-Button([string]$text, [bool]$main, [scriptblock]$does) {
         })
     return $b
 }
+
+# Beside the options: the list of those the game knows (F1).
+$browse = New-Button 'Browse' $false { Show-Options }
+$browse.Size = New-Object Drawing.Size(92, 28)
+$top.Controls.Add($browse)
+& $place
 
 # A question, in a window of ours as the rest (none of Windows' message boxes). Esc or Enter: no.
 function Show-Ask([string]$text, [string]$yes) {
@@ -794,6 +807,182 @@ function Show-Ask([string]$text, [string]$yes) {
     $answer = [bool]$d.Tag
     $d.Dispose()
     return $answer
+}
+
+# ---- The game's options, browsed ----
+
+# What a build of the game is told it can be told: its --help (HELP, rust/desk/src/told.rs), read from its source (a worktree's, or a branch's by git), so no build is needed.
+# One entry a name: "--full, --free    full screen; as many frames..." is two, its words shared out where they are as many.
+function Get-Options($row) {
+    $text = ''
+    if ($row -and $row.Dir) {
+        $told = Join-Path $row.Dir 'rust\desk\src\told.rs'
+        if (Test-Path $told) { $text = [IO.File]::ReadAllText($told) }
+    } elseif ($row -and $row.Branch) {
+        $text = (Get-Git $Repo @('show', "$($row.Branch):rust/desk/src/told.rs")) -join "`n"
+    } else { $text = [IO.File]::ReadAllText((Join-Path $Here 'desk\src\told.rs')) }
+    if ($text -notmatch '(?s)pub const HELP: &str = "(.*?)";') { return @() }
+    $all = New-Object System.Collections.Generic.List[object]
+    $last = $null
+    foreach ($line in ($Matches[1] -replace '\\"', '"' -split "`r?`n" | Select-Object -Skip 1)) {
+        if ($line -match '^\s{2}(--\S.*?)\s{2,}(\S.*)$') {
+            $names = @($Matches[1] -split ',\s*' | Where-Object { $_ -like '--*' })
+            $words = @($Matches[2] -split ';\s*')
+            $last = @()
+            for ($k = 0; $k -lt $names.Count; $k++) {
+                $flag, $value = $names[$k] -split '=', 2
+                $what = if ($names.Count -gt 1 -and $words.Count -eq $names.Count) { $words[$k] } else { $Matches[2] }
+                # (Given at each start already: --who by the launcher, --resume by the runner; -Fresh is its way out.)
+                $given = $flag -in '--who', '--resume'
+                $o = [pscustomobject]@{ Flag = $flag; Shown = $names[$k]; Value = [string]$value; What = $what; Given = $given }
+                $all.Add($o); $last += $o
+            }
+        } elseif ($last -and $line -match '^\s{3,}(\S.*)$') {
+            foreach ($o in $last) { $o.What += ' ' + $Matches[1] }
+        }
+    }
+    return $all
+}
+
+# The options box as words, and whether one is in it.
+function Test-Told([string]$flag) {
+    return [bool](@($options.Text -split '\s+') | Where-Object { $_ -eq $flag -or $_.StartsWith("$flag=") })
+}
+function Switch-Told($o) {
+    if ($o.Given) { return }
+    $words = @($options.Text -split '\s+' | Where-Object { $_ })
+    if (Test-Told $o.Flag) { $words = @($words | Where-Object { $_ -ne $o.Flag -and -not $_.StartsWith("$($o.Flag)=") }); $script:added = $null }
+    else { $words += $o.Shown; $script:added = $o }
+    $options.Text = $words -join ' '
+}
+
+# A list of them, of the chosen row's build: a click puts one in the options or takes it out; its value is then chosen in the box, to be typed over.
+function Show-Options {
+    $row = if ($grid.CurrentRow -and $script:rows.Count) { $script:rows[$grid.CurrentRow.Index] } else { $null }
+    $all = @(Get-Options $row)
+    $script:added = $null
+    $d = New-Object Builds.Frame
+    $d.Text = $Title
+    Set-Framed $d
+    $d.Font = $form.Font
+    $d.ClientSize = New-Object Drawing.Size(1000, 660)
+    $d.MinimumSize = New-Object Drawing.Size(700, 360)
+    $d.StartPosition = 'CenterParent'
+    $d.ShowInTaskbar = $false
+    $d.KeyPreview = $true
+    $d.Padding = New-Object Windows.Forms.Padding(26, 18, 26, 16)
+    $head = New-Object Windows.Forms.Panel
+    $head.Dock = 'Top'; $head.Height = 74
+    $h1 = New-Object Windows.Forms.Label
+    $whose = if ($row) { $row.Name } else { Split-Path -Leaf (Split-Path -Parent $Here) }
+    $h1.Text = "THE GAME'S OPTIONS: " + $whose.ToUpperInvariant(); $h1.Font = New-Font $titled 11; $h1.ForeColor = $C.Cyan; $h1.AutoSize = $true
+    $h1.Location = New-Object Drawing.Point(0, 4)
+    $h2 = New-Object Windows.Forms.Label
+    $h2.Font = New-Font $titled 7.5; $h2.ForeColor = $C.Head; $h2.AutoSize = $true; $h2.Location = New-Object Drawing.Point(0, 38)
+    $h2.Text = $(if ($all.Count) { "$($all.Count) OPTIONS, AS ITS BUILD READS THEM" } else { 'NONE FOUND IN ITS SOURCE' })
+    foreach ($handle in $head, $h1, $h2) { $handle.Add_MouseDown({ param($s, $e) if ($e.Button -eq 'Left') { $this.FindForm().Drag() } }) }
+    # (Finding one: its name or its words.)
+    $findBox = New-Object Windows.Forms.Panel
+    $findBox.BackColor = $C.Frame; $findBox.Size = New-Object Drawing.Size(280, 28); $findBox.Padding = New-Object Windows.Forms.Padding(1); $findBox.Anchor = 'Top,Right'
+    $findIn = New-Object Windows.Forms.Panel
+    $findIn.BackColor = $C.Glass; $findIn.Dock = 'Fill'; $findIn.Padding = New-Object Windows.Forms.Padding(7, 4, 7, 0)
+    $find = New-Object Windows.Forms.TextBox
+    $find.BackColor = $C.Glass; $find.ForeColor = $C.Text; $find.BorderStyle = 'None'; $find.Dock = 'Fill'
+    $findIn.Controls.Add($find); $findBox.Controls.Add($findIn)
+    $findLabel = New-Object Windows.Forms.Label
+    $findLabel.Text = 'Find'; $findLabel.ForeColor = $C.Second; $findLabel.AutoSize = $true; $findLabel.Anchor = 'Top,Right'
+    $head.Controls.AddRange(@($h1, $h2, $findLabel, $findBox))
+    $head.Add_Resize({ $fb = $this.Controls[3]; $fb.Location = New-Object Drawing.Point(($this.ClientSize.Width - $fb.Width), 2); $fl = $this.Controls[2]; $fl.Location = New-Object Drawing.Point(($fb.Left - $fl.Width - 8), 6) })
+
+    $list = New-Object Windows.Forms.DataGridView
+    $list.Dock = 'Fill'
+    Set-GridLook $list
+    $list.AutoSizeRowsMode = 'AllCells'
+    $list.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(4, 7, 8, 7)
+    foreach ($col in @(@('On', '', 34), @('Option', 'OPTION', 260), @('What', 'WHAT IT DOES', 400))) {
+        $column = New-Object Windows.Forms.DataGridViewTextBoxColumn
+        $column.Name = $col[0]; $column.HeaderText = $col[1]; $column.Width = $col[2]; $column.SortMode = 'NotSortable'
+        $null = $list.Columns.Add($column)
+    }
+    $list.Columns['What'].AutoSizeMode = 'Fill'
+    $list.Columns['Option'].DefaultCellStyle.ForeColor = $C.Cyan
+    $list.Columns['What'].DefaultCellStyle.ForeColor = $C.Second
+    foreach ($o in $all) {
+        $n = $list.Rows.Add('', $o.Shown, $(if ($o.Given) { $o.What + '  (given at each start already)' } else { $o.What }))
+        $list.Rows[$n].Tag = $o
+        if ($o.Given) { $list.Rows[$n].Cells['Option'].Style.ForeColor = $C.Second }
+    }
+    # (Its square: filled when it is in the options; none for those given already.)
+    $list.Add_CellPainting({
+            param($s, $e)
+            if ($e.RowIndex -lt 0 -or $s.Columns[$e.ColumnIndex].Name -ne 'On') { return }
+            $e.PaintBackground($e.CellBounds, $true)
+            $o = $s.Rows[$e.RowIndex].Tag
+            if (-not $o.Given) {
+                $x = $e.CellBounds.Left + 11; $y = $e.CellBounds.Top + 13
+                $e.Graphics.DrawRectangle((New-Object Drawing.Pen($C.Frame)), $x, $y, 11, 11)
+                if (Test-Told $o.Flag) { $e.Graphics.FillRectangle((New-Object Drawing.SolidBrush($C.Cyan)), $x + 3, $y + 3, 6, 6) }
+            }
+            $e.Handled = $true
+        })
+    $list.Add_CellClick({ param($s, $e) if ($e.RowIndex -ge 0) { Switch-Told $s.Rows[$e.RowIndex].Tag; $s.InvalidateRow($e.RowIndex) } })
+    $list.Add_CellMouseEnter({ param($s, $e) if ($e.RowIndex -ge 0 -and -not $s.Rows[$e.RowIndex].Tag.Given) { $s.Cursor = 'Hand' } else { $s.Cursor = 'Default' } })
+    # (No scroll bar of Windows': the wheel moves the rows, as in the builds' list.)
+    $list.Add_MouseWheel({
+            param($s, $e)
+            $i = $s.FirstDisplayedScrollingRowIndex
+            if ($i -lt 0) { return }
+            $next = if ($e.Delta -lt 0) { $s.Rows.GetNextRow($i, 'Visible') } else { $s.Rows.GetPreviousRow($i, 'Visible') }
+            if ($next -ge 0) { $s.FirstDisplayedScrollingRowIndex = $next }
+        })
+    $find.Add_TextChanged({
+            $t = $this.Text.Trim()
+            $l = $this.FindForm().Controls['list']
+            $l.CurrentCell = $null
+            foreach ($r in $l.Rows) { $r.Visible = (-not $t) -or $r.Tag.Shown.IndexOf($t, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or $r.Tag.What.IndexOf($t, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+            $first = $l.Rows.GetFirstRow('Visible')
+            if ($first -ge 0) { $l.CurrentCell = $l.Rows[$first].Cells['Option'] }
+        })
+    $list.Name = 'list'
+
+    $foot = New-Object Windows.Forms.Panel
+    $foot.Dock = 'Bottom'; $foot.Height = 46
+    $done = New-Button 'Done' $true { $this.FindForm().Close() }
+    $done.Size = New-Object Drawing.Size(120, 32); $done.Anchor = 'Bottom,Right'
+    $keys = New-Object Windows.Forms.FlowLayoutPanel
+    $keys.AutoSize = $true; $keys.WrapContents = $false; $keys.Location = New-Object Drawing.Point(0, 18)
+    foreach ($pair in @(@('Click', 'put in or take out'), @('Enter', 'the one chosen'), @('Esc', 'done'))) {
+        $k = New-Object Windows.Forms.Label
+        $k.Text = $pair[0]; $k.BackColor = $C.Cyan; $k.ForeColor = $C.Ground; $k.AutoSize = $true; $k.Padding = New-Object Windows.Forms.Padding(5, 1, 5, 1)
+        $k.Margin = New-Object Windows.Forms.Padding(0, 0, 5, 0); $k.Font = New-Font $read 9 'Bold'
+        $w = New-Object Windows.Forms.Label
+        $w.Text = $pair[1]; $w.ForeColor = $C.Text; $w.AutoSize = $true; $w.Margin = New-Object Windows.Forms.Padding(0, 1, 18, 0)
+        $keys.Controls.AddRange(@($k, $w))
+    }
+    $foot.Controls.AddRange(@($keys, $done))
+    $foot.Add_Resize({ $b = $this.Controls[1]; $b.Location = New-Object Drawing.Point(($this.ClientSize.Width - $b.Width), 12) })
+    $d.Controls.AddRange(@($list, $foot, $head))
+    # (The words typed go to Find; the arrows move in the list; Enter puts the chosen one in or takes it out.)
+    $d.Add_KeyDown({
+            param($s, $e)
+            $l = $s.Controls['list']
+            if ($e.KeyCode -eq 'Escape') { $s.Close(); $e.Handled = $true }
+            elseif ($e.KeyCode -in 'Up', 'Down' -and $l.CurrentRow) {
+                $i = $l.CurrentRow.Index
+                $next = if ($e.KeyCode -eq 'Down') { $l.Rows.GetNextRow($i, 'Visible') } else { $l.Rows.GetPreviousRow($i, 'Visible') }
+                if ($next -ge 0) { $l.CurrentCell = $l.Rows[$next].Cells['Option'] }
+                $e.Handled = $true
+            } elseif ($e.KeyCode -eq 'Enter' -and $l.CurrentRow) { Switch-Told $l.CurrentRow.Tag; $l.InvalidateRow($l.CurrentRow.Index); $e.Handled = $true; $e.SuppressKeyPress = $true }
+        })
+    $d.Add_Shown({ $this.Controls[2].Controls[3].Controls[0].Controls[0].Focus() })
+    $null = $d.ShowDialog($form)
+    $d.Dispose()
+    # (The value of the last one put in, chosen in the box: typed over at once.)
+    $o = $script:added
+    if ($o -and $o.Value) {
+        $at = $options.Text.LastIndexOf($o.Shown)
+        if ($at -ge 0) { $null = $options.Focus(); $options.Select($at + $o.Flag.Length + 1, $o.Value.Length) }
+    }
 }
 
 # ---- Filling it ----
@@ -932,6 +1121,7 @@ $form.Add_KeyDown({
         elseif ($e.KeyCode -eq 'Enter' -and $grid.CurrentRow) { Invoke-Play $grid.CurrentRow.Index; $e.Handled = $true; $e.SuppressKeyPress = $true }
         elseif ($e.KeyCode -eq 'Delete' -and $grid.CurrentRow) { Invoke-Close $grid.CurrentRow.Index; $e.Handled = $true }
         elseif ($e.KeyCode -eq 'F5') { Start-Looking; $e.Handled = $true }
+        elseif ($e.KeyCode -eq 'F1') { Show-Options; $e.Handled = $true }
     })
 
 # What is open, every 3 s; the rest (git, the builds) every 30 s and at F5.
