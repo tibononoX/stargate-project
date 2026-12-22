@@ -1,0 +1,62 @@
+# Every build tried: Stargate Galaxy Launcher (dev)
+
+The owner, 2026-12-21: "I need the rust equivalent to our electron app for webgl, aka the ability to switch branches servers to check what each sub-session does". For the WebGL game, "Stargate 3D Dev"
+(dev.js, in the repository's desktop folder) finds each session's dev server and switches one window between them. The Rust game has no server: each worktree that holds it is a build of its own. The launcher lists them and
+plays any one through that worktree's own dev runner ([a change seen live](a-change-seen-live.md)), so what is played is that session's latest Rust, rebuilt as it saves.
+
+From `rust/`, in PowerShell: `.\tools\launcher.ps1` (the window), `-List` (the same, printed), `-Shortcut` (its shortcut on the desktop, "Stargate Galaxy Launcher (dev)").
+
+## What it shows
+
+A row a worktree of the repository (its main folder and `.claude/worktrees/*`, as Stargate 3D Dev lists them) whose `rust/desk` is there: `rust-conversion` first, then the newest; those with no
+`tools/dev.ps1` last, not playable.
+
+- **Whose**: the branch, and the title of the Claude session working there (read from the Claude app's session files; none found, the branch alone).
+- **Last commit**: its sha, how long ago, how many commits past `rust-conversion`, the files of `rust/` changed and not committed (the dev runner builds those too), its subject.
+- **Build**: `target/live/desk.exe` against the newest of what `dev.ps1` builds from (its own list of crates, read from it): up to date, behind (rebuilt as it starts, from seconds to minutes),
+  or never built (a first build: see below).
+- **Open**: its game playing (and whose copy, `--who`), its runner building, its build failed.
+- At the bottom, every copy open on the machine, the Rust game's and Stargate 3D Dev's, each with its `--who`; one whose `--who` ends in ", timing" is said, and opening another then asks first
+  (CLAUDE.md: one game at a time when anything is timed).
+- After them, the branches that hold the game with commits of their own but are checked out nowhere: listed, not built. Building one would need a worktree of its own and a first build: not cheap.
+  Those wholly in `rust-conversion` are left out.
+
+What is open is looked at every 3 s; git and the builds every 30 s and at F5, apart from the window (some 1.5 s), so it never waits.
+
+## Playing one
+
+Play (or its number, 1 to 9; Enter the one chosen; a double click) starts that worktree's `rust/tools/dev.ps1` in a PowerShell window of its own, titled "Dev runner: <whose>", with:
+
+- `--who=<branch>, <session>`: the game's window title says whose build it is, its spaces no-break ones (a `dev.ps1` before this one passed `--who="a b"` as `--who=a`; it now quotes
+  them). A build older than `--who` (before f70074db) would refuse it: it is left out there, and its title does not say.
+- the options typed at the top right, `--world=3000` at first (a first or fresh start needs a world, else the game stops: "no view 1km"), and `-Fresh` if ticked; otherwise the game resumes
+  where that worktree's last run was (`resume.txt` is the worktree's own).
+- Browse, beside the options (or F1; the owner, 2026-12-22: "Add a way to browse the current available options"): those the chosen row's build knows, its `--help` read from its
+  `desk/src/told.rs` (a worktree's file, a branch's by git), so they are that build's own and none needs building. Find narrows them by name or words; a click on a row puts one in the
+  options with the value its help gives, or takes it out (Del). Its value is changed in place (the owner, 2026-12-22: "add a way to modify the values directly and true/false thing too"):
+  a click on it (Enter for the one chosen) opens it, Enter keeps it, Esc leaves it, emptied it takes the option out; the help's value is shown faint while the option is not in. One with
+  no value has a switch, false or true. `--who` and `--resume` are listed, not pickable: they are given at each start already.
+- no `CARGO_TARGET_DIR`: the build goes to that worktree's own `rust/target`, which is where `dev.ps1` runs it from.
+
+A worktree whose game is open is brought to the front instead; one whose runner is building is left to it. With "Close the one I left" ticked, playing another closes the one this window started
+before: the game asked to close (it writes where it is), then its runner. Close (Del) does the same for a row; a copy someone else opened (a session's, by its `--who`) is asked about first.
+The game closed by the player (the owner, 2026-12-22: "When clicking Quit on the main menu of the game, it should close the game and its related command shell window, and focus back on
+the launcher"): its menu's Quit or its window's cross ends its runner, whose window goes with it, and the launcher comes to the front; the others are left alone. A runner given `-WithGame`
+(a `dev.ps1` since this one) ends itself as its game closes; an older one is ended by the launcher, once its game is gone and is not being opened again rebuilt (5 s at most). A game that
+failed (its exit code not nought) leaves its runner open, showing why. Windows gives the launcher the front when the game had it; if the owner was in another program by then, it stays there.
+
+It never writes in another worktree, nor switches a branch: it reads git with `--no-optional-locks`, reads file times and the processes running, and starts the worktree's own runner, which
+builds into that worktree's `target` and `out/`.
+
+## Cost
+
+A first build of a worktree, `cargo build --profile live -p desk` from nothing: 2 min 24 s from Play to the game open on this machine (2026-12-21, the launcher's own worktree, beside other sessions' work),
+and 2.2 GB of `target`. After that a change in `desk` takes about 10 s, a deeper crate longer.
+
+## The window
+
+The gate room's computer ([docs/UI_STYLE.md](../../../docs/UI_STYLE.md)): its colours and its two typefaces, read from `ui/src/fonts`; a PowerShell window (Windows Forms), not egui, so it needs no
+build of its own, is open in 1.2 s (its list some 1.5 s after) and cannot be stale against the branch it is run from. Ours from edge to edge (the owner, 2026-12-21: "Get rid of the
+normal window UI, I want our own style applied fully"): no title bar nor border of Windows', none of its scroll bars, check boxes or message boxes; moved by its heading (twice: the whole
+screen), sized by its edges, its corners cut. The shortcut finds the launcher when clicked: that of the worktree on `rust-conversion`, else the newest
+copy.

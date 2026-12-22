@@ -150,6 +150,22 @@ pub fn dim_flown(parked: f64, flown: f64, way: f64) -> f64 {
 pub fn panels_dim(outside: f64) -> f64 {
     LAMPS_DIM.panels.max(power(outside.max(0.0) / LAMPS_DIM.full, LAMPS_DIM.power)).min(1.0)
 }
+/// The light outside, lux on level ground, from the land's light as told for an eye open so that one cd/m² is `cd` of it: the star's on a face
+/// turned to it, `up` its height's sine, and the sky's (today's glTrial.ts `outside`, from `starLit(view, 1)`). An eye not open yet: none known,
+/// the lamps left full.
+pub fn outside_lux(direct: V3, ambient: V3, up: f64, cd: f64) -> f64 {
+    let lux = |c: V3| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    if cd > 0.0 { core::f64::consts::PI * (lux(direct) * up.max(0.0) + lux(ambient)) / cd } else { f64::INFINITY }
+}
+/// Its look's lamps as they are drawn: dimmed by the light outside (lux), by its dimmers (none: full) and as far as it is flown (today's
+/// glTrial.ts `dimmed`): those overhead ([cockpit, aft]) and its panels ([sides, dash]; none: as its cockpit's lamps).
+pub fn lamps_dimmed(power: [f64; 2], panels: Option<[f64; 2]>, dials: Option<[f64; 3]>, outside: f64, flown: f64) -> ([f64; 2], [f64; 2]) {
+    let dim = lamps_dim(outside, false);
+    let cockpit = dim_flown(dim, lamps_dim(outside, true), flown);
+    let desk = dim_flown(dim, panels_dim(outside), flown) * dimmer_share(dials.map(|d| d[1]), DIMMED[1]);
+    let [sides, dash] = panels.unwrap_or([power[0]; 2]);
+    ([power[0] * cockpit * dimmer_share(dials.map(|d| d[0]), DIMMED[0]), power[1] * dim], [sides * desk, dash * desk])
+}
 /// How lit they are, so far on their way: eased in and out.
 pub fn lamps_shown(way: LampsWay) -> LampsWay {
     let ease = |t: f64| t * t * (3.0 - 2.0 * t);

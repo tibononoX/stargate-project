@@ -134,6 +134,30 @@ fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: v
   *own = fr.u_globe.z * l * s * veil + restLight;
 }
 
+// The land's air from outside the air, behind the same switch (the owner, 2026-12-21, of the planet's night side seen from its moon: "That shadow
+// doesn't look right"). The far air's picture has 96 ways round and 64 distances; from far off the whole planet lies within a few of them, and the
+// lit air's light was spread past the day's edge over the night side: over world 3000 (6,800 km round) from 40,000 km a wide grey band, from
+// 200,000 km lit patches; from 3,000 km none, from 6,800 km hardly. From as high as the planet's radius each pixel sums its own way as the picture
+// does (its steps, its lean, the haze by place), all of them from twice that, where the planet is small enough for that to cost little: 0.35 ms
+// more from 40,000 km at 2560 x 1440, where it would be 7 ms more with the land filling the window (from 120 or 400 km).
+fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
+  airTo(way, off, high, through, light);
+  let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(1.0, 2.0, fr.u_globe.y);
+  if (k <= 0.0) {
+    return;
+  }
+  let to: vec3f = fr.u_frame * way;
+  let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
+  var t: vec3f;
+  var l: vec3f;
+  let was: bool = airPlaced_;
+  airPlaced_ = true;
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
+  airPlaced_ = was;
+  *through = mix(*through, t, k);
+  *light = mix(*light, l, k);
+}
+
 // Borders as they are (part 11, A4), behind the same switch. A smooth noise the planet's own, at p (in its cells), number n: what the far land's
 // patches are made of.
 fn farNoise(p: vec3f, n: i32) -> f32 {
@@ -303,4 +327,55 @@ fn tileRead(st3: vec3f) -> vec4f {
     return smooth_;
   }
   return mix(look_u_tiles(st3, 0.0), smooth_, k);
+}
+
+// Today's surface.ts's two gains in the ground baked from afar (9b, h), behind the same switch, and for the bake alone (pass/globed.wgsl sets
+// `bakeWide_`): the far land drawn live keeps its edges as they were, since it has nothing a pixel to widen its lakes and lines by again. 1. Its
+// coasts, lakes and snow, ice and bare rock lines mixed by how much its ground rises and falls within a texel, at most (surface.ts RELIEF: 40 m on a
+// plain or a sea's floor, 1,540 m where it is all mountains), not by the texel's width: crisp over a plain, mottled over ranges. 2. And as wide again
+// as what makes them changes from one texel to the next (surfaceTexture.ts: half the change across a texel, `texelSea_`, `texelLake_`,
+// `texelSummer_`): a texel wide where they cross, never stairs. The one without the other made them stairs. Each returns today's with `--old-look`.
+var<private> bakeWide_: f32 = 0.0;
+var<private> texelSea_: f32 = 0.0;
+var<private> texelLake_: f32 = 0.0;
+var<private> texelSummer_: f32 = 0.0;
+const RISE_FLAT_: f32 = 40.0;
+const RISE_RANGES_: f32 = 1500.0;
+
+// How much the ground rises and falls within a pixel so wide, m, at most: so mountainous (the map's, as high as its ranges stand).
+fn riseWithin(px: f32, mountains: f32) -> f32 {
+  return min(0.5 * px, RISE_FLAT_ + RISE_RANGES_ * clamp(mountains, 0.0, 1.0));
+}
+
+// A coast's width, m (today: by the pixel's width), by its land's rise there and how hilly it is so high over its sea (surface.ts `shore`).
+fn shoreWide(today: f32, px: f32, mountains: f32, hilledHere: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(0.2 + 0.5 * riseWithin(px, mountains) * max(0.04, hilledHere), texelSea_));
+}
+
+// A lake's shore, m.
+fn lakeWide(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(1.0 + 0.5 * riseWithin(px, mountains), texelLake_));
+}
+
+// The share of half a pixel its snow, ice and bare rock lines are spread over by its land's heights (today: 0.03 + 0.12 of its map's mountains),
+// no more than the ground rises within it.
+fn linesRise(today: f32, px: f32, mountains: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return min(today, riseWithin(px, mountains) / max(0.5 * px, 1.0));
+}
+
+// Those lines' width, °C, and as wide again as the summer's warmth changes across a texel.
+fn linesWide(today: f32) -> f32 {
+  if (fr.u_globe.w < 1.5 || bakeWide_ < 0.5) {
+    return today;
+  }
+  return length(vec2f(today, texelSummer_));
 }

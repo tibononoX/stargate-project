@@ -26,6 +26,10 @@ fn main_() {
       break;
     }
     let p_: vec4f = fr.u_planets[i];
+    // (One whose land is drawn beside, its radius told below nought: drawn there, its air round it, by `pass/others.wgsl`.)
+    if (p_.w < 0.0) {
+      continue;
+    }
     let along_: f32 = dot(way, p_.xyz);
     let t_: vec3f = way - p_.xyz * along_;
     let off_: f32 = length(t_);

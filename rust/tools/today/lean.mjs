@@ -36,12 +36,26 @@ const HIGH = [
   ['  let field: f32 = choiceAt(q, 0.0);\n  wetLow_ = select(-water0.x', '  let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);\n  wetLow_ = select(-water0.x'],
   ['\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5);',
    '\n    let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(d, 0.0);'],
+  // (The season's snow and what lies by it take that raggedness as the far land's snow does, colder where it is high: the covers' field is warmer
+  // there, so it goes the other way round in them, 2026-12-22. And the grass's tufts end where the ground's lines do.)
+  ['  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * field;\n  fieldC_ = field;',
+   '  let snowField_: f32 = field - 2.0 * farField(nearWay_, 0.0);\n  seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;\n  fieldC_ = snowField_;'],
+  ['(warm + 1.5 * field - -64.0)', '(warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0)'],
+  ['  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5);',
+   '  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);'],
   ['  var floes: f32 = smoothstep(2.0, -1.0, summer - sooner);', '  var floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, px);'],
   ['  floes = max(floes, 0.97 * smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge));',
    '  floes = max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, px));'],
   // (Its water, A5: the lakes its map's levels leave out, their share of a pixel; its sea's depths within a pixel; the star's glint by the wind.)
   ['  *w = look_u_water(q, 0.0);\n  let off', '  *w = look_u_water(q, 0.0);\n  pondsOnMap(w);\n  let off'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n  }', '    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);\n    pondShare_ = mix(pondShare_, pondBase_ * pondsLeft(size), k);\n  }'],
+  // (Its ground baked from afar, h: today's surface.ts's coasts, lakes and lines, mixed by the land's rise within a texel and a texel wide.)
+  ['(high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))', '(high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x))'],
+  ['(m.x - w.x) / (1.0 + 0.01 * px)', '(m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)'],
+  ['0.03 + 0.12 * m.w)', 'linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y))'],
+  ['0.006 * rough) / (0.1 + 0.004 * soft)', '0.006 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['0.005 * rough) / (0.1 + 0.004 * soft)', '0.005 * rough) / linesWide(0.1 + 0.004 * soft)'],
+  ['let edge: f32 = 0.3 + 0.004 * soft;', 'let edge: f32 = linesWide(0.3 + 0.004 * soft);'],
   // (Its map's finer levels read smoothly from afar, k.)
   ['    m = mix(m, look_u_tiles(st3, 0.0), k);', '    m = mix(m, tileRead(st3), k);'],
   ['    *w = mix((*w), look_u_tiles(st3 + vec3f(0.0, 0.0, 128.0), 0.0), k);', '    *w = mix((*w), tileRead(st3 + vec3f(0.0, 0.0, 128.0)), k);'],
@@ -62,6 +76,8 @@ const HIGH = [
    '  let lowMist_: f32 = max(0.0, off - 220.0) * low / 4200.0;\n  let clear: vec3f = (fr.u_hazeGas * thick.x + fr.u_hazeDust * thick.y + fr.u_hazeHaze * thick.z) * off + lowMist_;\n  let weather: vec2f = mistAlong(off, h1 - h0);\n  let all_: vec3f = clear + weather.x + weather.y;\n  *through = exp(-all_);'],
   ['  return vec4f(own * (1.0 - (*through)) + glareAt(',
    '  var own_: vec3f = own * (1.0 - (*through));\n  airWhole(at, way, off, weather, lowMist_, behind, through, &own_);\n  return vec4f(own_ + glareAt('],
+  // (And from outside the air, each pixel of the land its own way through it: the picture is too coarse once the planet is small.)
+  ['      airTo(way, off, v_at.y, &through, &inAir);', '      airToSeen(way, off, v_at.y, &through, &inAir);'],
   // (Haze by place, B2, near too: on foot, the low haze and the dust where the eye is.)
   ['fr.u_hazeHaze * thick.z) * off + lowMist_;', 'fr.u_hazeHaze * thick.z + nearPlaced(h0, h1, thick.y)) * off + lowMist_;'],
 ];

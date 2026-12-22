@@ -217,7 +217,7 @@ fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
         let seat = seat_of(&places()[pilot()], &crate::boarding::parked_of(b), sim::ship::STANDS, 1.0, [0.0; 2]);
         let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
         let boarding = f.boarding.get_or_insert_with(Default::default);
-        boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place: pilot() });
+        boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place: pilot(), eye: None });
     }
     (f.ship, f.seated) = (Some(p), seated);
 }

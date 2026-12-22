@@ -6,7 +6,7 @@ use draw::given::Given;
 use draw::ground::{MOST, SQUARES};
 use draw::programs::Trust;
 use draw::scene::Scene;
-use world::moment::{At, Back, Chart, Moment, Over, View, When};
+use world::moment::{At, Back, Chart, Moment, Over, Room, View, When};
 use world::pieces::{Detail, Land};
 use world::worlds::{Eye, Which};
 
@@ -274,12 +274,16 @@ impl Flown {
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood) = (!self.bare, self.forest.stood());
         let part = (&"the moment, its light and air", Instant::now());
+        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         // (A moon whose land is drawn beside, laid in since the beat before: its ball left out of the sky; its land drawn by its own scene.)
         if let Some(b) = self.others.beside.filter(|_| self.others.laid.is_some()) {
             let planets = self.over.light.hour.planets.iter().enumerate();
             self.moment.apart(planets.filter(|(_, p)| p.body == Some(b.id as usize)).map(|(k, _)| k));
         }
+        // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
+        scene.ground_rings(&card.device, self.high())?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
         // (The near ground kept painted again as the season turns: the owner, 2026-12-21, "Phase 4 leftover (repainted as seasons), needs to be done".)
         let season = self.over.light.hour.season;
@@ -325,7 +329,7 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high()), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
+            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.whole, &self.over.suns.draws, self.over.back.ground.is_some()));
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)

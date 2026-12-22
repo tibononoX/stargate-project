@@ -81,7 +81,7 @@ fn main_() {
     fade = smoothstep(0.0, 0.12, there * 1.12 - order) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
   }
   // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
-  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5);
+  let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);
   let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
   shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * fr.u_here.z, 14.0 * fr.u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
   // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)

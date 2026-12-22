@@ -276,7 +276,7 @@ impl Scene {
                         "coarse" => COARSE,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "over") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over") { 4 } else { 3 }, 0..1);
                 }
             }
         }

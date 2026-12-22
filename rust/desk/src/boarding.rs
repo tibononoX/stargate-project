@@ -7,7 +7,7 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown};
+use sim::aboard::lamps::{LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, looked_at};
 use sim::aboard::{PARKED_LOOK, blocks_near_in, down, floor_at, floors_near_in};
 use sim::foot::Solid;
@@ -17,12 +17,14 @@ use sim::ship::{Body, STANDS, Way, matrix_of, way_on};
 /// So far round him what of it he may meet is gathered, m (today's).
 const NEAR: f64 = 2.0;
 
-/// Sitting down: so far set into it (0 to 1), how he stood, where, which place.
+/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
+/// `sitting.eye`): the view from the seat is from them.
 pub struct Sitting {
     pub t: f64,
     pub from: Stood,
     pub seat: Seat,
     pub place: usize,
+    pub eye: Option<[f64; 3]>,
 }
 /// What one walks on near it now: floors and steps, what one bumps into, and the floor under a place (filled anew each beat in the room it has).
 pub struct ShipGround {
@@ -125,6 +127,10 @@ impl Boarding {
     pub fn look(&self, b: &Body) -> Look {
         let (power, panels) = lamps_look(lamps_shown(self.lamps));
         Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: down() * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
+    }
+    /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]) (today's `soon`).
+    pub fn soon(&self) -> ([f64; 2], [f64; 2]) {
+        lamps_look(lamps_soon(self.kept.lamps))
     }
     /// What one walks on near `at` (on the chart), its floors only where it stands square on the ground.
     pub fn ground(&mut self, b: &Body, at: [f64; 2]) -> &ShipGround {
