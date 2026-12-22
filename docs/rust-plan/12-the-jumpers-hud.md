@@ -32,7 +32,7 @@ One at a time, each with its tests, then the owner's eyes; the next only on thei
 
 | | Phase | Ends when | Time |
 |---|---|---|---|
-| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h |
+| 1 | **The painter and the edge**: the pass, its program, the letters' picture, the lists; the rail along the pillar and the sill (doubled, notched, its node at the corner), lit as the power comes up; the mode's tab with the throttle; the nose; where it goes; speed and height beside the nose with their companion (radio height in flight, height over the sea in hover, apoapsis in space) | seen from the pilot's seat in hover, flight and space; no memory asked flying powered; a mark at infinity stays on its way as the head turns; nothing drawn off the glass | 3 to 5 h. **Built** 2026-12-22, its tests run (rust/docs/systems/the-jumpers-hud.md); the owner's look from the seat to come |
 | 2 | **Flight**: the horizon on the land out of the pillar's level tick, the heading under where it goes; the ground under its path every 15 s, the minute named with its distance | flown over world 3000 beside `edge-flight` | 2 to 3 h |
 | 3 | **Hover**: the ground's relief as a hologram on a beam out of the sill's middle notch, brighter higher, too steep hatched amber, the gate on it | set down by the gate beside `edge-hover`; the relief read without a frame slowed | 2 to 4 h |
 | 4 | **Space**: its path till it meets the ground (Kepler's; the drive counted, or said not), the X where it does, its apses; where it goes docked on the edge when off the glass | beside `edge-space`; a path into the ground marked before it gets there | 2 to 3 h |
@@ -44,10 +44,12 @@ One at a time, each with its tests, then the owner's eyes; the next only on thei
 
 ## Phase 1
 
+Built on 2026-12-22: [the jumper's HUD](../../rust/docs/systems/the-jumpers-hud.md). Its pictures are drawn by `desk/tests/hud.rs` from the pilot's seat (`out/hud-*.rgba`).
+
 - **draw**: the pass after `shafts` reading the depth; the program `hud` (one instance a line or a letter, widened on the screen, put back on the pane's plane
   for its depth and its place on the glass; a soft edge and a dark one; the letters from their picture); the block, the list and the glass's outline;
   `Scene::hud_put` when the letters are made, `Scene::hud_told` each frame.
-- **ui**: the letters' picture, Chakra Petch and Michroma at the sizes asked, with a table of where each letter is and how wide.
+- **ui**: the letters' picture, Chakra Petch (its semi-bold, the game's; the mockups' HUD is drawn in it alone) at the sizes asked, with a table of where each letter is and how wide.
 - **desk**: each frame from the pilot's seat (none from the chase view, other seats or the power off): the eye in the jumper's frame, the glass's edge and the
   marks projected, the figures written, the lists told.
 - **Docs**: a page, `rust/docs/systems/the-jumpers-hud.md`; MAP's jumper row; `play.md` and `the-jumper.md` point to it.
@@ -61,4 +63,5 @@ glass, the figures' words, the letters' table. **By the owner**: how it looks fr
 - The depth the cockpit leaves is a hair aside each frame (the edges' smoothing): where a mark meets the dash's edge it may shimmer by a pixel.
 - Letters stand upright on the screen, not laid slant on the glass: a little off where the glass is seen at a slant.
 - Shared files with the phase 9 sessions (`desk/src/flown.rs`, `draw/src/list.rs`, `draw/src/programs.rs`, MAP): small edits, merged often.
-- No way to start in the pilot's seat: tried by hand in the game.
+- No way to start in the pilot's seat from the command line: the pictures are drawn by a test that sits, powers and flies it (`desk/tests/hud.rs`); in the
+  window, by hand.

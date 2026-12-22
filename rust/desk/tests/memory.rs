@@ -167,3 +167,46 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
     }
     assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
 }
+
+/// Sat at the jumper's controls, powered, flown in flight mode over a whole world: a frame of it, its HUD laid and drawn on the glass, asks for no
+/// memory once it has had what it needs (the HUD's letters made with its first).
+#[test]
+fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
+    let pool = Pool::new(6);
+    let Some(card) = card(false) else { return };
+    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
+    let from = From { hour: Some(10.0), now: Some(1.797e12), ..From::default() };
+    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    // (What is still waited for comes in the frames before those told.)
+    if let Err(e) = f.settled(&card, &pool, &mut s) {
+        println!("{e}");
+    }
+    let sat = Asked { walks: true, ..Asked::default() };
+    f.step(&sat);
+    f.sit();
+    f.step(&Asked { does: sim::beat::POWER, ..sat });
+    for k in 0..900 {
+        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
+    }
+    let mut laid = 0;
+    for k in 0..300 {
+        ON.set(k > 150 && k % 7 == 0);
+        for _ in 0..2 {
+            f.step(&Asked { throttle: 0.5, ..sat });
+        }
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        if f.beat(&card, &pool, &mut s, &mut encoder, 1.0 / 60.0).expect("a beat") {
+            s.draw(&card.queue, &mut encoder, None, None);
+        }
+        card.queue.submit([encoder.finish()]);
+        s.sent(&mut f.over.back);
+        ON.set(false);
+        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        laid = laid.max(f.hud_marks());
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let b = f.ship.as_ref().expect("its jumper").flying.ship;
+    println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
+    assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
+    assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
+}

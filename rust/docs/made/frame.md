@@ -20,8 +20,9 @@ Made from the code by `tools docs`, never by hand.
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
 | 15 | rays | rays | View | Shafts |  | Always |
 | 16 | shafts | shafts | Shafts | View, as it was left |  | Always |
-| 17 | keep | keep | Smoothed | History |  | Always |
-| 18 | show | show | View | Screen |  | Shown |
+| 17 | hud | hud |  | View, as it was left | Depth, read | Always |
+| 18 | keep | keep | Smoothed | History |  | Always |
+| 19 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
@@ -32,7 +33,7 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | Packed | Rgba32Uint | 4 | 1 | 64 | pack | colour | 0 |
 | OneOverW | R32Uint | 1 | 1 | 4 | pack | pack | 1 |
 | Normal | Rg32Uint | 1 | 1 | 8 | coarse | colour | 2 |
-| Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | smooth | 3 |
+| Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | hud | 3 |
 | Colour | Rgba8Unorm | 1 | 1 | 4 | colour | smooth | 4 |
 | View | Rgba8Unorm | 1 | 1 | 4 | smooth | show | 5 |
 | Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |

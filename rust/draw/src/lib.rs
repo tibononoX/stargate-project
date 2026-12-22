@@ -9,6 +9,7 @@ pub mod gate;
 pub mod given;
 pub mod globed;
 pub mod horizon;
+pub mod hud;
 pub mod kawoosh;
 pub mod grass;
 pub mod ground;

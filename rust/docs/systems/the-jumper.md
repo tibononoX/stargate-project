@@ -3,7 +3,7 @@
 ## Job
 
 The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at four levels of detail (hull, cockpit and aft cabin, ramp, drive pods, weapon bays, glass, glows, the windshield's signs), the draw list its one program is given (its own sun picture, its shadow in the scene's maps, the solid, the glass, the glows), and what one walks on in it.
-**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); the rules of walking aboard and of seats (`sim::aboard`, `sim::seated`: [play](play.md)); its HUD and nav panes.
+**Not its job**: its flight and its body (`sim::ship`, [play](play.md)); the rules of walking aboard and of seats (`sim::aboard`, `sim::seated`: [play](play.md)); its HUD ([the jumper's HUD](the-jumpers-hud.md)) and nav panes.
 
 ## Owns
 

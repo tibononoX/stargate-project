@@ -98,6 +98,8 @@ pub struct Flown {
     kept_season: Option<f64>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
+    /// The jumper's HUD, from the seat it is flown from.
+    pub(crate) hud: crate::hud::Hud,
 }
 
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
@@ -141,7 +143,7 @@ impl Flown {
         let when = When { time: from.time(&place.gate.env.day), since: 0.0, forced: from.weather() };
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
         let forest = crate::forest::Forest::new(&place, pool);
-        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, parts: Vec::new(), solid: pool.into() }, scene))
+        Ok((Flown { gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace: from.pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, finer: 1.0, parts: Vec::new(), solid: pool.into(), hud: Default::default() }, scene))
     }
 
     /// On another card, the last one lost: its land to be made again, its light read again.
@@ -335,6 +337,9 @@ impl Flown {
                 self.over.light.crowns = Some(c);
             }
         }
+        let part = (&"the HUD", Instant::now());
+        self.hud_beat(card, scene)?;
+        self.parts.push((part.0, part.1, part.1.elapsed()));
         Ok(there)
     }
     /// A frame of it without a window, `s` seconds on: its beat, sent to the card and waited for.

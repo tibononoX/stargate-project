@@ -5,6 +5,7 @@ pub mod book;
 pub mod controls;
 mod controls_page;
 mod dev;
+pub mod letters;
 pub mod look;
 mod map;
 mod menu;
