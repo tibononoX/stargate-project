@@ -28,7 +28,7 @@ Today's code was read at a7a78a83 (2026-12-17), nothing run; what is a target or
 | [09-edges-and-crash-reports.md](rust-plan/09-edges-and-crash-reports.md) | Crash reports; edges smoothed over several frames, today's four samples gone; DLSS; menus and options streamlined |
 | [10-sound.md](rust-plan/10-sound.md) | The sound's groundwork: how it gets to the ear, wide sounds, the mixer, the place kept for the weather, recordings and their terms |
 | [11-planets-from-space.md](rust-plan/11-planets-from-space.md) | Planets from space to the ground (phase 5b): their look from high up, the air, how detail changes unseen on the way down, how it is judged |
-| [12-the-jumpers-hud.md](rust-plan/12-the-jumpers-hud.md) | The jumper's HUD built into its glass (phase 8's HUD): how it is drawn, its seven phases, the first in detail |
+| [12-the-jumpers-hud.md](rust-plan/12-the-jumpers-hud.md) | The jumper's HUD built into its glass (phase 8's HUD): how it is drawn, its seven phases, the first two in detail |
 | [RUST_WEATHER_PLAN](RUST_WEATHER_PLAN.md) | The weather, a plan of its own (2026-12-22, nothing built): seeded by place, the same for all, drawn from the ground to orbit and heard; its phases "weather 1" to "weather 14" |
 
 **In short**

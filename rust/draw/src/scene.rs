@@ -66,6 +66,8 @@ pub struct Scene {
     pub ship: crate::ship::Ship,
     /// The person one plays.
     pub person: crate::person::Person,
+    /// The jumper's HUD.
+    pub(crate) hud: crate::hud::Hud,
     pub dhd: crate::dhd::Dhd,
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
@@ -140,6 +142,7 @@ impl Scene {
             meadow: Default::default(),
             gate: Default::default(),
             person: Default::default(),
+            hud: Default::default(),
             ship: Default::default(),
             dhd: Default::default(),
             horizon: Default::default(),
@@ -355,9 +358,11 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 31] = [
+const WAITED: [&str; 32] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
+    // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`.)
+    "hud",
 ];
 /// The most other worlds' lands laid in beside this one's at once: as many as are drawn beside (`sim::near::SCENES_MOST`).
 pub const BESIDE: usize = 3;

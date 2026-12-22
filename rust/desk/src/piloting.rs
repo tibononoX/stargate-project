@@ -52,6 +52,10 @@ impl Piloting {
         let flying = Flying::new(Body::parked([x, high, z], yaw));
         Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0 }
     }
+    /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
+    pub(crate) fn spin(&self) -> [f64; 3] {
+        self.here.as_ref().map_or([0.0; 3], |h| h.spin)
+    }
     /// The pull where it is, m/s².
     pub fn gravity(&self) -> f64 {
         self.here.as_ref().map_or(G, |h| h.gravity)

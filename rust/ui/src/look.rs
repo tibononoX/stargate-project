@@ -56,8 +56,8 @@ pub fn glyphs(units: f32) -> FontId {
     FontId::new(units * UNIT, FontFamily::Name("glyphs".into()))
 }
 
-/// The context set to the look: its letters, square corners, the colours of what egui draws itself (a text box, a tip).
-pub fn set(ctx: &egui::Context) {
+/// The faces, by the families above (the HUD's letters are drawn from them too: `letters.rs`).
+pub(crate) fn faces() -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::empty();
     for (name, bytes) in [("michroma", MICHROMA), ("chakra", CHAKRA), ("semi", CHAKRA_SEMI), ("glyphs", GLYPHS)] {
         fonts.font_data.insert(name.into(), Arc::new(egui::FontData::from_static(bytes)));
@@ -67,7 +67,12 @@ pub fn set(ctx: &egui::Context) {
     fonts.families.insert(FontFamily::Name("michroma".into()), vec!["michroma".into(), "chakra".into()]);
     fonts.families.insert(FontFamily::Name("semi".into()), vec!["semi".into(), "chakra".into()]);
     fonts.families.insert(FontFamily::Name("glyphs".into()), vec!["glyphs".into(), "chakra".into()]);
-    ctx.set_fonts(fonts);
+    fonts
+}
+
+/// The context set to the look: its letters, square corners, the colours of what egui draws itself (a text box, a tip).
+pub fn set(ctx: &egui::Context) {
+    ctx.set_fonts(faces());
     let mut v = egui::Visuals::dark();
     v.override_text_color = Some(TEXT);
     v.panel_fill = Color32::TRANSPARENT;
