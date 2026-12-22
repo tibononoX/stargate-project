@@ -24,6 +24,8 @@ pub mod groups;
 pub mod heard;
 pub mod kept;
 pub mod live;
+pub mod bent;
+pub mod lain;
 pub mod lying;
 pub mod dhded;
 pub mod dhd_hand;

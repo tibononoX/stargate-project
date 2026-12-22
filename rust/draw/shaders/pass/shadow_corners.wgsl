@@ -4,7 +4,7 @@ const TURNED_: array<vec2f, 6> = array<vec2f, 6>(vec2f(-1.0, -1.0), vec2f(1.0, -
 
 @vertex
 fn corners(f: Far, @location(8) moved: vec4f) -> Shadowed {
-  a_place = movedOn_(f.a_place, moved);
+  a_place = movedOn_(bentFoot_(f.a_place, f.bend), moved);
   a_how = f.a_how;
   a_ground = turnedOn_(f.a_ground, moved);
   a_which = f32(f.which);

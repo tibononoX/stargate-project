@@ -81,6 +81,7 @@ impl Pictured {
             how: [tree.turn, f(lift), if in_room { 1.0 } else { 0.0 }, 0.0],
             how2: [if tree.lies { 1.0 } else { 0.0 }, if tree.south { 1.0 } else { 0.0 }, 0.0, 0.0],
             which: tree.which,
+            bend: draw::trees::BEND,
         });
     }
     /// The trees told by runs, each of the pool's after another.
