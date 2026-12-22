@@ -25,6 +25,10 @@ pub struct Dhded {
     told: Box<made::Dhd>,
 }
 impl Dhded {
+    /// How many triangles it is.
+    pub fn triangles(&self) -> usize {
+        self.mesh.triangles.len() / 3
+    }
     /// The DHD of the gate of this address and point of origin; none: its keys cannot be laid (said).
     pub fn new(address: &str, poo: u32) -> Option<Dhded> {
         let keys = dhd_keys(&dhd_glyphs(poo, Some(address)));

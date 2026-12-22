@@ -8,6 +8,7 @@ pub mod families;
 pub mod helpbook;
 pub mod host;
 pub mod layout;
+pub mod models;
 pub mod orbit;
 pub mod outs;
 pub mod overlaid;

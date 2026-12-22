@@ -13,6 +13,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [03](ascended-editor-plan/03-tabs.md) | **Tabs**: how a tab is made and added, the help's types; the rules each keeps; the families, each with its slice; Saved, a thing at a time; later kinds; the tools: the frame tiles' place and their contract, what else may come | 200 |
 | [04](ascended-editor-plan/04-the-phases.md) | **The phases**: how each is checked and AE is run; A1 the program and its view, A2 the Nature Viewer right after it, A3 worlds and windows, A4 layers and the lamp, A5 to A12 the families, AT the frame tiles, AP a planet edited; each with what done means, its tests, how it is checked, its risks and cost; the work in the same files | 188 |
 | [05](ascended-editor-plan/05-the-planet-viewer.md) | **The Planet Viewer** (the owner, 2026-12-22): a planet step by step as the Rust map makes it, flat or a globe, what is under the pointer; its phases AV1 to AV3 | 56 |
+| [06](ascended-editor-plan/06-the-model-viewer.md) | **The Model Viewer** (the owner, 2026-12-22): the game's gate, DHD, jumper, man, rocks and small plants one at a time, turned round by hand, their states; what the web's page had and what waits | 34 |
 
 ## What the owner chose (2026-12-21)
 

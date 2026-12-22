@@ -195,3 +195,25 @@ fn shadows_switched_off_are_gone() {
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
     assert!(m.frame.u_landShaded == 0.0 && m.frame.u_auroraOn.x == 0.0 && m.frame.u_auroraOn.y == 0.0, "the hills' shadow and the northern lights left out");
 }
+
+/// Under a lamp too the eye opens to the room it is in, as much as it sees of it (the jumper's cabin, in the Ascended Editor's Model Viewer).
+#[test]
+fn a_room_opens_the_eye_under_a_lamp_too() {
+    use world::moment::Lamp;
+    use world::sky::eye::Room;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    let mut opened = |lamp: Option<Lamp>, share: f64| {
+        over.light.lamp = lamp;
+        over.light.room = Some(Room { share, lux: 60.0, day: 0.0, lighting: false });
+        for _ in 0..300 {
+            beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+        }
+        m.opened
+    };
+    let lamp = Some(Lamp { way: [1.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
+    let (inside, under_it, outside) = (opened(None, 1.0), opened(lamp, 1.0), opened(lamp, 0.0));
+    assert!((under_it / inside - 1.0).abs() < 0.02, "all it sees, the room: {under_it} under a lamp, {inside} without");
+    assert!(outside < 0.5 * inside, "none of it seen, the lamp's: {outside} against {inside}");
+}

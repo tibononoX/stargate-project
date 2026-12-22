@@ -101,10 +101,10 @@ impl Flown {
             self.at = self.at.flown(&self.over.under.chart, [right, up, ahead], r);
         }
         self.over.follow(&mut self.at);
-        if let Some(squares) = self.made.squares()
+        if let Some(squares) = self.made.squares().filter(|_| self.posed.is_none())
             && let Some(ground) = self.over.under.floor(self.at.up, squares)
         {
-            // (On foot on it; flying never in it.)
+            // (On foot on it; flying never in it, but round what a viewer shows, from under it too.)
             self.at.y = self.at.y.max(ground + crate::walking::EYES);
         }
     }

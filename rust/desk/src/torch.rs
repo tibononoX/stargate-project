@@ -26,7 +26,7 @@ impl Torch {
 impl crate::flown::Flown {
     /// Whether the jumper's headlight is lit: switched on, its power on.
     pub fn head_lit(&self) -> bool {
-        self.torch.head && self.ship.as_ref().is_some_and(|s| s.flying.ship.on)
+        self.posed.and_then(|p| p.ship).map_or(self.torch.head, |l| l.head > 0.0) && self.ship.as_ref().is_some_and(|s| s.flying.ship.on || self.posed.is_some())
     }
     /// The lamp this frame, `dt` s after the last, from the eye where the frame is drawn from: the block told, the eye's meter told its pool.
     pub(crate) fn torch_beat(&mut self, scene: &draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {

@@ -12,4 +12,5 @@ crate::tabs! {
     LowCacti = families::family::Of<families::cacti_forms::LowCacti>,
     FrameTiles = tools::frames::Frames,
     Planet = tools::planet::Planet,
+    Models = tools::models::Models,
 }
