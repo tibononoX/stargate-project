@@ -161,6 +161,26 @@ impl Screens {
         queue.write_buffer(b, 0, bytes);
     }
 
+    /// A picture of the card's own lent as egui's `TextureId::User(n)` (`ui::shapes`: its id `2 n + 1`), drawn as it is when drawn, nearest
+    /// or smooth: the editor's view of the world. Lent again after the picture is made anew (a resize, a lost card); `None` takes it back.
+    pub fn lend(&mut self, device: &wgpu::Device, user: u64, picture: Option<&wgpu::Texture>, smooth: bool) {
+        let id = user * 2 + 1;
+        let Some(texture) = picture else {
+            self.pictures.remove(&id);
+            return;
+        };
+        let view = texture.create_view(&Default::default());
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("screens lent"),
+            layout: &self.pictures_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.samplers[usize::from(smooth)]) },
+            ],
+        });
+        self.pictures.insert(id, Kept { texture: texture.clone(), group });
+    }
+
     /// `shapes` over `into`, a window `size` px.
     pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, into: &wgpu::TextureView, size: [u32; 2], shapes: &Shapes) {
         for p in &shapes.pictures {

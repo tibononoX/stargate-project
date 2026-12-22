@@ -29,11 +29,10 @@ A program of its own, for the kit of tools to come (the owner, 2026-12-21: "a st
 - `frames/tests/frames.rs`
 - `frames/tests/moved.rs`
 - `frames/tests/select.rs`
-- `ui/src/input.rs`
 
 **Door**: `frames [video] [--ffmpeg=<folder>]`, from `rust/`: `cargo run --release -p frames -- "<video>"`. `--resources=<folder>`: the show's resources kept there, for this run. In the crate, the tool for any window of egui's (its runner's, the Ascended Editor's Tools tab to come, [its contract](../../../docs/ascended-editor-plan/03-tabs.md) §5, on its branch till merged): `frames::FrameTiles` (`new(ctx, tools, video)`, `kept_in` (its settings in a file given, or none), `open`, `set_resources` (the runner's), `set_budget(pixels)`, `ui(&mut self, &mut egui::Ui, keyed: bool)`, `settings`, `held`, `chosen`), `frames::HELP` (its `ui::help::Page`, [the screens](screens.md)'; `ui::input` is the Ascended Editor's, made on its branch, here as it is there till that is merged, then its page's alone), `frames::VIEW_KEYS` and `TILE_KEYS` (its keys, the large view's and the tiles'), `frames::is_video` and `VIDEOS`, `frames::BUDGET`, `TILE`, `WIDE`, `TALL`, `shares`, `Choice`, `frames::Msg` and `frames::Sent` (what its threads send it), `frames::settings` (`Settings`, `file`, `read`, `write`, `changes`, `writer`, `start`, `Started`), `frames::spacing` (`Rate`, `Spacing`, `Tiles`, `Score`, `cuts_of`, `runs`, `run_of`, `time_written`, `times_text`), `frames::names` (`frame_name`, `video_short`, `show_of`, `episode_of`, `slug`, `free`, `MOST`), `frames::transfer` (`transfer`, `start`, `Moved`, `same_folder`), `frames::select` (`Clicks`: `click`, `opened`, `at`, `reset`; `Held`: `of`, `at_click`), `frames::resources` (`Shelf`, `Read`, `Tag`, `Files` (`hold`), `write_array`, `first_folder`, `first_of`, `beside_checkout`, `load`, `read_shelf`, `read`, `list`, `add`, `added`, `shown`, `tags_of`, `add_tag`, `tag`, `untag`, `tag_all`, `untag_all`, `frame_line`, `kept_line`, `pictures_in`, `day_written`, `moment_written`, `tag_frames`, `retag`, `paste`, `show`, `HOME`, `NAME`, `TAGS`, `INDEX`, `PICTURES`, `KINDS`, `README`), `frames::gallery` (`Gallery`, `THUMB`, `held`, `thumb_arguments`), `frames::probe` (`Tools`, `Video`, `probe`, `read`, `fraction`), `frames::decode` (`Decoder`, `Run`, `Picture`, `arguments`), `frames::scan` (`Scan`, `read_line`), `frames::outside` (`save`, `png_arguments`, `first_folder`, `pick_video`, `pick_folder`, `pick_resources`, `copy`).
 
-Door sum: `9c21a018`
+Door sum: `a3edd712`
 
 ## In and out
 

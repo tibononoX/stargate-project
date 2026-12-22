@@ -213,13 +213,14 @@ function Get-WhoOf([string]$line) {
 }
 
 function Get-Open {
-    $f = "Name LIKE 'desk%.exe' OR Name = 'Stargate 3D Dev.exe' OR ((Name = 'powershell.exe' OR Name = 'pwsh.exe') AND CommandLine LIKE '%dev.ps1%')"
+    $f = "Name LIKE 'desk%.exe' OR Name LIKE 'ascended%.exe' OR Name = 'Stargate 3D Dev.exe' OR ((Name = 'powershell.exe' OR Name = 'pwsh.exe') AND CommandLine LIKE '%dev.ps1%')"
     $all = @(Get-CimInstance Win32_Process -Filter $f -ErrorAction SilentlyContinue)
     $copies = New-Object System.Collections.Generic.List[object]
     $runners = New-Object System.Collections.Generic.List[object]
     foreach ($p in $all) {
         $line = [string]$p.CommandLine
-        if ($p.Name -like 'desk*.exe') {
+        # (The Ascended Editor draws the game's world on the same card: a copy too.)
+        if ($p.Name -like 'desk*.exe' -or $p.Name -like 'ascended*.exe') {
             $exe = [string]$p.ExecutablePath
             if ($exe -match '\\deps\\') { continue } # (A test of the desk crate, not the game.)
             $copies.Add([pscustomobject]@{ Id = [int]$p.ProcessId; Parent = [int]$p.ParentProcessId; Kind = 'Rust'; Path = $exe; Who = (Get-WhoOf $line) })

@@ -287,37 +287,13 @@ impl Running {
             self.held.pads.clone_from(&self.pads.list);
         }
         let there = if let Some(f) = &mut self.flown {
-            let since = f.since();
-            // (The keys down as play names them; the mouse as far as it moved.)
-            self.held.keys.clear();
-            self.held.keys.extend(self.fly.held.iter().filter_map(|k| crate::controls::named(*k)));
-            self.held.keys.sort_unstable_by_key(|k| *k.code().as_bytes().first().unwrap_or(&0));
-            (self.held.looking, self.held.wide) = (self.fly.looking, (s.config.width, f64::from(f.wide())));
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
-            let held = self.profiler.span(Lane::Frame, &"play's beat");
-            f.held(&mut self.held, &self.fly.hands(), f64::from(self.fly.speed), since);
-            drop(held);
-            let told = self.profiler.span(Lane::Frame, &"the reports, the grounds told");
-            o.reports.at(f);
-            self.grounds.tell(f);
-            drop(told);
-            let beat = self.profiler.span(Lane::Frame, &"the world's beat");
-            let there = f.beat(&s.card, &o.pool, scene, &mut encoder, since);
-            drop(beat);
-            // (Its parts, timed as it went.)
-            for (name, at, took) in f.parts.drain(..) {
-                self.profiler.note(name, Lane::Frame, self.profiler.now().saturating_sub(at.elapsed().as_nanos() as u64), took.as_nanos() as u64);
-            }
-            there?
+            let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };
+            crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
         };
-        // (The worlds' grounds: the sky's places filled as its moment told them, then what the map and the sky ask for made.)
-        if let Some(f) = &self.flown {
-            let _grounds = self.profiler.span(Lane::Frame, &"the worlds' grounds");
-            self.grounds.beat((&s.card.device, &s.card.queue, &mut encoder), &o.pool, scene, f, s.config.width)?;
-        }
         if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());

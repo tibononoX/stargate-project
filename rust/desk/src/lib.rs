@@ -43,6 +43,7 @@ pub mod memory;
 pub mod made;
 pub mod open;
 pub mod pads;
+pub mod played;
 pub mod piloting;
 pub mod personed;
 pub mod pool;

@@ -24,6 +24,7 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `desk` | the program: window, keys, pads, card, files, benches | `base`, `make`, `rules`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `sound` |
 | `tools` | the docs' check and pages; `today/`: scripts that read today's game | `base`, `make`, `world`, `packet`, `draw` |
 | `frames` | the frame tiles: a program of its own, a video's frames as tiles, decoded by ffmpeg (for the kit of tools to come) | `packet`, `draw`, `ui` |
+| `ascended` | the Ascended Editor: a program of its own that runs the game inside, its windows, tabs and tools; never shipped | `base`, `forms`, `world`, `packet`, `sim`, `draw`, `ui`, `desk` |
 
 ## A frame, from key to picture
 
@@ -109,12 +110,11 @@ No prose in the code: exact names, and a line of why where something would look 
 | the gate's shape, the DHD's, a ring's signs; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
 | the person one plays and the cameras on foot; the jumper drawn, walked aboard, its seats, its lamps; its HUD | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`); [the jumper's HUD](systems/the-jumpers-hud.md) |
 | these docs, a limit, a new system or library; a test of the card | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md); [a test against the card](recipes/a-test-against-the-card.md) |
-| the frame tiles: a video's frames as tiles, to find a shot of the show | [the frame tiles](systems/frame-tiles.md) |
+| the frame tiles: a video's frames as tiles, to find a shot of the show; the Ascended Editor, the owner's editor running the game inside | [the frame tiles](systems/frame-tiles.md); [the Ascended Editor](systems/the-ascended-editor.md) |
 
 ## To run
 
 From `rust/`: `cargo run --release -p desk -- --help`. A world: `--world=3000`. Views of today's game are for comparing, and a new machine has none: [a view](recipes/a-view-of-today.md). All tests: `cargo test --release --workspace`, and
-`node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`.
-Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
+`node --test tools/today/toWgsl.test.mjs tools/today/compare.test.mjs`. Before a commit: `cargo fmt`, `cargo clippy --workspace --all-targets`, the tests of what changed, `cargo run -p tools -- docs` (nearly any change moves a made page), `cargo run -p tools -- docs --check`. Out of git: `target/`, `cache/` (programs' code), `out/` (pictures) are made again by themselves; `worlds/` (views) and `answers/` by their recipes, in minutes.
 
 **The phases**, named on many pages: 0 the trial, 1 the ground floor, 2 worlds, 3 land and sky (all done), 4 what grows and lies, 5 play, 6 gate, 7 sound, 8 screens, 9 evenness with today's game, 10 gains that move the look, 11 the web.

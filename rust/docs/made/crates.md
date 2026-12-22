@@ -4,9 +4,10 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
+| `ascended` | `base`, `desk`, `draw`, `forms`, `packet`, `sim`, `ui`, `world` |  | 20 | 1804 |
 | `base` |  |  | 16 | 2691 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 91 | 15113 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 195 | 11664 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 92 | 15163 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 195 | 11688 |
 | `forms` | `base`, `rules` | `today` | 158 | 26669 |
 | `frames` | `draw`, `packet`, `ui` |  | 22 | 5209 |
 | `make` |  |  | 13 | 2112 |

@@ -103,6 +103,10 @@ impl Scene {
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
             }
         }
+        // (No screen: the tunnel's white over the view's picture, as the screen's pass lays it.)
+        if screen.is_none() {
+            self.trip_whitened(encoder);
+        }
         self.sun_seen.copy(encoder);
         self.climbed = false;
         self.marks.at(None);
